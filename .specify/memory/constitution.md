@@ -62,7 +62,7 @@ Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
 - Folder structure MUST follow `CLAUDE.md` §4: `lib/main_dev.dart`, `lib/main_prod.dart` →
   `app/bootstrap.dart`; `lib/app/` (`app.dart`, `bootstrap.dart`, `di/injection.dart`,
   `router/`); `lib/core/` (`config/`, `network/`, `error/`, `storage/`, `theme/`, `widgets/`,
-  `usecase/`, `logging/`, `connectivity/`, `utils/`, `extensions/`);
+  `usecase/`, `l10n/`, `logging/`, `connectivity/`, `utils/`, `extensions/`);
   `lib/features/<feature>/{data/{datasources,models,repositories},
   domain/{entities,repositories,usecases},presentation/{bloc,pages,widgets}}`; `lib/l10n/`;
   `test/` mirrors `lib/`, with real captured API responses in `test/fixtures/api/`.
@@ -84,8 +84,9 @@ Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
   single `freezed` state with a `FormzSubmissionStatus` for forms.
 - Form inputs MUST be `FormzInput` subclasses with validation in the domain or presentation layer
   — never inline in widgets.
-- One global `AuthBloc` (session) is provided above the router; every other bloc/cubit is scoped
-  to its route.
+- Exactly two global blocs are provided above the router: `AuthBloc` (session) and `LocaleCubit`
+  (app language, which must sit above `MaterialApp`; lives in `core/l10n/`). Every other
+  bloc/cubit is scoped to its route.
 - Each feature exposes `registerXDependencies(GetIt sl)`, called from `app/di/injection.dart`.
 - Datasources, repositories and use cases → `registerLazySingleton`. Blocs/Cubits →
   `registerFactory`.
@@ -100,7 +101,8 @@ Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
   shown to users unless the server message has been confirmed user-facing and localized.
 - `logger` is wrapped in `AppLogger`. Release builds log `warning` and above only. `print` and
   `debugPrint` are banned.
-- Sentry is initialized in `bootstrap.dart`, DSN from `Env`, enabled for staging/prod only, with
+- Sentry is initialized in `bootstrap.dart`, DSN from `Env`, enabled for prod only (V1 has no
+  staging environment), with
   `sendDefaultPii = false` and the scrubbing required by Principle VIII.
 - Uncaught errors: `FlutterError.onError` + `PlatformDispatcher.instance.onError` → Sentry.
 
@@ -371,4 +373,4 @@ other violation requires amending `CLAUDE.md` first.*
 5. **Compliance review.** Every `plan.md` MUST pass the Constitution Check before Phase 0 and after
    Phase 1. Every PR MUST be reviewed against the Definition of Done (Principle XIV).
 
-**Version**: 1.3.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-10-22
+**Version**: 1.4.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-10-22

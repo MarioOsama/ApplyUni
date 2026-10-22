@@ -124,6 +124,7 @@ lib/
     theme/                          # tokens: colors, typography, spacing, radii, shadows
     widgets/                        # shared design-system components
     usecase/                        # UseCase<Type, Params> base
+    l10n/                           # LocaleCubit + locale use cases (app language)
     logging/ connectivity/ utils/ extensions/
   features/<feature>/
     data/
@@ -163,8 +164,8 @@ test/                               # mirrors lib/
   `freezed` state with a `FormzSubmissionStatus` for forms.
 - Form inputs are `FormzInput` subclasses with validation in the domain or presentation layer —
   never inline in widgets.
-- One global `AuthBloc` (session) provided above the router; everything else is scoped to its
-  route.
+- Exactly two global blocs, provided above the router: `AuthBloc` (session) and `LocaleCubit`
+  (app language, which must sit above `MaterialApp`). Everything else is scoped to its route.
 
 ### DI (get_it)
 
@@ -216,7 +217,8 @@ test/                               # mirrors lib/
   users unless we've confirmed the server message is user-facing and localized.
 - `logger` is wrapped in `AppLogger`. Release builds log `warning` and above only. `print` and
   `debugPrint` are banned.
-- Sentry: initialized in `bootstrap.dart`, DSN from `Env`, enabled for staging/prod only.
+- Sentry: initialized in `bootstrap.dart`, DSN from `Env`, enabled for prod only (V1 has no
+  staging environment).
   `sendDefaultPii = false`. Scrub `Authorization` headers, passwords, OTPs, emails, phone
   numbers, FCM tokens, file names and file contents in `beforeSend`.
 - Uncaught errors: `FlutterError.onError` + `PlatformDispatcher.instance.onError` → Sentry.
@@ -362,6 +364,9 @@ The backend team is building the endpoint; 011 can't ship without it.
 
 ## Changelog
 
+- 2026-10-22 — v1.4: `LocaleCubit` is the second global bloc (app language must sit above
+  `MaterialApp`); `core/l10n/` added to the folder structure; Sentry enabled for prod only (no
+  staging environment in V1).
 - 2026-10-22 — v1.3: `Data/files` and `Data/delete-file` approved for students; uploads limited
   to PDF/JPG/PNG, 5 MB max; `pdf` package dropped.
 - 2026-10-22 — v1.2: student `userType` = 2; document upload via `Data/upload` back in V1
