@@ -1,0 +1,374 @@
+# CLAUDE.md — Apply Uni Mobile App
+
+This file is the constitution of the Apply Uni Flutter app. Every spec, plan, task and line of code
+must comply with it. When this file and a spec disagree, this file wins until it is amended.
+Amendments are made only by Maro (or with his explicit approval) and are recorded in the
+changelog at the bottom.
+
+> spec-kit keeps its own constitution at `.specify/memory/constitution.md`. That file must be
+> generated **from** this one (see `/speckit.constitution` prompt in `docs/prompts/`) and kept in
+> sync. If they ever differ, CLAUDE.md is the source of truth.
+
+---
+
+## 1. Product
+
+**Apply Uni** is a mobile app (Android + iOS) for Abeer Education that lets students discover
+universities, apply to programs, upload their own documents, and track application status.
+
+V1 is for **students only**. Registration always sends `userType: 2` (student). Agent users
+(`userType: 1`) and their features (referrals, points, withdrawals) are not supported in V1.
+
+- Backend: existing .NET REST API (`Abeer System API v1`) — we do **not** own or change it.
+- Swagger: https://system.abeereducation.com/swagger/index.html
+  (OpenAPI JSON: `/swagger/v1/swagger.json`)
+- Stores: Google Play and Apple App Store.
+- Repo: https://github.com/MarioOsama/ApplyUni
+
+### V1 scope
+
+In: email/password auth, student registration, password recovery (OTP), university discovery,
+applying to universities (`Application/apply`), my applications + status, uploading the
+student's own documents (`Data/upload`, list with `Data/files`, delete with
+`Data/delete-file`), notifications (in-app list + push via FCM),
+profile/settings, contact us, account deletion, EN/AR localization.
+
+Out (V2+): Google & Apple sign-in via Firebase, agent user type and its features (referrals,
+points, withdrawals), dark mode, anything that uses back-office/admin endpoints.
+
+### Endpoints never used by the V1 app
+
+- Back-office: `/api/User/*`, `Data/create`, `Data/get-all`, `Data/set-status`,
+  `Data/change-user`, `Data/change-event`, `Data/delete`, `Data/status/{id}`,
+  `/api/Dropdowns/Users|EmployeesUsers|Roles|Offices|Events|Platforms`.
+- Agent-only (V2): `/api/Referral/*`, `/api/Withdraw/*`,
+  `/api/Dropdowns/ReferralStatuses|PaymentMethods|WithdrawStatuses`.
+
+If a spec seems to need any endpoint above, stop and ask.
+
+---
+
+## 2. Workflow: spec-driven development (GitHub spec-kit)
+
+1. No feature code without an approved spec in `specs/NNN-feature-name/`.
+2. Order per feature: `/speckit.specify` → `/speckit.clarify` → `/speckit.plan` →
+   `/speckit.tasks` → `/speckit.analyze` → `/speckit.implement`.
+3. `spec.md` describes **what and why** (user stories, acceptance criteria, edge cases). No
+   packages, classes or file paths in it. `plan.md` holds the **how**.
+4. Anything unknown is written as `[NEEDS CLARIFICATION: …]` — never guessed. API behaviour that
+   Swagger does not document (response bodies, error shapes, enum meanings) is always unknown
+   until confirmed with a real response.
+5. One spec = one branch (`NNN-feature-name`, created by spec-kit) = one PR into `main`.
+6. Specs follow the roadmap order in §15 unless Maro says otherwise.
+7. Implement tasks in order; check them off in `tasks.md` as they finish. If reality diverges from
+   the plan, update the plan first, then the code.
+
+---
+
+## 3. Tech stack (pinned)
+
+| Item                 | Version / choice                                                                          |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| Flutter              | **3.35.5** (pinned via FVM — `.fvmrc`)                                                    |
+| Dart                 | **3.9.2**                                                                                 |
+| State management     | `flutter_bloc` (+ `equatable`)                                                            |
+| DI                   | `get_it`                                                                                  |
+| Networking           | `dio`                                                                                     |
+| Routing              | `go_router`                                                                               |
+| Models / codegen     | `freezed` + `freezed_annotation`, `json_serializable` + `json_annotation`, `build_runner` |
+| Functional errors    | `fpdart` (`Either<Failure, T>`)                                                           |
+| Forms                | `formz`                                                                                   |
+| Storage              | `flutter_secure_storage` (secrets), `shared_preferences` (non-sensitive prefs)            |
+| i18n                 | `flutter_localizations`, `intl`, gen-l10n (ARB)                                           |
+| UI helpers           | `flutter_screenutil`, `shimmer`, `dotted_border` (upload drop zones)                      |
+| Files                | `image_picker` (camera/gallery), `file_picker` (PDF/images), `path_provider` (temp files) |
+| Push / notifications | `firebase_core`, `firebase_messaging`, `flutter_local_notifications`                      |
+| Monitoring           | `sentry_flutter`, `logger`                                                                |
+| Connectivity         | `connectivity_plus`                                                                       |
+| Dev / test           | `bloc_test`, `mocktail`, `very_good_analysis`                                             |
+| UI/UX source         | Claude Design, frames at **402 × 874 pt** (exports in `docs/design/`)                     |
+
+`firebase_auth` is deferred to V2 (social login). `postgrest`, `dartz` and `pdf` were removed.
+
+Packages are added to `pubspec.yaml` by the spec that first uses them, not up front.
+
+### Dependency policy
+
+- The approved list is what is in `pubspec.yaml`. **Adding, removing, or swapping any package
+  requires Maro's explicit approval first.** Propose it in the plan with: what it is for, why the
+  current set can't do it, and its maintenance status.
+- Use the latest versions compatible with Dart 3.9.2 / Flutter 3.35.5; pin with caret ranges and
+  commit `pubspec.lock`.
+- Never add a package just to save a few lines of code.
+
+---
+
+## 4. Architecture
+
+Clean Architecture, **feature-first**. Dependencies point inward only:
+`presentation → domain ← data`.
+
+```
+lib/
+  main_dev.dart, main_prod.dart     # flavor entry points → app/bootstrap.dart
+  app/
+    app.dart                        # MaterialApp.router, theme, l10n, ScreenUtilInit
+    bootstrap.dart                  # Sentry, DI, error zones, logger
+    di/injection.dart               # get_it setup; calls each feature's register fn
+    router/                         # routes, guards, route names
+  core/
+    config/                         # Env (base URL, Sentry DSN, flavor)
+    network/                        # ApiClient, endpoints, interceptors, response parsing
+    error/                          # Exceptions, Failures, mappers
+    storage/                        # SecureStorageService, PreferencesService
+    theme/                          # tokens: colors, typography, spacing, radii, shadows
+    widgets/                        # shared design-system components
+    usecase/                        # UseCase<Type, Params> base
+    logging/ connectivity/ utils/ extensions/
+  features/<feature>/
+    data/
+      datasources/                  # remote (and local cache when needed)
+      models/                       # DTOs: freezed + json_serializable, toEntity()
+      repositories/                 # *RepositoryImpl
+    domain/
+      entities/                     # pure Dart, Equatable
+      repositories/                 # abstract contracts
+      usecases/                     # one public call()
+    presentation/
+      bloc/                         # *_bloc.dart / *_cubit.dart, events, states
+      pages/                        # route-level screens
+      widgets/                      # feature-private widgets
+  l10n/                             # app_en.arb, app_ar.arb
+test/                               # mirrors lib/
+  fixtures/api/                     # real captured API responses (JSON)
+```
+
+### Layer rules
+
+- **domain** imports nothing from Flutter, `dio`, `json_*`, or `data/`. Pure Dart.
+- **data** never leaks DTOs upward: repositories return entities.
+- Repositories return `Future<Either<Failure, T>>`. They never throw.
+- Datasources throw typed exceptions (`ServerException`, `NetworkException`, …); repositories
+  catch and map them to `Failure`s.
+- Blocs/Cubits depend on **use cases**, never on datasources or `dio`.
+- Widgets never call `getIt` directly, except to create the bloc in the route/page builder.
+- Features don't import each other's `data/` or `presentation/`. Shared needs go to `core/` or
+  are exposed through a domain contract.
+
+### State management
+
+- **Cubit** for simple screen state; **Bloc** for event-driven flows (auth session, multi-step
+  apply flow, paginated/searchable lists with debounce).
+- States are `freezed` sealed classes (e.g. `initial / loading / success / failure`), or a single
+  `freezed` state with a `FormzSubmissionStatus` for forms.
+- Form inputs are `FormzInput` subclasses with validation in the domain or presentation layer —
+  never inline in widgets.
+- One global `AuthBloc` (session) provided above the router; everything else is scoped to its
+  route.
+
+### DI (get_it)
+
+- Each feature exposes `registerXDependencies(GetIt sl)`.
+- Datasources, repositories, use cases → `registerLazySingleton`. Blocs/Cubits → `registerFactory`.
+
+---
+
+## 5. Networking & API contract
+
+- Base URL comes from `Env` (per flavor, via `--dart-define-from-file`). Never hardcode it.
+- All endpoints are constants in `core/network/api_endpoints.dart`.
+- Auth: `Authorization: Bearer <jwt>` on every request except the public auth endpoints
+  (login, create, forgot-password, verify-otp, reset-password).
+- There is **no refresh-token endpoint**. On `401`: clear the session and route to login with a
+  "session expired" message. No silent retry loops.
+- `POST /api/Auth/login` accepts `deviceToken`: send the FCM token when one is available.
+- Swagger documents request bodies but **not response bodies or error shapes**. Therefore:
+  - Every DTO must be written from a real captured response saved in
+    `test/fixtures/api/<feature>/<endpoint>.json`, with a parsing test.
+  - When a spec starts, the first data-layer task is **"capture fixtures"**: Maro supplies
+    responses, or they are captured from the dev environment with a test account. If no real
+    response is available yet, build domain + presentation against fakes, mark the DTO and its
+    fixture `PROVISIONAL` with a TODO, and list it in the PR as a blocker for release. Never ship
+    a provisional DTO to the stores.
+  - Response-envelope handling (if the API wraps data in `{ data, message, success }` or similar)
+    lives in one place: `core/network/`.
+  - Integer enums (`UserType`, `ClientStatus 1–22`, `RequestStatus`, `PaymentMethod`, …) are
+    mapped to Dart enums only once their meanings are confirmed. Unknown values map to an
+    `unknown` case — never crash.
+- Timeouts: connect 15s, receive 30s; uploads use a longer send timeout.
+- Interceptors: auth header, logging (debug only, redacted, never logs multipart bodies), error
+  mapping, connectivity check.
+- Document uploads (`POST /api/Data/upload`, multipart: `File`, `Name`, `CreatedDate`,
+  `SheetId`): allowed types **PDF, JPG, PNG**; max size **5 MB** per file. Validate type (by
+  content, not only extension) and size on the device before sending; show progress; support
+  cancel and retry. The student's documents are listed with `GET Data/files?sheetId=` and
+  removed with `POST Data/delete-file?id=` (confirm before deleting). Where the student's
+  `SheetId` comes from is `[NEEDS CLARIFICATION]`.
+
+---
+
+## 6. Errors, logging, monitoring
+
+- `Failure` types: `NetworkFailure`, `TimeoutFailure`, `UnauthorizedFailure`,
+  `ServerFailure(statusCode, message)`, `ValidationFailure(fieldErrors)`, `CacheFailure`,
+  `UnknownFailure`.
+- UI maps each `Failure` to a **localized** message. Raw server/exception text is never shown to
+  users unless we've confirmed the server message is user-facing and localized.
+- `logger` is wrapped in `AppLogger`. Release builds log `warning` and above only. `print` and
+  `debugPrint` are banned.
+- Sentry: initialized in `bootstrap.dart`, DSN from `Env`, enabled for staging/prod only.
+  `sendDefaultPii = false`. Scrub `Authorization` headers, passwords, OTPs, emails, phone
+  numbers, FCM tokens, file names and file contents in `beforeSend`.
+- Uncaught errors: `FlutterError.onError` + `PlatformDispatcher.instance.onError` → Sentry.
+
+---
+
+## 7. Security & privacy
+
+- JWT and any user identifiers live **only** in `flutter_secure_storage`. `shared_preferences`
+  holds non-sensitive prefs only (locale, onboarding seen, theme).
+- Names, phone numbers, emails, application details and uploaded documents (passports,
+  certificates, transcripts) are personal data: never log them or send them to Sentry.
+- Documents are read from the picker, uploaded, and not kept: any temp copy (compression,
+  conversion) is deleted after upload or cancel. No document caching in V1.
+- Logout clears secure storage, in-memory session, and per-user caches.
+- No secrets in the repo. `env/*.json` with real values is gitignored; commit `env/example.json`.
+- Request only the permissions a spec needs (V1: notifications, camera, photo library).
+  Request them at the moment of use, not on launch. Permission prompts and `Info.plist`
+  strings must explain _why_.
+- Firebase config files (`google-services.json`, `GoogleService-Info.plist`) are per flavor.
+
+---
+
+## 8. UI / UX
+
+- Source of truth: **Claude Design** exports in `docs/design/` (one folder per feature). Each
+  spec links the screens it implements. If a screen has no design, ask before inventing one.
+- All colors, text styles, spacing, radii and shadows come from `core/theme/` tokens. **No hardcoded
+  colors, font sizes or magic numbers in widgets.**
+- `flutter_screenutil` design size: **402 × 874** (the Claude Design frame). Use `.w/.h/.r/.sp`
+  for dimensions.
+- Reuse `core/widgets/` components (buttons, text fields, app bar, cards, empty/error states,
+  shimmer skeletons, upload tile with `dotted_border`). Add a new shared component instead of
+  duplicating one.
+- Every data screen handles: **loading (shimmer)**, **empty**, **error with retry**, and
+  **offline**.
+- Accessibility: min tap target 48×48, semantic labels on icons/images, supports text scale up to
+  1.3 without overflow, sufficient contrast.
+- Light theme only in V1. No dark mode: force `ThemeMode.light`.
+
+---
+
+## 9. Localization (EN + AR, RTL)
+
+- Languages: English (**default**) and Arabic. On first launch the app uses Arabic only if the
+  device language is Arabic; otherwise English. The user can switch in settings; the choice is
+  persisted.
+- No hardcoded user-facing strings — everything through ARB + `context.l10n`.
+- RTL-safe layouts only: `EdgeInsetsDirectional`, `AlignmentDirectional`,
+  `start/end` (never `left/right`), directional icons mirrored.
+- Dates, numbers and currency through `intl` with the active locale.
+
+---
+
+## 10. Testing
+
+- Unit tests: use cases, repositories (success + each failure mapping), blocs (`bloc_test`),
+  `FormzInput` validators.
+- DTO parsing tests against every fixture in `test/fixtures/api/`.
+- Widget tests for each page's loading / success / empty / error states and form validation.
+- Mocks with `mocktail`. No real network in tests.
+- Targets: domain + data ≥ 80% coverage, presentation logic (blocs) ≥ 80%.
+
+---
+
+## 11. Code style
+
+- Lints: `very_good_analysis`. Zero analyzer warnings.
+- `dart format` on every file. Prefer `const`. No `!` without a comment justifying it.
+- Files: `snake_case.dart`; suffixes `_page`, `_view`, `_bloc`, `_cubit`, `_state`, `_event`,
+  `_model` (DTO), `_entity` is optional (entities use plain names), `_repository`,
+  `_repository_impl`, `_remote_data_source`, `_usecase`.
+- One public widget per file; keep files under ~300 lines — split widgets out.
+- Generated files (`*.g.dart`, `*.freezed.dart`) are committed.
+- Comments explain _why_, not _what_. Public APIs in `core/` get doc comments.
+
+---
+
+## 12. Git
+
+- Branch per spec: `NNN-feature-name`. Never commit to `main` directly.
+- Conventional Commits: `feat(auth): …`, `fix(apply): …`, `chore(deps): …`, `test(…)`, `docs(…)`.
+- Small commits that each build and pass tests.
+- PR description: spec link, what changed, screenshots (EN + AR) for UI, test notes.
+
+---
+
+## 13. Commands
+
+```bash
+fvm flutter pub get
+fvm dart run build_runner build --delete-conflicting-outputs
+fvm flutter gen-l10n
+fvm flutter analyze
+fvm flutter test --coverage
+fvm flutter run --flavor dev -t lib/main_dev.dart --dart-define-from-file=env/dev.json
+fvm flutter build appbundle --flavor prod -t lib/main_prod.dart --dart-define-from-file=env/prod.json
+fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-from-file=env/prod.json
+```
+
+---
+
+## 14. Definition of done (per spec)
+
+- [ ] All acceptance criteria in `spec.md` pass on a real Android and iOS device/simulator.
+- [ ] EN and AR (RTL) both checked; no overflow at text scale 1.3.
+- [ ] Loading / empty / error / offline states implemented.
+- [ ] `flutter analyze` clean, all tests green, coverage targets met.
+- [ ] No hardcoded strings, colors, sizes, URLs or secrets.
+- [ ] API fixtures captured for every new endpoint used.
+- [ ] `tasks.md` fully checked; roadmap status in §15 updated.
+
+### Always ask Maro before
+
+- Adding/removing/swapping a dependency.
+- Assuming any undocumented API behaviour (response shape, enum meaning, error format).
+- Using an endpoint not listed for the current spec, or any back-office endpoint.
+- Changing architecture, folder structure, or this file.
+- Touching signing, bundle IDs, store configuration, or Firebase projects.
+
+---
+
+## 15. V1 spec roadmap
+
+| #   | Spec                                                       | Main endpoints                                                                     | Status |
+| --- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------ |
+| 001 | Project foundation                                         | —                                                                                  | ⬜     |
+| 002 | Design system & app shell                                  | —                                                                                  | ⬜     |
+| 003 | Authentication & session (login, student register, logout) | `Auth/login`, `Auth/create`, `Auth/logout`                                         | ⬜     |
+| 004 | Password recovery & change password                        | `Auth/forgot-password`, `verify-otp`, `reset-password`, `change-password`          | ⬜     |
+| 005 | University discovery                                       | `Universities?category=`                                                           | ⬜     |
+| 006 | Apply to universities                                      | `Application/apply`, `Dropdowns/Countries`                                         | ⬜     |
+| 007 | My applications & status tracking                          | `Application/mine`, `Dropdowns/ClientStatuses`, `RequestStatuses`                  | ⬜     |
+| 008 | My documents (upload, list, delete)                        | `Data/upload`, `Data/files`, `Data/delete-file`                                    | ⬜     |
+| 009 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`) | ⬜     |
+| 010 | Profile, settings, contact us & account deletion           | `ContactUs/PostContactUs`, account-deletion endpoint (being built by backend)      | ⬜     |
+| 011 | Release readiness (stores)                                 | —                                                                                  | ⬜     |
+
+Blocker for 010/011: Apple requires in-app account deletion for any app that allows sign-up.
+The backend team is building the endpoint; 011 can't ship without it.
+
+---
+
+## Changelog
+
+- 2026-10-22 — v1.3: `Data/files` and `Data/delete-file` approved for students; uploads limited
+  to PDF/JPG/PNG, 5 MB max; `pdf` package dropped.
+- 2026-10-22 — v1.2: student `userType` = 2; document upload via `Data/upload` back in V1
+  (new spec 008, file packages back in use); referrals & withdrawals are agent-only → V2;
+  roadmap renumbered (11 specs).
+- 2026-10-22 — v1.1: approved package changes (dio, go_router, fpdart, firebase_messaging, dev
+  tooling; removed postgrest/dartz; firebase_auth → V2); Bearer auth; students-only V1;
+  `Application/apply` (no uploads); English default, no dark mode; design frame 402×874;
+  account deletion added; fixture-capture rule for undocumented responses.
+- 2026-10-22 — v1.0 initial constitution.
