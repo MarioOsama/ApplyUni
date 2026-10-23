@@ -276,9 +276,13 @@ needed.
 
 **`Redactor`** is shared by `LoggingInterceptor`, `AppLogger` and `SentryScrubber`:
 
-- Key-based redaction (case-insensitive) on maps, headers and query parameters: `authorization`,
-  `token`, `password*`, `otp`, `code`, `email`, `phone*`, `mobile`, `devicetoken`, `fcmtoken`,
-  `name`, `filename`, `file`.
+- Key-based redaction (case-insensitive) on maps, headers and query parameters. A key is
+  sensitive when it **contains** any of `authorization`, `token`, `password`, `otp`, `email`,
+  `phone`, `mobile`, `name` or `file` (so `newPassword`, `accessToken`, `fcmToken`,
+  `mobileNumber`, `fullName` and `fileName` are all caught), or when it **equals** `code`
+  (exact, so `statusCode` and `errorCode` stay readable). Over-redacting a diagnostic key is
+  acceptable; leaking personal data isn't. (Changed 2026-10-23 during implementation: exact and
+  prefix matching missed spec 004's `newPassword`/`confirmPassword` fields.)
 - Pattern-based redaction on free text: JWTs (`eyJ…`), email addresses, phone-like digit runs of
   8 or more.
 - Multipart (`FormData`) bodies are never serialised. They're replaced by

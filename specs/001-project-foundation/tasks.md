@@ -97,8 +97,8 @@ logging, storage, connectivity service, l10n scaffolding, theme tokens, DI and t
 
 ### Config
 
-- [ ] T009 [P] Create `lib/core/config/flavor.dart`: `enum Flavor { dev, prod }` with `static Flavor? tryParse(String value)`.
-- [ ] T010 [P] Write `test/core/config/env_test.dart` against `Env.fromMap`. Cover:
+- [X] T009 [P] Create `lib/core/config/flavor.dart`: `enum Flavor { dev, prod }` with `static Flavor? tryParse(String value)`.
+- [X] T010 [P] Write `test/core/config/env_test.dart` against `Env.fromMap`. Cover:
   - valid dev and prod maps
   - missing `FLAVOR`
   - `FLAVOR` that doesn't match the expected flavor (`main_dev` expects `dev`)
@@ -112,7 +112,7 @@ logging, storage, connectivity service, l10n scaffolding, theme tokens, DI and t
   - `ENABLE_LOGGING` missing → `false`
 
   Each error case expects a `StateError` whose message names the key and contains "run with `--dart-define-from-file=env/<flavor>.json`; see README".
-- [ ] T011 Create `lib/core/config/env.dart` with an immutable `Env` (Equatable):
+- [X] T011 Create `lib/core/config/env.dart` with an immutable `Env` (Equatable):
   - Fields: `flavor` (`Flavor`); `apiBaseUrl` (`Uri`, "Absolute and `https`, no trailing slash"); `sentryDsn` (`String?`, "Optional. Ignored in dev"); `enableLogging` (`bool`, default `false`, "Effective only in debug builds").
   - Getters: `isProd`, and `crashReportingEnabled` ("true only when `isProd` and `sentryDsn` is non-empty").
   - `factory Env.fromMap(Map<String, Object?> values, {required Flavor expected})` does all the validation.
@@ -121,8 +121,8 @@ logging, storage, connectivity service, l10n scaffolding, theme tokens, DI and t
 
 ### Errors and use-case base
 
-- [ ] T012 [P] Create `lib/core/error/exceptions.dart`: `sealed class AppException implements Exception` with the subclasses `NetworkException`, `TimeoutException`, `UnauthorizedException`, `ServerException(int statusCode, String? message)`, `ValidationException(Map<String, List<String>> fieldErrors, String? traceId)`, `CacheException`, `ParseException`, `UnknownException` and `RequestCancelledException`. Each takes an optional `Object? cause`. `toString()` never includes `message` or field-error values (they may hold server text).
-- [ ] T013 [P] Create `lib/core/error/failures.dart` as a freezed sealed `Failure`, with the variants exactly as in data-model.md:
+- [X] T012 [P] Create `lib/core/error/exceptions.dart`: `sealed class AppException implements Exception` with the subclasses `NetworkException`, `TimeoutException`, `UnauthorizedException`, `ServerException(int statusCode, String? message)`, `ValidationException(Map<String, List<String>> fieldErrors, String? traceId)`, `CacheException`, `ParseException`, `UnknownException` and `RequestCancelledException`. Each takes an optional `Object? cause`. `toString()` never includes `message` or field-error values (they may hold server text).
+- [X] T013 [P] Create `lib/core/error/failures.dart` as a freezed sealed `Failure`, with the variants exactly as in data-model.md:
   - `NetworkFailure()`, `TimeoutFailure()`, `UnauthorizedFailure()`
   - `ServerFailure({required int statusCode, String? message})`
   - `ValidationFailure({required Map<String, List<String>> fieldErrors, String? traceId})`
@@ -133,35 +133,35 @@ logging, storage, connectivity service, l10n scaffolding, theme tokens, DI and t
   - `bool hasFieldErrorsOnly(Set<String> knownFields)`: false when any key (e.g. `""`, `model`, `id`) is not a known field.
 
   Run build_runner and commit `failures.freezed.dart`.
-- [ ] T014 [P] Write `test/core/error/failures_test.dart`. Cover `messagesFor` case-insensitivity and an unknown key → empty list, and `hasFieldErrorsOnly` with the keys `{"File","Name","SheetId"}` vs `{"", "model"}` vs `{"id"}`.
-- [ ] T015 [P] Write `test/core/error/exception_to_failure_test.dart`. Each `AppException` maps 1:1 to the Failure of the same name, keeping `statusCode`, `message`, `fieldErrors` and `traceId`. `ParseException` and `UnknownException` map to `UnknownFailure`. `RequestCancelledException` throws an `ArgumentError`, because it must never become a Failure (research R4).
-- [ ] T016 Create `lib/core/error/exception_to_failure.dart`: `Failure mapExceptionToFailure(AppException e)`, the single mapping used by every repository. Make T015 pass.
-- [ ] T017 [P] Create `lib/core/usecase/usecase.dart`:
+- [X] T014 [P] Write `test/core/error/failures_test.dart`. Cover `messagesFor` case-insensitivity and an unknown key → empty list, and `hasFieldErrorsOnly` with the keys `{"File","Name","SheetId"}` vs `{"", "model"}` vs `{"id"}`.
+- [X] T015 [P] Write `test/core/error/exception_to_failure_test.dart`. Each `AppException` maps 1:1 to the Failure of the same name, keeping `statusCode`, `message`, `fieldErrors` and `traceId`. `ParseException` and `UnknownException` map to `UnknownFailure`. `RequestCancelledException` throws an `ArgumentError`, because it must never become a Failure (research R4).
+- [X] T016 Create `lib/core/error/exception_to_failure.dart`: `Failure mapExceptionToFailure(AppException e)`, the single mapping used by every repository. Make T015 pass.
+- [X] T017 [P] Create `lib/core/usecase/usecase.dart`:
   - `abstract interface class UseCase<T, P> { Future<Either<Failure, T>> call(P params); }`
   - `abstract interface class StreamUseCase<T, P> { Stream<T> call(P params); }`
   - `class NoParams extends Equatable`
-- [ ] T018 [P] Create `lib/core/error/error_reporter.dart`:
+- [X] T018 [P] Create `lib/core/error/error_reporter.dart`:
   - `enum ReportLevel { warning, error }`.
   - `abstract interface class ErrorReporter { Future<void> report(Object error, StackTrace? stackTrace, {ReportLevel level = ReportLevel.error, Map<String, Object?>? hint}); }`.
   - `class NoopErrorReporter implements ErrorReporter`. The Sentry implementation is added in US3.
 
 ### Logging
 
-- [ ] T019 [P] Write `test/core/logging/redactor_test.dart`:
+- [X] T019 [P] Write `test/core/logging/redactor_test.dart`:
   - Key-based redaction is case-insensitive, on nested maps, lists, headers and query parameters, for `authorization`, `token`, `password*`, `otp`, `code`, `email`, `phone*`, `mobile`, `devicetoken`, `fcmtoken`, `name`, `filename` and `file`. Each value becomes `[REDACTED]`.
   - Free-text patterns: a JWT (`eyJ…`), an email address and a run of 8+ digits are replaced.
   - A `FormData` value becomes `<multipart: N fields, M files>`.
   - Non-sensitive keys (e.g. `status`, `traceId`) are kept.
-- [ ] T020 Create `lib/core/logging/redactor.dart`:
+- [X] T020 Create `lib/core/logging/redactor.dart`:
   - `class Redactor` with `Object? redact(Object? value)`, `String redactText(String text)` and `Uri redactUri(Uri uri)` (redacts every query value).
   - The rules are as in research R9.
   - It's the single redaction source for logging and Sentry.
   - Make T019 pass.
-- [ ] T021 [P] Write `test/core/logging/app_logger_test.dart`, with an injected `LogOutput` that captures lines:
+- [X] T021 [P] Write `test/core/logging/app_logger_test.dart`, with an injected `LogOutput` that captures lines:
   - In release mode (`isRelease: true`), `debug` and `info` are dropped and `warning` and `error` are emitted.
   - In debug mode all levels are emitted.
   - Messages pass through `Redactor.redactText`, so an email in a message never reaches the output.
-- [ ] T022 Create `lib/core/logging/app_logger.dart`, wrapping `logger`'s `Logger`:
+- [X] T022 Create `lib/core/logging/app_logger.dart`, wrapping `logger`'s `Logger`:
   - Constructor: `AppLogger({required Redactor redactor, bool isRelease = kReleaseMode, LogOutput? output})`.
   - Level is `Level.trace` in debug and `Level.warning` in release.
   - Methods: `debug`, `info`, `warning`, `error(message, {error, stackTrace})`.
@@ -170,42 +170,42 @@ logging, storage, connectivity service, l10n scaffolding, theme tokens, DI and t
 
 ### Storage
 
-- [ ] T023 [P] Write `test/core/storage/secure_storage_service_impl_test.dart` with a mocktail `FlutterSecureStorage`:
+- [X] T023 [P] Write `test/core/storage/secure_storage_service_impl_test.dart` with a mocktail `FlutterSecureStorage`:
   - read, write and delete for the keys `auth_token` and `user_id`
   - `clear()` deletes both
   - a `PlatformException` on read returns `null` (the session is treated as absent, and the app keeps launching)
   - a `PlatformException` on write or delete throws `CacheException`
-- [ ] T024 Create `lib/core/storage/secure_storage_service.dart` (abstract) and `lib/core/storage/secure_storage_service_impl.dart`:
+- [X] T024 Create `lib/core/storage/secure_storage_service.dart` (abstract) and `lib/core/storage/secure_storage_service_impl.dart`:
   - Methods: `readToken`, `writeToken`, `readUserId`, `writeUserId`, `clear`.
   - Key constants are exactly `auth_token` and `user_id`.
   - Construct `FlutterSecureStorage` with `AndroidOptions(resetOnError: true, migrateOnAlgorithmChange: true)`. Don't use the deprecated `encryptedSharedPreferences` (research R2).
   - Use `IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device, synchronizable: false)`.
   - Make T023 pass.
-- [ ] T025 [P] Write `test/core/storage/preferences_service_impl_test.dart` using `SharedPreferences.setMockInitialValues`:
+- [X] T025 [P] Write `test/core/storage/preferences_service_impl_test.dart` using `SharedPreferences.setMockInitialValues`:
   - `readLanguageCode` / `writeLanguageCode` for key `app_language`
   - `isFirstLaunchDone` / `markFirstLaunchDone` for key `first_launch_done` (`bool`, default `false`)
   - a stored value of the wrong type returns `null` or `false`
-- [ ] T026 Create `lib/core/storage/preferences_service.dart` (abstract) and `lib/core/storage/preferences_service_impl.dart`, wrapping a `SharedPreferences` instance passed into the constructor. Key constants are exactly `app_language` (`'en'` | `'ar'`) and `first_launch_done`. Write errors throw `CacheException`. Make T025 pass.
+- [X] T026 Create `lib/core/storage/preferences_service.dart` (abstract) and `lib/core/storage/preferences_service_impl.dart`, wrapping a `SharedPreferences` instance passed into the constructor. Key constants are exactly `app_language` (`'en'` | `'ar'`) and `first_launch_done`. Write errors throw `CacheException`. Make T025 pass.
 
 ### Connectivity service (used by the API layer in US2 and the cubit in US4)
 
-- [ ] T027 [P] Write `test/core/connectivity/connectivity_service_impl_test.dart` with a mocktail `Connectivity`:
+- [X] T027 [P] Write `test/core/connectivity/connectivity_service_impl_test.dart` with a mocktail `Connectivity`:
   - `[none]` → offline
   - `[]` → offline
   - `[wifi]` → online
   - `[mobile, none]` → online
   - `currentStatus()` reads `checkConnectivity()`
   - `onStatusChanged` maps `onConnectivityChanged`
-- [ ] T028 Create `lib/core/connectivity/connectivity_status.dart` (`enum ConnectivityStatus { online, offline }`) and `lib/core/connectivity/connectivity_service.dart` (abstract: `Future<ConnectivityStatus> currentStatus()`, `Stream<ConnectivityStatus> get onStatusChanged`) plus `lib/core/connectivity/connectivity_service_impl.dart` over `connectivity_plus` 7.x. Offline means the list is empty or contains only `none`. Make T027 pass.
+- [X] T028 Create `lib/core/connectivity/connectivity_status.dart` (`enum ConnectivityStatus { online, offline }`) and `lib/core/connectivity/connectivity_service.dart` (abstract: `Future<ConnectivityStatus> currentStatus()`, `Stream<ConnectivityStatus> get onStatusChanged`) plus `lib/core/connectivity/connectivity_service_impl.dart` over `connectivity_plus` 7.x. Offline means the list is empty or contains only `none`. Make T027 pass.
 
 ### Localization scaffolding
 
-- [ ] T029 Run `flutter gen-l10n` on the ARB files from T005 and commit `lib/l10n/app_localizations.dart`, `app_localizations_en.dart` and `app_localizations_ar.dart`.
-- [ ] T030 Create `lib/core/extensions/context_l10n.dart`: `extension ContextL10n on BuildContext { AppLocalizations get l10n => AppLocalizations.of(this); }`.
+- [X] T029 Run `flutter gen-l10n` on the ARB files from T005 and commit `lib/l10n/app_localizations.dart`, `app_localizations_en.dart` and `app_localizations_ar.dart`.
+- [X] T030 Create `lib/core/extensions/context_l10n.dart`: `extension ContextL10n on BuildContext { AppLocalizations get l10n => AppLocalizations.of(this); }`.
 
 ### Theme tokens (needed by app.dart in US1; verified in US5)
 
-- [ ] T031 [P] Create `lib/core/theme/app_colors.dart` from ApplyUni Brand Book v2.0 §12:
+- [X] T031 [P] Create `lib/core/theme/app_colors.dart` from ApplyUni Brand Book v2.0 §12:
   - `primary` `#DF416A`
   - `primaryAccessible` `#B82F53` (small text and controls on light backgrounds)
   - `navy` `#182841`
@@ -216,16 +216,16 @@ logging, storage, connectivity service, l10n scaffolding, theme tokens, DI and t
   - `white` `#FFFFFF`
 
   Leave out the plumage colours and Rose `#FF6B96`, which is for gradients only.
-- [ ] T032 [P] Create `lib/core/theme/app_typography.dart`: placeholder text styles using the default font (Cairo is bundled in spec 002), with sizes in `.sp`.
-- [ ] T033 [P] Create `lib/core/theme/app_spacing.dart`: placeholder `xs/sm/md/lg/xl` getters returning `.w`-scaled values.
-- [ ] T034 [P] Create `lib/core/theme/app_radii.dart`: placeholder `sm/md/lg` getters returning `.r`-scaled `Radius` and `BorderRadius` values.
-- [ ] T035 [P] Create `lib/core/theme/app_shadows.dart`: a placeholder `card` `List<BoxShadow>` built from `AppColors`.
-- [ ] T036 Create `lib/core/theme/app_theme.dart`: `AppTheme.light()` builds `ThemeData(useMaterial3: true, brightness: Brightness.light, colorScheme: …, textTheme: …)` from the tokens only (depends on T031–T035).
-- [ ] T037 Create `lib/core/widgets/app_scaffold.dart` (after T033): a shared `Scaffold` wrapper with an optional `top` slot (for `OfflineBanner` in US4), body padding through `EdgeInsetsDirectional` and `AppSpacing`, and `SafeArea`.
+- [X] T032 [P] Create `lib/core/theme/app_typography.dart`: placeholder text styles using the default font (Cairo is bundled in spec 002), with sizes in `.sp`.
+- [X] T033 [P] Create `lib/core/theme/app_spacing.dart`: placeholder `xs/sm/md/lg/xl` getters returning `.w`-scaled values.
+- [X] T034 [P] Create `lib/core/theme/app_radii.dart`: placeholder `sm/md/lg` getters returning `.r`-scaled `Radius` and `BorderRadius` values.
+- [X] T035 [P] Create `lib/core/theme/app_shadows.dart`: a placeholder `card` `List<BoxShadow>` built from `AppColors`.
+- [X] T036 Create `lib/core/theme/app_theme.dart`: `AppTheme.light()` builds `ThemeData(useMaterial3: true, brightness: Brightness.light, colorScheme: …, textTheme: …)` from the tokens only (depends on T031–T035).
+- [X] T037 Create `lib/core/widgets/app_scaffold.dart` (after T033): a shared `Scaffold` wrapper with an optional `top` slot (for `OfflineBanner` in US4), body padding through `EdgeInsetsDirectional` and `AppSpacing`, and `SafeArea`.
 
 ### DI and test helpers
 
-- [ ] T038 Create `lib/app/di/injection.dart`:
+- [X] T038 Create `lib/app/di/injection.dart`:
   - `final GetIt sl = GetIt.instance;`
   - `Future<void> configureDependencies(Env env)` loads `SharedPreferences.getInstance()` and calls `registerCoreDependencies(sl, env, prefs)`.
   - `registerCoreDependencies` registers, all with `registerLazySingleton` (CLAUDE.md §4 DI):
@@ -234,9 +234,9 @@ logging, storage, connectivity service, l10n scaffolding, theme tokens, DI and t
     - `SecureStorageService`, `PreferencesService`
     - `ConnectivityService`
     - `ErrorReporter` (`NoopErrorReporter` for now)
-- [ ] T039 Create `test/helpers/mocks.dart` (after T018, T022, T024, T026, T028) with mocktail mocks for `SecureStorageService`, `PreferencesService`, `ConnectivityService`, `ErrorReporter`, `FlutterSecureStorage`, `Connectivity` and `AppLogger`.
-- [ ] T040 Create `test/helpers/pump_app.dart` (after T029, T036) with `extension PumpApp on WidgetTester { Future<void> pumpApp(Widget child, {Locale locale = const Locale('en'), Size size = const Size(402, 874), double textScale = 1.0}); }`. It wraps the child in `ScreenUtilInit(designSize: Size(402, 874), minTextAdapt: true, splitScreenMode: true)`, `MaterialApp` with `AppTheme.light()`, `themeMode: ThemeMode.light`, `AppLocalizations` delegates and supported locales, and a `MediaQuery` text scaler. It sets the physical size and resets it in `addTearDown`.
-- [ ] T041 Run `flutter analyze --fatal-infos` and `flutter test` and confirm both pass. Commit Phase 2.
+- [X] T039 Create `test/helpers/mocks.dart` (after T018, T022, T024, T026, T028) with mocktail mocks for `SecureStorageService`, `PreferencesService`, `ConnectivityService`, `ErrorReporter`, `FlutterSecureStorage`, `Connectivity` and `AppLogger`.
+- [X] T040 Create `test/helpers/pump_app.dart` (after T029, T036) with `extension PumpApp on WidgetTester { Future<void> pumpApp(Widget child, {Locale locale = const Locale('en'), Size size = const Size(402, 874), double textScale = 1.0}); }`. It wraps the child in `ScreenUtilInit(designSize: Size(402, 874), minTextAdapt: true, splitScreenMode: true)`, `MaterialApp` with `AppTheme.light()`, `themeMode: ThemeMode.light`, `AppLocalizations` delegates and supported locales, and a `MediaQuery` text scaler. It sets the physical size and resets it in `addTearDown`.
+- [X] T041 Run `flutter analyze --fatal-infos` and `flutter test` and confirm both pass. Commit Phase 2.
 
 **Checkpoint**: the foundation is ready. US1 and US2 can now proceed in parallel.
 
@@ -694,7 +694,7 @@ overflow, stays light in system dark mode, and meets the accessibility baseline.
 
 ### Tests for User Story 5 ⚠️ write first, confirm they fail
 
-- [ ] T131 [P] [US5] Write `test/core/theme/app_theme_test.dart`:
+- [ ] T131 [P] [US5] Write `test/core/theme/app_theme_test.dart`. Build the theme inside a pumped widget (e.g. `pumpApp`), or call `ScreenUtil.init` first: `AppTheme.light()` and the spacing/radii/shadow tokens read ScreenUtil's `late` fields and throw `LateInitializationError` if ScreenUtil isn't initialised. Assert:
   - `AppTheme.light().brightness == Brightness.light`.
   - `colorScheme.primary == AppColors.primary` (`#DF416A`), and the other mapped roles equal their tokens.
   - Each `AppColors` constant equals its brand-book hex from T031.
