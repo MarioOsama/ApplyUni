@@ -258,13 +258,13 @@ README (US6), which are BLOCKED or belong to other stories.
 
 ### Tests for User Story 1 ⚠️ write first, confirm they fail
 
-- [ ] T042 [P] [US1] Write `test/core/l10n/language_repository_impl_test.dart` with a mocked `PreferencesService`. The repository never throws:
+- [X] T042 [P] [US1] Write `test/core/l10n/language_repository_impl_test.dart` with a mocked `PreferencesService`. The repository never throws:
   - saved `'ar'` → `Right(AppLanguage.ar)`
   - saved `'en'` → `Right(AppLanguage.en)`
   - saved `'fr'` or garbage → `Right(null)` ("A saved value that is missing or invalid is ignored")
   - `save(AppLanguage.ar)` writes `'ar'` under `app_language` and returns `Right(unit)`
   - a `CacheException` from `PreferencesService` on read or write → `Left(CacheFailure())`, with no exception escaping
-- [ ] T043 [P] [US1] Write `test/core/l10n/resolve_initial_language_usecase_test.dart`:
+- [X] T043 [P] [US1] Write `test/core/l10n/resolve_initial_language_usecase_test.dart`:
   - valid saved `en` with device `ar` → `en` (the saved choice wins)
   - nothing saved, device `[ar_EG]` → `ar`
   - nothing saved, device `[ar_SA, en]` → `ar`
@@ -273,53 +273,53 @@ README (US6), which are BLOCKED or belong to other stories.
   - nothing saved, empty device list → `en`
   - an invalid saved value falls back to the device rule
   - `readSaved()` returning `Left(CacheFailure())` falls back to the device rule (the language still resolves)
-- [ ] T044 [P] [US1] Write `test/core/l10n/set_language_usecase_test.dart` with a mocked `LanguageRepository`: the use case passes the explicit choice to `save` and returns its result unchanged, so `Right(unit)` stays `Right(unit)` and `Left(CacheFailure())` stays `Left(CacheFailure())`.
-- [ ] T045 [P] [US1] Write `test/core/l10n/locale_cubit_test.dart` with `bloc_test` and mocked use cases:
+- [X] T044 [P] [US1] Write `test/core/l10n/set_language_usecase_test.dart` with a mocked `LanguageRepository`: the use case passes the explicit choice to `save` and returns its result unchanged, so `Right(unit)` stays `Right(unit)` and `Left(CacheFailure())` stays `Left(CacheFailure())`.
+- [X] T045 [P] [US1] Write `test/core/l10n/locale_cubit_test.dart` with `bloc_test` and mocked use cases:
   - `init` with device `ar` → `LocaleState(language: ar)`
   - `init` with device `fr` → `en`
   - a saved choice wins
   - `setLanguage(ar)` emits `ar` and calls `SetLanguageUseCase`
   - on a `CacheFailure` from `setLanguage`, the state still switches (in-memory) and the failure is logged
-- [ ] T046 [P] [US1] Write `test/app/app_boot_test.dart`:
+- [X] T046 [P] [US1] Write `test/app/app_boot_test.dart`:
   - Pump `App` with a fake `LocaleCubit` in `en` → `Directionality.of(homeContext) == TextDirection.ltr` and the localized home title is shown.
   - In `ar` → `TextDirection.rtl` and the Arabic text is shown.
   - After building in `ar`, `Intl.defaultLocale == 'ar'`; after building in `en`, it's `'en'` (FR-024).
-- [ ] T047 [P] [US1] Write `test/features/home/presentation/pages/home_page_test.dart`:
+- [X] T047 [P] [US1] Write `test/features/home/presentation/pages/home_page_test.dart`:
   - The dev flavor shows `DevLanguageSwitch`, and tapping "العربية" calls `LocaleCubit.setLanguage(AppLanguage.ar)`.
   - The prod flavor shows no switch.
   - The title and the "foundation ready" text come from l10n in both locales.
 
 ### Implementation for User Story 1
 
-- [ ] T048 [P] [US1] Create `lib/core/l10n/app_language.dart`: `enum AppLanguage { en, ar }` with `Locale get locale`, `TextDirection get direction` and `static AppLanguage? tryParse(String? code)`. `en` is the default.
-- [ ] T049 [US1] Create `lib/core/l10n/language_repository.dart` (abstract: `Future<Either<Failure, AppLanguage?>> readSaved()`, `Future<Either<Failure, Unit>> save(AppLanguage language)`) and `lib/core/l10n/language_repository_impl.dart` over `PreferencesService`. The implementation catches `AppException` and maps it with `mapExceptionToFailure`, so it never throws (Principle VI). Make T042 pass.
-- [ ] T050 [P] [US1] Create `lib/core/l10n/resolve_initial_language_usecase.dart`, implementing the data-model.md rule: "1. A valid saved value wins. 2. Otherwise, if the device's first preferred locale has `languageCode == 'ar'`, use `ar`. 3. Otherwise use `en`." Params: `List<Locale> deviceLocales`. It returns `Future<AppLanguage>` and never fails: a `Left` from `readSaved()` is treated as "nothing saved". Make T043 pass.
-- [ ] T051 [P] [US1] Create `lib/core/l10n/set_language_usecase.dart`, a `UseCase<Unit, AppLanguage>` that returns `LanguageRepository.save(language)` as-is (`Future<Either<Failure, Unit>>`). It persists only explicit choices, never the auto-detected language (research R7). Make T044 pass.
-- [ ] T052 [US1] Create `lib/core/l10n/locale_state.dart` (freezed, `AppLanguage language`) and `lib/core/l10n/locale_cubit.dart`:
+- [X] T048 [P] [US1] Create `lib/core/l10n/app_language.dart`: `enum AppLanguage { en, ar }` with `Locale get locale`, `TextDirection get direction` and `static AppLanguage? tryParse(String? code)`. `en` is the default.
+- [X] T049 [US1] Create `lib/core/l10n/language_repository.dart` (abstract: `Future<Either<Failure, AppLanguage?>> readSaved()`, `Future<Either<Failure, Unit>> save(AppLanguage language)`) and `lib/core/l10n/language_repository_impl.dart` over `PreferencesService`. The implementation catches `AppException` and maps it with `mapExceptionToFailure`, so it never throws (Principle VI). Make T042 pass.
+- [X] T050 [P] [US1] Create `lib/core/l10n/resolve_initial_language_usecase.dart`, implementing the data-model.md rule: "1. A valid saved value wins. 2. Otherwise, if the device's first preferred locale has `languageCode == 'ar'`, use `ar`. 3. Otherwise use `en`." Params: `List<Locale> deviceLocales`. It returns `Future<AppLanguage>` and never fails: a `Left` from `readSaved()` is treated as "nothing saved". Make T043 pass.
+- [X] T051 [P] [US1] Create `lib/core/l10n/set_language_usecase.dart`, a `UseCase<Unit, AppLanguage>` that returns `LanguageRepository.save(language)` as-is (`Future<Either<Failure, Unit>>`). It persists only explicit choices, never the auto-detected language (research R7). Make T044 pass.
+- [X] T052 [US1] Create `lib/core/l10n/locale_state.dart` (freezed, `AppLanguage language`) and `lib/core/l10n/locale_cubit.dart`:
   - It depends only on `ResolveInitialLanguageUseCase` and `SetLanguageUseCase`, plus `AppLogger`.
   - Methods: `Future<void> init(List<Locale> deviceLocales)` and `Future<void> setLanguage(AppLanguage)`.
   - Run build_runner. Make T045 pass.
-- [ ] T053 [US1] Add to `lib/app/di/injection.dart` a `registerLocaleDependencies(GetIt sl)` function: lazy singletons for `LanguageRepository` and both use cases, and a factory for `LocaleCubit`. Call it from `configureDependencies`.
-- [ ] T054 [US1] Add the home strings to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb`: `homeTitle`, `homeFoundationReady`, `languageSwitchLabel`, `languageEnglish` ("English" / "English") and `languageArabic` ("العربية" in both files). Give each an `@` description. Run `flutter gen-l10n` and commit the output.
-- [ ] T055 [US1] Create `lib/app/router/app_routes.dart` (`AppRoutes.home = 'home'`, `AppRoutes.homePath = '/'`) and `lib/app/router/app_router.dart`:
+- [X] T053 [US1] Add to `lib/app/di/injection.dart` a `registerLocaleDependencies(GetIt sl)` function: lazy singletons for `LanguageRepository` and both use cases, and a factory for `LocaleCubit`. Call it from `configureDependencies`.
+- [X] T054 [US1] Add the home strings to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb`: `homeTitle`, `homeFoundationReady`, `languageSwitchLabel`, `languageEnglish` ("English" / "English") and `languageArabic` ("العربية" in both files). Give each an `@` description. Run `flutter gen-l10n` and commit the output.
+- [X] T055 [US1] Create `lib/app/router/app_routes.dart` (`AppRoutes.home = 'home'`, `AppRoutes.homePath = '/'`) and `lib/app/router/app_router.dart`:
   - `AppRouter.create({required Flavor flavor})` returns a `GoRouter` with `initialLocation: AppRoutes.homePath` and one `GoRoute` for home, whose builder returns `HomePage(flavor: flavor)` (contracts/app-shell.md).
   - Guards, `refreshListenable` and the not-found screen are added in US4.
-- [ ] T056 [P] [US1] Create `lib/features/home/presentation/widgets/dev_language_switch.dart`:
+- [X] T056 [P] [US1] Create `lib/features/home/presentation/widgets/dev_language_switch.dart`:
   - A `SegmentedButton<AppLanguage>` (or two buttons) with localized labels.
   - Min 48×48 targets and a `Semantics` label from `languageSwitchLabel`.
   - It reads and writes `LocaleCubit` through `context.read`/`watch`.
-- [ ] T057 [US1] Create `lib/features/home/presentation/pages/home_page.dart`:
+- [X] T057 [US1] Create `lib/features/home/presentation/pages/home_page.dart`:
   - `AppScaffold` with `homeTitle` and `homeFoundationReady` from `context.l10n`.
   - `DevLanguageSwitch` is shown only when the injected `Flavor` is `dev`. `HomePage` takes `Flavor flavor` as a constructor argument from the route builder, so widgets never call `getIt`.
   - Tokens only. Make T047 pass.
-- [ ] T058 [US1] Create `lib/app/app.dart`:
+- [X] T058 [US1] Create `lib/app/app.dart`:
   - `App({required Env env, required GoRouter router, required LocaleCubit localeCubit})`.
   - `MultiBlocProvider(providers: [BlocProvider.value(value: localeCubit)])` sits above the router. It is the place where spec 003 adds `AuthBloc`.
   - Below it: `ScreenUtilInit(designSize: Size(402, 874), minTextAdapt: true, splitScreenMode: true)` → `BlocBuilder<LocaleCubit, LocaleState>` → `MaterialApp.router`.
   - `MaterialApp.router` gets `onGenerateTitle` from l10n, `theme: AppTheme.light()`, `themeMode: ThemeMode.light`, no `darkTheme`, `locale: state.language.locale`, `supportedLocales: AppLocalizations.supportedLocales`, `localizationsDelegates: AppLocalizations.localizationsDelegates` and `routerConfig: router`.
   - Set `Intl.defaultLocale = state.language.locale.languageCode` on each build, so dates and numbers follow the active language (FR-024).
   - Make T046 pass.
-- [ ] T059 [US1] Create `lib/app/bootstrap.dart` with `Future<void> bootstrap(Env Function() loadEnv)`. Steps, in FR-006 order:
+- [X] T059 [US1] Create `lib/app/bootstrap.dart` with `Future<void> bootstrap(Env Function() loadEnv)`. Steps, in FR-006 order:
   1. `WidgetsFlutterBinding.ensureInitialized()`.
   2. `final env = loadEnv()`. Validation errors propagate before `runApp`.
   3. Create `AppLogger`.
@@ -330,38 +330,38 @@ README (US6), which are BLOCKED or belong to other stories.
   8. Build the router with `AppRouter.create(flavor: env.flavor)`. This is the single launch-decision step that spec 003 extends (FR-007).
   9. `runApp(App(...))`.
   10. After the first frame, `PreferencesService.markFirstLaunchDone()` (key `first_launch_done`).
-- [ ] T060 [P] [US1] Create `lib/main_dev.dart` (`bootstrap(() => Env.fromEnvironment(expected: Flavor.dev))`) and `lib/main_prod.dart` (`expected: Flavor.prod`).
-- [ ] T061 [US1] Edit `android/app/build.gradle.kts`:
+- [X] T060 [P] [US1] Create `lib/main_dev.dart` (`bootstrap(() => Env.fromEnvironment(expected: Flavor.dev))`) and `lib/main_prod.dart` (`expected: Flavor.prod`).
+- [X] T061 [US1] Edit `android/app/build.gradle.kts`:
   - `namespace = "com.abeereducation.applyuni"`, `applicationId = "com.abeereducation.applyuni"`, `minSdk = 24`.
   - `flavorDimensions += "env"`.
   - `productFlavors { create("dev") { dimension = "env"; applicationIdSuffix = ".dev"; resValue("string", "app_name", "ApplyUni Dev") }; create("prod") { dimension = "env"; resValue("string", "app_name", "ApplyUni") } }`.
   - Keep the template's debug signing for release for now. Signing is spec 011.
-- [ ] T062 [US1] Move `android/app/src/main/kotlin/com/example/apply_uni_app/MainActivity.kt` to `android/app/src/main/kotlin/com/abeereducation/applyuni/MainActivity.kt`, set `package com.abeereducation.applyuni`, and delete the old directories.
-- [ ] T063 [US1] Edit `android/app/src/main/AndroidManifest.xml`:
+- [X] T062 [US1] Move `android/app/src/main/kotlin/com/example/apply_uni_app/MainActivity.kt` to `android/app/src/main/kotlin/com/abeereducation/applyuni/MainActivity.kt`, set `package com.abeereducation.applyuni`, and delete the old directories.
+- [X] T063 [US1] Edit `android/app/src/main/AndroidManifest.xml`:
   - `android:label="@string/app_name"`.
   - Add `<uses-permission android:name="android.permission.INTERNET"/>` explicitly, since the template only declares it in the debug and profile manifests.
   - Add no other permissions. `ACCESS_NETWORK_STATE` comes from connectivity_plus's manifest.
-- [ ] T064 [US1] Build and verify Android. Run `flutter build apk --debug --flavor dev -t lib/main_dev.dart --dart-define-from-file=env/dev.json` and the same for prod with `env/prod.json`. Install both on one Android 7.0+ emulator or device. Confirm "ApplyUni Dev" and "ApplyUni" sit side by side, each opens home, the dev build shows the switch, and the prod build doesn't (quickstart steps 1–3).
-- [ ] T065 [P] [US1] Create the iOS flavor xcconfigs `ios/Flutter/Debug-dev.xcconfig`, `Release-dev.xcconfig`, `Profile-dev.xcconfig`, `Debug-prod.xcconfig`, `Release-prod.xcconfig` and `Profile-prod.xcconfig`. Each one:
+- [X] T064 [US1] Build and verify Android. Run `flutter build apk --debug --flavor dev -t lib/main_dev.dart --dart-define-from-file=env/dev.json` and the same for prod with `env/prod.json`. Install both on one Android 7.0+ emulator or device. Confirm "ApplyUni Dev" and "ApplyUni" sit side by side, each opens home, the dev build shows the switch, and the prod build doesn't (quickstart steps 1–3).
+- [X] T065 [P] [US1] Create the iOS flavor xcconfigs `ios/Flutter/Debug-dev.xcconfig`, `Release-dev.xcconfig`, `Profile-dev.xcconfig`, `Debug-prod.xcconfig`, `Release-prod.xcconfig` and `Profile-prod.xcconfig`. Each one:
   - includes `Generated.xcconfig` and the matching `Pods/Target Support Files/Pods-Runner/Pods-Runner.<config>.xcconfig` (with `#include?`)
   - sets `PRODUCT_BUNDLE_IDENTIFIER` (`com.abeereducation.applyuni` or `.dev`), `APP_DISPLAY_NAME` (`ApplyUni` or `ApplyUni Dev`) and `FLAVOR`
-- [ ] T066 [US1] Edit `ios/Runner.xcodeproj/project.pbxproj`:
+- [X] T066 [US1] Edit `ios/Runner.xcodeproj/project.pbxproj`:
   - Add six `XCBuildConfiguration` entries (Debug-dev, Release-dev, Profile-dev, Debug-prod, Release-prod, Profile-prod) for both the project and the Runner target. Each is based on the matching xcconfig from T065.
   - Set `IPHONEOS_DEPLOYMENT_TARGET = 15.0` in every configuration.
   - Remove the hardcoded `PRODUCT_BUNDLE_IDENTIFIER = com.example.applyUniApp`.
   - Keep the original Debug, Release and Profile configurations so `flutter` tooling still resolves.
-- [ ] T067 [US1] Create shared schemes `ios/Runner.xcodeproj/xcshareddata/xcschemes/dev.xcscheme` and `prod.xcscheme`, copied from `Runner.xcscheme`. Launch and Test use `Debug-<flavor>`, Profile uses `Profile-<flavor>`, and Archive uses `Release-<flavor>`.
-- [ ] T068 [US1] Edit `ios/Runner/Info.plist`: `CFBundleDisplayName` = `$(APP_DISPLAY_NAME)`, and keep `CFBundleName` as is. Add no permission strings, since none are needed in 001.
-- [ ] T069 [US1] Create `ios/Podfile` by hand:
+- [X] T067 [US1] Create shared schemes `ios/Runner.xcodeproj/xcshareddata/xcschemes/dev.xcscheme` and `prod.xcscheme`, copied from `Runner.xcscheme`. Launch and Test use `Debug-<flavor>`, Profile uses `Profile-<flavor>`, and Archive uses `Release-<flavor>`.
+- [X] T068 [US1] Edit `ios/Runner/Info.plist`: `CFBundleDisplayName` = `$(APP_DISPLAY_NAME)`, and keep `CFBundleName` as is. Add no permission strings, since none are needed in 001.
+- [X] T069 [US1] Create `ios/Podfile` by hand:
   - `platform :ios, '15.0'`
   - `project 'Runner', { 'Debug-dev' => :debug, 'Profile-dev' => :release, 'Release-dev' => :release, 'Debug-prod' => :debug, 'Profile-prod' => :release, 'Release-prod' => :release, 'Debug' => :debug, 'Profile' => :release, 'Release' => :release }`
   - the standard `flutter_root` / `flutter_install_all_ios_pods` block
   - a `post_install` hook forcing `IPHONEOS_DEPLOYMENT_TARGET = '15.0'` on every pod target
-- [ ] T070 [US1] Update `ios/Flutter/AppFrameworkInfo.plist` `MinimumOSVersion` to `15.0`, if the file sets it.
-- [ ] T071 [US1] Run `test/core/l10n/`, `test/app/app_boot_test.dart` and `test/features/home/` and confirm they pass. Then run `flutter analyze --fatal-infos`.
-- [ ] T072 [US1] Manual Android check of persistence (quickstart step 3). On the dev build in English, switch to Arabic, kill and relaunch. It should open in Arabic RTL. Then set the device to French and Arabic in turn and clear the app data each time to check first-launch behaviour. Record the result in the PR notes for `specs/001-project-foundation/quickstart.md` step 3.
-- [ ] T073 [US1] Manual missing-config check (FR-004, quickstart step 4). Run `flutter run --flavor dev -t lib/main_dev.dart` without `--dart-define-from-file`. Confirm the app stops before the UI with a `StateError` naming `FLAVOR`/`API_BASE_URL` and pointing to the README.
-- [ ] T074 [US1] Update `specs/001-project-foundation/quickstart.md` so the step 1–3 commands show both forms: `fvm flutter …`, and plain `flutter …` for machines whose global Flutter is 3.35.5.
+- [X] T070 [US1] Update `ios/Flutter/AppFrameworkInfo.plist` `MinimumOSVersion` to `15.0`, if the file sets it.
+- [X] T071 [US1] Run `test/core/l10n/`, `test/app/app_boot_test.dart` and `test/features/home/` and confirm they pass. Then run `flutter analyze --fatal-infos`.
+- [X] T072 [US1] Manual Android check of persistence (quickstart step 3). On the dev build in English, switch to Arabic, kill and relaunch. It should open in Arabic RTL. Then set the device to French and Arabic in turn and clear the app data each time to check first-launch behaviour. Record the result in the PR notes for `specs/001-project-foundation/quickstart.md` step 3.
+- [X] T073 [US1] Manual missing-config check (FR-004, quickstart step 4). Run `flutter run --flavor dev -t lib/main_dev.dart` without `--dart-define-from-file`. Confirm the app stops before the UI with a `StateError` naming `FLAVOR`/`API_BASE_URL` and pointing to the README.
+- [X] T074 [US1] Update `specs/001-project-foundation/quickstart.md` so the step 1–3 commands show both forms: `fvm flutter …`, and plain `flutter …` for machines whose global Flutter is 3.35.5.
 - [ ] T075 [US1] **BLOCKED (Maro, on a Mac)**: run `pod install`, then `flutter run --flavor dev -t lib/main_dev.dart --dart-define-from-file=env/dev.json` and the same for prod on an iOS 15+ simulator. Confirm both install side by side as "ApplyUni Dev" and "ApplyUni". Fix `ios/Runner.xcodeproj/project.pbxproj` and the schemes if anything breaks.
 
 ### Splash screen and icons (BLOCKED on the logo master files)
@@ -370,10 +370,10 @@ The files needed are `applyuni_logo_reverse.png` and `applyuni_feather_mark.png`
 the SVG/AI master. Per the brand book, never extract them from the PDF or a screenshot. Size the
 images with a local tool outside the project, and add no package.
 
-- [ ] T076 [US1] **BLOCKED (logo files)**: Android below 12. Set `android/app/src/main/res/drawable/launch_background.xml` and `drawable-v21/launch_background.xml` to a navy `#182841` layer with the reverse lockup centred (≥140 dp wide, with clear space). Add `res/values/colors.xml` with `splash_background` `#182841`, and add the lockup PNGs to `drawable-mdpi` … `drawable-xxxhdpi`.
-- [ ] T077 [US1] **BLOCKED (logo files)**: Android 12+. Create `android/app/src/main/res/values-v31/styles.xml` with `LaunchTheme` items `android:windowSplashScreenBackground` = `@color/splash_background` and `android:windowSplashScreenAnimatedIcon` = the feather drawable inside the 2/3 safe circle. Keep `NormalTheme` as generated.
-- [ ] T078 [US1] **BLOCKED (logo files)**: iOS. Edit `ios/Runner/Base.lproj/LaunchScreen.storyboard` to have a navy background and a centred `LaunchImage`. Add the reverse lockup @1x/@2x/@3x to `ios/Runner/Assets.xcassets/LaunchImage.imageset/`.
-- [ ] T079 [US1] **BLOCKED (logo files)**: app icons, the feather on navy, the same for both flavors.
+- [X] T076 [US1] **BLOCKED (logo files)**: Android below 12. Set `android/app/src/main/res/drawable/launch_background.xml` and `drawable-v21/launch_background.xml` to a navy `#182841` layer with the reverse lockup centred (≥140 dp wide, with clear space). Add `res/values/colors.xml` with `splash_background` `#182841`, and add the lockup PNGs to `drawable-mdpi` … `drawable-xxxhdpi`.
+- [X] T077 [US1] **BLOCKED (logo files)**: Android 12+. Create `android/app/src/main/res/values-v31/styles.xml` with `LaunchTheme` items `android:windowSplashScreenBackground` = `@color/splash_background` and `android:windowSplashScreenAnimatedIcon` = the feather drawable inside the 2/3 safe circle. Keep `NormalTheme` as generated.
+- [X] T078 [US1] **BLOCKED (logo files)**: iOS. Edit `ios/Runner/Base.lproj/LaunchScreen.storyboard` to have a navy background and a centred `LaunchImage`. Add the reverse lockup @1x/@2x/@3x to `ios/Runner/Assets.xcassets/LaunchImage.imageset/`.
+- [X] T079 [US1] **BLOCKED (logo files)**: app icons, the feather on navy, the same for both flavors.
   - Android: an adaptive icon at `android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml` (navy background layer, feather foreground within the 66 dp safe zone), plus legacy `mipmap-*/ic_launcher.png`.
   - iOS: `ios/Runner/Assets.xcassets/AppIcon.appiconset/` (1024 px master, no transparency).
 

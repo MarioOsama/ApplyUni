@@ -15,6 +15,8 @@ This is a run guide that proves each acceptance criterion. The commands use FVM,
 
 ## 1. Fresh clone → run (SC-001)
 
+With FVM:
+
 ```bash
 fvm install && fvm flutter pub get
 fvm dart run build_runner build --delete-conflicting-outputs
@@ -23,13 +25,37 @@ fvm flutter run --flavor dev  -t lib/main_dev.dart  --dart-define-from-file=env/
 fvm flutter run --flavor prod -t lib/main_prod.dart --dart-define-from-file=env/prod.json
 ```
 
+With a global Flutter that is exactly 3.35.5 (`flutter --version` to check):
+
+```bash
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+flutter gen-l10n
+flutter run --flavor dev  -t lib/main_dev.dart  --dart-define-from-file=env/dev.json
+flutter run --flavor prod -t lib/main_prod.dart --dart-define-from-file=env/prod.json
+```
+
 Expected: both launch on Android and iOS, show the splash screen, then the home screen within
 3 s on a mid-range phone (SC-008).
 
 ## 2. Side-by-side install (SC-002)
 
-Install both flavors on one device. Expected: two feather-on-navy icons, labelled
-"ApplyUni Dev" and "ApplyUni", in every device language.
+Install both flavors on one device:
+
+```bash
+# FVM
+fvm flutter build apk --debug --flavor dev  -t lib/main_dev.dart  --dart-define-from-file=env/dev.json
+fvm flutter build apk --debug --flavor prod -t lib/main_prod.dart --dart-define-from-file=env/prod.json
+# Global Flutter 3.35.5
+flutter build apk --debug --flavor dev  -t lib/main_dev.dart  --dart-define-from-file=env/dev.json
+flutter build apk --debug --flavor prod -t lib/main_prod.dart --dart-define-from-file=env/prod.json
+# Then install both
+adb install build/app/outputs/flutter-apk/app-dev-debug.apk
+adb install build/app/outputs/flutter-apk/app-prod-debug.apk
+```
+
+Expected: two feather-on-navy icons, labelled "ApplyUni Dev" and "ApplyUni", in every device
+language.
 
 ## 3. Language and direction (SC-003)
 
@@ -39,8 +65,15 @@ Install both flavors on one device. Expected: two feather-on-navy icons, labelle
 | French | English, LTR |
 | Arabic (any region) | Arabic, whole layout RTL |
 
+Clear the app's data between rows (`adb shell pm clear com.abeereducation.applyuni.dev`), so
+each row is a real first launch.
+
 Then, on the **dev** build, switch the language with the home-screen switch, kill the app and
 relaunch. Expected: the chosen language persists. On the **prod** build, the switch isn't shown.
+
+The automated part runs the same way with either toolchain:
+`fvm flutter test test/core/l10n test/app/app_boot_test.dart test/features/home`, or the same
+command with plain `flutter`.
 
 ## 4. Missing config fails clearly (FR-004)
 
