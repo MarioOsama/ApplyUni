@@ -21,6 +21,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageSwitchLabel => 'App language';
 
   @override
+  String get testErrorButtonLabel => 'Send test error';
+
+  @override
   String get languageEnglish => 'English';
 
   @override

@@ -1,9 +1,11 @@
 import 'package:apply_uni_app/core/config/flavor.dart';
+import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:apply_uni_app/core/l10n/locale_state.dart';
 import 'package:apply_uni_app/features/home/presentation/pages/home_page.dart';
 import 'package:apply_uni_app/features/home/presentation/widgets/dev_language_switch.dart';
+import 'package:apply_uni_app/features/home/presentation/widgets/test_error_button.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -15,9 +17,11 @@ import '../../../../helpers/pump_app.dart';
 
 void main() {
   late MockLocaleCubit localeCubit;
+  late MockErrorReporter reporter;
 
   setUp(() {
     localeCubit = MockLocaleCubit();
+    reporter = MockErrorReporter();
     whenListen(
       localeCubit,
       const Stream<LocaleState>.empty(),
@@ -28,18 +32,25 @@ void main() {
   Future<void> pumpHome(
     WidgetTester tester, {
     required Flavor flavor,
+    bool isRelease = false,
     Locale locale = const Locale('en'),
     double textScale = 1.0,
   }) {
     return tester.pumpApp(
       BlocProvider<LocaleCubit>.value(
         value: localeCubit,
-        child: HomePage(flavor: flavor),
+        child: HomePage(
+          flavor: flavor,
+          errorReporter: reporter,
+          isRelease: isRelease,
+        ),
       ),
       locale: locale,
       textScale: textScale,
     );
   }
+
+  setUpAll(() => registerFallbackValue(ReportLevel.warning));
 
   group('HomePage', () {
     testWidgets('dev shows the language switch', (tester) async {
@@ -68,6 +79,54 @@ void main() {
       expect(find.byType(DevLanguageSwitch), findsNothing);
     });
 
+    testWidgets('a prod debug build shows the test error button', (
+      tester,
+    ) async {
+      await pumpHome(tester, flavor: Flavor.prod);
+
+      expect(find.byType(TestErrorButton), findsOneWidget);
+    });
+
+    testWidgets('a prod release build hides the test error button', (
+      tester,
+    ) async {
+      await pumpHome(tester, flavor: Flavor.prod, isRelease: true);
+
+      expect(find.byType(TestErrorButton), findsNothing);
+    });
+
+    testWidgets('dev hides the test error button', (tester) async {
+      await pumpHome(tester, flavor: Flavor.dev);
+
+      expect(find.byType(TestErrorButton), findsNothing);
+    });
+
+    testWidgets('the test error button reports through the given reporter', (
+      tester,
+    ) async {
+      when(
+        () => reporter.report(
+          any(),
+          any(),
+          level: any(named: 'level'),
+          hint: any(named: 'hint'),
+        ),
+      ).thenAnswer((_) => Future.value());
+      await pumpHome(tester, flavor: Flavor.prod);
+
+      await tester.tap(find.byType(TestErrorButton));
+      await tester.pump();
+
+      verify(
+        () => reporter.report(
+          any(),
+          any(),
+          level: any(named: 'level'),
+          hint: any(named: 'hint'),
+        ),
+      ).called(2);
+    });
+
     testWidgets('shows the English title and text', (tester) async {
       await pumpHome(tester, flavor: Flavor.prod);
 
@@ -89,15 +148,23 @@ void main() {
     testWidgets('does not overflow at text scale 1.3 in either language', (
       tester,
     ) async {
-      for (final locale in const [Locale('en'), Locale('ar')]) {
-        await pumpHome(
-          tester,
-          flavor: Flavor.dev,
-          locale: locale,
-          textScale: 1.3,
-        );
+      // Dev shows the language switch and a prod debug build the test
+      // error button, so between them every optional control is checked.
+      for (final flavor in Flavor.values) {
+        for (final locale in const [Locale('en'), Locale('ar')]) {
+          await pumpHome(
+            tester,
+            flavor: flavor,
+            locale: locale,
+            textScale: 1.3,
+          );
 
-        expect(tester.takeException(), isNull, reason: '$locale');
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: '${flavor.name} $locale',
+          );
+        }
       }
     });
   });

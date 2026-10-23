@@ -122,6 +122,12 @@ abstract class AppLocalizations {
   /// **'App language'**
   String get languageSwitchLabel;
 
+  /// Label of a developer and QA tool on the home screen that sends a fake error to crash reporting, to check that personal data is removed. Shown only in debug builds of the production app; end users never see it.
+  ///
+  /// In en, this message translates to:
+  /// **'Send test error'**
+  String get testErrorButtonLabel;
+
   /// Name of the English language in the language switch. Always written in English, its own script, in every language, so a user can find it whatever the current language is.
   ///
   /// In en, this message translates to:

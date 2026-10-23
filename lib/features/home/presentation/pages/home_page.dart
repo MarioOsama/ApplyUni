@@ -1,20 +1,42 @@
 import 'package:apply_uni_app/core/config/flavor.dart';
+import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/widgets/app_scaffold.dart';
 import 'package:apply_uni_app/features/home/presentation/widgets/dev_language_switch.dart';
+import 'package:apply_uni_app/features/home/presentation/widgets/test_error_button.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 /// The placeholder home screen: it confirms that the app foundation works.
 ///
-/// In the dev flavor it also shows [DevLanguageSwitch].
+/// In the dev flavor it also shows [DevLanguageSwitch]; in debug builds of
+/// the prod flavor, [TestErrorButton].
 class HomePage extends StatelessWidget {
   /// Creates a [HomePage] for the running [flavor].
-  const HomePage({required this.flavor, super.key});
+  ///
+  /// [isRelease] defaults to [kReleaseMode]; tests pass it to cover both
+  /// build modes.
+  const HomePage({
+    required this.flavor,
+    required this.errorReporter,
+    this.isRelease = kReleaseMode,
+    super.key,
+  });
 
   /// The running flavor, passed in by the route builder so this widget
   /// never reads the service locator.
   final Flavor flavor;
+
+  /// Where [TestErrorButton] sends its fake errors.
+  final ErrorReporter errorReporter;
+
+  /// Whether this is a release build.
+  final bool isRelease;
+
+  // Only prod sends to Sentry, so only there is the button useful; release
+  // builds never show it, so it never reaches the stores.
+  bool get _showsTestErrorButton => flavor == Flavor.prod && !isRelease;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +57,13 @@ class HomePage extends StatelessWidget {
             const Align(
               alignment: AlignmentDirectional.centerStart,
               child: DevLanguageSwitch(),
+            ),
+          ],
+          if (_showsTestErrorButton) ...[
+            SizedBox(height: AppSpacing.lg),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TestErrorButton(reporter: errorReporter),
             ),
           ],
         ],

@@ -2,6 +2,7 @@ import 'package:apply_uni_app/app/app.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
+import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/l10n/locale_state.dart';
 import 'package:apply_uni_app/features/home/presentation/pages/home_page.dart';
@@ -42,7 +43,10 @@ void main() {
       const Stream<LocaleState>.empty(),
       initialState: LocaleState(language: language),
     );
-    final router = AppRouter.create(flavor: Flavor.prod);
+    final router = AppRouter.create(
+      flavor: Flavor.prod,
+      errorReporter: const NoopErrorReporter(),
+    );
     addTearDown(router.dispose);
 
     await tester.pumpWidget(

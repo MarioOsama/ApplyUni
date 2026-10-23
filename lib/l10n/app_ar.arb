@@ -4,6 +4,7 @@
   "homeTitle": "الرئيسية",
   "homeFoundationReady": "أساس التطبيق جاهز.",
   "languageSwitchLabel": "لغة التطبيق",
+  "testErrorButtonLabel": "إرسال خطأ تجريبي",
   "languageEnglish": "English",
   "languageArabic": "العربية",
   "errorNetwork": "لا يوجد اتصال بالإنترنت. تحقّق من اتصالك وحاول مرة أخرى.",

@@ -9,9 +9,11 @@ import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/logging/redactor.dart';
+import 'package:apply_uni_app/core/logging/sentry_scrubber.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 
 /// Starts the app: the single launch sequence shared by every flavor's
 /// entry point (FR-006).
@@ -26,19 +28,73 @@ Future<void> bootstrap(Env Function() loadEnv) async {
   final env = loadEnv();
 
   // 3. A logger for the steps before DI; DI registers its own instance.
-  AppLogger(redactor: const Redactor()).info(
-    'Starting the ${env.flavor.name} flavor',
-  );
+  final logger = AppLogger(redactor: const Redactor())
+    ..info('Starting the ${env.flavor.name} flavor');
 
-  // 4. Crash reporting (US3): Sentry is initialised here, prod only, before
-  //    anything else can fail.
+  // 4. Crash reporting: Sentry starts first, so that from here on an
+  //    uncaught error (in DI, for example) is already captured by its own
+  //    handlers. Dev, and prod without a DSN, skip Sentry entirely, and DI
+  //    then registers the no-op ErrorReporter.
+  if (env.crashReportingEnabled) {
+    await SentryFlutter.init(
+      (options) => _configureSentry(options, env),
+      appRunner: () => _start(env, logger),
+    );
+  } else {
+    if (env.isProd) {
+      logger.warning('prod build without SENTRY_DSN: crash reporting disabled');
+    }
+    await _start(env, logger);
+  }
+}
 
+/// The scrubber every Sentry event and breadcrumb goes through.
+const _sentryScrubber = SentryScrubber(Redactor());
+
+/// Sets the Sentry options: personal data stays on the device (CLAUDE.md §6
+/// and §7).
+///
+/// Only the options whose default could send personal data, or would skip
+/// [_sentryScrubber], are changed. Tracing (`tracesSampleRate`) and session
+/// replay (its sample rates) stay off by leaving them unset.
+void _configureSentry(SentryFlutterOptions options, Env env) {
+  options
+    ..dsn = env.sentryDsn
+    ..environment = env.flavor.name
+    ..sendDefaultPii = false
+    // Both capture what is on screen: names, documents, form input.
+    ..attachScreenshot = false
+    ..attachViewHierarchy = false
+    ..beforeSend = _sentryScrubber.beforeSend
+    ..beforeBreadcrumb = _sentryScrubber.beforeBreadcrumb
+    // They record the text and keys of tapped widgets, should a
+    // SentryUserInteractionWidget ever be added.
+    ..enableUserInteractionBreadcrumbs = false
+    ..enableUserInteractionTracing = false
+    // Native crash events are sent by the native SDK and skip beforeSend,
+    // so native breadcrumbs (Android touches and system events, iOS UI
+    // events) would reach Sentry unscrubbed.
+    ..enableAutoNativeBreadcrumbs = false
+    // On iOS these become native network breadcrumbs and failed-request
+    // events with full URLs, which also skip beforeSend. Failed API
+    // requests are reported, scrubbed, by the ApiClient instead.
+    ..recordHttpBreadcrumbs = false
+    ..captureFailedRequests = false
+    // Release builds would turn every third-party debugPrint into a
+    // breadcrumb.
+    ..enablePrintBreadcrumbs = false;
+}
+
+/// Runs the launch from DI onwards: inside Sentry's `appRunner` when crash
+/// reporting is on, directly otherwise.
+Future<void> _start(Env env, AppLogger logger) async {
   // 5. Dependencies.
   await configureDependencies(env);
 
-  // 6. Uncaught errors from here on are logged and reported.
-  final logger = sl<AppLogger>();
-  installErrorHooks(logger, sl<ErrorReporter>());
+  // 6. Uncaught errors from here on are logged and reported. This runs after
+  //    Sentry init on purpose: see installErrorHooks.
+  final reporter = sl<ErrorReporter>();
+  installErrorHooks(logger, reporter);
 
   // 7. The start language must be resolved before runApp; otherwise the
   //    first frame is built in the default language and then switches.
@@ -47,7 +103,7 @@ Future<void> bootstrap(Env Function() loadEnv) async {
 
   // 8. The single launch-decision point (FR-007). Spec 003 extends it with
   //    an auth guard, so launch lands on login or home.
-  final router = AppRouter.create(flavor: env.flavor);
+  final router = AppRouter.create(flavor: env.flavor, errorReporter: reporter);
 
   // 9. Start the UI.
   runApp(App(env: env, router: router, localeCubit: localeCubit));
@@ -64,6 +120,11 @@ Future<void> bootstrap(Env Function() loadEnv) async {
 /// Covers both error paths: framework errors (build, layout, paint) through
 /// [FlutterError.onError], and errors that escape to the root zone (for
 /// example an unawaited future) through [PlatformDispatcher.onError].
+///
+/// Call it after Sentry init. Sentry installs its own handlers on both
+/// paths, and these replace them on purpose rather than chain to them:
+/// [reporter] already sends to Sentry in prod (`SentryErrorReporter`), so
+/// chaining would report every error twice.
 void installErrorHooks(AppLogger logger, ErrorReporter reporter) {
   // Framework errors. Debug builds also keep Flutter's own console report.
   FlutterError.onError = (details) {
