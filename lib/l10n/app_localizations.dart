@@ -133,6 +133,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'العربية'**
   String get languageArabic;
+
+  /// Shown when a request fails because the device is offline or the connection dropped. Generic message, never server text.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. Check your connection and try again.'**
+  String get errorNetwork;
+
+  /// Shown when a request times out (connecting, waiting for the response, or uploading). Generic message, never server text.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is taking too long to respond. Please try again.'**
+  String get errorTimeout;
+
+  /// Shown when the server rejects the saved session (HTTP 401) and the user must sign in again. Generic message, never server text.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has expired. Please sign in again.'**
+  String get errorUnauthorized;
+
+  /// Shown when the server rejects a request for a reason on the user's side (an HTTP 4xx error other than 401 or a validation error). Generic message, never server text.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t complete your request. Please try again.'**
+  String get errorRequestRejected;
+
+  /// Shown when the server itself fails (an HTTP 5xx error). Generic message, never server text.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on our side. Please try again later.'**
+  String get errorServer;
+
+  /// Shown when the server rejects some of the submitted information and no field-specific message is available. Generic message, never server text.
+  ///
+  /// In en, this message translates to:
+  /// **'Some information is missing or invalid. Please check and try again.'**
+  String get errorValidation;
+
+  /// Shown when data saved on the device cannot be read or written. Generic message, never server text.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t access data saved on this device.'**
+  String get errorStorage;
+
+  /// Shown for any error that fits no other category, including a response the app cannot read. Generic message, never server text.
+  ///
+  /// In en, this message translates to:
+  /// **'Something unexpected happened. Please try again.'**
+  String get errorUnknown;
 }
 
 class _AppLocalizationsDelegate

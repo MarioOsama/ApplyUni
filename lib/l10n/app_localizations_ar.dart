@@ -25,4 +25,34 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get languageArabic => 'العربية';
+
+  @override
+  String get errorNetwork =>
+      'لا يوجد اتصال بالإنترنت. تحقّق من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String get errorTimeout =>
+      'يستغرق الخادم وقتًا طويلًا للاستجابة. يُرجى المحاولة مرة أخرى.';
+
+  @override
+  String get errorUnauthorized =>
+      'انتهت صلاحية جلستك. يُرجى تسجيل الدخول مرة أخرى.';
+
+  @override
+  String get errorRequestRejected =>
+      'تعذّر إكمال طلبك. يُرجى المحاولة مرة أخرى.';
+
+  @override
+  String get errorServer => 'حدث خطأ من جهتنا. يُرجى المحاولة لاحقًا.';
+
+  @override
+  String get errorValidation =>
+      'بعض المعلومات ناقصة أو غير صحيحة. يُرجى التحقق والمحاولة مرة أخرى.';
+
+  @override
+  String get errorStorage =>
+      'تعذّر الوصول إلى البيانات المحفوظة على هذا الجهاز.';
+
+  @override
+  String get errorUnknown => 'حدث خطأ غير متوقع. يُرجى المحاولة مرة أخرى.';
 }

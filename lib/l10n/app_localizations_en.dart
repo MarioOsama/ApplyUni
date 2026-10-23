@@ -25,4 +25,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get languageArabic => 'العربية';
+
+  @override
+  String get errorNetwork =>
+      'No internet connection. Check your connection and try again.';
+
+  @override
+  String get errorTimeout =>
+      'The server is taking too long to respond. Please try again.';
+
+  @override
+  String get errorUnauthorized =>
+      'Your session has expired. Please sign in again.';
+
+  @override
+  String get errorRequestRejected =>
+      'We couldn\'t complete your request. Please try again.';
+
+  @override
+  String get errorServer =>
+      'Something went wrong on our side. Please try again later.';
+
+  @override
+  String get errorValidation =>
+      'Some information is missing or invalid. Please check and try again.';
+
+  @override
+  String get errorStorage => 'We couldn\'t access data saved on this device.';
+
+  @override
+  String get errorUnknown => 'Something unexpected happened. Please try again.';
 }
