@@ -1,8 +1,14 @@
 import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
+import 'package:apply_uni_app/core/l10n/language_repository.dart';
+import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
+import 'package:apply_uni_app/core/l10n/locale_state.dart';
+import 'package:apply_uni_app/core/l10n/resolve_initial_language_usecase.dart';
+import 'package:apply_uni_app/core/l10n/set_language_usecase.dart';
 import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
 import 'package:apply_uni_app/core/storage/secure_storage_service.dart';
+import 'package:bloc_test/bloc_test.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mocktail/mocktail.dart';
@@ -27,3 +33,19 @@ class MockConnectivity extends Mock implements Connectivity {}
 
 /// Mock of [AppLogger] to silence or verify logging.
 class MockAppLogger extends Mock implements AppLogger {}
+
+/// Mock of [LanguageRepository] for the language use cases.
+class MockLanguageRepository extends Mock implements LanguageRepository {}
+
+/// Mock of [ResolveInitialLanguageUseCase] for the locale cubit.
+class MockResolveInitialLanguageUseCase extends Mock
+    implements ResolveInitialLanguageUseCase {}
+
+/// Mock of [SetLanguageUseCase] for the locale cubit.
+class MockSetLanguageUseCase extends Mock implements SetLanguageUseCase {}
+
+/// Mock of [LocaleCubit] for widgets that read or switch the app language.
+///
+/// Give it a state with `whenListen(cubit, stream, initialState: ...)`, which
+/// stubs both `state` and `stream` for `context.watch` and `BlocBuilder`.
+class MockLocaleCubit extends MockCubit<LocaleState> implements LocaleCubit {}

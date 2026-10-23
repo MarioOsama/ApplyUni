@@ -2,6 +2,11 @@ import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_service_impl.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
+import 'package:apply_uni_app/core/l10n/language_repository.dart';
+import 'package:apply_uni_app/core/l10n/language_repository_impl.dart';
+import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
+import 'package:apply_uni_app/core/l10n/resolve_initial_language_usecase.dart';
+import 'package:apply_uni_app/core/l10n/set_language_usecase.dart';
 import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/logging/redactor.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
@@ -24,6 +29,7 @@ final GetIt sl = GetIt.instance;
 Future<void> configureDependencies(Env env) async {
   final prefs = await SharedPreferences.getInstance();
   registerCoreDependencies(sl, env, prefs);
+  registerLocaleDependencies(sl);
 }
 
 /// Registers the `core/` services in [sl].
@@ -49,4 +55,30 @@ void registerCoreDependencies(
     // A placeholder so callers can depend on ErrorReporter today; a later
     // task swaps in the Sentry implementation for prod builds.
     ..registerLazySingleton<ErrorReporter>(() => const NoopErrorReporter());
+}
+
+/// Registers the app-language stack (`core/l10n`) in [sl].
+///
+/// Needs `PreferencesService` and `AppLogger` from
+/// [registerCoreDependencies]. The repository and use cases are lazy
+/// singletons; `LocaleCubit` is a factory, like every bloc, so whoever
+/// provides it owns (and closes) its instance.
+void registerLocaleDependencies(GetIt sl) {
+  sl
+    ..registerLazySingleton<LanguageRepository>(
+      () => LanguageRepositoryImpl(sl()),
+    )
+    ..registerLazySingleton<ResolveInitialLanguageUseCase>(
+      () => ResolveInitialLanguageUseCase(sl()),
+    )
+    ..registerLazySingleton<SetLanguageUseCase>(
+      () => SetLanguageUseCase(sl()),
+    )
+    ..registerFactory<LocaleCubit>(
+      () => LocaleCubit(
+        resolveInitialLanguage: sl(),
+        setLanguage: sl(),
+        logger: sl(),
+      ),
+    );
 }
