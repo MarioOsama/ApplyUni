@@ -1,0 +1,318 @@
+import 'dart:convert';
+
+import 'package:apply_uni_app/core/logging/redactor.dart';
+import 'package:apply_uni_app/core/logging/sentry_scrubber.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
+
+void main() {
+  const redacted = '[REDACTED]';
+  const jwt =
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9'
+      '.eyJzdWIiOiIxMjM0NTY3ODkwIn0'
+      '.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+  const email = 'a@b.com';
+  const phone = '01012345678';
+  const cookieValue = 'session=cookieSecret42';
+  const fcmToken = 'fcmTokenValue';
+  const fileName = 'passport.pdf';
+  const userEmail = 'student@x.com';
+  const userId = 'user-42';
+  const ip = '10.0.0.7';
+  // Fixed ids keep the test deterministic: random hex could contain a
+  // planted digit run by chance.
+  const traceId = 'abcdefabcdefabcdefabcdefabcdefab';
+  const spanId = 'abcdefabcdefabcd';
+
+  /// Every value that must never reach Sentry. Each one is distinctive, so
+  /// finding it in the JSON can only mean it leaked.
+  const plantedValues = [
+    jwt,
+    email,
+    'sheetId=123',
+    'cookieSecret42',
+    'bodySecret',
+    'Secret1',
+    phone,
+    fcmToken,
+    fileName,
+    userEmail,
+    userId,
+    ip,
+    "Sara's Phone",
+  ];
+
+  late SentryScrubber scrubber;
+
+  setUp(() => scrubber = const SentryScrubber(Redactor()));
+
+  /// An event shaped as `beforeSend` receives it: by then the SDK has turned
+  /// the throwable into [SentryEvent.exceptions] and flattened any chain.
+  SentryEvent buildEvent() {
+    return SentryEvent(
+      eventId: SentryId.fromId('fedcbafedcbafedcbafedcbafedcbafe'),
+      timestamp: DateTime.utc(2026),
+      message: SentryMessage(
+        'Upload failed for $email',
+        template: 'Upload failed for %s, phone %s',
+        params: const [email, phone],
+      ),
+      exceptions: [
+        SentryException(
+          type: 'StateError',
+          value: 'Bad state: token $jwt for $email, phone $phone',
+        ),
+      ],
+      request: SentryRequest(
+        url: 'https://api.example.com/api/Data/files?email=$email&sheetId=123',
+        method: 'GET',
+        queryString: 'email=$email&sheetId=123',
+        cookies: cookieValue,
+        data: const {'password': 'Secret1', 'note': 'bodySecret'},
+        headers: const {
+          'Authorization': 'Bearer $jwt',
+          'Cookie': cookieValue,
+          'Accept': 'application/json',
+        },
+        env: const {'REMOTE_ADDR': ip},
+      ),
+      // The SDK still serialises `extra`, so it must be scrubbed and tested.
+      // ignore: deprecated_member_use
+      extra: const {'fcmToken': fcmToken, 'fileName': fileName, 'step': 'up'},
+      contexts:
+          Contexts(
+              trace: SentryTraceContext(
+                traceId: SentryId.fromId(traceId),
+                spanId: SpanId.fromId(spanId),
+                operation: 'ui.action',
+              ),
+              device: SentryDevice(name: "Sara's Phone", model: 'Pixel 8'),
+              response: SentryResponse(
+                statusCode: 500,
+                bodySize: 42,
+                headers: const {'Set-Cookie': cookieValue},
+                data: const {'email': email},
+              ),
+            )
+            ..['upload'] = <String, Object?>{
+              'fileName': fileName,
+              'fcmToken': fcmToken,
+              'sizeBytes': 1024,
+            }
+            ..['fcmToken'] = fcmToken,
+      tags: const {'email': email, 'flavor': 'prod', 'note': 'call $phone'},
+      breadcrumbs: [
+        Breadcrumb(
+          message: 'Signed in as $email',
+          category: 'auth',
+          data: const {
+            'email': email,
+            'url': 'https://api.example.com/api/Data/files?sheetId=123',
+            'screen': 'login',
+          },
+        ),
+      ],
+      user: SentryUser(id: userId, email: userEmail, ipAddress: ip),
+    );
+  }
+
+  String encode(SentryEvent event) => jsonEncode(event.toJson());
+
+  group('SentryScrubber.beforeSend', () {
+    test('the test event really carries every planted value', () {
+      // Guards the absence test below: a value missing here would make it
+      // pass for the wrong reason.
+      final json = encode(buildEvent());
+
+      for (final value in plantedValues) {
+        expect(json, contains(value), reason: value);
+      }
+    });
+
+    test('no planted value survives anywhere in the event', () {
+      final result = scrubber.beforeSend(buildEvent(), Hint());
+
+      final json = encode(result!);
+      for (final value in plantedValues) {
+        expect(json, isNot(contains(value)), reason: value);
+      }
+      expect(json, contains(redacted));
+    });
+
+    test('drops the request body, cookies and env, and redacts the rest', () {
+      final request = scrubber.beforeSend(buildEvent(), Hint())!.request!;
+
+      expect(request.data, isNull);
+      expect(request.cookies, isNull);
+      expect(request.env, isEmpty);
+      expect(request.toJson().containsKey('data'), isFalse);
+      expect(request.toJson().containsKey('cookies'), isFalse);
+      expect(request.headers, {
+        'Authorization': redacted,
+        'Accept': 'application/json',
+      });
+      expect(request.method, 'GET');
+      final url = Uri.parse(request.url!);
+      expect(url.path, '/api/Data/files');
+      expect(url.queryParameters, {'email': redacted, 'sheetId': redacted});
+      expect(Uri(query: request.queryString).queryParameters, {
+        'email': redacted,
+        'sheetId': redacted,
+      });
+    });
+
+    test('redacts the message, exception values, extra and tags', () {
+      final event = scrubber.beforeSend(buildEvent(), Hint())!;
+
+      expect(event.message!.formatted, 'Upload failed for $redacted');
+      expect(event.message!.params, [redacted, redacted]);
+      expect(
+        event.exceptions!.single.value,
+        'Bad state: token $redacted for $redacted, phone $redacted',
+      );
+      expect(event.exceptions!.single.type, 'StateError');
+      // `extra` is deprecated but still uploaded, so it is checked.
+      // ignore: deprecated_member_use
+      expect(event.extra, {
+        'fcmToken': redacted,
+        'fileName': redacted,
+        'step': 'up',
+      });
+      expect(event.tags, {
+        'email': redacted,
+        'flavor': 'prod',
+        'note': 'call $redacted',
+      });
+    });
+
+    test('redacts custom contexts and keeps the SDK ones', () {
+      final contexts = scrubber.beforeSend(buildEvent(), Hint())!.contexts;
+
+      expect(contexts['upload'], {
+        'fileName': redacted,
+        'fcmToken': redacted,
+        'sizeBytes': 1024,
+      });
+      expect(contexts['fcmToken'], redacted);
+      expect(contexts.device!.model, 'Pixel 8');
+      expect(contexts.device!.name, isNull);
+      expect(contexts.response!.statusCode, 500);
+      expect(contexts.response!.bodySize, 42);
+      expect(contexts.response!.data, isNull);
+      expect(contexts.response!.cookies, isNull);
+      expect(contexts.response!.headers, isEmpty);
+    });
+
+    test('keeps the trace context so events stay linked to traces', () {
+      final trace = scrubber.beforeSend(buildEvent(), Hint())!.contexts.trace!;
+
+      expect(trace.traceId.toString(), traceId);
+      expect(trace.spanId.toString(), spanId);
+    });
+
+    test('removes the user', () {
+      expect(scrubber.beforeSend(buildEvent(), Hint())!.user, isNull);
+    });
+
+    test('redacts the breadcrumbs carried by the event', () {
+      final crumb = scrubber
+          .beforeSend(buildEvent(), Hint())!
+          .breadcrumbs!
+          .single;
+
+      expect(crumb.message, 'Signed in as $redacted');
+      expect(crumb.category, 'auth');
+      expect(crumb.data!['email'], redacted);
+      expect(crumb.data!['screen'], 'login');
+      expect(
+        Uri.parse(crumb.data!['url'] as String).queryParameters,
+        {'sheetId': redacted},
+      );
+    });
+
+    test(
+      'redacts passwords, OTPs and file names inside free text',
+      () {
+        final event = SentryEvent(
+          eventId: SentryId.fromId('fedcbafedcbafedcbafedcbafedcbafe'),
+          timestamp: DateTime.utc(2026),
+          exceptions: [
+            SentryException(
+              type: 'StateError',
+              value: 'password=Secret1 otp=123456 file $fileName',
+            ),
+          ],
+        );
+
+        final json = encode(scrubber.beforeSend(event, Hint())!);
+
+        expect(json, isNot(contains('Secret1')));
+        expect(json, isNot(contains('123456')));
+        expect(json, isNot(contains(fileName)));
+      },
+    );
+  });
+
+  group('SentryScrubber.beforeBreadcrumb', () {
+    test('keeps a null breadcrumb null', () {
+      expect(scrubber.beforeBreadcrumb(null, Hint()), isNull);
+    });
+
+    test('redacts the message and data', () {
+      final crumb = scrubber.beforeBreadcrumb(
+        Breadcrumb(
+          message: 'Reset sent to $email',
+          category: 'navigation',
+          data: const {'token': 'abc', 'to': '/reset', 'phone': phone},
+        ),
+        Hint(),
+      )!;
+
+      expect(crumb.message, 'Reset sent to $redacted');
+      expect(crumb.category, 'navigation');
+      expect(crumb.data, {
+        'token': redacted,
+        'to': '/reset',
+        'phone': redacted,
+      });
+    });
+  });
+
+  group('when redaction fails', () {
+    // The SDK sends the original event or breadcrumb when a callback
+    // throws, so the scrubber must drop it instead.
+    const failing = SentryScrubber(_ThrowingRedactor());
+
+    test('beforeSend drops the event', () {
+      expect(failing.beforeSend(buildEvent(), Hint()), isNull);
+    });
+
+    test('beforeBreadcrumb drops the breadcrumb', () {
+      expect(
+        failing.beforeBreadcrumb(Breadcrumb(message: email), Hint()),
+        isNull,
+      );
+    });
+  });
+
+  test('its callbacks are assignable to the SDK options', () {
+    // Fails to compile if the signatures drift from the SDK typedefs.
+    final options = SentryFlutterOptions()
+      ..beforeSend = scrubber.beforeSend
+      ..beforeBreadcrumb = scrubber.beforeBreadcrumb;
+
+    expect(options.beforeSend, isNotNull);
+    expect(options.beforeBreadcrumb, isNotNull);
+  });
+}
+
+/// A [Redactor] that always fails, to prove the scrubber fails closed.
+class _ThrowingRedactor extends Redactor {
+  const _ThrowingRedactor();
+
+  @override
+  String redactText(String text) => throw StateError('redaction failed');
+
+  @override
+  Object? redact(Object? value) => throw StateError('redaction failed');
+}

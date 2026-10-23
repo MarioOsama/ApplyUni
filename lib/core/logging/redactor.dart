@@ -27,6 +27,8 @@ class Redactor {
     'mobile',
     'name',
     'file',
+    // Covers Cookie and Set-Cookie headers, which carry session secrets.
+    'cookie',
   ];
 
   // `code` is matched exactly so statusCode and errorCode stay readable.
@@ -44,6 +46,23 @@ class Redactor {
   // Separators are not allowed: dates such as 2026-10-23 would otherwise
   // look like an 8-digit phone number.
   static final RegExp _longDigitRun = RegExp(r'\d{8,}');
+
+  // A key, optionally quoted, then `=` or `:` and an optional opening quote:
+  // `password=`, `token: `, `"otp": "`. Only the prefix is matched; the value
+  // is found by hand so a non-sensitive match (such as `https:`) never
+  // swallows a sensitive key that follows it.
+  static final RegExp _keyValuePrefix = RegExp(
+    r'''(["']?)([A-Za-z_][A-Za-z0-9_.-]*)\1\s*[=:]\s*["']?''',
+  );
+  static final RegExp _valueEnd = RegExp(r'''[\s&,;"'}]''');
+
+  // Path separators, quotes and brackets end the name, so a directory or the
+  // text around it stays readable.
+  static final RegExp _documentFileName = RegExp(
+    r'''[^\s/\\"'&,;=:?()\[\]{}<>]+\.(?:pdf|jpe?g|png|heic|heif|docx?)'''
+    '(?![A-Za-z0-9])',
+    caseSensitive: false,
+  );
 
   /// Returns a copy of [value] that is safe to log.
   ///
@@ -68,11 +87,22 @@ class Redactor {
     };
   }
 
-  /// Replaces JWTs, email addresses and runs of 8 or more digits in [text].
+  /// Replaces sensitive data in free text with [placeholder]:
+  ///
+  /// - JWTs, email addresses and runs of 8 or more digits;
+  /// - the value after a sensitive key and `=` or `:` (for example
+  ///   `password=x`, `token: x` or `"otp": "x"`), keeping the key. The value
+  ///   ends at whitespace, `&`, `,`, `;`, a quote or `}`;
+  /// - document and image file names (pdf, jpg, jpeg, png, heic, heif, doc,
+  ///   docx, any case).
+  ///
+  /// Keys follow the same rule as [redact], so `statusCode: 500` and
+  /// `errorCode=7` stay readable.
   String redactText(String text) {
-    return text
-        .replaceAll(_jwt, placeholder)
+    final withoutJwts = text.replaceAll(_jwt, placeholder);
+    return _redactKeyValues(withoutJwts)
         .replaceAll(_email, placeholder)
+        .replaceAll(_documentFileName, placeholder)
         .replaceAll(_longDigitRun, placeholder);
   }
 
@@ -95,6 +125,24 @@ class Redactor {
       for (final MapEntry(:key, :value) in map.entries)
         key: _isSensitiveKey(key) ? placeholder : redact(value),
     };
+  }
+
+  String _redactKeyValues(String text) {
+    final buffer = StringBuffer();
+    var cursor = 0;
+    for (final match in _keyValuePrefix.allMatches(text)) {
+      // A match inside a value that was already redacted is part of it.
+      if (match.start < cursor || !_isSensitiveKey(match[2])) continue;
+      final valueStart = match.end;
+      final end = text.indexOf(_valueEnd, valueStart);
+      final valueEnd = end == -1 ? text.length : end;
+      if (valueEnd == valueStart) continue;
+      buffer
+        ..write(text.substring(cursor, valueStart))
+        ..write(placeholder);
+      cursor = valueEnd;
+    }
+    return (buffer..write(text.substring(cursor))).toString();
   }
 
   bool _isSensitiveKey(Object? key) {

@@ -31,6 +31,7 @@ void main() {
         'name': 'Sara',
         'filename': 'passport.pdf',
         'file': <String, Object?>{'bytes': 'x'},
+        'cookie': 'session=abc',
       };
 
       final result = redactor.redact(input)! as Map<Object?, Object?>;
@@ -144,6 +145,20 @@ void main() {
       expect(result['content-type'], ['application/json']);
     });
 
+    test('redacts cookie headers whatever their case', () {
+      final result =
+          redactor.redact(<String, Object?>{
+                'Cookie': 'session=abc',
+                'set-cookie': ['session=def; HttpOnly'],
+                'Accept': 'application/json',
+              })!
+              as Map<Object?, Object?>;
+
+      expect(result['Cookie'], redacted);
+      expect(result['set-cookie'], redacted);
+      expect(result['Accept'], 'application/json');
+    });
+
     test('redacts a dio Headers object', () {
       final headers = Headers.fromMap({
         'authorization': ['Bearer abc'],
@@ -239,6 +254,74 @@ void main() {
         'call $redacted now',
       );
       expect(redactor.redactText('id 12345678'), 'id $redacted');
+    });
+
+    test('replaces the value after a sensitive key, keeping the key', () {
+      const cases = {
+        'password=Secret1': 'password=$redacted',
+        'otp=123456': 'otp=$redacted',
+        '{"password": "Secret1"}': '{"password": "$redacted"}',
+        "{'otp': '123456', 'step': 2}": "{'otp': '$redacted', 'step': 2}",
+        'token: abc': 'token: $redacted',
+        'fileName=passport.pdf': 'fileName=$redacted',
+        'retry with newPassword = x1 later':
+            'retry with newPassword = $redacted later',
+        'a=1&phone=0100&b=2': 'a=1&phone=$redacted&b=2',
+        'otp=1;mobile=2,code=3}':
+            'otp=$redacted;mobile=$redacted,'
+            'code=$redacted}',
+        'GET /api/x?email=foo&sheetId=1':
+            'GET /api/x?email=$redacted&sheetId=1',
+        'Cookie: session=abc': 'Cookie: $redacted',
+        'code: 4821': 'code: $redacted',
+      };
+
+      for (final MapEntry(key: input, value: expected) in cases.entries) {
+        expect(redactor.redactText(input), expected, reason: input);
+      }
+    });
+
+    test('a value inside a redacted value is not scanned again', () {
+      expect(
+        redactor.redactText('password=a:b:c done'),
+        'password=$redacted done',
+      );
+    });
+
+    test('replaces document and image file names', () {
+      const cases = {
+        'Could not read passport.pdf from disk':
+            'Could not read $redacted from disk',
+        'Picked Scan.JPG': 'Picked $redacted',
+        'photo.jpeg, IMG_1.heic and x.HEIF':
+            '$redacted, $redacted and '
+            '$redacted',
+        'saved to /tmp/uploads/my_cv.docx': 'saved to /tmp/uploads/$redacted',
+        'open (letter.doc) now': 'open ($redacted) now',
+        'Uploaded photo.png.': 'Uploaded $redacted.',
+      };
+
+      for (final MapEntry(key: input, value: expected) in cases.entries) {
+        expect(redactor.redactText(input), expected, reason: input);
+      }
+    });
+
+    test('keeps diagnostics and ordinary text', () {
+      const unchanged = [
+        'statusCode: 500',
+        'errorCode=7',
+        'GET /api/Data/files',
+        'status=active&sheetId=12',
+        'Upload failed: please try again.',
+        'ServerException(statusCode: 500)',
+        'package:apply_uni_app/main.dart and notes.txt',
+        'https://api.example.com/api/Universities',
+        'the pdf is ready',
+      ];
+
+      for (final text in unchanged) {
+        expect(redactor.redactText(text), text, reason: text);
+      }
     });
 
     test('keeps shorter digit runs and ordinary text', () {
