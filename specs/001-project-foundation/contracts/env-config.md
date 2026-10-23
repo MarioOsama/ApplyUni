@@ -27,7 +27,7 @@ Build-time configuration is passed with `--dart-define-from-file=env/<flavor>.js
 |---|---|---|
 | `FLAVOR` | yes | `dev` or `prod`. Must match the entry point |
 | `API_BASE_URL` | yes | Absolute `https` URL with no trailing slash |
-| `SENTRY_DSN` | no | Ignored for dev. Empty for prod means crash reporting is off, with a startup warning. Becomes mandatory for store builds in spec 011 |
+| `SENTRY_DSN` | no | Ignored for dev. Empty for prod means crash reporting is off, with a startup warning. When set, it must have the DSN shape `https://<key>@<host>/<project id>`, or the launch stops (Sentry would otherwise throw before any error hook exists). Becomes mandatory for store builds in spec 011 |
 | `ENABLE_LOGGING` | no (default `false`) | Network logging. Ignored in release builds |
 
 On a violation, the app throws a `StateError` before `runApp`, naming the key and saying

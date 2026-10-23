@@ -556,7 +556,7 @@ SC-007 check is BLOCKED on the DSN.
 
 ### Tests for User Story 3 ⚠️ write first, confirm they fail
 
-- [ ] T104 [P] [US3] Write `test/core/logging/sentry_scrubber_test.dart`. Build a `SentryEvent` containing:
+- [X] T104 [P] [US3] Write `test/core/logging/sentry_scrubber_test.dart`. Build a `SentryEvent` containing:
   - a request with an `Authorization` header, cookies, a query `?email=a@b.com&sheetId=123` and a body
   - an exception message containing a JWT, an email, the phone `01012345678`, `password=Secret1` and `otp=123456`
   - extra/contexts with `fcmToken` and `fileName: passport.pdf`
@@ -564,18 +564,18 @@ SC-007 check is BLOCKED on the DSN.
   - user data
 
   Then `SentryScrubber.beforeSend` returns an event where every one of those values is `[REDACTED]`, the request body (`data`) and cookies are removed, `user` is null, and `traceId` is kept. `beforeBreadcrumb` redacts its message and data.
-- [ ] T105 [P] [US3] Write `test/core/error/sentry_error_reporter_test.dart` with a mocktail `Hub`: `report(e, st, level: warning)` calls `hub.captureException` with `SentryLevel.warning`, and `level: error` maps to `SentryLevel.error`. The `hint` map passes through redaction.
-- [ ] T106 [P] [US3] Write `test/core/network/dio_api_client_reporting_test.dart` with a mocked `ErrorReporter`:
+- [X] T105 [P] [US3] Write `test/core/error/sentry_error_reporter_test.dart` with a mocktail `Hub`: `report(e, st, level: warning)` calls `hub.captureException` with `SentryLevel.warning`, and `level: error` maps to `SentryLevel.error`. The `hint` map passes through redaction.
+- [X] T106 [P] [US3] Write `test/core/network/dio_api_client_reporting_test.dart` with a mocked `ErrorReporter`:
   - A 500 on `GET /api/Data/files?sheetId=123` with a stored token → exactly one `report` with `ReportLevel.error`. The hint has `method: GET`, path `/api/Data/files?sheetId=[REDACTED]`, `status: 500` and `type: ServerException`, and contains no header value or body.
   - `ParseException` and `UnknownException` → `error`.
   - Offline, timeout, 401, validation and a 400 rejection → `warning`.
   - A cancelled upload → no report.
-- [ ] T107 [P] [US3] Write `test/app/error_hooks_test.dart`. After `installErrorHooks(logger, reporter)`:
+- [X] T107 [P] [US3] Write `test/app/error_hooks_test.dart`. After `installErrorHooks(logger, reporter)`:
   - `FlutterError.onError(details)` logs at error level and calls `reporter.report`.
   - `PlatformDispatcher.instance.onError(e, st)` does the same and returns `true`.
 
   Restore the original handlers in `tearDown`.
-- [ ] T108 [P] [US3] Write `test/features/home/presentation/widgets/test_error_button_test.dart`. The button is shown only when `flavor == prod && !kReleaseMode`. Inject `isRelease` for the test. Tapping it calls `ErrorReporter.report` twice:
+- [X] T108 [P] [US3] Write `test/features/home/presentation/widgets/test_error_button_test.dart`. The button is shown only when `flavor == prod && !kReleaseMode`. Inject `isRelease` for the test. Tapping it calls `ErrorReporter.report` twice:
   - once with a `StateError` whose message contains a fake token, email, phone, password and file name
   - once with a simulated `ServerException(500)` hint for `GET /api/Data/files?sheetId=123`, built by the same `buildRequestReportHint` helper that `DioApiClient` uses
 
@@ -583,7 +583,7 @@ SC-007 check is BLOCKED on the DSN.
 
 ### Implementation for User Story 3
 
-- [ ] T109 [US3] Create `lib/core/logging/sentry_scrubber.dart`: `SentryScrubber(Redactor)` with `SentryEvent? beforeSend(SentryEvent event, Hint hint)` and `Breadcrumb? beforeBreadcrumb(Breadcrumb? crumb, Hint hint)`:
+- [X] T109 [US3] Create `lib/core/logging/sentry_scrubber.dart`: `SentryScrubber(Redactor)` with `SentryEvent? beforeSend(SentryEvent event, Hint hint)` and `Breadcrumb? beforeBreadcrumb(Breadcrumb? crumb, Hint hint)`:
   - drops `request.data` and `request.cookies`
   - redacts `request.headers`, the `request.url` query and `queryString`
   - redacts the exception values and messages, `extra`, `contexts` and `tags`
@@ -591,14 +591,14 @@ SC-007 check is BLOCKED on the DSN.
   - keeps `traceId`
 
   Make T104 pass.
-- [ ] T110 [US3] Add `SentryErrorReporter implements ErrorReporter` to `lib/core/error/error_reporter.dart`. It takes a `Hub` (default `HubAdapter()`), and `report` calls `hub.captureException(error, stackTrace: st, hint: Hint.withMap(redacted))` with `withScope` setting the level. Make T105 pass.
-- [ ] T111 [US3] Add `Map<String, Object?> buildRequestReportHint(RequestOptions o, AppException e, Redactor r)` and the report call to `lib/core/network/dio_api_client.dart`:
+- [X] T110 [US3] Add `SentryErrorReporter implements ErrorReporter` to `lib/core/error/error_reporter.dart`. It takes a `Hub` (default `HubAdapter()`), and `report` calls `hub.captureException(error, stackTrace: st, hint: Hint.withMap(redacted))` with `withScope` setting the level. Make T105 pass.
+- [X] T111 [US3] Add `Map<String, Object?> buildRequestReportHint(RequestOptions o, AppException e, Redactor r)` and the report call to `lib/core/network/dio_api_client.dart`:
   - In the final `catch`, report every `AppException` except `RequestCancelledException`.
   - Level `error` for `ServerException` with status ≥500, `ParseException` and `UnknownException`. `warning` for everything else.
   - The hint holds the method, the redacted path and query, the status and the exception type. It never holds bodies or headers.
   - Inject `ErrorReporter` and `Redactor` through the constructor and update the registration in `lib/app/di/injection.dart`.
   - Make T106 pass.
-- [ ] T112 [US3] Edit `lib/app/bootstrap.dart`:
+- [X] T112 [US3] Edit `lib/app/bootstrap.dart`:
   - Extract `void installErrorHooks(AppLogger logger, ErrorReporter reporter)` and make T107 pass.
   - When `env.crashReportingEnabled`, wrap the remaining steps in `SentryFlutter.init((o) { … }, appRunner: …)` with:
     - `o.dsn = env.sentryDsn` and `o.environment = env.flavor.name`
@@ -608,8 +608,8 @@ SC-007 check is BLOCKED on the DSN.
   - When `env.isProd` with an empty DSN, log `warning`: "prod build without SENTRY_DSN: crash reporting disabled".
   - Install the error hooks **after** Sentry init.
   - Order: env → logger → Sentry → DI → hooks → runApp (FR-006).
-- [ ] T113 [US3] Add `testErrorButtonLabel` ("Send test error") to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb` and run `flutter gen-l10n`. Create `lib/features/home/presentation/widgets/test_error_button.dart` (48×48 minimum, with a semantic label). Show it in `lib/features/home/presentation/pages/home_page.dart` only for `prod && !kReleaseMode`. Make T108 pass.
-- [ ] T114 [US3] Confirm that no file under `lib/` uses `print(` or `debugPrint(`, and that the network logging path never logs `FormData` (see `lib/core/network/interceptors/logging_interceptor.dart`).
+- [X] T113 [US3] Add `testErrorButtonLabel` ("Send test error") to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb` and run `flutter gen-l10n`. Create `lib/features/home/presentation/widgets/test_error_button.dart` (48×48 minimum, with a semantic label). Show it in `lib/features/home/presentation/pages/home_page.dart` only for `prod && !kReleaseMode`. Make T108 pass.
+- [X] T114 [US3] Confirm that no file under `lib/` uses `print(` or `debugPrint(`, and that the network logging path never logs `FormData` (see `lib/core/network/interceptors/logging_interceptor.dart`).
 - [ ] T115 [US3] **BLOCKED (Sentry project and prod `SENTRY_DSN` from Maro)**: quickstart step 7. Run the prod flavor in debug mode with the real DSN in `env/prod.json` and tap "Send test error". Within 5 minutes, both events appear in Sentry with every planted value `[REDACTED]` and no screenshot or view hierarchy. The same tap in a dev build sends nothing. Record the result in the PR (SC-007).
 
 **Checkpoint**: reporting and scrubbing are verified by automated tests. SC-007 is pending on the DSN.
@@ -655,12 +655,12 @@ test/core/widgets`, plus the manual airplane-mode check.
 - [ ] T121 [P] [US4] Create `lib/app/router/route_guard.dart`: `abstract class RouteGuard { String? redirect(BuildContext context, GoRouterState state); }`, with the contract in contracts/app-shell.md.
 - [ ] T122 [US4] Add `notFoundTitle` ("Page not found"), `notFoundMessage` and `goHome` ("Go home") to `lib/l10n/app_en.arb` and add their Arabic translations to `lib/l10n/app_ar.arb`. Run `flutter gen-l10n`.
 - [ ] T123 [US4] Create `lib/features/not_found/presentation/pages/not_found_page.dart`: `AppScaffold` with the localized title and message and a "Go home" `FilledButton` (min 48×48) that calls `context.go(AppRoutes.homePath)`. Tokens only. Make T117 pass.
-- [ ] T124 [US4] Extend `lib/app/router/app_router.dart` from T055 to `AppRouter.create({required Flavor flavor, List<RouteGuard> guards = const [], Listenable? refreshListenable})`, matching contracts/app-shell.md:
+- [ ] T124 [US4] Extend `lib/app/router/app_router.dart` from T055 to `AppRouter.create({required Flavor flavor, required ErrorReporter errorReporter, List<RouteGuard> guards = const [], Listenable? refreshListenable})` (`errorReporter` was added in US3), matching contracts/app-shell.md:
   - `redirect` runs the guards in order, and the first non-null result wins.
   - `errorBuilder` → `NotFoundPage`.
   - `refreshListenable` is passed through.
   - Flutter's default deep linking stays enabled. URL schemes are added by spec 009.
-  - Update the call in `lib/app/bootstrap.dart` to `AppRouter.create(guards: const [], flavor: env.flavor)`. Spec 003 adds `AuthGuard` there.
+  - Update the call in `lib/app/bootstrap.dart` to `AppRouter.create(guards: const [], flavor: env.flavor, errorReporter: sl<ErrorReporter>())`. Spec 003 adds `AuthGuard` there.
   - Make T116 pass.
 - [ ] T125 [US4] Create `lib/core/connectivity/watch_connectivity_usecase.dart` as a `StreamUseCase<ConnectivityStatus, NoParams>` over `ConnectivityService`:
   - It emits `currentStatus()` immediately.

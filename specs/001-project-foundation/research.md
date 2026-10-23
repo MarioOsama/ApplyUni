@@ -278,15 +278,29 @@ needed.
 
 - Key-based redaction (case-insensitive) on maps, headers and query parameters. A key is
   sensitive when it **contains** any of `authorization`, `token`, `password`, `otp`, `email`,
-  `phone`, `mobile`, `name` or `file` (so `newPassword`, `accessToken`, `fcmToken`,
-  `mobileNumber`, `fullName` and `fileName` are all caught), or when it **equals** `code`
-  (exact, so `statusCode` and `errorCode` stay readable). Over-redacting a diagnostic key is
-  acceptable; leaking personal data isn't. (Changed 2026-10-23 during implementation: exact and
-  prefix matching missed spec 004's `newPassword`/`confirmPassword` fields.)
+  `phone`, `mobile`, `name`, `file` or `cookie` (so `newPassword`, `accessToken`, `fcmToken`,
+  `mobileNumber`, `fullName`, `fileName` and `Set-Cookie` are all caught), or when it
+  **equals** `code` (exact, so `statusCode` and `errorCode` stay readable). Over-redacting a
+  diagnostic key is acceptable; leaking personal data isn't. (Changed 2026-10-23 during
+  implementation: exact and prefix matching missed spec 004's `newPassword`/`confirmPassword`
+  fields; `cookie` was added in US3 because `Cookie` headers were logged in full.)
 - Pattern-based redaction on free text: JWTs (`eyJ…`), email addresses, phone-like digit runs of
-  8 or more.
+  8 or more, the value after a sensitive key written as `key=value` or `key: value` (so
+  `password=Secret1` and `otp=123456` in an exception message are caught), and file names with
+  a document or image extension (`pdf`, `jpg`, `jpeg`, `png`, `heic`, `heif`, `doc`, `docx`).
+  (Added 2026-10-23 in US3: the Sentry scrubber test showed these passed through free text.)
 - Multipart (`FormData`) bodies are never serialised. They're replaced by
   `<multipart: N fields, M files>`.
+
+**Sentry specifics** (found in sentry_flutter 9.30.1 during US3):
+
+- The `Hint` passed to `captureException` is never uploaded. `SentryErrorReporter` therefore also
+  puts the redacted hint in a `report` context on the event's scope, which `beforeSend` redacts
+  again. This is how the failed-request method, path, status and type reach Sentry.
+- The SDK fails open: if `beforeSend` throws, it sends the unscrubbed event. `SentryScrubber`
+  catches every error and returns `null`, so an event it can't scrub is dropped instead.
+- Clearing `user` doesn't stop Sentry from inferring the IP address server-side. The Sentry
+  project must have "Prevent Storing of IP Addresses" enabled (checked in T115).
 
 ---
 

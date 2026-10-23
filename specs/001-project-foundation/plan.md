@@ -230,7 +230,7 @@ lib/
 │   ├── bootstrap.dart                  # env check → logger → Sentry (prod) → DI → error hooks → runApp
 │   ├── di/injection.dart               # configureDependencies(env) → registerCoreDependencies, registerHomeDependencies…
 │   └── router/
-│       ├── app_router.dart             # AppRouter.create(flavor, guards, refreshListenable)
+│       ├── app_router.dart             # AppRouter.create(flavor, errorReporter, guards, refreshListenable)
 │       ├── app_routes.dart             # route names/paths
 │       └── route_guard.dart            # extension point
 ├── core/
