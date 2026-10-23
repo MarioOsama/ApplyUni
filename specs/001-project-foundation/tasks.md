@@ -65,9 +65,9 @@ as its own increment.
 
 **Purpose**: turn the default `flutter create` project into the pinned, lint-clean skeleton.
 
-- [ ] T001 Delete the unsupported platforms and the template entry point and test: `web/`, `windows/`, `linux/`, `macos/`, `lib/main.dart` and `test/widget_test.dart`.
-- [ ] T002 [P] Create `.fvmrc` containing `{"flutter": "3.35.5"}`.
-- [ ] T003 Rewrite `pubspec.yaml`:
+- [X] T001 Delete the unsupported platforms and the template entry point and test: `web/`, `windows/`, `linux/`, `macos/`, `lib/main.dart` and `test/widget_test.dart`.
+- [X] T002 [P] Create `.fvmrc` containing `{"flutter": "3.35.5"}`.
+- [X] T003 Rewrite `pubspec.yaml`:
   - Set `description: "ApplyUni: discover universities, apply and track applications."`.
   - Keep `environment: sdk: ^3.9.2`.
   - Remove `cupertino_icons` and `flutter_lints` (approved 2026-10-22).
@@ -75,14 +75,14 @@ as its own increment.
   - Add the dev dependencies: `freezed: ^3.2.3`, `build_runner: ^2.7.1`, `bloc_test: ^10.0.0`, `mocktail: ^1.0.5`, `very_good_analysis: ^10.0.0`.
   - Under `flutter:`, set `generate: true` and `uses-material-design: true`.
   - Run `flutter pub get` and commit the updated `pubspec.lock`.
-- [ ] T004 [P] Replace `analysis_options.yaml`:
+- [X] T004 [P] Replace `analysis_options.yaml`:
   - `include: package:very_good_analysis/analysis_options.yaml`.
   - `analyzer.exclude`: `**/*.g.dart`, `**/*.freezed.dart`, `lib/l10n/app_localizations*.dart`.
   - Disable no rules.
-- [ ] T005 [P] Create `lib/l10n/app_en.arb` (`@@locale: en`) and `lib/l10n/app_ar.arb` (`@@locale: ar`) with the key `appTitle` = "ApplyUni" in both, Latin script (clarification Q2). Give every key an `@key` description in the template. They exist from Phase 1 so `generate: true` (T003) and `l10n.yaml` (T006) never point at a missing template during T008. No `build.yaml` is needed: freezed works with its defaults, and the `json_serializable` options arrive with spec 003.
-- [ ] T006 [P] Create `l10n.yaml`: `arb-dir: lib/l10n`, `template-arb-file: app_en.arb`, `output-localization-file: app_localizations.dart`, `output-class: AppLocalizations`, `nullable-getter: false`, `format: true`. There's no `synthetic-package` key, because Flutter 3.35 removed it (research R7).
-- [ ] T007 [P] Add `env/*.json`, `!env/example.json` and `coverage/` to `.gitignore`. Create `env/example.json` with exactly `{"FLAVOR": "dev", "API_BASE_URL": "https://system.abeereducation.com", "SENTRY_DSN": "", "ENABLE_LOGGING": true}` (contracts/env-config.md). Create local, uncommitted `env/dev.json` and `env/prod.json` from it, with `FLAVOR` set to `dev` and `prod` respectively.
-- [ ] T008 Run `flutter pub get` and `flutter analyze` and confirm they finish without errors. The only acceptable output is "no issues", since `lib/` is still empty.
+- [X] T005 [P] Create `lib/l10n/app_en.arb` (`@@locale: en`) and `lib/l10n/app_ar.arb` (`@@locale: ar`) with the key `appTitle` = "ApplyUni" in both, Latin script (clarification Q2). Give every key an `@key` description in the template. They exist from Phase 1 so `generate: true` (T003) and `l10n.yaml` (T006) never point at a missing template during T008. No `build.yaml` is needed: freezed works with its defaults, and the `json_serializable` options arrive with spec 003.
+- [X] T006 [P] Create `l10n.yaml`: `arb-dir: lib/l10n`, `template-arb-file: app_en.arb`, `output-localization-file: app_localizations.dart`, `output-class: AppLocalizations`, `nullable-getter: false`, `format: true`. There's no `synthetic-package` key, because Flutter 3.35 removed it (research R7).
+- [X] T007 [P] Add `env/*.json`, `!env/example.json` and `coverage/` to `.gitignore`. Create `env/example.json` with exactly `{"FLAVOR": "dev", "API_BASE_URL": "https://system.abeereducation.com", "SENTRY_DSN": "", "ENABLE_LOGGING": true}` (contracts/env-config.md). Create local, uncommitted `env/dev.json` and `env/prod.json` from it, with `FLAVOR` set to `dev` and `prod` respectively.
+- [X] T008 Run `flutter pub get` and `flutter analyze` and confirm they finish without errors. The only acceptable output is "no issues", since `lib/` is still empty.
 
 **Checkpoint**: the dependencies resolve and the lint config is active.
 

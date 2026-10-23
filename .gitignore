@@ -43,3 +43,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Build-time environment values (real values never committed; see env/example.json)
+env/*.json
+!env/example.json

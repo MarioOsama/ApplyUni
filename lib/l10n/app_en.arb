@@ -1,0 +1,7 @@
+{
+  "@@locale": "en",
+  "appTitle": "ApplyUni",
+  "@appTitle": {
+    "description": "The app name shown in the task switcher and the title bar. It is the brand name and is always written in Latin script in every language; never translate or transliterate it."
+  }
+}
