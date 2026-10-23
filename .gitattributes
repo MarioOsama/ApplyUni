@@ -1,0 +1,19 @@
+# Keep LF everywhere so `dart format --set-exit-if-changed` and the codegen
+# diff check behave the same on Windows, macOS and the Linux CI runner.
+* text=auto eol=lf
+
+# Windows scripts need CRLF to run.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary assets: never touch line endings or diff them as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.ttf binary
+*.otf binary
+*.jar binary
