@@ -1,0 +1,52 @@
+import 'package:apply_uni_app/core/config/env.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_service_impl.dart';
+import 'package:apply_uni_app/core/error/error_reporter.dart';
+import 'package:apply_uni_app/core/logging/app_logger.dart';
+import 'package:apply_uni_app/core/logging/redactor.dart';
+import 'package:apply_uni_app/core/storage/preferences_service.dart';
+import 'package:apply_uni_app/core/storage/preferences_service_impl.dart';
+import 'package:apply_uni_app/core/storage/secure_storage_service.dart';
+import 'package:apply_uni_app/core/storage/secure_storage_service_impl.dart';
+import 'package:get_it/get_it.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// The app's service locator.
+///
+/// Only bootstrap and route builders read from it; widgets get their
+/// dependencies through constructors and blocs (CLAUDE.md §4).
+final GetIt sl = GetIt.instance;
+
+/// Registers every app dependency in [sl] for the given [env].
+///
+/// `SharedPreferences.getInstance()` is awaited here, once, so that every
+/// registration can stay synchronous.
+Future<void> configureDependencies(Env env) async {
+  final prefs = await SharedPreferences.getInstance();
+  registerCoreDependencies(sl, env, prefs);
+}
+
+/// Registers the `core/` services in [sl].
+///
+/// Takes the locator as a parameter, like each feature's
+/// `registerXDependencies(GetIt sl)`, so tests can pass a fresh
+/// `GetIt.asNewInstance()`. Everything is a lazy singleton: these services
+/// are app-wide, and none is built until first use.
+void registerCoreDependencies(
+  GetIt sl,
+  Env env,
+  SharedPreferences prefs,
+) {
+  sl
+    ..registerLazySingleton<Env>(() => env)
+    ..registerLazySingleton<Redactor>(() => const Redactor())
+    ..registerLazySingleton<AppLogger>(() => AppLogger(redactor: sl()))
+    ..registerLazySingleton<SecureStorageService>(SecureStorageServiceImpl.new)
+    ..registerLazySingleton<PreferencesService>(
+      () => PreferencesServiceImpl(prefs),
+    )
+    ..registerLazySingleton<ConnectivityService>(ConnectivityServiceImpl.new)
+    // A placeholder so callers can depend on ErrorReporter today; a later
+    // task swaps in the Sentry implementation for prod builds.
+    ..registerLazySingleton<ErrorReporter>(() => const NoopErrorReporter());
+}
