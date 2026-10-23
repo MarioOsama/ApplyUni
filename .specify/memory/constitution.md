@@ -28,8 +28,9 @@ not own.
 
 ### II. Pinned Tech Stack
 
-- Flutter **3.35.5** and Dart **3.9.2**, pinned via FVM (`.fvmrc`). All commands run through
-  `fvm` (`fvm flutter …`, `fvm dart …`).
+- Flutter **3.35.5** and Dart **3.9.2**, pinned via FVM (`.fvmrc`), which CI always reads.
+  Locally, commands run through `fvm` (`fvm flutter …`, `fvm dart …`), or through a global
+  Flutter whose version is exactly the `.fvmrc` version. No other Flutter version may be used.
 - Approved choices: state `flutter_bloc` (+ `equatable`); DI `get_it`; networking `dio`; routing
   `go_router`; models `freezed` + `freezed_annotation`, `json_serializable` + `json_annotation`,
   `build_runner`; functional errors `fpdart` (`Either<Failure, T>`); forms `formz`; storage
@@ -373,4 +374,4 @@ other violation requires amending `CLAUDE.md` first.*
 5. **Compliance review.** Every `plan.md` MUST pass the Constitution Check before Phase 0 and after
    Phase 1. Every PR MUST be reviewed against the Definition of Done (Principle XIV).
 
-**Version**: 1.4.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-10-22
+**Version**: 1.5.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-10-22

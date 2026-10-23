@@ -69,7 +69,7 @@ If a spec seems to need any endpoint above, stop and ask.
 
 | Item                 | Version / choice                                                                          |
 | -------------------- | ----------------------------------------------------------------------------------------- |
-| Flutter              | **3.35.5** (pinned via FVM — `.fvmrc`)                                                    |
+| Flutter              | **3.35.5** (pinned via FVM — `.fvmrc`; a global Flutter at exactly this version is allowed) |
 | Dart                 | **3.9.2**                                                                                 |
 | State management     | `flutter_bloc` (+ `equatable`)                                                            |
 | DI                   | `get_it`                                                                                  |
@@ -308,6 +308,10 @@ test/                               # mirrors lib/
 
 ## 13. Commands
 
+`.fvmrc` is the version pin, and CI always reads it. Locally, use `fvm flutter …` / `fvm dart …`,
+or plain `flutter …` / `dart …` if your global Flutter is exactly the `.fvmrc` version
+(`flutter --version` to check).
+
 ```bash
 fvm flutter pub get
 fvm dart run build_runner build --delete-conflicting-outputs
@@ -364,6 +368,8 @@ The backend team is building the endpoint; 011 can't ship without it.
 
 ## Changelog
 
+- 2026-10-22 — v1.5: a global Flutter install is allowed locally when its version is exactly the
+  `.fvmrc` version; `.fvmrc` stays the pin and CI reads it.
 - 2026-10-22 — v1.4: `LocaleCubit` is the second global bloc (app language must sit above
   `MaterialApp`); `core/l10n/` added to the folder structure; Sentry enabled for prod only (no
   staging environment in V1).
