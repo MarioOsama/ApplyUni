@@ -1,0 +1,44 @@
+import 'package:apply_uni_app/core/config/flavor.dart';
+import 'package:apply_uni_app/core/extensions/context_l10n.dart';
+import 'package:apply_uni_app/core/theme/app_spacing.dart';
+import 'package:apply_uni_app/core/widgets/app_scaffold.dart';
+import 'package:apply_uni_app/features/home/presentation/widgets/dev_language_switch.dart';
+import 'package:flutter/material.dart';
+
+/// The placeholder home screen: it confirms that the app foundation works.
+///
+/// In the dev flavor it also shows [DevLanguageSwitch].
+class HomePage extends StatelessWidget {
+  /// Creates a [HomePage] for the running [flavor].
+  const HomePage({required this.flavor, super.key});
+
+  /// The running flavor, passed in by the route builder so this widget
+  /// never reads the service locator.
+  final Flavor flavor;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
+    return AppScaffold(
+      appBar: AppBar(title: Text(l10n.homeTitle)),
+      // Scrollable so large text scales never overflow on small screens.
+      body: ListView(
+        padding: EdgeInsetsDirectional.symmetric(vertical: AppSpacing.lg),
+        children: [
+          Text(
+            l10n.homeFoundationReady,
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+          if (flavor == Flavor.dev) ...[
+            SizedBox(height: AppSpacing.lg),
+            const Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: DevLanguageSwitch(),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

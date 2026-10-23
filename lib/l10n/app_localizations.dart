@@ -103,6 +103,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'ApplyUni'**
   String get appTitle;
+
+  /// Title in the app bar of the home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get homeTitle;
+
+  /// Body text on the placeholder home screen, confirming that the app's foundation is set up. Replaced by real content in later releases.
+  ///
+  /// In en, this message translates to:
+  /// **'The app foundation is ready.'**
+  String get homeFoundationReady;
+
+  /// Accessibility label read by screen readers for the control that switches the app's language.
+  ///
+  /// In en, this message translates to:
+  /// **'App language'**
+  String get languageSwitchLabel;
+
+  /// Name of the English language in the language switch. Always written in English, its own script, in every language, so a user can find it whatever the current language is.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageEnglish;
+
+  /// Name of the Arabic language in the language switch. Always written in Arabic, its own script, in every language, so a user can find it whatever the current language is.
+  ///
+  /// In en, this message translates to:
+  /// **'العربية'**
+  String get languageArabic;
 }
 
 class _AppLocalizationsDelegate

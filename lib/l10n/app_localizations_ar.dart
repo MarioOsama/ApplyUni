@@ -10,4 +10,19 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get appTitle => 'ApplyUni';
+
+  @override
+  String get homeTitle => 'الرئيسية';
+
+  @override
+  String get homeFoundationReady => 'أساس التطبيق جاهز.';
+
+  @override
+  String get languageSwitchLabel => 'لغة التطبيق';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageArabic => 'العربية';
 }

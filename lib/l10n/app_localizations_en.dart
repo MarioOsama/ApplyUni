@@ -10,4 +10,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appTitle => 'ApplyUni';
+
+  @override
+  String get homeTitle => 'Home';
+
+  @override
+  String get homeFoundationReady => 'The app foundation is ready.';
+
+  @override
+  String get languageSwitchLabel => 'App language';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageArabic => 'العربية';
 }

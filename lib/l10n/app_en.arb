@@ -3,5 +3,25 @@
   "appTitle": "ApplyUni",
   "@appTitle": {
     "description": "The app name shown in the task switcher and the title bar. It is the brand name and is always written in Latin script in every language; never translate or transliterate it."
+  },
+  "homeTitle": "Home",
+  "@homeTitle": {
+    "description": "Title in the app bar of the home screen."
+  },
+  "homeFoundationReady": "The app foundation is ready.",
+  "@homeFoundationReady": {
+    "description": "Body text on the placeholder home screen, confirming that the app's foundation is set up. Replaced by real content in later releases."
+  },
+  "languageSwitchLabel": "App language",
+  "@languageSwitchLabel": {
+    "description": "Accessibility label read by screen readers for the control that switches the app's language."
+  },
+  "languageEnglish": "English",
+  "@languageEnglish": {
+    "description": "Name of the English language in the language switch. Always written in English, its own script, in every language, so a user can find it whatever the current language is."
+  },
+  "languageArabic": "العربية",
+  "@languageArabic": {
+    "description": "Name of the Arabic language in the language switch. Always written in Arabic, its own script, in every language, so a user can find it whatever the current language is."
   }
 }

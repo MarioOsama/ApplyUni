@@ -1,4 +1,9 @@
 {
   "@@locale": "ar",
-  "appTitle": "ApplyUni"
+  "appTitle": "ApplyUni",
+  "homeTitle": "الرئيسية",
+  "homeFoundationReady": "أساس التطبيق جاهز.",
+  "languageSwitchLabel": "لغة التطبيق",
+  "languageEnglish": "English",
+  "languageArabic": "العربية"
 }
