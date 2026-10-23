@@ -393,7 +393,7 @@ adapter. This doesn't depend on US1's UI.
 
 ### Capture fixtures (first data-layer task, CLAUDE.md §5)
 
-- [ ] T080 [US2] Copy all 13 captured samples into `test/fixtures/api/core/`. Each file is `{"status": <int>, "headers": {<only headers in the sample>}, "body": <body or null>}`, and the body is copied byte-for-byte from the capture. There is no personal data in the samples (traceIds are already masked).
+- [X] T080 [US2] Copy all 13 captured samples into `test/fixtures/api/core/`. Each file is `{"status": <int>, "headers": {<only headers in the sample>}, "body": <body or null>}`, and the body is copied byte-for-byte from the capture. There is no personal data in the samples (traceIds are already masked).
 
   From `api-samples-2026-10-22.json`:
   1. `envelope_success_list.json`: `/api/Universities`, 200
@@ -413,8 +413,8 @@ adapter. This doesn't depend on US1's UI.
   13. `validation_problem_malformed_body.json`: keys `""` and `model`
 
   Add `test/fixtures/api/core/README.md` listing each file's source capture and case.
-- [ ] T081 [P] [US2] Create `test/helpers/fixture.dart`: `Map<String, Object?> fixture(String path)` reads `test/fixtures/api/<path>` as JSON.
-- [ ] T082 [P] [US2] Create `test/helpers/fake_http_client_adapter.dart`, a `FakeHttpClientAdapter implements HttpClientAdapter`:
+- [X] T081 [P] [US2] Create `test/helpers/fixture.dart`: `Map<String, Object?> fixture(String path)` reads `test/fixtures/api/<path>` as JSON.
+- [X] T082 [P] [US2] Create `test/helpers/fake_http_client_adapter.dart`, a `FakeHttpClientAdapter implements HttpClientAdapter`:
   - It holds a queue or route map of scripted responses: status, headers, a body string or bytes, an optional delay, and an optional `DioExceptionType` to throw (e.g. `connectionTimeout`, `receiveTimeout`, `connectionError`).
   - It records each `RequestOptions` (path and headers).
   - For upload bodies, it consumes `requestStream` in chunks so `onSendProgress` fires several times.
@@ -423,7 +423,7 @@ adapter. This doesn't depend on US1's UI.
 
 ### Tests for User Story 2 ⚠️ write first, confirm they fail
 
-- [ ] T083 [P] [US2] Write `test/core/network/api_response_parser_test.dart`, replaying all 13 fixtures from T080 against `ApiResponseParser` (research R3 table):
+- [X] T083 [P] [US2] Write `test/core/network/api_response_parser_test.dart`, replaying all 13 fixtures from T080 against `ApiResponseParser` (research R3 table):
   - `envelope_success_list` and `envelope_success_empty_list` → the `data` passed to `parse`. The test never sees the wrapper.
   - `not_found_empty_success_200` → success with empty data.
   - `rejected_400_no_application`, `not_found_rejected_400_a` and `_b` → `ServerException(400, message)`.
@@ -441,17 +441,17 @@ adapter. This doesn't depend on US1's UI.
   - 418 → `ServerException(418)`.
   - 302 → `UnknownException`.
   - 422 with an `errors` map → `ValidationException`.
-- [ ] T084 [P] [US2] Write `test/core/network/session_expired_notifier_test.dart`. It checks the latch transitions `active --401 (non-public)--> expired --reset()--> active`:
+- [X] T084 [P] [US2] Write `test/core/network/session_expired_notifier_test.dart`. It checks the latch transitions `active --401 (non-public)--> expired --reset()--> active`:
   - The first `notifyExpired()` emits once and sets `isExpired`.
   - A second and third call emit nothing.
   - After `reset()` the next call emits again.
   - The stream is broadcast, so two listeners both receive the event.
-- [ ] T085 [P] [US2] Write `test/core/network/auth_interceptor_test.dart` with a mocked `SecureStorageService` and the fake adapter:
+- [X] T085 [P] [US2] Write `test/core/network/auth_interceptor_test.dart` with a mocked `SecureStorageService` and the fake adapter:
   - A stored token on `/api/Application/mine` → `Authorization: Bearer <token>`.
   - Each of the five public paths (`/api/Auth/login`, `/api/Auth/create`, `/api/Auth/forgot-password`, `/api/Auth/verify-otp`, `/api/Auth/reset-password`, also in other casing such as `/api/auth/LOGIN`) → no `Authorization` header, even if the caller set one.
   - No stored token → no header and no crash.
   - A token read that throws → no header.
-- [ ] T086 [P] [US2] Write `test/core/network/dio_api_client_test.dart`, using a real `Dio` with the fake adapter, all interceptors, and a mocked `ConnectivityService`:
+- [X] T086 [P] [US2] Write `test/core/network/dio_api_client_test.dart`, using a real `Dio` with the fake adapter, all interceptors, and a mocked `ConnectivityService`:
   1. Offline → `NetworkException` and the adapter receives 0 requests.
   2. `connectionTimeout` / `receiveTimeout` / `sendTimeout` → `TimeoutException`.
   3. 401 on `/api/Application/mine` → `UnauthorizedException` and exactly 1 session-expired emission.
@@ -466,17 +466,17 @@ adapter. This doesn't depend on US1's UI.
   12. No exception type other than `AppException` ever escapes (`throwsA(isA<AppException>())`).
   13. The base URL, the 15 s connect and 30 s receive and send timeouts are applied on the `BaseOptions`.
   14. No automatic retry: a 500 hits the adapter once.
-- [ ] T087 [P] [US2] Write `test/core/network/dio_api_client_upload_test.dart`:
+- [X] T087 [P] [US2] Write `test/core/network/dio_api_client_upload_test.dart`:
   - Uploading a 1 MB `FormData` reports progress at least 5 times, monotonically, ending at `sent == total`.
   - The send timeout for uploads is 120 s.
   - `cancelToken.cancel()` mid-way throws `RequestCancelledException` within 1 s, with no `onProgress` call after the cancel (SC-006).
   - A connection drop mid-upload → `NetworkException` or `TimeoutException`, not a hang.
-- [ ] T088 [P] [US2] Write `test/core/network/upload_progress_test.dart`:
+- [X] T088 [P] [US2] Write `test/core/network/upload_progress_test.dart`:
   - `UploadProgress(sent: 50, total: 100).fraction == 0.5`
   - `total: -1` → `fraction == null` ("-1 if unknown")
   - `total: 0` → `null`
   - `sent < 0` fails an assert ("≥ 0")
-- [ ] T089 [P] [US2] Write `test/core/error/failure_message_mapper_test.dart`. For each Failure, check the ARB key per contracts/api-layer.md in both `en` and `ar` (via `lookupAppLocalizations`):
+- [X] T089 [P] [US2] Write `test/core/error/failure_message_mapper_test.dart`. For each Failure, check the ARB key per contracts/api-layer.md in both `en` and `ar` (via `lookupAppLocalizations`):
   - `ServerFailure(statusCode: 4xx)` → `errorRequestRejected`
   - `ServerFailure(statusCode: 5xx)` → `errorServer`
   - Every other variant → its own key
@@ -485,25 +485,25 @@ adapter. This doesn't depend on US1's UI.
 
 ### Implementation for User Story 2
 
-- [ ] T090 [P] [US2] Create `lib/core/network/api_endpoints.dart`:
+- [X] T090 [P] [US2] Create `lib/core/network/api_endpoints.dart`:
   - `abstract final class ApiEndpoints` with the 19 constants and paths exactly as in contracts/api-layer.md.
   - `static const Set<String> publicEndpoints` holding the five auth paths, plus `static bool isPublic(String path)`. Matching is exact on the path (query stripped) and case-insensitive.
   - Declare no back-office or agent endpoint.
-- [ ] T091 [P] [US2] Create `lib/core/network/session_expired_notifier.dart`: `Stream<void> get stream` (broadcast), `bool get isExpired`, `void notifyExpired()` (a no-op while latched) and `void reset()`. It never touches storage (clarification Q3). Make T084 pass.
-- [ ] T092 [P] [US2] Create `lib/core/network/upload_progress.dart` (Equatable): `sent` (`int`, "≥ 0"), `total` (`int`, "-1 if unknown"), and `double? get fraction` ("`sent / total` when total > 0, otherwise null"). Make T088 pass.
-- [ ] T093 [P] [US2] Create `lib/core/network/upload_outcome.dart`: `sealed class UploadOutcome<T>` with `UploadCompleted<T>(T value)` and `UploadCancelled<T>()`, both Equatable.
-- [ ] T094 [US2] Create `lib/core/network/api_response_parser.dart`. It's the **only** code that knows about the envelope and problem details, with the logic in the research R3 table:
+- [X] T091 [P] [US2] Create `lib/core/network/session_expired_notifier.dart`: `Stream<void> get stream` (broadcast), `bool get isExpired`, `void notifyExpired()` (a no-op while latched) and `void reset()`. It never touches storage (clarification Q3). Make T084 pass.
+- [X] T092 [P] [US2] Create `lib/core/network/upload_progress.dart` (Equatable): `sent` (`int`, "≥ 0"), `total` (`int`, "-1 if unknown"), and `double? get fraction` ("`sent / total` when total > 0, otherwise null"). Make T088 pass.
+- [X] T093 [P] [US2] Create `lib/core/network/upload_outcome.dart`: `sealed class UploadOutcome<T>` with `UploadCompleted<T>(T value)` and `UploadCancelled<T>()`, both Equatable.
+- [X] T094 [US2] Create `lib/core/network/api_response_parser.dart`. It's the **only** code that knows about the envelope and problem details, with the logic in the research R3 table:
   - `T parseSuccess<T>(Response response, T Function(Object?) parse, {required bool unwrap})`
   - `AppException exceptionFromResponse(Response? response)`
 
   Mark the 2xx `success:false` and 403/5xx body handling `// PROVISIONAL (FR-015): not captured yet, release blocker`. Make T083 pass.
-- [ ] T095 [US2] Create `lib/core/network/interceptors/connectivity_interceptor.dart`: in `onRequest`, if `ConnectivityService.currentStatus()` is offline, `handler.reject(DioException(requestOptions: o, error: NetworkException()))` so nothing is sent.
-- [ ] T096 [US2] Create `lib/core/network/interceptors/auth_interceptor.dart`:
+- [X] T095 [US2] Create `lib/core/network/interceptors/connectivity_interceptor.dart`: in `onRequest`, if `ConnectivityService.currentStatus()` is offline, `handler.reject(DioException(requestOptions: o, error: NetworkException()))` so nothing is sent.
+- [X] T096 [US2] Create `lib/core/network/interceptors/auth_interceptor.dart`:
   - On public paths (`ApiEndpoints.isPublic`), remove `Authorization`.
   - Otherwise read `SecureStorageService.readToken()` and, if non-empty, set `Authorization: Bearer <token>`.
   - A read failure means no header.
   - Make T085 pass.
-- [ ] T097 [US2] Test first: write `test/core/network/logging_interceptor_test.dart` with a capturing `AppLogger` and the fake adapter, and confirm it fails. It checks (FR-016):
+- [X] T097 [US2] Test first: write `test/core/network/logging_interceptor_test.dart` with a capturing `AppLogger` and the fake adapter, and confirm it fails. It checks (FR-016):
   - an `Authorization: Bearer <jwt>` header and a JSON body with `email`, `password` and `otp` are logged only as `[REDACTED]`
   - a query `?sheetId=123` is logged with the value redacted
   - an upload's `FormData` is logged only as `<multipart: N fields, M files>`, never field values or file names
@@ -514,7 +514,7 @@ adapter. This doesn't depend on US1's UI.
   - It logs the method, `Redactor.redactUri(uri)`, status and duration through `AppLogger.debug`.
   - Headers and JSON bodies pass through `Redactor.redact`.
   - `FormData` is never serialised, only the `<multipart: N fields, M files>` summary.
-- [ ] T098 [US2] Create `lib/core/network/interceptors/error_interceptor.dart`:
+- [X] T098 [US2] Create `lib/core/network/interceptors/error_interceptor.dart`:
   - `onError` maps the `DioException` with `ApiResponseParser.exceptionFromResponse`, or by `DioExceptionType`:
     - timeouts → `TimeoutException`
     - `connectionError` → `NetworkException`
@@ -523,20 +523,20 @@ adapter. This doesn't depend on US1's UI.
   - On a 401 for a non-public path, call `SessionExpiredNotifier.notifyExpired()`.
   - Reject with `DioException(error: <AppException>)`.
   - Import with `import 'dart:async' hide TimeoutException;` if `dart:async` is needed.
-- [ ] T099 [US2] Create `lib/core/network/api_client.dart` (the interface exactly as in contracts/api-layer.md: `get/post/put/delete/upload` with `parse` and `unwrap`) and `lib/core/network/dio_api_client.dart`:
+- [X] T099 [US2] Create `lib/core/network/api_client.dart` (the interface exactly as in contracts/api-layer.md: `get/post/put/delete/upload` with `parse` and `unwrap`) and `lib/core/network/dio_api_client.dart`:
   - `DioApiClient(Dio dio, ApiResponseParser parser)`.
   - Interceptor order: Connectivity → Auth → Logging → Error.
   - `upload` uses `Options(sendTimeout: const Duration(seconds: 120))`, wires `onSendProgress` to `UploadProgress` and passes the `cancelToken`.
   - Every call is wrapped in a `try/catch` as the final mapping step. A `DioException` whose `error` is already an `AppException` is rethrown. Anything else is mapped with the same table. This is needed because an `onRequest` rejection skips later interceptors' `onError`.
   - Make T086 and T087 pass.
-- [ ] T100 [US2] Add the eight error strings from contracts/api-layer.md to `lib/l10n/app_en.arb` and add their Arabic translations to `lib/l10n/app_ar.arb`: `errorNetwork`, `errorTimeout`, `errorUnauthorized`, `errorRequestRejected`, `errorServer`, `errorValidation`, `errorStorage`, `errorUnknown`. Run `flutter gen-l10n` and commit the output.
-- [ ] T101 [US2] Create `lib/core/error/failure_message_mapper.dart`: `String failureMessage(Failure failure, AppLocalizations l10n)`, an exhaustive `switch` over the sealed `Failure`. A `ServerFailure` with status ≥500 → `errorServer`, otherwise `errorRequestRejected`. It never returns `message`. Make T089 pass.
-- [ ] T102 [US2] Add to `lib/app/di/injection.dart` a `registerNetworkDependencies(GetIt sl, Env env)` function:
+- [X] T100 [US2] Add the eight error strings from contracts/api-layer.md to `lib/l10n/app_en.arb` and add their Arabic translations to `lib/l10n/app_ar.arb`: `errorNetwork`, `errorTimeout`, `errorUnauthorized`, `errorRequestRejected`, `errorServer`, `errorValidation`, `errorStorage`, `errorUnknown`. Run `flutter gen-l10n` and commit the output.
+- [X] T101 [US2] Create `lib/core/error/failure_message_mapper.dart`: `String failureMessage(Failure failure, AppLocalizations l10n)`, an exhaustive `switch` over the sealed `Failure`. A `ServerFailure` with status ≥500 → `errorServer`, otherwise `errorRequestRejected`. It never returns `message`. Make T089 pass.
+- [X] T102 [US2] Add to `lib/app/di/injection.dart` a `registerNetworkDependencies(GetIt sl, Env env)` function:
   - A `Dio` lazy singleton with `BaseOptions(baseUrl: env.apiBaseUrl.toString(), connectTimeout: 15 s, receiveTimeout: 30 s, sendTimeout: 30 s, contentType: Headers.jsonContentType, responseType: ResponseType.plain)`. Plain response type means the parser owns JSON decoding, so unparseable bodies reach `ParseException`.
   - The four interceptors, in order.
   - Lazy singletons for `ApiResponseParser`, `SessionExpiredNotifier` and `ApiClient` → `DioApiClient`.
   - Call it from `configureDependencies`.
-- [ ] T103 [US2] Run `flutter test test/core/network test/core/error` and `flutter analyze --fatal-infos` and confirm both pass (quickstart step 5).
+- [X] T103 [US2] Run `flutter test test/core/network test/core/error` and `flutter analyze --fatal-infos` and confirm both pass (quickstart step 5).
 
 **Checkpoint**: the API layer is complete and verified against all 13 captured shapes. US1 and US2
 are both done, which is the MVP.
