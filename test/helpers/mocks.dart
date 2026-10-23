@@ -12,6 +12,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 
 /// Mock of [SecureStorageService] for repositories and the auth layer.
 class MockSecureStorageService extends Mock implements SecureStorageService {}
@@ -24,6 +25,11 @@ class MockConnectivityService extends Mock implements ConnectivityService {}
 
 /// Mock of [ErrorReporter] to verify what reaches crash reporting.
 class MockErrorReporter extends Mock implements ErrorReporter {}
+
+/// Mock of the Sentry [Hub] to verify what `SentryErrorReporter` captures.
+///
+/// Matching `hint` with `any` needs `registerFallbackValue(Hint())`.
+class MockHub extends Mock implements Hub {}
 
 /// Mock of the `flutter_secure_storage` plugin.
 class MockFlutterSecureStorage extends Mock implements FlutterSecureStorage {}
