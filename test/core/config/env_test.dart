@@ -197,6 +197,35 @@ void main() {
         expect(env.crashReportingEnabled, isTrue);
       });
 
+      // Sentry.init throws on a malformed DSN before any error hook exists,
+      // so a typo would crash every prod launch with no clear message.
+      for (final dsn in [
+        'not a dsn',
+        'https://sentry.io/1',
+        'https://key@sentry.io',
+        'ftp://key@sentry.io/1',
+        'https://key@/1',
+      ]) {
+        test('malformed "$dsn" is rejected', () {
+          expect(
+            () => Env.fromMap(
+              _map(flavor: 'prod', sentryDsn: dsn),
+              expected: Flavor.prod,
+            ),
+            throwsA(_stateErrorFor('SENTRY_DSN', Flavor.prod)),
+          );
+        });
+      }
+
+      test('a DSN with a path prefix is accepted', () {
+        final env = Env.fromMap(
+          _map(flavor: 'prod', sentryDsn: 'https://key@example.com/sentry/7'),
+          expected: Flavor.prod,
+        );
+
+        expect(env.sentryDsn, 'https://key@example.com/sentry/7');
+      });
+
       test('non-empty in dev keeps crash reporting off', () {
         final env = Env.fromMap(
           _map(sentryDsn: 'https://key@sentry.io/1'),

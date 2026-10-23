@@ -69,6 +69,23 @@ class Env extends Equatable {
       fail(_apiBaseUrlKey, 'must not end with a slash');
     }
 
+    // Checked here because Sentry.init throws on a malformed DSN before any
+    // error hook is installed, which would crash every prod launch with no
+    // clear message. Shape: `https://<public key>@<host>[/<path>]/<project>`.
+    final dsnValue = readString(_sentryDsnKey);
+    if (dsnValue != null) {
+      final dsn = Uri.tryParse(dsnValue);
+      final isValid =
+          dsn != null &&
+          (dsn.scheme == 'https' || dsn.scheme == 'http') &&
+          dsn.userInfo.isNotEmpty &&
+          dsn.host.isNotEmpty &&
+          dsn.pathSegments.any((segment) => segment.isNotEmpty);
+      if (!isValid) {
+        fail(_sentryDsnKey, 'must be a Sentry DSN (https://<key>@<host>/<id>)');
+      }
+    }
+
     final enableLogging = values[_enableLoggingKey];
     if (enableLogging != null && enableLogging is! bool) {
       fail(_enableLoggingKey, 'must be true or false');
@@ -77,7 +94,7 @@ class Env extends Equatable {
     return Env._(
       flavor: flavor,
       apiBaseUrl: url,
-      sentryDsn: readString(_sentryDsnKey),
+      sentryDsn: dsnValue,
       enableLogging: enableLogging as bool? ?? false,
     );
   }
