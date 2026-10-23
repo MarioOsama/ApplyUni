@@ -1,4 +1,4 @@
-package com.example.apply_uni_app
+package com.abeereducation.applyuni
 
 import io.flutter.embedding.android.FlutterActivity
 

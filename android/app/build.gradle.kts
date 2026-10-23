@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.apply_uni_app"
+    namespace = "com.abeereducation.applyuni"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -20,14 +20,26 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.apply_uni_app"
+        applicationId = "com.abeereducation.applyuni"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        minSdk = 24
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    flavorDimensions += "env"
+    productFlavors {
+        create("dev") {
+            dimension = "env"
+            applicationIdSuffix = ".dev"
+            resValue("string", "app_name", "ApplyUni Dev")
+        }
+        create("prod") {
+            dimension = "env"
+            resValue("string", "app_name", "ApplyUni")
+        }
     }
 
     buildTypes {
