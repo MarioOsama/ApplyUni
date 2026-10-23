@@ -9,10 +9,16 @@ import 'package:apply_uni_app/core/l10n/resolve_initial_language_usecase.dart';
 import 'package:apply_uni_app/core/l10n/set_language_usecase.dart';
 import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/logging/redactor.dart';
+import 'package:apply_uni_app/core/network/api_client.dart';
+import 'package:apply_uni_app/core/network/api_response_parser.dart';
+import 'package:apply_uni_app/core/network/dio_api_client.dart';
+import 'package:apply_uni_app/core/network/dio_factory.dart';
+import 'package:apply_uni_app/core/network/session_expired_notifier.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
 import 'package:apply_uni_app/core/storage/preferences_service_impl.dart';
 import 'package:apply_uni_app/core/storage/secure_storage_service.dart';
 import 'package:apply_uni_app/core/storage/secure_storage_service_impl.dart';
+import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -29,6 +35,7 @@ final GetIt sl = GetIt.instance;
 Future<void> configureDependencies(Env env) async {
   final prefs = await SharedPreferences.getInstance();
   registerCoreDependencies(sl, env, prefs);
+  registerNetworkDependencies(sl, env);
   registerLocaleDependencies(sl);
 }
 
@@ -81,4 +88,27 @@ void registerLocaleDependencies(GetIt sl) {
         logger: sl(),
       ),
     );
+}
+
+/// Registers the API layer (`core/network`) in [sl].
+///
+/// Needs the services from [registerCoreDependencies]. All lazy
+/// singletons: the app keeps one [Dio], and one [SessionExpiredNotifier] so
+/// the session-expired latch is shared by every request.
+void registerNetworkDependencies(GetIt sl, Env env) {
+  sl
+    ..registerLazySingleton<ApiResponseParser>(() => const ApiResponseParser())
+    ..registerLazySingleton<SessionExpiredNotifier>(SessionExpiredNotifier.new)
+    ..registerLazySingleton<Dio>(
+      () => createApiDio(
+        env: env,
+        connectivity: sl(),
+        secureStorage: sl(),
+        sessionExpired: sl(),
+        parser: sl(),
+        logger: sl(),
+        redactor: sl(),
+      ),
+    )
+    ..registerLazySingleton<ApiClient>(() => DioApiClient(sl(), sl()));
 }

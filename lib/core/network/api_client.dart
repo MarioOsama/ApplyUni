@@ -1,0 +1,64 @@
+import 'package:apply_uni_app/core/error/exceptions.dart';
+import 'package:apply_uni_app/core/network/upload_progress.dart';
+import 'package:dio/dio.dart';
+
+/// The one way features talk to the Abeer System API
+/// (contracts/api-layer.md).
+///
+/// `path` is relative to `Env.apiBaseUrl`; use the `ApiEndpoints` constants.
+/// `parse` receives the unwrapped `data` of the `{success, message, data}`
+/// envelope, or the raw JSON when `unwrap` is `false` (FR-015a).
+///
+/// Every method returns the parsed `T` or throws an [AppException]; nothing
+/// else is ever thrown. [FormData] and [CancelToken] are dio types, used only
+/// by datasources: the domain never sees them.
+abstract interface class ApiClient {
+  /// Sends a `GET` to [path] with an optional [query].
+  Future<T> get<T>(
+    String path, {
+    required T Function(Object? json) parse,
+    Map<String, Object?>? query,
+    bool unwrap = true,
+  });
+
+  /// Sends a `POST` to [path] with a JSON [body].
+  Future<T> post<T>(
+    String path, {
+    required T Function(Object? json) parse,
+    Object? body,
+    Map<String, Object?>? query,
+    bool unwrap = true,
+  });
+
+  /// Sends a `PUT` to [path] with a JSON [body].
+  Future<T> put<T>(
+    String path, {
+    required T Function(Object? json) parse,
+    Object? body,
+    Map<String, Object?>? query,
+    bool unwrap = true,
+  });
+
+  /// Sends a `DELETE` to [path].
+  Future<T> delete<T>(
+    String path, {
+    required T Function(Object? json) parse,
+    Object? body,
+    Map<String, Object?>? query,
+    bool unwrap = true,
+  });
+
+  /// Sends [data] as a multipart `POST` to [path], with a 120 s send timeout.
+  ///
+  /// [onProgress] is called as bytes are sent, and never after [cancelToken]
+  /// is cancelled. A cancel throws [RequestCancelledException], which
+  /// repositories turn into `UploadCancelled` rather than a failure.
+  Future<T> upload<T>(
+    String path, {
+    required FormData data,
+    required T Function(Object? json) parse,
+    void Function(UploadProgress progress)? onProgress,
+    CancelToken? cancelToken,
+    bool unwrap = true,
+  });
+}

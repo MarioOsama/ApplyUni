@@ -10,8 +10,17 @@ import 'package:apply_uni_app/core/l10n/resolve_initial_language_usecase.dart';
 import 'package:apply_uni_app/core/l10n/set_language_usecase.dart';
 import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/logging/redactor.dart';
+import 'package:apply_uni_app/core/network/api_client.dart';
+import 'package:apply_uni_app/core/network/api_response_parser.dart';
+import 'package:apply_uni_app/core/network/dio_api_client.dart';
+import 'package:apply_uni_app/core/network/interceptors/auth_interceptor.dart';
+import 'package:apply_uni_app/core/network/interceptors/connectivity_interceptor.dart';
+import 'package:apply_uni_app/core/network/interceptors/error_interceptor.dart';
+import 'package:apply_uni_app/core/network/interceptors/logging_interceptor.dart';
+import 'package:apply_uni_app/core/network/session_expired_notifier.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
 import 'package:apply_uni_app/core/storage/secure_storage_service.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -33,6 +42,7 @@ void main() {
       await SharedPreferences.getInstance(),
     );
     registerLocaleDependencies(locator);
+    registerNetworkDependencies(locator, env);
   });
 
   tearDown(() => locator.reset());
@@ -75,6 +85,74 @@ void main() {
       addTearDown(second.close);
 
       expect(identical(first, second), isFalse);
+    });
+  });
+
+  group('network', () {
+    // dio always keeps its own ImplyContentTypeInterceptor first (it isn't
+    // exported, so it can't be named here); everything after it is ours.
+    List<Type> ownInterceptors(Dio dio) {
+      final all = [for (final i in dio.interceptors) i.runtimeType];
+      expect(all.first.toString(), 'ImplyContentTypeInterceptor');
+      return all.sublist(1);
+    }
+
+    test('ApiClient resolves to a DioApiClient singleton', () {
+      expect(locator<ApiClient>(), isA<DioApiClient>());
+      expect(identical(locator<ApiClient>(), locator<ApiClient>()), isTrue);
+      expect(locator<ApiResponseParser>(), isA<ApiResponseParser>());
+    });
+
+    test('SessionExpiredNotifier is a singleton', () {
+      expect(
+        identical(
+          locator<SessionExpiredNotifier>(),
+          locator<SessionExpiredNotifier>(),
+        ),
+        isTrue,
+      );
+    });
+
+    test('the Dio uses the API base options', () {
+      final options = locator<Dio>().options;
+      expect(options.baseUrl, 'https://api.example.com');
+      expect(options.connectTimeout, const Duration(seconds: 15));
+      expect(options.receiveTimeout, const Duration(seconds: 30));
+      expect(options.sendTimeout, const Duration(seconds: 30));
+      expect(options.responseType, ResponseType.plain);
+    });
+
+    test('with logging off, the Dio has three interceptors in order', () {
+      expect(ownInterceptors(locator<Dio>()), [
+        ConnectivityInterceptor,
+        AuthInterceptor,
+        ErrorInterceptor,
+      ]);
+    });
+
+    test('with logging on, the LoggingInterceptor sits before the error '
+        'one', () async {
+      final logging = GetIt.asNewInstance();
+      addTearDown(logging.reset);
+      final loggingEnv = Env.fromMap(const {
+        'FLAVOR': 'dev',
+        'API_BASE_URL': 'https://api.example.com',
+        'ENABLE_LOGGING': true,
+      }, expected: Flavor.dev);
+      registerCoreDependencies(
+        logging,
+        loggingEnv,
+        await SharedPreferences.getInstance(),
+      );
+      registerNetworkDependencies(logging, loggingEnv);
+
+      // flutter test runs in debug mode, so only the env flag decides.
+      expect(ownInterceptors(logging<Dio>()), [
+        ConnectivityInterceptor,
+        AuthInterceptor,
+        LoggingInterceptor,
+        ErrorInterceptor,
+      ]);
     });
   });
 }
