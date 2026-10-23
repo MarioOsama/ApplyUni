@@ -1,0 +1,5 @@
+{
+  "status": 401,
+  "headers": { "www-authenticate": "Bearer error=\"invalid_token\"" },
+  "body": null
+}

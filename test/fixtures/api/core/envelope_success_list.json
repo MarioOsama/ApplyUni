@@ -1,0 +1,23 @@
+{
+  "status": 200,
+  "headers": {},
+  "body": {
+    "success": true,
+    "message": "",
+    "data": [
+      {
+        "id": 26,
+        "slug": "imu-university",
+        "name": "IMU UNIVERSITY",
+        "category": "Government",
+        "country": "Malaysia",
+        "location": "Malaysia",
+        "programsCount": 40,
+        "studentsCount": null,
+        "annualFeeFromUsd": null,
+        "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01KRRA52HCFM275DDMNQY3JVA8.webp",
+        "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01KRRA52HEJMJSZZRF5JFCBT89.webp"
+      }
+    ]
+  }
+}

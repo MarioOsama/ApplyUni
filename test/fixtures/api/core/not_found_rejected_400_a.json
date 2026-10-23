@@ -1,0 +1,5 @@
+{
+  "status": 400,
+  "headers": {},
+  "body": { "success": false, "message": "Referral not found", "data": null }
+}
