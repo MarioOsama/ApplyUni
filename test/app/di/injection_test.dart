@@ -60,6 +60,47 @@ void main() {
     expect(locator<ErrorReporter>(), isA<NoopErrorReporter>());
   });
 
+  group('ErrorReporter', () {
+    const dsn = 'https://key@o0.ingest.sentry.io/0';
+
+    Future<ErrorReporter> reporterFor(
+      Flavor flavor, {
+      String? sentryDsn,
+    }) async {
+      final other = GetIt.asNewInstance();
+      addTearDown(other.reset);
+      final values = {
+        'FLAVOR': flavor.name,
+        'API_BASE_URL': 'https://api.example.com',
+        'SENTRY_DSN': sentryDsn,
+      };
+      registerCoreDependencies(
+        other,
+        Env.fromMap(values, expected: flavor),
+        await SharedPreferences.getInstance(),
+      );
+      return other<ErrorReporter>();
+    }
+
+    test('prod with a DSN reports to Sentry', () async {
+      final reporter = await reporterFor(Flavor.prod, sentryDsn: dsn);
+
+      expect(reporter, isA<SentryErrorReporter>());
+    });
+
+    test('prod without a DSN drops every report', () async {
+      final reporter = await reporterFor(Flavor.prod);
+
+      expect(reporter, isA<NoopErrorReporter>());
+    });
+
+    test('dev drops every report, even with a DSN', () async {
+      final reporter = await reporterFor(Flavor.dev, sentryDsn: dsn);
+
+      expect(reporter, isA<NoopErrorReporter>());
+    });
+  });
+
   group('locale', () {
     test('resolves the repository and both use cases as singletons', () {
       expect(locator<LanguageRepository>(), isA<LanguageRepositoryImpl>());

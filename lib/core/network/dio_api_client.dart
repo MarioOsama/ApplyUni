@@ -1,7 +1,10 @@
+import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/error/exceptions.dart';
+import 'package:apply_uni_app/core/logging/redactor.dart';
 import 'package:apply_uni_app/core/network/api_client.dart';
 import 'package:apply_uni_app/core/network/api_response_parser.dart';
 import 'package:apply_uni_app/core/network/interceptors/error_interceptor.dart';
+import 'package:apply_uni_app/core/network/request_report_hint.dart';
 import 'package:apply_uni_app/core/network/upload_progress.dart';
 import 'package:dio/dio.dart';
 
@@ -11,15 +14,29 @@ import 'package:dio/dio.dart';
 /// call ends with a final mapping step so that only [AppException]s escape,
 /// even when an interceptor rejected in `onRequest` (which skips the error
 /// interceptor) or something outside dio failed. There are no retries.
+///
+/// That same step reports every failed request to the [ErrorReporter], with
+/// a hint from [buildRequestReportHint] (research R9). Cancellations are not
+/// failures and are not reported.
 class DioApiClient implements ApiClient {
   /// Creates a [DioApiClient] over [_dio].
-  DioApiClient(this._dio, this._parser);
+  ///
+  /// [redactor] scrubs the reported request path.
+  DioApiClient(
+    this._dio,
+    this._parser, {
+    required ErrorReporter reporter,
+    Redactor redactor = const Redactor(),
+  }) : _reporter = reporter,
+       _redactor = redactor;
 
   /// Uploads can take far longer to send than a JSON body.
   static const Duration uploadSendTimeout = Duration(seconds: 120);
 
   final Dio _dio;
   final ApiResponseParser _parser;
+  final ErrorReporter _reporter;
+  final Redactor _redactor;
 
   @override
   Future<T> get<T>(
@@ -132,13 +149,60 @@ class DioApiClient implements ApiClient {
         onSendProgress: onSendProgress,
       );
       return _parser.parseSuccess(response, parse, unwrap: unwrap);
-    } on AppException {
-      rethrow;
-    } on DioException catch (e) {
-      // Failed-request reporting (US3)
-      throw mapDioException(e, _parser);
-    } on Object catch (e) {
-      throw UnknownException(cause: e);
+    } on AppException catch (e, st) {
+      _report(e, st, method, path, query);
+      Error.throwWithStackTrace(e, st);
+    } on DioException catch (e, st) {
+      final mapped = mapDioException(e, _parser);
+      _report(mapped, st, method, path, query);
+      throw mapped;
+    } on Object catch (e, st) {
+      final mapped = UnknownException(cause: e);
+      _report(mapped, st, method, path, query);
+      throw mapped;
     }
   }
+
+  /// Sends [exception] to crash reporting, fire-and-forget.
+  ///
+  /// The hint is built from the caller's own method, path and query, so the
+  /// [RequestOptions] dio filled in (headers with the token, the body) are
+  /// never in reach. Reporting must not change or delay what the caller
+  /// gets, so it is not awaited and any failure, sync or async, is dropped.
+  void _report(
+    AppException exception,
+    StackTrace stackTrace,
+    String method,
+    String path,
+    Map<String, Object?>? query,
+  ) {
+    if (exception is RequestCancelledException) return;
+    try {
+      _reporter
+          .report(
+            exception,
+            stackTrace,
+            level: _levelFor(exception),
+            hint: buildRequestReportHint(
+              method: method,
+              path: path,
+              query: query,
+              exception: exception,
+              redactor: _redactor,
+            ),
+          )
+          .ignore();
+    } on Object {
+      // A broken reporter must never replace the request's own failure.
+    }
+  }
+
+  /// Server faults and bugs on our side are errors; everything else
+  /// (offline, timeout, 401, validation, other 4xx) is an expected outcome.
+  static ReportLevel _levelFor(AppException exception) => switch (exception) {
+    ServerException(statusCode: >= 500) ||
+    ParseException() ||
+    UnknownException() => ReportLevel.error,
+    _ => ReportLevel.warning,
+  };
 }

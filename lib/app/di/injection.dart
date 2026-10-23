@@ -59,9 +59,13 @@ void registerCoreDependencies(
       () => PreferencesServiceImpl(prefs),
     )
     ..registerLazySingleton<ConnectivityService>(ConnectivityServiceImpl.new)
-    // A placeholder so callers can depend on ErrorReporter today; a later
-    // task swaps in the Sentry implementation for prod builds.
-    ..registerLazySingleton<ErrorReporter>(() => const NoopErrorReporter());
+    // Sentry is initialised only when crash reporting is enabled (see
+    // bootstrap), so every other build drops reports instead.
+    ..registerLazySingleton<ErrorReporter>(
+      () => env.crashReportingEnabled
+          ? SentryErrorReporter(redactor: sl())
+          : const NoopErrorReporter(),
+    );
 }
 
 /// Registers the app-language stack (`core/l10n`) in [sl].
@@ -110,5 +114,7 @@ void registerNetworkDependencies(GetIt sl, Env env) {
         redactor: sl(),
       ),
     )
-    ..registerLazySingleton<ApiClient>(() => DioApiClient(sl(), sl()));
+    ..registerLazySingleton<ApiClient>(
+      () => DioApiClient(sl(), sl(), reporter: sl(), redactor: sl()),
+    );
 }

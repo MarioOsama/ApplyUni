@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
+import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/logging/redactor.dart';
 import 'package:apply_uni_app/core/network/api_client.dart';
@@ -76,7 +77,11 @@ void main() {
       logger: MockAppLogger(),
       redactor: const Redactor(),
     )..httpClientAdapter = adapter;
-    client = DioApiClient(dio, const ApiResponseParser());
+    client = DioApiClient(
+      dio,
+      const ApiResponseParser(),
+      reporter: const NoopErrorReporter(),
+    );
   });
 
   tearDown(() => sessionExpired.dispose());

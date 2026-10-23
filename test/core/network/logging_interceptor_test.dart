@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
+import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/logging/redactor.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
@@ -65,7 +66,11 @@ void main() {
       redactor: const Redactor(),
       isDebug: isDebug,
     )..httpClientAdapter = adapter;
-    return DioApiClient(dio, const ApiResponseParser());
+    return DioApiClient(
+      dio,
+      const ApiResponseParser(),
+      reporter: const NoopErrorReporter(),
+    );
   }
 
   /// Everything the interceptor passed to `AppLogger.debug`, joined.

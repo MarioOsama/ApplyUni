@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
+import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/logging/redactor.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
@@ -71,7 +72,11 @@ void main() {
       logger: MockAppLogger(),
       redactor: const Redactor(),
     )..httpClientAdapter = adapter;
-    return DioApiClient(dio, const ApiResponseParser());
+    return DioApiClient(
+      dio,
+      const ApiResponseParser(),
+      reporter: const NoopErrorReporter(),
+    );
   }
 
   test('reports progress at least 5 times, monotonically, ending at '
