@@ -507,7 +507,7 @@ then with a failing test, and confirm that each one fails the check.
   survives 100% of restarts.
 - **SC-004**: Simulated offline, timeout, 401, 400 validation, 400 rejected-request, 500 and
   unparseable responses each produce the correct failure type and a localized message in both
-  languages (7 of 7 cases). Every captured sample is handled correctly (5 of 5). A burst of
+  languages (7 of 7 cases). Every captured sample is handled correctly (13 of 13). A burst of
   simultaneous 401s produces exactly 1 session-expired signal.
 - **SC-005**: 100% of non-public requests in the test suite carry the session token, and 0% of
   public authentication requests do.

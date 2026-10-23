@@ -11,32 +11,43 @@ that are mutually compatible with this SDK.
 
 **Decision**: pin these with caret ranges and commit `pubspec.lock`.
 
-| Package | Resolved | Kind | Why not newer |
-|---|---|---|---|
-| flutter_bloc | 9.1.1 | runtime | latest |
-| bloc (transitive) | 9.2.1 | — | latest |
-| equatable | 3.0.0 | runtime | latest |
-| get_it | 9.3.0 | runtime | latest |
-| dio | 5.11.1 | runtime | latest |
-| go_router | 17.2.3 | runtime | 18.x needs Dart ≥3.12 / Flutter ≥3.44 |
-| fpdart | 1.2.0 | runtime | latest |
-| freezed_annotation | 3.1.0 | runtime | latest compatible with freezed 3.2.3 |
-| json_annotation | 4.9.0 | runtime | 4.10+ is excluded by json_serializable 6.11.2 |
-| flutter_secure_storage | 10.3.4 | runtime | 11.x needs win32 6 → Dart ≥3.10 |
-| shared_preferences | 2.5.5 | runtime | 2.5.6 not resolvable with this SDK |
-| flutter_localizations | SDK | runtime | — |
-| intl | 0.20.2 | runtime | **pinned by flutter_localizations**; 0.20.3 conflicts |
-| flutter_screenutil | 5.9.3 | runtime | latest |
-| connectivity_plus | 7.3.2 | runtime | latest compatible |
-| sentry_flutter | 9.30.1 | runtime | 10.x needs Dart ≥3.12 / Flutter ≥3.44 |
-| logger | 2.8.0 | runtime | latest |
-| freezed | 3.2.3 | dev | 4.x needs newer analyzer / Dart |
-| json_serializable | 6.11.2 | dev | 6.12+ needs newer analyzer / Dart |
-| build_runner | 2.7.1 | dev | newer needs Dart ≥3.10 |
-| bloc_test | 10.0.0 | dev | latest |
-| mocktail | 1.0.5 | dev | latest |
-| very_good_analysis | 10.0.0 | dev | 10.1+ needs Dart ≥3.10 |
-| flutter_test | SDK | dev | — |
+Purpose: the use of the package in 001. All of them are on the CLAUDE.md §3 stack, so "why the
+current set can't do it" is answered by the stack itself. Maintenance comes from the pub.dev API
+on 2026-10-22: the verified publisher and the date of the newest release. None is discontinued.
+
+| Package | Resolved | Kind | Purpose in 001 | Maintenance (publisher · latest release) | Why not newer |
+|---|---|---|---|---|---|
+| flutter_bloc | 9.1.1 | runtime | `LocaleCubit`, `ConnectivityCubit`, `BlocProvider` | bloclibrary.dev · 9.1.1, 2025-05-02 | latest |
+| bloc (transitive) | 9.2.1 | — | — | bloclibrary.dev | latest |
+| equatable | 3.0.0 | runtime | value equality for `Env`, `UploadProgress`, `NoParams` | fluttercommunity.dev · 3.0.0, 2026-09-15 | latest |
+| get_it | 9.3.0 | runtime | DI container | flutter-it.dev · 9.3.0, 2026-09-19 | latest |
+| dio | 5.11.1 | runtime | HTTP client, interceptors, multipart, progress, cancel | flutter.cn · 5.11.1, 2026-09-04 | latest |
+| go_router | 17.2.3 | runtime | routes, guards, 404, deep links | flutter.dev · 18.1.1, 2026-10-20 | 18.x needs Dart ≥3.12 / Flutter ≥3.44 |
+| fpdart | 1.2.0 | runtime | `Either<Failure, T>` | sandromaglione.com · 1.2.0, 2025-10-29 | latest |
+| freezed_annotation | 3.1.0 | runtime | annotations for `Failure` and cubit states | dash-overflow.net · 3.1.0, 2025-07-02 | latest compatible with freezed 3.2.3 |
+| flutter_secure_storage | 10.3.4 | runtime | token and user id store | steenbakker.dev · 11.2.0, 2026-09-16 | 11.x needs win32 6 → Dart ≥3.10 |
+| shared_preferences | 2.5.5 | runtime | language and first-launch flag | flutter.dev · 2.5.6, 2026-10-05 | 2.5.6 not resolvable with this SDK |
+| flutter_localizations | SDK | runtime | Material/Cupertino/Widgets localizations, RTL | Flutter SDK | — |
+| intl | 0.20.2 | runtime | gen-l10n runtime, locale-aware formatting | dart.dev · 0.20.3, 2026-06-25 | **pinned by flutter_localizations**; 0.20.3 conflicts |
+| flutter_screenutil | 5.9.3 | runtime | 402×874 scaling (`.w/.h/.r/.sp`) | **no verified publisher** · 5.9.3, 2024-05-31 | latest |
+| connectivity_plus | 7.3.2 | runtime | online/offline status | fluttercommunity.dev · 7.3.2, 2026-10-01 | latest compatible |
+| sentry_flutter | 9.30.1 | runtime | crash and failed-request reporting (prod) | sentry.io · 10.1.0, 2026-10-15 | 10.x needs Dart ≥3.12 / Flutter ≥3.44 |
+| logger | 2.8.0 | runtime | backend of `AppLogger` | sourcehorizon.org · 2.8.0, 2026-09-05 | latest |
+| freezed | 3.2.3 | dev | code generation for `Failure` and states | dash-overflow.net · 4.0.3, 2026-10-17 | 4.x needs newer analyzer / Dart |
+| build_runner | 2.7.1 | dev | runs freezed | tools.dart.dev · 2.17.1, 2026-10-14 | newer needs Dart ≥3.10 |
+| bloc_test | 10.0.0 | dev | cubit tests | bloclibrary.dev · 10.0.0, 2025-01-12 | latest |
+| mocktail | 1.0.5 | dev | mocks | felangel.dev · 1.0.5, 2026-04-10 | latest |
+| very_good_analysis | 10.0.0 | dev | lint rules | verygood.ventures · 11.0.0, 2026-09-03 | 10.1+ needs Dart ≥3.10 |
+| flutter_test | SDK | dev | widget and unit tests | Flutter SDK | — |
+
+**Maintenance risk**: `flutter_screenutil` has had no release since 2024-05-31 and has no
+verified publisher. It still resolves and works on Flutter 3.35.5, and it's on the approved
+stack, so it stays. If a later Flutter upgrade breaks it, replacing it needs Maro's approval
+(a dependency swap).
+
+**Deferred to spec 003** (Maro, 2026-10-22): `json_serializable` 6.11.2 (dev) and
+`json_annotation` 4.9.0. 001 has no DTOs, and CLAUDE.md §3 adds packages with the spec that first
+uses them. The versions above are what resolved on 2026-10-22; 003 re-resolves them.
 
 **Removed** (approved by Maro on 2026-10-22): `flutter_lints` (replaced by
 `very_good_analysis`) and `cupertino_icons` (unused, not on the approved list).
@@ -374,10 +385,12 @@ needed.
   8. `dart format --output=none --set-exit-if-changed lib test`.
   9. `flutter analyze --fatal-infos --fatal-warnings`.
   10. `flutter test --coverage`.
-  11. `dart run tool/check_coverage.dart`, a ≥80 % gate scoped to what the constitution targets:
+  11. `dart run tool/check_coverage.dart`, two separate ≥80 % gates, one per constitution target
+      (both must pass):
       - domain and data code: `lib/features/**/{domain,data}/**`, plus core's non-UI logic in
-        `lib/core/{network,error,storage,config,l10n,connectivity,logging}/**`
-      - every `*_cubit.dart` / `*_bloc.dart`
+        `lib/core/{network,error,storage,config,l10n,connectivity,logging}/**`, excluding cubits,
+        blocs and their states
+      - blocs: every `*_cubit.dart` / `*_bloc.dart`
 
       Theme tokens, widgets and generated files are excluded. It's a plain Dart script with no
       new package.

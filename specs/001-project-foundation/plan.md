@@ -31,21 +31,20 @@ Research decisions are in [research.md](./research.md).
 ## Technical Context
 
 **Language/Version**: Dart 3.9.2 / Flutter 3.35.5, pinned via FVM (`.fvmrc`, committed, read by
-CI). On this development machine the global Flutter (already 3.35.5) is used without FVM, per
-Maro's 2026-10-22 decision. That's the same version, so no CLAUDE.md change is needed.
+CI). On this development machine the global Flutter (exactly 3.35.5) is used without FVM, per
+Maro's 2026-10-22 decision. CLAUDE.md v1.5 allows this when the version matches `.fvmrc`.
 
 **Primary Dependencies** (resolved versions; reasons in research R1):
 
 | Runtime | Version | Dev | Version |
 |---|---|---|---|
 | flutter_bloc | ^9.1.1 | freezed | ^3.2.3 |
-| equatable | ^3.0.0 | json_serializable | ^6.11.2 |
-| get_it | ^9.3.0 | build_runner | ^2.7.1 |
-| dio | ^5.11.1 | bloc_test | ^10.0.0 |
-| go_router | ^17.2.3 | mocktail | ^1.0.5 |
-| fpdart | ^1.2.0 | very_good_analysis | ^10.0.0 |
-| freezed_annotation | ^3.1.0 | flutter_test | sdk |
-| json_annotation | ^4.9.0 | | |
+| equatable | ^3.0.0 | build_runner | ^2.7.1 |
+| get_it | ^9.3.0 | bloc_test | ^10.0.0 |
+| dio | ^5.11.1 | mocktail | ^1.0.5 |
+| go_router | ^17.2.3 | very_good_analysis | ^10.0.0 |
+| fpdart | ^1.2.0 | flutter_test | sdk |
+| freezed_annotation | ^3.1.0 | | |
 | flutter_secure_storage | ^10.3.4 | | |
 | shared_preferences | ^2.5.5 | | |
 | flutter_localizations | sdk | | |
@@ -54,6 +53,10 @@ Maro's 2026-10-22 decision. That's the same version, so no CLAUDE.md change is n
 | connectivity_plus | ^7.3.2 | | |
 | sentry_flutter | ^9.30.1 | | |
 | logger | ^2.8.0 | | |
+
+Deferred to spec 003 (Maro, 2026-10-22): `json_serializable` (dev) and `json_annotation`. 001 has
+no DTOs, so nothing here uses them; 003 adds them with its first DTO. (`json_annotation` still
+arrives transitively through `freezed_annotation`, but 001 code never imports it.)
 
 Removed: `flutter_lints` and `cupertino_icons` (approved 2026-10-22).
 
@@ -89,8 +92,9 @@ The banner reacts within 2 s.
 ## Constitution Check
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
-Constitution **v1.4.0** (amended 2026-10-22 during this plan: global `LocaleCubit`, `core/l10n/`,
-Sentry prod-only).
+Constitution **v1.5.0** (amended 2026-10-22 during this plan: v1.4 added the global
+`LocaleCubit`, `core/l10n/` and prod-only Sentry; v1.5 allows a global Flutter at exactly the
+`.fvmrc` version).
 
 **Scope & workflow**
 - [x] The feature is spec 001, first in roadmap order.
@@ -103,11 +107,14 @@ Sentry prod-only).
 - [x] Registration isn't touched. There are no agent features.
 
 **Stack & dependencies**
-- [x] Flutter 3.35.5 / Dart 3.9.2 via `.fvmrc`.
+- [x] Flutter 3.35.5 / Dart 3.9.2 via `.fvmrc` (global Flutter at that exact version locally,
+      per CLAUDE.md v1.5).
 - [x] Every added package is on the CLAUDE.md §3 stack, and Maro approved each one by name in the
-      plan input. Removing `flutter_lints` and `cupertino_icons` was also approved. Both are
-      recorded under Complexity Tracking.
-- [x] Each package is added because this spec first uses it. formz, shimmer, image_picker,
+      plan input. Purpose and maintenance status for each are in research R1. Removing
+      `flutter_lints` and `cupertino_icons` was also approved. Both are recorded under
+      Complexity Tracking.
+- [x] Each package is added because this spec first uses it. `json_serializable` and
+      `json_annotation` are deferred to 003 (no DTOs in 001). formz, shimmer, image_picker,
       file_picker, path_provider, dotted_border and firebase_* are deferred.
 
 **Architecture & state**
@@ -196,7 +203,6 @@ specs/001-project-foundation/
 .fvmrc                                  # {"flutter": "3.35.5"}
 .github/workflows/ci.yml                # checks (ubuntu) + ios-build (macos)
 analysis_options.yaml                   # very_good_analysis; excludes *.g.dart, *.freezed.dart, lib/l10n/app_localizations*.dart
-build.yaml                              # json_serializable / freezed options
 l10n.yaml                               # arb-dir lib/l10n, template app_en.arb, format: true
 env/example.json                        # committed; dev.json / prod.json gitignored
 tool/check_coverage.dart                # ≥80 % gate (plain Dart, no package)
@@ -224,7 +230,7 @@ lib/
 │   ├── bootstrap.dart                  # env check → logger → Sentry (prod) → DI → error hooks → runApp
 │   ├── di/injection.dart               # configureDependencies(env) → registerCoreDependencies, registerHomeDependencies…
 │   └── router/
-│       ├── app_router.dart             # AppRouter.create(guards, refreshListenable)
+│       ├── app_router.dart             # AppRouter.create(flavor, guards, refreshListenable)
 │       ├── app_routes.dart             # route names/paths
 │       └── route_guard.dart            # extension point
 ├── core/
@@ -329,6 +335,6 @@ Removed: `web/`, `windows/`, `linux/`, `macos/`, `lib/main.dart`, `test/widget_t
 
 | Deviation | Approval | Note |
 |---|---|---|
-| Add the 16 runtime and 6 dev packages listed under Technical Context | Maro, 2026-10-22, named each package in the `/speckit-plan` input | All are on the CLAUDE.md §3 stack. Versions are the newest resolvable (R1). |
+| Add the 15 runtime and 5 dev packages listed under Technical Context | Maro, 2026-10-22, named each package in the `/speckit-plan` input | All are on the CLAUDE.md §3 stack. Purpose, maintenance status and versions (newest resolvable) are in R1. `json_serializable` and `json_annotation` were deferred to 003 by Maro on 2026-10-22, since 001 has no DTOs. |
 | Remove `flutter_lints` and `cupertino_icons` from pubspec | Maro, 2026-10-22, in the `/speckit-plan` session ("Remove all") | Dependency removal is allowed with recorded approval (Governance §4) |
 | Global `LocaleCubit` + `core/l10n/` | Resolved by amending CLAUDE.md to **v1.4** (Maro, 2026-10-22) | No longer a deviation |

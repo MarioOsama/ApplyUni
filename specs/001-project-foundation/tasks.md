@@ -26,10 +26,15 @@ as its own increment.
 ## Standing rules (apply to every task)
 
 - **Toolchain**: Flutter 3.35.5 / Dart 3.9.2. This machine uses the global `flutter`, not `fvm`,
-  per Maro on 2026-10-22. `.fvmrc` is still committed for CI.
-- **Dependencies**: add no package beyond the 16 runtime and 6 dev packages in plan.md. If a task
+  per Maro on 2026-10-22, which CLAUDE.md v1.5 allows because the version is exactly the
+  `.fvmrc` version. Check with `flutter --version` before starting. `.fvmrc` is still committed
+  for CI.
+- **Dependencies**: add no package beyond the 15 runtime and 5 dev packages in plan.md. If a task
   seems to need another one, stop and ask Maro. In particular, use no `rxdart`,
-  `stream_transform`, `fake_async`, `flutter_launcher_icons` or `flutter_native_splash`.
+  `stream_transform`, `fake_async`, `flutter_launcher_icons` or `flutter_native_splash`, and no
+  `json_serializable` or `json_annotation` (deferred to spec 003).
+- **Repositories** never throw: every repository method returns `Future<Either<Failure, T>>` and
+  maps exceptions with `mapExceptionToFailure` (constitution Principle VI).
 - **Docs**: `very_good_analysis` enables `public_member_api_docs`, so every public class, member
   and top-level function needs a `///` doc comment. Comments explain *why*.
 - **TimeoutException clash**: `dart:async` also defines `TimeoutException`. Any file that imports
@@ -40,7 +45,7 @@ as its own increment.
   - No `!` without a comment saying why it's safe.
   - No hardcoded user-facing strings, colours, font sizes or magic numbers in widgets.
   - Directional layout only: `EdgeInsetsDirectional`, `AlignmentDirectional`, `start`/`end`.
-- **Generated code**: after changing a `freezed` or `json_serializable` source, run
+- **Generated code**: after changing a `freezed` source, run
   `dart run build_runner build --delete-conflicting-outputs`. After changing an ARB file, run
   `flutter gen-l10n`. Commit the generated output.
 - **Shared files**: these files are edited by several stories, so tasks that touch them are never
@@ -66,15 +71,15 @@ as its own increment.
   - Set `description: "ApplyUni: discover universities, apply and track applications."`.
   - Keep `environment: sdk: ^3.9.2`.
   - Remove `cupertino_icons` and `flutter_lints` (approved 2026-10-22).
-  - Add the runtime dependencies: `flutter_localizations` (sdk), `flutter_bloc: ^9.1.1`, `equatable: ^3.0.0`, `get_it: ^9.3.0`, `dio: ^5.11.1`, `go_router: ^17.2.3`, `fpdart: ^1.2.0`, `freezed_annotation: ^3.1.0`, `json_annotation: ^4.9.0`, `flutter_secure_storage: ^10.3.4`, `shared_preferences: ^2.5.5`, `intl: ^0.20.2`, `flutter_screenutil: ^5.9.3`, `connectivity_plus: ^7.3.2`, `sentry_flutter: ^9.30.1`, `logger: ^2.8.0`.
-  - Add the dev dependencies: `freezed: ^3.2.3`, `json_serializable: ^6.11.2`, `build_runner: ^2.7.1`, `bloc_test: ^10.0.0`, `mocktail: ^1.0.5`, `very_good_analysis: ^10.0.0`.
+  - Add the runtime dependencies: `flutter_localizations` (sdk), `flutter_bloc: ^9.1.1`, `equatable: ^3.0.0`, `get_it: ^9.3.0`, `dio: ^5.11.1`, `go_router: ^17.2.3`, `fpdart: ^1.2.0`, `freezed_annotation: ^3.1.0`, `flutter_secure_storage: ^10.3.4`, `shared_preferences: ^2.5.5`, `intl: ^0.20.2`, `flutter_screenutil: ^5.9.3`, `connectivity_plus: ^7.3.2`, `sentry_flutter: ^9.30.1`, `logger: ^2.8.0`.
+  - Add the dev dependencies: `freezed: ^3.2.3`, `build_runner: ^2.7.1`, `bloc_test: ^10.0.0`, `mocktail: ^1.0.5`, `very_good_analysis: ^10.0.0`.
   - Under `flutter:`, set `generate: true` and `uses-material-design: true`.
   - Run `flutter pub get` and commit the updated `pubspec.lock`.
 - [ ] T004 [P] Replace `analysis_options.yaml`:
   - `include: package:very_good_analysis/analysis_options.yaml`.
   - `analyzer.exclude`: `**/*.g.dart`, `**/*.freezed.dart`, `lib/l10n/app_localizations*.dart`.
   - Disable no rules.
-- [ ] T005 [P] Create `build.yaml` with `json_serializable` options `explicit_to_json: true` and `checked: true`. This makes malformed JSON throw a `CheckedFromJsonException`, which the parser maps to `ParseException`.
+- [ ] T005 [P] Create `lib/l10n/app_en.arb` (`@@locale: en`) and `lib/l10n/app_ar.arb` (`@@locale: ar`) with the key `appTitle` = "ApplyUni" in both, Latin script (clarification Q2). Give every key an `@key` description in the template. They exist from Phase 1 so `generate: true` (T003) and `l10n.yaml` (T006) never point at a missing template during T008. No `build.yaml` is needed: freezed works with its defaults, and the `json_serializable` options arrive with spec 003.
 - [ ] T006 [P] Create `l10n.yaml`: `arb-dir: lib/l10n`, `template-arb-file: app_en.arb`, `output-localization-file: app_localizations.dart`, `output-class: AppLocalizations`, `nullable-getter: false`, `format: true`. There's no `synthetic-package` key, because Flutter 3.35 removed it (research R7).
 - [ ] T007 [P] Add `env/*.json`, `!env/example.json` and `coverage/` to `.gitignore`. Create `env/example.json` with exactly `{"FLAVOR": "dev", "API_BASE_URL": "https://system.abeereducation.com", "SENTRY_DSN": "", "ENABLE_LOGGING": true}` (contracts/env-config.md). Create local, uncommitted `env/dev.json` and `env/prod.json` from it, with `FLAVOR` set to `dev` and `prod` respectively.
 - [ ] T008 Run `flutter pub get` and `flutter analyze` and confirm they finish without errors. The only acceptable output is "no issues", since `lib/` is still empty.
@@ -195,8 +200,8 @@ logging, storage, connectivity service, l10n scaffolding, theme tokens, DI and t
 
 ### Localization scaffolding
 
-- [ ] T029 Create `lib/l10n/app_en.arb` (`@@locale: en`) and `lib/l10n/app_ar.arb` (`@@locale: ar`) with the key `appTitle` = "ApplyUni" in both, Latin script (clarification Q2). Give every key an `@key` description in the template. Run `flutter gen-l10n` and commit `lib/l10n/app_localizations.dart`, `app_localizations_en.dart` and `app_localizations_ar.dart`.
-- [ ] T030 [P] Create `lib/core/extensions/context_l10n.dart`: `extension ContextL10n on BuildContext { AppLocalizations get l10n => AppLocalizations.of(this); }`.
+- [ ] T029 Run `flutter gen-l10n` on the ARB files from T005 and commit `lib/l10n/app_localizations.dart`, `app_localizations_en.dart` and `app_localizations_ar.dart`.
+- [ ] T030 Create `lib/core/extensions/context_l10n.dart`: `extension ContextL10n on BuildContext { AppLocalizations get l10n => AppLocalizations.of(this); }`.
 
 ### Theme tokens (needed by app.dart in US1; verified in US5)
 
@@ -216,7 +221,7 @@ logging, storage, connectivity service, l10n scaffolding, theme tokens, DI and t
 - [ ] T034 [P] Create `lib/core/theme/app_radii.dart`: placeholder `sm/md/lg` getters returning `.r`-scaled `Radius` and `BorderRadius` values.
 - [ ] T035 [P] Create `lib/core/theme/app_shadows.dart`: a placeholder `card` `List<BoxShadow>` built from `AppColors`.
 - [ ] T036 Create `lib/core/theme/app_theme.dart`: `AppTheme.light()` builds `ThemeData(useMaterial3: true, brightness: Brightness.light, colorScheme: …, textTheme: …)` from the tokens only (depends on T031–T035).
-- [ ] T037 [P] Create `lib/core/widgets/app_scaffold.dart`: a shared `Scaffold` wrapper with an optional `top` slot (for `OfflineBanner` in US4), body padding through `EdgeInsetsDirectional` and `AppSpacing`, and `SafeArea`.
+- [ ] T037 Create `lib/core/widgets/app_scaffold.dart` (after T033): a shared `Scaffold` wrapper with an optional `top` slot (for `OfflineBanner` in US4), body padding through `EdgeInsetsDirectional` and `AppSpacing`, and `SafeArea`.
 
 ### DI and test helpers
 
@@ -229,8 +234,8 @@ logging, storage, connectivity service, l10n scaffolding, theme tokens, DI and t
     - `SecureStorageService`, `PreferencesService`
     - `ConnectivityService`
     - `ErrorReporter` (`NoopErrorReporter` for now)
-- [ ] T039 [P] Create `test/helpers/mocks.dart` with mocktail mocks for `SecureStorageService`, `PreferencesService`, `ConnectivityService`, `ErrorReporter`, `FlutterSecureStorage`, `Connectivity` and `AppLogger`.
-- [ ] T040 [P] Create `test/helpers/pump_app.dart` with `extension PumpApp on WidgetTester { Future<void> pumpApp(Widget child, {Locale locale = const Locale('en'), Size size = const Size(402, 874), double textScale = 1.0}); }`. It wraps the child in `ScreenUtilInit(designSize: Size(402, 874), minTextAdapt: true, splitScreenMode: true)`, `MaterialApp` with `AppTheme.light()`, `themeMode: ThemeMode.light`, `AppLocalizations` delegates and supported locales, and a `MediaQuery` text scaler. It sets the physical size and resets it in `addTearDown`.
+- [ ] T039 Create `test/helpers/mocks.dart` (after T018, T022, T024, T026, T028) with mocktail mocks for `SecureStorageService`, `PreferencesService`, `ConnectivityService`, `ErrorReporter`, `FlutterSecureStorage`, `Connectivity` and `AppLogger`.
+- [ ] T040 Create `test/helpers/pump_app.dart` (after T029, T036) with `extension PumpApp on WidgetTester { Future<void> pumpApp(Widget child, {Locale locale = const Locale('en'), Size size = const Size(402, 874), double textScale = 1.0}); }`. It wraps the child in `ScreenUtilInit(designSize: Size(402, 874), minTextAdapt: true, splitScreenMode: true)`, `MaterialApp` with `AppTheme.light()`, `themeMode: ThemeMode.light`, `AppLocalizations` delegates and supported locales, and a `MediaQuery` text scaler. It sets the physical size and resets it in `addTearDown`.
 - [ ] T041 Run `flutter analyze --fatal-infos` and `flutter test` and confirm both pass. Commit Phase 2.
 
 **Checkpoint**: the foundation is ready. US1 and US2 can now proceed in parallel.
@@ -253,11 +258,12 @@ README (US6), which are BLOCKED or belong to other stories.
 
 ### Tests for User Story 1 ⚠️ write first, confirm they fail
 
-- [ ] T042 [P] [US1] Write `test/core/l10n/language_repository_impl_test.dart` with a mocked `PreferencesService`:
-  - saved `'ar'` → `AppLanguage.ar`
-  - saved `'en'` → `en`
-  - saved `'fr'` or garbage → `null` ("A saved value that is missing or invalid is ignored")
-  - `save(AppLanguage.ar)` writes `'ar'` under `app_language`
+- [ ] T042 [P] [US1] Write `test/core/l10n/language_repository_impl_test.dart` with a mocked `PreferencesService`. The repository never throws:
+  - saved `'ar'` → `Right(AppLanguage.ar)`
+  - saved `'en'` → `Right(AppLanguage.en)`
+  - saved `'fr'` or garbage → `Right(null)` ("A saved value that is missing or invalid is ignored")
+  - `save(AppLanguage.ar)` writes `'ar'` under `app_language` and returns `Right(unit)`
+  - a `CacheException` from `PreferencesService` on read or write → `Left(CacheFailure())`, with no exception escaping
 - [ ] T043 [P] [US1] Write `test/core/l10n/resolve_initial_language_usecase_test.dart`:
   - valid saved `en` with device `ar` → `en` (the saved choice wins)
   - nothing saved, device `[ar_EG]` → `ar`
@@ -266,7 +272,8 @@ README (US6), which are BLOCKED or belong to other stories.
   - nothing saved, device `[en, ar]` → `en` (only the first preferred locale counts)
   - nothing saved, empty device list → `en`
   - an invalid saved value falls back to the device rule
-- [ ] T044 [P] [US1] Write `test/core/l10n/set_language_usecase_test.dart`: persists the explicit choice and returns `Right(unit)`; a `CacheException` from the repository → `Left(CacheFailure())`.
+  - `readSaved()` returning `Left(CacheFailure())` falls back to the device rule (the language still resolves)
+- [ ] T044 [P] [US1] Write `test/core/l10n/set_language_usecase_test.dart` with a mocked `LanguageRepository`: the use case passes the explicit choice to `save` and returns its result unchanged, so `Right(unit)` stays `Right(unit)` and `Left(CacheFailure())` stays `Left(CacheFailure())`.
 - [ ] T045 [P] [US1] Write `test/core/l10n/locale_cubit_test.dart` with `bloc_test` and mocked use cases:
   - `init` with device `ar` → `LocaleState(language: ar)`
   - `init` with device `fr` → `en`
@@ -276,7 +283,7 @@ README (US6), which are BLOCKED or belong to other stories.
 - [ ] T046 [P] [US1] Write `test/app/app_boot_test.dart`:
   - Pump `App` with a fake `LocaleCubit` in `en` → `Directionality.of(homeContext) == TextDirection.ltr` and the localized home title is shown.
   - In `ar` → `TextDirection.rtl` and the Arabic text is shown.
-  - Set `tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark` → `Theme.of(context).brightness == Brightness.light`.
+  - After building in `ar`, `Intl.defaultLocale == 'ar'`; after building in `en`, it's `'en'` (FR-024).
 - [ ] T047 [P] [US1] Write `test/features/home/presentation/pages/home_page_test.dart`:
   - The dev flavor shows `DevLanguageSwitch`, and tapping "العربية" calls `LocaleCubit.setLanguage(AppLanguage.ar)`.
   - The prod flavor shows no switch.
@@ -285,9 +292,9 @@ README (US6), which are BLOCKED or belong to other stories.
 ### Implementation for User Story 1
 
 - [ ] T048 [P] [US1] Create `lib/core/l10n/app_language.dart`: `enum AppLanguage { en, ar }` with `Locale get locale`, `TextDirection get direction` and `static AppLanguage? tryParse(String? code)`. `en` is the default.
-- [ ] T049 [US1] Create `lib/core/l10n/language_repository.dart` (abstract: `Future<AppLanguage?> readSaved()`, `Future<void> save(AppLanguage)`) and `lib/core/l10n/language_repository_impl.dart` over `PreferencesService`. Make T042 pass.
-- [ ] T050 [P] [US1] Create `lib/core/l10n/resolve_initial_language_usecase.dart`, implementing the data-model.md rule: "1. A valid saved value wins. 2. Otherwise, if the device's first preferred locale has `languageCode == 'ar'`, use `ar`. 3. Otherwise use `en`." Params: `List<Locale> deviceLocales`. Make T043 pass.
-- [ ] T051 [P] [US1] Create `lib/core/l10n/set_language_usecase.dart`. It persists only explicit choices, never the auto-detected language (research R7), and returns `Either<Failure, Unit>` through `mapExceptionToFailure`. Make T044 pass.
+- [ ] T049 [US1] Create `lib/core/l10n/language_repository.dart` (abstract: `Future<Either<Failure, AppLanguage?>> readSaved()`, `Future<Either<Failure, Unit>> save(AppLanguage language)`) and `lib/core/l10n/language_repository_impl.dart` over `PreferencesService`. The implementation catches `AppException` and maps it with `mapExceptionToFailure`, so it never throws (Principle VI). Make T042 pass.
+- [ ] T050 [P] [US1] Create `lib/core/l10n/resolve_initial_language_usecase.dart`, implementing the data-model.md rule: "1. A valid saved value wins. 2. Otherwise, if the device's first preferred locale has `languageCode == 'ar'`, use `ar`. 3. Otherwise use `en`." Params: `List<Locale> deviceLocales`. It returns `Future<AppLanguage>` and never fails: a `Left` from `readSaved()` is treated as "nothing saved". Make T043 pass.
+- [ ] T051 [P] [US1] Create `lib/core/l10n/set_language_usecase.dart`, a `UseCase<Unit, AppLanguage>` that returns `LanguageRepository.save(language)` as-is (`Future<Either<Failure, Unit>>`). It persists only explicit choices, never the auto-detected language (research R7). Make T044 pass.
 - [ ] T052 [US1] Create `lib/core/l10n/locale_state.dart` (freezed, `AppLanguage language`) and `lib/core/l10n/locale_cubit.dart`:
   - It depends only on `ResolveInitialLanguageUseCase` and `SetLanguageUseCase`, plus `AppLogger`.
   - Methods: `Future<void> init(List<Locale> deviceLocales)` and `Future<void> setLanguage(AppLanguage)`.
@@ -295,8 +302,8 @@ README (US6), which are BLOCKED or belong to other stories.
 - [ ] T053 [US1] Add to `lib/app/di/injection.dart` a `registerLocaleDependencies(GetIt sl)` function: lazy singletons for `LanguageRepository` and both use cases, and a factory for `LocaleCubit`. Call it from `configureDependencies`.
 - [ ] T054 [US1] Add the home strings to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb`: `homeTitle`, `homeFoundationReady`, `languageSwitchLabel`, `languageEnglish` ("English" / "English") and `languageArabic` ("العربية" in both files). Give each an `@` description. Run `flutter gen-l10n` and commit the output.
 - [ ] T055 [US1] Create `lib/app/router/app_routes.dart` (`AppRoutes.home = 'home'`, `AppRoutes.homePath = '/'`) and `lib/app/router/app_router.dart`:
-  - `AppRouter.create()` returns a `GoRouter` with `initialLocation: AppRoutes.homePath` and one `GoRoute` for home.
-  - Guards and the not-found screen are added in US4.
+  - `AppRouter.create({required Flavor flavor})` returns a `GoRouter` with `initialLocation: AppRoutes.homePath` and one `GoRoute` for home, whose builder returns `HomePage(flavor: flavor)` (contracts/app-shell.md).
+  - Guards, `refreshListenable` and the not-found screen are added in US4.
 - [ ] T056 [P] [US1] Create `lib/features/home/presentation/widgets/dev_language_switch.dart`:
   - A `SegmentedButton<AppLanguage>` (or two buttons) with localized labels.
   - Min 48×48 targets and a `Semantics` label from `languageSwitchLabel`.
@@ -320,7 +327,7 @@ README (US6), which are BLOCKED or belong to other stories.
   5. `await configureDependencies(env)`.
   6. `installErrorHooks(logger, reporter)` sets `FlutterError.onError` and `PlatformDispatcher.instance.onError` (which returns `true`) to log and report.
   7. Create `LocaleCubit` from `sl` and `await cubit.init(PlatformDispatcher.instance.locales)`.
-  8. Build the router with `AppRouter.create()`. This is the single launch-decision step that spec 003 extends (FR-007).
+  8. Build the router with `AppRouter.create(flavor: env.flavor)`. This is the single launch-decision step that spec 003 extends (FR-007).
   9. `runApp(App(...))`.
   10. After the first frame, `PreferencesService.markFirstLaunchDone()` (key `first_launch_done`).
 - [ ] T060 [P] [US1] Create `lib/main_dev.dart` (`bootstrap(() => Env.fromEnvironment(expected: Flavor.dev))`) and `lib/main_prod.dart` (`expected: Flavor.prod`).
@@ -429,7 +436,7 @@ adapter. This doesn't depend on US1's UI.
   - 2xx without a `success` key and `unwrap: true` → `ParseException`.
   - 2xx without a wrapper and `unwrap: false` → the raw JSON is passed to `parse` (FR-015a).
   - A non-JSON body → `ParseException`.
-  - `parse` throwing a `TypeError` or `CheckedFromJsonException` → `ParseException`.
+  - `parse` throwing anything (e.g. a `TypeError` or `FormatException`) → `ParseException`. This also covers the DTO parsing errors that spec 003 brings with `json_serializable`.
   - 403 and 503 with empty or unknown bodies → `ServerException(status)`, marked PROVISIONAL.
   - 418 → `ServerException(418)`.
   - 302 → `UnknownException`.
@@ -496,7 +503,13 @@ adapter. This doesn't depend on US1's UI.
   - Otherwise read `SecureStorageService.readToken()` and, if non-empty, set `Authorization: Bearer <token>`.
   - A read failure means no header.
   - Make T085 pass.
-- [ ] T097 [US2] Create `lib/core/network/interceptors/logging_interceptor.dart`:
+- [ ] T097 [US2] Test first: write `test/core/network/logging_interceptor_test.dart` with a capturing `AppLogger` and the fake adapter, and confirm it fails. It checks (FR-016):
+  - an `Authorization: Bearer <jwt>` header and a JSON body with `email`, `password` and `otp` are logged only as `[REDACTED]`
+  - a query `?sheetId=123` is logged with the value redacted
+  - an upload's `FormData` is logged only as `<multipart: N fields, M files>`, never field values or file names
+  - with `enableLogging: false`, or when not in debug mode (inject `isDebug` for the test), the interceptor isn't added and nothing is logged
+
+  Then create `lib/core/network/interceptors/logging_interceptor.dart` and make the test pass:
   - It is added only when `kDebugMode && env.enableLogging`.
   - It logs the method, `Redactor.redactUri(uri)`, status and duration through `AppLogger.debug`.
   - Headers and JSON bodies pass through `Redactor.redact`.
@@ -642,7 +655,7 @@ test/core/widgets`, plus the manual airplane-mode check.
 - [ ] T121 [P] [US4] Create `lib/app/router/route_guard.dart`: `abstract class RouteGuard { String? redirect(BuildContext context, GoRouterState state); }`, with the contract in contracts/app-shell.md.
 - [ ] T122 [US4] Add `notFoundTitle` ("Page not found"), `notFoundMessage` and `goHome` ("Go home") to `lib/l10n/app_en.arb` and add their Arabic translations to `lib/l10n/app_ar.arb`. Run `flutter gen-l10n`.
 - [ ] T123 [US4] Create `lib/features/not_found/presentation/pages/not_found_page.dart`: `AppScaffold` with the localized title and message and a "Go home" `FilledButton` (min 48×48) that calls `context.go(AppRoutes.homePath)`. Tokens only. Make T117 pass.
-- [ ] T124 [US4] Edit `lib/app/router/app_router.dart` to `AppRouter.create({List<RouteGuard> guards = const [], Listenable? refreshListenable, required Flavor flavor})`:
+- [ ] T124 [US4] Extend `lib/app/router/app_router.dart` from T055 to `AppRouter.create({required Flavor flavor, List<RouteGuard> guards = const [], Listenable? refreshListenable})`, matching contracts/app-shell.md:
   - `redirect` runs the guards in order, and the first non-null result wins.
   - `errorBuilder` → `NotFoundPage`.
   - `refreshListenable` is passed through.
@@ -714,13 +727,16 @@ stale codegen, failing tests and coverage below 80 %.
 
 - [ ] T137 [P] [US6] Create `tool/check_coverage.dart`, a plain Dart script with no package beyond the SDK:
   - It parses `coverage/lcov.info`.
-  - It includes `lib/features/**/domain/**`, `lib/features/**/data/**`, `lib/core/{network,error,storage,config,l10n,connectivity,logging}/**` and every `*_cubit.dart` / `*_bloc.dart`.
-  - It excludes `*.g.dart`, `*.freezed.dart`, `lib/l10n/**`, `lib/core/theme/**` and `lib/core/widgets/**`.
-  - It prints per-file and total line coverage and exits with code 1 when the total is below 80.0 %.
-- [ ] T138 [P] [US6] Write `test/tool/check_coverage_test.dart`, feeding sample lcov strings to the script's pure `computeCoverage(String lcov)` function. Cover:
-  - include and exclude filtering
-  - 79.9 % → fail, 80.0 % → pass
-  - a missing file → a clear error
+  - It computes **two separate totals**, one per target in constitution Principle XI:
+    - **domain + data**: `lib/features/**/domain/**`, `lib/features/**/data/**` and core's non-UI logic `lib/core/{network,error,storage,config,l10n,connectivity,logging}/**`, excluding every `*_cubit.dart`, `*_bloc.dart` and `*_state.dart`
+    - **blocs**: every `*_cubit.dart` / `*_bloc.dart` under `lib/`
+  - Both exclude `*.g.dart`, `*.freezed.dart`, `lib/l10n/**`, `lib/core/theme/**` and `lib/core/widgets/**`.
+  - It prints per-file coverage and both totals, and exits with code 1 when **either** total is below 80.0 %. A group with no files counts as passing.
+- [ ] T138 [P] [US6] Write `test/tool/check_coverage_test.dart`, feeding sample lcov strings to the script's pure `computeCoverage(String lcov)` function, which returns both totals. Cover:
+  - include and exclude filtering, and which group each file lands in (`locale_cubit.dart` → blocs only)
+  - domain + data at 79.9 % → fail; 80.0 % → pass
+  - domain + data at 95 % but blocs at 70 % → fail (the case a single combined total would hide)
+  - a missing `lcov.info` → a clear error
 - [ ] T139 [US6] Create `.github/workflows/ci.yml`, triggered `on: pull_request` and `push` to `main`. Pin third-party actions to commit SHAs.
   - Job `checks` (`ubuntu-latest`):
     1. checkout
@@ -830,8 +846,10 @@ Setup → Foundational ─┬─ US1 ─┬─ US4 ── US5 ─┐
 ```text
 T009 flavor.dart · T012 exceptions.dart · T013 failures.dart · T017 usecase.dart · T018 error_reporter.dart
 T019 redactor_test · T021 app_logger_test · T023 secure_storage test · T025 preferences test · T027 connectivity test
-T031–T035 theme token files · T037 app_scaffold.dart · T039 mocks.dart · T040 pump_app.dart
+T031–T035 theme token files
 ```
+
+T029–T030, T036–T037 and T038–T040 then run in order, because they depend on the files above.
 
 ### US1 + US2 side by side (after Phase 2)
 
