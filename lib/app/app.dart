@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
@@ -15,7 +16,7 @@ import 'package:intl/intl.dart';
 ///
 /// Everything it needs is built by `bootstrap` and passed in, so tests can
 /// pump it with fakes.
-class App   extends StatelessWidget {
+class App extends StatelessWidget {
   /// Creates the [App].
   const App({
     required this.env,
