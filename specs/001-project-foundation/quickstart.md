@@ -96,13 +96,15 @@ These are automated. Run `fvm flutter test test/core/network`. Expected passing 
 ## 6. Offline banner (US4)
 
 On the home screen, turn on airplane mode. Expected: the banner appears within 2 s, and
-disappears within 2 s of turning it off. A Wi-Fi→mobile hand-off shorter than 1 s doesn't show
+disappears within 2 s of the network coming back. Time the second half from when Android
+reports the network again, not from the toggle: reconnecting after airplane mode alone takes
+about 1 s on the emulator. A Wi-Fi→mobile hand-off shorter than 1 s doesn't show
 it.
 
 ## 7. Crash reporting is scrubbed (SC-007)
 
-This step requires the Sentry project and a prod `SENTRY_DSN`. Until they exist, it stays open,
-and 001's Definition of Done can't be fully ticked.
+This step requires the Sentry project and a prod `SENTRY_DSN`. Both exist and were verified
+end to end in T115.
 
 Run the **prod** flavor in debug mode and tap "Send test error" on the home screen. The test
 error's message contains a fake token, email, phone, password and file name. Expected:
@@ -118,9 +120,8 @@ code the ApiClient uses: a `ServerException(500)` for `GET /api/Data/files?sheet
 `Authorization` header. Expected: an `error` event with the method, the path (`sheetId` value
 redacted) and the exception type, and no header value or body.
 
-The automated part is `test/core/network/dio_api_client_reporting_test.dart`.
-
-The automated part is `test/core/logging/sentry_scrubber_test.dart`.
+The automated part is `test/core/network/dio_api_client_reporting_test.dart` and
+`test/core/logging/sentry_scrubber_test.dart`.
 
 ## 8. Unknown route (US4)
 
