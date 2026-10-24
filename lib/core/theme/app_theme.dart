@@ -30,6 +30,8 @@ abstract final class AppTheme {
       brightness: Brightness.light,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.surface,
+      // Buttons take the brand primary from the colour scheme; their labels
+      // stay large enough for that to pass contrast (see labelLarge).
       textTheme: AppTypography.textTheme,
     );
   }

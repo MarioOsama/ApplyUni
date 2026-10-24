@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -59,12 +61,20 @@ abstract final class AppTypography {
 
   /// Button labels. No colour, so each button supplies its own foreground.
   ///
-  /// Bold so that white on [AppColors.primary] counts as large text for
-  /// contrast checks; at regular weight that pair falls below 4.5:1.
+  /// Bold and never below [_labelLargeMinSize], so labels always count as
+  /// large text for contrast checks (3:1). That lets buttons keep the brand
+  /// [AppColors.primary]: white on it is about 4.1:1, and it on the surface
+  /// about 3.9:1, both short of the 4.5:1 that smaller text needs.
   static TextStyle get labelLarge => TextStyle(
-    fontSize: 14.sp,
+    fontSize: math.max(14.sp, _labelLargeMinSize),
     fontWeight: FontWeight.w700,
   );
+
+  /// The smallest button-label size, in logical pixels.
+  ///
+  /// Deliberately not scaled: `.sp` shrinks 14 to about 12.5 on a 360-wide
+  /// phone, which would drop the labels out of the large-text rule.
+  static const double _labelLargeMinSize = 14;
 
   /// The tokens above as a [TextTheme] for `ThemeData`.
   static TextTheme get textTheme => TextTheme(
