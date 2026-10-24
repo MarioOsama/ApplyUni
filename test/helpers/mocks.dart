@@ -1,4 +1,7 @@
+import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
+import 'package:apply_uni_app/core/connectivity/watch_connectivity_usecase.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/l10n/language_repository.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
@@ -55,3 +58,18 @@ class MockSetLanguageUseCase extends Mock implements SetLanguageUseCase {}
 /// Give it a state with `whenListen(cubit, stream, initialState: ...)`, which
 /// stubs both `state` and `stream` for `context.watch` and `BlocBuilder`.
 class MockLocaleCubit extends MockCubit<LocaleState> implements LocaleCubit {}
+
+/// Mock of [WatchConnectivityUseCase] for the connectivity cubit.
+class MockWatchConnectivityUseCase extends Mock
+    implements WatchConnectivityUseCase {}
+
+/// Mock of [ConnectivityCubit] for widgets that show the connectivity state.
+///
+/// Give it a state with `whenListen(cubit, stream, initialState: ...)`, as
+/// with [MockLocaleCubit].
+///
+/// Never await a real `ConnectivityCubit.close()` or a subscription
+/// `cancel()` inside `testWidgets`: it hangs under the fake clock, so page
+/// tests use this mock.
+class MockConnectivityCubit extends MockCubit<ConnectivityState>
+    implements ConnectivityCubit {}

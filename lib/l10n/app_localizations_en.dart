@@ -58,4 +58,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorUnknown => 'Something unexpected happened. Please try again.';
+
+  @override
+  String get notFoundTitle => 'Page not found';
+
+  @override
+  String get notFoundMessage =>
+      'This page doesn\'t exist or is no longer available.';
+
+  @override
+  String get goHome => 'Go home';
+
+  @override
+  String get offlineBanner => 'You\'re offline';
 }

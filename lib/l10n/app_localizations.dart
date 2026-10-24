@@ -187,6 +187,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something unexpected happened. Please try again.'**
   String get errorUnknown;
+
+  /// Title of the screen shown when the app is asked to open a page that does not exist, for example from an outdated link.
+  ///
+  /// In en, this message translates to:
+  /// **'Page not found'**
+  String get notFoundTitle;
+
+  /// Body text on the 'page not found' screen, below the title.
+  ///
+  /// In en, this message translates to:
+  /// **'This page doesn\'t exist or is no longer available.'**
+  String get notFoundMessage;
+
+  /// Button on the 'page not found' screen that returns the user to the app's home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Go home'**
+  String get goHome;
+
+  /// Short strip shown at the top of a screen while the device has no network connection. It disappears when the connection returns.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline'**
+  String get offlineBanner;
 }
 
 class _AppLocalizationsDelegate

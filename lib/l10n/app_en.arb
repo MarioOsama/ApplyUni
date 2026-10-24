@@ -59,5 +59,21 @@
   "errorUnknown": "Something unexpected happened. Please try again.",
   "@errorUnknown": {
     "description": "Shown for any error that fits no other category, including a response the app cannot read. Generic message, never server text."
+  },
+  "notFoundTitle": "Page not found",
+  "@notFoundTitle": {
+    "description": "Title of the screen shown when the app is asked to open a page that does not exist, for example from an outdated link."
+  },
+  "notFoundMessage": "This page doesn't exist or is no longer available.",
+  "@notFoundMessage": {
+    "description": "Body text on the 'page not found' screen, below the title."
+  },
+  "goHome": "Go home",
+  "@goHome": {
+    "description": "Button on the 'page not found' screen that returns the user to the app's home screen."
+  },
+  "offlineBanner": "You're offline",
+  "@offlineBanner": {
+    "description": "Short strip shown at the top of a screen while the device has no network connection. It disappears when the connection returns."
   }
 }

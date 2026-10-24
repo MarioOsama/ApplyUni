@@ -58,4 +58,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errorUnknown => 'حدث خطأ غير متوقع. يُرجى المحاولة مرة أخرى.';
+
+  @override
+  String get notFoundTitle => 'الصفحة غير موجودة';
+
+  @override
+  String get notFoundMessage => 'هذه الصفحة غير موجودة أو لم تعد متاحة.';
+
+  @override
+  String get goHome => 'العودة إلى الرئيسية';
+
+  @override
+  String get offlineBanner => 'أنت غير متصل بالإنترنت';
 }
