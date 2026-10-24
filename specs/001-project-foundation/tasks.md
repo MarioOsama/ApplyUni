@@ -772,11 +772,13 @@ stale codegen, failing tests and coverage below 80 %.
   - **Where to plug in**: the extension points from contracts/app-shell.md (`RouteGuard`, `SessionExpiredNotifier`, `registerXDependencies`, `ErrorReporter`, `ApiClient`).
   - **Troubleshooting**: the missing `--dart-define-from-file` error.
   - Result: written from the code, not only the contracts. Where they disagreed, the contracts and quickstart were updated to match the code: the `SENTRY_DSN` shape is checked in dev too, `ENABLE_LOGGING` works in debug builds only, `ErrorReporter.report` takes `level`, the `upload`/`UploadOutcome` split is spelled out, and the missing-config error names `FLAVOR`.
-- [ ] T141 [US6] Push the branch and open the PR into `main`. Confirm the `checks` and `ios-build` jobs in `.github/workflows/ci.yml` both pass. **Ask Maro before pushing**, since that's an outward-facing action.
-- [ ] T142 [US6] Verify the gate (SC-010, quickstart step 11). On a throwaway branch off `001-project-foundation`, push three commits one at a time and confirm `checks` in `.github/workflows/ci.yml` fails for each, then delete the branch:
+- [X] T141 [US6] Push the branch and open the PR into `main`. Confirm the `checks` and `ios-build` jobs in `.github/workflows/ci.yml` both pass. **Ask Maro before pushing**, since that's an outward-facing action.
+  - Result: Maro approved. Draft PR #1 (draft until Phase 9). Run 40080908648: `checks` and `ios-build` both passed. That was the branch's first iOS compile, so the `dev` scheme and `Debug-dev` configuration build.
+- [X] T142 [US6] Verify the gate (SC-010, quickstart step 11). On a throwaway branch off `001-project-foundation`, push three commits one at a time and confirm `checks` in `.github/workflows/ci.yml` fails for each, then delete the branch:
   - a misformatted line in `lib/app/app.dart`
   - an unused import (analyzer warning)
   - a deliberately failing `expect` in `test/core/config/env_test.dart`
+  - Result: the CI only runs on `pull_request`, so the throwaway branch `ci-gate-check` had a draft PR (#2) into `001-project-foundation`. Each breakage was reverted before the next, so each run tested one check alone. `checks` failed at exactly the right step each time: run 40081839426 at "Check formatting", 40082091684 at "Analyze", 40082220231 at "Run tests with coverage". `ios-build` passed in all three. PR #2 is closed and the branch deleted.
 
 **Checkpoint**: onboarding and the quality gate are in place.
 
