@@ -304,7 +304,9 @@ needed.
 
 - The `Hint` passed to `captureException` is never uploaded. `SentryErrorReporter` therefore also
   puts the redacted hint in a `report` context on the event's scope, which `beforeSend` redacts
-  again. This is how the failed-request method, path, status and type reach Sentry.
+  again. This is how the failed-request method, path, status and exception class reach Sentry.
+  The class is under `exception`, not `type`: Sentry reserves `type` in every context and
+  replaced it with `default` (found in T115).
 - The SDK fails open: if `beforeSend` throws, it sends the unscrubbed event. `SentryScrubber`
   catches every error and returns `null`, so an event it can't scrub is dropped instead.
 - Clearing `user` doesn't stop Sentry from inferring the IP address server-side. The Sentry

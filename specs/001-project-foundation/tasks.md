@@ -566,7 +566,7 @@ SC-007 check is BLOCKED on the DSN.
   Then `SentryScrubber.beforeSend` returns an event where every one of those values is `[REDACTED]`, the request body (`data`) and cookies are removed, `user` is null, and `traceId` is kept. `beforeBreadcrumb` redacts its message and data.
 - [X] T105 [P] [US3] Write `test/core/error/sentry_error_reporter_test.dart` with a mocktail `Hub`: `report(e, st, level: warning)` calls `hub.captureException` with `SentryLevel.warning`, and `level: error` maps to `SentryLevel.error`. The `hint` map passes through redaction.
 - [X] T106 [P] [US3] Write `test/core/network/dio_api_client_reporting_test.dart` with a mocked `ErrorReporter`:
-  - A 500 on `GET /api/Data/files?sheetId=123` with a stored token → exactly one `report` with `ReportLevel.error`. The hint has `method: GET`, path `/api/Data/files?sheetId=[REDACTED]`, `status: 500` and `type: ServerException`, and contains no header value or body.
+  - A 500 on `GET /api/Data/files?sheetId=123` with a stored token → exactly one `report` with `ReportLevel.error`. The hint has `method: GET`, path `/api/Data/files?sheetId=[REDACTED]`, `status: 500` and `exception: ServerException`, and contains no header value or body.
   - `ParseException` and `UnknownException` → `error`.
   - Offline, timeout, 401, validation and a 400 rejection → `warning`.
   - A cancelled upload → no report.
@@ -610,9 +610,13 @@ SC-007 check is BLOCKED on the DSN.
   - Order: env → logger → Sentry → DI → hooks → runApp (FR-006).
 - [X] T113 [US3] Add `testErrorButtonLabel` ("Send test error") to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb` and run `flutter gen-l10n`. Create `lib/features/home/presentation/widgets/test_error_button.dart` (48×48 minimum, with a semantic label). Show it in `lib/features/home/presentation/pages/home_page.dart` only for `prod && !kReleaseMode`. Make T108 pass.
 - [X] T114 [US3] Confirm that no file under `lib/` uses `print(` or `debugPrint(`, and that the network logging path never logs `FormData` (see `lib/core/network/interceptors/logging_interceptor.dart`).
-- [ ] T115 [US3] **BLOCKED (Sentry project and prod `SENTRY_DSN` from Maro)**: quickstart step 7. Run the prod flavor in debug mode with the real DSN in `env/prod.json` and tap "Send test error". Within 5 minutes, both events appear in Sentry with every planted value `[REDACTED]` and no screenshot or view hierarchy. The same tap in a dev build sends nothing. Record the result in the PR (SC-007).
+- [X] T115 [US3] quickstart step 7. Run the prod flavor in debug mode with the real DSN in `env/prod.json` and tap "Send test error". Within 5 minutes, both events appear in Sentry with every planted value `[REDACTED]` and no screenshot or view hierarchy. The same tap in a dev build sends nothing. Record the result in the PR (SC-007).
+  - **Result (2026-10-24, Android emulator, Sentry project `mario-osama/apply-uni-app`, US region)**: both events arrived within seconds. No planted value, request body, IP, device name or attachment reached Sentry, and the `report` context holds method, the redacted path, status and exception class. A native crash (`adb shell am crash`) also had no device name.
+  - Found and fixed: Sentry overwrites a context's `type` key, so the hint key is now `exception`; a server-side sensitive field `sheetId` blanked the whole path, so it was removed.
+  - Project settings: Prevent Storing of IP Addresses on, data scrubber and its defaults on, extra sensitive fields (otp, email, phone, phoneNumber, deviceToken, fcmToken, passport, fileName, filename).
+  - Open for Maro: every event carries Sentry's random per-install ID (`device.id`, and `user.id` on native crashes) and a country/city derived from the IP before it is dropped.
 
-**Checkpoint**: reporting and scrubbing are verified by automated tests. SC-007 is pending on the DSN.
+**Checkpoint**: reporting and scrubbing are verified by automated tests and against the real Sentry project (SC-007).
 
 ---
 
