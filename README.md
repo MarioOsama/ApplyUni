@@ -180,7 +180,7 @@ To fix formatting locally: `fvm dart format lib test tool`.
 ## CI
 
 The workflow is `.github/workflows/ci.yml`. It runs on every pull request and on every push to
-`main`. Flutter is installed at the `.fvmrc` version.
+`dev` or `main`. Flutter is installed at the `.fvmrc` version.
 
 - **`checks`** (Ubuntu):
   1. `flutter pub get`

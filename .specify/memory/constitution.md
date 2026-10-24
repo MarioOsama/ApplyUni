@@ -17,7 +17,8 @@ disagree, the constitution wins until `CLAUDE.md` is amended.
 - Anything unknown MUST be written as `[NEEDS CLARIFICATION: …]` and MUST NOT be guessed. API
   behaviour that Swagger does not document (response bodies, error shapes, enum meanings) is
   always unknown until confirmed with a real response.
-- One spec = one branch (`NNN-feature-name`, created by spec-kit) = one PR into `main`.
+- One spec = one branch (`NNN-feature-name`, created by spec-kit) = one PR into `dev`. `main`
+  MUST only receive releases merged from `dev`.
 - Specs MUST follow the roadmap order (see "V1 Product Scope & API Boundaries") unless Maro says
   otherwise.
 - Tasks MUST be implemented in order and checked off in `tasks.md` as they finish. If reality
@@ -211,7 +212,8 @@ Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
 
 ### XIII. Git Conventions
 
-- Branch per spec: `NNN-feature-name`. Never commit to `main` directly.
+- Branch per spec: `NNN-feature-name`, merged into `dev` by PR. Never commit to `dev` or `main`
+  directly; `main` changes only by merging `dev` for a release.
 - Conventional Commits: `feat(auth): …`, `fix(apply): …`, `chore(deps): …`, `test(…)`,
   `docs(…)`.
 - Small commits that each build and pass tests.
@@ -348,7 +350,7 @@ other violation requires amending `CLAUDE.md` first.*
 - [ ] Planned tests cover use cases, repositories (success + each failure), blocs, validators,
       DTO fixtures, and each page's loading/success/empty/error states.
 - [ ] Coverage targets (≥ 80% domain + data, ≥ 80% blocs) are achievable with the planned tests.
-- [ ] Branch `NNN-feature-name`, Conventional Commits, one PR into `main`.
+- [ ] Branch `NNN-feature-name`, Conventional Commits, one PR into `dev`.
 
 ## Governance
 
@@ -374,4 +376,4 @@ other violation requires amending `CLAUDE.md` first.*
 5. **Compliance review.** Every `plan.md` MUST pass the Constitution Check before Phase 0 and after
    Phase 1. Every PR MUST be reviewed against the Definition of Done (Principle XIV).
 
-**Version**: 1.5.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-10-22
+**Version**: 1.6.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-10-24

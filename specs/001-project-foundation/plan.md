@@ -169,7 +169,7 @@ Constitution **v1.5.0** (amended 2026-10-22 during this plan: v1.4 added the glo
 - [x] Planned tests cover the core services, repositories, use cases, cubits, fixtures, the
       not-found and home pages, and boot in EN/AR.
 - [x] Coverage ≥80 % is enforced by `tool/check_coverage.dart` in CI.
-- [x] Branch `001-project-foundation`, Conventional Commits, one PR into `main`. The PR also
+- [x] Branch `001-project-foundation`, Conventional Commits, one PR into `dev` (CLAUDE.md v1.6). The PR also
       carries the constitution and spec-kit commits, unless `docs/constitution-v1.3.0` is merged
       first.
 
