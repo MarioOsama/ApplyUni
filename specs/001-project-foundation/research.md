@@ -405,13 +405,16 @@ needed.
 
 - Job **checks** (`ubuntu-latest`):
   1. Checkout.
-  2. Read the Flutter version from `.fvmrc` (`kuhnroyal/flutter-fvm-config-action`).
-  3. `subosito/flutter-action` with that version and caching.
+  2. Read the Flutter version from `.fvmrc` (`kuhnroyal/flutter-fvm-config-action/config`: the
+     root action is a composite that calls its own steps by floating tags, so it can't be pinned).
+  3. `subosito/flutter-action` with that version and caching, then `actions/setup-java`
+     (temurin 17), because AGP 8.9.1 needs JDK 17 to run Gradle.
   4. `flutter pub get`.
   5. `dart run build_runner build --delete-conflicting-outputs`.
   6. `flutter gen-l10n`.
-  7. `git diff --exit-code`, which fails if generated output isn't committed (FR-041).
-  8. `dart format --output=none --set-exit-if-changed lib test`.
+  7. Fail if `git status --porcelain` is non-empty, so generated output that is changed or was
+     never committed fails the build (FR-041). `git diff --exit-code` alone misses new files.
+  8. `dart format --output=none --set-exit-if-changed lib test tool`.
   9. `flutter analyze --fatal-infos --fatal-warnings`.
   10. `flutter test --coverage`.
   11. `dart run tool/check_coverage.dart`, two separate ≥80 % gates, one per constitution target
@@ -427,7 +430,8 @@ needed.
 - Job **ios-build** (`macos-latest`, clarification answer):
   `flutter build ios --simulator --debug --flavor dev -t lib/main_dev.dart`
   `--dart-define-from-file=env/example.json`. No signing.
-- Third-party actions are pinned to commit SHAs at implementation time.
+- Every action is pinned to a commit SHA with a `# vX.Y.Z` comment. `subosito/flutter-action`
+  still calls `actions/cache` by tag inside itself, so pinning holds at the workflow level only.
 
 ---
 

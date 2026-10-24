@@ -13,8 +13,8 @@ These are the hooks later specs plug into without restructuring the foundation.
 | Language | `LocaleCubit.setLanguage(AppLanguage)` | 010 | Persists the choice and rebuilds `MaterialApp` with the new locale and direction. |
 | DI | `registerXDependencies(GetIt sl)` called from `app/di/injection.dart` | every spec | Lazy singletons for datasources, repositories and use cases. Factories for blocs and cubits. |
 | Offline state | `ConnectivityCubit` (route-scoped) + `OfflineBanner` | every data screen | The page builder provides the cubit, and the banner reads it. |
-| Error reporting | `ErrorReporter.report(error, stackTrace, {hint})` | every spec | A no-op in dev. Scrubbed Sentry capture in prod. |
-| Upload | `ApiClient.upload` + `UploadOutcome` | 008 | See `api-layer.md`. Type and size validation is in 008. |
+| Error reporting | `ErrorReporter.report(error, stackTrace, {level, hint})` | every spec | `level` is a `ReportLevel`, default `error`. Scrubbed Sentry capture in prod with a `SENTRY_DSN`; a no-op otherwise. |
+| Upload | `ApiClient.upload` + `UploadOutcome` | 008 | `upload` returns the parsed value and throws `RequestCancelledException` on cancel; repositories return `UploadOutcome`. See `api-layer.md`. Type and size validation is in 008. |
 
 ## Screens delivered
 

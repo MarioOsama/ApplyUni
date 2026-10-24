@@ -78,7 +78,7 @@ command with plain `flutter`.
 ## 4. Missing config fails clearly (FR-004)
 
 Run without `--dart-define-from-file`. Expected: the app stops before the UI with an error naming
-`API_BASE_URL`/`FLAVOR` and pointing to the README.
+`FLAVOR` (checked first) and pointing to the README.
 
 ## 5. API layer (SC-004, SC-005, SC-006)
 
