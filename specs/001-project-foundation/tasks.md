@@ -628,52 +628,52 @@ test/core/widgets`, plus the manual airplane-mode check.
 
 ### Tests for User Story 4 ⚠️ write first, confirm they fail
 
-- [ ] T116 [P] [US4] Write `test/app/router/app_router_test.dart`:
+- [X] T116 [P] [US4] Write `test/app/router/app_router_test.dart`:
   - `router.go('/does-not-exist')` → `NotFoundPage`.
   - A test guard redirecting `/` → `/x`, and the redirect target is shown.
   - With two guards, the first non-null result wins.
   - A guard returning null → no redirect.
   - A `ValueNotifier` passed as `refreshListenable` → the guards are re-evaluated when it changes.
   - Deep link: `await tester.binding.handlePushRoute('/')` shows `HomePage`, and an unknown path shows `NotFoundPage` (FR-032).
-- [ ] T117 [P] [US4] Write `test/features/not_found/presentation/pages/not_found_page_test.dart`:
+- [X] T117 [P] [US4] Write `test/features/not_found/presentation/pages/not_found_page_test.dart`:
   - The localized title is shown in `en` and `ar`.
   - The "Go home" button navigates to `/`.
   - `expect(tester, meetsGuideline(androidTapTargetGuideline))` passes.
-- [ ] T118 [P] [US4] Write `test/core/connectivity/watch_connectivity_usecase_test.dart`, using `testWidgets` and `tester.pump(Duration)` for fake time (no `fake_async` package):
+- [X] T118 [P] [US4] Write `test/core/connectivity/watch_connectivity_usecase_test.dart`, using `testWidgets` and `tester.pump(Duration)` for fake time (no `fake_async` package):
   - The initial status is emitted immediately.
   - offline → online within 0.5 s → nothing is emitted ("Changes shorter than 1 s are ignored").
   - offline held for 1 s → `offline` is emitted at 1 s.
   - Duplicates are suppressed (`distinct`).
-- [ ] T119 [P] [US4] Write `test/core/connectivity/connectivity_cubit_test.dart` with `bloc_test` and a mocked `WatchConnectivityUseCase` stream: it emits `ConnectivityState(status)` for each status, and `close()` cancels the subscription.
-- [ ] T120 [P] [US4] Write `test/core/widgets/offline_banner_test.dart`:
+- [X] T119 [P] [US4] Write `test/core/connectivity/connectivity_cubit_test.dart` with `bloc_test` and a mocked `WatchConnectivityUseCase` stream: it emits `ConnectivityState(status)` for each status, and `close()` cancels the subscription.
+- [X] T120 [P] [US4] Write `test/core/widgets/offline_banner_test.dart`:
   - `offline` → the localized "You're offline" strip is visible, with a semantics label.
   - `online` → nothing is rendered (`SizedBox.shrink`).
   - In `ar`, the strip is laid out RTL.
 
 ### Implementation for User Story 4
 
-- [ ] T121 [P] [US4] Create `lib/app/router/route_guard.dart`: `abstract class RouteGuard { String? redirect(BuildContext context, GoRouterState state); }`, with the contract in contracts/app-shell.md.
-- [ ] T122 [US4] Add `notFoundTitle` ("Page not found"), `notFoundMessage` and `goHome` ("Go home") to `lib/l10n/app_en.arb` and add their Arabic translations to `lib/l10n/app_ar.arb`. Run `flutter gen-l10n`.
-- [ ] T123 [US4] Create `lib/features/not_found/presentation/pages/not_found_page.dart`: `AppScaffold` with the localized title and message and a "Go home" `FilledButton` (min 48×48) that calls `context.go(AppRoutes.homePath)`. Tokens only. Make T117 pass.
-- [ ] T124 [US4] Extend `lib/app/router/app_router.dart` from T055 to `AppRouter.create({required Flavor flavor, required ErrorReporter errorReporter, List<RouteGuard> guards = const [], Listenable? refreshListenable})` (`errorReporter` was added in US3), matching contracts/app-shell.md:
+- [X] T121 [P] [US4] Create `lib/app/router/route_guard.dart`: `abstract class RouteGuard { String? redirect(BuildContext context, GoRouterState state); }`, with the contract in contracts/app-shell.md.
+- [X] T122 [US4] Add `notFoundTitle` ("Page not found"), `notFoundMessage` and `goHome` ("Go home") to `lib/l10n/app_en.arb` and add their Arabic translations to `lib/l10n/app_ar.arb`. Run `flutter gen-l10n`.
+- [X] T123 [US4] Create `lib/features/not_found/presentation/pages/not_found_page.dart`: `AppScaffold` with the localized title and message and a "Go home" `FilledButton` (min 48×48) that calls `context.go(AppRoutes.homePath)`. Tokens only. Make T117 pass.
+- [X] T124 [US4] Extend `lib/app/router/app_router.dart` from T055 to `AppRouter.create({required Flavor flavor, required ErrorReporter errorReporter, List<RouteGuard> guards = const [], Listenable? refreshListenable})` (`errorReporter` was added in US3), matching contracts/app-shell.md:
   - `redirect` runs the guards in order, and the first non-null result wins.
   - `errorBuilder` → `NotFoundPage`.
   - `refreshListenable` is passed through.
   - Flutter's default deep linking stays enabled. URL schemes are added by spec 009.
-  - Update the call in `lib/app/bootstrap.dart` to `AppRouter.create(guards: const [], flavor: env.flavor, errorReporter: sl<ErrorReporter>())`. Spec 003 adds `AuthGuard` there.
+  - Leave the call in `lib/app/bootstrap.dart` as `AppRouter.create(flavor: env.flavor, errorReporter: reporter)`: passing `guards: const []` repeats the default and fails `avoid_redundant_argument_values`. A comment there says spec 003 adds `guards: [AuthGuard(...)]`.
   - Make T116 pass.
-- [ ] T125 [US4] Create `lib/core/connectivity/watch_connectivity_usecase.dart` as a `StreamUseCase<ConnectivityStatus, NoParams>` over `ConnectivityService`:
+- [X] T125 [US4] Create `lib/core/connectivity/watch_connectivity_usecase.dart` as a `StreamUseCase<ConnectivityStatus, NoParams>` over `ConnectivityService`:
   - It emits `currentStatus()` immediately.
   - It applies a **hand-written** 1 s debounce: a `StreamTransformer` with a `Timer` that is restarted on each change and emits only if the value is still current after 1 s. Use no `rxdart` or `stream_transform`.
   - It then applies `distinct()`.
   - The debounce `Duration` is injectable, with a default of 1 s.
   - Use `import 'dart:async' hide TimeoutException;` if the error exceptions are imported.
   - Make T118 pass.
-- [ ] T126 [US4] Create `lib/core/connectivity/connectivity_state.dart` (freezed, `ConnectivityStatus status`, initial `online`) and `lib/core/connectivity/connectivity_cubit.dart`, which depends only on `WatchConnectivityUseCase`, subscribes in its constructor and cancels in `close()`. Run build_runner. Make T119 pass.
-- [ ] T127 [US4] Add `offlineBanner` ("You're offline") to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb` and run `flutter gen-l10n`. Create `lib/core/widgets/offline_banner.dart`: a `BlocBuilder<ConnectivityCubit, ConnectivityState>` showing a token-styled strip with `Semantics(liveRegion: true)` when offline. Make T120 pass.
-- [ ] T128 [US4] Add to `lib/app/di/injection.dart` a `registerConnectivityDependencies(GetIt sl)` function: a lazy singleton for `WatchConnectivityUseCase` and a factory for `ConnectivityCubit`. Call it from `configureDependencies`.
-- [ ] T129 [US4] Edit `lib/app/router/app_router.dart` and `lib/features/home/presentation/pages/home_page.dart`. The home `GoRoute` builder wraps `HomePage` in `BlocProvider(create: (_) => sl<ConnectivityCubit>())`, which is the only allowed `getIt` call site. `HomePage` puts `OfflineBanner` in `AppScaffold.top`.
-- [ ] T130 [US4] Manual check (quickstart steps 6 and 8) on the Android dev build:
+- [X] T126 [US4] Create `lib/core/connectivity/connectivity_state.dart` (freezed, `ConnectivityStatus status`, initial `online`) and `lib/core/connectivity/connectivity_cubit.dart`, which depends only on `WatchConnectivityUseCase`, subscribes in its constructor and cancels in `close()`. Run build_runner. Make T119 pass.
+- [X] T127 [US4] Add `offlineBanner` ("You're offline") to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb` and run `flutter gen-l10n`. Create `lib/core/widgets/offline_banner.dart`: a `BlocBuilder<ConnectivityCubit, ConnectivityState>` showing a token-styled strip with `Semantics(liveRegion: true)` when offline. Make T120 pass.
+- [X] T128 [US4] Add to `lib/app/di/injection.dart` a `registerConnectivityDependencies(GetIt sl)` function: a lazy singleton for `WatchConnectivityUseCase` and a factory for `ConnectivityCubit`. Call it from `configureDependencies`.
+- [X] T129 [US4] Edit `lib/app/router/app_router.dart` and `lib/features/home/presentation/pages/home_page.dart`. The home `GoRoute` builder wraps `HomePage` in `BlocProvider(create: (_) => sl<ConnectivityCubit>())`, which is the only allowed `getIt` call site. `HomePage` puts `OfflineBanner` in `AppScaffold.top`.
+- [X] T130 [US4] Manual check (quickstart steps 6 and 8) on the Android dev build:
   - Airplane mode on → the banner appears within 2 s. Off → it disappears within 2 s.
   - A quick Wi-Fi→mobile hand-off shows no banner.
   - `flutter run … --route=/does-not-exist` → `NotFoundPage`, and "Go home" returns to home.

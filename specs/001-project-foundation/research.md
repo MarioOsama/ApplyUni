@@ -160,6 +160,14 @@ further apart than the window, for example a slow request finishing late. A latc
   case. `OfflineBanner` (core/widgets) reads the cubit.
 - Timing: changes shorter than 1 s are ignored, and the banner shows or hides 1 s after a real
   change, within the 2 s limit (clarification Q5).
+  - On Android, connectivity_plus waits 500 ms after `onLost` before it reports, so going
+    offline takes about 1.5 s. Measured on the emulator (T130) from logcat: offline was emitted
+    1.49 s after Android's disconnect broadcast, and online 1.0 s after connect.
+  - Raw events are made `distinct` before the debounce. The plugin repeats unchanged values
+    (`onCapabilitiesChanged` fires again when a network validates), and each repeat would
+    otherwise restart the 1 s window and push hiding the banner past 2 s.
+- Tests: never `await` a real `ConnectivityCubit.close()` or a subscription `cancel()` inside
+  `testWidgets`, because it hangs under the fake clock. Page tests use `MockConnectivityCubit`.
 - `ConnectivityInterceptor` checks the current status before each request and rejects it with
   `NetworkException` without sending when offline (spec US2 scenario 3).
 
@@ -345,7 +353,8 @@ needed.
 
 **Decision**: go_router 17.
 
-- `AppRouter.create({required List<RouteGuard> guards, Listenable? refreshListenable})`:
+- `AppRouter.create({required Flavor flavor, required ErrorReporter errorReporter,
+  List<RouteGuard> guards = const [], Listenable? refreshListenable})`:
   - `initialLocation: AppRoutes.homePath`
   - `redirect` runs the guards in order, and the first non-null result wins.
   - `errorBuilder` → `NotFoundPage`.
