@@ -1,0 +1,22 @@
+{
+  "@@locale": "ar",
+  "appTitle": "ApplyUni",
+  "homeTitle": "الرئيسية",
+  "homeFoundationReady": "أساس التطبيق جاهز.",
+  "languageSwitchLabel": "لغة التطبيق",
+  "testErrorButtonLabel": "إرسال خطأ تجريبي",
+  "languageEnglish": "English",
+  "languageArabic": "العربية",
+  "errorNetwork": "لا يوجد اتصال بالإنترنت. تحقّق من اتصالك وحاول مرة أخرى.",
+  "errorTimeout": "يستغرق الخادم وقتًا طويلًا للاستجابة. يُرجى المحاولة مرة أخرى.",
+  "errorUnauthorized": "انتهت صلاحية جلستك. يُرجى تسجيل الدخول مرة أخرى.",
+  "errorRequestRejected": "تعذّر إكمال طلبك. يُرجى المحاولة مرة أخرى.",
+  "errorServer": "حدث خطأ من جهتنا. يُرجى المحاولة لاحقًا.",
+  "errorValidation": "بعض المعلومات ناقصة أو غير صحيحة. يُرجى التحقق والمحاولة مرة أخرى.",
+  "errorStorage": "تعذّر الوصول إلى البيانات المحفوظة على هذا الجهاز.",
+  "errorUnknown": "حدث خطأ غير متوقع. يُرجى المحاولة مرة أخرى.",
+  "notFoundTitle": "الصفحة غير موجودة",
+  "notFoundMessage": "هذه الصفحة غير موجودة أو لم تعد متاحة.",
+  "goHome": "العودة إلى الرئيسية",
+  "offlineBanner": "أنت غير متصل بالإنترنت"
+}

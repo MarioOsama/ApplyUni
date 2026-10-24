@@ -1,0 +1,139 @@
+import 'package:apply_uni_app/core/config/env.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_service_impl.dart';
+import 'package:apply_uni_app/core/connectivity/watch_connectivity_usecase.dart';
+import 'package:apply_uni_app/core/error/error_reporter.dart';
+import 'package:apply_uni_app/core/l10n/language_repository.dart';
+import 'package:apply_uni_app/core/l10n/language_repository_impl.dart';
+import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
+import 'package:apply_uni_app/core/l10n/resolve_initial_language_usecase.dart';
+import 'package:apply_uni_app/core/l10n/set_language_usecase.dart';
+import 'package:apply_uni_app/core/logging/app_logger.dart';
+import 'package:apply_uni_app/core/logging/redactor.dart';
+import 'package:apply_uni_app/core/network/api_client.dart';
+import 'package:apply_uni_app/core/network/api_response_parser.dart';
+import 'package:apply_uni_app/core/network/dio_api_client.dart';
+import 'package:apply_uni_app/core/network/dio_factory.dart';
+import 'package:apply_uni_app/core/network/session_expired_notifier.dart';
+import 'package:apply_uni_app/core/storage/preferences_service.dart';
+import 'package:apply_uni_app/core/storage/preferences_service_impl.dart';
+import 'package:apply_uni_app/core/storage/secure_storage_service.dart';
+import 'package:apply_uni_app/core/storage/secure_storage_service_impl.dart';
+import 'package:dio/dio.dart';
+import 'package:get_it/get_it.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// The app's service locator.
+///
+/// Only bootstrap and route builders read from it; widgets get their
+/// dependencies through constructors and blocs (CLAUDE.md §4).
+final GetIt sl = GetIt.instance;
+
+/// Registers every app dependency in [sl] for the given [env].
+///
+/// `SharedPreferences.getInstance()` is awaited here, once, so that every
+/// registration can stay synchronous.
+Future<void> configureDependencies(Env env) async {
+  final prefs = await SharedPreferences.getInstance();
+  registerCoreDependencies(sl, env, prefs);
+  registerNetworkDependencies(sl, env);
+  registerLocaleDependencies(sl);
+  registerConnectivityDependencies(sl);
+}
+
+/// Registers the `core/` services in [sl].
+///
+/// Takes the locator as a parameter, like each feature's
+/// `registerXDependencies(GetIt sl)`, so tests can pass a fresh
+/// `GetIt.asNewInstance()`. Everything is a lazy singleton: these services
+/// are app-wide, and none is built until first use.
+void registerCoreDependencies(
+  GetIt sl,
+  Env env,
+  SharedPreferences prefs,
+) {
+  sl
+    ..registerLazySingleton<Env>(() => env)
+    ..registerLazySingleton<Redactor>(() => const Redactor())
+    ..registerLazySingleton<AppLogger>(() => AppLogger(redactor: sl()))
+    ..registerLazySingleton<SecureStorageService>(SecureStorageServiceImpl.new)
+    ..registerLazySingleton<PreferencesService>(
+      () => PreferencesServiceImpl(prefs),
+    )
+    ..registerLazySingleton<ConnectivityService>(ConnectivityServiceImpl.new)
+    // Sentry is initialised only when crash reporting is enabled (see
+    // bootstrap), so every other build drops reports instead.
+    ..registerLazySingleton<ErrorReporter>(
+      () => env.crashReportingEnabled
+          ? SentryErrorReporter(redactor: sl())
+          : const NoopErrorReporter(),
+    );
+}
+
+/// Registers the app-language stack (`core/l10n`) in [sl].
+///
+/// Needs `PreferencesService` and `AppLogger` from
+/// [registerCoreDependencies]. The repository and use cases are lazy
+/// singletons; `LocaleCubit` is a factory, like every bloc, so whoever
+/// provides it owns (and closes) its instance.
+void registerLocaleDependencies(GetIt sl) {
+  sl
+    ..registerLazySingleton<LanguageRepository>(
+      () => LanguageRepositoryImpl(sl()),
+    )
+    ..registerLazySingleton<ResolveInitialLanguageUseCase>(
+      () => ResolveInitialLanguageUseCase(sl()),
+    )
+    ..registerLazySingleton<SetLanguageUseCase>(
+      () => SetLanguageUseCase(sl()),
+    )
+    ..registerFactory<LocaleCubit>(
+      () => LocaleCubit(
+        resolveInitialLanguage: sl(),
+        setLanguage: sl(),
+        logger: sl(),
+      ),
+    );
+}
+
+/// Registers the offline-banner stack (`core/connectivity`) in [sl].
+///
+/// Needs `ConnectivityService` from [registerCoreDependencies]. The use
+/// case is a lazy singleton: it shares nothing between calls, so one
+/// instance serves every page. `ConnectivityCubit` is a factory, because
+/// each page that shows the banner provides (and closes) its own.
+void registerConnectivityDependencies(GetIt sl) {
+  sl
+    ..registerLazySingleton<WatchConnectivityUseCase>(
+      () => WatchConnectivityUseCase(sl()),
+    )
+    ..registerFactory<ConnectivityCubit>(
+      () => ConnectivityCubit(watchConnectivity: sl()),
+    );
+}
+
+/// Registers the API layer (`core/network`) in [sl].
+///
+/// Needs the services from [registerCoreDependencies]. All lazy
+/// singletons: the app keeps one [Dio], and one [SessionExpiredNotifier] so
+/// the session-expired latch is shared by every request.
+void registerNetworkDependencies(GetIt sl, Env env) {
+  sl
+    ..registerLazySingleton<ApiResponseParser>(() => const ApiResponseParser())
+    ..registerLazySingleton<SessionExpiredNotifier>(SessionExpiredNotifier.new)
+    ..registerLazySingleton<Dio>(
+      () => createApiDio(
+        env: env,
+        connectivity: sl(),
+        secureStorage: sl(),
+        sessionExpired: sl(),
+        parser: sl(),
+        logger: sl(),
+        redactor: sl(),
+      ),
+    )
+    ..registerLazySingleton<ApiClient>(
+      () => DioApiClient(sl(), sl(), reporter: sl(), redactor: sl()),
+    );
+}

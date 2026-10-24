@@ -1,0 +1,14 @@
+{
+  "status": 400,
+  "headers": {},
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+    "title": "One or more validation errors occurred.",
+    "status": 400,
+    "errors": {
+      "": ["Unexpected end when reading JSON. Path '', line 1, position 1."],
+      "model": ["The model field is required."]
+    },
+    "traceId": "<masked>"
+  }
+}

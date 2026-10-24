@@ -58,7 +58,8 @@ If a spec seems to need any endpoint above, stop and ask.
 4. Anything unknown is written as `[NEEDS CLARIFICATION: …]` — never guessed. API behaviour that
    Swagger does not document (response bodies, error shapes, enum meanings) is always unknown
    until confirmed with a real response.
-5. One spec = one branch (`NNN-feature-name`, created by spec-kit) = one PR into `main`.
+5. One spec = one branch (`NNN-feature-name`, created by spec-kit) = one PR into `dev`. `main`
+   only receives releases merged from `dev`.
 6. Specs follow the roadmap order in §15 unless Maro says otherwise.
 7. Implement tasks in order; check them off in `tasks.md` as they finish. If reality diverges from
    the plan, update the plan first, then the code.
@@ -69,7 +70,7 @@ If a spec seems to need any endpoint above, stop and ask.
 
 | Item                 | Version / choice                                                                          |
 | -------------------- | ----------------------------------------------------------------------------------------- |
-| Flutter              | **3.35.5** (pinned via FVM — `.fvmrc`)                                                    |
+| Flutter              | **3.35.5** (pinned via FVM — `.fvmrc`; a global Flutter at exactly this version is allowed) |
 | Dart                 | **3.9.2**                                                                                 |
 | State management     | `flutter_bloc` (+ `equatable`)                                                            |
 | DI                   | `get_it`                                                                                  |
@@ -124,6 +125,7 @@ lib/
     theme/                          # tokens: colors, typography, spacing, radii, shadows
     widgets/                        # shared design-system components
     usecase/                        # UseCase<Type, Params> base
+    l10n/                           # LocaleCubit + locale use cases (app language)
     logging/ connectivity/ utils/ extensions/
   features/<feature>/
     data/
@@ -163,8 +165,8 @@ test/                               # mirrors lib/
   `freezed` state with a `FormzSubmissionStatus` for forms.
 - Form inputs are `FormzInput` subclasses with validation in the domain or presentation layer —
   never inline in widgets.
-- One global `AuthBloc` (session) provided above the router; everything else is scoped to its
-  route.
+- Exactly two global blocs, provided above the router: `AuthBloc` (session) and `LocaleCubit`
+  (app language, which must sit above `MaterialApp`). Everything else is scoped to its route.
 
 ### DI (get_it)
 
@@ -216,7 +218,8 @@ test/                               # mirrors lib/
   users unless we've confirmed the server message is user-facing and localized.
 - `logger` is wrapped in `AppLogger`. Release builds log `warning` and above only. `print` and
   `debugPrint` are banned.
-- Sentry: initialized in `bootstrap.dart`, DSN from `Env`, enabled for staging/prod only.
+- Sentry: initialized in `bootstrap.dart`, DSN from `Env`, enabled for prod only (V1 has no
+  staging environment).
   `sendDefaultPii = false`. Scrub `Authorization` headers, passwords, OTPs, emails, phone
   numbers, FCM tokens, file names and file contents in `beforeSend`.
 - Uncaught errors: `FlutterError.onError` + `PlatformDispatcher.instance.onError` → Sentry.
@@ -297,7 +300,8 @@ test/                               # mirrors lib/
 
 ## 12. Git
 
-- Branch per spec: `NNN-feature-name`. Never commit to `main` directly.
+- Branch per spec: `NNN-feature-name`, merged into `dev` by PR. Never commit to `dev` or `main`
+  directly; `main` changes only by merging `dev` for a release.
 - Conventional Commits: `feat(auth): …`, `fix(apply): …`, `chore(deps): …`, `test(…)`, `docs(…)`.
 - Small commits that each build and pass tests.
 - PR description: spec link, what changed, screenshots (EN + AR) for UI, test notes.
@@ -305,6 +309,10 @@ test/                               # mirrors lib/
 ---
 
 ## 13. Commands
+
+`.fvmrc` is the version pin, and CI always reads it. Locally, use `fvm flutter …` / `fvm dart …`,
+or plain `flutter …` / `dart …` if your global Flutter is exactly the `.fvmrc` version
+(`flutter --version` to check).
 
 ```bash
 fvm flutter pub get
@@ -343,7 +351,7 @@ fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-fr
 
 | #   | Spec                                                       | Main endpoints                                                                     | Status |
 | --- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------ |
-| 001 | Project foundation                                         | —                                                                                  | ⬜     |
+| 001 | Project foundation                                         | —                                                                                  | 🟡     |
 | 002 | Design system & app shell                                  | —                                                                                  | ⬜     |
 | 003 | Authentication & session (login, student register, logout) | `Auth/login`, `Auth/create`, `Auth/logout`                                         | ⬜     |
 | 004 | Password recovery & change password                        | `Auth/forgot-password`, `verify-otp`, `reset-password`, `change-password`          | ⬜     |
@@ -355,6 +363,9 @@ fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-fr
 | 010 | Profile, settings, contact us & account deletion           | `ContactUs/PostContactUs`, account-deletion endpoint (being built by backend)      | ⬜     |
 | 011 | Release readiness (stores)                                 | —                                                                                  | ⬜     |
 
+Status: ⬜ not started · 🟡 implemented, in review or waiting on an open check · ✅ done (Definition of
+done met). 001 waits on its iOS simulator run (T075).
+
 Blocker for 010/011: Apple requires in-app account deletion for any app that allows sign-up.
 The backend team is building the endpoint; 011 can't ship without it.
 
@@ -362,6 +373,13 @@ The backend team is building the endpoint; 011 can't ship without it.
 
 ## Changelog
 
+- 2026-10-24 — v1.6: `dev` is the integration branch: spec PRs go into `dev`, and `main` only
+  receives releases merged from `dev`. Roadmap status legend added (⬜ / 🟡 / ✅); 001 → 🟡.
+- 2026-10-22 — v1.5: a global Flutter install is allowed locally when its version is exactly the
+  `.fvmrc` version; `.fvmrc` stays the pin and CI reads it.
+- 2026-10-22 — v1.4: `LocaleCubit` is the second global bloc (app language must sit above
+  `MaterialApp`); `core/l10n/` added to the folder structure; Sentry enabled for prod only (no
+  staging environment in V1).
 - 2026-10-22 — v1.3: `Data/files` and `Data/delete-file` approved for students; uploads limited
   to PDF/JPG/PNG, 5 MB max; `pdf` package dropped.
 - 2026-10-22 — v1.2: student `userType` = 2; document upload via `Data/upload` back in V1

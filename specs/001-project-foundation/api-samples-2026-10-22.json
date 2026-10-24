@@ -1,0 +1,74 @@
+{
+  "capturedAt": "2026-10-22T14:47:00+03:00",
+  "baseUrl": "https://system.abeereducation.com",
+  "auth": "Bearer (test account via Swagger Authorize)",
+  "results": [
+    {
+      "method": "GET",
+      "endpoint": "/api/Application/mine",
+      "status": 400,
+      "body": { "success": false, "message": "No application yet.", "data": null }
+    },
+    {
+      "method": "GET",
+      "endpoint": "/api/Notifications/GetNotifications",
+      "status": 200,
+      "body": { "success": true, "message": "", "data": [] }
+    },
+    {
+      "method": "GET",
+      "endpoint": "/api/Data/files",
+      "note": "called without sheetId",
+      "status": 400,
+      "body": {
+        "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+        "title": "One or more validation errors occurred.",
+        "status": 400,
+        "errors": { "sheetId": ["The sheetId field is required."] },
+        "traceId": "00-<32 hex>-<16 hex>-00"
+      }
+    },
+    {
+      "method": "POST",
+      "endpoint": "/api/Data/upload",
+      "note": "empty multipart body; nothing stored",
+      "status": 400,
+      "body": {
+        "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+        "title": "One or more validation errors occurred.",
+        "status": 400,
+        "errors": {
+          "File": ["The File field is required."],
+          "Name": ["The Name field is required."],
+          "SheetId": ["The SheetId field is required."]
+        },
+        "traceId": "00-<32 hex>-<16 hex>-00"
+      }
+    },
+    {
+      "method": "GET",
+      "endpoint": "/api/Universities",
+      "note": "28 items in data; first shown",
+      "status": 200,
+      "body": {
+        "success": true,
+        "message": "",
+        "data": [
+          {
+            "id": 26,
+            "slug": "imu-university",
+            "name": "IMU UNIVERSITY",
+            "category": "Government",
+            "country": "Malaysia",
+            "location": "Malaysia",
+            "programsCount": 40,
+            "studentsCount": null,
+            "annualFeeFromUsd": null,
+            "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01KRRA52HCFM275DDMNQY3JVA8.webp",
+            "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01KRRA52HEJMJSZZRF5JFCBT89.webp"
+          }
+        ]
+      }
+    }
+  ]
+}

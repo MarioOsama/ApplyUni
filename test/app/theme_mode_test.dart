@@ -1,0 +1,96 @@
+import 'package:apply_uni_app/app/app.dart';
+import 'package:apply_uni_app/app/di/injection.dart';
+import 'package:apply_uni_app/app/router/app_router.dart';
+import 'package:apply_uni_app/core/config/env.dart';
+import 'package:apply_uni_app/core/config/flavor.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
+import 'package:apply_uni_app/core/error/error_reporter.dart';
+import 'package:apply_uni_app/core/l10n/locale_state.dart';
+import 'package:apply_uni_app/features/home/presentation/pages/home_page.dart';
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show Intl;
+
+import '../helpers/mocks.dart';
+
+void main() {
+  late MockLocaleCubit localeCubit;
+  late Env env;
+
+  setUp(() {
+    localeCubit = MockLocaleCubit();
+    env = Env.fromMap(
+      const {'FLAVOR': 'prod', 'API_BASE_URL': 'https://api.example.com'},
+      expected: Flavor.prod,
+    );
+    // The real router's home route reads its ConnectivityCubit from the
+    // service locator; tearDown removes it so tests don't leak into each
+    // other.
+    final connectivityCubit = MockConnectivityCubit();
+    whenListen(
+      connectivityCubit,
+      const Stream<ConnectivityState>.empty(),
+      initialState: const ConnectivityState(),
+    );
+    sl.registerFactory<ConnectivityCubit>(() => connectivityCubit);
+  });
+
+  tearDown(() async {
+    Intl.defaultLocale = null;
+    await sl.unregister<ConnectivityCubit>();
+  });
+
+  Future<void> pumpApp(WidgetTester tester) async {
+    tester.view
+      ..physicalSize = const Size(402, 874)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    whenListen(
+      localeCubit,
+      const Stream<LocaleState>.empty(),
+      initialState: const LocaleState(),
+    );
+    final router = AppRouter.create(
+      flavor: Flavor.prod,
+      errorReporter: const NoopErrorReporter(),
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      App(env: env, router: router, localeCubit: localeCubit),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  // FR-033: V1 is light only, so a dark system setting must not reach the
+  // app.
+  group('App in system dark mode', () {
+    testWidgets('configures MaterialApp as light only', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+
+      await pumpApp(tester);
+
+      final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+      expect(app.theme?.brightness, Brightness.light);
+      expect(app.darkTheme, isNull);
+      expect(app.themeMode, ThemeMode.light);
+    });
+
+    testWidgets('renders HomePage with the light theme', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+
+      await pumpApp(tester);
+
+      final homeContext = tester.element(find.byType(HomePage));
+      // Guards the test itself: the platform really reports dark here.
+      expect(MediaQuery.platformBrightnessOf(homeContext), Brightness.dark);
+      expect(Theme.of(homeContext).brightness, Brightness.light);
+    });
+  });
+}

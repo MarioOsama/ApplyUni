@@ -1,0 +1,71 @@
+{
+  "capturedAt": "2026-10-22T15:20:00+03:00",
+  "note": "Shape research only. Referral, Withdraw and Data/status are back-office/agent endpoints the app never calls; their responses are used only to learn the shared error shapes.",
+  "results": [
+    {
+      "case": "401 no token",
+      "request": "GET /api/Notifications/GetNotifications",
+      "status": 401,
+      "headers": { "WWW-Authenticate": "Bearer" },
+      "body": null
+    },
+    {
+      "case": "401 invalid/expired token",
+      "request": "GET /api/Notifications/GetNotifications (Authorization: Bearer <junk>)",
+      "status": 401,
+      "headers": { "WWW-Authenticate": "Bearer error=\"invalid_token\"" },
+      "body": null
+    },
+    {
+      "case": "404 unknown route",
+      "request": "GET /api/DoesNotExist",
+      "status": 404,
+      "body": null
+    },
+    {
+      "case": "not found by id (returned as 400, not 404)",
+      "request": "GET /api/Referral/GetReferralById/999999999",
+      "status": 400,
+      "body": { "success": false, "message": "Referral not found", "data": null }
+    },
+    {
+      "case": "not found by id (returned as 400, not 404)",
+      "request": "GET /api/Withdraw/GetWithdrawById/999999999",
+      "status": 400,
+      "body": { "success": false, "message": "Withdraw not found", "data": null }
+    },
+    {
+      "case": "not found by id (returned as 200, empty)",
+      "request": "GET /api/Data/status/does-not-exist",
+      "status": 200,
+      "body": { "success": true, "message": "", "data": [] }
+    },
+    {
+      "case": "bad path param type",
+      "request": "GET /api/Referral/GetReferralById/abc",
+      "status": 400,
+      "body": {
+        "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+        "title": "One or more validation errors occurred.",
+        "status": 400,
+        "errors": { "id": ["The value 'abc' is not valid."] },
+        "traceId": "<masked>"
+      }
+    },
+    {
+      "case": "malformed JSON body",
+      "request": "POST /api/Auth/create with body '{'",
+      "status": 400,
+      "body": {
+        "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+        "title": "One or more validation errors occurred.",
+        "status": 400,
+        "errors": {
+          "": ["Unexpected end when reading JSON. Path '', line 1, position 1."],
+          "model": ["The model field is required."]
+        },
+        "traceId": "<masked>"
+      }
+    }
+  ]
+}

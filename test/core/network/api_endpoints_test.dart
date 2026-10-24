@@ -1,0 +1,104 @@
+import 'package:apply_uni_app/core/network/api_endpoints.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('publicEndpoints', () {
+    test('holds exactly the five public auth paths', () {
+      expect(ApiEndpoints.publicEndpoints, {
+        ApiEndpoints.authLogin,
+        ApiEndpoints.authCreate,
+        ApiEndpoints.authForgotPassword,
+        ApiEndpoints.authVerifyOtp,
+        ApiEndpoints.authResetPassword,
+      });
+    });
+
+    test('paths match the contract', () {
+      expect(ApiEndpoints.authLogin, '/api/Auth/login');
+      expect(ApiEndpoints.authCreate, '/api/Auth/create');
+      expect(ApiEndpoints.authForgotPassword, '/api/Auth/forgot-password');
+      expect(ApiEndpoints.authVerifyOtp, '/api/Auth/verify-otp');
+      expect(ApiEndpoints.authResetPassword, '/api/Auth/reset-password');
+      expect(ApiEndpoints.authLogout, '/api/Auth/logout');
+      expect(ApiEndpoints.authChangePassword, '/api/Auth/change-password');
+      expect(ApiEndpoints.universities, '/api/Universities');
+      expect(ApiEndpoints.applicationApply, '/api/Application/apply');
+      expect(ApiEndpoints.applicationMine, '/api/Application/mine');
+      expect(ApiEndpoints.dropdownCountries, '/api/Dropdowns/Countries');
+      expect(
+        ApiEndpoints.dropdownClientStatuses,
+        '/api/Dropdowns/ClientStatuses',
+      );
+      expect(
+        ApiEndpoints.dropdownRequestStatuses,
+        '/api/Dropdowns/RequestStatuses',
+      );
+      expect(ApiEndpoints.dataUpload, '/api/Data/upload');
+      expect(ApiEndpoints.dataFiles, '/api/Data/files');
+      expect(ApiEndpoints.dataDeleteFile, '/api/Data/delete-file');
+      expect(
+        ApiEndpoints.notificationsList,
+        '/api/Notifications/GetNotifications',
+      );
+      expect(
+        ApiEndpoints.notificationsRead,
+        '/api/Notifications/ReadNotification',
+      );
+      expect(ApiEndpoints.contactUs, '/api/ContactUs/PostContactUs');
+    });
+  });
+
+  group('isPublic', () {
+    test('true for each public path, exactly', () {
+      for (final path in ApiEndpoints.publicEndpoints) {
+        expect(ApiEndpoints.isPublic(path), isTrue, reason: path);
+      }
+    });
+
+    test('is case-insensitive', () {
+      expect(ApiEndpoints.isPublic('/api/auth/LOGIN'), isTrue);
+      expect(ApiEndpoints.isPublic('/API/AUTH/CREATE'), isTrue);
+      expect(ApiEndpoints.isPublic('/api/Auth/Forgot-Password'), isTrue);
+    });
+
+    test('strips the query string', () {
+      expect(ApiEndpoints.isPublic('/api/Auth/verify-otp?x=1'), isTrue);
+      expect(ApiEndpoints.isPublic('/api/Auth/login?'), isTrue);
+    });
+
+    test('tolerates an absolute URL', () {
+      expect(
+        ApiEndpoints.isPublic(
+          'https://system.abeereducation.com/api/Auth/reset-password?a=b',
+        ),
+        isTrue,
+      );
+      expect(
+        ApiEndpoints.isPublic(
+          'https://system.abeereducation.com/api/Application/mine',
+        ),
+        isFalse,
+      );
+    });
+
+    test('false for non-public paths', () {
+      expect(ApiEndpoints.isPublic(ApiEndpoints.authLogout), isFalse);
+      expect(ApiEndpoints.isPublic(ApiEndpoints.authChangePassword), isFalse);
+      expect(ApiEndpoints.isPublic(ApiEndpoints.applicationMine), isFalse);
+      expect(ApiEndpoints.isPublic(ApiEndpoints.dataUpload), isFalse);
+      expect(ApiEndpoints.isPublic('/api/DoesNotExist'), isFalse);
+      expect(ApiEndpoints.isPublic(''), isFalse);
+    });
+
+    test('matching is exact, not by prefix or suffix', () {
+      expect(ApiEndpoints.isPublic('/api/Auth/login/extra'), isFalse);
+      expect(ApiEndpoints.isPublic('/api/Auth/login/'), isFalse);
+      expect(ApiEndpoints.isPublic('api/Auth/login'), isFalse);
+      expect(ApiEndpoints.isPublic('/v2/api/Auth/login'), isFalse);
+    });
+
+    test('false for a malformed path', () {
+      expect(ApiEndpoints.isPublic('%'), isFalse);
+    });
+  });
+}

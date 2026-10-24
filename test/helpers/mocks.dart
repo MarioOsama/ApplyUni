@@ -1,0 +1,75 @@
+import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
+import 'package:apply_uni_app/core/connectivity/watch_connectivity_usecase.dart';
+import 'package:apply_uni_app/core/error/error_reporter.dart';
+import 'package:apply_uni_app/core/l10n/language_repository.dart';
+import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
+import 'package:apply_uni_app/core/l10n/locale_state.dart';
+import 'package:apply_uni_app/core/l10n/resolve_initial_language_usecase.dart';
+import 'package:apply_uni_app/core/l10n/set_language_usecase.dart';
+import 'package:apply_uni_app/core/logging/app_logger.dart';
+import 'package:apply_uni_app/core/storage/preferences_service.dart';
+import 'package:apply_uni_app/core/storage/secure_storage_service.dart';
+import 'package:bloc_test/bloc_test.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
+
+/// Mock of [SecureStorageService] for repositories and the auth layer.
+class MockSecureStorageService extends Mock implements SecureStorageService {}
+
+/// Mock of [PreferencesService] for repositories and bootstrap.
+class MockPreferencesService extends Mock implements PreferencesService {}
+
+/// Mock of [ConnectivityService] for the API layer and connectivity cubit.
+class MockConnectivityService extends Mock implements ConnectivityService {}
+
+/// Mock of [ErrorReporter] to verify what reaches crash reporting.
+class MockErrorReporter extends Mock implements ErrorReporter {}
+
+/// Mock of the Sentry [Hub] to verify what `SentryErrorReporter` captures.
+///
+/// Matching `hint` with `any` needs `registerFallbackValue(Hint())`.
+class MockHub extends Mock implements Hub {}
+
+/// Mock of the `flutter_secure_storage` plugin.
+class MockFlutterSecureStorage extends Mock implements FlutterSecureStorage {}
+
+/// Mock of the `connectivity_plus` plugin.
+class MockConnectivity extends Mock implements Connectivity {}
+
+/// Mock of [AppLogger] to silence or verify logging.
+class MockAppLogger extends Mock implements AppLogger {}
+
+/// Mock of [LanguageRepository] for the language use cases.
+class MockLanguageRepository extends Mock implements LanguageRepository {}
+
+/// Mock of [ResolveInitialLanguageUseCase] for the locale cubit.
+class MockResolveInitialLanguageUseCase extends Mock
+    implements ResolveInitialLanguageUseCase {}
+
+/// Mock of [SetLanguageUseCase] for the locale cubit.
+class MockSetLanguageUseCase extends Mock implements SetLanguageUseCase {}
+
+/// Mock of [LocaleCubit] for widgets that read or switch the app language.
+///
+/// Give it a state with `whenListen(cubit, stream, initialState: ...)`, which
+/// stubs both `state` and `stream` for `context.watch` and `BlocBuilder`.
+class MockLocaleCubit extends MockCubit<LocaleState> implements LocaleCubit {}
+
+/// Mock of [WatchConnectivityUseCase] for the connectivity cubit.
+class MockWatchConnectivityUseCase extends Mock
+    implements WatchConnectivityUseCase {}
+
+/// Mock of [ConnectivityCubit] for widgets that show the connectivity state.
+///
+/// Give it a state with `whenListen(cubit, stream, initialState: ...)`, as
+/// with [MockLocaleCubit].
+///
+/// Never await a real `ConnectivityCubit.close()` or a subscription
+/// `cancel()` inside `testWidgets`: it hangs under the fake clock, so page
+/// tests use this mock.
+class MockConnectivityCubit extends MockCubit<ConnectivityState>
+    implements ConnectivityCubit {}

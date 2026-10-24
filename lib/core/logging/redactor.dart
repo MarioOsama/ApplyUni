@@ -1,0 +1,153 @@
+import 'package:dio/dio.dart';
+
+/// Removes personal data and secrets from values before they are logged or
+/// sent to crash reporting.
+///
+/// This is the single redaction source for `AppLogger`, the network logging
+/// interceptor and the Sentry scrubber, so the rules live in one place.
+class Redactor {
+  /// Creates a [Redactor]. It holds no state, so one instance can be shared.
+  const Redactor();
+
+  /// The value that replaces anything sensitive.
+  static const String placeholder = '[REDACTED]';
+
+  // Substring matching is deliberate: the API names the same data many ways
+  // (newPassword, accessToken, mobileNumber, fullName, fileName), and leaking
+  // one variant costs more than hiding an innocent key such as `profile`.
+  /// Fragments that make a key sensitive when its lower-cased form contains
+  /// one of them.
+  static const List<String> _sensitiveKeyFragments = [
+    'authorization',
+    'token',
+    'password',
+    'otp',
+    'email',
+    'phone',
+    'mobile',
+    'name',
+    'file',
+    // Covers Cookie and Set-Cookie headers, which carry session secrets.
+    'cookie',
+  ];
+
+  // `code` is matched exactly so statusCode and errorCode stay readable.
+  /// Keys that are sensitive only when the lower-cased key equals one.
+  static const Set<String> _sensitiveExactKeys = {'code'};
+
+  // JWTs run first so a token is replaced whole; the digit rule alone would
+  // mask only the digit runs inside it and leave the rest readable.
+  static final RegExp _jwt = RegExp(
+    r'eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*',
+  );
+  static final RegExp _email = RegExp(
+    r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}',
+  );
+  // Separators are not allowed: dates such as 2026-10-23 would otherwise
+  // look like an 8-digit phone number.
+  static final RegExp _longDigitRun = RegExp(r'\d{8,}');
+
+  // A key, optionally quoted, then `=` or `:` and an optional opening quote:
+  // `password=`, `token: `, `"otp": "`. Only the prefix is matched; the value
+  // is found by hand so a non-sensitive match (such as `https:`) never
+  // swallows a sensitive key that follows it.
+  static final RegExp _keyValuePrefix = RegExp(
+    r'''(["']?)([A-Za-z_][A-Za-z0-9_.-]*)\1\s*[=:]\s*["']?''',
+  );
+  static final RegExp _valueEnd = RegExp(r'''[\s&,;"'}]''');
+
+  // Path separators, quotes and brackets end the name, so a directory or the
+  // text around it stays readable.
+  static final RegExp _documentFileName = RegExp(
+    r'''[^\s/\\"'&,;=:?()\[\]{}<>]+\.(?:pdf|jpe?g|png|heic|heif|docx?)'''
+    '(?![A-Za-z0-9])',
+    caseSensitive: false,
+  );
+
+  /// Returns a copy of [value] that is safe to log.
+  ///
+  /// Maps (including dio [Headers]) and lists are walked recursively. A
+  /// sensitive key's value is replaced by [placeholder] whatever its type.
+  /// A key is sensitive when it contains a sensitive fragment (for example
+  /// `password` or `token`, case-insensitive) or equals `code`.
+  /// Strings go through [redactText]. [FormData] is summarised and never
+  /// serialised, because it carries document contents.
+  Object? redact(Object? value) {
+    return switch (value) {
+      null => null,
+      FormData() =>
+        '<multipart: ${value.fields.length} fields, '
+            '${value.files.length} files>',
+      Headers() => redact(value.map),
+      Map<Object?, Object?>() => _redactMap(value),
+      Iterable<Object?>() => value.map(redact).toList(),
+      String() => redactText(value),
+      Uri() => redactUri(value),
+      _ => value,
+    };
+  }
+
+  /// Replaces sensitive data in free text with [placeholder]:
+  ///
+  /// - JWTs, email addresses and runs of 8 or more digits;
+  /// - the value after a sensitive key and `=` or `:` (for example
+  ///   `password=x`, `token: x` or `"otp": "x"`), keeping the key. The value
+  ///   ends at whitespace, `&`, `,`, `;`, a quote or `}`;
+  /// - document and image file names (pdf, jpg, jpeg, png, heic, heif, doc,
+  ///   docx, any case).
+  ///
+  /// Keys follow the same rule as [redact], so `statusCode: 500` and
+  /// `errorCode=7` stay readable.
+  String redactText(String text) {
+    final withoutJwts = text.replaceAll(_jwt, placeholder);
+    return _redactKeyValues(withoutJwts)
+        .replaceAll(_email, placeholder)
+        .replaceAll(_documentFileName, placeholder)
+        .replaceAll(_longDigitRun, placeholder);
+  }
+
+  /// Returns [uri] with every query value replaced by [placeholder].
+  ///
+  /// The path is kept because it identifies the endpoint. Note that [Uri]
+  /// percent-encodes the brackets of [placeholder] in its string form.
+  Uri redactUri(Uri uri) {
+    // Uri.replace with an empty map would leave a trailing '?'.
+    if (!uri.hasQuery) return uri;
+    return uri.replace(
+      queryParameters: {
+        for (final key in uri.queryParametersAll.keys) key: placeholder,
+      },
+    );
+  }
+
+  Map<Object?, Object?> _redactMap(Map<Object?, Object?> map) {
+    return {
+      for (final MapEntry(:key, :value) in map.entries)
+        key: _isSensitiveKey(key) ? placeholder : redact(value),
+    };
+  }
+
+  String _redactKeyValues(String text) {
+    final buffer = StringBuffer();
+    var cursor = 0;
+    for (final match in _keyValuePrefix.allMatches(text)) {
+      // A match inside a value that was already redacted is part of it.
+      if (match.start < cursor || !_isSensitiveKey(match[2])) continue;
+      final valueStart = match.end;
+      final end = text.indexOf(_valueEnd, valueStart);
+      final valueEnd = end == -1 ? text.length : end;
+      if (valueEnd == valueStart) continue;
+      buffer
+        ..write(text.substring(cursor, valueStart))
+        ..write(placeholder);
+      cursor = valueEnd;
+    }
+    return (buffer..write(text.substring(cursor))).toString();
+  }
+
+  bool _isSensitiveKey(Object? key) {
+    final normalized = key.toString().toLowerCase();
+    return _sensitiveExactKeys.contains(normalized) ||
+        _sensitiveKeyFragments.any(normalized.contains);
+  }
+}

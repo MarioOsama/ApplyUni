@@ -1,0 +1,93 @@
+/// Paths of every Abeer System API endpoint the V1 app uses.
+///
+/// Paths are relative to `Env.apiBaseUrl`. Only V1 student endpoints live
+/// here (CLAUDE.md §15); back-office and agent-only endpoints are never
+/// declared, so they cannot be called by accident.
+abstract final class ApiEndpoints {
+  /// `POST`: signs in with email and password. Public.
+  static const String authLogin = '/api/Auth/login';
+
+  /// `POST`: registers a student. Public.
+  static const String authCreate = '/api/Auth/create';
+
+  /// `POST`: sends a password-recovery OTP. Public.
+  static const String authForgotPassword = '/api/Auth/forgot-password';
+
+  /// `POST`: checks a password-recovery OTP. Public.
+  static const String authVerifyOtp = '/api/Auth/verify-otp';
+
+  /// `POST`: sets a new password after OTP verification. Public.
+  static const String authResetPassword = '/api/Auth/reset-password';
+
+  /// `POST`: ends the current session.
+  static const String authLogout = '/api/Auth/logout';
+
+  /// `POST`: changes the signed-in user's password.
+  static const String authChangePassword = '/api/Auth/change-password';
+
+  /// `GET`: lists universities, optionally by `category`.
+  static const String universities = '/api/Universities';
+
+  /// `POST`: applies to universities.
+  static const String applicationApply = '/api/Application/apply';
+
+  /// `GET`: the signed-in student's applications.
+  static const String applicationMine = '/api/Application/mine';
+
+  /// `GET`: countries dropdown.
+  static const String dropdownCountries = '/api/Dropdowns/Countries';
+
+  /// `GET`: client (application) statuses dropdown.
+  static const String dropdownClientStatuses = '/api/Dropdowns/ClientStatuses';
+
+  /// `GET`: request statuses dropdown.
+  static const String dropdownRequestStatuses =
+      '/api/Dropdowns/RequestStatuses';
+
+  /// `POST` (multipart): uploads one of the student's documents.
+  static const String dataUpload = '/api/Data/upload';
+
+  /// `GET`: lists the student's documents for a `sheetId`.
+  static const String dataFiles = '/api/Data/files';
+
+  /// `POST`: deletes one of the student's documents by `id`.
+  static const String dataDeleteFile = '/api/Data/delete-file';
+
+  /// `GET`: the in-app notifications list.
+  static const String notificationsList = '/api/Notifications/GetNotifications';
+
+  /// `POST`: marks a notification as read.
+  static const String notificationsRead = '/api/Notifications/ReadNotification';
+
+  /// `POST`: sends a contact-us message.
+  static const String contactUs = '/api/ContactUs/PostContactUs';
+
+  /// Endpoints called without a token: the `Authorization` header is never
+  /// sent to them, and a 401 from them is a wrong credential, not an expired
+  /// session.
+  static const Set<String> publicEndpoints = {
+    authLogin,
+    authCreate,
+    authForgotPassword,
+    authVerifyOtp,
+    authResetPassword,
+  };
+
+  // Lower-cased once so isPublic does not rebuild it on every request.
+  static final Set<String> _publicLowerCase = {
+    for (final path in publicEndpoints) path.toLowerCase(),
+  };
+
+  /// Whether [path] is one of the [publicEndpoints].
+  ///
+  /// The query string is ignored and an absolute URL is reduced to its path,
+  /// so both `RequestOptions.path` and `RequestOptions.uri` can be passed.
+  /// Matching is otherwise exact and case-insensitive (ASP.NET routes are
+  /// case-insensitive, so `/api/auth/LOGIN` reaches the same endpoint). A
+  /// path that cannot be parsed is not public.
+  static bool isPublic(String path) {
+    final parsed = Uri.tryParse(path);
+    if (parsed == null) return false;
+    return _publicLowerCase.contains(parsed.path.toLowerCase());
+  }
+}
