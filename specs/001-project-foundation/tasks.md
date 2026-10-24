@@ -698,23 +698,25 @@ overflow, stays light in system dark mode, and meets the accessibility baseline.
 
 ### Tests for User Story 5 ⚠️ write first, confirm they fail
 
-- [ ] T131 [P] [US5] Write `test/core/theme/app_theme_test.dart`. Build the theme inside a pumped widget (e.g. `pumpApp`), or call `ScreenUtil.init` first: `AppTheme.light()` and the spacing/radii/shadow tokens read ScreenUtil's `late` fields and throw `LateInitializationError` if ScreenUtil isn't initialised. Assert:
+- [X] T131 [P] [US5] Write `test/core/theme/app_theme_test.dart`. Build the theme inside a pumped widget (e.g. `pumpApp`), or call `ScreenUtil.init` first: `AppTheme.light()` and the spacing/radii/shadow tokens read ScreenUtil's `late` fields and throw `LateInitializationError` if ScreenUtil isn't initialised. Assert:
   - `AppTheme.light().brightness == Brightness.light`.
   - `colorScheme.primary == AppColors.primary` (`#DF416A`), and the other mapped roles equal their tokens.
   - Each `AppColors` constant equals its brand-book hex from T031.
-- [ ] T132 [P] [US5] Write `test/app/responsive_layout_test.dart`. Render `HomePage` (dev and prod) and `NotFoundPage`, with the offline banner forced visible, for every combination of:
+- [X] T132 [P] [US5] Write `test/app/responsive_layout_test.dart`. Render `HomePage` (dev and prod) and `NotFoundPage`, with the offline banner forced visible, for every combination of:
   - surface sizes `Size(360, 780)`, `Size(402, 874)` and `Size(430, 932)`
   - text scale `1.0` and `1.3`
   - locales `en` and `ar`
 
   Each render expects `tester.takeException()` to be null (no `RenderFlex` overflow). Each also expects `meetsGuideline(androidTapTargetGuideline)`, `meetsGuideline(labeledTapTargetGuideline)` and `meetsGuideline(textContrastGuideline)` (SC-009, FR-036).
-- [ ] T133 [P] [US5] Write `test/app/theme_mode_test.dart`: with `platformBrightnessTestValue = Brightness.dark`, the full `App` still uses `AppTheme.light()`, and `MaterialApp.darkTheme` is null (FR-033).
+- [X] T133 [P] [US5] Write `test/app/theme_mode_test.dart`: with `platformBrightnessTestValue = Brightness.dark`, the full `App` still uses `AppTheme.light()`, and `MaterialApp.darkTheme` is null (FR-033).
 
 ### Implementation for User Story 5
 
-- [ ] T134 [US5] Fix any overflow, contrast or tap-target failures from T132 in `lib/features/home/presentation/pages/home_page.dart`, `lib/features/not_found/presentation/pages/not_found_page.dart`, `lib/core/widgets/offline_banner.dart` and `lib/core/widgets/app_scaffold.dart`. Use token changes or `Flexible`/scroll wrapping only, with no hardcoded values. Use `AppColors.primaryAccessible` for small text on light backgrounds.
-- [ ] T135 [US5] Audit `lib/features/` and `lib/core/widgets/` for literal `Color(`, `Colors.`, `fontSize:`, `EdgeInsets.` (non-directional), `Alignment.` (non-directional), `left:`/`right:`, and bare numeric sizes without `.w/.h/.r/.sp`. Move every hit into `lib/core/theme/` tokens.
-- [ ] T136 [US5] Confirm FR-034. Temporarily change `AppColors.primary` in `lib/core/theme/app_colors.dart`, run `test/core/theme/app_theme_test.dart`, and check that only the token test changes while every widget follows the token. Then revert.
+- [X] T134 [US5] Fix any overflow, contrast or tap-target failures from T132 in `lib/features/home/presentation/pages/home_page.dart`, `lib/features/not_found/presentation/pages/not_found_page.dart`, `lib/core/widgets/offline_banner.dart` and `lib/core/widgets/app_scaffold.dart`. Use token changes or `Flexible`/scroll wrapping only, with no hardcoded values. Use `AppColors.primaryAccessible` for small text on light backgrounds.
+  - Result: the only failures were contrast at 360 wide, where `.sp` shrank the 14 px bold button labels to about 12.5 px, below the large-text size: "Send test error" (primary on surface, 3.9:1) and "Go home" (white on primary, 4.1:1). Maro chose to keep the brand primary on buttons, so `AppTypography.labelLarge` never goes below 14 px (a documented unscaled minimum) and bold labels stay large text (3:1). Note: this passes Flutter's `textContrastGuideline`; strict WCAG counts bold text as large only from about 18.7 px, so spec 002 should revisit it.
+- [X] T135 [US5] Audit `lib/features/` and `lib/core/widgets/` for literal `Color(`, `Colors.`, `fontSize:`, `EdgeInsets.` (non-directional), `Alignment.` (non-directional), `left:`/`right:`, and bare numeric sizes without `.w/.h/.r/.sp`. Move every hit into `lib/core/theme/` tokens.
+- [X] T136 [US5] Confirm FR-034. Temporarily change `AppColors.primary` in `lib/core/theme/app_colors.dart`, run `test/core/theme/app_theme_test.dart`, and check that only the token test changes while every widget follows the token. Then revert.
+  - Result: changing `primary` to a low-contrast colour failed the brand-hex test and the button contrast checks, and no other test: every widget takes the colour from the token. Reverted.
 
 **Checkpoint**: the theme foundation is verified, and spec 002 only needs to replace token values
 and add components.
