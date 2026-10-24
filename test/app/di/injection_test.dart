@@ -1,7 +1,10 @@
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
+import 'package:apply_uni_app/core/connectivity/watch_connectivity_usecase.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/l10n/language_repository.dart';
 import 'package:apply_uni_app/core/l10n/language_repository_impl.dart';
@@ -23,7 +26,10 @@ import 'package:apply_uni_app/core/storage/secure_storage_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../helpers/mocks.dart';
 
 void main() {
   late GetIt locator;
@@ -43,6 +49,7 @@ void main() {
     );
     registerLocaleDependencies(locator);
     registerNetworkDependencies(locator, env);
+    registerConnectivityDependencies(locator);
   });
 
   tearDown(() => locator.reset());
@@ -122,6 +129,42 @@ void main() {
     test('LocaleCubit is a factory: each resolve is a new instance', () async {
       final first = locator<LocaleCubit>();
       final second = locator<LocaleCubit>();
+      addTearDown(first.close);
+      addTearDown(second.close);
+
+      expect(identical(first, second), isFalse);
+    });
+  });
+
+  group('connectivity', () {
+    setUp(() async {
+      // A real ConnectivityCubit starts watching in its constructor, and the
+      // real service would call the connectivity_plus platform channel.
+      final service = MockConnectivityService();
+      when(
+        service.currentStatus,
+      ).thenAnswer((_) async => ConnectivityStatus.online);
+      when(
+        () => service.onStatusChanged,
+      ).thenAnswer((_) => const Stream<ConnectivityStatus>.empty());
+      await locator.unregister<ConnectivityService>();
+      locator.registerLazySingleton<ConnectivityService>(() => service);
+    });
+
+    test('WatchConnectivityUseCase is a singleton', () {
+      expect(
+        identical(
+          locator<WatchConnectivityUseCase>(),
+          locator<WatchConnectivityUseCase>(),
+        ),
+        isTrue,
+      );
+    });
+
+    test('ConnectivityCubit is a factory: each resolve is a new '
+        'instance', () {
+      final first = locator<ConnectivityCubit>();
+      final second = locator<ConnectivityCubit>();
       addTearDown(first.close);
       addTearDown(second.close);
 

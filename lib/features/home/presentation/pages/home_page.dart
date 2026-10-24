@@ -3,6 +3,7 @@ import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/widgets/app_scaffold.dart';
+import 'package:apply_uni_app/core/widgets/offline_banner.dart';
 import 'package:apply_uni_app/features/home/presentation/widgets/dev_language_switch.dart';
 import 'package:apply_uni_app/features/home/presentation/widgets/test_error_button.dart';
 import 'package:flutter/foundation.dart';
@@ -11,7 +12,9 @@ import 'package:flutter/material.dart';
 /// The placeholder home screen: it confirms that the app foundation works.
 ///
 /// In the dev flavor it also shows [DevLanguageSwitch]; in debug builds of
-/// the prod flavor, [TestErrorButton].
+/// the prod flavor, [TestErrorButton]. An [OfflineBanner] sits above the
+/// content while the device is offline; it reads the `ConnectivityCubit`
+/// that the home route provides, so this widget never creates one.
 class HomePage extends StatelessWidget {
   /// Creates a [HomePage] for the running [flavor].
   ///
@@ -43,6 +46,7 @@ class HomePage extends StatelessWidget {
     final l10n = context.l10n;
 
     return AppScaffold(
+      top: const OfflineBanner(),
       appBar: AppBar(title: Text(l10n.homeTitle)),
       // Scrollable so large text scales never overflow on small screens.
       body: ListView(

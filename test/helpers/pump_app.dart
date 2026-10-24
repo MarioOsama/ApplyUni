@@ -3,6 +3,7 @@ import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 /// Pumps widgets inside the same shell the app uses: ScreenUtil, the light
 /// theme and the generated localizations.
@@ -48,6 +49,53 @@ extension PumpApp on WidgetTester {
             child: navigator!,
           ),
           home: child,
+        ),
+      ),
+    );
+    await pumpAndSettle();
+  }
+}
+
+/// Pumps a [GoRouter] inside the same shell as [PumpApp.pumpApp], for tests
+/// that need real navigation (guards, deep links, `context.go`).
+extension PumpRouterApp on WidgetTester {
+  /// Pumps a [MaterialApp.router] driven by [router], then settles.
+  ///
+  /// The caller owns [router] and disposes it, for example with
+  /// `addTearDown(router.dispose)`. [locale], [size] and [textScale] work as
+  /// in [PumpApp.pumpApp].
+  Future<void> pumpRouterApp(
+    GoRouter router, {
+    Locale locale = const Locale('en'),
+    Size size = const Size(402, 874),
+    double textScale = 1.0,
+  }) async {
+    view
+      ..physicalSize = size
+      ..devicePixelRatio = 1;
+    addTearDown(view.resetPhysicalSize);
+    addTearDown(view.resetDevicePixelRatio);
+
+    await pumpWidget(
+      ScreenUtilInit(
+        designSize: const Size(402, 874),
+        minTextAdapt: true,
+        splitScreenMode: true,
+        builder: (_, _) => MaterialApp.router(
+          theme: AppTheme.light(),
+          themeMode: ThemeMode.light,
+          locale: locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            // Safe: MaterialApp.router always passes the router's widget as
+            // the child.
+            child: child!,
+          ),
+          routerConfig: router,
         ),
       ),
     );

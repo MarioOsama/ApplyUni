@@ -1,6 +1,8 @@
 import 'package:apply_uni_app/core/config/env.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_service_impl.dart';
+import 'package:apply_uni_app/core/connectivity/watch_connectivity_usecase.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/l10n/language_repository.dart';
 import 'package:apply_uni_app/core/l10n/language_repository_impl.dart';
@@ -37,6 +39,7 @@ Future<void> configureDependencies(Env env) async {
   registerCoreDependencies(sl, env, prefs);
   registerNetworkDependencies(sl, env);
   registerLocaleDependencies(sl);
+  registerConnectivityDependencies(sl);
 }
 
 /// Registers the `core/` services in [sl].
@@ -91,6 +94,22 @@ void registerLocaleDependencies(GetIt sl) {
         setLanguage: sl(),
         logger: sl(),
       ),
+    );
+}
+
+/// Registers the offline-banner stack (`core/connectivity`) in [sl].
+///
+/// Needs `ConnectivityService` from [registerCoreDependencies]. The use
+/// case is a lazy singleton: it shares nothing between calls, so one
+/// instance serves every page. `ConnectivityCubit` is a factory, because
+/// each page that shows the banner provides (and closes) its own.
+void registerConnectivityDependencies(GetIt sl) {
+  sl
+    ..registerLazySingleton<WatchConnectivityUseCase>(
+      () => WatchConnectivityUseCase(sl()),
+    )
+    ..registerFactory<ConnectivityCubit>(
+      () => ConnectivityCubit(watchConnectivity: sl()),
     );
 }
 

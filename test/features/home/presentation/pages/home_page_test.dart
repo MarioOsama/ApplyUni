@@ -1,8 +1,12 @@
 import 'package:apply_uni_app/core/config/flavor.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:apply_uni_app/core/l10n/locale_state.dart';
+import 'package:apply_uni_app/core/widgets/offline_banner.dart';
 import 'package:apply_uni_app/features/home/presentation/pages/home_page.dart';
 import 'package:apply_uni_app/features/home/presentation/widgets/dev_language_switch.dart';
 import 'package:apply_uni_app/features/home/presentation/widgets/test_error_button.dart';
@@ -17,15 +21,22 @@ import '../../../../helpers/pump_app.dart';
 
 void main() {
   late MockLocaleCubit localeCubit;
+  late MockConnectivityCubit connectivityCubit;
   late MockErrorReporter reporter;
 
   setUp(() {
     localeCubit = MockLocaleCubit();
+    connectivityCubit = MockConnectivityCubit();
     reporter = MockErrorReporter();
     whenListen(
       localeCubit,
       const Stream<LocaleState>.empty(),
       initialState: const LocaleState(),
+    );
+    whenListen(
+      connectivityCubit,
+      const Stream<ConnectivityState>.empty(),
+      initialState: const ConnectivityState(),
     );
   });
 
@@ -36,9 +47,14 @@ void main() {
     Locale locale = const Locale('en'),
     double textScale = 1.0,
   }) {
+    // In the app the home route provides the ConnectivityCubit; here a mock
+    // stands in for it.
     return tester.pumpApp(
-      BlocProvider<LocaleCubit>.value(
-        value: localeCubit,
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<LocaleCubit>.value(value: localeCubit),
+          BlocProvider<ConnectivityCubit>.value(value: connectivityCubit),
+        ],
         child: HomePage(
           flavor: flavor,
           errorReporter: reporter,
@@ -143,6 +159,28 @@ void main() {
 
       expect(find.text('الرئيسية'), findsOneWidget);
       expect(find.text('أساس التطبيق جاهز.'), findsOneWidget);
+    });
+
+    testWidgets('offline shows the offline banner', (tester) async {
+      whenListen(
+        connectivityCubit,
+        const Stream<ConnectivityState>.empty(),
+        initialState: const ConnectivityState(
+          status: ConnectivityStatus.offline,
+        ),
+      );
+      await pumpHome(tester, flavor: Flavor.prod);
+
+      expect(find.byType(OfflineBanner), findsOneWidget);
+      expect(find.text("You're offline"), findsOneWidget);
+    });
+
+    testWidgets('online shows no offline banner', (tester) async {
+      await pumpHome(tester, flavor: Flavor.prod);
+
+      // The banner widget is always in the tree; online it renders nothing.
+      expect(find.byType(OfflineBanner), findsOneWidget);
+      expect(find.text("You're offline"), findsNothing);
     });
 
     testWidgets('does not overflow at text scale 1.3 in either language', (

@@ -1,7 +1,10 @@
 import 'package:apply_uni_app/app/app.dart';
+import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/l10n/locale_state.dart';
@@ -23,10 +26,21 @@ void main() {
       const {'FLAVOR': 'prod', 'API_BASE_URL': 'https://api.example.com'},
       expected: Flavor.prod,
     );
+    // The real router's home route reads its ConnectivityCubit from the
+    // service locator; tearDown removes it so tests don't leak into each
+    // other.
+    final connectivityCubit = MockConnectivityCubit();
+    whenListen(
+      connectivityCubit,
+      const Stream<ConnectivityState>.empty(),
+      initialState: const ConnectivityState(),
+    );
+    sl.registerFactory<ConnectivityCubit>(() => connectivityCubit);
   });
 
-  tearDown(() {
+  tearDown(() async {
     Intl.defaultLocale = null;
+    await sl.unregister<ConnectivityCubit>();
   });
 
   Future<void> pumpApp(WidgetTester tester, AppLanguage language) async {

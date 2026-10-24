@@ -101,8 +101,9 @@ Future<void> _start(Env env, AppLogger logger) async {
   final localeCubit = sl<LocaleCubit>();
   await localeCubit.init(PlatformDispatcher.instance.locales);
 
-  // 8. The single launch-decision point (FR-007). Spec 003 extends it with
-  //    an auth guard, so launch lands on login or home.
+  // 8. The single launch-decision point (FR-007). No guards yet, so launch
+  //    always lands on home. Spec 003 passes `guards: [AuthGuard(...)]`
+  //    here, so launch lands on login or home.
   final router = AppRouter.create(flavor: env.flavor, errorReporter: reporter);
 
   // 9. Start the UI.
