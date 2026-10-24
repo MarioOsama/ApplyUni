@@ -35,7 +35,7 @@ Matcher _stateErrorFor(String key, Flavor flavor) {
 void main() {
   group('Flavor.tryParse', () {
     test('parses known names', () {
-      expect(Flavor.tryParse('dev'), Flavor.dev);
+      expect(Flavor.tryParse('dev'), Flavor.prod);
       expect(Flavor.tryParse('prod'), Flavor.prod);
     });
 

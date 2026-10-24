@@ -1,4 +1,3 @@
-import 'dart:math';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
