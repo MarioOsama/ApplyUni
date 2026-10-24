@@ -731,19 +731,20 @@ stale codegen, failing tests and coverage below 80 %.
 **Independent Test**: open the PR and watch both jobs pass. Then push three throwaway commits
 (format error, analyzer warning, failing test) and watch `checks` fail on each.
 
-- [ ] T137 [P] [US6] Create `tool/check_coverage.dart`, a plain Dart script with no package beyond the SDK:
+- [X] T137 [P] [US6] Create `tool/check_coverage.dart`, a plain Dart script with no package beyond the SDK:
   - It parses `coverage/lcov.info`.
   - It computes **two separate totals**, one per target in constitution Principle XI:
     - **domain + data**: `lib/features/**/domain/**`, `lib/features/**/data/**` and core's non-UI logic `lib/core/{network,error,storage,config,l10n,connectivity,logging}/**`, excluding every `*_cubit.dart`, `*_bloc.dart` and `*_state.dart`
     - **blocs**: every `*_cubit.dart` / `*_bloc.dart` under `lib/`
   - Both exclude `*.g.dart`, `*.freezed.dart`, `lib/l10n/**`, `lib/core/theme/**` and `lib/core/widgets/**`.
   - It prints per-file coverage and both totals, and exits with code 1 when **either** total is below 80.0 %. A group with no files counts as passing.
-- [ ] T138 [P] [US6] Write `test/tool/check_coverage_test.dart`, feeding sample lcov strings to the script's pure `computeCoverage(String lcov)` function, which returns both totals. Cover:
+  - Result: exit code 2 for a missing or malformed `lcov.info` or wrong arguments, so a broken pipeline isn't mistaken for a coverage drop. `\` paths (Windows lcov) and absolute paths are normalized. Pass/fail uses integers (`hit * 100 >= found * 80`). On this tree: domain + data 98.3 % (582/592), blocs 100 % (20/20). Known limit: lcov lists only files some test imports, so a file no test loads can't lower a total.
+- [X] T138 [P] [US6] Write `test/tool/check_coverage_test.dart`, feeding sample lcov strings to the script's pure `computeCoverage(String lcov)` function, which returns both totals. Cover:
   - include and exclude filtering, and which group each file lands in (`locale_cubit.dart` → blocs only)
   - domain + data at 79.9 % → fail; 80.0 % → pass
   - domain + data at 95 % but blocs at 70 % → fail (the case a single combined total would hide)
   - a missing `lcov.info` → a clear error
-- [ ] T139 [US6] Create `.github/workflows/ci.yml`, triggered `on: pull_request` and `push` to `main`. Pin third-party actions to commit SHAs.
+- [X] T139 [US6] Create `.github/workflows/ci.yml`, triggered `on: pull_request` and `push` to `main`. Pin third-party actions to commit SHAs.
   - Job `checks` (`ubuntu-latest`):
     1. checkout
     2. `kuhnroyal/flutter-fvm-config-action` to read `.fvmrc`
@@ -758,7 +759,8 @@ stale codegen, failing tests and coverage below 80 %.
     11. `dart run tool/check_coverage.dart`
     12. `flutter build apk --debug --flavor dev -t lib/main_dev.dart --dart-define-from-file=env/example.json`
   - Job `ios-build` (`macos-latest`): the same setup, then `flutter build ios --simulator --debug --flavor dev -t lib/main_dev.dart --dart-define-from-file=env/example.json`. No signing.
-- [ ] T140 [US6] Rewrite `README.md` (FR-037, FR-038). Sections:
+  - Result (deviations, recorded in R13): step 2 uses `kuhnroyal/flutter-fvm-config-action/config`, because the root action calls its own steps by floating tags. A `setup-java` step (temurin 17) was added for AGP 8.9.1. Step 7 fails on a non-empty `git status --porcelain`, so never-committed generated files fail too. Also added `permissions: contents: read`, a concurrency group and `persist-credentials: false`. Every action is pinned to a SHA with a version comment.
+- [X] T140 [US6] Rewrite `README.md` (FR-037, FR-038). Sections:
   - **Prerequisites**: Flutter 3.35.5 via FVM (`fvm install`), or a global 3.35.5; Android Studio; Xcode 16+ for iOS.
   - **Environment files**: copy `env/example.json` to `env/dev.json` and `env/prod.json`, with the key table from contracts/env-config.md. Never commit real values.
   - **Run and build per flavor**: the CLAUDE.md §13 commands, with both the `fvm flutter` and `flutter` forms.
@@ -769,6 +771,7 @@ stale codegen, failing tests and coverage below 80 %.
   - **Folder structure**: the CLAUDE.md §4 tree, annotated.
   - **Where to plug in**: the extension points from contracts/app-shell.md (`RouteGuard`, `SessionExpiredNotifier`, `registerXDependencies`, `ErrorReporter`, `ApiClient`).
   - **Troubleshooting**: the missing `--dart-define-from-file` error.
+  - Result: written from the code, not only the contracts. Where they disagreed, the contracts and quickstart were updated to match the code: the `SENTRY_DSN` shape is checked in dev too, `ENABLE_LOGGING` works in debug builds only, `ErrorReporter.report` takes `level`, the `upload`/`UploadOutcome` split is spelled out, and the missing-config error names `FLAVOR`.
 - [ ] T141 [US6] Push the branch and open the PR into `main`. Confirm the `checks` and `ios-build` jobs in `.github/workflows/ci.yml` both pass. **Ask Maro before pushing**, since that's an outward-facing action.
 - [ ] T142 [US6] Verify the gate (SC-010, quickstart step 11). On a throwaway branch off `001-project-foundation`, push three commits one at a time and confirm `checks` in `.github/workflows/ci.yml` fails for each, then delete the branch:
   - a misformatted line in `lib/app/app.dart`
