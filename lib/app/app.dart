@@ -15,7 +15,7 @@ import 'package:intl/intl.dart';
 ///
 /// Everything it needs is built by `bootstrap` and passed in, so tests can
 /// pump it with fakes.
-class App extends StatelessWidget {
+class App   extends StatelessWidget {
   /// Creates the [App].
   const App({
     required this.env,
