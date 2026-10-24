@@ -114,7 +114,7 @@ void main() {
         'method': 'GET',
         'path': '/api/Data/files?sheetId=[REDACTED]',
         'status': 500,
-        'type': 'ServerException',
+        'exception': 'ServerException',
       });
 
       verifyNoMoreInteractions(reporter);

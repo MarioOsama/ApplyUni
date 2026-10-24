@@ -12,7 +12,8 @@ import 'package:apply_uni_app/core/logging/redactor.dart';
 ///   diagnose a failure, so none is kept.
 /// - `status`: the HTTP status, **only** for a [ServerException]; the key is
 ///   absent for every other exception.
-/// - `type`: the name of [exception]'s class, e.g. `ServerException`.
+/// - `exception`: the name of [exception]'s class, e.g. `ServerException`.
+///   Not `type`: Sentry reserves that key inside a context and overwrites it.
 ///
 /// It never holds headers, bodies, the server's message, field errors or the
 /// exception's cause: they carry the token and personal data (CLAUDE.md §7).
@@ -30,7 +31,7 @@ Map<String, Object?> buildRequestReportHint({
     'method': method.toUpperCase(),
     'path': redactor.redactText(_redactedPath(path, query ?? const {})),
     if (exception case ServerException(:final statusCode)) 'status': statusCode,
-    'type': _typeName(exception),
+    'exception': _typeName(exception),
   };
 }
 

@@ -155,7 +155,7 @@ void main() {
       'method': 'GET',
       'path': '/api/Data/files?sheetId=[REDACTED]',
       'status': 500,
-      'type': 'ServerException',
+      'exception': 'ServerException',
     });
     expectNoLeak(error, hint);
   });
@@ -179,7 +179,7 @@ void main() {
       'method': 'POST',
       'path': '/api/ContactUs/PostContactUs',
       'status': 500,
-      'type': 'ServerException',
+      'exception': 'ServerException',
     });
     expectNoLeak(error, hint);
   });
@@ -197,7 +197,7 @@ void main() {
       expect(hint, {
         'method': 'GET',
         'path': '/api/Data/files?sheetId=[REDACTED]',
-        'type': 'ParseException',
+        'exception': 'ParseException',
       });
       expectNoLeak(error, hint);
     });
@@ -213,7 +213,7 @@ void main() {
       final (error, level, hint) = singleReport();
       expect(error, same(thrown));
       expect(level, ReportLevel.error);
-      expect(hint['type'], 'UnknownException');
+      expect(hint['exception'], 'UnknownException');
       expect(hint.containsKey('status'), isFalse);
       expectNoLeak(error, hint);
     });
@@ -259,7 +259,7 @@ void main() {
         expect(level, ReportLevel.warning);
         expect(hint['method'], 'GET');
         expect(hint['path'], '/api/Data/files?sheetId=[REDACTED]');
-        expect(hint['type'], type);
+        expect(hint['exception'], type);
         expectNoLeak(error, hint);
       });
     }
@@ -360,7 +360,7 @@ void main() {
         {
           'method': 'GET',
           'path': '/api/Application/mine',
-          'type': 'NetworkException',
+          'exception': 'NetworkException',
         },
       );
     });
@@ -393,7 +393,7 @@ void main() {
             '/api/Data/files?sheetId=[REDACTED]&email=[REDACTED]'
             '&page=[REDACTED]',
         'status': 404,
-        'type': 'ServerException',
+        'exception': 'ServerException',
       });
       expectNoLeak(const ServerException(404, null), hint);
       expect(jsonEncode(hint), isNot(contains('a@b.com')));
@@ -427,7 +427,7 @@ void main() {
         redactor: redactor,
       );
 
-      expect(hint.keys, unorderedEquals(['method', 'path', 'type']));
+      expect(hint.keys, unorderedEquals(['method', 'path', 'exception']));
       final text = jsonEncode(hint);
       for (final secret in [_token, 'Bearer', 'secret', 'student', 'trace']) {
         expect(text, isNot(contains(secret)));
@@ -454,7 +454,7 @@ void main() {
               path: '/',
               exception: e,
               redactor: redactor,
-            )['type'],
+            )['exception'],
         ],
         [
           'NetworkException',
