@@ -772,7 +772,7 @@ stale codegen, failing tests and coverage below 80 %.
   - **Where to plug in**: the extension points from contracts/app-shell.md (`RouteGuard`, `SessionExpiredNotifier`, `registerXDependencies`, `ErrorReporter`, `ApiClient`).
   - **Troubleshooting**: the missing `--dart-define-from-file` error.
   - Result: written from the code, not only the contracts. Where they disagreed, the contracts and quickstart were updated to match the code: the `SENTRY_DSN` shape is checked in dev too, `ENABLE_LOGGING` works in debug builds only, `ErrorReporter.report` takes `level`, the `upload`/`UploadOutcome` split is spelled out, and the missing-config error names `FLAVOR`.
-- [X] T141 [US6] Push the branch and open the PR into `main`. Confirm the `checks` and `ios-build` jobs in `.github/workflows/ci.yml` both pass. **Ask Maro before pushing**, since that's an outward-facing action.
+- [X] T141 [US6] Push the branch and open the PR into `dev` (originally `main`; retargeted per CLAUDE.md v1.6). Confirm the `checks` and `ios-build` jobs in `.github/workflows/ci.yml` both pass. **Ask Maro before pushing**, since that's an outward-facing action.
   - Result: Maro approved. Draft PR #1 (draft until Phase 9). Run 40080908648: `checks` and `ios-build` both passed. That was the branch's first iOS compile, so the `dev` scheme and `Debug-dev` configuration build.
 - [X] T142 [US6] Verify the gate (SC-010, quickstart step 11). On a throwaway branch off `001-project-foundation`, push three commits one at a time and confirm `checks` in `.github/workflows/ci.yml` fails for each, then delete the branch:
   - a misformatted line in `lib/app/app.dart`
@@ -786,23 +786,38 @@ stale codegen, failing tests and coverage below 80 %.
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T143 Run the full local gate from the repo root and fix anything it reports: `dart run build_runner build --delete-conflicting-outputs`, `flutter gen-l10n`, `git diff --exit-code`, `dart format --output=none --set-exit-if-changed lib test tool`, `flutter analyze --fatal-infos --fatal-warnings`, `flutter test --coverage` and `dart run tool/check_coverage.dart`.
-- [ ] T144 [P] Grep `lib/` for each of these and fix every hit:
+- [X] T143 Run the full local gate from the repo root and fix anything it reports: `dart run build_runner build --delete-conflicting-outputs`, `flutter gen-l10n`, `git diff --exit-code`, `dart format --output=none --set-exit-if-changed lib test tool`, `flutter analyze --fatal-infos --fatal-warnings`, `flutter test --coverage` and `dart run tool/check_coverage.dart`.
+  - Result: nothing to fix. Codegen wrote 0 outputs and `git status` stayed clean (the CI check is `git status --porcelain`, see T139). Format: 0 changed. Analyze: no issues. 529 tests pass. Coverage: domain + data 98.3 %, blocs 100 %.
+- [X] T144 [P] Grep `lib/` for each of these and fix every hit:
   - hardcoded user-facing strings (any `Text('`)
   - `print(` and `debugPrint(`
   - an unexplained `!`
   - `getIt`/`sl<` outside route builders and `lib/app/`
   - any `features/*` importing another feature's `data/` or `presentation/`
   - any `domain/` importing `package:flutter`, `dio` or `json_annotation`
-- [ ] T145 [P] Confirm `lib/core/network/api_endpoints.dart` declares no back-office or agent endpoint from CLAUDE.md §1 ("Endpoints never used by the V1 app"), and that no code under `lib/` sends a request (001 calls no endpoint).
-- [ ] T146 [P] Fix the duplicated "The automated part is …" lines in `specs/001-project-foundation/quickstart.md` step 7 so they read as one sentence naming both `dio_api_client_reporting_test.dart` and `sentry_scrubber_test.dart`.
-- [ ] T147 Run every step in `specs/001-project-foundation/quickstart.md` on Android. Record pass or fail per step in the PR description. Steps that depend on T075 (iOS), T076–T079 (logo) or T115 (DSN) are listed as open.
-- [ ] T148 Write the PR description: a link to `specs/001-project-foundation/spec.md`, what changed, EN and AR screenshots of home and not-found, test notes, and the **release blockers**:
+  - Result: no hits to fix.
+    - Every `Text(` uses l10n. Other literals are logs, keys, paths or the fake test-error payload.
+    - No `print` or `debugPrint`.
+    - Two `!`, each with a comment (`error_reporter.dart`, `sentry_scrubber.dart`).
+    - get_it is used only in `lib/app/`, including the route builder.
+    - No cross-feature imports. No `domain/` folder exists yet.
+- [X] T145 [P] Confirm `lib/core/network/api_endpoints.dart` declares no back-office or agent endpoint from CLAUDE.md §1 ("Endpoints never used by the V1 app"), and that no code under `lib/` sends a request (001 calls no endpoint).
+  - Result: all 19 constants are V1-allowed, and `publicEndpoints` holds exactly the five auth paths. The only `_dio.request` is inside `DioApiClient`. Nothing in `lib/` resolves `ApiClient` or `Dio`, so neither is ever built. "Send test error" only builds a report hint locally and makes no request.
+- [X] T146 [P] Fix the duplicated "The automated part is …" lines in `specs/001-project-foundation/quickstart.md` step 7 so they read as one sentence naming both `dio_api_client_reporting_test.dart` and `sentry_scrubber_test.dart`.
+- [X] T147 Run every step in `specs/001-project-foundation/quickstart.md` on Android. Record pass or fail per step in the PR description. Steps that depend on T075 (iOS), T076–T079 (logo) or T115 (DSN) are listed as open.
+  - Result: emulator API 35. Steps 1–11 pass on Android, and only step 1's iOS half is open (T075). Step 7 cites T115 and was not re-sent.
+    - Step 6, banner hiding: measured from the airplane-off toggle it took 2.3–2.4 s, but the emulator itself needs about 1.1 s to reconnect. Measured from Android reporting the network, as the spec's "when connectivity returns" means, it is 1.1–1.3 s, so it passes. The quickstart now says to time it that way.
+    - Low emulator storage forced release x64 builds for steps 4, 6, 9 and 10.
+    - Missing config leaves the native splash on screen, because it throws before `runApp`.
+    - The per-step table is in the PR description.
+- [X] T148 Write the PR description: a link to `specs/001-project-foundation/spec.md`, what changed, EN and AR screenshots of home and not-found, test notes, and the **release blockers**:
   - PROVISIONAL shapes: 2xx `success:false` and 403/5xx bodies
   - logo master files (T076–T079)
   - Sentry DSN (T115)
   - iOS verification on a Mac (T075)
-- [ ] T149 **Ask Maro first** (this edits CLAUDE.md): once the Definition of Done in `CLAUDE.md` §14 is met, or Maro accepts the open blockers, update the 001 status in the `CLAUDE.md` §15 roadmap table and regenerate `.specify/memory/constitution.md` if he approves.
+  - Result: PR #1's description now has the per-step quickstart table, test notes and blockers. The logo (T076–T079) and the DSN (T115) are done, so the release blockers are the PROVISIONAL shapes and T075. The four screenshots are in `build/pr-screenshots/` for Maro to drag in, because the GitHub API can't attach images.
+- [X] T149 **Ask Maro first** (this edits CLAUDE.md): once the Definition of Done in `CLAUDE.md` §14 is met, or Maro accepts the open blockers, update the 001 status in the `CLAUDE.md` §15 roadmap table and regenerate `.specify/memory/constitution.md` if he approves.
+  - Result: Maro chose 🟡 (in review) while T075 is open. CLAUDE.md v1.6 adds the status legend and sets 001 to 🟡. In the same amendment, Maro made `dev` the integration branch. The constitution was regenerated as 1.6.0, CI runs on pushes to `dev`, and PR #1 now targets `dev`.
 
 ---
 
