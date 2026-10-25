@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="stylesheet" href="../assets/fonts/fonts.css"><link rel="stylesheet" href="https://unpkg.com/lucide-static@0.469.0/font/lucide.css"><style>body{margin:0;font-family:'Cairo',system-ui,sans-serif;color:#110C2D}a{color:#B82F53}a:hover{color:#DF416A}</style></helmet>
+<sc-if value="{{ isCompact }}" hint-placeholder-val="{{ true }}">
+<div onClick="{{ onClick }}" style="width:250px;background:#fff;border:1px solid #ECEAF5;border-radius:16px;overflow:hidden;cursor:pointer;font-family:'Cairo',sans-serif;color:#110C2D"><img src="{{ photo }}" alt="" style="width:100%;height:110px;object-fit:cover;display:block"></img><div style="padding:10px 12px;display:flex;gap:10px;align-items:center"><img src="{{ logo }}" alt="" style="width:36px;height:36px;object-fit:contain;border-radius:8px;border:1px solid #ECEAF5;background:#fff"></img><div><div style="font-size:15px;font-weight:700"><bdi>{{ name }}</bdi></div><div style="font-size:13px;color:#737477">From {{ fee }} / year</div></div></div></div>
+</sc-if>
+<sc-if value="{{ isFull }}" hint-placeholder-val="{{ false }}">
+<div onClick="{{ onClick }}" style="background:#fff;border:1px solid #ECEAF5;border-radius:18px;overflow:hidden;cursor:pointer;font-family:'Cairo',sans-serif;color:#110C2D"><img src="{{ photo }}" alt="" style="width:100%;height:128px;object-fit:cover;display:block"></img>
+<div style="padding:12px 16px 14px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;gap:12px;align-items:center"><img src="{{ logo }}" alt="" style="width:44px;height:44px;object-fit:contain;border-radius:10px;border:1px solid #ECEAF5;background:#fff"></img><div style="flex:1"><div style="font-size:17px;font-weight:700"><bdi>{{ name }}</bdi></div><div style="font-size:13px;color:#737477">{{ country }}</div></div><i class="icon-chevron-right" style="font-size:20px;color:#737477"></i></div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><div style="background:#F9F8FF;border-radius:12px;padding:8px 10px"><div style="font-size:12px;color:#737477">Fees from</div><div style="font-size:16px;font-weight:800">{{ fee }}</div></div><div style="background:#F9F8FF;border-radius:12px;padding:8px 10px"><div style="font-size:12px;color:#737477">Students</div><div style="font-size:16px;font-weight:800">{{ students }}</div></div><div style="background:#F9F8FF;border-radius:12px;padding:8px 10px"><div style="font-size:12px;color:#737477">Programmes</div><div style="font-size:16px;font-weight:800">{{ programmes }}</div></div></div></div></div>
+</sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:362,&quot;height&quot;:280},&quot;variant&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;compact&quot;,&quot;full&quot;],&quot;default&quot;:&quot;compact&quot;,&quot;tsType&quot;:&quot;'compact'|'full'&quot;,&quot;description&quot;:&quot;compact = Explore carousel (250 wide), full = search result&quot;},&quot;title&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;جامعة APU&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;description&quot;:&quot;University name, as sent by the catalogue&quot;},&quot;country&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Malaysia&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;fee&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;7000&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;students&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;423&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;programmes&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;30&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;photo&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;https://abeereducation.com/storage/featured_images/01J30GSKWJ8G9P5K7KK7EAN82N.webp&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;logo&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;https://abeereducation.com/storage/universities_logos/01J406N6X2JGCHX47MP375RAFX.png&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;onClick&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;() =&gt; void&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const v = this.props.variant ?? 'compact';
+    return {
+      isCompact: v === 'compact', isFull: v === 'full', onClick: this.props.onClick,
+      photo: this.props.photo ?? 'https://abeereducation.com/storage/featured_images/01J30GSKWJ8G9P5K7KK7EAN82N.webp',
+      logo: this.props.logo ?? 'https://abeereducation.com/storage/universities_logos/01J406N6X2JGCHX47MP375RAFX.png',
+      name: this.props.title ?? 'جامعة APU', country: this.props.country ?? 'Malaysia',
+      fee: this.props.fee ?? '7000', students: this.props.students ?? '423', programmes: this.props.programmes ?? '30'
+    };
+  }
+}
+</script>
+</body>
+</html>

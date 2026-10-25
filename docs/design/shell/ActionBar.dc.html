@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="stylesheet" href="../assets/fonts/fonts.css"><link rel="stylesheet" href="https://unpkg.com/lucide-static@0.469.0/font/lucide.css"><style>body{margin:0;font-family:'Cairo',system-ui,sans-serif;color:#110C2D}a{color:#B82F53}a:hover{color:#DF416A}</style></helmet>
+<div dir="{{ dir }}" style="padding:12px 20px 34px;background:#fff;border-top:1px solid #ECEAF5;display:flex;flex-direction:column;gap:8px;font-family:'Cairo',sans-serif">
+<div style="display:flex;gap:10px">
+<sc-if value="{{ showSave }}" hint-placeholder-val="{{ false }}"><div onClick="{{ onSave }}" style="width:56px;height:56px;border-radius:28px;border:1.5px solid #182841;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer;box-sizing:border-box"><i class="icon-heart" style="font-size:22px;color:#182841"></i></div></sc-if>
+<sc-if value="{{ isPrimary }}" hint-placeholder-val="{{ true }}"><div onClick="{{ onPrimary }}" style="flex:1;height:56px;border-radius:28px;background:linear-gradient({{ angle }},#DF416A,#FF6B96);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:700;cursor:pointer">{{ label }}</div></sc-if>
+<sc-if value="{{ isNavy }}" hint-placeholder-val="{{ false }}"><div onClick="{{ onPrimary }}" style="flex:1;height:56px;border-radius:28px;background:#182841;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:700;cursor:pointer">{{ label }}</div></sc-if>
+<sc-if value="{{ isOutline }}" hint-placeholder-val="{{ false }}"><div onClick="{{ onPrimary }}" style="flex:1;height:56px;border-radius:28px;border:1.5px solid #182841;display:flex;align-items:center;justify-content:center;gap:8px;color:#182841;font-size:17px;font-weight:700;cursor:pointer;box-sizing:border-box"><i class="icon-message-circle" style="font-size:20px"></i>{{ label }}</div></sc-if>
+</div>
+<sc-if value="{{ hasSecondary }}" hint-placeholder-val="{{ false }}"><div onClick="{{ onSecondary }}" style="height:52px;border-radius:26px;border:1.5px solid #182841;display:flex;align-items:center;justify-content:center;color:#182841;font-size:16px;font-weight:700;cursor:pointer;box-sizing:border-box">{{ secondaryLabel }}</div></sc-if>
+<sc-if value="{{ hasCaption }}" hint-placeholder-val="{{ false }}"><div style="text-align:center;font-size:13px;color:#737477">{{ caption }}</div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:402,&quot;height&quot;:140},&quot;variant&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;primary&quot;,&quot;navy&quot;,&quot;contact&quot;],&quot;default&quot;:&quot;primary&quot;,&quot;tsType&quot;:&quot;'primary'|'navy'|'contact'&quot;,&quot;description&quot;:&quot;navy = confirm a picker, contact = outline Contact ApplyUni&quot;},&quot;label&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Apply for this programme&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;showSave&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;caption&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;secondaryLabel&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;lang&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;en&quot;,&quot;ar&quot;],&quot;default&quot;:&quot;en&quot;,&quot;tsType&quot;:&quot;'en'|'ar'&quot;},&quot;onPrimary&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;() =&gt; void&quot;},&quot;onSecondary&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;() =&gt; void&quot;},&quot;onSave&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;() =&gt; void&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const v = this.props.variant ?? 'primary';
+    const ar = (this.props.lang ?? 'en') === 'ar';
+    const caption = this.props.caption ?? '';
+    const secondaryLabel = this.props.secondaryLabel ?? '';
+    return {
+      dir: ar ? 'rtl' : 'ltr', angle: ar ? '225deg' : '135deg',
+      isPrimary: v === 'primary', isNavy: v === 'navy', isOutline: v === 'contact',
+      label: this.props.label ?? 'Apply for this programme',
+      showSave: this.props.showSave ?? false,
+      caption, hasCaption: !!caption, secondaryLabel, hasSecondary: !!secondaryLabel,
+      onPrimary: this.props.onPrimary, onSecondary: this.props.onSecondary, onSave: this.props.onSave
+    };
+  }
+}
+</script>
+</body>
+</html>

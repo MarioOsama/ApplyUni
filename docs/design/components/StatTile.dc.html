@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="stylesheet" href="../assets/fonts/fonts.css"><link rel="stylesheet" href="https://unpkg.com/lucide-static@0.469.0/font/lucide.css"><style>body{margin:0;font-family:'Cairo',system-ui,sans-serif;color:#110C2D}a{color:#B82F53}a:hover{color:#DF416A}</style></helmet>
+<sc-if value="{{ isOutline }}" hint-placeholder-val="{{ true }}"><div style="border:1px solid #ECEAF5;border-radius:14px;padding:10px 12px;font-family:'Cairo',sans-serif;color:#110C2D;background:#fff"><div style="font-size:12.5px;color:#737477">{{ label }}</div><div style="font-size:19px;font-weight:800">{{ value }}</div></div></sc-if>
+<sc-if value="{{ isDetail }}" hint-placeholder-val="{{ false }}"><div style="border:1px solid #ECEAF5;border-radius:14px;padding:12px 14px;font-family:'Cairo',sans-serif;color:#110C2D;background:#fff"><div style="display:flex;gap:6px;align-items:center;color:#737477;font-size:13px"><i class="{{ iconClass }}" style="font-size:15px"></i>{{ label }}</div><div style="font-size:16px;font-weight:700;line-height:1.35">{{ value }}</div></div></sc-if>
+<sc-if value="{{ isFee }}" hint-placeholder-val="{{ false }}"><div style="border-radius:16px;background:#FFF5F8;border:1px solid #F6D3DD;padding:16px;font-family:'Cairo',sans-serif"><div style="font-size:14px;font-weight:600;color:#B82F53">{{ label }}</div><div style="font-size:38px;font-weight:900;line-height:1.15;color:#110C2D">{{ value }}</div><div style="font-size:13px;color:#182841;line-height:1.5">{{ note }}</div></div></sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:362,&quot;height&quot;:150},&quot;variant&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;outline&quot;,&quot;detail&quot;,&quot;fee&quot;],&quot;default&quot;:&quot;outline&quot;,&quot;tsType&quot;:&quot;'outline'|'detail'|'fee'&quot;},&quot;label&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Fees from&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;value&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;7000&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;icon&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;clock&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;note&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;As published by the university. Your counsellor confirms the currency and full breakdown.&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const v = this.props.variant ?? 'outline';
+    return {
+      isOutline: v === 'outline', isDetail: v === 'detail', isFee: v === 'fee',
+      label: this.props.label ?? 'Fees from', value: this.props.value ?? '7000',
+      iconClass: 'icon-' + (this.props.icon ?? 'clock'),
+      note: this.props.note ?? 'As published by the university. Your counsellor confirms the currency and full breakdown.'
+    };
+  }
+}
+</script>
+</body>
+</html>

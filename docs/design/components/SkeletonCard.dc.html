@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>body{margin:0}a{color:#B82F53}a:hover{color:#DF416A}</style></helmet>
+<div style="background:#fff;border:1px solid #ECEAF5;border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;gap:12px;align-items:center"><div style="width:40px;height:40px;border-radius:10px;background:#ECEAF5"></div><div style="flex:1;display:flex;flex-direction:column;gap:6px"><div style="width:60%;height:14px;border-radius:7px;background:#ECEAF5"></div><div style="width:30%;height:11px;border-radius:6px;background:#F1F0F6"></div></div></div>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="2">
+<div style="display:flex;justify-content:space-between;align-items:center"><div style="display:flex;flex-direction:column;gap:6px;width:65%"><div style="height:13px;border-radius:7px;background:#ECEAF5;width:{{ r.a }}"></div><div style="height:11px;border-radius:6px;background:#F1F0F6;width:{{ r.b }}"></div></div><div style="width:48px;height:16px;border-radius:8px;background:#ECEAF5"></div></div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:362,&quot;height&quot;:160},&quot;rows&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:2,&quot;min&quot;:1,&quot;max&quot;:4,&quot;tsType&quot;:&quot;number&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const n = this.props.rows ?? 2;
+    const w = [['80%', '55%'], ['70%', '40%'], ['75%', '50%'], ['65%', '45%']];
+    return { rows: Array.from({ length: n }, (_, i) => ({ a: w[i % 4][0], b: w[i % 4][1] })) };
+  }
+}
+</script>
+</body>
+</html>
