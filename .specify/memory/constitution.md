@@ -63,7 +63,8 @@ Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
 - Dependencies point inward only: `presentation → domain ← data`.
 - Folder structure MUST follow `CLAUDE.md` §4: `lib/main_dev.dart`, `lib/main_prod.dart` →
   `app/bootstrap.dart`; `lib/app/` (`app.dart`, `bootstrap.dart`, `di/injection.dart`,
-  `router/`); `lib/core/` (`config/`, `network/`, `error/`, `storage/`, `theme/`, `widgets/`,
+  `router/` (routes, guards, route names, tab shell and its placeholder pages), `dev/`
+  (dev-flavor-only tools, imported only by `main_dev.dart` and never compiled into prod)); `lib/core/` (`config/`, `network/`, `error/`, `storage/`, `theme/`, `widgets/`,
   `usecase/`, `l10n/`, `logging/`, `connectivity/`, `utils/`, `extensions/`);
   `lib/features/<feature>/{data/{datasources,models,repositories},
   domain/{entities,repositories,usecases},presentation/{bloc,pages,widgets}}`; `lib/l10n/`;
@@ -249,7 +250,9 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
 - V1 is for **students only**. Registration MUST always send `userType: 2` (student). Agent users
   (`userType: 1`) and their features (referrals, points, withdrawals) are not supported in V1.
 - **In V1:** email/password auth, student registration, password recovery (OTP), university
-  discovery, applying to universities (`Application/apply`), my applications + status, uploading
+  discovery, saving universities/programmes to a Saved list (favourites; the API has no
+  favourites endpoint, so their storage is `[NEEDS CLARIFICATION]` for spec 005), applying to
+  universities (`Application/apply`), my applications + status, uploading
   the student's own documents (`Data/upload`, list with `Data/files`, delete with
   `Data/delete-file`), notifications (in-app list + push via FCM), profile/settings, contact us,
   account deletion, EN/AR localization.
@@ -270,7 +273,7 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   | 002 | Design system & app shell                                  | —                                                                                  |
   | 003 | Authentication & session (login, student register, logout) | `Auth/login`, `Auth/create`, `Auth/logout`                                         |
   | 004 | Password recovery & change password                        | `Auth/forgot-password`, `verify-otp`, `reset-password`, `change-password`          |
-  | 005 | University discovery                                       | `Universities?category=`                                                           |
+  | 005 | University discovery & saved (favourites)                  | `Universities?category=` (favourites storage `[NEEDS CLARIFICATION]`)              |
   | 006 | Apply to universities                                      | `Application/apply`, `Dropdowns/Countries`                                         |
   | 007 | My applications & status tracking                          | `Application/mine`, `Dropdowns/ClientStatuses`, `RequestStatuses`                  |
   | 008 | My documents (upload, list, delete)                        | `Data/upload`, `Data/files`, `Data/delete-file`                                    |
@@ -376,4 +379,4 @@ other violation requires amending `CLAUDE.md` first.*
 5. **Compliance review.** Every `plan.md` MUST pass the Constitution Check before Phase 0 and after
    Phase 1. Every PR MUST be reviewed against the Definition of Done (Principle XIV).
 
-**Version**: 1.6.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-10-24
+**Version**: 1.8.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-10-24

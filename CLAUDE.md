@@ -28,7 +28,8 @@ V1 is for **students only**. Registration always sends `userType: 2` (student). 
 ### V1 scope
 
 In: email/password auth, student registration, password recovery (OTP), university discovery,
-applying to universities (`Application/apply`), my applications + status, uploading the
+saving universities/programmes to a Saved list (favourites; the API has no favourites endpoint,
+so where they are stored is `[NEEDS CLARIFICATION]` for spec 005), applying to universities (`Application/apply`), my applications + status, uploading the
 student's own documents (`Data/upload`, list with `Data/files`, delete with
 `Data/delete-file`), notifications (in-app list + push via FCM),
 profile/settings, contact us, account deletion, EN/AR localization.
@@ -116,7 +117,9 @@ lib/
     app.dart                        # MaterialApp.router, theme, l10n, ScreenUtilInit
     bootstrap.dart                  # Sentry, DI, error zones, logger
     di/injection.dart               # get_it setup; calls each feature's register fn
-    router/                         # routes, guards, route names
+    router/                         # routes, guards, route names, tab shell, tab placeholders
+    dev/                            # dev-flavor-only tools (component gallery, dev tools);
+                                    # imported only by main_dev.dart, never compiled into prod
   core/
     config/                         # Env (base URL, Sentry DSN, flavor)
     network/                        # ApiClient, endpoints, interceptors, response parsing
@@ -355,7 +358,7 @@ fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-fr
 | 002 | Design system & app shell                                  | —                                                                                  | ⬜     |
 | 003 | Authentication & session (login, student register, logout) | `Auth/login`, `Auth/create`, `Auth/logout`                                         | ⬜     |
 | 004 | Password recovery & change password                        | `Auth/forgot-password`, `verify-otp`, `reset-password`, `change-password`          | ⬜     |
-| 005 | University discovery                                       | `Universities?category=`                                                           | ⬜     |
+| 005 | University discovery & saved (favourites)                  | `Universities?category=` (favourites storage `[NEEDS CLARIFICATION]`)              | ⬜     |
 | 006 | Apply to universities                                      | `Application/apply`, `Dropdowns/Countries`                                         | ⬜     |
 | 007 | My applications & status tracking                          | `Application/mine`, `Dropdowns/ClientStatuses`, `RequestStatuses`                  | ⬜     |
 | 008 | My documents (upload, list, delete)                        | `Data/upload`, `Data/files`, `Data/delete-file`                                    | ⬜     |
@@ -373,6 +376,12 @@ The backend team is building the endpoint; 011 can't ship without it.
 
 ## Changelog
 
+- 2026-10-24 — v1.8: `lib/app/dev/` added to §4 for dev-flavor-only code (component gallery, dev
+  tools). Only `main_dev.dart` imports it, so prod never compiles it. Maro named the path in his
+  spec 002 plan brief. `app/router/` also holds the tab shell and its placeholder pages.
+- 2026-10-24 — v1.7: favourites are in V1. Students can save universities/programmes to a Saved
+  list, the design's Saved tab. Folded into spec 005 (no renumbering). The API has no favourites
+  endpoint, so storage is `[NEEDS CLARIFICATION]`.
 - 2026-10-24 — v1.6: `dev` is the integration branch: spec PRs go into `dev`, and `main` only
   receives releases merged from `dev`. Roadmap status legend added (⬜ / 🟡 / ✅); 001 → 🟡.
 - 2026-10-22 — v1.5: a global Flutter install is allowed locally when its version is exactly the
