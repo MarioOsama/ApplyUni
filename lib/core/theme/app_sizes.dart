@@ -1,0 +1,149 @@
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+/// Component size tokens, scaled to the 402 x 874 design frame
+/// (data-model §5).
+///
+/// Sizes follow the frame's width (`.w`), never its height, so short phones
+/// don't shrink controls (research R4). Heights are meant as `minHeight`
+/// constraints, not fixed heights: text at a 1.3 scale then grows the
+/// control instead of clipping it. They are getters because ScreenUtil is
+/// only initialised at runtime, so read them inside the `ScreenUtilInit`
+/// subtree.
+///
+/// Sources: T = `docs/design/foundations/tokens.json`, F =
+/// `Foundations.dc.html`, C:Name = `components/Name.dc.html`, S:Name =
+/// `shell/Name.dc.html`.
+abstract final class AppSizes {
+  /// The smallest hit area of anything tappable: 48 logical pixels.
+  ///
+  /// Unscaled on purpose: `48.w` would be 43 on a 360-wide phone, under the
+  /// CLAUDE.md §8 floor. The design uses 44 (T size.hitTarget); 48 is a
+  /// deliberate deviation (R4).
+  static const double minTapTarget = 48;
+
+  /// Primary button min height: 56 at the design size. T size.button.
+  static double get buttonHeight => 56.w;
+
+  /// Secondary button min height: 52 at the design size.
+  /// T size.buttonSecondary.
+  static double get buttonSecondaryHeight => 52.w;
+
+  /// Outlined icon button: 56 at the design size. C:Button (icon).
+  static double get iconButton => 56.w;
+
+  /// Floating icon button, visual size: 44 at the design size. Its hit area
+  /// is still [minTapTarget]. C:Button (floating).
+  static double get floatingButton => 44.w;
+
+  /// Text field min height: 52 at the design size. T size.field.
+  static double get fieldHeight => 52.w;
+
+  /// Phone field country-code box width: 96 at the design size.
+  /// C:TextField.
+  static double get prefixBoxWidth => 96.w;
+
+  /// Medium chip min height: 40 at the design size. T size.chip, C:Chip.
+  static double get chipMd => 40.w;
+
+  /// Small chip min height: 36 at the design size. T size.chipSmall, C:Chip.
+  static double get chipSm => 36.w;
+
+  /// Tag min height: 28 at the design size. C:Chip (tag).
+  static double get tagHeight => 28.w;
+
+  /// Status badge height: 26 at the design size. C:StatusBadge.
+  static double get badgeHeight => 26.w;
+
+  /// Small (neutral) status badge height: 24 at the design size.
+  /// C:StatusBadge.
+  static double get badgeSmallHeight => 24.w;
+
+  /// Closed status badge height: 28 at the design size. C:StatusBadge.
+  static double get badgeClosedHeight => 28.w;
+
+  /// University logo in a list row: 40 at the design size. T size.logoRow.
+  static double get logoRow => 40.w;
+
+  /// University logo on the compact card: 36 at the design size.
+  /// C:UniversityCard.
+  static double get logoCompact => 36.w;
+
+  /// University logo on the full card: 44 at the design size.
+  /// C:UniversityCard.
+  static double get logoFull => 44.w;
+
+  /// Icon bubble: 44 at the design size. T size.iconBubble.
+  static double get iconBubble => 44.w;
+
+  /// Field tile icon bubble: 40 at the design size. C:FieldTile.
+  static double get fieldTileBubble => 40.w;
+
+  /// Empty-state bubble: 88 at the design size. T size.emptyBubble.
+  static double get emptyBubble => 88.w;
+
+  /// List row checkbox: 26 at the design size. C:ListRow.
+  static double get checkbox => 26.w;
+
+  /// List row trailing check: 24 at the design size. C:ListRow.
+  static double get trailingCheck => 24.w;
+
+  /// Tracker step dot: 28 at the design size. C:TrackerTimeline.
+  static double get timelineDot => 28.w;
+
+  /// Tracker connector line width: 3 at the design size. C:TrackerTimeline.
+  static double get timelineConnector => 3.w;
+
+  /// Halo ring around the current tracker step: 5 at the design size.
+  /// C:TrackerTimeline.
+  static double get timelineHalo => 5.w;
+
+  /// Progress segment height: 6 at the design size. C:ProgressSegments.
+  static double get progressSegment => 6.w;
+
+  /// Unread notification dot: 9 at the design size. C:NotificationRow.
+  static double get unreadDot => 9.w;
+
+  /// Bell badge on the root nav bar: 18 at the design size. S:NavBar.
+  static double get bellBadge => 18.w;
+
+  /// Tab bar min height above the bottom safe area: 50 at the design size.
+  ///
+  /// T layout.tabBar is 84 including the 34 home-indicator inset
+  /// (T layout.homeIndicatorInset); the inset comes from the device's safe
+  /// area instead, so it is not part of the token.
+  static double get tabBarContent => 50.w;
+
+  /// Width of one tab bar item: 84 at the design size. S:TabBar.
+  static double get tabItemWidth => 84.w;
+
+  /// Nav bar top padding below the safe area on tab roots: 8 at the design
+  /// size. T layout.navTop is 62 including the 54 status bar
+  /// (T layout.statusBar), which the safe area supplies.
+  static double get navTopRoot => 8.w;
+
+  /// Nav bar top padding below the safe area on sub-screens: 4 at the
+  /// design size. T layout.navTop is 58 including the 54 status bar.
+  static double get navTopSub => 4.w;
+
+  /// Hero image height: 260 at the design size. F sizes, S:NavBar (hero).
+  static double get hero => 260.w;
+
+  /// Height of the white, top-rounded sheet edge along the hero's bottom:
+  /// 24 at the design size. S:NavBar (hero).
+  static double get heroSheetEdge => 24.w;
+
+  /// Compact university card width: 250 at the design size.
+  /// C:UniversityCard.
+  static double get cardCompactWidth => 250.w;
+
+  /// Compact university card photo height: 110 at the design size.
+  /// C:UniversityCard.
+  static double get photoCompact => 110.w;
+
+  /// Full university card photo height: 128 at the design size.
+  /// C:UniversityCard.
+  static double get photoFull => 128.w;
+
+  /// Logo width on the root nav bar: 140 at the design size. S:NavBar.
+  static double get navLogoWidth => 140.w;
+}

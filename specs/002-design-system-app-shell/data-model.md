@@ -159,7 +159,7 @@ component uses its export's exact value.
 | `timelineDot` / `timelineConnector` / `timelineHalo` | 28 / 3 / 5 | C:TrackerTimeline |
 | `progressSegment` | 6 | C:ProgressSegments |
 | `unreadDot` / `bellBadge` | 9 / 18 | C:NotificationRow, S:NavBar |
-| `tabBar` / `tabItemWidth` | 84 incl. home inset (50 + safe area) / 84 | T layout.tabBar, S:TabBar |
+| `tabBarContent` / `tabItemWidth` | 50 (84 incl. home inset on the design frame) / 84 | T layout.tabBar, S:TabBar |
 | `navTopRoot` / `navTopSub` | 62 / 58 incl. 54 status bar → 8 / 4 below the safe area | T layout.navTop |
 | `hero` / `heroSheetEdge` | 260 / 24 | F sizes, S:NavBar hero |
 | `cardCompactWidth` / `photoCompact` / `photoFull` | 250 / 110 / 128 | C:UniversityCard |

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:apply_uni_app/app/app.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
+import 'package:apply_uni_app/app/font_licenses.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
@@ -106,10 +107,14 @@ Future<void> _start(Env env, AppLogger logger) async {
   //    here, so launch lands on login or home.
   final router = AppRouter.create(flavor: env.flavor, errorReporter: reporter);
 
-  // 9. Start the UI.
+  // 9. Bundled-font licences (FR-011). Only a collector is registered: the
+  //    files are read when the licence page opens, not at launch.
+  registerFontLicenses();
+
+  // 10. Start the UI.
   runApp(App(env: env, router: router, localeCubit: localeCubit));
 
-  // 10. Only once the app has actually drawn does the launch count.
+  // 11. Only once the app has actually drawn does the launch count.
   final preferences = sl<PreferencesService>();
   WidgetsBinding.instance.addPostFrameCallback(
     (_) => unawaited(_markFirstLaunchDone(preferences, logger)),

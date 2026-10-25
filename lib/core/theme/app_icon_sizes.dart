@@ -1,0 +1,45 @@
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+/// Icon size tokens, scaled to the 402 x 874 design frame (data-model §5).
+///
+/// Icon sizes are dimensions, so they follow the frame's width (`.w`), as
+/// research R4 sets. They are getters because ScreenUtil is only
+/// initialised at runtime, so read them inside the `ScreenUtilInit` subtree.
+///
+/// Sources: T = `docs/design/foundations/tokens.json` (`icons.sizes`),
+/// C:Name = `components/Name.dc.html`.
+abstract final class AppIconSizes {
+  /// Tab bar icon: 24 at the design size. T icons.sizes.tab.
+  static double get tab => 24.w;
+
+  /// Nav bar icon: 24 at the design size. T icons.sizes.nav.
+  static double get nav => 24.w;
+
+  /// Large row icon: 22 at the design size, the top of T icons.sizes.row
+  /// (20–22). C:Banner.
+  static double get rowLarge => 22.w;
+
+  /// Row icon and trailing chevron: 20 at the design size, the bottom of
+  /// T icons.sizes.row (20–22). C:ListRow.
+  static double get row => 20.w;
+
+  /// Icon inside a bubble: 20 at the design size. The exports use 19–20;
+  /// one token keeps the bubbles consistent. C:FieldTile, C:StatTile,
+  /// C:NotificationRow.
+  static double get bubble => 20.w;
+
+  /// Inline icon, such as a button's leading icon: 18 at the design size,
+  /// the top of T icons.sizes.inline (15–18). C:Button, C:Banner.
+  static double get inline => 18.w;
+
+  /// Small inline icon: 16 at the design size, inside T icons.sizes.inline
+  /// (15–18). C:ListRow.
+  static double get inlineSmall => 16.w;
+
+  /// Smallest inline icon: 15 at the design size, the bottom of
+  /// T icons.sizes.inline (15–18). C:ListRow.
+  static double get inlineTiny => 15.w;
+
+  /// Empty-state icon: 36 at the design size. C:EmptyState.
+  static double get empty => 36.w;
+}

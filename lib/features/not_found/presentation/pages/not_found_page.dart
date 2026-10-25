@@ -21,13 +21,13 @@ class NotFoundPage extends StatelessWidget {
       appBar: AppBar(title: Text(l10n.notFoundTitle)),
       // Scrollable so large text scales never overflow on small screens.
       body: ListView(
-        padding: EdgeInsetsDirectional.symmetric(vertical: AppSpacing.lg),
+        padding: EdgeInsetsDirectional.symmetric(vertical: AppSpacing.s24),
         children: [
           Text(
             l10n.notFoundMessage,
             style: Theme.of(context).textTheme.bodyLarge,
           ),
-          SizedBox(height: AppSpacing.lg),
+          SizedBox(height: AppSpacing.s24),
           Align(
             alignment: AlignmentDirectional.centerStart,
             // The button's text is its semantic label.

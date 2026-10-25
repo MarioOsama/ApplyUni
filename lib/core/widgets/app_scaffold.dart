@@ -36,7 +36,7 @@ class AppScaffold extends StatelessWidget {
             Expanded(
               child: Padding(
                 padding: EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSpacing.md,
+                  horizontal: AppSpacing.s16,
                 ),
                 child: body,
               ),

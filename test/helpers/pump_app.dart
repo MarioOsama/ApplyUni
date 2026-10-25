@@ -11,14 +11,19 @@ extension PumpApp on WidgetTester {
   /// Pumps [child] as the home of a [MaterialApp], then settles.
   ///
   /// [size] is the logical screen size; it defaults to the Claude Design
-  /// frame, so ScreenUtil scales by exactly 1. [locale] picks the language
-  /// and with it the text direction. [textScale] is the system text scale,
-  /// for the 1.3 overflow checks.
+  /// frame, so ScreenUtil scales by exactly 1. [locale] picks the language,
+  /// and with it the text direction and the theme's text styles.
+  /// [textScale] is the system text scale, for the 1.3 overflow checks.
+  ///
+  /// With [settle] false it pumps a single frame instead of settling:
+  /// indeterminate spinners and shimmer animate forever, so
+  /// `pumpAndSettle` would time out.
   Future<void> pumpApp(
     Widget child, {
     Locale locale = const Locale('en'),
     Size size = const Size(402, 874),
     double textScale = 1.0,
+    bool settle = true,
   }) async {
     // A device pixel ratio of 1 makes the logical size equal to [size].
     view
@@ -35,7 +40,7 @@ extension PumpApp on WidgetTester {
         // The theme is built here because ScreenUtil's fields are `late`:
         // the scaled text styles throw until ScreenUtil is initialised.
         builder: (_, _) => MaterialApp(
-          theme: AppTheme.light(),
+          theme: AppTheme.light(locale),
           themeMode: ThemeMode.light,
           locale: locale,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -52,7 +57,11 @@ extension PumpApp on WidgetTester {
         ),
       ),
     );
-    await pumpAndSettle();
+    if (settle) {
+      await pumpAndSettle();
+    } else {
+      await pump();
+    }
   }
 }
 
@@ -62,13 +71,14 @@ extension PumpRouterApp on WidgetTester {
   /// Pumps a [MaterialApp.router] driven by [router], then settles.
   ///
   /// The caller owns [router] and disposes it, for example with
-  /// `addTearDown(router.dispose)`. [locale], [size] and [textScale] work as
-  /// in [PumpApp.pumpApp].
+  /// `addTearDown(router.dispose)`. [locale], [size], [textScale] and
+  /// [settle] work as in [PumpApp.pumpApp].
   Future<void> pumpRouterApp(
     GoRouter router, {
     Locale locale = const Locale('en'),
     Size size = const Size(402, 874),
     double textScale = 1.0,
+    bool settle = true,
   }) async {
     view
       ..physicalSize = size
@@ -82,7 +92,7 @@ extension PumpRouterApp on WidgetTester {
         minTextAdapt: true,
         splitScreenMode: true,
         builder: (_, _) => MaterialApp.router(
-          theme: AppTheme.light(),
+          theme: AppTheme.light(locale),
           themeMode: ThemeMode.light,
           locale: locale,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -99,6 +109,10 @@ extension PumpRouterApp on WidgetTester {
         ),
       ),
     );
-    await pumpAndSettle();
+    if (settle) {
+      await pumpAndSettle();
+    } else {
+      await pump();
+    }
   }
 }

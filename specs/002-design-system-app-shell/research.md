@@ -42,8 +42,10 @@ generation command and the SHA-256 of each output are recorded in `assets/fonts/
 
 **Decision**: There is one family, Cairo, for English and Arabic. `AppTypography` builds two
 text-style sets from one scale, `en` and `ar`, as the brief asks. They differ only in line
-height: Arabic adds **+0.15** to every style that has a design line height (Display, Hero,
-Title L, Title, Title S, Heading, Body). That is the top of the design's "+0.1 to +0.15" range,
+height: Arabic adds **+0.15** to every style that has a design line height: Display, Hero,
+Title L, Title, Title S, Heading and Body, and the component styles with a line height in
+data-model §2 (bodySmall, bodySmallLoose, bodyNotification, bodyNote, detailValue,
+fieldTileLabel; **[Maro]**, 2026-10-25). That is the top of the design's "+0.1 to +0.15" range,
 and it matches what the Foundations specimen renders (EN 1.25, AR 1.4). Styles with no design
 line height keep the font's natural line height in both languages, as the exports do in CSS
 (`line-height: normal`).

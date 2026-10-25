@@ -14,6 +14,21 @@ captured in the requirements below.)
 
 ## Clarifications
 
+### Session 2026-10-25 (during implementation)
+
+- Q: Cairo has no glyphs for the bidi isolates U+2066–U+2069. How do they render? → A: Through the
+  shaper, which treats them as invisible; no glyphs are patched into the font (research R8). A
+  width test and the device check confirm it.
+- Q: The Arabic unread count has no `many` form (11–99). → A: Add it ("{count} إشعارًا غير مقروء").
+- Q: Does the Arabic +0.15 line-height boost apply to component styles with a line height? → A:
+  Yes, to all 13 styles that have a design line height (FR-005).
+- Q: The theme's plain text button is raspberryDeep, but C:Button draws `AppButton.text` in navy.
+  → A: `AppButton.text` follows the export (navy). A plain `TextButton` stays raspberryDeep, the
+  link color.
+- Q: Strokes scale with width, so a 1-pt hairline is about 0.9 px on a 360-wide phone. → A: Keep
+  them scaled, as the contract says.
+- Q: FR-006's spacing list omits 2, 18 and 22, which the plan defines. → A: Add them to FR-006.
+
 ### Session 2026-10-24
 
 - Q: The TabBar export has Explore, Saved, Applications, Profile, but V1 had no favourites
@@ -298,7 +313,7 @@ and a large phone, at text scale 1.0 and 1.3, in both languages, with a screen r
 - **FR-005**: Arabic MUST use the same named styles with the design's line-height boost applied
   to titles and body text: +0.15 on every style that has a design line height (Maro,
   2026-10-24).
-- **FR-006**: The app MUST define named spacing (4, 6, 8, 10, 12, 14, 16, 20, 24), radius (6, 7,
+- **FR-006**: The app MUST define named spacing (2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24), radius (6, 7,
   8, 10, 12, 14, 16, 18, 24, pill), size (button 56, outline button 52, field 52, chip 40/36, logo
   in row 40, icon bubble 44, empty-state bubble 88, tab bar 84, hero 260) and icon-size (tab/nav
   24, row 20–22, inline 15–18) tokens. Where the foundations give a range, each component uses the

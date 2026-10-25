@@ -236,7 +236,7 @@ exist.
   floors, the gradient direction, the extensions, and on-brand defaults for plain controls.
 - The app still launches (001 home page) in Cairo, in EN and AR, with networking off.
 
-- [ ] T011 [US1] Replace `lib/core/theme/app_colors.dart` with every color token from data-model
+- [X] T011 [US1] Replace `lib/core/theme/app_colors.dart` with every color token from data-model
   §1 (FR-001). The exact values are:
   - `raspberry #DF416A`, `raspberryLight #FF6B96`, `raspberryDeep #B82F53`
   - `navy #182841`, `ink #110C2D`
@@ -259,7 +259,7 @@ exist.
   - `lib/features/home/**`
   - `lib/features/not_found/**`
   - the tests under `test/`
-- [ ] T012 [US1] Replace `lib/core/theme/app_spacing.dart` and `lib/core/theme/app_radii.dart`, and
+- [X] T012 [US1] Replace `lib/core/theme/app_spacing.dart` and `lib/core/theme/app_radii.dart`, and
   update `lib/core/theme/app_shadows.dart` (depends on T011, which touches the same consumers).
   - **Spacing** (data-model §3), all `.w` getters: `s2 s4 s6 s8 s10 s12 s14 s16 s18 s20 s22 s24`,
     with the aliases `screenMargin`=20, `cardPadding`=16, `rowPaddingX`=14, `rowPaddingY`=12 and
@@ -272,7 +272,7 @@ exist.
     `segmentThumb` (0 1 3, navy @ 12%) and `heroScrim` (a navy @ 45% → navy @ 0% gradient over
     the top 40%).
   - Fix every use of the old `xs…xl` / `sm…lg` / `card` names in `lib/` and `test/` in this task.
-- [ ] T013 [P] [US1] Add the size, icon-size and stroke tokens from data-model §5. Each value
+- [X] T013 [P] [US1] Add the size, icon-size and stroke tokens from data-model §5. Each value
   cites its source in its doc comment.
   - **`lib/core/theme/app_sizes.dart`**, `.w` getters:
     - `buttonHeight` 56, `buttonSecondaryHeight` 52, `iconButton` 56, `floatingButton` 44,
@@ -293,7 +293,7 @@ exist.
     inline 18, inlineSmall 16, inlineTiny 15, empty 36.
   - **`lib/core/theme/app_strokes.dart`**: hairline 1, outline 1.5, focus 1.5, error 2,
     checkbox 2.
-- [ ] T014 [P] [US1] Add the gradient, motion and state tokens.
+- [X] T014 [P] [US1] Add the gradient, motion and state tokens.
   - **`lib/core/theme/app_gradients.dart`**:
     - `primary` is a `LinearGradient` from `raspberryDeep` to `raspberry`, with
       `begin: AlignmentDirectional.topStart` and `end: AlignmentDirectional.bottomEnd`. That is
@@ -307,7 +307,7 @@ exist.
     - `pressedOverlayOnLight` = navy @ 0.08
     - `loadingIndicatorSize` 22, `loadingStroke` 2.5
     - `focusRingWidth` 2, `focusRingGap` 2
-- [ ] T015 [P] [US1] Add `lib/core/theme/app_icons.dart`.
+- [X] T015 [P] [US1] Add `lib/core/theme/app_icons.dart`.
   - Write `abstract final class AppIcons` with one `static const IconData` per row of data-model
     §6, using `fontFamily: 'Lucide'`.
   - Only `chevronLeft` (`e072`) and `chevronRight` (`e073`) set
@@ -315,7 +315,7 @@ exist.
   - Add a `static const List<IconData> all` covering every constant, plus a parallel
     `static const List<String> names`, both for the gallery.
   - Every `IconData` must be `const`: a runtime `IconData(...)` breaks release tree-shaking (R3).
-- [ ] T016 [US1] Rewrite `lib/core/theme/app_typography.dart` and add
+- [X] T016 [US1] Rewrite `lib/core/theme/app_typography.dart` and add
   `lib/core/theme/app_text_styles.dart` (depends on T012, which edits `app_theme.dart`).
   - **`AppFontWeights`**: `regular…black` = w400…w900.
   - **The text-size helper** (R4): it returns `max(size.sp, size)`, so text is never smaller than
@@ -340,16 +340,18 @@ exist.
     - badge 12.5/700
     - tab 11/600, with tabActive 11/700
     - the component styles `meta` … `bellCount`, as tabled
-  - Arabic adds **+0.15** to the line height of display, hero, titleL, title, titleS, heading and
-    body, **and to no other style** (FR-005, R2). A style with no design line height leaves
-    `height` null (natural).
+  - Arabic adds **+0.15** to the line height of every style that has a design line height
+    (FR-005, R2): display, hero, titleL, title, titleS, heading and body, and the component
+    styles bodySmall, bodySmallLoose, bodyNotification, bodyNote, detailValue and
+    fieldTileLabel (Maro, 2026-10-25). A style with no design line height leaves `height` null
+    (natural) in both languages.
   - **`AppTextStyles`** is a `ThemeExtension` holding every named and component style, with
     `copyWith` / `lerp`, read through `context.appText`.
   - **`toTextTheme()`** maps onto the Material slots in data-model §2.
   - Update the one call site in `lib/core/theme/app_theme.dart` to the `en` text theme, so the
     build stays green until T018. Delete the 001 `labelLarge` 14 floor and its test, which the
     design-size floor replaces.
-- [ ] T017 [US1] Add `lib/core/theme/app_colors_extension.dart` (depends on T011 and T014).
+- [X] T017 [US1] Add `lib/core/theme/app_colors_extension.dart` (depends on T011 and T014).
   - `AppColorsExtension` is a `ThemeExtension` with the semantic roles from data-model §1 and
     FR-002:
     - `primary`, `primaryGradient`
@@ -365,7 +367,7 @@ exist.
     - `statusClosed` (line, navy)
   - `plumage` is a list of 5 colors. `shimmerBase` is line and `shimmerHighlight` is skeletonSoft.
   - Add a `BuildContext` extension `appColors`.
-- [ ] T018 [US1] Change `AppTheme.light()` to `AppTheme.light(Locale locale)` in
+- [X] T018 [US1] Change `AppTheme.light()` to `AppTheme.light(Locale locale)` in
   `lib/core/theme/app_theme.dart` (R5). Update every caller **in this task**:
   - `lib/app/app.dart`, which passes the locale from `LocaleCubit`'s state
   - `pumpApp` and `pumpRouterApp` in `test/helpers/pump_app.dart`, which pass their `locale`.
@@ -407,14 +409,14 @@ exist.
   - **Snack bar**: navy, white label style, r12 (derived).
   - **Dialog**: white, r18, titleS / body (derived).
   - **Bottom sheet**: white, top r24 (derived).
-- [ ] T019 [P] [US1] Ship the font licences (FR-011).
+- [X] T019 [P] [US1] Ship the font licences (FR-011).
   - Add `lib/app/font_licenses.dart` with `registerFontLicenses()`. It adds `LicenseEntryWithLineBreaks`
     for the package `Cairo`, from `assets/licenses/cairo-OFL.txt`, and for `Lucide`, from
     `assets/licenses/lucide-ISC.txt`, through `LicenseRegistry.addLicense`.
   - Call it in `lib/app/bootstrap.dart` before `runApp`.
   - Test, in `test/app/font_licenses_test.dart`: after the call, `LicenseRegistry.licenses` has
     entries for both packages.
-- [ ] T020 [P] [US1] Add token tests in `test/core/theme/tokens_test.dart`, using `pumpApp` sizes
+- [X] T020 [P] [US1] Add token tests in `test/core/theme/tokens_test.dart`, using `pumpApp` sizes
   inside `ScreenUtilInit`.
   - On the 402 × 874 frame, every spacing, radius, size and icon-size getter equals its design
     value.
@@ -425,11 +427,12 @@ exist.
   - `AppIcons.all` has the same length as `AppIcons.names`, every entry uses family `Lucide`, and
     only the two chevrons have `matchTextDirection`.
   - Data-model §1's values are matched one by one.
-- [ ] T021 [US1] Extend the theme tests in `test/core/theme/app_theme_test.dart`, after T018.
+- [X] T021 [US1] Extend the theme tests in `test/core/theme/app_theme_test.dart`, after T018.
   - `AppTheme.light(en)` and `AppTheme.light(ar)` both use family `Cairo` and carry both
     extensions.
-  - The Arabic line height minus the English one is exactly 0.15 for the seven boosted styles,
-    and the line height is equal (or null) for every other style.
+  - The Arabic line height minus the English one is 0.15 (`closeTo`, 1e-9) for the 13 boosted
+    styles (every style with a design line height), and the line height is null in both
+    languages for every other style.
   - Resolving `AppGradients.primary.begin` for `TextDirection.rtl` gives `Alignment.topRight`
     (225°).
   - Plain controls are on-brand (US1 #6): pump a bare `TextButton`, `TextField`, `Divider` and
@@ -501,7 +504,9 @@ EmptyState early. After that, the [P] components can run in any order.
     - **navy**: navy fill, white `button` style, 56, pill.
     - **outline**: transparent, `AppStrokes.outline` navy border, `buttonSecondary` 16/700 navy,
       `minHeight` 52, pill, padding `s22`.
-    - **text**: at least 44 visual height, `buttonText` 15/700, color per C:Button.
+    - **text**: at least 44 visual height, `buttonText` 15/700, **navy**, as C:Button draws it
+      (Maro, 2026-10-25). The theme's plain `TextButton` stays raspberryDeep, the link color
+      (`tokens.json` raspberryDeep: "links"); `AppButton.text` is not a link.
   - **Leading icon**: optional, `AppIconSizes.inline`, with the C:Button gap.
   - **Width**: `expand` gives full width, otherwise the content width.
   - **Loading**: the label and icon are replaced by a spinner `loadingIndicatorSize` /

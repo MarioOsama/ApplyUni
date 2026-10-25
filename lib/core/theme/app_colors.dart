@@ -1,33 +1,108 @@
 import 'package:flutter/painting.dart';
 
-/// Colour tokens from the ApplyUni Brand Book v2.0, §12 (core palette).
+/// Raw colour tokens from the Claude Design foundations
+/// (`docs/design/foundations/tokens.json`, spec 002 data-model §1).
 ///
-/// The plumage colours are journey visuals, not UI colours, and Rose
-/// (`#FF6B96`) is for gradients only, so neither is a token here.
+/// These are the only colours the app may use (FR-001). Widgets should read
+/// them through the semantic roles of `AppColorsExtension` where one fits;
+/// the raw tokens stay public for the theme and the components that draw a
+/// specific design colour.
 abstract final class AppColors {
-  /// Raspberry: the brand colour for primary actions and highlights.
-  static const Color primary = Color(0xFFDF416A);
+  /// Raspberry (`color.raspberry`): primary accents, unread dots, the heart,
+  /// error borders, and the end stop of the primary gradient.
+  ///
+  /// White text on it reaches only about 4.1:1, so text on it must be at
+  /// the 18 pt bold Button style or larger (FR-043).
+  static const Color raspberry = Color(0xFFDF416A);
 
-  /// Raspberry Deep: for small text and controls on light backgrounds,
-  /// where [primary] does not reach the required contrast.
-  static const Color primaryAccessible = Color(0xFFB82F53);
+  /// Raspberry Light (`color.raspberryLight`): the export's primary gradient
+  /// end stop. It never sits under text (FR-043): white on it is about
+  /// 2.7:1. It is kept only so the gallery can show the export's gradient
+  /// next to the fixed Raspberry Deep → Raspberry one.
+  static const Color raspberryLight = Color(0xFFFF6B96);
 
-  /// Navy: brand dark for headers, splash and secondary emphasis.
+  /// Raspberry Deep (`color.raspberryDeep`): links, error text, the active
+  /// tab, tag text, and the start stop of the primary gradient (FR-043),
+  /// where [raspberry] is too light for small text.
+  static const Color raspberryDeep = Color(0xFFB82F53);
+
+  /// Navy (`color.navy`): icons, outline buttons, selected chips and the
+  /// offline banner.
   static const Color navy = Color(0xFF182841);
 
-  /// Ink: the default text colour.
+  /// Ink (`color.ink`): primary text.
   static const Color ink = Color(0xFF110C2D);
 
-  /// Body grey for secondary text. Use only on pure [white]; on tinted
-  /// backgrounds it falls below the required contrast.
-  static const Color body = Color(0xFF737477);
+  /// Slate (`color.slate`): secondary text, placeholders, inactive tabs and
+  /// chevrons, on [white] only. On [ghost] or [blush] it falls to about
+  /// 4.4:1, so text there uses [slateDark] instead (FR-042, R6).
+  static const Color slate = Color(0xFF737477);
 
-  /// Ghost: the page background.
-  static const Color surface = Color(0xFFF9F8FF);
+  /// Slate Dark (`color.slateDark`): secondary text on [ghost] and [blush],
+  /// where [slate] misses AA contrast (FR-042, R6).
+  static const Color slateDark = Color(0xFF4A4B4E);
 
-  /// Blush: a light raspberry tint for highlighted areas.
-  static const Color tint = Color(0xFFFFF5F8);
-
-  /// Pure white, for cards and text on dark or brand colours.
+  /// White (`color.white`): cards, headers, bars, and text on dark or brand
+  /// colours.
   static const Color white = Color(0xFFFFFFFF);
+
+  /// Ghost (`color.ghost`): the app background and inset tiles.
+  static const Color ghost = Color(0xFFF9F8FF);
+
+  /// Blush (`color.blush`): the rose tint for icon bubbles, unread rows,
+  /// error fields and the fee card.
+  static const Color blush = Color(0xFFFFF5F8);
+
+  /// Blush Line (`color.blushLine`): the border on [blush] surfaces.
+  static const Color blushLine = Color(0xFFF6D3DD);
+
+  /// Line (`color.line`): card borders, dividers, empty progress segments
+  /// and the skeleton base. The design is flat, so this border does the job
+  /// a shadow would (FR-007).
+  static const Color line = Color(0xFFECEAF5);
+
+  /// Line Strong (`color.lineStrong`): input borders and unselected chips.
+  static const Color lineStrong = Color(0xFFE2E0EC);
+
+  /// Control (`color.control`): the unchecked checkbox border.
+  static const Color control = Color(0xFFC9C6DA);
+
+  /// Control Soft (`color.controlSoft`): the ring of an upcoming tracker
+  /// step.
+  static const Color controlSoft = Color(0xFFD9D6E6);
+
+  /// Skeleton Soft (`color.skeletonSoft`): the second skeleton tone and the
+  /// shimmer highlight.
+  static const Color skeletonSoft = Color(0xFFF1F0F6);
+
+  /// Success (`color.success`): the valid-field check and "Added" states.
+  static const Color success = Color(0xFF0B874B);
+
+  /// Success Tint (`color.successTint`): the success icon bubble.
+  static const Color successTint = Color(0xFFE7F3EC);
+
+  /// Apricot Tint (`color.apricotTint`): action-needed rows, the tracker
+  /// note and the current-step halo.
+  static const Color apricotTint = Color(0xFFFEF4EE);
+
+  // The plumage feathers are journey colours, not UI colours: FR-003 limits
+  // them to the tracker and the apricot action-needed tones, and the token
+  // scan enforces that outside lib/core/theme/.
+
+  /// Plumage 1 (`plumage.1`): the first tracker step.
+  static const Color plumage1 = Color(0xFFDF416A);
+
+  /// Plumage 2 (`plumage.2`, apricot): the second tracker step, and the
+  /// action-needed tones of the apricot status badge and notification
+  /// bubble (FR-003).
+  static const Color plumage2 = Color(0xFFF5995D);
+
+  /// Plumage 3 (`plumage.3`): the third tracker step.
+  static const Color plumage3 = Color(0xFFF9D24F);
+
+  /// Plumage 4 (`plumage.4`): the fourth tracker step.
+  static const Color plumage4 = Color(0xFF0B874B);
+
+  /// Plumage 5 (`plumage.5`): the fifth tracker step.
+  static const Color plumage5 = Color(0xFF314F8B);
 }

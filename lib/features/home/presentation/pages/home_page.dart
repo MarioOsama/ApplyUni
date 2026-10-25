@@ -50,21 +50,21 @@ class HomePage extends StatelessWidget {
       appBar: AppBar(title: Text(l10n.homeTitle)),
       // Scrollable so large text scales never overflow on small screens.
       body: ListView(
-        padding: EdgeInsetsDirectional.symmetric(vertical: AppSpacing.lg),
+        padding: EdgeInsetsDirectional.symmetric(vertical: AppSpacing.s24),
         children: [
           Text(
             l10n.homeFoundationReady,
             style: Theme.of(context).textTheme.bodyLarge,
           ),
           if (flavor == Flavor.dev) ...[
-            SizedBox(height: AppSpacing.lg),
+            SizedBox(height: AppSpacing.s24),
             const Align(
               alignment: AlignmentDirectional.centerStart,
               child: DevLanguageSwitch(),
             ),
           ],
           if (_showsTestErrorButton) ...[
-            SizedBox(height: AppSpacing.lg),
+            SizedBox(height: AppSpacing.s24),
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: TestErrorButton(reporter: errorReporter),
