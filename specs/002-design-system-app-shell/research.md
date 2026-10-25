@@ -45,7 +45,7 @@ text-style sets from one scale, `en` and `ar`, as the brief asks. They differ on
 height: Arabic adds **+0.15** to every style that has a design line height: Display, Hero,
 Title L, Title, Title S, Heading and Body, and the component styles with a line height in
 data-model §2 (bodySmall, bodySmallLoose, bodyNotification, bodyNote, detailValue,
-fieldTileLabel; **[Maro]**, 2026-10-25). That is the top of the design's "+0.1 to +0.15" range,
+fieldTileLabel, feeNote; **[Maro]**, 2026-10-25). That is the top of the design's "+0.1 to +0.15" range,
 and it matches what the Foundations specimen renders (EN 1.25, AR 1.4). Styles with no design
 line height keep the font's natural line height in both languages, as the exports do in CSS
 (`line-height: normal`).
@@ -331,7 +331,7 @@ manual check.
 | Pressed (filled: gradient, navy) | White overlay at 12% | `pressedOverlayOnFilled = white @ 0.12` |
 | Pressed (light: outline, text, chip, row, card, tile, tab) | Navy overlay at 8% | `pressedOverlayOnLight = navy @ 0.08` |
 | Loading (button) | Label and icon replaced by a 22 indeterminate spinner (stroke 2.5) in the label color; same size; taps ignored; semantics "Loading" | `loadingIndicatorSize`, `loadingStroke` |
-| Helper text (TextField) | Caption style below the field; Slate on White, Slate Dark on Ghost; replaced by the error message in error state | — |
+| Helper text (TextField) | Caption style below the field in Slate Dark (`textSecondaryOnTint`), because fields sit on Ghost (R6); replaced by the error message in error state | — |
 | Focus indicator (keyboard / switch access) | 2 Navy outline at 2 offset, following the control's shape | `focusRingWidth = 2`, `focusRingGap = 2` |
 
 Every derived state shows a "derived" label in the gallery, and Maro approves them there.

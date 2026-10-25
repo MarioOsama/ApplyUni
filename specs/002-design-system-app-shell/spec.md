@@ -28,6 +28,28 @@ captured in the requirements below.)
 - Q: Strokes scale with width, so a 1-pt hairline is about 0.9 px on a 360-wide phone. → A: Keep
   them scaled, as the contract says.
 - Q: FR-006's spacing list omits 2, 18 and 22, which the plan defines. → A: Add them to FR-006.
+- Q: An audit of the component exports found task text that differs from them (button icon
+  size, row icon bubble, trailing check color, empty-state and tint-banner body color, banner
+  titles, error label weight, current tracker step) and values with no token. → A: Follow the
+  exports, keep R6's slate-dark time on blush, map one-off values to the nearest token, use
+  slate dark for secondary text on ghost, and add the missing skeleton, tracker and `feeNote`
+  tokens (data-model §2 and §5).
+- Q: A list row, card, field tile, university card or notification row has no `onTap`. Is it
+  disabled? → A: No. Content components without `onTap` are plain content: not dimmed, not
+  announced as disabled. Contract rule 3 (null callback = disabled) covers controls only.
+- Q: How wide may a list row's trailing (a long badge) get? → A: It takes what it needs, but
+  never squeezes the title narrower than the title's longest word; then it ellipsizes. No new
+  ratio token.
+- Q: The keyboard focus ring is drawn outside the component, so on full-width rows it falls
+  off-screen or under the next row. → A: List rows and notification rows draw it inset, inside
+  their box. Buttons, chips and cards keep the outside ring.
+- Q: Logos are cropped by a cover fit, but the exports use `contain`. → A: Logos use contain,
+  photos keep cover.
+- Q: Unread notification rows aren't announced. → A: Add the localized "Unread" label to the
+  row's announcement.
+- Q: The compact university card's fee line is a whole sentence passed by the caller, so the fee
+  isn't forced LTR inside the component (contract rule 5). → A: The card takes the raw `fee` and
+  prints the localized "From {fee} / year" with the fee forced LTR.
 
 ### Session 2026-10-24
 
@@ -383,7 +405,8 @@ directions)
 - **FR-024**: **ProgressSegments**: N segments (2–5), filled segments in plumage order, label and
   a localized "step of total" count. **TrackerTimeline**: steps with label and optional date; done
   steps show a check on their plumage color and a gradient connector to the next color; the
-  current step shows a ring and an optional note on Apricot Tint; upcoming steps show an empty
+  current step shows a solid plumage dot with an Apricot Tint halo and an optional note on Apricot
+  Tint; upcoming steps show an empty
   Control Soft ring, Slate label and no date.
 - **FR-025**: **NotificationRow**: tones apricot (action needed) and plain; unread rows on Blush
   with a Raspberry dot; title, time, body and optional isolated university name.
@@ -509,7 +532,8 @@ directions)
   - disabled: Button, Chip, TextField.
   - loading: Button. The label is replaced by a progress indicator. The button keeps its size and
     can't be tapped again.
-  - helper text under TextField: Caption style in Slate, replaced by the error message on error.
+  - helper text under TextField: Caption style in Slate Dark (fields sit on Ghost), replaced by
+    the error message on error.
   - keyboard/accessibility focus indicator: every tappable component.
 
   The gallery MUST show each derived state labelled "derived". Maro approves the derived states

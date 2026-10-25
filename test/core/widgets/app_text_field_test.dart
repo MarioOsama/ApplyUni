@@ -1,0 +1,625 @@
+import 'dart:math' as math;
+
+import 'package:apply_uni_app/core/theme/app_colors.dart';
+import 'package:apply_uni_app/core/theme/app_colors_extension.dart';
+import 'package:apply_uni_app/core/theme/app_icon_sizes.dart';
+import 'package:apply_uni_app/core/theme/app_icons.dart';
+import 'package:apply_uni_app/core/theme/app_radii.dart';
+import 'package:apply_uni_app/core/theme/app_sizes.dart';
+import 'package:apply_uni_app/core/theme/app_spacing.dart';
+import 'package:apply_uni_app/core/theme/app_state_tokens.dart';
+import 'package:apply_uni_app/core/theme/app_strokes.dart';
+import 'package:apply_uni_app/core/theme/app_text_styles.dart';
+import 'package:apply_uni_app/core/theme/app_typography.dart';
+import 'package:apply_uni_app/core/widgets/app_text_field.dart';
+import 'package:apply_uni_app/core/widgets/src/forced_interaction_state.dart';
+import 'package:apply_uni_app/l10n/app_localizations_ar.dart';
+import 'package:apply_uni_app/l10n/app_localizations_en.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/component_harness.dart';
+
+/// Sample text per language: the export's own copy, and copy far longer
+/// than any screen for the overflow checks.
+typedef _Sample = ({
+  String label,
+  String value,
+  String hint,
+  String helper,
+  String error,
+});
+
+const _short = <String, _Sample>{
+  'en': (
+    label: 'Full name',
+    value: 'Layla Al-Sayed',
+    hint: 'As on your passport',
+    helper: 'Use the name on your passport.',
+    error: 'Enter a phone number so the university can reach you.',
+  ),
+  'ar': (
+    label: 'الاسم الكامل',
+    value: 'ليلى السيد',
+    hint: 'كما في جواز سفرك',
+    helper: 'استخدم الاسم المكتوب في جواز سفرك.',
+    error: 'أدخل رقم هاتف حتى تتمكن الجامعة من التواصل معك.',
+  ),
+};
+
+const _long = <String, _Sample>{
+  'en': (
+    label:
+        'Full legal name exactly as printed on the passport you will travel '
+        'with, including every middle name',
+    value:
+        'Layla Mariam Khadija Al-Sayed Abdelrahman Mohamed Ibrahim Hassan '
+        'Mostafa',
+    hint: 'As on your passport',
+    helper:
+        'Use the name exactly as it appears on your passport, including '
+        'every middle name, because universities check it against your '
+        'documents.',
+    error:
+        'Enter a phone number so the university can reach you about your '
+        'application, interviews, offers and visa appointments, including '
+        'the country code.',
+  ),
+  'ar': (
+    label:
+        'الاسم القانوني الكامل كما هو مطبوع في جواز السفر الذي ستسافر به، '
+        'بما في ذلك كل الأسماء الوسطى',
+    value: 'ليلى مريم خديجة السيد عبد الرحمن محمد إبراهيم حسن مصطفى',
+    hint: 'كما في جواز سفرك',
+    helper:
+        'استخدم الاسم كما يظهر تمامًا في جواز سفرك، بما في ذلك كل الأسماء '
+        'الوسطى، لأن الجامعات تطابقه مع مستنداتك.',
+    error:
+        'أدخل رقم هاتف حتى تتمكن الجامعة من التواصل معك بشأن طلبك والمقابلات '
+        'والعروض ومواعيد التأشيرة، مع رمز الدولة.',
+  ),
+};
+
+_Sample _sample(BuildContext context, [Map<String, _Sample> set = _short]) =>
+    set[Localizations.localeOf(context).languageCode]!;
+
+bool _isRtl(ComponentLayout layout) => layout.locale.languageCode == 'ar';
+
+final Finder _field = find.byType(AppTextField);
+final Finder _input = find.byType(EditableText);
+
+/// The field box: the only decorated Container in the field.
+final Finder _box = find.descendant(
+  of: _field,
+  matching: find.byWidgetPredicate(
+    (w) => w is Container && w.decoration is BoxDecoration,
+  ),
+);
+
+BoxDecoration _boxDecoration(WidgetTester tester) =>
+    tester.widget<Container>(_box).decoration! as BoxDecoration;
+
+Finder _textOf(String text) =>
+    find.descendant(of: _field, matching: find.text(text));
+
+Finder _icon(IconData icon) => find.descendant(
+  of: _field,
+  matching: find.byWidgetPredicate((w) => w is Icon && w.icon == icon),
+);
+
+/// The product of every Opacity above [finder]: what it is drawn at.
+double _opacityOf(WidgetTester tester, Finder finder) => tester
+    .widgetList<Opacity>(
+      find.ancestor(of: finder, matching: find.byType(Opacity)),
+    )
+    .fold(1, (product, opacity) => product * opacity.opacity);
+
+/// The semantics node of the editable field.
+SemanticsData _fieldNode(WidgetTester tester) =>
+    tester.getSemantics(_input).getSemanticsData();
+
+void _expectBorder(WidgetTester tester, Color color, double width) {
+  final border = _boxDecoration(tester).border! as Border;
+  for (final side in [border.top, border.bottom, border.left, border.right]) {
+    expect(side.color, color);
+    expect(side.width, width);
+  }
+}
+
+void main() {
+  testWidgets('default: label, box, input and caret tokens, label gap and '
+      'padding mirror, in every layout', (tester) async {
+    await forEachLayout(
+      tester,
+      (context) => AppTextField(
+        label: _sample(context).label,
+        controller: TextEditingController(text: _sample(context).value),
+      ),
+      (layout) {
+        expectNoOverflow(tester);
+        final context = tester.element(_field);
+        final colors = context.appColors;
+        final text = context.appText;
+        final sample = _sample(context);
+
+        final label = tester.widget<Text>(_textOf(sample.label));
+        expect(
+          label.style,
+          text.caption.copyWith(
+            fontWeight: AppFontWeights.semiBold,
+            color: colors.textSecondaryOnTint,
+          ),
+        );
+
+        final decoration = _boxDecoration(tester);
+        expect(decoration.color, AppColors.white);
+        expect(decoration.borderRadius, AppRadii.fieldBorder);
+        _expectBorder(tester, AppColors.lineStrong, AppStrokes.hairline);
+        // The design's 52, floored at the 48 tap target on small phones.
+        expect(
+          tester.widget<Container>(_box).constraints?.minHeight,
+          math.max(AppSizes.fieldHeight, AppSizes.minTapTarget),
+        );
+        expectMinTapTarget(tester, _box);
+        final boxRect = tester.getRect(_box);
+        expect(
+          boxRect.height,
+          greaterThanOrEqualTo(AppSizes.fieldHeight - precisionErrorTolerance),
+        );
+        if (layout.textScale == 1) {
+          expect(boxRect.height, moreOrLessEquals(AppSizes.fieldHeight));
+        }
+
+        expect(
+          tester.widget<TextField>(find.byType(TextField)).style,
+          text.input.copyWith(color: colors.textPrimary),
+        );
+        expect(
+          tester.widget<EditableText>(_input).cursorColor,
+          AppColors.raspberry,
+        );
+
+        // Label above the box, s4 apart, on the start edge.
+        final labelRect = tester.getRect(_textOf(sample.label));
+        expect(boxRect.top - labelRect.bottom, moreOrLessEquals(AppSpacing.s4));
+        if (_isRtl(layout)) {
+          expect(labelRect.right, moreOrLessEquals(boxRect.right));
+        } else {
+          expect(labelRect.left, moreOrLessEquals(boxRect.left));
+        }
+
+        // The value starts s16 inside the hairline, on the start edge.
+        final inputRect = tester.getRect(_input);
+        final startInset = _isRtl(layout)
+            ? boxRect.right - inputRect.right
+            : inputRect.left - boxRect.left;
+        expect(
+          startInset,
+          moreOrLessEquals(AppSpacing.s16 + AppStrokes.hairline),
+        );
+
+        expect(_icon(AppIcons.check), findsNothing);
+        expect(_icon(AppIcons.circleAlert), findsNothing);
+      },
+    );
+  });
+
+  testWidgets('the inner input is bare, so the theme adds no second outline '
+      'and no floating label', (tester) async {
+    await pumpComponent(tester, (context) => const AppTextField(label: 'Name'));
+    final decoration = tester.widget<TextField>(find.byType(TextField));
+    final inner = decoration.decoration!;
+    for (final border in [
+      inner.border,
+      inner.enabledBorder,
+      inner.focusedBorder,
+      inner.disabledBorder,
+      inner.errorBorder,
+      inner.focusedErrorBorder,
+    ]) {
+      expect(border, InputBorder.none);
+    }
+    expect(inner.filled, isFalse);
+    expect(inner.labelText, isNull);
+    expect(inner.helperText, isNull);
+    expect(inner.errorText, isNull);
+    expect(find.byType(OutlineInputBorder), findsNothing);
+  });
+
+  testWidgets('placeholder shows in Slate while empty', (tester) async {
+    await forEachLayout(
+      tester,
+      (context) => AppTextField(
+        label: _sample(context).label,
+        hint: _sample(context).hint,
+      ),
+      (layout) {
+        final context = tester.element(_field);
+        final hint = tester.widget<Text>(_textOf(_sample(context).hint));
+        expect(
+          hint.style?.color,
+          context.appColors.textSecondary,
+        );
+        expect(hint.style?.fontSize, context.appText.input.fontSize);
+        expect(hint.style?.fontWeight, context.appText.input.fontWeight);
+      },
+      layouts: [ComponentLayout.all.first, ComponentLayout.all[3]],
+    );
+  });
+
+  testWidgets('placeholder on the blush error fill is Slate Dark (R6)', (
+    tester,
+  ) async {
+    await pumpComponent(
+      tester,
+      (context) => const AppTextField(
+        label: 'Name',
+        hint: 'As on your passport',
+        errorText: 'Required',
+      ),
+    );
+    final context = tester.element(_field);
+    expect(
+      tester.widget<Text>(_textOf('As on your passport')).style?.color,
+      context.appColors.textSecondaryOnTint,
+    );
+  });
+
+  testWidgets('tapping the box of a focused field shows the keyboard again', (
+    tester,
+  ) async {
+    await pumpComponent(tester, (context) => const AppTextField(label: 'Name'));
+    final boxRect = tester.getRect(_box);
+    final padding = boxRect.topLeft + Offset(AppSpacing.s4, AppSpacing.s4);
+    await tester.tapAt(padding);
+    await tester.pump();
+    expect(tester.widget<EditableText>(_input).focusNode.hasFocus, isTrue);
+
+    // As if the keyboard was dismissed with focus kept (Android back).
+    tester.testTextInput.log.clear();
+    await tester.tapAt(padding);
+    await tester.pump();
+    expect(
+      tester.testTextInput.log.map((call) => call.method),
+      contains('TextInput.show'),
+    );
+  });
+
+  testWidgets('real focus: tapping the box, padding included, draws the navy '
+      'focus border; the label stays', (tester) async {
+    for (final locale in ComponentLayout.locales) {
+      await pumpComponent(
+        tester,
+        (context) => AppTextField(label: _sample(context).label),
+        locale: locale,
+      );
+      _expectBorder(tester, AppColors.lineStrong, AppStrokes.hairline);
+
+      // A tap in the start padding, outside the one-line input.
+      final boxRect = tester.getRect(_box);
+      final inset = AppSpacing.s4;
+      await tester.tapAt(
+        locale.languageCode == 'ar'
+            ? boxRect.topRight + Offset(-inset, inset)
+            : boxRect.topLeft + Offset(inset, inset),
+      );
+      await tester.pump();
+
+      expect(tester.widget<EditableText>(_input).focusNode.hasFocus, isTrue);
+      _expectBorder(tester, AppColors.navy, AppStrokes.focus);
+      final context = tester.element(_field);
+      expect(_textOf(_sample(context).label), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+
+  testWidgets('forced focus draws the focus border without taking focus; a '
+      'disabled field ignores it', (tester) async {
+    for (final enabled in [true, false]) {
+      await pumpComponent(
+        tester,
+        (context) => ForcedInteractionState(
+          states: const {WidgetState.focused},
+          child: AppTextField(label: 'Name', enabled: enabled),
+        ),
+      );
+      expect(tester.widget<EditableText>(_input).focusNode.hasFocus, isFalse);
+      if (enabled) {
+        _expectBorder(tester, AppColors.navy, AppStrokes.focus);
+      } else {
+        _expectBorder(tester, AppColors.lineStrong, AppStrokes.hairline);
+      }
+    }
+  });
+
+  testWidgets('a caller focus node drives the border, and swapping it moves '
+      'the listener', (tester) async {
+    final first = FocusNode();
+    final second = FocusNode();
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+    final node = ValueNotifier(first);
+    addTearDown(node.dispose);
+
+    await pumpComponent(
+      tester,
+      (context) => ValueListenableBuilder(
+        valueListenable: node,
+        builder: (_, focusNode, _) =>
+            AppTextField(label: 'Name', focusNode: focusNode),
+      ),
+    );
+    first.requestFocus();
+    await tester.pumpAndSettle();
+    _expectBorder(tester, AppColors.navy, AppStrokes.focus);
+
+    node.value = second;
+    await tester.pumpAndSettle();
+    // The old node no longer drives the border.
+    first.unfocus();
+    await tester.pumpAndSettle();
+    _expectBorder(tester, AppColors.lineStrong, AppStrokes.hairline);
+
+    second.requestFocus();
+    await tester.pumpAndSettle();
+    _expectBorder(tester, AppColors.navy, AppStrokes.focus);
+  });
+
+  testWidgets('error: raspberry border on blush, bold raspberryDeep label, '
+      'alert message; it replaces helper and valid', (tester) async {
+    await forEachLayout(
+      tester,
+      (context) => AppTextField(
+        label: _sample(context).label,
+        helperText: _sample(context).helper,
+        errorText: _sample(context).error,
+        isValid: true,
+      ),
+      (layout) {
+        expectNoOverflow(tester);
+        final context = tester.element(_field);
+        final colors = context.appColors;
+        final text = context.appText;
+        final sample = _sample(context);
+
+        expect(_boxDecoration(tester).color, colors.errorSurface);
+        expect(colors.errorSurface, AppColors.blush);
+        _expectBorder(tester, colors.errorBorder, AppStrokes.error);
+        expect(colors.errorBorder, AppColors.raspberry);
+
+        expect(
+          tester.widget<Text>(_textOf(sample.label)).style,
+          text.caption.copyWith(
+            fontWeight: AppFontWeights.bold,
+            color: AppColors.raspberryDeep,
+          ),
+        );
+        expect(
+          tester.widget<Text>(_textOf(sample.error)).style,
+          text.message.copyWith(color: AppColors.raspberryDeep),
+        );
+        final icon = tester.widget<Icon>(_icon(AppIcons.circleAlert));
+        expect(icon.size, AppIconSizes.inlineTiny);
+        expect(icon.color, AppColors.raspberryDeep);
+
+        // Error replaces helper; valid hides on error.
+        expect(_textOf(sample.helper), findsNothing);
+        expect(_icon(AppIcons.check), findsNothing);
+
+        // s4 under the box; the icon leads the message, s6 before the text.
+        final boxRect = tester.getRect(_box);
+        final iconRect = tester.getRect(_icon(AppIcons.circleAlert));
+        final messageRect = tester.getRect(_textOf(sample.error));
+        final rowTop = iconRect.top < messageRect.top
+            ? iconRect.top
+            : messageRect.top;
+        expect(rowTop - boxRect.bottom, moreOrLessEquals(AppSpacing.s4));
+        if (_isRtl(layout)) {
+          expect(iconRect.right, moreOrLessEquals(boxRect.right));
+          expect(
+            iconRect.left - messageRect.right,
+            moreOrLessEquals(AppSpacing.s6),
+          );
+        } else {
+          expect(iconRect.left, moreOrLessEquals(boxRect.left));
+          expect(
+            messageRect.left - iconRect.right,
+            moreOrLessEquals(AppSpacing.s6),
+          );
+        }
+      },
+    );
+  });
+
+  testWidgets('focus does not override the error look', (tester) async {
+    await pumpComponent(
+      tester,
+      (context) => const ForcedInteractionState(
+        states: {WidgetState.focused},
+        child: AppTextField(label: 'Name', errorText: 'Required'),
+      ),
+    );
+    _expectBorder(tester, AppColors.raspberry, AppStrokes.error);
+  });
+
+  testWidgets('valid: a success check at the end, announced as "Valid"', (
+    tester,
+  ) async {
+    await forEachLayout(
+      tester,
+      (context) => AppTextField(
+        label: _sample(context).label,
+        controller: TextEditingController(text: _sample(context).value),
+        isValid: true,
+      ),
+      (layout) {
+        expectNoOverflow(tester);
+        final icon = tester.widget<Icon>(_icon(AppIcons.check));
+        expect(icon.size, AppIconSizes.inline);
+        expect(icon.color, AppColors.success);
+        _expectBorder(tester, AppColors.lineStrong, AppStrokes.hairline);
+
+        final boxRect = tester.getRect(_box);
+        final iconRect = tester.getRect(_icon(AppIcons.check));
+        final inputRect = tester.getRect(_input);
+        final endInset = AppSpacing.s16 + AppStrokes.hairline;
+        if (_isRtl(layout)) {
+          expect(iconRect.left - boxRect.left, moreOrLessEquals(endInset));
+          expect(iconRect.right, lessThan(inputRect.left));
+        } else {
+          expect(boxRect.right - iconRect.right, moreOrLessEquals(endInset));
+          expect(iconRect.left, greaterThan(inputRect.right));
+        }
+
+        expectLocalizedLabel(
+          tester,
+          _input,
+          en: '${_short['en']!.label}\n${AppLocalizationsEn().validLabel}',
+          ar: '${_short['ar']!.label}\n${AppLocalizationsAr().validLabel}',
+        );
+        expect(
+          _fieldNode(tester).validationResult,
+          SemanticsValidationResult.valid,
+        );
+      },
+    );
+  });
+
+  testWidgets('helper (derived): caption in Slate Dark, s4 under the box', (
+    tester,
+  ) async {
+    await forEachLayout(
+      tester,
+      (context) => AppTextField(
+        label: _sample(context).label,
+        helperText: _sample(context).helper,
+      ),
+      (layout) {
+        final context = tester.element(_field);
+        final sample = _sample(context);
+        final helper = _textOf(sample.helper);
+        expect(
+          tester.widget<Text>(helper).style,
+          context.appText.caption.copyWith(
+            color: context.appColors.textSecondaryOnTint,
+          ),
+        );
+        expect(
+          tester.getRect(helper).top - tester.getRect(_box).bottom,
+          moreOrLessEquals(AppSpacing.s4),
+        );
+      },
+    );
+  });
+
+  testWidgets('disabled (derived): faded once, not focusable, announced as '
+      'disabled', (tester) async {
+    for (final locale in ComponentLayout.locales) {
+      await pumpComponent(
+        tester,
+        (context) => AppTextField(
+          label: _sample(context).label,
+          helperText: _sample(context).helper,
+          enabled: false,
+        ),
+        locale: locale,
+      );
+      final context = tester.element(_field);
+      final sample = _sample(context);
+      for (final part in [
+        _box,
+        _textOf(sample.label),
+        _textOf(sample.helper),
+      ]) {
+        expect(_opacityOf(tester, part), AppStateTokens.disabledOpacity);
+      }
+
+      await tester.tap(_box, warnIfMissed: false);
+      await tester.pump();
+      expect(tester.widget<EditableText>(_input).focusNode.hasFocus, isFalse);
+      _expectBorder(tester, AppColors.lineStrong, AppStrokes.hairline);
+
+      final node = _fieldNode(tester);
+      expect(node.flagsCollection.hasEnabledState, isTrue);
+      expect(node.flagsCollection.isEnabled, isFalse);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+
+  testWidgets('an enabled field is not faded', (tester) async {
+    await pumpComponent(tester, (context) => const AppTextField(label: 'Name'));
+    expect(_opacityOf(tester, _box), 1);
+  });
+
+  testWidgets("semantics: the label is the field's own, read once; the error "
+      'is its own live node and marks the field invalid', (tester) async {
+    await forEachLayout(
+      tester,
+      (context) => AppTextField(
+        label: _sample(context).label,
+        controller: TextEditingController(text: _sample(context).value),
+        errorText: _sample(context).error,
+      ),
+      (layout) {
+        final sample = _sample(tester.element(_field));
+        final field = _fieldNode(tester);
+        expect(field.flagsCollection.isTextField, isTrue);
+        expect(field.label, sample.label);
+        expect(field.validationResult, SemanticsValidationResult.invalid);
+        // The visible label is excluded, so the label is announced once.
+        expect(find.bySemanticsLabel(sample.label), findsOneWidget);
+
+        final error = tester.getSemantics(_textOf(sample.error));
+        expect(error.label, sample.error);
+        expect(error.getSemanticsData().flagsCollection.isLiveRegion, isTrue);
+      },
+      layouts: [ComponentLayout.all.first, ComponentLayout.all[3]],
+    );
+  });
+
+  testWidgets('no overflow with long label, value, helper and error', (
+    tester,
+  ) async {
+    for (final withError in [false, true]) {
+      await forEachLayout(
+        tester,
+        (context) => AppTextField(
+          label: _sample(context, _long).label,
+          controller: TextEditingController(
+            text: _sample(context, _long).value,
+          ),
+          helperText: _sample(context, _long).helper,
+          errorText: withError ? _sample(context, _long).error : null,
+          isValid: !withError,
+        ),
+        (layout) => expectNoOverflow(tester),
+      );
+    }
+  });
+
+  testWidgets('typing reaches the controller and onChanged', (tester) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    final changes = <String>[];
+    await pumpComponent(
+      tester,
+      (context) => AppTextField(
+        label: 'Name',
+        controller: controller,
+        onChanged: changes.add,
+        keyboardType: TextInputType.name,
+        textInputAction: TextInputAction.next,
+        autofillHints: const [AutofillHints.name],
+      ),
+    );
+    await tester.enterText(_input, 'Layla');
+    expect(controller.text, 'Layla');
+    expect(changes, ['Layla']);
+    final editable = tester.widget<EditableText>(_input);
+    expect(editable.keyboardType, TextInputType.name);
+    expect(editable.textInputAction, TextInputAction.next);
+    expect(editable.autofillHints, [AutofillHints.name]);
+  });
+}

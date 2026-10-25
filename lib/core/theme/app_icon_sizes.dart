@@ -16,7 +16,8 @@ abstract final class AppIconSizes {
   static double get nav => 24.w;
 
   /// Large row icon: 22 at the design size, the top of T icons.sizes.row
-  /// (20–22). C:Banner.
+  /// (20–22). C:Banner, C:Button (icon and floating glyph), C:ListRow
+  /// (leading icon).
   static double get rowLarge => 22.w;
 
   /// Row icon and trailing chevron: 20 at the design size, the bottom of
@@ -28,8 +29,9 @@ abstract final class AppIconSizes {
   /// C:NotificationRow.
   static double get bubble => 20.w;
 
-  /// Inline icon, such as a button's leading icon: 18 at the design size,
-  /// the top of T icons.sizes.inline (15–18). C:Button, C:Banner.
+  /// Inline icon, such as the text button's leading icon: 18 at the design
+  /// size, the top of T icons.sizes.inline (15–18). The filled and outline
+  /// buttons use [row]. C:Button, C:Banner.
   static double get inline => 18.w;
 
   /// Small inline icon: 16 at the design size, inside T icons.sizes.inline

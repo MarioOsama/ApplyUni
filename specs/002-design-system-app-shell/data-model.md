@@ -99,6 +99,7 @@ too, so no widget writes a size.
 | `statValue` | 19 / 800 | C:StatTile outline value |
 | `statValueSmall` | 16 / 800 | C:UniversityCard stat, C:ListRow price |
 | `detailValue` | 16 / 700 / 1.35 | C:StatTile detail value |
+| `feeNote` | 13 / 400 / 1.5 | C:StatTile fee note (navy) |
 | `cardName` | 17 / 700 | C:UniversityCard full name |
 | `timelineStep` | 16 / 600 · 700 · 800 (upcoming · done · current) | C:TrackerTimeline |
 | `fieldTileLabel` | 15 / 600 / 1.3 | C:FieldTile |
@@ -157,6 +158,9 @@ component uses its export's exact value.
 | `iconBubble` / `fieldTileBubble` / `emptyBubble` | 44 / 40 / 88 | T size, C:FieldTile |
 | `checkbox` / `trailingCheck` | 26 / 24 | C:ListRow |
 | `timelineDot` / `timelineConnector` / `timelineHalo` | 28 / 3 / 5 | C:TrackerTimeline |
+| `timelineConnectorMin` | 20 (minimum connector length) | C:TrackerTimeline |
+| `skeletonBarTitle` / `skeletonBar` / `skeletonBarSmall` | 14 / 13 / 11 (bar heights) | C:SkeletonCard |
+| `skeletonTrailingWidth` / `skeletonTrailingHeight` | 48 / 16 | C:SkeletonCard |
 | `progressSegment` | 6 | C:ProgressSegments |
 | `unreadDot` / `bellBadge` | 9 / 18 | C:NotificationRow, S:NavBar |
 | `tabBarContent` / `tabItemWidth` | 50 (84 incl. home inset on the design frame) / 84 | T layout.tabBar, S:TabBar |
@@ -165,6 +169,7 @@ component uses its export's exact value.
 | `cardCompactWidth` / `photoCompact` / `photoFull` | 250 / 110 / 128 | C:UniversityCard |
 | `navLogoWidth` | 140 | S:NavBar root |
 | **Icon sizes** `AppIconSizes` | tab 24, nav 24, rowLarge 22, row 20, bubble 19–20 → 20, inline 18, inlineSmall 16, inlineTiny 15, empty 36 | T icons.sizes, component exports |
+| **Skeleton widths** `AppSkeletonFractions` (unitless, of the available width) | header 0.60 / 0.30; row column 0.65; row line a 0.80, 0.70, 0.75, 0.65 and line b 0.55, 0.40, 0.50, 0.45, by row index | C:SkeletonCard |
 | **Elevation** `AppShadows` | `segmentThumb` = 0 1 3 navy@12% (reserved for the deferred segment control); `heroScrim` = navy@45% → navy@0% over the top 40% | T elevation |
 | **Strokes** `AppStrokes` | hairline 1, outline 1.5, focus 1.5, error 2, checkbox 2 | component exports |
 | **Motion** `AppMotion` | `shimmerPeriod` 1500 ms, `stateChange` 150 ms | derived (R14) |

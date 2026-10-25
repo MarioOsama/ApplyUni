@@ -157,6 +157,19 @@
   "@selectCountryCodeLabel": {
     "description": "Accessibility label read by screen readers for the country-code button at the start of the phone number field, which shows a code such as +20. Tapping it lets the user choose the country code."
   },
+  "notificationUnreadLabel": "Unread",
+  "@notificationUnreadLabel": {
+    "description": "Accessibility label read by screen readers at the end of a notification in the notifications list when the user hasn't opened it yet. The row also shows a small dot."
+  },
+  "universityFeeLine": "From {fee} / year",
+  "@universityFeeLine": {
+    "description": "Line under a university's name on a small university card, giving its lowest yearly tuition fee. fee is the amount exactly as the server sends it, for example 7000 or $7,000; keep {fee} unchanged.",
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
   "placeholderComingSoon": "Coming soon",
   "@placeholderComingSoon": {
     "description": "Title of the temporary screen shown in a tab whose feature is not built yet. Replaced by real content in later releases."

@@ -11,8 +11,12 @@ listed in [../data-model.md](../data-model.md).
    generic strings in rule 6.
 2. **Tokens only.** Nothing outside `core/theme/` uses literal colors, sizes or font sizes, or
    ScreenUtil extensions. CI enforces this with `tool/check_design_tokens.dart`.
-3. **Disabled means `onPressed`/`onTap` is null.** The derived disabled state then applies
-   (`AppStateTokens.disabledOpacity`), and semantics report `enabled: false`.
+3. **Disabled means `onPressed`/`onTap` is null** on controls (buttons, icon buttons, chips,
+   fields, the phone prefix). The derived disabled state then applies
+   (`AppStateTokens.disabledOpacity`), and semantics report `enabled: false`. Content components
+   (`AppListRow`, `AppCard`, `AppFieldTile`, `AppUniversityCard`, `AppNotificationRow`) are
+   different: without `onTap` they are plain, non-interactive content, never dimmed and never
+   announced as disabled.
 4. **Tap targets.** Every tappable component's hit area is at least `AppSizes.minTapTarget`
    (48 × 48), whatever its visual size.
 5. **Direction.**
@@ -30,6 +34,8 @@ listed in [../data-model.md](../data-model.md).
    - Valid
    - "{step} of {total}"
    - Select country code
+   - Unread (notification rows)
+   - "From {fee} / year" (compact university card)
 7. **Icon-only controls** require a `semanticLabel`, or use a localized default from rule 6.
 8. **One public widget per file**, at most about 300 lines. Building blocks shared by several
    components live in `lib/core/widgets/src/`, which the barrel doesn't export. Examples: the
@@ -62,7 +68,7 @@ Parameters marked `?` are optional. Every constructor also takes `key`.
 | `AppListRow` | (`title`, `subtitle?`, `subtitleName?`, `leading: AppRowLeading`, `trailing: AppRowTrailing`, `divider = false`, `onTap?`). `AppRowLeading.logo(ImageProvider?) \| icon(IconData) \| checkbox(bool) \| none`. `AppRowTrailing.chevron \| check \| price(String) \| heart \| badge(String) \| added(String) \| none` |
 | `AppCard` | (`child`, `padding?`, `large = false`, `onTap?`) |
 | `AppListCard` | (`rows: List<AppListRow>`). Dividers are added automatically |
-| `AppUniversityCard` | `.full` (`name`, `country`, `photo?`, `logo?`, stat cells `[(label, value)] × 3`, `onTap?`); `.compact` (`name`, `feeLine`, `photo?`, `logo?`, `onTap?`) |
+| `AppUniversityCard` | `.full` (`name`, `country`, `photo?`, `logo?`, stat cells `[(label, value)] × 3`, `onTap?`); `.compact` (`name`, `fee`, `photo?`, `logo?`, `onTap?`; the card prints `l10n.universityFeeLine` with `ltr(fee)`) |
 | `AppFieldTile` | (`label`, `icon`, `onTap?`) |
 | `AppStatTile` | `.outline` (`label`, `value`); `.detail` (`label`, `value`, `icon`); `.fee` (`label`, `value`, `note?`) |
 | `AppProgressSegments` | (`step`, `total` (2–5), `label`). The count text comes from l10n |

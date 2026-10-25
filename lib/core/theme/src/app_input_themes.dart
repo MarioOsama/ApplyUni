@@ -32,9 +32,9 @@ InputDecorationThemeData _inputDecorationTheme(AppTextStyles text) {
       vertical: AppSpacing.s10,
     ),
     hintStyle: text.input.copyWith(color: AppColors.slate),
-    // Helper text is derived (R13): Caption in Slate, on the white field
-    // background.
-    helperStyle: text.caption.copyWith(color: AppColors.slate),
+    // Helper text is derived (R13): Caption in Slate Dark, because it sits
+    // below the field on the Ghost form background (R6).
+    helperStyle: text.caption.copyWith(color: AppColors.slateDark),
     errorStyle: text.message.copyWith(color: AppColors.raspberryDeep),
     border: resting,
     enabledBorder: resting,

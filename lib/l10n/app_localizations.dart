@@ -314,6 +314,18 @@ abstract class AppLocalizations {
   /// **'Select country code'**
   String get selectCountryCodeLabel;
 
+  /// Accessibility label read by screen readers at the end of a notification in the notifications list when the user hasn't opened it yet. The row also shows a small dot.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get notificationUnreadLabel;
+
+  /// Line under a university's name on a small university card, giving its lowest yearly tuition fee. fee is the amount exactly as the server sends it, for example 7000 or $7,000; keep {fee} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'From {fee} / year'**
+  String universityFeeLine(String fee);
+
   /// Title of the temporary screen shown in a tab whose feature is not built yet. Replaced by real content in later releases.
   ///
   /// In en, this message translates to:

@@ -134,6 +134,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectCountryCodeLabel => 'Select country code';
 
   @override
+  String get notificationUnreadLabel => 'Unread';
+
+  @override
+  String universityFeeLine(String fee) {
+    return 'From $fee / year';
+  }
+
+  @override
   String get placeholderComingSoon => 'Coming soon';
 
   @override

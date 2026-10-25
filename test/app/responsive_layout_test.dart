@@ -4,6 +4,7 @@ import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:apply_uni_app/core/l10n/locale_state.dart';
+import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/features/home/presentation/pages/home_page.dart';
 import 'package:apply_uni_app/features/home/presentation/widgets/dev_language_switch.dart';
 import 'package:apply_uni_app/features/home/presentation/widgets/test_error_button.dart';
@@ -29,7 +30,7 @@ class _PageCase {
 }
 
 // The offline banner's icon; the banner itself is in the tree even online.
-Finder _banner() => find.byIcon(Icons.wifi_off);
+Finder _banner() => find.byIcon(AppIcons.wifiOff);
 
 // A small phone, the Claude Design frame and a large phone (SC-009).
 const _sizes = [Size(360, 780), Size(402, 874), Size(430, 932)];

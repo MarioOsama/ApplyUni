@@ -456,13 +456,14 @@ following the CTS. Visual review happens in the US4 gallery.
 **Order**: T022–T024 first. Then T025 (Button) → T027 (EmptyState), because the shell (US3) needs
 EmptyState early. After that, the [P] components can run in any order.
 
-- [ ] T022 [US2] Add the interaction building blocks.
+- [X] T022 [US2] Add the interaction building blocks.
   - **`lib/core/widgets/src/interactive_surface.dart`**: `InteractiveSurface` (`child`,
     `onTap?`, `shape`, `filled: bool`, `semanticLabel?`, `button: true`, `selected?`). It:
     - draws the pressed overlay: `pressedOverlayOnFilled` when `filled`, otherwise
       `pressedOverlayOnLight`
     - shows the focus ring (`focusRingWidth` navy at `focusRingGap`, following `shape`) on
-      keyboard or switch-access focus
+      keyboard or switch-access focus. By default it sits outside the box; `insetFocusRing: true`
+      draws it inside the box instead, for full-width rows (Maro, 2026-10-25)
     - when `onTap == null`: applies `disabledOpacity`, `ExcludeFocus`, and semantics
       `enabled: false`
     - makes the hit area at least `AppSizes.minTapTarget` on both axes, with the visual child
@@ -474,15 +475,16 @@ EmptyState early. After that, the [P] components can run in any order.
   - **Tests**, in `test/core/widgets/src/interactive_surface_test.dart`: overlay colors, the
     disabled rule, the focus ring, a 44-visual child getting a 48 hit area, and the forced
     states.
-- [ ] T023 [P] [US2] Add `lib/core/widgets/src/app_image.dart` (R9).
-  - `AppImage` (`image: ImageProvider?`, `width`, `height`, `borderRadius`, `semanticLabel?`).
+- [X] T023 [P] [US2] Add `lib/core/widgets/src/app_image.dart` (R9).
+  - `AppImage` (`image: ImageProvider?`, `width`, `height`, `borderRadius`, `semanticLabel?`,
+    `fit: BoxFit.cover`). Logos pass `BoxFit.contain`, as the exports do (Maro, 2026-10-25).
   - It shows a placeholder box (ghost fill, line hairline border, same size) while loading, on
     error and when `image` is null. It never collapses and never shows a broken-image icon (spec
     edge case).
   - With no `semanticLabel`, it is excluded from semantics (FR-044).
   - Tests, in `test/core/widgets/src/app_image_test.dart`: a `MemoryImage` of a 1 × 1 PNG, a
     failing provider, and null. Assert the size is kept and the placeholder decoration is used.
-- [ ] T024 [P] [US2] Add the component test harness, `test/helpers/component_harness.dart`.
+- [X] T024 [P] [US2] Add the component test harness, `test/helpers/component_harness.dart`.
   - `pumpComponent(tester, builder, {locale, size, textScale, background, animated = false})`
     wraps `pumpApp`, and defaults the background to the Ghost scaffold. With `animated: true` it
     passes `settle: false` and then calls `pump(AppMotion.stateChange)`. Use it for anything with
@@ -494,7 +496,7 @@ EmptyState early. After that, the [P] components can run in any order.
   - `expectMinTapTarget(tester, finder)`, which checks ≥ `AppSizes.minTapTarget`.
   - `expectLocalizedLabel(tester, finder, en:, ar:)`.
   - A small self-test goes in `test/helpers/component_harness_test.dart`.
-- [ ] T025 [US2] Add `lib/core/widgets/app_button.dart`, `AppButton`, with tests in
+- [X] T025 [US2] Add `lib/core/widgets/app_button.dart`, `AppButton`, with tests in
   `test/core/widgets/app_button_test.dart` (C:Button, FR-016, FR-043, FR-051).
   - **Constructors**: `.primary`, `.navy`, `.outline` and `.text`, each taking `label`,
     `onPressed?`, `icon?`, `isLoading = false`, `expand = true` and `semanticLabel?`.
@@ -507,7 +509,8 @@ EmptyState early. After that, the [P] components can run in any order.
     - **text**: at least 44 visual height, `buttonText` 15/700, **navy**, as C:Button draws it
       (Maro, 2026-10-25). The theme's plain `TextButton` stays raspberryDeep, the link color
       (`tokens.json` raspberryDeep: "links"); `AppButton.text` is not a link.
-  - **Leading icon**: optional, `AppIconSizes.inline`, with the C:Button gap.
+  - **Leading icon**: optional. `AppIconSizes.row` 20 with an `s8` gap on primary, navy and
+    outline; `AppIconSizes.inline` 18 with an `s6` gap on text (C:Button; Maro, 2026-10-25).
   - **Width**: `expand` gives full width, otherwise the content width.
   - **Loading**: the label and icon are replaced by a spinner `loadingIndicatorSize` /
     `loadingStroke` in the label color. The size is unchanged in EN and AR (compare
@@ -515,28 +518,30 @@ EmptyState early. After that, the [P] components can run in any order.
     `loadingLabel` (US2 #11).
   - **Pressed / disabled**: through `InteractiveSurface`, with `filled` for primary and navy.
   - **Tests**: the CTS, plus a check that the primary gradient begins top-right in RTL.
-- [ ] T026 [P] [US2] Add `lib/core/widgets/app_icon_button.dart`, `AppIconButton`, with tests in
+- [X] T026 [P] [US2] Add `lib/core/widgets/app_icon_button.dart`, `AppIconButton`, with tests in
   `test/core/widgets/app_icon_button_test.dart` (C:Button icon and floating).
   - **Constructors**: `.outlined` and `.floating`, each taking `icon`, `onPressed?`, and a
     **required** `semanticLabel`.
   - **outlined**: a 56 circle with an outline navy border and a navy icon.
   - **floating**: a 44 **visual** white circle, for use on photos, with a 48 hit area (FR-041).
   - **Tests**: the CTS, including that the label is announced.
-- [ ] T027 [US2] Add `lib/core/widgets/app_empty_state.dart`, `AppEmptyState`, with tests in
+- [X] T027 [US2] Add `lib/core/widgets/app_empty_state.dart`, `AppEmptyState`, with tests in
   `test/core/widgets/app_empty_state_test.dart` (C:EmptyState, FR-026). Depends on T025.
   - **Parameters**: `icon`, `title`, `body`, `primaryLabel?`, `onPrimary?`, `secondaryLabel?`,
     `onSecondary?`, `tone: AppEmptyTone.blush | neutral`.
   - **Bubble**: `emptyBubble` 88, with an `AppIconSizes.empty` 36 icon.
     - blush: blush bubble, raspberryDeep icon.
     - neutral: white bubble with a line hairline border, navy icon.
-  - **Text**: title in `title` 24/800, centred and wrapping. Body in `body`, in
-    `textSecondaryOnTint`, because the state sits on Ghost (FR-042).
+  - **Text**: title in `title` 24/800, centred and wrapping. Body in `body`, **navy**, as
+    C:EmptyState draws it (navy passes AA on Ghost; Maro, 2026-10-25).
+  - **Gaps**: `s14` between bubble, title and body, `s24` from body to the first action, `s10`
+    between actions.
   - **Actions**: primary is `AppButton.primary`; the optional secondary is `AppButton.outline`.
   - **Actions are optional** (FR-026, clarified 2026-10-24): 0, 1 or 2 actions, as in
     `contracts/design-system.md`. Assert that each label and its callback are given together or
     not at all, and that a secondary action requires a primary.
   - **Tests**: the CTS, with 0, 1 and 2 actions. With no actions there is no blank gap.
-- [ ] T028 [US2] Add the error and offline presets, depending on T027. Each has tests in
+- [X] T028 [US2] Add the error and offline presets, depending on T027. Each has tests in
   `test/core/widgets/app_error_state_test.dart` and `app_offline_state_test.dart`.
   - **`lib/core/widgets/app_error_state.dart`**: `AppErrorState` (`title`, `body`, `onRetry`,
     `secondaryLabel?`, `onSecondary?`). It renders `AppEmptyState` neutral with `AppIcons.cloudOff`
@@ -544,7 +549,7 @@ EmptyState early. After that, the [P] components can run in any order.
   - **`lib/core/widgets/app_offline_state.dart`**: `AppOfflineState` (`title`, `body`,
     `onRetry?`). It renders neutral with `AppIcons.wifiOff`, and a Retry action only when
     `onRetry` is given.
-- [ ] T029 [P] [US2] Add `lib/core/widgets/app_chip.dart`, `AppChip`, with tests in
+- [X] T029 [P] [US2] Add `lib/core/widgets/app_chip.dart`, `AppChip`, with tests in
   `test/core/widgets/app_chip_test.dart` (C:Chip, FR-017).
   - **Constructors**: `.md` and `.sm` (`label`, `selected`, `onSelected?`); `.tag` and
     `.tagNeutral` (`label`), which are non-interactive.
@@ -556,26 +561,29 @@ EmptyState early. After that, the [P] components can run in any order.
     `tagHeight` 28 and r8.
   - **Labels**: one line, ellipsis.
   - **Pressed / disabled**: derived.
-- [ ] T030 [P] [US2] Add `lib/core/widgets/app_status_chip.dart`, `AppStatusChip` (`label`,
+- [X] T030 [P] [US2] Add `lib/core/widgets/app_status_chip.dart`, `AppStatusChip` (`label`,
   `tone: AppStatusTone.rose | apricot | neutral | closed`), with tests in
   `test/core/widgets/app_status_chip_test.dart` (C:StatusBadge, FR-018).
   - **Colors**: from `context.appColors.statusRose/Apricot/Neutral/Closed`.
   - **Sizes**:
     - rose and apricot: `badgeHeight` 26, r7, `badge` 12.5/700
     - neutral: `badgeSmallHeight` 24, r6, `badgeSmall` 12/700
-    - closed: `badgeClosedHeight` 28, r8, with a leading `AppIcons.ban`
+    - closed: `badgeClosedHeight` 28, r8, with a leading `AppIcons.ban` at `inlineTiny` 15
+      (the export's 14 maps to the nearest token) and an `s6` gap
   - **Labels**: one line, ellipsis. It never maps API statuses; that belongs to 007.
-- [ ] T031 [P] [US2] Add `lib/core/widgets/app_text_field.dart`, `AppTextField`, and the shared
+- [X] T031 [P] [US2] Add `lib/core/widgets/app_text_field.dart`, `AppTextField`, and the shared
   `lib/core/widgets/src/field_frame.dart`, with tests in
   `test/core/widgets/app_text_field_test.dart` (C:TextField, FR-019, FR-051).
   - **Parameters**: the contract's, plus a private-to-`src` prefix slot for T032.
-  - **Layout**: the label sits above the field in `caption` at weight 600, with a `s4` gap, and
-    stays visible while typing. The field has `minHeight` `fieldHeight` 52, r14, a white fill and
+  - **Layout**: the label sits above the field in `caption` at weight 600, in
+    `textSecondaryOnTint` (fields sit on Ghost, R6), with a `s4` gap, and stays visible while
+    typing. The field has `minHeight` `fieldHeight` 52, r14, a white fill and
     the `input` 16/400 style.
   - **Borders**:
     - default: lineStrong hairline (accepted Δ).
     - focus: navy `AppStrokes.focus` 1.5, with a raspberry caret.
-    - error: raspberry `AppStrokes.error` 2 on blush. The label and message turn raspberryDeep,
+    - error: raspberry `AppStrokes.error` 2 on blush. The label (at weight 700, per C:TextField)
+      and the message turn raspberryDeep,
       the message gets a leading `AppIcons.circleAlert`, and it uses the `message` style
       13.5/600.
   - **Valid**: an `AppIcons.check` in success at the end, with the semantic label `validLabel`.
@@ -584,7 +592,7 @@ EmptyState early. After that, the [P] components can run in any order.
   - **Disabled (derived)**: `disabledOpacity`, not focusable.
   - **Forcing states**: the frame reads `ForcedInteractionState`, so the focused look can be
     forced for the gallery.
-- [ ] T032 [US2] Add `lib/core/widgets/app_phone_field.dart`, `AppPhoneField`, with tests in
+- [X] T032 [US2] Add `lib/core/widgets/app_phone_field.dart`, `AppPhoneField`, with tests in
   `test/core/widgets/app_phone_field_test.dart` (C:TextField prefix). Depends on T031.
   - **Parameters**: as `AppTextField`, plus `countryCode` and `onCountryCodeTap?`.
   - **Prefix box**: `prefixBoxWidth` 96, r14. It shows `ltr(countryCode)` and an
@@ -593,25 +601,28 @@ EmptyState early. After that, the [P] components can run in any order.
   - **Input**: `textDirection: TextDirection.ltr` and `keyboardType: phone`, so the number stays
     LTR in Arabic (FR-045).
   - **Not included**: the country picker itself (deferred).
-- [ ] T033 [P] [US2] Add `lib/core/widgets/app_banner.dart`, `AppBanner`, with tests in
+- [X] T033 [P] [US2] Add `lib/core/widgets/app_banner.dart`, `AppBanner`, with tests in
   `test/core/widgets/app_banner_test.dart` (C:Banner, FR-020).
   - **info**: a white card, line hairline border, r16, an optional icon, and the
     `bodySmallLoose` body.
-  - **tint**: ghost, an icon, and the `bodyNote` body in `textSecondaryOnTint`.
+  - **tint**: ghost, r14, an icon, and the `bodyNote` body in **navy**, as C:Banner draws it
+    (Maro, 2026-10-25).
   - **error**: blush, a raspberry border, r16, an `AppIcons.circleAlert` icon, a bold title and
     the `bodySmall` body.
   - **offline**: a navy bar, r12, an `AppIcons.wifiOff` icon, and white text.
-  - **Title**: optional on info and tint; without it there's no gap.
-- [ ] T034 [US2] Change `lib/core/widgets/offline_banner.dart` to render `AppBanner.offline` with
+  - **Title**: optional on info and tint. It is a bold run at the start of the body paragraph
+    (`<b>title </b>body` in C:Banner), never a separate line, so there is no gap to manage.
+- [X] T034 [US2] Change `lib/core/widgets/offline_banner.dart` to render `AppBanner.offline` with
   `l10n.offlineBanner` (FR-020). It keeps its `ConnectivityCubit` logic. Depends on T033. Update
   `test/core/widgets/offline_banner_test.dart` to match.
-- [ ] T035 [P] [US2] Add `lib/core/widgets/app_list_row.dart`, `AppListRow`, with
+- [X] T035 [P] [US2] Add `lib/core/widgets/app_list_row.dart`, `AppListRow`, with
   `AppRowLeading` / `AppRowTrailing` as sealed classes in
   `lib/core/widgets/app_list_row_parts.dart`. Tests go in `test/core/widgets/app_list_row_test.dart`
   (C:ListRow, FR-021).
   - **Leading**:
     - `logo(ImageProvider?)`: `AppImage` `logoRow` 40, r10, excluded from semantics.
-    - `icon(IconData)`: per the export's bubble.
+    - `icon(IconData)`: a bare navy glyph at `AppIconSizes.rowLarge` 22, no bubble, as C:ListRow
+      draws it (Maro, 2026-10-25).
     - `checkbox(bool)`: `checkbox` 26, r8. Off has a control `AppStrokes.checkbox` border
       (accepted Δ); on is per the export.
     - `none`.
@@ -619,7 +630,8 @@ EmptyState early. After that, the [P] components can run in any order.
   - **Subtitle**: `caption`, slate, with an optional `isolate()`d `subtitleName` prefix.
   - **Trailing**:
     - `chevron`: slate, `matchTextDirection`.
-    - `check`: `trailingCheck` 24, success.
+    - `check`: a navy `trailingCheck` 24 circle with a white 15 (`inlineTiny`) check, as C:ListRow
+      draws it (Maro, 2026-10-25).
     - `price(String)`: `ltr()`, `statValueSmall`.
     - `heart`: raspberry, semantic label `actionSave`.
     - `badge(String)`: `badgeSmall`, r6, ellipsis.
@@ -627,44 +639,52 @@ EmptyState early. After that, the [P] components can run in any order.
     - `none`.
   - **Divider**: an optional line hairline at the top.
   - **Padding**: `rowPaddingX` 14 / `rowPaddingY` 12.
-  - **Pressed / disabled**: derived, when `onTap` is set or null.
+  - **Pressed**: derived when `onTap` is set. Without `onTap` the row is plain content: not
+    dimmed, not announced as disabled (Maro, 2026-10-25; contract rule 3).
+  - **Focus ring**: inset (`insetFocusRing: true`), because rows are full width.
+  - **Trailing width**: the trailing takes what it needs, but never squeezes the title narrower
+    than the title's longest word; past that it ellipsizes. No ratio constant (Maro,
+    2026-10-25).
   - **`copyWith({bool? divider})`**: for T037.
   - **Tests**: the CTS for every leading × trailing pair the export shows, plus a check that a
     mixed-script title is wrapped in FSI/PDI.
-- [ ] T036 [P] [US2] Add `lib/core/widgets/app_card.dart`, `AppCard` (`child`, `padding?`,
+- [X] T036 [P] [US2] Add `lib/core/widgets/app_card.dart`, `AppCard` (`child`, `padding?`,
   `large = false`, `onTap?`), with tests in `test/core/widgets/app_card_test.dart`.
   - White, with a line hairline border.
   - Radius r16, or r18 when `large`.
   - Default padding `cardPadding` 16.
-  - Pressed (derived) applies only when tappable.
-- [ ] T037 [US2] Add `lib/core/widgets/app_list_card.dart`, `AppListCard` (`rows`), with tests in
+  - Pressed (derived) applies only when tappable. Without `onTap` it is plain content.
+- [X] T037 [US2] Add `lib/core/widgets/app_list_card.dart`, `AppListCard` (`rows`), with tests in
   `test/core/widgets/app_list_card_test.dart`. Depends on T035 and T036.
   - An `AppCard` with no padding, holding the rows.
   - Every row after the first gets `divider: true`, through `copyWith`.
-- [ ] T038 [P] [US2] Add `lib/core/widgets/app_university_card.dart`, `AppUniversityCard`, with
+- [X] T038 [P] [US2] Add `lib/core/widgets/app_university_card.dart`, `AppUniversityCard`, with
   tests in `test/core/widgets/app_university_card_test.dart` (C:UniversityCard, FR-022).
   - **`.full`**: an r18 card with an `AppImage` photo `photoFull` 128 and a logo `logoFull` 44,
     r10. The name is `cardName` 17/700 and `isolate()`d, and the country is in `caption`. It
-    has a chevron (mirrored) and three stat cells (label `meta` 12/400, value `statValueSmall`
-    16/800 `ltr()`) on ghost, r12.
+    has a chevron (mirrored) and three stat cells (label `meta` 12/400 in `textSecondaryOnTint`,
+    because the cells are ghost (R6); value `statValueSmall` 16/800 `ltr()`) on ghost, r12.
   - **`.compact`**: `cardCompactWidth` 250, photo `photoCompact` 110, logo `logoCompact` 36 r8,
-    the name, and the caller's `feeLine` shown as given.
+    the name, and `l10n.universityFeeLine` with `ltr(fee)` (the caller passes the raw `fee`;
+    Maro, 2026-10-25).
+  - **Logos**: `BoxFit.contain`; photos keep cover.
+  - **No `onTap`**: plain content, not dimmed, not announced as disabled.
   - **Images**: a missing or failed photo or logo keeps the card's size (spec edge case).
   - **Pressed**: derived.
-- [ ] T039 [P] [US2] Add `lib/core/widgets/app_field_tile.dart`, `AppFieldTile` (`label`, `icon`,
+- [X] T039 [P] [US2] Add `lib/core/widgets/app_field_tile.dart`, `AppFieldTile` (`label`, `icon`,
   `onTap?`), with tests in `test/core/widgets/app_field_tile_test.dart` (C:FieldTile, FR-023).
   - A `fieldTileBubble` 40 bubble on blush, r12, with a raspberryDeep icon at
     `AppIconSizes.bubble`.
   - The label is in `fieldTileLabel` 15/600/1.3.
-  - Pressed is derived.
-- [ ] T040 [P] [US2] Add `lib/core/widgets/app_stat_tile.dart`, `AppStatTile`, with tests in
+  - Pressed is derived. Without `onTap` the tile is plain content, not disabled.
+- [X] T040 [P] [US2] Add `lib/core/widgets/app_stat_tile.dart`, `AppStatTile`, with tests in
   `test/core/widgets/app_stat_tile_test.dart` (C:StatTile, FR-023).
   - **`.outline`**: r14, a line border, label `statLabel` 12.5, value `statValue` 19/800.
   - **`.detail`**: an icon, the label, and `detailValue` 16/700/1.35.
-  - **`.fee`**: a blush card, r16, the label, the value in `display` 38/900 `ltr()`, and an
-    optional note.
+  - **`.fee`**: a blush card with a blushLine hairline border, r16, the label, the value in
+    `display` 38/900 `ltr()`, and an optional note in `feeNote` 13/400/1.5, navy.
   - **Fee values**: printed exactly as passed.
-- [ ] T041 [P] [US2] Add `lib/core/widgets/app_progress_segments.dart`, `AppProgressSegments`
+- [X] T041 [P] [US2] Add `lib/core/widgets/app_progress_segments.dart`, `AppProgressSegments`
   (`step`, `total`, `label`), with tests in `test/core/widgets/app_progress_segments_test.dart`
   (C:ProgressSegments, FR-024).
   - **Inputs**: `total` is asserted to be 2–5. `step` is clamped to 0…total (spec edge case).
@@ -673,36 +693,46 @@ EmptyState early. After that, the [P] components can run in any order.
   - **Text**: the label in `message` 13.5/600, and the count from `l10n.stepOfTotal`.
   - **Tests**: every step 0…total for total 2–5. In `ar`, the count reads `"1 من 4"` with
     Western digits.
-- [ ] T042 [P] [US2] Add `lib/core/widgets/app_tracker_timeline.dart`, `AppTrackerTimeline`
+- [X] T042 [P] [US2] Add `lib/core/widgets/app_tracker_timeline.dart`, `AppTrackerTimeline`
   (`steps: List<AppTrackerStep(label, date?)>`, `current`, `note?`), with tests in
   `test/core/widgets/app_tracker_timeline_test.dart` (C:TrackerTimeline, FR-024).
   - **Container**: r18, top and step gap `s18`.
   - **Done steps**: a `timelineDot` 28 check on their plumage color, and a `timelineConnector` 3
     gradient connector to the next step's color. Style `timelineStep` 700, plus the date.
-  - **Current step**: a ring with a `timelineHalo` 5 apricotTint halo, style 800, and the
-    optional note on apricotTint, r12, in `bodyNote`.
+  - **Current step**: a **solid** plumage dot with a `timelineHalo` 5 apricotTint halo drawn
+    outside it (`BorderSide.strokeAlignOutside`, no layout space, no `BoxShadow`), style 800,
+    and the optional note on apricotTint, r12, in `bodyNote`.
+  - **Label rows** have a `minHeight` of `timelineDot` 28 with the text centred, matching the
+    export's 28 line height. Connectors are at least `timelineConnectorMin` 20 long.
   - **Upcoming steps**: an empty controlSoft ring, a slate label at 600, and no date.
   - **Plumage colors**: more than 5 steps reuse the plumage colors in order. `current` is clamped.
-- [ ] T043 [P] [US2] Add `lib/core/widgets/app_notification_row.dart`, `AppNotificationRow`, with
+- [X] T043 [P] [US2] Add `lib/core/widgets/app_notification_row.dart`, `AppNotificationRow`, with
   tests in `test/core/widgets/app_notification_row_test.dart` (C:NotificationRow, FR-025).
   - **Parameters**: `title`, `body`, `time`, `icon`, `tone: AppNotificationTone.apricot | plain`,
     `unread`, `university?`, `onTap?`.
-  - **Tone**: apricot is a plumage2 bubble with a navy icon; plain is per the export.
+  - **Tone**: apricot is a plumage2 bubble with a navy icon. plain is an `iconBubble` 44 circle:
+    white with a blushLine hairline when unread, ghost with no border when read. Icons are navy
+    at `AppIconSizes.bubble` 20 (the export's 19 maps to it).
   - **Unread rows**: a blush background and a raspberry `unreadDot` 9.
   - **Time**: slate on white, slateDark on blush (FR-042).
   - **Body**: `bodyNotification` 14/400/1.45, with the `isolate()`d university appended.
-- [ ] T044 [P] [US2] Add the shimmer and skeleton components (C:SkeletonCard, FR-027, R14). Tests
+  - **Unread**: the row's announcement ends with `l10n.notificationUnreadLabel`.
+  - **Focus ring**: inset (`insetFocusRing: true`), because rows are full width.
+  - **No `onTap`**: plain content, not dimmed, not announced as disabled.
+- [X] T044 [P] [US2] Add the shimmer and skeleton components (C:SkeletonCard, FR-027, R14). Tests
   go in `test/core/widgets/app_shimmer_test.dart` and `app_skeleton_card_test.dart`.
   - **`lib/core/widgets/app_shimmer.dart`**: `AppShimmer` (`child`, `enabled = true`) wraps
     `Shimmer.fromColors` with `shimmerBase` / `shimmerHighlight` and `AppMotion.shimmerPeriod`.
     It renders the child **static** when `MediaQuery.disableAnimations` is true.
   - **`lib/core/widgets/app_skeleton_card.dart`**: `AppSkeletonCard` (`rows = 2`, asserted 1–4).
     It is an r18 card with a header (logo block plus two lines) and its rows, in the line and
-    skeletonSoft tones. It is wrapped in `Semantics(label: l10n.loadingLabel)` with the children
+    skeletonSoft tones. Bar heights are `skeletonBarTitle` / `skeletonBar` / `skeletonBarSmall`,
+    the trailing block is `skeletonTrailingWidth` × `skeletonTrailingHeight`, and widths come
+    from `AppSkeletonFractions`. It is wrapped in `Semantics(label: l10n.loadingLabel)` with the children
     excluded.
   - **Tests**: 1–4 rows, the static case with reduced motion, and that it reads "Loading" in EN
     and AR.
-- [ ] T045 [US2] Create the barrel `lib/core/widgets/widgets.dart`, exporting every **public** US2
+- [X] T045 [US2] Create the barrel `lib/core/widgets/widgets.dart`, exporting every **public** US2
   component plus `AppScaffold` and `OfflineBanner`. It never exports `src/`. Depends on
   T025–T044.
   - Add a compile test in `test/core/widgets/widgets_barrel_test.dart` that imports only the

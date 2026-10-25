@@ -1,0 +1,34 @@
+/// The design-system components, in one import (spec 002, T045).
+///
+/// Features import this barrel and the theme accessors (`core/theme/`)
+/// only, never a component file directly, so the public surface is the one
+/// in `contracts/design-system.md`. Shared building blocks in `src/` are
+/// implementation details and are never exported (contract rule 8).
+/// `widgets_barrel_test.dart` fails if a public file here is left out.
+library;
+
+export 'package:apply_uni_app/core/widgets/app_banner.dart';
+export 'package:apply_uni_app/core/widgets/app_button.dart';
+export 'package:apply_uni_app/core/widgets/app_card.dart';
+export 'package:apply_uni_app/core/widgets/app_chip.dart';
+export 'package:apply_uni_app/core/widgets/app_empty_state.dart';
+export 'package:apply_uni_app/core/widgets/app_error_state.dart';
+export 'package:apply_uni_app/core/widgets/app_field_tile.dart';
+export 'package:apply_uni_app/core/widgets/app_icon_button.dart';
+export 'package:apply_uni_app/core/widgets/app_list_card.dart';
+// Also re-exports app_list_row_parts.dart (AppRowLeading, AppRowTrailing).
+export 'package:apply_uni_app/core/widgets/app_list_row.dart';
+export 'package:apply_uni_app/core/widgets/app_notification_row.dart';
+export 'package:apply_uni_app/core/widgets/app_offline_state.dart';
+export 'package:apply_uni_app/core/widgets/app_phone_field.dart';
+export 'package:apply_uni_app/core/widgets/app_progress_segments.dart';
+export 'package:apply_uni_app/core/widgets/app_scaffold.dart';
+export 'package:apply_uni_app/core/widgets/app_shimmer.dart';
+export 'package:apply_uni_app/core/widgets/app_skeleton_card.dart';
+export 'package:apply_uni_app/core/widgets/app_stat_tile.dart';
+export 'package:apply_uni_app/core/widgets/app_status_chip.dart';
+export 'package:apply_uni_app/core/widgets/app_text_field.dart';
+export 'package:apply_uni_app/core/widgets/app_tracker_step.dart';
+export 'package:apply_uni_app/core/widgets/app_tracker_timeline.dart';
+export 'package:apply_uni_app/core/widgets/app_university_card.dart';
+export 'package:apply_uni_app/core/widgets/offline_banner.dart';

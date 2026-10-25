@@ -135,6 +135,9 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
   /// 16 / 700 / 1.35: the detail StatTile value.
   TextStyle get detailValue => this[AppTextRole.detailValue];
 
+  /// 13 / 400 / 1.5: the fee StatTile note.
+  TextStyle get feeNote => this[AppTextRole.feeNote];
+
   /// 17 / 700: the full UniversityCard name.
   TextStyle get cardName => this[AppTextRole.cardName];
 

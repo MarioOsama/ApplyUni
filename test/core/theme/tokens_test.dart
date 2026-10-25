@@ -5,6 +5,7 @@ import 'package:apply_uni_app/core/theme/app_icon_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/theme/app_radii.dart';
 import 'package:apply_uni_app/core/theme/app_sizes.dart';
+import 'package:apply_uni_app/core/theme/app_skeleton_fractions.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_strokes.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
@@ -113,6 +114,12 @@ const Map<String, double> _specSizes = {
   'timelineDot': 28,
   'timelineConnector': 3,
   'timelineHalo': 5,
+  'timelineConnectorMin': 20,
+  'skeletonBarTitle': 14,
+  'skeletonBar': 13,
+  'skeletonBarSmall': 11,
+  'skeletonTrailingWidth': 48,
+  'skeletonTrailingHeight': 16,
   'progressSegment': 6,
   'unreadDot': 9,
   'bellBadge': 18,
@@ -303,6 +310,12 @@ final Map<String, double Function()> _sizes = {
   'timelineDot': () => AppSizes.timelineDot,
   'timelineConnector': () => AppSizes.timelineConnector,
   'timelineHalo': () => AppSizes.timelineHalo,
+  'timelineConnectorMin': () => AppSizes.timelineConnectorMin,
+  'skeletonBarTitle': () => AppSizes.skeletonBarTitle,
+  'skeletonBar': () => AppSizes.skeletonBar,
+  'skeletonBarSmall': () => AppSizes.skeletonBarSmall,
+  'skeletonTrailingWidth': () => AppSizes.skeletonTrailingWidth,
+  'skeletonTrailingHeight': () => AppSizes.skeletonTrailingHeight,
   'progressSegment': () => AppSizes.progressSegment,
   'unreadDot': () => AppSizes.unreadDot,
   'bellBadge': () => AppSizes.bellBadge,
@@ -524,6 +537,16 @@ void main() {
           expect(styles[role].fontSize, role.designSize, reason: role.name);
         }
       }
+    });
+  });
+
+  group('AppSkeletonFractions', () {
+    test('match data-model §5 (C:SkeletonCard)', () {
+      expect(AppSkeletonFractions.headerTitle, 0.60);
+      expect(AppSkeletonFractions.headerSubtitle, 0.30);
+      expect(AppSkeletonFractions.rowColumn, 0.65);
+      expect(AppSkeletonFractions.rowLineA, [0.80, 0.70, 0.75, 0.65]);
+      expect(AppSkeletonFractions.rowLineB, [0.55, 0.40, 0.50, 0.45]);
     });
   });
 

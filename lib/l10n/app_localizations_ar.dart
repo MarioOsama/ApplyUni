@@ -136,6 +136,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get selectCountryCodeLabel => 'اختيار رمز الدولة';
 
   @override
+  String get notificationUnreadLabel => 'غير مقروء';
+
+  @override
+  String universityFeeLine(String fee) {
+    return 'ابتداءً من $fee سنويًا';
+  }
+
+  @override
   String get placeholderComingSoon => 'قريبًا';
 
   @override

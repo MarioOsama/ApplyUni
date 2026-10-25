@@ -161,6 +161,9 @@ enum AppTextRole {
   /// 16 / 700 / 1.35: the detail StatTile value.
   detailValue(16, AppFontWeights.bold, lineHeight: 1.35, boostedInArabic: true),
 
+  /// 13 / 400 / 1.5: the fee StatTile note.
+  feeNote(13, AppFontWeights.regular, lineHeight: 1.5, boostedInArabic: true),
+
   /// 17 / 700: the full UniversityCard name.
   cardName(17, AppFontWeights.bold),
 

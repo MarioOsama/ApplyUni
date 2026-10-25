@@ -1,0 +1,297 @@
+import 'dart:async';
+
+import 'package:apply_uni_app/core/extensions/context_l10n.dart';
+import 'package:apply_uni_app/core/theme/app_colors.dart';
+import 'package:apply_uni_app/core/theme/app_colors_extension.dart';
+import 'package:apply_uni_app/core/theme/app_icon_sizes.dart';
+import 'package:apply_uni_app/core/theme/app_icons.dart';
+import 'package:apply_uni_app/core/theme/app_radii.dart';
+import 'package:apply_uni_app/core/theme/app_spacing.dart';
+import 'package:apply_uni_app/core/theme/app_state_tokens.dart';
+import 'package:apply_uni_app/core/theme/app_strokes.dart';
+import 'package:apply_uni_app/core/theme/app_text_styles.dart';
+import 'package:apply_uni_app/core/theme/app_typography.dart';
+import 'package:apply_uni_app/core/widgets/src/field_box_style.dart';
+import 'package:apply_uni_app/core/widgets/src/field_message.dart';
+import 'package:apply_uni_app/core/widgets/src/forced_interaction_state.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+
+/// The shared body of `AppTextField` and `AppPhoneField` (C:TextField,
+/// FR-019): the label, the field box, the valid check and the helper or
+/// error message, with an optional [prefix] box before the field.
+///
+/// The frame, not the theme's `InputDecorator`, owns every visual state:
+/// the theme keys borders off real focus, so a focus forced through
+/// [ForcedInteractionState] would never reach it, and its faded disabled
+/// border would fade twice under [AppStateTokens.disabledOpacity]. The
+/// inner `TextField` is bare, with every decoration slot set so the theme
+/// can't add a second outline. The label never floats, so it stays visible
+/// while typing; screen readers get it as the field's own label.
+class FieldFrame extends StatefulWidget {
+  /// Creates the frame. The parameters mirror `AppTextField`'s; see there.
+  const FieldFrame({
+    required this.label,
+    this.controller,
+    this.hint,
+    this.helperText,
+    this.errorText,
+    this.isValid = false,
+    this.enabled = true,
+    this.keyboardType,
+    this.textInputAction,
+    this.onChanged,
+    this.focusNode,
+    this.autofillHints,
+    this.textDirection,
+    this.prefix,
+    super.key,
+  });
+
+  /// The label above the field, and the field's screen-reader label.
+  final String label;
+
+  /// The text being edited, or null for one the frame keeps internally.
+  final TextEditingController? controller;
+
+  /// The placeholder shown while the field is empty.
+  final String? hint;
+
+  /// The derived helper line under the field (R13). The error replaces it.
+  final String? helperText;
+
+  /// The error message. Non-null puts the field in its error state.
+  final String? errorText;
+
+  /// Whether to show the valid check at the end. Ignored on error.
+  final bool isValid;
+
+  /// False fades the frame and makes the field unfocusable.
+  final bool enabled;
+
+  /// The keyboard to show.
+  final TextInputType? keyboardType;
+
+  /// The keyboard's action button.
+  final TextInputAction? textInputAction;
+
+  /// Called on every edit.
+  final ValueChanged<String>? onChanged;
+
+  /// The field's focus node, or null for one the frame owns.
+  final FocusNode? focusNode;
+
+  /// Autofill hints for the platform's autofill service.
+  final Iterable<String>? autofillHints;
+
+  /// Forces the input's direction (LTR for phone numbers, FR-045).
+  final TextDirection? textDirection;
+
+  /// A box at the start of the field row (the country code). The frame
+  /// neither fades nor borders it.
+  final Widget? prefix;
+
+  @override
+  State<FieldFrame> createState() => _FieldFrameState();
+}
+
+class _FieldFrameState extends State<FieldFrame> {
+  FocusNode? _ownedFocusNode;
+
+  FocusNode get _focusNode =>
+      widget.focusNode ?? (_ownedFocusNode ??= FocusNode());
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(_handleFocusChange);
+  }
+
+  @override
+  void didUpdateWidget(FieldFrame oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode == widget.focusNode) return;
+    (oldWidget.focusNode ?? _ownedFocusNode)?.removeListener(
+      _handleFocusChange,
+    );
+    if (widget.focusNode != null) {
+      _ownedFocusNode?.dispose();
+      _ownedFocusNode = null;
+    }
+    _focusNode.addListener(_handleFocusChange);
+  }
+
+  @override
+  void dispose() {
+    _focusNode.removeListener(_handleFocusChange);
+    _ownedFocusNode?.dispose();
+    super.dispose();
+  }
+
+  // The border follows focus, which the TextField doesn't report upward.
+  void _handleFocusChange() => setState(() {});
+
+  // A tap on the box's padding. Once focused, the keyboard may have been
+  // dismissed (Android back) with focus kept, so show it again.
+  void _handleBoxTap() {
+    if (_focusNode.hasFocus) {
+      unawaited(SystemChannels.textInput.invokeMethod<void>('TextInput.show'));
+    } else {
+      _focusNode.requestFocus();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final text = context.appText;
+    final enabled = widget.enabled;
+    final errorText = widget.errorText;
+    final hasError = errorText != null;
+    final focused =
+        enabled &&
+        (_focusNode.hasFocus ||
+            ForcedInteractionState.of(context).contains(WidgetState.focused));
+
+    // Every faded part gets its own Opacity, leaving out [prefix]: the
+    // country-code box fades itself through InteractiveSurface when it is
+    // disabled, and one shared Opacity would fade it twice.
+    Widget fade(Widget child) => Opacity(
+      opacity: enabled ? 1 : AppStateTokens.disabledOpacity,
+      child: child,
+    );
+
+    final label = ExcludeSemantics(
+      // Read once, as the field's own label (see the Semantics below).
+      child: Text(
+        widget.label,
+        style: text.caption.copyWith(
+          // C:TextField bolds the label on error. Slate Dark, not the
+          // export's Slate, because fields sit on Ghost (R6).
+          fontWeight: hasError ? AppFontWeights.bold : AppFontWeights.semiBold,
+          color: hasError ? colors.error : colors.textSecondaryOnTint,
+        ),
+      ),
+    );
+
+    final (borderColor, borderWidth) = hasError
+        ? (colors.errorBorder, AppStrokes.error)
+        : focused
+        ? (AppColors.navy, AppStrokes.focus)
+        : (AppColors.lineStrong, AppStrokes.hairline);
+    final showValid = widget.isValid && !hasError;
+
+    final box = Semantics(
+      container: true,
+      label: widget.label,
+      validationResult: hasError
+          ? SemanticsValidationResult.invalid
+          : showValid
+          ? SemanticsValidationResult.valid
+          : SemanticsValidationResult.none,
+      child: GestureDetector(
+        // The bare input is one line tall; this lets a tap anywhere in the
+        // 52 box, padding included, focus it.
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: enabled ? _handleBoxTap : null,
+        child: Container(
+          constraints: BoxConstraints(minHeight: fieldMinHeight),
+          padding: EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.s16),
+          decoration: BoxDecoration(
+            color: hasError ? colors.errorSurface : AppColors.white,
+            borderRadius: AppRadii.fieldBorder,
+            border: Border.all(color: borderColor, width: borderWidth),
+          ),
+          child: Row(
+            children: [
+              Expanded(child: _input(context)),
+              if (showValid) ...[
+                // The export spreads value and check apart with no set gap;
+                // s8 keeps a long value off the icon (derived).
+                SizedBox(width: AppSpacing.s8),
+                Icon(
+                  AppIcons.check,
+                  size: AppIconSizes.inline,
+                  color: colors.success,
+                  semanticLabel: context.l10n.validLabel,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final prefix = widget.prefix;
+    final row = prefix == null
+        ? fade(box)
+        // Both boxes share fieldMinHeight and the input style, so they line
+        // up without IntrinsicHeight, which would take the TextField's 48
+        // intrinsic and make this field taller than a plain one.
+        : Row(
+            children: [
+              prefix,
+              SizedBox(width: AppSpacing.s8),
+              Expanded(child: fade(box)),
+            ],
+          );
+
+    final hasMessage = hasError || widget.helperText != null;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        fade(label),
+        SizedBox(height: AppSpacing.s4),
+        row,
+        if (hasMessage) ...[
+          SizedBox(height: AppSpacing.s4),
+          fade(
+            FieldMessage(errorText: errorText, helperText: widget.helperText),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _input(BuildContext context) {
+    final colors = context.appColors;
+    final text = context.appText;
+    return TextField(
+      controller: widget.controller,
+      focusNode: _focusNode,
+      enabled: widget.enabled,
+      keyboardType: widget.keyboardType,
+      textInputAction: widget.textInputAction,
+      onChanged: widget.onChanged,
+      autofillHints: widget.autofillHints,
+      textDirection: widget.textDirection,
+      style: text.input.copyWith(color: colors.textPrimary),
+      // FR-019's raspberry caret, set here so it holds under any theme.
+      cursorColor: colors.primary,
+      decoration: InputDecoration(
+        hintText: widget.hint,
+        // Slate Dark on the blush error fill, where Slate misses AA (R6).
+        hintStyle: text.input.copyWith(
+          color: widget.errorText != null
+              ? colors.textSecondaryOnTint
+              : colors.textSecondary,
+        ),
+        // Bare on purpose: the frame draws the box (see the class doc).
+        isCollapsed: true,
+        filled: false,
+        contentPadding: EdgeInsets.zero,
+        constraints: const BoxConstraints(),
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        disabledBorder: InputBorder.none,
+        errorBorder: InputBorder.none,
+        focusedErrorBorder: InputBorder.none,
+      ),
+    );
+  }
+}

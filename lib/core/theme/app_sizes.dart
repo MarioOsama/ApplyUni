@@ -97,6 +97,27 @@ abstract final class AppSizes {
   /// C:TrackerTimeline.
   static double get timelineHalo => 5.w;
 
+  /// Minimum length of a tracker connector between two steps: 20 at the
+  /// design size. C:TrackerTimeline.
+  static double get timelineConnectorMin => 20.w;
+
+  /// Skeleton title bar height: 14 at the design size. C:SkeletonCard.
+  static double get skeletonBarTitle => 14.w;
+
+  /// Skeleton text bar height: 13 at the design size. C:SkeletonCard.
+  static double get skeletonBar => 13.w;
+
+  /// Skeleton secondary bar height: 11 at the design size. C:SkeletonCard.
+  static double get skeletonBarSmall => 11.w;
+
+  /// Width of the skeleton row's trailing block: 48 at the design size.
+  /// C:SkeletonCard. Not the tap target, which is unscaled.
+  static double get skeletonTrailingWidth => 48.w;
+
+  /// Height of the skeleton row's trailing block: 16 at the design size.
+  /// C:SkeletonCard.
+  static double get skeletonTrailingHeight => 16.w;
+
   /// Progress segment height: 6 at the design size. C:ProgressSegments.
   static double get progressSegment => 6.w;
 

@@ -1,0 +1,284 @@
+import 'package:apply_uni_app/core/extensions/context_l10n.dart';
+import 'package:apply_uni_app/core/theme/app_colors.dart';
+import 'package:apply_uni_app/core/theme/app_gradients.dart';
+import 'package:apply_uni_app/core/theme/app_icon_sizes.dart';
+import 'package:apply_uni_app/core/theme/app_radii.dart';
+import 'package:apply_uni_app/core/theme/app_sizes.dart';
+import 'package:apply_uni_app/core/theme/app_spacing.dart';
+import 'package:apply_uni_app/core/theme/app_state_tokens.dart';
+import 'package:apply_uni_app/core/theme/app_strokes.dart';
+import 'package:apply_uni_app/core/theme/app_text_styles.dart';
+import 'package:apply_uni_app/core/widgets/src/fill_width.dart';
+import 'package:apply_uni_app/core/widgets/src/interactive_surface.dart';
+import 'package:flutter/material.dart';
+
+/// The four text-button variants of C:Button.
+enum _ButtonVariant { primary, navy, outline, text }
+
+/// A labelled button (C:Button, FR-016): the page's main action, a
+/// secondary action, or a quiet text action.
+///
+/// - [AppButton.primary]: the Raspberry Deep → Raspberry gradient (FR-043).
+/// - [AppButton.navy]: a navy fill.
+/// - [AppButton.outline]: a navy outline, for the second action.
+/// - [AppButton.text]: navy text with no fill. It is a button, not a link,
+///   so it is navy as C:Button draws it, not the theme's raspberry link
+///   colour.
+///
+/// The design heights are floors: at a large text scale a long label wraps
+/// and the button grows rather than clipping it. With [expand] it fills the
+/// width its parent allows; otherwise it is as wide as its content.
+///
+/// The derived states (FR-051, research R13) come from
+/// [InteractiveSurface]: pressed, focus ring and, when [onPressed] is null,
+/// disabled. While [isLoading], a spinner replaces the label and icon, the
+/// button keeps its size and colours, ignores taps and announces
+/// "Loading".
+class AppButton extends StatelessWidget {
+  /// The main action: the primary gradient with a white label.
+  const AppButton.primary({
+    required this.label,
+    this.onPressed,
+    this.icon,
+    this.isLoading = false,
+    this.expand = true,
+    this.semanticLabel,
+    super.key,
+  }) : _variant = _ButtonVariant.primary;
+
+  /// A filled navy button with a white label.
+  const AppButton.navy({
+    required this.label,
+    this.onPressed,
+    this.icon,
+    this.isLoading = false,
+    this.expand = true,
+    this.semanticLabel,
+    super.key,
+  }) : _variant = _ButtonVariant.navy;
+
+  /// A navy outline with a navy label, for a secondary action.
+  const AppButton.outline({
+    required this.label,
+    this.onPressed,
+    this.icon,
+    this.isLoading = false,
+    this.expand = true,
+    this.semanticLabel,
+    super.key,
+  }) : _variant = _ButtonVariant.outline;
+
+  /// Navy text with no fill or border, for a quiet action.
+  const AppButton.text({
+    required this.label,
+    this.onPressed,
+    this.icon,
+    this.isLoading = false,
+    this.expand = true,
+    this.semanticLabel,
+    super.key,
+  }) : _variant = _ButtonVariant.text;
+
+  /// The visible label.
+  final String label;
+
+  /// Called on tap. Null disables the button.
+  final VoidCallback? onPressed;
+
+  /// An optional icon before the label, usually an `AppIcons` constant.
+  final IconData? icon;
+
+  /// Whether the action is running: a spinner replaces the content and
+  /// taps are ignored, at the same size.
+  final bool isLoading;
+
+  /// Whether the button fills the available width (true) or hugs its
+  /// content (false).
+  final bool expand;
+
+  /// What a screen reader says instead of [label], when the label alone is
+  /// ambiguous (for example "Apply to Istanbul University" for "Apply").
+  final String? semanticLabel;
+
+  final _ButtonVariant _variant;
+
+  bool get _filled =>
+      _variant == _ButtonVariant.primary || _variant == _ButtonVariant.navy;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = context.appText;
+    final foreground = _filled ? AppColors.white : AppColors.navy;
+    final textStyle = switch (_variant) {
+      _ButtonVariant.primary || _ButtonVariant.navy => text.button,
+      _ButtonVariant.outline => text.buttonSecondary,
+      _ButtonVariant.text => text.buttonText,
+    }.copyWith(color: foreground);
+    final minHeight = switch (_variant) {
+      _ButtonVariant.primary || _ButtonVariant.navy => AppSizes.buttonHeight,
+      _ButtonVariant.outline => AppSizes.buttonSecondaryHeight,
+      // C:Button draws the text button at a 44 minimum, the same visual
+      // floor as the floating button; the hit area is still minTapTarget.
+      _ButtonVariant.text => AppSizes.floatingButton,
+    };
+    final paddingX = switch (_variant) {
+      _ButtonVariant.primary || _ButtonVariant.navy => AppSpacing.s24,
+      // The export's `box-sizing: border-box` puts the 22 padding inside
+      // the border, which the decoration paints over this padding.
+      _ButtonVariant.outline => AppSpacing.s22 + AppStrokes.outline,
+      _ButtonVariant.text => 0.0,
+    };
+    final isText = _variant == _ButtonVariant.text;
+
+    final content = _Content(
+      label: label,
+      icon: icon,
+      style: textStyle,
+      iconColor: foreground,
+      iconSize: isText ? AppIconSizes.inline : AppIconSizes.row,
+      gap: isText ? AppSpacing.s6 : AppSpacing.s8,
+      // A caller's semanticLabel replaces the label instead of being read
+      // before it.
+      excludeLabelSemantics: semanticLabel != null,
+    );
+
+    final visual = ConstrainedBox(
+      constraints: BoxConstraints(minHeight: minHeight),
+      child: DecoratedBox(
+        decoration: _decoration(),
+        child: Padding(
+          padding: EdgeInsetsDirectional.symmetric(horizontal: paddingX),
+          // Factors of 1 keep the content's own size; the min height and
+          // FillWidth's tight width then centre it, without the box growing
+          // to the screen's height the way a plain Center would.
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: isLoading
+                ? _Loading(content: content, color: foreground)
+                : content,
+          ),
+        ),
+      ),
+    );
+
+    Widget button = InteractiveSurface(
+      shape: AppRadii.pillShape,
+      filled: _filled,
+      onTap: onPressed,
+      semanticLabel: isLoading ? context.l10n.loadingLabel : semanticLabel,
+      child: visual,
+    );
+    if (isLoading) {
+      // Loading is not disabled: the button keeps its colours and opacity
+      // (R13), so input is blocked around the surface rather than by
+      // dropping its callback. IgnorePointer also drops the semantic tap.
+      button = IgnorePointer(child: ExcludeFocus(child: button));
+    }
+    return expand ? FillWidth(child: button) : button;
+  }
+
+  ShapeDecoration _decoration() {
+    return switch (_variant) {
+      _ButtonVariant.primary => const ShapeDecoration(
+        gradient: AppGradients.primary,
+        shape: AppRadii.pillShape,
+      ),
+      _ButtonVariant.navy => const ShapeDecoration(
+        color: AppColors.navy,
+        shape: AppRadii.pillShape,
+      ),
+      // The side is inside the pill, so the outer height stays the token,
+      // like the export's `box-sizing: border-box`.
+      _ButtonVariant.outline => ShapeDecoration(
+        shape: AppRadii.pillShape.copyWith(
+          side: BorderSide(color: AppColors.navy, width: AppStrokes.outline),
+        ),
+      ),
+      _ButtonVariant.text => const ShapeDecoration(shape: AppRadii.pillShape),
+    };
+  }
+}
+
+/// The optional leading icon and the label.
+///
+/// A `Row`, not a `WidgetSpan` in the label: a `WidgetSpan` scales with the
+/// text, which would draw the icon and gap 1.3 times their tokens at a 1.3
+/// text scale, while every other icon in the system keeps its size. The
+/// label is a loose `Flexible` in a min-size row, so it wraps when the
+/// width is bounded and still lays out when it is not (a content-width
+/// button inside a `Row`).
+class _Content extends StatelessWidget {
+  const _Content({
+    required this.label,
+    required this.icon,
+    required this.style,
+    required this.iconColor,
+    required this.iconSize,
+    required this.gap,
+    required this.excludeLabelSemantics,
+  });
+
+  final String label;
+  final IconData? icon;
+  final TextStyle style;
+  final Color iconColor;
+  final double iconSize;
+  final double gap;
+  final bool excludeLabelSemantics;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = this.icon;
+    final text = Text(label, style: style, textAlign: TextAlign.center);
+    return ExcludeSemantics(
+      excluding: excludeLabelSemantics,
+      child: icon == null
+          ? text
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: iconSize, color: iconColor),
+                SizedBox(width: gap),
+                Flexible(child: text),
+              ],
+            ),
+    );
+  }
+}
+
+/// The spinner over the content, which stays laid out but invisible so
+/// the button keeps its idle size in every language and text scale.
+class _Loading extends StatelessWidget {
+  const _Loading({required this.content, required this.color});
+
+  final Widget content;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Visibility(
+          visible: false,
+          maintainSize: true,
+          maintainAnimation: true,
+          maintainState: true,
+          child: content,
+        ),
+        ExcludeSemantics(
+          child: SizedBox.square(
+            dimension: AppStateTokens.loadingIndicatorSize,
+            child: CircularProgressIndicator(
+              strokeWidth: AppStateTokens.loadingStroke,
+              color: color,
+              // The theme's Line track would draw a ring on the fill.
+              backgroundColor: Colors.transparent,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

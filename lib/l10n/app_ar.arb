@@ -36,6 +36,8 @@
   "validLabel": "صحيح",
   "stepOfTotal": "{step} من {total}",
   "selectCountryCodeLabel": "اختيار رمز الدولة",
+  "notificationUnreadLabel": "غير مقروء",
+  "universityFeeLine": "ابتداءً من {fee} سنويًا",
   "placeholderComingSoon": "قريبًا",
   "placeholderExploreBody": "ستجد الجامعات والبرامج هنا.",
   "placeholderSavedBody": "ستظهر هنا الجامعات والبرامج التي تحفظها.",
