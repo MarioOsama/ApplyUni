@@ -211,6 +211,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'re offline'**
   String get offlineBanner;
+
+  /// Label of the Explore tab in the bottom tab bar, where students discover universities and programmes. Keep it to one short word so it fits under the tab icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore'**
+  String get tabExplore;
+
+  /// Label of the Saved tab in the bottom tab bar, which lists the universities and programmes the student has saved. Keep it to one short word so it fits under the tab icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get tabSaved;
+
+  /// Label of the Applications tab in the bottom tab bar, which lists the student's university applications and their status. Keep it short so it fits under the tab icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications'**
+  String get tabApplications;
+
+  /// Label of the Profile tab in the bottom tab bar, which holds the student's account and settings. Keep it to one short word so it fits under the tab icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get tabProfile;
+
+  /// Button on an error message that tries the failed action again, for example reloading a screen that could not load.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get actionRetry;
+
+  /// Accessibility label read by screen readers for the back button (an arrow icon) at the top of a screen. It returns to the previous screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get actionBack;
+
+  /// Accessibility label read by screen readers for the close button (an X icon) at the top of a full-screen flow. It closes the flow.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get actionClose;
+
+  /// Accessibility label read by screen readers for the heart icon button that saves a university or programme to the student's Saved list. It means 'save to my list', not 'store a file'.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get actionSave;
+
+  /// Accessibility label read by screen readers for the share icon button at the top of a university or programme page. It opens the device's share sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get actionShare;
+
+  /// Accessibility label read by screen readers for the notifications bell icon at the top of the main screens, when there are no unread notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notificationsLabel;
+
+  /// Accessibility label read by screen readers for the notifications bell icon at the top of the main screens, when there are unread notifications and the bell shows a dot without a number.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications, new unread'**
+  String get notificationsUnreadLabel;
+
+  /// Accessibility label read by screen readers for the notifications bell when it shows a number badge. count is the number of unread notifications; keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 unread notification} other{{count} unread notifications}}'**
+  String notificationsUnreadCount(int count);
+
+  /// Accessibility label read by screen readers for the language toggle at the top of the main screens, which shows a short text such as 'EN · ع'. It switches the app between English and Arabic.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch language'**
+  String get switchLanguageLabel;
+
+  /// Accessibility label that screen readers announce for loading placeholders (grey skeleton shapes and spinners) while content is loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get loadingLabel;
+
+  /// Accessibility label read by screen readers for the check icon shown at the end of a text field when what the user typed is valid.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid'**
+  String get validLabel;
+
+  /// Progress count next to the step indicator of a multi-step flow, for example '2 of 5'. step is the current step and total the number of steps; keep {step} and {total} unchanged, they are shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{step} of {total}'**
+  String stepOfTotal(int step, int total);
+
+  /// Accessibility label read by screen readers for the country-code button at the start of the phone number field, which shows a code such as +20. Tapping it lets the user choose the country code.
+  ///
+  /// In en, this message translates to:
+  /// **'Select country code'**
+  String get selectCountryCodeLabel;
+
+  /// Title of the temporary screen shown in a tab whose feature is not built yet. Replaced by real content in later releases.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get placeholderComingSoon;
+
+  /// Body text on the temporary screen of the Explore tab, below the 'Coming soon' title, saying what the tab will hold. Replaced by real content in later releases.
+  ///
+  /// In en, this message translates to:
+  /// **'Find universities and programmes here.'**
+  String get placeholderExploreBody;
+
+  /// Body text on the temporary screen of the Saved tab, below the 'Coming soon' title, saying what the tab will hold. Replaced by real content in later releases.
+  ///
+  /// In en, this message translates to:
+  /// **'Universities and programmes you save will appear here.'**
+  String get placeholderSavedBody;
+
+  /// Body text on the temporary screen of the Applications tab, below the 'Coming soon' title, saying what the tab will hold. Replaced by real content in later releases.
+  ///
+  /// In en, this message translates to:
+  /// **'Your applications and their status will appear here.'**
+  String get placeholderApplicationsBody;
+
+  /// Body text on the temporary screen of the Profile tab, below the 'Coming soon' title, saying what the tab will hold. Replaced by real content in later releases.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile and settings will appear here.'**
+  String get placeholderProfileBody;
+
+  /// Label of a developer and QA button that opens the developer tools. Shown only in development builds; end users never see it in the production app.
+  ///
+  /// In en, this message translates to:
+  /// **'Dev tools'**
+  String get devToolsLabel;
 }
 
 class _AppLocalizationsDelegate

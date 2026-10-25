@@ -140,17 +140,17 @@ app uses them yet.
 
 **⚠️ CRITICAL**: no user-story task starts before this phase is done.
 
-- [ ] T006 Load the real fonts in every widget test (R16).
+- [X] T006 Load the real fonts in every widget test (R16).
   - Add `test/helpers/app_fonts.dart` with `loadAppFonts()`. It reads the six Cairo files and
     `lucide.ttf` from disk (`File('assets/fonts/...').readAsBytes()`) and registers them with
     `FontLoader('Cairo')` and `FontLoader('Lucide')`.
   - Add `test/flutter_test_config.dart`, whose `testExecutable` calls `loadAppFonts()` before
     `testMain()`.
-- [ ] T007 Run the full 001 suite with the real fonts (`fvm flutter test --exclude-tags golden`).
+- [X] T007 Run the full 001 suite with the real fonts (`fvm flutter test --exclude-tags golden`).
   - Fix any 001 test whose expectations relied on the default test font's metrics. Cairo's
     natural line height is 1.874 (R2); `test/app/responsive_layout_test.dart` is the likely one.
   - Fix the expectations, not the fonts. Note each change in the commit message.
-- [ ] T008 [P] Add `lib/core/utils/bidi.dart` (R8), with tests in
+- [X] T008 [P] Add `lib/core/utils/bidi.dart` (R8), with tests in
   `test/core/utils/bidi_test.dart`.
   - `isolate(String)` wraps the string in U+2068 FSI … U+2069 PDI.
   - `ltr(String)` wraps it in U+2066 LRI … U+2069 PDI.
@@ -159,7 +159,7 @@ app uses them yet.
   - Rendering test (needs T006's real fonts): with Cairo, `isolate('abc')`, `ltr('abc')` and
     an Arabic sample each lay out to the same width as the unwrapped string, so the isolates draw
     no box and pull in no fallback glyph (R8).
-- [ ] T009 [P] Add the token scan, `tool/check_design_tokens.dart`, using the SDK only, in the
+- [X] T009 [P] Add the token scan, `tool/check_design_tokens.dart`, using the SDK only, in the
   style of `tool/check_coverage.dart` (R12). Its test is `test/tool/check_design_tokens_test.dart`.
   - **Scope**: scan `lib/**/*.dart`, except `lib/core/theme/`, `lib/l10n/` and generated
     `*.g.dart` / `*.freezed.dart`.
@@ -184,7 +184,7 @@ app uses them yet.
     "Analyze": `dart run tool/check_design_tokens.dart`.
   - Run it on the current `lib/` and confirm `0 violations`. A dry run of these rules on 001's
     code already found none.
-- [ ] T010 Add every string components, tabs and placeholders own (R15, FR-030) to
+- [X] T010 Add every string components, tabs and placeholders own (R15, FR-030) to
   `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb`, then run `fvm flutter gen-l10n`.
   - Each key gets an `@key` description in the existing style, saying where it shows and what
     must not be translated.
@@ -204,7 +204,7 @@ app uses them yet.
   | `actionShare` | Share | مشاركة |
   | `notificationsLabel` | Notifications | الإشعارات |
   | `notificationsUnreadLabel` | Notifications, new unread | الإشعارات، توجد إشعارات جديدة |
-  | `notificationsUnreadCount` | `{count, plural, =1{1 unread notification} other{{count} unread notifications}}` | `{count, plural, =1{إشعار واحد غير مقروء} =2{إشعاران غير مقروءين} few{{count} إشعارات غير مقروءة} other{{count} إشعار غير مقروء}}` |
+  | `notificationsUnreadCount` | `{count, plural, =1{1 unread notification} other{{count} unread notifications}}` | `{count, plural, =1{إشعار واحد غير مقروء} =2{إشعاران غير مقروءين} few{{count} إشعارات غير مقروءة} many{{count} إشعارًا غير مقروء} other{{count} إشعار غير مقروء}}` |
   | `switchLanguageLabel` | Switch language | تغيير اللغة |
   | `loadingLabel` | Loading | جارٍ التحميل |
   | `validLabel` | Valid | صحيح |

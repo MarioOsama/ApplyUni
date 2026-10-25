@@ -71,4 +71,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineBanner => 'You\'re offline';
+
+  @override
+  String get tabExplore => 'Explore';
+
+  @override
+  String get tabSaved => 'Saved';
+
+  @override
+  String get tabApplications => 'Applications';
+
+  @override
+  String get tabProfile => 'Profile';
+
+  @override
+  String get actionRetry => 'Retry';
+
+  @override
+  String get actionBack => 'Back';
+
+  @override
+  String get actionClose => 'Close';
+
+  @override
+  String get actionSave => 'Save';
+
+  @override
+  String get actionShare => 'Share';
+
+  @override
+  String get notificationsLabel => 'Notifications';
+
+  @override
+  String get notificationsUnreadLabel => 'Notifications, new unread';
+
+  @override
+  String notificationsUnreadCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unread notifications',
+      one: '1 unread notification',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get switchLanguageLabel => 'Switch language';
+
+  @override
+  String get loadingLabel => 'Loading';
+
+  @override
+  String get validLabel => 'Valid';
+
+  @override
+  String stepOfTotal(int step, int total) {
+    return '$step of $total';
+  }
+
+  @override
+  String get selectCountryCodeLabel => 'Select country code';
+
+  @override
+  String get placeholderComingSoon => 'Coming soon';
+
+  @override
+  String get placeholderExploreBody => 'Find universities and programmes here.';
+
+  @override
+  String get placeholderSavedBody =>
+      'Universities and programmes you save will appear here.';
+
+  @override
+  String get placeholderApplicationsBody =>
+      'Your applications and their status will appear here.';
+
+  @override
+  String get placeholderProfileBody =>
+      'Your profile and settings will appear here.';
+
+  @override
+  String get devToolsLabel => 'Dev tools';
 }
