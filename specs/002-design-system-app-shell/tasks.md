@@ -77,7 +77,7 @@ Every component test in US2 and US3 uses `test/helpers/component_harness.dart` (
 **Purpose**: bundle the fonts, icon font, licences and logo, and add `shimmer`. Nothing in the
 app uses them yet.
 
-- [ ] T001 Generate the six static Cairo fonts from the design's variable font, following
+- [X] T001 Generate the six static Cairo fonts from the design's variable font, following
   research R1. This uses local tools only: fontTools 4.59 is installed, and it is not a project
   dependency.
   - Run the scripts from `$CLAUDE_JOB_DIR/tmp`, not from the repo.
@@ -87,17 +87,17 @@ app uses them yet.
   - Subset each instance with `python -I -m fontTools.subset <tmp>/Cairo-<w>.ttf --unicodes=<ranges> --layout-features='*' --name-IDs='*' --notdef-outline --output-file=assets/fonts/cairo/Cairo-<Name>.ttf`.
     - `<ranges>` is the union of the three `unicode-range` lists in
       `docs/design/assets/fonts/fonts.css` (Arabic, LatinExt and Latin).
-    - The bidi isolates U+2066–U+2069 (R8) are already inside Latin's `U+2000-206F`, so don't add
-      them a second time.
+    - Cairo has no glyphs for the bidi isolates U+2066–U+2069, although Latin's `U+2000-206F`
+      covers them. They render through the shaper instead (R8); T008 checks this.
     - `--layout-features='*'` keeps the Arabic shaping (GSUB/GPOS).
   - Check each output:
     - `OS/2.usWeightClass` equals its weight.
-    - The cmap contains U+0627, U+0660, U+00B7, U+2019, U+2013 and U+2066–U+2069.
+    - The cmap contains U+0627, U+0660, U+00B7, U+2019 and U+2013.
     - The six files total about 1 MB or less.
   - Copy `docs/design/assets/fonts/OFL.txt` to `assets/licenses/cairo-OFL.txt`.
   - Write `assets/fonts/cairo/README.md`: the source file, the exact commands, the ranges, and
     the SHA-256 of each output.
-- [ ] T002 [P] Bundle the Lucide icon font, following research R3.
+- [X] T002 [P] Bundle the Lucide icon font, following research R3.
   - Download `https://registry.npmjs.org/lucide-static/-/lucide-static-0.469.0.tgz` into a new,
     empty directory under `$CLAUDE_JOB_DIR/tmp`.
   - Compute `sha256` (base64) of the tarball, extract it there with `tar -xzf`, and compute the
@@ -112,7 +112,7 @@ app uses them yet.
     if one differs.
   - Write `assets/fonts/lucide/README.md`: the source URL, the version, the integrity values for
     the tarball and the TTF, and the TTF size.
-- [ ] T003 [P] Generate the root-NavBar logo variants from
+- [X] T003 [P] Generate the root-NavBar logo variants from
   `docs/design/brand/applyuni_logo_fullcolour_1024.png`, using the 001 Pillow method from
   `docs/design/brand/README.md`.
   - Use a local `python -I` script in `$CLAUDE_JOB_DIR/tmp`.
@@ -121,7 +121,7 @@ app uses them yet.
     and `3.0x/`.
   - Never re-export from a PDF or screenshot (FR-013).
   - Add the outputs to the "Platform assets" list in `docs/design/brand/README.md`.
-- [ ] T004 Update `pubspec.yaml` (depends on T001–T003).
+- [X] T004 Update `pubspec.yaml` (depends on T001–T003).
   - `flutter: fonts:`
     - family `Cairo`, with the six files at `weight: 400…900`
     - family `Lucide`, with `assets/fonts/lucide/lucide.ttf`
@@ -129,7 +129,7 @@ app uses them yet.
   - Add `shimmer: ^3.0.0` under `dependencies`. 4.0.0 needs Dart 3.12 (R14).
   - Run `fvm flutter pub get`. Confirm that `pubspec.lock` resolves shimmer to `3.0.0`, and keep
     the lock file.
-- [ ] T005 [P] Create `dart_test.yaml` at the repo root, declaring the `golden` tag with a
+- [X] T005 [P] Create `dart_test.yaml` at the repo root, declaring the `golden` tag with a
   one-line description. Golden tests are Linux-only (R16).
 
 ---
@@ -156,6 +156,9 @@ app uses them yet.
   - `ltr(String)` wraps it in U+2066 LRI … U+2069 PDI.
   - Tests: the wrapping is exact, the content is untouched, an empty string still works, and
     nothing is reformatted (digits and separators stay as passed).
+  - Rendering test (needs T006's real fonts): with Cairo, `isolate('abc')`, `ltr('abc')` and
+    an Arabic sample each lay out to the same width as the unwrapped string, so the isolates draw
+    no box and pull in no fallback glyph (R8).
 - [ ] T009 [P] Add the token scan, `tool/check_design_tokens.dart`, using the SDK only, in the
   style of `tool/check_coverage.dart` (R12). Its test is `test/tool/check_design_tokens_test.dart`.
   - **Scope**: scan `lib/**/*.dart`, except `lib/core/theme/`, `lib/l10n/` and generated
@@ -1208,7 +1211,8 @@ portrait-only and iPhone-only.
   and only Maro can check it.
 - [ ] T103 **[Device]** Check, on a real Android phone and an iOS simulator in Arabic, that the
   primary button label, the ActionBar label and the tab labels render in true bold (FR-043,
-  SC-005, US1 #2). Widget tests can't catch this.
+  SC-005, US1 #2). Widget tests can't catch this. On the same devices, check that an isolated
+  name and an `ltr()` value in Arabic show no boxes or gaps (R8).
 - [ ] T104 Set CLAUDE.md §15 row 002 to ✅, **only** once T102 and T103 are done and every
   Definition of Done item in CLAUDE.md §14 holds.
 

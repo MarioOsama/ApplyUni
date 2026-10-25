@@ -11,8 +11,7 @@ Inputs: the spec, the Claude Design exports in `docs/design/`, the spec 001 code
 **Decision**: Generate six static TTFs from `docs/design/assets/fonts/Cairo-Variable.ttf`, at
 `wght` 400, 500, 600, 700, 800 and 900 with `slnt` 0. Use `fontTools.varLib.instancer`, a local
 tool that is not a project dependency, the same way 001 used Pillow for the splash assets. Subset
-each file to the Latin, Latin Ext and Arabic ranges that `fonts.css` uses, plus U+2066–U+2069 (the
-bidi isolates). Declare one `Cairo` family in `pubspec.yaml` with a `weight:` per file. The
+each file to the Latin, Latin Ext and Arabic ranges that `fonts.css` uses. Declare one `Cairo` family in `pubspec.yaml` with a `weight:` per file. The
 generation command and the SHA-256 of each output are recorded in `assets/fonts/cairo/README.md`.
 
 **Rationale**:
@@ -28,6 +27,9 @@ generation command and the SHA-256 of each output are recorded in `assets/fonts/
 - The font has all the glyphs FR-010 needs: Arabic letters, Arabic-Indic digits (U+0660…), "·",
   "’" and "–".
 - No runtime download (FR-009), and no `google_fonts` package, per the brief.
+- The source font has no glyphs for the bidi isolates U+2066–U+2069 (or ZWJ/ZWNJ/LRM/RLM),
+  although `fonts.css`'s ranges include them. Subsetting can't add glyphs, so they aren't in the
+  outputs. Found in T001 (2026-10-25). See R8 for how they still render invisibly.
 
 **Alternatives considered**:
 - Ship `Cairo-Variable.ttf` with `fontVariations` on every style. One file, about 600 KB, but
@@ -65,9 +67,11 @@ no-overflow tests run with the real font (R16).
 **Decision**:
 - Bundle `lucide.ttf` from the npm package `lucide-static@0.469.0`, the exact version the
   design names, as `assets/fonts/lucide/lucide.ttf`, with its ISC `LICENSE`.
-  - Size: 680,144 bytes.
-  - npm integrity: `sha256-sv5mDjSQUZ+QlavL0+PxsN5M9+ETkHKyXur0ZI7o8HM=` (verified on
-    2026-10-24).
+  - Size of `lucide.ttf`: 680,144 bytes.
+  - sha256 of `lucide.ttf` (base64): `sv5mDjSQUZ+QlavL0+PxsN5M9+ETkHKyXur0ZI7o8HM=` (verified on
+    2026-10-24, re-checked on 2026-10-25). This is the TTF's hash, not npm's tarball
+    integrity: npm's `dist.integrity` is sha512 of the tarball. The tarball's values are in
+    `assets/fonts/lucide/README.md`.
 - Declare a `Lucide` font family.
 - `AppIcons` holds `const IconData` constants, one per icon the design uses. The codepoints come
   from `lucide.css` (see [data-model.md](data-model.md) §6).
@@ -204,8 +208,12 @@ Components that show names or values apply them internally: ListRow title and su
 UniversityCard name, NotificationRow university, the price trailing, and the TextField prefix.
 Values print exactly as passed; there's no number formatting (spec assumption).
 
-**Rationale**: Flutter has no `<bdi>`. Unicode isolates are the standard equivalent, and Cairo
-renders them invisibly. The subset in R1 keeps U+2066–2069.
+**Rationale**: Flutter has no `<bdi>`. Unicode isolates are the standard equivalent.
+
+**Rendering** **[Maro, 2026-10-25]**: Cairo has no glyphs for U+2066–2069 (R1). We rely on the
+shaper: ICU applies the isolates during bidi resolution, and HarfBuzz treats them as
+default-ignorable, so they draw nothing. No glyphs are patched into the font. This is checked by
+width in T008 (with the real Cairo loaded) and on devices in T103.
 
 ## R9. Images are passed in as `ImageProvider?`
 
