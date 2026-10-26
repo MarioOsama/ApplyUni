@@ -1,3 +1,4 @@
+import 'package:apply_uni_app/app/di/auth_dependencies.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
@@ -23,6 +24,24 @@ import 'package:apply_uni_app/core/network/interceptors/logging_interceptor.dart
 import 'package:apply_uni_app/core/network/session_expired_notifier.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
 import 'package:apply_uni_app/core/storage/secure_storage_service.dart';
+import 'package:apply_uni_app/features/auth/data/datasources/auth_local_data_source.dart';
+import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_source.dart';
+import 'package:apply_uni_app/features/auth/data/repositories/auth_preferences_repository_impl.dart';
+import 'package:apply_uni_app/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:apply_uni_app/features/auth/domain/repositories/auth_preferences_repository.dart';
+import 'package:apply_uni_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/check_returning_student_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/continue_as_guest_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/create_account_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/expire_session_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/get_sign_in_attempts_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/get_signed_in_student_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/mark_onboarding_seen_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/restore_session_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/sign_in_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/sign_out_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/watch_session_expiry_usecase.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -50,6 +69,7 @@ void main() {
     registerLocaleDependencies(locator);
     registerNetworkDependencies(locator, env);
     registerConnectivityDependencies(locator);
+    registerAuthDependencies(locator);
   });
 
   tearDown(() => locator.reset());
@@ -237,6 +257,74 @@ void main() {
         LoggingInterceptor,
         ErrorInterceptor,
       ]);
+    });
+  });
+
+  group('auth', () {
+    test('data sources and repositories are singletons', () {
+      expect(locator<AuthRemoteDataSource>(), isA<AuthRemoteDataSource>());
+      expect(locator<AuthLocalDataSource>(), isA<AuthLocalDataSource>());
+      expect(locator<AuthRepository>(), isA<AuthRepositoryImpl>());
+      expect(
+        locator<AuthPreferencesRepository>(),
+        isA<AuthPreferencesRepositoryImpl>(),
+      );
+      expect(
+        identical(locator<AuthRepository>(), locator<AuthRepository>()),
+        isTrue,
+      );
+    });
+
+    test('every use case resolves, as a singleton', () {
+      // Resolved only: some repository methods arrive with later stories.
+      final resolvers = <Object Function()>[
+        () => locator<SignInUseCase>(),
+        () => locator<CreateAccountUseCase>(),
+        () => locator<SignOutUseCase>(),
+        () => locator<RestoreSessionUseCase>(),
+        () => locator<WatchSessionExpiryUseCase>(),
+        () => locator<ExpireSessionUseCase>(),
+        () => locator<CheckReturningStudentUseCase>(),
+        () => locator<ContinueAsGuestUseCase>(),
+        () => locator<MarkOnboardingSeenUseCase>(),
+        () => locator<GetSignInAttemptsUseCase>(),
+        () => locator<GetSignedInStudentUseCase>(),
+      ];
+      for (final resolve in resolvers) {
+        expect(identical(resolve(), resolve()), isTrue);
+      }
+    });
+
+    test('the clock is DateTime.now', () {
+      final now = locator<DateTime Function()>();
+      final before = DateTime.now();
+      final read = now();
+      expect(read.isBefore(before), isFalse);
+      expect(read.difference(before), lessThan(const Duration(seconds: 1)));
+    });
+
+    test('an existing clock is kept', () {
+      final other = GetIt.asNewInstance();
+      addTearDown(other.reset);
+      DateTime fixed() => DateTime.utc(2026);
+      other.registerLazySingleton<DateTime Function()>(() => fixed);
+
+      registerAuthDependencies(other);
+
+      expect(other<DateTime Function()>()(), DateTime.utc(2026));
+    });
+
+    test('AuthBloc is a factory that starts in the given state', () async {
+      final first = locator<AuthBloc>(param1: const AuthState.guest());
+      final second = locator<AuthBloc>(
+        param1: const AuthState.unauthenticated(),
+      );
+      addTearDown(first.close);
+      addTearDown(second.close);
+
+      expect(identical(first, second), isFalse);
+      expect(first.state, const AuthState.guest());
+      expect(second.state, const AuthState.unauthenticated());
     });
   });
 }

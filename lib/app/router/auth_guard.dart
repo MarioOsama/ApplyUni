@@ -1,0 +1,135 @@
+import 'package:apply_uni_app/app/router/app_routes.dart';
+import 'package:apply_uni_app/app/router/onboarding_status.dart';
+import 'package:apply_uni_app/app/router/route_access.dart';
+import 'package:apply_uni_app/app/router/route_guard.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
+
+/// Sends each location where the session allows (contracts/auth-routing.md,
+/// "Guard rules"; first match wins).
+///
+/// Implemented so far:
+///
+/// 1. dev routes in the dev flavor: no redirect;
+/// 2. a new account anywhere but Account created → Account created,
+///    carrying the return location;
+/// 3. signed in, on an auth route or Account created → the return
+///    location when it is valid and allowed, else Explore;
+/// 4. signed in, anywhere else: no redirect;
+/// 7. signed out, on a public route: no redirect;
+/// 10. signed out, on a guest-allowed route → Sign in.
+///
+/// Until their stories add them, a signed-out student on an account-only
+/// route goes to Sign in without a return location (rule 11, T049), and a
+/// guest gets the tab roots only (rules 5 and 6, T062).
+class AuthGuard implements RouteGuard {
+  /// Creates the guard.
+  ///
+  /// [authState] reads the current session; [onboarding] whether Welcome
+  /// was seen. [isDevFlavor] lets the dev routes through (rule 1).
+  ///
+  /// [matcher] tells whether the router has a route for a path, for the
+  /// return location. Without it the guard asks the router found in the
+  /// redirect's context, and drops the return location when there is none.
+  /// Tests pass a fake.
+  AuthGuard({
+    required AuthState Function() authState,
+    required OnboardingStatus onboarding,
+    required bool isDevFlavor,
+    RouteMatcher? matcher,
+  }) : _authState = authState,
+       _onboarding = onboarding,
+       _isDevFlavor = isDevFlavor,
+       _matcher = matcher;
+
+  final AuthState Function() _authState;
+  // Read by rule 9 (T067).
+  // ignore: unused_field
+  final OnboardingStatus _onboarding;
+  final bool _isDevFlavor;
+  final RouteMatcher? _matcher;
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      redirectFor(state.uri, _matcher ?? _matcherFrom(context));
+
+  /// Where [location] leads for the current session, or `null` to stay.
+  /// [matches] tells whether a return location has a route.
+  String? redirectFor(Uri location, RouteMatcher matches) {
+    final path = location.path;
+
+    // Rule 1.
+    if (_isDevFlavor && _isDevPath(path)) return null;
+
+    final access = accessOf(path);
+    switch (_authState()) {
+      case Authenticated(:final isNewAccount, :final returnAllowed):
+        // Rule 2: keep Account created on screen until "Start exploring".
+        if (isNewAccount) {
+          if (path == AppRoutes.accountCreatedPath) return null;
+          return _withFrom(
+            AppRoutes.accountCreatedPath,
+            _returnTarget(location, matches),
+          );
+        }
+        // Rule 3.
+        if (access == RouteAccess.public ||
+            path == AppRoutes.accountCreatedPath) {
+          final from = location.queryParameters[AppRoutes.fromQuery];
+          return returnAllowed && isValidReturnPath(from, matches)
+              ? from
+              : AppRoutes.explorePath;
+        }
+        // Rule 4.
+        return null;
+
+      case Guest():
+        // Rules 5 and 6 without the return location, until T062.
+        return access == RouteAccess.accountOnly ? AppRoutes.signInPath : null;
+
+      case Unauthenticated():
+        return switch (access) {
+          // Rule 7.
+          RouteAccess.public => null,
+          // Rule 10.
+          RouteAccess.guestAllowed => AppRoutes.signInPath,
+          // Rule 11 without the return location, until T049.
+          RouteAccess.accountOnly => AppRoutes.signInPath,
+        };
+    }
+  }
+
+  /// Where a new account returns once Account created is done: the `from`
+  /// of the auth route it came through, or the location it was sent from.
+  /// Neither is kept unless it is a valid return path.
+  static String? _returnTarget(Uri location, RouteMatcher matches) {
+    final candidate = accessOf(location.path) == RouteAccess.public
+        ? location.queryParameters[AppRoutes.fromQuery]
+        : location.toString();
+    return isValidReturnPath(candidate, matches) ? candidate : null;
+  }
+
+  static String _withFrom(String path, String? from) => Uri(
+    path: path,
+    queryParameters: from == null ? null : {AppRoutes.fromQuery: from},
+  ).toString();
+
+  /// The dev-only routes: `/dev`, everything under it, and each tab's
+  /// `dev-sub` screen.
+  static bool _isDevPath(String path) =>
+      path == AppRoutes.devToolsPath ||
+      path.startsWith('${AppRoutes.devToolsPath}/') ||
+      path.endsWith('/${AppRoutes.devTabSubPath}');
+
+  /// A [RouteMatcher] that asks [router]'s route table.
+  static RouteMatcher matcherOf(GoRouter router) => (path) {
+    final uri = Uri.tryParse(path);
+    return uri != null && !router.configuration.findMatch(uri).isError;
+  };
+
+  static RouteMatcher _matcherFrom(BuildContext context) {
+    final router = GoRouter.maybeOf(context);
+    return router == null ? (_) => false : matcherOf(router);
+  }
+}

@@ -165,7 +165,7 @@ table with its guard.
 
 ### Core changes (contracts/network-changes.md)
 
-- [ ] T006 [P] Extend `SecureStorageService` (`lib/core/storage/secure_storage_service.dart` and
+- [X] T006 [P] Extend `SecureStorageService` (`lib/core/storage/secure_storage_service.dart` and
   `secure_storage_service_impl.dart`), network-changes §3:
   - new keys `session_details` and `expired_student_marker`;
   - `readSessionDetails()` / `writeSessionDetails(String json)`,
@@ -175,21 +175,21 @@ table with its guard.
     marker; the new `clearAll()` also deletes the marker. Neither uses `deleteAll`.
   - Tests in `test/core/storage/secure_storage_service_impl_test.dart`: each read/write pair;
     `clear()` keeps the marker; `clearAll()` removes it; neither touches an unknown key.
-- [ ] T007 [P] Extend `PreferencesService` (`lib/core/storage/preferences_service.dart` and
+- [X] T007 [P] Extend `PreferencesService` (`lib/core/storage/preferences_service.dart` and
   `preferences_service_impl.dart`), network-changes §4: `onboarding_seen` (bool,
   `isOnboardingSeen` / `markOnboardingSeen`), `guest_mode` (bool, `isGuestMode` /
   `setGuestMode({required bool value})`), `sign_in_failures` (int, default 0) and
   `sign_in_wait_until` (int epoch ms, nullable; writing `null` removes it). `app_language` and
   `first_launch_done` are untouched. Tests in
   `test/core/storage/preferences_service_impl_test.dart`.
-- [ ] T008 [P] Add the optional `Map<String, String>? headers` parameter to `ApiClient.post`
+- [X] T008 [P] Add the optional `Map<String, String>? headers` parameter to `ApiClient.post`
   only (`lib/core/network/api_client.dart`), merged into `Options.headers` in
   `lib/core/network/dio_api_client.dart` (network-changes §2). Update fakes and mocks that
   implement `ApiClient` (`test/helpers/mocks.dart` and any others). Tests in
   `test/core/network/dio_api_client_test.dart`: the header reaches the adapter.
   `test/core/network/auth_interceptor_test.dart`: with storage empty, a caller `Authorization`
   header is kept; with a stored token, the stored token replaces it (add the case if missing).
-- [ ] T009 [P] Add SC-008 redactor tests to `test/core/logging/redactor_test.dart` and
+- [X] T009 [P] Add SC-008 redactor tests to `test/core/logging/redactor_test.dart` and
   `test/core/logging/sentry_scrubber_test.dart`. Run the real request bodies through the
   `Redactor` and assert that no email, name, phone, password or token survives:
   - the sign-up body: all `AddUserExternalDto` keys with sample values, including `+20…`;
@@ -199,11 +199,11 @@ table with its guard.
 
 ### Shared component used by Sign in and Create account
 
-- [ ] T010 Add `bool obscureText = false` and `Widget? suffix` (end side, inside the border) to
+- [X] T010 Add `bool obscureText = false` and `Widget? suffix` (end side, inside the border) to
   `lib/core/widgets/src/field_frame.dart` (shared-components). Existing callers are unchanged.
   Extend `test/core/widgets/src/field_frame_test.dart` (create it if missing): obscured text,
   the suffix at the end in LTR and RTL.
-- [ ] T011 Write `AppPasswordField` in `lib/core/widgets/app_password_field.dart` and export it
+- [X] T011 Write `AppPasswordField` in `lib/core/widgets/app_password_field.dart` and export it
   from `lib/core/widgets/widgets.dart` (shared-components). Parameters: `label`, `controller`,
   `hint`, `helperText`, `errorText`, `enabled`, `textInputAction`, `onChanged`, `onSubmitted`,
   `focusNode`, `autofillHints`.
@@ -217,9 +217,9 @@ table with its guard.
 
 ### Fixtures
 
-- [ ] T012 [P] Create `test/fixtures/api/auth/README.md`. It says where each fixture came from
+- [X] T012 [P] Create `test/fixtures/api/auth/README.md`. It says where each fixture came from
   (the two `api-samples-2026-10-26*.json` files, with dates) and how values are masked.
-- [ ] T013 Create the fixtures in `test/fixtures/api/auth/`, in the `{status, headers, body}`
+- [X] T013 Create the fixtures in `test/fixtures/api/auth/`, in the `{status, headers, body}`
   shape of `test/fixtures/api/core/` with lower-case header names. Copy each body from the
   masked samples **unchanged**:
   - `login_validation_400.json`, `login_invalid_credentials_400.json`,
@@ -236,7 +236,7 @@ table with its guard.
 
 ### Domain (`features/auth/domain/`)
 
-- [ ] T014 [P] Write the entities in `features/auth/domain/entities/` (data-model §1), with
+- [X] T014 [P] Write the entities in `features/auth/domain/entities/` (data-model §1), with
   tests in `test/features/auth/domain/entities/`:
   - `student.dart`: `Student(firstName, lastName, email)`, Equatable.
   - `session.dart`: `Session(token, userId, expiresAt, student)` with
@@ -245,7 +245,7 @@ table with its guard.
   - `sign_in_attempts.dart`: `SignInAttempts(failures, waitUntil)` with `remaining(now)` and
     `isWaiting(now)`, plus the constants `maxFailures = 5` and `wait = Duration(seconds: 30)`.
     "`failures` 0–4; set `waitUntil` when `failures` reaches 5, then `failures` → 0."
-- [ ] T015 [P] Write the sealed outcomes in `features/auth/domain/entities/` (data-model §1):
+- [X] T015 [P] Write the sealed outcomes in `features/auth/domain/entities/` (data-model §1):
   `sign_in_outcome.dart` (`SignedIn(Session) | InvalidCredentials | TooManyAttempts`),
   `create_account_outcome.dart`
   (`AccountCreated(Session) | EmailAlreadyUsed | CreatedButSignInFailed(email)`) and
@@ -253,12 +253,12 @@ table with its guard.
   SignedOutAtLaunch(onboardingSeen)`). Also write the params `SignInParams(email, password)` and
   `CreateAccountParams(firstName, lastName, email, phoneE164, password)` in
   `features/auth/domain/entities/auth_params.dart`. Equality tests in the matching test folder.
-- [ ] T016 Write the contracts `features/auth/domain/repositories/auth_repository.dart` and
+- [X] T016 Write the contracts `features/auth/domain/repositories/auth_repository.dart` and
   `auth_preferences_repository.dart`, exactly as in data-model §2: `signIn`, `createAccount`,
   `signOut`, `restoreSession`, `expireSession`, `sessionExpired`, `isReturningStudent`,
   `currentStudent`; `continueAsGuest`, `leaveGuestMode`, `markOnboardingSeen`, `readAttempts`,
   `recordFailure(DateTime now)`, `clearAttempts`.
-- [ ] T017 Write the 11 use cases in `features/auth/domain/usecases/`, one public `call` each,
+- [X] T017 Write the 11 use cases in `features/auth/domain/usecases/`, one public `call` each,
   on 001's `UseCase` / `StreamUseCase` (`lib/core/usecase/usecase.dart`), as listed in
   data-model §3. Tests with mocktail in `test/features/auth/domain/usecases/`, one file per use
   case. In particular:
@@ -270,7 +270,7 @@ table with its guard.
 
 ### Data (`features/auth/data/`)
 
-- [ ] T018 [P] Write the request DTOs in `features/auth/data/models/`, with
+- [X] T018 [P] Write the request DTOs in `features/auth/data/models/`, with
   `@JsonSerializable(createFactory: false)` (data-model §4), then run `build_runner`:
   - `login_request_model.dart`: `email`, `password`, `deviceToken` (nullable, always `null` in
     003, FR-015), serialised with `includeIfNull: true`;
@@ -280,7 +280,7 @@ table with its guard.
     `additionalProperties: false`: no other key.
   - Tests in `test/features/auth/data/models/`: the exact key sets match Swagger's
     `LoginRequest` and `AddUserExternalDto`; `userType` is `2`; the password is sent as given.
-- [ ] T019 [P] Write the response DTOs in `features/auth/data/models/` (freezed +
+- [X] T019 [P] Write the response DTOs in `features/auth/data/models/` (freezed +
   json_serializable, data-model §4):
   - `login_response_model.dart`: `token`, `expiration` (`DateTime`, parsed with its offset) and
     `user`;
@@ -290,7 +290,7 @@ table with its guard.
   - `create_account_response_model.dart`: `id`, `userName`, `email`.
   - Parsing tests in `test/features/auth/data/models/` against `login_success_200.json` and
     `create_success_200.json`, through 001's `ApiResponseParser` (envelope `data`).
-- [ ] T020 [P] Write the helpers in `features/auth/data/datasources/` (research R4 and R7):
+- [X] T020 [P] Write the helpers in `features/auth/data/datasources/` (research R4 and R7):
   - `jwt_claims.dart`: `int? readExpSeconds(String token)` and `String? readUserId(String
     token)` (the `…/nameidentifier` claim), base64url with padding, `dart:convert` only. Returns
     `null` on any malformed input and never throws.
@@ -299,7 +299,7 @@ table with its guard.
   - Tests in `test/features/auth/data/datasources/`: the fixture token gives `exp` 4102531200 and
     the fake GUID; garbage, two segments and bad base64 give `null`; known FNV-1a-64 vectors
     (`""` → `cbf29ce484222325`, `"a"` → `af63dc4c8601ec8c`).
-- [ ] T021 Write `features/auth/data/datasources/auth_remote_data_source.dart` (data-model §4)
+- [X] T021 Write `features/auth/data/datasources/auth_remote_data_source.dart` (data-model §4)
   on 001's `ApiClient` and the `ApiEndpoints` constants `authLogin`, `authCreate`, `authLogout`:
   - `login(LoginRequestModel)` → `LoginResponseModel`;
   - `create(CreateAccountRequestModel)` → `CreateAccountResponseModel`;
@@ -310,7 +310,7 @@ table with its guard.
     `fake_http_client_adapter.dart` and every T013 fixture: 200s parse; the 400 wrappers become
     `ServerException(400, …)`; the problem details become `ValidationException` with their keys;
     the 302s become `UnknownException`.
-- [ ] T022 Write `features/auth/data/datasources/auth_local_data_source.dart` over
+- [X] T022 Write `features/auth/data/datasources/auth_local_data_source.dart` over
   `SecureStorageService` and `PreferencesService` (data-model §5). It provides:
   - `saveSession(Session)`: the token, `user_id`, and `session_details` as JSON
     `{firstName, lastName, email, expiresAt}` with `expiresAt` in ISO 8601 UTC or `null`;
@@ -320,7 +320,7 @@ table with its guard.
   - Tests in `test/features/auth/data/datasources/auth_local_data_source_test.dart`: a round
     trip; a corrupt `session_details` with a readable token still gives a session with an empty
     `Student` (data-model §6); a throwing storage gives `null`.
-- [ ] T023 Write `features/auth/data/repositories/auth_repository_impl.dart` for **sign-in, create
+- [X] T023 Write `features/auth/data/repositories/auth_repository_impl.dart` for **sign-in, create
   account and current student** (`signIn`, `createAccount`, `currentStudent`; the other methods
   come in their stories). Mapping, per research R2 and R3:
   - Login 200 → save the session → `SessionExpiredNotifier.reset()` (001's latch, so the next
@@ -339,13 +339,13 @@ table with its guard.
   - Tests in `test/features/auth/data/repositories/auth_repository_impl_test.dart`: every branch,
     using the fixtures (`login_wrong_password_400` and `login_invalid_credentials_400` both give
     `InvalidCredentials`, SC-009) and a synthetic 429.
-- [ ] T024 Write `features/auth/data/repositories/auth_preferences_repository_impl.dart` over the
+- [X] T024 Write `features/auth/data/repositories/auth_preferences_repository_impl.dart` over the
   local data source. `recordFailure(now)` increments `sign_in_failures`; on reaching 5 it writes
   `sign_in_wait_until = now + 30 s` and resets the count to 0. `readAttempts()` clears an end
   time that has passed. Tests in
   `test/features/auth/data/repositories/auth_preferences_repository_impl_test.dart` with a fixed
   clock.
-- [ ] T025 Write `lib/app/di/auth_dependencies.dart` with `registerAuthDependencies(GetIt sl)`
+- [X] T025 Write `lib/app/di/auth_dependencies.dart` with `registerAuthDependencies(GetIt sl)`
   (CLAUDE.md v1.11 §4: feature DI files live in `app/di/`), and call it from
   `configureDependencies` in `lib/app/di/injection.dart`. Datasources,
   repositories and use cases are lazy singletons; `AuthBloc`, `SignInCubit` and `SignUpCubit`
@@ -354,7 +354,7 @@ table with its guard.
 
 ### Global session and routing
 
-- [ ] T026 Write `AuthBloc` in `features/auth/presentation/bloc/auth_bloc.dart`,
+- [X] T026 Write `AuthBloc` in `features/auth/presentation/bloc/auth_bloc.dart`,
   `auth_event.dart` and `auth_state.dart` (freezed, data-model §7). The **states** are complete
   now: `unauthenticated({UnauthReason reason = none, String? prefillEmail})` with
   `UnauthReason { none, signedOut, expired, accountCreated }`, `guest()`, and
@@ -366,12 +366,12 @@ table with its guard.
   (T023). Every handler checks the current state
   first, so a repeat does nothing. The constructor takes `required AuthState initial`. Tests with
   `bloc_test` in `test/features/auth/presentation/bloc/auth_bloc_test.dart`.
-- [ ] T027 [P] Add the auth routes to `lib/app/router/app_routes.dart` (auth-routing "Routes
+- [X] T027 [P] Add the auth routes to `lib/app/router/app_routes.dart` (auth-routing "Routes
   added"): `welcome` `/welcome`, `howItWorks` `/welcome/how-it-works`, `signUp` `/sign-up`,
   `accountCreated` `/account-created`, `signIn` `/sign-in`, `forgotPassword`
   `/forgot-password`. Also add the query keys `from`, `reason` (value `expired`) and `step`.
   Extend `test/app/router/app_routes_test.dart`.
-- [ ] T028 [P] Write `lib/app/router/route_access.dart`: `enum RouteAccess { public, guestAllowed,
+- [X] T028 [P] Write `lib/app/router/route_access.dart`: `enum RouteAccess { public, guestAllowed,
   accountOnly }` and `RouteAccess accessOf(String path)`. Auth routes are `public`. The four tab
   roots are `guestAllowed`. Anything not in the table, including `/account-created`, is
   `accountOnly`. Add `bool isValidReturnPath(String? from, RouteMatcher matches)`. It is true only
@@ -384,11 +384,11 @@ table with its guard.
     no route is dropped (US4 #3).
 
   Test `test/app/router/route_access_test.dart` with a fake matcher.
-- [ ] T029 Write `lib/app/router/auth_refresh.dart` (a `ChangeNotifier` that notifies on
+- [X] T029 Write `lib/app/router/auth_refresh.dart` (a `ChangeNotifier` that notifies on
   **every** new `AuthBloc` state, data-model §9, and cancels its subscription in `dispose`) and
   `lib/app/router/onboarding_status.dart` (an in-memory `bool seen`, with `markSeen()`). Tests in
   `test/app/router/`.
-- [ ] T030 Write `lib/app/router/auth_guard.dart`, implementing 001's `RouteGuard`
+- [X] T030 Write `lib/app/router/auth_guard.dart`, implementing 001's `RouteGuard`
   (auth-routing "Guard rules"). Implement rules 1, 2, 3, 4, 7 and 10 now; the others arrive with
   their stories:
   - rule 3 sends to `from` when `isValidReturnPath(from, matcher)` and `returnAllowed`, else
@@ -397,7 +397,7 @@ table with its guard.
   Constructor: `AuthGuard({required AuthState Function() authState, required OnboardingStatus
   onboarding, required bool isDevFlavor})`. Test `test/app/router/auth_guard_test.dart`, one test
   per rule (a table-driven test is fine).
-- [ ] T031 Wire the session into the app:
+- [X] T031 Wire the session into the app:
   - `lib/app/bootstrap.dart` creates `AuthBloc(initial: const AuthState.unauthenticated())` and
     `OnboardingStatus(seen: await isOnboardingSeen())`. US3 replaces the initial state.
   - It passes `guards: [AuthGuard(...)]` and `refreshListenable: AuthRefresh(authBloc)` to

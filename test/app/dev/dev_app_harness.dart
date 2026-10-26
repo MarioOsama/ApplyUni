@@ -11,6 +11,7 @@ import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:apply_uni_app/core/widgets/app_tab_bar.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -99,6 +100,10 @@ class DevAppHarness {
       dev: createDevRoutes(),
     );
     addTearDown(router.dispose);
+    // No session guard, so launch opens Explore; the guard's dev-route rule
+    // is tested in auth_guard_test.dart.
+    final authBloc = AuthBloc(initial: const AuthState.unauthenticated());
+    addTearDown(authBloc.close);
 
     await tester.pumpWidget(
       App(
@@ -108,6 +113,7 @@ class DevAppHarness {
         ),
         router: router,
         localeCubit: localeCubit,
+        authBloc: authBloc,
       ),
     );
     await tester.pumpAndSettle();

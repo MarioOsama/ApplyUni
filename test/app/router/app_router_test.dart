@@ -2,7 +2,11 @@ import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/auth_guard.dart';
+import 'package:apply_uni_app/app/router/auth_refresh.dart';
+import 'package:apply_uni_app/app/router/auth_stub_page.dart';
 import 'package:apply_uni_app/app/router/dev_routes.dart';
+import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/app/router/route_guard.dart';
 import 'package:apply_uni_app/app/router/shell_page.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
@@ -13,6 +17,7 @@ import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/widgets/app_tab_bar.dart';
 import 'package:apply_uni_app/core/widgets/offline_banner.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/not_found/presentation/pages/not_found_page.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/widgets.dart';
@@ -20,6 +25,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/auth/auth_samples.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/pump_app.dart';
 
@@ -381,6 +387,90 @@ void main() {
           );
         });
       }
+    });
+
+    // The router as bootstrap wires it (T031).
+    group('with the session guard', () {
+      late AuthBloc authBloc;
+
+      GoRouter createSessionRouter({
+        Flavor flavor = Flavor.prod,
+        DevRoutes? dev,
+      }) {
+        authBloc = AuthBloc(initial: const AuthState.unauthenticated());
+        addTearDown(authBloc.close);
+        final refresh = AuthRefresh(authBloc);
+        addTearDown(refresh.dispose);
+        return createRouter(
+          flavor: flavor,
+          guards: [
+            AuthGuard(
+              authState: () => authBloc.state,
+              // Seen, so this still holds once T067 sends a first launch
+              // to Welcome.
+              onboarding: OnboardingStatus(seen: true),
+              isDevFlavor: flavor == Flavor.dev,
+            ),
+          ],
+          refreshListenable: refresh,
+          dev: dev,
+        );
+      }
+
+      testWidgets('a cold start with no session lands on Sign in, outside '
+          'the shell', (tester) async {
+        final router = createSessionRouter();
+        await tester.pumpRouterApp(router);
+
+        expect(location(router), AppRoutes.signInPath);
+        expect(find.byType(AuthStubPage), findsOneWidget);
+        expect(find.byType(ShellPage), findsNothing);
+      });
+
+      for (final path in AppRoutes.authPaths) {
+        testWidgets('signed out, $path opens its stub on the root navigator', (
+          tester,
+        ) async {
+          final router = createSessionRouter();
+          await tester.pumpRouterApp(router);
+
+          router.go(path);
+          await tester.pumpAndSettle();
+
+          expect(location(router), path);
+          expect(find.byType(AuthStubPage), findsOneWidget);
+          expect(find.byType(AppTabBar), findsNothing);
+        });
+      }
+
+      testWidgets('in the dev flavor, Sign in shows the dev entry and the '
+          'dev routes open while signed out', (tester) async {
+        final router = createSessionRouter(
+          flavor: Flavor.dev,
+          dev: _testDevRoutes(),
+        );
+        await tester.pumpRouterApp(router);
+
+        expect(location(router), AppRoutes.signInPath);
+        expect(find.byKey(_devEntryKey), findsOneWidget);
+
+        router.go(AppRoutes.devToolsPath);
+        await tester.pumpAndSettle();
+
+        expect(location(router), AppRoutes.devToolsPath);
+        expect(find.text(_devPageText), findsOneWidget);
+      });
+
+      testWidgets('signing in leaves Sign in for Explore', (tester) async {
+        final router = createSessionRouter();
+        await tester.pumpRouterApp(router);
+
+        authBloc.add(AuthEvent.signedIn(sampleSession));
+        await tester.pumpAndSettle();
+
+        expect(location(router), AppRoutes.explorePath);
+        expect(find.byType(ShellPage), findsOneWidget);
+      });
     });
   });
 }

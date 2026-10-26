@@ -5,8 +5,12 @@ import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/font_licenses.dart';
 import 'package:apply_uni_app/app/orientation.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
+import 'package:apply_uni_app/app/router/auth_guard.dart';
+import 'package:apply_uni_app/app/router/auth_refresh.dart';
 import 'package:apply_uni_app/app/router/dev_routes.dart';
+import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/core/config/env.dart';
+import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
@@ -14,8 +18,10 @@ import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/logging/redactor.dart';
 import 'package:apply_uni_app/core/logging/sentry_scrubber.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 /// Starts the app: the single launch sequence shared by every flavor's
@@ -113,29 +119,69 @@ Future<void> _start(Env env, AppLogger logger, DevRoutes? dev) async {
   final localeCubit = sl<LocaleCubit>();
   await localeCubit.init(PlatformDispatcher.instance.locales);
 
-  // 9. The single launch-decision point (FR-007). No guards yet, so launch
-  //    always lands on the Explore tab (`/` redirects there). Spec 003
-  //    passes `guards: [AuthGuard(...)]` here, so launch lands on login or
-  //    Explore.
-  final router = AppRouter.create(
+  // 9. The session. Every launch starts signed out until spec 003's US3
+  //    restores a saved session here, before runApp (T048).
+  final preferences = sl<PreferencesService>();
+  final onboarding = OnboardingStatus(
+    seen: await preferences.isOnboardingSeen(),
+  );
+  final authBloc = sl<AuthBloc>(param1: const AuthState.unauthenticated());
+
+  // 10. The single launch-decision point (FR-007): the auth guard sends the
+  //     launch location to Sign in or Explore, and re-runs on every session
+  //     change.
+  final router = createSessionRouter(
     flavor: env.flavor,
     errorReporter: reporter,
+    authBloc: authBloc,
+    onboarding: onboarding,
     dev: dev,
   );
 
-  // 10. Bundled-font licences (FR-011). Only a collector is registered: the
+  // 11. Bundled-font licences (FR-011). Only a collector is registered: the
   //     files are read when the licence page opens, not at launch.
   registerFontLicenses();
 
-  // 11. Start the UI.
-  runApp(App(env: env, router: router, localeCubit: localeCubit));
+  // 12. Start the UI.
+  runApp(
+    App(
+      env: env,
+      router: router,
+      localeCubit: localeCubit,
+      authBloc: authBloc,
+    ),
+  );
 
-  // 12. Only once the app has actually drawn does the launch count.
-  final preferences = sl<PreferencesService>();
+  // 13. Only once the app has actually drawn does the launch count.
   WidgetsBinding.instance.addPostFrameCallback(
     (_) => unawaited(_markFirstLaunchDone(preferences, logger)),
   );
 }
+
+/// Builds the app's router with the session guard (contracts/auth-routing.md):
+/// the [AuthGuard] reads [authBloc] and [onboarding], and every new session
+/// state re-runs it.
+///
+/// Public so the boot tests build the same router as the app.
+GoRouter createSessionRouter({
+  required Flavor flavor,
+  required ErrorReporter errorReporter,
+  required AuthBloc authBloc,
+  required OnboardingStatus onboarding,
+  DevRoutes? dev,
+}) => AppRouter.create(
+  flavor: flavor,
+  errorReporter: errorReporter,
+  guards: [
+    AuthGuard(
+      authState: () => authBloc.state,
+      onboarding: onboarding,
+      isDevFlavor: flavor == Flavor.dev,
+    ),
+  ],
+  refreshListenable: AuthRefresh(authBloc),
+  dev: dev,
+);
 
 /// Routes uncaught errors to [logger] and [reporter].
 ///

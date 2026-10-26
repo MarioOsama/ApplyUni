@@ -1,0 +1,94 @@
+import 'package:apply_uni_app/features/auth/data/datasources/auth_local_data_source.dart';
+import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_source.dart';
+import 'package:apply_uni_app/features/auth/data/repositories/auth_preferences_repository_impl.dart';
+import 'package:apply_uni_app/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:apply_uni_app/features/auth/domain/repositories/auth_preferences_repository.dart';
+import 'package:apply_uni_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/check_returning_student_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/continue_as_guest_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/create_account_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/expire_session_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/get_sign_in_attempts_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/get_signed_in_student_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/mark_onboarding_seen_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/restore_session_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/sign_in_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/sign_out_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/watch_session_expiry_usecase.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:get_it/get_it.dart';
+
+/// Registers the auth feature (spec 003) in [sl] (CLAUDE.md §4: the app
+/// layer composes the features).
+///
+/// Needs the core and network services (`ApiClient`, the storage services,
+/// `SessionExpiredNotifier`, `AppLogger`). Data sources, repositories and
+/// use cases are lazy singletons. `AuthBloc` is a factory that takes its
+/// initial state as a parameter, since bootstrap decides it at launch:
+/// `sl<AuthBloc>(param1: initialState)`.
+void registerAuthDependencies(GetIt sl) {
+  // The app's clock, unless something registered one before.
+  if (!sl.isRegistered<DateTime Function()>()) {
+    sl.registerLazySingleton<DateTime Function()>(() => DateTime.now);
+  }
+
+  sl
+    // Data.
+    ..registerLazySingleton<AuthRemoteDataSource>(
+      () => AuthRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<AuthLocalDataSource>(
+      () => AuthLocalDataSource(sl(), sl()),
+    )
+    ..registerLazySingleton<AuthRepository>(
+      () => AuthRepositoryImpl(
+        remote: sl(),
+        local: sl(),
+        sessionExpiredNotifier: sl(),
+        logger: sl(),
+      ),
+    )
+    ..registerLazySingleton<AuthPreferencesRepository>(
+      () => AuthPreferencesRepositoryImpl(
+        local: sl(),
+        logger: sl(),
+        now: sl<DateTime Function()>(),
+      ),
+    )
+    // Use cases.
+    ..registerLazySingleton<SignInUseCase>(
+      () => SignInUseCase(sl(), sl(), now: sl<DateTime Function()>()),
+    )
+    ..registerLazySingleton<CreateAccountUseCase>(
+      () => CreateAccountUseCase(sl(), sl()),
+    )
+    ..registerLazySingleton<SignOutUseCase>(() => SignOutUseCase(sl()))
+    ..registerLazySingleton<RestoreSessionUseCase>(
+      () => RestoreSessionUseCase(sl()),
+    )
+    ..registerLazySingleton<WatchSessionExpiryUseCase>(
+      () => WatchSessionExpiryUseCase(sl()),
+    )
+    ..registerLazySingleton<ExpireSessionUseCase>(
+      () => ExpireSessionUseCase(sl()),
+    )
+    ..registerLazySingleton<CheckReturningStudentUseCase>(
+      () => CheckReturningStudentUseCase(sl()),
+    )
+    ..registerLazySingleton<ContinueAsGuestUseCase>(
+      () => ContinueAsGuestUseCase(sl()),
+    )
+    ..registerLazySingleton<MarkOnboardingSeenUseCase>(
+      () => MarkOnboardingSeenUseCase(sl()),
+    )
+    ..registerLazySingleton<GetSignInAttemptsUseCase>(
+      () => GetSignInAttemptsUseCase(sl()),
+    )
+    ..registerLazySingleton<GetSignedInStudentUseCase>(
+      () => GetSignedInStudentUseCase(sl()),
+    )
+    // Blocs.
+    ..registerFactoryParam<AuthBloc, AuthState, void>(
+      (initial, _) => AuthBloc(initial: initial),
+    );
+}

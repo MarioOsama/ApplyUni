@@ -1,6 +1,7 @@
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/auth_stub_page.dart';
 import 'package:apply_uni_app/app/router/dev_routes.dart';
 import 'package:apply_uni_app/app/router/route_guard.dart';
 import 'package:apply_uni_app/app/router/shell_page.dart';
@@ -8,7 +9,10 @@ import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
+import 'package:apply_uni_app/core/extensions/context_l10n.dart';
+import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/features/not_found/presentation/pages/not_found_page.dart';
+import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -109,9 +113,79 @@ abstract final class AppRouter {
               ),
           ],
         ),
+        // The auth screens: top level, on the root navigator, outside the
+        // shell (contracts/auth-routing.md).
+        ..._authRoutes(dev),
         // Top level, on the root navigator, so they cover the tab bar.
         ...?dev?.routes,
       ],
     );
+  }
+
+  /// The auth routes. Each page is a stub until its story builds it.
+  static List<RouteBase> _authRoutes(DevRoutes? dev) {
+    GoRoute stub(
+      String name,
+      String path,
+      IconData icon,
+      String Function(AppLocalizations l10n) title, {
+      String Function(AppLocalizations l10n)? body,
+      bool devEntry = false,
+    }) => GoRoute(
+      name: name,
+      path: path,
+      builder: (context, _) {
+        final l10n = context.l10n;
+        return AuthStubPage(
+          icon: icon,
+          title: title(l10n),
+          body: body?.call(l10n) ?? l10n.placeholderComingSoon,
+          devEntry: devEntry ? dev?.entry : null,
+        );
+      },
+    );
+
+    return [
+      stub(
+        AppRoutes.welcome,
+        AppRoutes.welcomePath,
+        AppIcons.graduationCap,
+        (l10n) => l10n.welcomeStart,
+      ),
+      stub(
+        AppRoutes.howItWorks,
+        AppRoutes.howItWorksPath,
+        AppIcons.info,
+        (l10n) => l10n.howItWorksTitle,
+      ),
+      stub(
+        AppRoutes.signUp,
+        AppRoutes.signUpPath,
+        AppIcons.circleUser,
+        (l10n) => l10n.signUpTitle,
+      ),
+      stub(
+        AppRoutes.accountCreated,
+        AppRoutes.accountCreatedPath,
+        AppIcons.badgeCheck,
+        (l10n) => l10n.accountCreatedStart,
+      ),
+      // Signed out, the student stays here, so the dev build keeps its
+      // way to the gallery.
+      stub(
+        AppRoutes.signIn,
+        AppRoutes.signInPath,
+        AppIcons.lock,
+        (l10n) => l10n.signInTitle,
+        devEntry: true,
+      ),
+      stub(
+        AppRoutes.forgotPassword,
+        AppRoutes.forgotPasswordPath,
+        AppIcons.lock,
+        (l10n) => l10n.forgotPasswordTitle,
+        body: (l10n) => l10n.forgotPasswordPlaceholderBody,
+      ),
+    ];
   }
 }

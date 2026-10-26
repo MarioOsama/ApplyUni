@@ -1,3 +1,4 @@
+import 'package:apply_uni_app/app/di/auth_dependencies.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
@@ -40,6 +41,8 @@ Future<void> configureDependencies(Env env) async {
   registerNetworkDependencies(sl, env);
   registerLocaleDependencies(sl);
   registerConnectivityDependencies(sl);
+  // After the network: auth needs ApiClient and SessionExpiredNotifier.
+  registerAuthDependencies(sl);
 }
 
 /// Registers the `core/` services in [sl].

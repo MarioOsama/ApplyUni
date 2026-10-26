@@ -27,6 +27,36 @@ void main() {
       expect(AppRoutes.devFlowPath, '/dev/flow');
     });
 
+    test('puts the auth routes at their contract paths (spec 003)', () {
+      expect(AppRoutes.welcomePath, '/welcome');
+      expect(AppRoutes.howItWorksPath, '/welcome/how-it-works');
+      expect(AppRoutes.signUpPath, '/sign-up');
+      expect(AppRoutes.accountCreatedPath, '/account-created');
+      expect(AppRoutes.signInPath, '/sign-in');
+      expect(AppRoutes.forgotPasswordPath, '/forgot-password');
+    });
+
+    test('the public auth paths leave out Account created', () {
+      expect(AppRoutes.authPaths, {
+        '/welcome',
+        '/welcome/how-it-works',
+        '/sign-up',
+        '/sign-in',
+        '/forgot-password',
+      });
+      expect(
+        AppRoutes.authPaths,
+        isNot(contains(AppRoutes.accountCreatedPath)),
+      );
+    });
+
+    test('names the auth query keys', () {
+      expect(AppRoutes.fromQuery, 'from');
+      expect(AppRoutes.reasonQuery, 'reason');
+      expect(AppRoutes.reasonExpired, 'expired');
+      expect(AppRoutes.stepQuery, 'step');
+    });
+
     test('keeps the dev tab sub-screen path relative to its tab', () {
       expect(AppRoutes.devTabSubPath, 'dev-sub');
       expect(AppRoutes.devTabSubPath, isNot(startsWith('/')));
@@ -44,6 +74,12 @@ void main() {
         AppRoutes.devTools,
         AppRoutes.devGallery,
         AppRoutes.devFlow,
+        AppRoutes.welcome,
+        AppRoutes.howItWorks,
+        AppRoutes.signUp,
+        AppRoutes.accountCreated,
+        AppRoutes.signIn,
+        AppRoutes.forgotPassword,
         for (final tab in AppTab.values) AppRoutes.devTabSubOf(tab.routeName),
       ];
       expect(names.toSet(), hasLength(names.length));
@@ -66,6 +102,12 @@ void main() {
         AppRoutes.devToolsPath,
         AppRoutes.devGalleryPath,
         AppRoutes.devFlowPath,
+        AppRoutes.welcomePath,
+        AppRoutes.howItWorksPath,
+        AppRoutes.signUpPath,
+        AppRoutes.accountCreatedPath,
+        AppRoutes.signInPath,
+        AppRoutes.forgotPasswordPath,
       ];
       expect(paths.toSet(), hasLength(paths.length));
       expect(paths, everyElement(startsWith('/')));

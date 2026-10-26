@@ -38,6 +38,69 @@ abstract final class AppRoutes {
   /// Path of the Profile tab's root route.
   static const String profilePath = '/profile';
 
+  /// Name of the Welcome screen (A.1).
+  static const String welcome = 'welcome';
+
+  /// Path of the Welcome screen, on the root navigator.
+  static const String welcomePath = '/welcome';
+
+  /// Name of the How it works screen (A.2).
+  static const String howItWorks = 'howItWorks';
+
+  /// Path of the How it works screen, on the root navigator.
+  static const String howItWorksPath = '/welcome/how-it-works';
+
+  /// Name of the Create account screen (A.3).
+  static const String signUp = 'signUp';
+
+  /// Path of the Create account screen, on the root navigator. Takes
+  /// [fromQuery] and [stepQuery].
+  static const String signUpPath = '/sign-up';
+
+  /// Name of the Account created screen (A.4).
+  static const String accountCreated = 'accountCreated';
+
+  /// Path of the Account created screen, on the root navigator. Takes
+  /// [fromQuery].
+  static const String accountCreatedPath = '/account-created';
+
+  /// Name of the Sign in screen (A.5, A.10).
+  static const String signIn = 'signIn';
+
+  /// Path of the Sign in screen, on the root navigator. Takes [fromQuery]
+  /// and [reasonQuery].
+  static const String signInPath = '/sign-in';
+
+  /// Name of the Forgot password placeholder (spec 004 builds the flow).
+  static const String forgotPassword = 'forgotPassword';
+
+  /// Path of the Forgot password placeholder, on the root navigator.
+  static const String forgotPasswordPath = '/forgot-password';
+
+  /// The paths of the public auth screens, open with or without a session.
+  ///
+  /// [accountCreatedPath] isn't one: it needs a new account.
+  static const Set<String> authPaths = {
+    welcomePath,
+    howItWorksPath,
+    signUpPath,
+    signInPath,
+    forgotPasswordPath,
+  };
+
+  /// Query key of the location to return to after signing in.
+  static const String fromQuery = 'from';
+
+  /// Query key of why Sign in opened; see [reasonExpired].
+  static const String reasonQuery = 'reason';
+
+  /// The [reasonQuery] value for an expired session.
+  static const String reasonExpired = 'expired';
+
+  /// Query key of the onboarding step Create account shows (`3` from How
+  /// it works).
+  static const String stepQuery = 'step';
+
   /// Name of the dev-only Dev tools page.
   ///
   /// The dev routes exist only when `main_dev.dart` passes them in

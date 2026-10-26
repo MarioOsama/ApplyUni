@@ -3,6 +3,7 @@ import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:apply_uni_app/core/l10n/locale_state.dart';
 import 'package:apply_uni_app/core/theme/app_theme.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -21,6 +22,7 @@ class App extends StatelessWidget {
     required this.env,
     required this.router,
     required this.localeCubit,
+    required this.authBloc,
     super.key,
   });
 
@@ -33,13 +35,17 @@ class App extends StatelessWidget {
   /// The app-language cubit, already initialised by `bootstrap`.
   final LocaleCubit localeCubit;
 
+  /// The session bloc, started by `bootstrap` in the state found at launch.
+  final AuthBloc authBloc;
+
   @override
   Widget build(BuildContext context) {
-    // The app's global blocs, above the router (CLAUDE.md §4). Spec 003 adds
-    // AuthBloc here; nothing else belongs in this list.
+    // The app's two global blocs, above the router (CLAUDE.md §4); nothing
+    // else belongs in this list.
     return MultiBlocProvider(
       providers: [
         BlocProvider<LocaleCubit>.value(value: localeCubit),
+        BlocProvider<AuthBloc>.value(value: authBloc),
       ],
       child: ScreenUtilInit(
         designSize: const Size(402, 874),

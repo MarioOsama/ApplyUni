@@ -1,0 +1,396 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
+
+part of 'auth_event.dart';
+
+// **************************************************************************
+// FreezedGenerator
+// **************************************************************************
+
+// dart format off
+T _$identity<T>(T value) => value;
+/// @nodoc
+mixin _$AuthEvent {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthEvent);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+
+
+}
+
+/// @nodoc
+class $AuthEventCopyWith<$Res>  {
+$AuthEventCopyWith(AuthEvent _, $Res Function(AuthEvent) __);
+}
+
+
+/// Adds pattern-matching-related methods to [AuthEvent].
+extension AuthEventPatterns on AuthEvent {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( AuthSignedIn value)?  signedIn,TResult Function( AuthAccountCreated value)?  accountCreated,TResult Function( AuthCreatedButSignInFailed value)?  createdButSignInFailed,TResult Function( AuthWelcomeAcknowledged value)?  welcomeAcknowledged,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case AuthSignedIn() when signedIn != null:
+return signedIn(_that);case AuthAccountCreated() when accountCreated != null:
+return accountCreated(_that);case AuthCreatedButSignInFailed() when createdButSignInFailed != null:
+return createdButSignInFailed(_that);case AuthWelcomeAcknowledged() when welcomeAcknowledged != null:
+return welcomeAcknowledged(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( AuthSignedIn value)  signedIn,required TResult Function( AuthAccountCreated value)  accountCreated,required TResult Function( AuthCreatedButSignInFailed value)  createdButSignInFailed,required TResult Function( AuthWelcomeAcknowledged value)  welcomeAcknowledged,}){
+final _that = this;
+switch (_that) {
+case AuthSignedIn():
+return signedIn(_that);case AuthAccountCreated():
+return accountCreated(_that);case AuthCreatedButSignInFailed():
+return createdButSignInFailed(_that);case AuthWelcomeAcknowledged():
+return welcomeAcknowledged(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( AuthSignedIn value)?  signedIn,TResult? Function( AuthAccountCreated value)?  accountCreated,TResult? Function( AuthCreatedButSignInFailed value)?  createdButSignInFailed,TResult? Function( AuthWelcomeAcknowledged value)?  welcomeAcknowledged,}){
+final _that = this;
+switch (_that) {
+case AuthSignedIn() when signedIn != null:
+return signedIn(_that);case AuthAccountCreated() when accountCreated != null:
+return accountCreated(_that);case AuthCreatedButSignInFailed() when createdButSignInFailed != null:
+return createdButSignInFailed(_that);case AuthWelcomeAcknowledged() when welcomeAcknowledged != null:
+return welcomeAcknowledged(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( Session session)?  signedIn,TResult Function( Session session)?  accountCreated,TResult Function( String email)?  createdButSignInFailed,TResult Function()?  welcomeAcknowledged,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case AuthSignedIn() when signedIn != null:
+return signedIn(_that.session);case AuthAccountCreated() when accountCreated != null:
+return accountCreated(_that.session);case AuthCreatedButSignInFailed() when createdButSignInFailed != null:
+return createdButSignInFailed(_that.email);case AuthWelcomeAcknowledged() when welcomeAcknowledged != null:
+return welcomeAcknowledged();case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( Session session)  signedIn,required TResult Function( Session session)  accountCreated,required TResult Function( String email)  createdButSignInFailed,required TResult Function()  welcomeAcknowledged,}) {final _that = this;
+switch (_that) {
+case AuthSignedIn():
+return signedIn(_that.session);case AuthAccountCreated():
+return accountCreated(_that.session);case AuthCreatedButSignInFailed():
+return createdButSignInFailed(_that.email);case AuthWelcomeAcknowledged():
+return welcomeAcknowledged();}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( Session session)?  signedIn,TResult? Function( Session session)?  accountCreated,TResult? Function( String email)?  createdButSignInFailed,TResult? Function()?  welcomeAcknowledged,}) {final _that = this;
+switch (_that) {
+case AuthSignedIn() when signedIn != null:
+return signedIn(_that.session);case AuthAccountCreated() when accountCreated != null:
+return accountCreated(_that.session);case AuthCreatedButSignInFailed() when createdButSignInFailed != null:
+return createdButSignInFailed(_that.email);case AuthWelcomeAcknowledged() when welcomeAcknowledged != null:
+return welcomeAcknowledged();case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class AuthSignedIn extends AuthEvent {
+  const AuthSignedIn(this.session): super._();
+  
+
+ final  Session session;
+
+/// Create a copy of AuthEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$AuthSignedInCopyWith<AuthSignedIn> get copyWith => _$AuthSignedInCopyWithImpl<AuthSignedIn>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthSignedIn&&(identical(other.session, session) || other.session == session));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,session);
+
+
+
+}
+
+/// @nodoc
+abstract mixin class $AuthSignedInCopyWith<$Res> implements $AuthEventCopyWith<$Res> {
+  factory $AuthSignedInCopyWith(AuthSignedIn value, $Res Function(AuthSignedIn) _then) = _$AuthSignedInCopyWithImpl;
+@useResult
+$Res call({
+ Session session
+});
+
+
+
+
+}
+/// @nodoc
+class _$AuthSignedInCopyWithImpl<$Res>
+    implements $AuthSignedInCopyWith<$Res> {
+  _$AuthSignedInCopyWithImpl(this._self, this._then);
+
+  final AuthSignedIn _self;
+  final $Res Function(AuthSignedIn) _then;
+
+/// Create a copy of AuthEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? session = null,}) {
+  return _then(AuthSignedIn(
+null == session ? _self.session : session // ignore: cast_nullable_to_non_nullable
+as Session,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class AuthAccountCreated extends AuthEvent {
+  const AuthAccountCreated(this.session): super._();
+  
+
+ final  Session session;
+
+/// Create a copy of AuthEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$AuthAccountCreatedCopyWith<AuthAccountCreated> get copyWith => _$AuthAccountCreatedCopyWithImpl<AuthAccountCreated>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthAccountCreated&&(identical(other.session, session) || other.session == session));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,session);
+
+
+
+}
+
+/// @nodoc
+abstract mixin class $AuthAccountCreatedCopyWith<$Res> implements $AuthEventCopyWith<$Res> {
+  factory $AuthAccountCreatedCopyWith(AuthAccountCreated value, $Res Function(AuthAccountCreated) _then) = _$AuthAccountCreatedCopyWithImpl;
+@useResult
+$Res call({
+ Session session
+});
+
+
+
+
+}
+/// @nodoc
+class _$AuthAccountCreatedCopyWithImpl<$Res>
+    implements $AuthAccountCreatedCopyWith<$Res> {
+  _$AuthAccountCreatedCopyWithImpl(this._self, this._then);
+
+  final AuthAccountCreated _self;
+  final $Res Function(AuthAccountCreated) _then;
+
+/// Create a copy of AuthEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? session = null,}) {
+  return _then(AuthAccountCreated(
+null == session ? _self.session : session // ignore: cast_nullable_to_non_nullable
+as Session,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class AuthCreatedButSignInFailed extends AuthEvent {
+  const AuthCreatedButSignInFailed(this.email): super._();
+  
+
+ final  String email;
+
+/// Create a copy of AuthEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$AuthCreatedButSignInFailedCopyWith<AuthCreatedButSignInFailed> get copyWith => _$AuthCreatedButSignInFailedCopyWithImpl<AuthCreatedButSignInFailed>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthCreatedButSignInFailed&&(identical(other.email, email) || other.email == email));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,email);
+
+
+
+}
+
+/// @nodoc
+abstract mixin class $AuthCreatedButSignInFailedCopyWith<$Res> implements $AuthEventCopyWith<$Res> {
+  factory $AuthCreatedButSignInFailedCopyWith(AuthCreatedButSignInFailed value, $Res Function(AuthCreatedButSignInFailed) _then) = _$AuthCreatedButSignInFailedCopyWithImpl;
+@useResult
+$Res call({
+ String email
+});
+
+
+
+
+}
+/// @nodoc
+class _$AuthCreatedButSignInFailedCopyWithImpl<$Res>
+    implements $AuthCreatedButSignInFailedCopyWith<$Res> {
+  _$AuthCreatedButSignInFailedCopyWithImpl(this._self, this._then);
+
+  final AuthCreatedButSignInFailed _self;
+  final $Res Function(AuthCreatedButSignInFailed) _then;
+
+/// Create a copy of AuthEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? email = null,}) {
+  return _then(AuthCreatedButSignInFailed(
+null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class AuthWelcomeAcknowledged extends AuthEvent {
+  const AuthWelcomeAcknowledged(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthWelcomeAcknowledged);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+
+
+}
+
+
+
+
+// dart format on

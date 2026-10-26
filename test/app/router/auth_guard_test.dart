@@ -1,0 +1,317 @@
+import 'package:apply_uni_app/app/router/auth_guard.dart';
+import 'package:apply_uni_app/app/router/onboarding_status.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../features/auth/auth_samples.dart';
+
+/// One row of the guard table.
+class _Row {
+  const _Row(this.rule, this.state, this.location, this.expected, {this.dev});
+
+  final String rule;
+  final AuthState state;
+  final String location;
+  final String? expected;
+  final bool? dev;
+}
+
+const _signedOut = AuthState.unauthenticated();
+const _signedIn = AuthState.authenticated(student: sampleStudent);
+const _newAccount = AuthState.authenticated(
+  student: sampleStudent,
+  isNewAccount: true,
+);
+const _otherStudent = AuthState.authenticated(
+  student: sampleStudent,
+  returnAllowed: false,
+);
+
+// The routes a fake router knows.
+const _known = {
+  '/',
+  '/explore',
+  '/saved',
+  '/applications',
+  '/profile',
+  '/applications/42',
+  '/sign-in',
+  '/sign-up',
+  '/account-created',
+  '/dev',
+};
+
+bool _matches(String path) => _known.contains(Uri.parse(path).path);
+
+/// A route table for a hand-built [GoRouterState], outside any router.
+RouteConfiguration _emptyConfiguration() {
+  final routing = ValueNotifier(
+    RoutingConfig(
+      routes: [GoRoute(path: '/sign-in', builder: (_, _) => const SizedBox())],
+    ),
+  );
+  addTearDown(routing.dispose);
+  return RouteConfiguration(
+    routing,
+    navigatorKey: GlobalKey<NavigatorState>(),
+  );
+}
+
+void main() {
+  const rows = [
+    // Rule 1: dev routes pass in the dev flavor, whatever the session.
+    _Row('1', _signedOut, '/dev', null, dev: true),
+    _Row('1', _signedOut, '/dev/gallery', null, dev: true),
+    _Row('1', _signedOut, '/explore/dev-sub', null, dev: true),
+    _Row('1', _newAccount, '/dev/flow', null, dev: true),
+    // …but not in prod, where they are unknown, account-only paths.
+    _Row('1 prod', _signedOut, '/dev', '/sign-in', dev: false),
+    _Row('1 prod', _signedIn, '/dev', null, dev: false),
+
+    // Rule 2: a new account stays on Account created.
+    _Row('2', _newAccount, '/account-created', null),
+    _Row('2', _newAccount, '/account-created?from=%2Fsaved', null),
+    _Row('2', _newAccount, '/explore', '/account-created?from=%2Fexplore'),
+    _Row(
+      '2',
+      _newAccount,
+      '/sign-up?from=%2Fsaved',
+      '/account-created?from=%2Fsaved',
+    ),
+    _Row(
+      '2',
+      _newAccount,
+      '/sign-up?step=3&from=%2Fapplications%2F42',
+      '/account-created?from=%2Fapplications%2F42',
+    ),
+    _Row('2', _newAccount, '/sign-up', '/account-created'),
+    _Row('2', _newAccount, '/sign-in?from=%2Fsign-up', '/account-created'),
+    _Row(
+      '2',
+      _newAccount,
+      '/sign-up?from=https%3A%2F%2Fevil.example',
+      '/account-created',
+    ),
+    _Row('2', _newAccount, '/nowhere', '/account-created'),
+
+    // Rule 3: signed in, an auth route or Account created leads on.
+    _Row('3', _signedIn, '/sign-in', '/explore'),
+    _Row('3', _signedIn, '/sign-up', '/explore'),
+    _Row('3', _signedIn, '/welcome', '/explore'),
+    _Row('3', _signedIn, '/welcome/how-it-works', '/explore'),
+    _Row('3', _signedIn, '/forgot-password', '/explore'),
+    _Row('3', _signedIn, '/sign-in?from=%2Fsaved', '/saved'),
+    _Row('3', _signedIn, '/account-created?from=%2Fsaved', '/saved'),
+    _Row('3', _signedIn, '/account-created', '/explore'),
+    _Row(
+      '3',
+      _signedIn,
+      '/sign-in?from=%2Fapplications%2F42',
+      '/applications/42',
+    ),
+    _Row('3 no route', _signedIn, '/sign-in?from=%2Fnowhere', '/explore'),
+    _Row(
+      '3 external',
+      _signedIn,
+      '/sign-in?from=https%3A%2F%2Fevil.example',
+      '/explore',
+    ),
+    _Row('3 auth from', _signedIn, '/sign-in?from=%2Fsign-up', '/explore'),
+    _Row(
+      '3 loop',
+      _signedIn,
+      '/sign-in?from=%2Faccount-created',
+      '/explore',
+    ),
+    _Row(
+      '3 not allowed',
+      _otherStudent,
+      '/sign-in?from=%2Fsaved',
+      '/explore',
+    ),
+
+    // Rule 4: signed in, everything else stays.
+    _Row('4', _signedIn, '/explore', null),
+    _Row('4', _signedIn, '/applications/42', null),
+    _Row('4', _signedIn, '/', null),
+    _Row('4', _signedIn, '/nowhere', null),
+
+    // Rule 7: signed out, public routes stay.
+    _Row('7', _signedOut, '/sign-in', null),
+    _Row('7', _signedOut, '/sign-in?reason=expired', null),
+    _Row('7', _signedOut, '/sign-up?step=3', null),
+    _Row('7', _signedOut, '/welcome', null),
+    _Row('7', _signedOut, '/welcome/how-it-works', null),
+    _Row('7', _signedOut, '/forgot-password', null),
+    _Row(
+      '7',
+      AuthState.unauthenticated(
+        reason: UnauthReason.accountCreated,
+        prefillEmail: 'student+003@example.com',
+      ),
+      '/sign-in',
+      null,
+    ),
+
+    // Rule 10: signed out, guest-allowed routes → Sign in.
+    _Row('10', _signedOut, '/', '/sign-in'),
+    _Row('10', _signedOut, '/explore', '/sign-in'),
+    _Row('10', _signedOut, '/saved', '/sign-in'),
+    _Row('10', _signedOut, '/profile', '/sign-in'),
+
+    // Until T049: account-only → Sign in, no return location yet.
+    _Row('11 (T049)', _signedOut, '/applications/42', '/sign-in'),
+    _Row('11 (T049)', _signedOut, '/account-created', '/sign-in'),
+
+    // Until T062: guests get the tab roots only.
+    _Row('5 (T062)', AuthState.guest(), '/explore', null),
+    _Row('6 (T062)', AuthState.guest(), '/applications/42', '/sign-in'),
+    _Row('6 (T062)', AuthState.guest(), '/sign-in', null),
+  ];
+
+  for (final row in rows) {
+    test('rule ${row.rule}: ${row.state} on ${row.location} → '
+        '${row.expected ?? 'stays'}', () {
+      final guard = AuthGuard(
+        authState: () => row.state,
+        onboarding: OnboardingStatus(seen: true),
+        isDevFlavor: row.dev ?? true,
+      );
+
+      expect(
+        guard.redirectFor(Uri.parse(row.location), _matches),
+        row.expected,
+      );
+    });
+  }
+
+  test('every redirect target is a fixed point (no loop)', () {
+    for (final row in rows) {
+      final target = row.expected;
+      if (target == null) continue;
+      // After rule 2 or 3 the state that sent there is the one that stays.
+      final guard = AuthGuard(
+        authState: () => row.state,
+        onboarding: OnboardingStatus(seen: true),
+        isDevFlavor: row.dev ?? true,
+      );
+      expect(
+        guard.redirectFor(Uri.parse(target), _matches),
+        isNull,
+        reason: '${row.location} → $target',
+      );
+    }
+  });
+
+  group('with a real router', () {
+    late AuthState state;
+
+    Future<GoRouter> pumpRouter(
+      WidgetTester tester, {
+      required String initial,
+      bool injectMatcher = true,
+    }) async {
+      late final GoRouter router;
+      final guard = AuthGuard(
+        authState: () => state,
+        onboarding: OnboardingStatus(seen: true),
+        isDevFlavor: false,
+        matcher: injectMatcher
+            ? (path) => AuthGuard.matcherOf(router)(path)
+            : null,
+      );
+      Widget page(String name) => Text(name, textDirection: TextDirection.ltr);
+      router = GoRouter(
+        initialLocation: initial,
+        redirect: guard.redirect,
+        routes: [
+          GoRoute(path: '/explore', builder: (_, _) => page('explore')),
+          GoRoute(path: '/saved', builder: (_, _) => page('saved')),
+          GoRoute(path: '/sign-in', builder: (_, _) => page('sign-in')),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        WidgetsApp.router(
+          routerConfig: router,
+          color: const Color(0xFF000000),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return router;
+    }
+
+    String location(GoRouter router) =>
+        router.routerDelegate.currentConfiguration.uri.toString();
+
+    testWidgets('signed out on /explore → /sign-in', (tester) async {
+      state = _signedOut;
+      final router = await pumpRouter(tester, initial: '/explore');
+      expect(location(router), '/sign-in');
+      expect(find.text('sign-in'), findsOneWidget);
+    });
+
+    testWidgets('signed in on /sign-in?from=/saved → /saved through the '
+        "router's table", (tester) async {
+      state = _signedIn;
+      final router = await pumpRouter(
+        tester,
+        initial: '/sign-in?from=%2Fsaved',
+      );
+      expect(location(router), '/saved');
+    });
+
+    testWidgets('a from with no route → /explore', (tester) async {
+      state = _signedIn;
+      final router = await pumpRouter(
+        tester,
+        initial: '/sign-in?from=%2Fnowhere',
+      );
+      expect(location(router), '/explore');
+    });
+
+    testWidgets('with no matcher, the redirect context finds the router, '
+        'even on the first redirect', (tester) async {
+      state = _signedIn;
+      final router = await pumpRouter(
+        tester,
+        initial: '/sign-in?from=%2Fsaved',
+        injectMatcher: false,
+      );
+      expect(location(router), '/saved');
+    });
+
+    testWidgets('with no matcher and no router in context, from is dropped', (
+      tester,
+    ) async {
+      state = _signedIn;
+      final guard = AuthGuard(
+        authState: () => state,
+        onboarding: OnboardingStatus(seen: true),
+        isDevFlavor: false,
+      );
+      late String? target;
+      await tester.pumpWidget(
+        Builder(
+          builder: (context) {
+            target = guard.redirect(
+              context,
+              GoRouterState(
+                _emptyConfiguration(),
+                uri: Uri.parse('/sign-in?from=%2Fsaved'),
+                matchedLocation: '/sign-in',
+                fullPath: '/sign-in',
+                pathParameters: const {},
+                pageKey: const ValueKey('sign-in'),
+              ),
+            );
+            return const SizedBox();
+          },
+        ),
+      );
+      expect(target, '/explore');
+    });
+  });
+}

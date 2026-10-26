@@ -1,8 +1,9 @@
 import 'package:apply_uni_app/app/app.dart';
+import 'package:apply_uni_app/app/bootstrap.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
-import 'package:apply_uni_app/app/router/app_router.dart';
-import 'package:apply_uni_app/app/router/app_tab.dart';
-import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
+import 'package:apply_uni_app/app/router/app_routes.dart';
+import 'package:apply_uni_app/app/router/auth_stub_page.dart';
+import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
@@ -10,10 +11,11 @@ import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/l10n/locale_state.dart';
-import 'package:apply_uni_app/core/widgets/app_app_bar.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show Intl;
 
 import '../helpers/mocks.dart';
@@ -45,7 +47,10 @@ void main() {
     await sl.unregister<ConnectivityCubit>();
   });
 
-  Future<void> pumpApp(WidgetTester tester, AppLanguage language) async {
+  Future<GoRouter> pumpApp(
+    WidgetTester tester,
+    AppLanguage language,
+  ) async {
     // The Claude Design frame at a pixel ratio of 1, so ScreenUtil scales by
     // exactly 1.
     tester.view
@@ -59,50 +64,60 @@ void main() {
       const Stream<LocaleState>.empty(),
       initialState: LocaleState(language: language),
     );
-    final router = AppRouter.create(
+    // A cold start with no saved session, as bootstrap builds it.
+    final authBloc = AuthBloc(initial: const AuthState.unauthenticated());
+    addTearDown(authBloc.close);
+    final router = createSessionRouter(
       flavor: Flavor.prod,
       errorReporter: const NoopErrorReporter(),
+      authBloc: authBloc,
+      onboarding: OnboardingStatus(seen: true),
     );
     addTearDown(router.dispose);
 
     await tester.pumpWidget(
-      App(env: env, router: router, localeCubit: localeCubit),
+      App(
+        env: env,
+        router: router,
+        localeCubit: localeCubit,
+        authBloc: authBloc,
+      ),
     );
     await tester.pumpAndSettle();
+    return router;
   }
 
   TextDirection launchDirection(WidgetTester tester) =>
-      Directionality.of(tester.element(find.byType(TabPlaceholderPage)));
+      Directionality.of(tester.element(find.byType(AuthStubPage)));
 
-  // The large nav bar's title; the tab bar shows the same label too.
-  Finder navBarTitle(String text) =>
-      find.descendant(of: find.byType(AppAppBar), matching: find.text(text));
+  String location(GoRouter router) =>
+      router.routerDelegate.currentConfiguration.uri.toString();
 
   group('App', () {
-    testWidgets('boots on the Explore tab in English, left to right', (
+    testWidgets('signed out, boots on Sign in in English, left to right', (
       tester,
     ) async {
-      await pumpApp(tester, AppLanguage.en);
+      final router = await pumpApp(tester, AppLanguage.en);
 
+      expect(location(router), AppRoutes.signInPath);
       expect(
-        tester.widget<TabPlaceholderPage>(find.byType(TabPlaceholderPage)).tab,
-        AppTab.explore,
+        tester.widget<AuthStubPage>(find.byType(AuthStubPage)).title,
+        'Welcome back',
       );
       expect(launchDirection(tester), TextDirection.ltr);
-      expect(navBarTitle('Explore'), findsOneWidget);
     });
 
-    testWidgets('boots on the Explore tab in Arabic, right to left', (
+    testWidgets('signed out, boots on Sign in in Arabic, right to left', (
       tester,
     ) async {
-      await pumpApp(tester, AppLanguage.ar);
+      final router = await pumpApp(tester, AppLanguage.ar);
 
+      expect(location(router), AppRoutes.signInPath);
       expect(
-        tester.widget<TabPlaceholderPage>(find.byType(TabPlaceholderPage)).tab,
-        AppTab.explore,
+        tester.widget<AuthStubPage>(find.byType(AuthStubPage)).title,
+        'مرحباً بعودتك',
       );
       expect(launchDirection(tester), TextDirection.rtl);
-      expect(navBarTitle('استكشاف'), findsOneWidget);
     });
 
     testWidgets('sets Intl.defaultLocale to ar in Arabic', (tester) async {
