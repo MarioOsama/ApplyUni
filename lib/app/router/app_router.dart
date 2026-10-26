@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
@@ -11,6 +13,10 @@ import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/forgot_password_placeholder_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:apply_uni_app/features/not_found/presentation/pages/not_found_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/widgets.dart';
@@ -122,6 +128,66 @@ abstract final class AppRouter {
     );
   }
 
+  /// Sign in, with its form cubit and a connectivity watcher for the
+  /// offline banner, both scoped to the route.
+  ///
+  /// The banner and the email prefill come from the session state, never
+  /// from the URL, which must not carry an email (contracts/auth-routing.md).
+  static Widget _signIn(
+    BuildContext context,
+    GoRouterState state,
+    DevRoutes? dev,
+  ) {
+    final authBloc = context.read<AuthBloc>();
+    final session = authBloc.state;
+    final expired =
+        state.uri.queryParameters[AppRoutes.reasonQuery] ==
+            AppRoutes.reasonExpired ||
+        (session is Unauthenticated && session.reason == UnauthReason.expired);
+    final (banner, prefillEmail) = switch (session) {
+      Unauthenticated(
+        reason: UnauthReason.accountCreated,
+        :final prefillEmail,
+      ) =>
+        (SignInBanner.accountCreated, prefillEmail),
+      _ => (expired ? SignInBanner.expired : null, null),
+    };
+    final from = state.uri.queryParameters[AppRoutes.fromQuery];
+    final router = GoRouter.of(context);
+    return MultiBlocProvider(
+      providers: [
+        // The getIt call sites of this route (CLAUDE.md §4).
+        BlocProvider<SignInCubit>(
+          create: (_) {
+            final cubit = sl<SignInCubit>();
+            // Its first step is synchronous, so the page sees the prefill.
+            unawaited(cubit.init(banner: banner, prefillEmail: prefillEmail));
+            // The cubit has the notice now; a later Sign in opens without it.
+            if (banner != null) {
+              authBloc.add(const AuthEvent.signInNoticeShown());
+            }
+            return cubit;
+          },
+        ),
+        BlocProvider<ConnectivityCubit>(create: (_) => sl<ConnectivityCubit>()),
+      ],
+      child: SignInPage(
+        isRoot: !router.canPop(),
+        onBack: router.pop,
+        onForgotPassword: () => router.push(AppRoutes.forgotPasswordPath),
+        // Replaced, not pushed, so going back and forth doesn't stack up;
+        // the return location goes along.
+        onCreateAccount: () => router.pushReplacement(
+          Uri(
+            path: AppRoutes.signUpPath,
+            queryParameters: from == null ? null : {AppRoutes.fromQuery: from},
+          ).toString(),
+        ),
+        devEntry: dev?.entry,
+      ),
+    );
+  }
+
   /// The auth routes. Each page is a stub until its story builds it.
   static List<RouteBase> _authRoutes(DevRoutes? dev) {
     GoRoute stub(
@@ -130,7 +196,6 @@ abstract final class AppRouter {
       IconData icon,
       String Function(AppLocalizations l10n) title, {
       String Function(AppLocalizations l10n)? body,
-      bool devEntry = false,
     }) => GoRoute(
       name: name,
       path: path,
@@ -140,7 +205,6 @@ abstract final class AppRouter {
           icon: icon,
           title: title(l10n),
           body: body?.call(l10n) ?? l10n.placeholderComingSoon,
-          devEntry: devEntry ? dev?.entry : null,
         );
       },
     );
@@ -170,21 +234,20 @@ abstract final class AppRouter {
         AppIcons.badgeCheck,
         (l10n) => l10n.accountCreatedStart,
       ),
-      // Signed out, the student stays here, so the dev build keeps its
-      // way to the gallery.
-      stub(
-        AppRoutes.signIn,
-        AppRoutes.signInPath,
-        AppIcons.lock,
-        (l10n) => l10n.signInTitle,
-        devEntry: true,
+      GoRoute(
+        name: AppRoutes.signIn,
+        path: AppRoutes.signInPath,
+        builder: (context, state) => _signIn(context, state, dev),
       ),
-      stub(
-        AppRoutes.forgotPassword,
-        AppRoutes.forgotPasswordPath,
-        AppIcons.lock,
-        (l10n) => l10n.forgotPasswordTitle,
-        body: (l10n) => l10n.forgotPasswordPlaceholderBody,
+      GoRoute(
+        name: AppRoutes.forgotPassword,
+        path: AppRoutes.forgotPasswordPath,
+        builder: (context, _) => ForgotPasswordPlaceholderPage(
+          // Opened from a link with nothing below it, back leads to Sign in.
+          onBack: () => context.canPop()
+              ? context.pop()
+              : context.go(AppRoutes.signInPath),
+        ),
       ),
     ];
   }

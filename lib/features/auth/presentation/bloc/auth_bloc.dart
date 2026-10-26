@@ -21,6 +21,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthAccountCreated>(_onAccountCreated);
     on<AuthCreatedButSignInFailed>(_onCreatedButSignInFailed);
     on<AuthWelcomeAcknowledged>(_onWelcomeAcknowledged);
+    on<AuthSignInNoticeShown>(_onSignInNoticeShown);
   }
 
   void _onSignedIn(AuthSignedIn event, Emitter<AuthState> emit) {
@@ -57,6 +58,19 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) {
     if (state case final Authenticated current when current.isNewAccount) {
       emit(current.copyWith(isNewAccount: false));
+    }
+  }
+
+  // Each notice shows once (spec edge cases): the reason, and the prefill
+  // that goes with it, are dropped once a Sign in has them.
+  void _onSignInNoticeShown(
+    AuthSignInNoticeShown event,
+    Emitter<AuthState> emit,
+  ) {
+    if (state case Unauthenticated(
+      reason: UnauthReason.expired || UnauthReason.accountCreated,
+    )) {
+      emit(const AuthState.unauthenticated());
     }
   }
 }

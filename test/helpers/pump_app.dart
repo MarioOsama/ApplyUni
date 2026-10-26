@@ -73,12 +73,16 @@ extension PumpRouterApp on WidgetTester {
   /// The caller owns [router] and disposes it, for example with
   /// `addTearDown(router.dispose)`. [locale], [size], [textScale] and
   /// [settle] work as in [PumpApp.pumpApp].
+  ///
+  /// [wrap] puts widgets above the app, as `App` puts its global blocs
+  /// above the router (pages such as Sign in read `AuthBloc` there).
   Future<void> pumpRouterApp(
     GoRouter router, {
     Locale locale = const Locale('en'),
     Size size = const Size(402, 874),
     double textScale = 1.0,
     bool settle = true,
+    Widget Function(Widget app)? wrap,
   }) async {
     view
       ..physicalSize = size
@@ -86,29 +90,28 @@ extension PumpRouterApp on WidgetTester {
     addTearDown(view.resetPhysicalSize);
     addTearDown(view.resetDevicePixelRatio);
 
-    await pumpWidget(
-      ScreenUtilInit(
-        designSize: const Size(402, 874),
-        minTextAdapt: true,
-        splitScreenMode: true,
-        builder: (_, _) => MaterialApp.router(
-          theme: AppTheme.light(locale),
-          themeMode: ThemeMode.light,
-          locale: locale,
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.linear(textScale)),
-            // Safe: MaterialApp.router always passes the router's widget as
-            // the child.
-            child: child!,
-          ),
-          routerConfig: router,
+    final app = ScreenUtilInit(
+      designSize: const Size(402, 874),
+      minTextAdapt: true,
+      splitScreenMode: true,
+      builder: (_, _) => MaterialApp.router(
+        theme: AppTheme.light(locale),
+        themeMode: ThemeMode.light,
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          // Safe: MaterialApp.router always passes the router's widget as
+          // the child.
+          child: child!,
         ),
+        routerConfig: router,
       ),
     );
+    await pumpWidget(wrap == null ? app : wrap(app));
     if (settle) {
       await pumpAndSettle();
     } else {

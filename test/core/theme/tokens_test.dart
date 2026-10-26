@@ -88,7 +88,7 @@ const Map<String, double> _specRadii = {
 // spells it 999.
 const double _specPill = 999;
 
-// data-model §5 sizes (37 tokens).
+// data-model §5 sizes (37 tokens), plus the ones later specs add.
 const Map<String, double> _specSizes = {
   'minTapTarget': 48,
   'buttonHeight': 56,
@@ -121,6 +121,8 @@ const Map<String, double> _specSizes = {
   'skeletonTrailingWidth': 48,
   'skeletonTrailingHeight': 16,
   'progressSegment': 6,
+  // 003's step header (A.2, A.3).
+  'stepProgress': 4,
   'unreadDot': 9,
   'bellBadge': 18,
   'tabBarContent': 50,
@@ -322,6 +324,7 @@ final Map<String, double Function()> _sizes = {
   'skeletonTrailingWidth': () => AppSizes.skeletonTrailingWidth,
   'skeletonTrailingHeight': () => AppSizes.skeletonTrailingHeight,
   'progressSegment': () => AppSizes.progressSegment,
+  'stepProgress': () => AppSizes.stepProgress,
   'unreadDot': () => AppSizes.unreadDot,
   'bellBadge': () => AppSizes.bellBadge,
   'tabBarContent': () => AppSizes.tabBarContent,

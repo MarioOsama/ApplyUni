@@ -5,6 +5,7 @@ import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
+import 'package:apply_uni_app/core/connectivity/get_connectivity_status_usecase.dart';
 import 'package:apply_uni_app/core/connectivity/watch_connectivity_usecase.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/l10n/language_repository.dart';
@@ -42,6 +43,7 @@ import 'package:apply_uni_app/features/auth/domain/usecases/sign_in_usecase.dart
 import 'package:apply_uni_app/features/auth/domain/usecases/sign_out_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/watch_session_expiry_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -176,6 +178,16 @@ void main() {
         identical(
           locator<WatchConnectivityUseCase>(),
           locator<WatchConnectivityUseCase>(),
+        ),
+        isTrue,
+      );
+    });
+
+    test('GetConnectivityStatusUseCase is a singleton', () {
+      expect(
+        identical(
+          locator<GetConnectivityStatusUseCase>(),
+          locator<GetConnectivityStatusUseCase>(),
         ),
         isTrue,
       );
@@ -325,6 +337,16 @@ void main() {
       expect(identical(first, second), isFalse);
       expect(first.state, const AuthState.guest());
       expect(second.state, const AuthState.unauthenticated());
+    });
+
+    test('SignInCubit is a factory: each page gets its own', () async {
+      final first = locator<SignInCubit>();
+      final second = locator<SignInCubit>();
+      addTearDown(first.close);
+      addTearDown(second.close);
+
+      expect(identical(first, second), isFalse);
+      expect(first.state, const SignInState());
     });
   });
 }

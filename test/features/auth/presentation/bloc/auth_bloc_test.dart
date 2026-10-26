@@ -160,6 +160,37 @@ void main() {
     }
   });
 
+  group('signInNoticeShown', () {
+    blocTest<AuthBloc, AuthState>(
+      'from expired → signed out with no reason',
+      build: () =>
+          build(const AuthState.unauthenticated(reason: UnauthReason.expired)),
+      act: (bloc) => bloc.add(const AuthEvent.signInNoticeShown()),
+      expect: () => [const AuthState.unauthenticated()],
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'from account created → no reason and no prefill',
+      build: () => build(createdButFailed),
+      act: (bloc) => bloc.add(const AuthEvent.signInNoticeShown()),
+      expect: () => [const AuthState.unauthenticated()],
+    );
+
+    for (final from in [
+      signedOut,
+      const AuthState.unauthenticated(reason: UnauthReason.signedOut),
+      const AuthState.guest(),
+      signedIn,
+    ]) {
+      blocTest<AuthBloc, AuthState>(
+        'from $from → ignored',
+        build: () => build(from),
+        act: (bloc) => bloc.add(const AuthEvent.signInNoticeShown()),
+        expect: () => <AuthState>[],
+      );
+    }
+  });
+
   group('state getters', () {
     test('isSignedIn, isGuest and student', () {
       expect(signedIn.isSignedIn, isTrue);
@@ -200,6 +231,7 @@ void main() {
         AuthEvent.accountCreated(sampleSession),
         const AuthEvent.createdButSignInFailed('student+003@example.com'),
         const AuthEvent.welcomeAcknowledged(),
+        const AuthEvent.signInNoticeShown(),
       ]) {
         final text = event.toString();
         expect(text, isNot(contains('example.com')), reason: text);

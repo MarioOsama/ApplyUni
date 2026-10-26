@@ -144,6 +144,14 @@ class ButtonsSection extends StatelessWidget {
             onPressed: _noop,
           ),
         ),
+        // 003: the auth screens' text links (A.3, A.5).
+        const GallerySpecimen(
+          label: 'Text link',
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppTextLink(label: 'Forgot password?', onTap: _noop),
+          ),
+        ),
       ],
     );
   }

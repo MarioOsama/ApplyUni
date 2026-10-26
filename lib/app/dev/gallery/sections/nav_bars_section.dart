@@ -144,6 +144,26 @@ class NavBarsSection extends StatelessWidget {
             ),
           ),
         ),
+        // 003: the auth screens' top controls (A.2, A.3, A.5, A.10).
+        GallerySpecimen(
+          label: 'language pill (A.10)',
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppLanguagePill(label: 'العربية', onTap: () {}),
+          ),
+        ),
+        GallerySpecimen(
+          label: 'step header, back only (Sign in pushed)',
+          child: _Bar(AppStepHeader(onBack: () {})),
+        ),
+        GallerySpecimen(
+          label: 'step header, 2 / 3 (How it works)',
+          child: _Bar(AppStepHeader(onBack: () {}, step: 2, total: 3)),
+        ),
+        GallerySpecimen(
+          label: 'step header, 3 / 3 (Create account)',
+          child: _Bar(AppStepHeader(onBack: () {}, step: 3, total: 3)),
+        ),
       ],
     );
   }

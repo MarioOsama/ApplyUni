@@ -163,6 +163,9 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
   /// 11 / 700: the large NavBar's bell badge count.
   TextStyle get bellCount => this[AppTextRole.bellCount];
 
+  /// 30 / 800 / 1.3: the auth screens' title.
+  TextStyle get authTitle => this[AppTextRole.authTitle];
+
   /// Maps the named styles onto Material's slots (data-model §2).
   ///
   /// `displaySmall` has no design style and stays unset. `navTitle`, the

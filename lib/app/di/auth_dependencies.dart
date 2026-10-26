@@ -16,6 +16,7 @@ import 'package:apply_uni_app/features/auth/domain/usecases/sign_in_usecase.dart
 import 'package:apply_uni_app/features/auth/domain/usecases/sign_out_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/watch_session_expiry_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
 import 'package:get_it/get_it.dart';
 
 /// Registers the auth feature (spec 003) in [sl] (CLAUDE.md §4: the app
@@ -90,5 +91,13 @@ void registerAuthDependencies(GetIt sl) {
     // Blocs.
     ..registerFactoryParam<AuthBloc, AuthState, void>(
       (initial, _) => AuthBloc(initial: initial),
+    )
+    ..registerFactory<SignInCubit>(
+      () => SignInCubit(
+        signIn: sl(),
+        getAttempts: sl(),
+        getConnectivity: sl(),
+        now: sl<DateTime Function()>(),
+      ),
     );
 }

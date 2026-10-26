@@ -121,6 +121,10 @@ abstract final class AppSizes {
   /// Progress segment height: 6 at the design size. C:ProgressSegments.
   static double get progressSegment => 6.w;
 
+  /// Step progress line height: 4 at the design size. The step header of
+  /// How it works and Create account (A.2, A.3).
+  static double get stepProgress => 4.w;
+
   /// Unread notification dot: 9 at the design size. C:NotificationRow.
   static double get unreadDot => 9.w;
 

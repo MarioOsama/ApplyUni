@@ -2,7 +2,6 @@ import 'package:apply_uni_app/app/app.dart';
 import 'package:apply_uni_app/app/bootstrap.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
-import 'package:apply_uni_app/app/router/auth_stub_page.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
@@ -12,12 +11,14 @@ import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/l10n/locale_state.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show Intl;
 
+import '../features/auth/sign_in_test_setup.dart';
 import '../helpers/mocks.dart';
 
 void main() {
@@ -40,6 +41,7 @@ void main() {
       initialState: const ConnectivityState(),
     );
     sl.registerFactory<ConnectivityCubit>(() => connectivityCubit);
+    registerFakeSignIn(sl);
   });
 
   tearDown(() async {
@@ -88,7 +90,7 @@ void main() {
   }
 
   TextDirection launchDirection(WidgetTester tester) =>
-      Directionality.of(tester.element(find.byType(AuthStubPage)));
+      Directionality.of(tester.element(find.byType(SignInPage)));
 
   String location(GoRouter router) =>
       router.routerDelegate.currentConfiguration.uri.toString();
@@ -100,10 +102,8 @@ void main() {
       final router = await pumpApp(tester, AppLanguage.en);
 
       expect(location(router), AppRoutes.signInPath);
-      expect(
-        tester.widget<AuthStubPage>(find.byType(AuthStubPage)).title,
-        'Welcome back',
-      );
+      expect(find.byType(SignInPage), findsOneWidget);
+      expect(find.text('Welcome back'), findsOneWidget);
       expect(launchDirection(tester), TextDirection.ltr);
     });
 
@@ -113,10 +113,7 @@ void main() {
       final router = await pumpApp(tester, AppLanguage.ar);
 
       expect(location(router), AppRoutes.signInPath);
-      expect(
-        tester.widget<AuthStubPage>(find.byType(AuthStubPage)).title,
-        'مرحباً بعودتك',
-      );
+      expect(find.text('مرحباً بعودتك'), findsOneWidget);
       expect(launchDirection(tester), TextDirection.rtl);
     });
 

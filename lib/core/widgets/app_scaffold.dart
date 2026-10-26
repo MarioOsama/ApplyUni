@@ -7,7 +7,7 @@ import 'package:flutter/rendering.dart';
 
 /// The shared page frame (S:Shell layout): a fixed nav bar, an optional
 /// [top] banner, the [body] and a pinned action bar, on the Ghost
-/// background.
+/// background unless [background] says otherwise.
 ///
 /// From top to bottom:
 ///
@@ -42,6 +42,7 @@ class AppScaffold extends StatelessWidget {
     this.actionBar,
     this.top,
     this.scrollable = true,
+    this.background = AppColors.ghost,
     super.key,
   });
 
@@ -66,6 +67,10 @@ class AppScaffold extends StatelessWidget {
   /// the remaining height as a tight constraint.
   final bool scrollable;
 
+  /// The page colour: Ghost by default. The auth screens are White (A.5),
+  /// so their Ghost controls and banners stand out.
+  final Color background;
+
   @override
   Widget build(BuildContext context) {
     final margin = EdgeInsetsDirectional.symmetric(
@@ -74,7 +79,7 @@ class AppScaffold extends StatelessWidget {
     final top = this.top;
 
     return Scaffold(
-      backgroundColor: AppColors.ghost,
+      backgroundColor: background,
       // Read MediaQuery below the Scaffold, as its body slot provides it:
       // the body is already shrunk above the keyboard and its viewInsets
       // zeroed. Rebuilding from the context above would hand the keyboard

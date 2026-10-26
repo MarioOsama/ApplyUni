@@ -198,7 +198,16 @@ enum AppTextRole {
   ),
 
   /// 11 / 700: the large NavBar's bell badge count.
-  bellCount(11, AppFontWeights.bold);
+  bellCount(11, AppFontWeights.bold),
+
+  /// 30 / 800 / 1.3: the title of the auth screens (A.2, A.3, A.5). Spec
+  /// 003; not in the 002 scale.
+  authTitle(
+    30,
+    AppFontWeights.extraBold,
+    lineHeight: 1.3,
+    boostedInArabic: true,
+  );
 
   const AppTextRole(
     this.designSize,

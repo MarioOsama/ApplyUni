@@ -20,6 +20,10 @@ sealed class AuthEvent with _$AuthEvent {
   /// The student moved on from Account created.
   const factory AuthEvent.welcomeAcknowledged() = AuthWelcomeAcknowledged;
 
+  /// Sign in took the session-expired or account-created notice, so the
+  /// next Sign in opens without it.
+  const factory AuthEvent.signInNoticeShown() = AuthSignInNoticeShown;
+
   // Lets the variants extend this class, so they inherit toString.
   const AuthEvent._();
 
@@ -30,5 +34,6 @@ sealed class AuthEvent with _$AuthEvent {
     AuthAccountCreated() => 'AuthEvent.accountCreated(…)',
     AuthCreatedButSignInFailed() => 'AuthEvent.createdButSignInFailed(…)',
     AuthWelcomeAcknowledged() => 'AuthEvent.welcomeAcknowledged()',
+    AuthSignInNoticeShown() => 'AuthEvent.signInNoticeShown()',
   };
 }

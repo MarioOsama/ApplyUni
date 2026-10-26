@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
@@ -18,6 +20,9 @@ import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/widgets/app_tab_bar.dart';
 import 'package:apply_uni_app/core/widgets/offline_banner.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/forgot_password_placeholder_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/widgets/sign_in_banner_view.dart';
 import 'package:apply_uni_app/features/not_found/presentation/pages/not_found_page.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/widgets.dart';
@@ -26,6 +31,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/auth_samples.dart';
+import '../../features/auth/sign_in_test_setup.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/pump_app.dart';
 
@@ -393,11 +399,18 @@ void main() {
     group('with the session guard', () {
       late AuthBloc authBloc;
 
+      setUp(() => registerFakeSignIn(sl));
+
+      // App provides AuthBloc above the router; Sign in reads it.
+      Widget withSession(Widget app) =>
+          BlocProvider<AuthBloc>.value(value: authBloc, child: app);
+
       GoRouter createSessionRouter({
         Flavor flavor = Flavor.prod,
         DevRoutes? dev,
+        AuthState initial = const AuthState.unauthenticated(),
       }) {
-        authBloc = AuthBloc(initial: const AuthState.unauthenticated());
+        authBloc = AuthBloc(initial: initial);
         addTearDown(authBloc.close);
         final refresh = AuthRefresh(authBloc);
         addTearDown(refresh.dispose);
@@ -420,25 +433,35 @@ void main() {
       testWidgets('a cold start with no session lands on Sign in, outside '
           'the shell', (tester) async {
         final router = createSessionRouter();
-        await tester.pumpRouterApp(router);
+        await tester.pumpRouterApp(router, wrap: withSession);
 
         expect(location(router), AppRoutes.signInPath);
-        expect(find.byType(AuthStubPage), findsOneWidget);
+        expect(find.byType(SignInPage), findsOneWidget);
         expect(find.byType(ShellPage), findsNothing);
       });
 
-      for (final path in AppRoutes.authPaths) {
-        testWidgets('signed out, $path opens its stub on the root navigator', (
+      final pages = <String, Type>{
+        AppRoutes.welcomePath: AuthStubPage,
+        AppRoutes.howItWorksPath: AuthStubPage,
+        AppRoutes.signUpPath: AuthStubPage,
+        AppRoutes.signInPath: SignInPage,
+        AppRoutes.forgotPasswordPath: ForgotPasswordPlaceholderPage,
+      };
+      test('every auth route has a page here', () {
+        expect(pages.keys.toSet(), AppRoutes.authPaths);
+      });
+      for (final MapEntry(key: path, value: page) in pages.entries) {
+        testWidgets('signed out, $path opens $page on the root navigator', (
           tester,
         ) async {
           final router = createSessionRouter();
-          await tester.pumpRouterApp(router);
+          await tester.pumpRouterApp(router, wrap: withSession);
 
           router.go(path);
           await tester.pumpAndSettle();
 
           expect(location(router), path);
-          expect(find.byType(AuthStubPage), findsOneWidget);
+          expect(find.byType(page), findsOneWidget);
           expect(find.byType(AppTabBar), findsNothing);
         });
       }
@@ -449,7 +472,7 @@ void main() {
           flavor: Flavor.dev,
           dev: _testDevRoutes(),
         );
-        await tester.pumpRouterApp(router);
+        await tester.pumpRouterApp(router, wrap: withSession);
 
         expect(location(router), AppRoutes.signInPath);
         expect(find.byKey(_devEntryKey), findsOneWidget);
@@ -461,9 +484,47 @@ void main() {
         expect(find.text(_devPageText), findsOneWidget);
       });
 
+      // Each notice shows once (spec edge cases): Sign in → Create account
+      // → Sign in opens the second Sign in without it.
+      for (final (name, initial) in [
+        (
+          'session-expired',
+          const AuthState.unauthenticated(reason: UnauthReason.expired),
+        ),
+        (
+          'account-created',
+          const AuthState.unauthenticated(
+            reason: UnauthReason.accountCreated,
+            prefillEmail: 'student+003@example.com',
+          ),
+        ),
+      ]) {
+        testWidgets('the $name banner shows on one Sign in only', (
+          tester,
+        ) async {
+          final router = createSessionRouter(initial: initial);
+          await tester.pumpRouterApp(router, wrap: withSession);
+          expect(find.byType(SignInBannerView), findsOneWidget);
+
+          final createAccount = find.text('Create an account');
+          await tester.ensureVisible(createAccount);
+          await tester.tap(createAccount);
+          await tester.pumpAndSettle();
+          expect(location(router), startsWith(AppRoutes.signUpPath));
+
+          unawaited(router.pushReplacement(AppRoutes.signInPath));
+          await tester.pumpAndSettle();
+
+          expect(find.byType(SignInPage), findsOneWidget);
+          expect(find.byType(SignInBannerView), findsNothing);
+          expect(find.text('student+003@example.com'), findsNothing);
+          expect(authBloc.state, const AuthState.unauthenticated());
+        });
+      }
+
       testWidgets('signing in leaves Sign in for Explore', (tester) async {
         final router = createSessionRouter();
-        await tester.pumpRouterApp(router);
+        await tester.pumpRouterApp(router, wrap: withSession);
 
         authBloc.add(AuthEvent.signedIn(sampleSession));
         await tester.pumpAndSettle();
