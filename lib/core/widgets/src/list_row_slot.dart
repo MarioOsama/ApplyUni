@@ -10,6 +10,7 @@ import 'package:apply_uni_app/core/theme/app_strokes.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/app_list_row_parts.dart';
+import 'package:apply_uni_app/core/widgets/src/badge_ellipsis_floor.dart';
 import 'package:apply_uni_app/core/widgets/src/icon_bubble.dart';
 import 'package:apply_uni_app/core/widgets/src/logo_tile.dart';
 import 'package:flutter/material.dart';
@@ -126,6 +127,12 @@ class ListRowSlot extends StatelessWidget {
 }
 
 /// The trailing badge: Raspberry Deep on Blush, one line.
+///
+/// It ellipsizes when the row is short of room, but never below its
+/// padding plus one "…", which it then shows (Maro 2026-10-26):
+/// [BadgeEllipsisFloor] reports that as its minimum intrinsic width, the
+/// floor `ListRowBody` never squeezes a trailing under. Below it the badge
+/// would be a blank Blush sliver.
 class _Badge extends StatelessWidget {
   const _Badge({required this.label});
 
@@ -134,6 +141,7 @@ class _Badge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tone = context.appColors.statusRose;
+    final style = context.appText.badgeSmall.copyWith(color: tone.foreground);
     return ConstrainedBox(
       // A minimum, so a large text scale grows the badge (research R4).
       constraints: BoxConstraints(minHeight: AppSizes.badgeSmallHeight),
@@ -148,14 +156,18 @@ class _Badge extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Flexible(
-                child: Text(
-                  label,
-                  style: context.appText.badgeSmall.copyWith(
-                    color: tone.foreground,
+                // Inside the Padding, so the badge's floor is the padding plus
+                // the "…" this reports.
+                child: BadgeEllipsisFloor(
+                  label: label,
+                  style: style,
+                  child: Text(
+                    label,
+                    style: style,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    softWrap: false,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  softWrap: false,
                 ),
               ),
             ],

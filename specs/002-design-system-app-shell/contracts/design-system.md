@@ -16,7 +16,10 @@ listed in [../data-model.md](../data-model.md).
    (`AppStateTokens.disabledOpacity`), and semantics report `enabled: false`. Content components
    (`AppListRow`, `AppCard`, `AppFieldTile`, `AppUniversityCard`, `AppNotificationRow`) are
    different: without `onTap` they are plain, non-interactive content, never dimmed and never
-   announced as disabled.
+   announced as disabled. The phone prefix without `onCountryCodeTap` is a fixed code and
+   follows the content rule: full colour, no chevron, read as text. It is dimmed only when
+   the whole field is disabled. A loading `AppButton` keeps its look (R13) but semantics
+   report `enabled: false`.
 4. **Tap targets.** Every tappable component's hit area is at least `AppSizes.minTapTarget`
    (48 × 48), whatever its visual size.
 5. **Direction.**
@@ -59,7 +62,7 @@ Parameters marked `?` are optional. Every constructor also takes `key`.
 | Widget | Constructors and main parameters |
 |---|---|
 | `AppButton` | `.primary` / `.navy` / `.outline` / `.text` (`label`, `onPressed?`, `icon?`, `isLoading = false`, `expand = true`, `semanticLabel?`) |
-| `AppIconButton` | `.outlined` / `.floating` (`icon`, `onPressed?`, `semanticLabel`) |
+| `AppIconButton` | `.outlined` / `.floating` (`icon`, `onPressed?`, `semanticLabel`); `.floating` also takes `iconSize?` (default `AppIconSizes.rowLarge`; the hero's share and save pass `row`) |
 | `AppTextField` | (`label`, `controller?`, `hint?`, `helperText?`, `errorText?`, `isValid = false`, `enabled = true`, `keyboardType?`, `textInputAction?`, `onChanged?`, `focusNode?`, `autofillHints?`). Error shows when `errorText != null` |
 | `AppPhoneField` | as `AppTextField` plus `countryCode`, `onCountryCodeTap?` |
 | `AppChip` | `.md` / `.sm` (`label`, `selected`, `onSelected?`); `.tag` / `.tagNeutral` (`label`) |
@@ -82,7 +85,7 @@ Parameters marked `?` are optional. Every constructor also takes `key`.
 | `AppAppBar` | `.root` (`title`, `subtitle?`, `languageLabel`, `onLanguage?`, `onBell?`, `hasUnread`); `.large` (`title`, `subtitle?`, `onBell?`, `unreadCount?`); `.back` (`title`, `onBack?`, `trailing?`); `.modal` (`title`, `onBack?`, `close = false`, `actionLabel?`, `onAction?`); `.hero` (`photo?`, `onBack?`, `onShare?`, `onSave?`) |
 | `AppTabBar` | (`currentIndex`, `onTap`, `items: List<AppTabItem(icon, label)>`) |
 | `AppActionBar` | `.primary` / `.navy` / `.contact` (`label`, `onPressed?`, `isLoading = false`, `onSave?`, `secondaryLabel?`, `onSecondary?`, `caption?`) |
-| `AppScaffold` | (`body`, `navBar?`, `actionBar?`, `top?`, `scrollable = true`) |
+| `AppScaffold` | (`body`, `navBar?`, `actionBar?`, `top?`, `scrollable = true`). No outer `SafeArea`: the nav bar owns the top inset and paints white through it; the action bar or the tab bar owns the bottom inset |
 | `AppShellScaffold` | (`currentIndex`, `onTabSelected`, `tabs`, `child`) |
 | `OfflineBanner` | unchanged API (reads the route-scoped `ConnectivityCubit`) |
 | `TestErrorButton` | moved from `features/home`; unchanged API |

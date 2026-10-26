@@ -36,16 +36,15 @@ Future<void> _pump(
   WidgetTester tester, {
   required double width,
   required Widget trailing,
-  bool trailingShrinks = false,
   TextDirection direction = TextDirection.ltr,
   int words = 8,
+  Widget? texts,
   bool intrinsicHeight = false,
 }) {
   Widget body = ListRowBody(
-    texts: _words(words, key: _textsKey),
+    texts: texts ?? _words(words, key: _textsKey),
     trailing: trailing,
     gap: _gap,
-    trailingShrinks: trailingShrinks,
   );
   if (intrinsicHeight) body = IntrinsicHeight(child: body);
   return tester.pumpWidget(
@@ -69,16 +68,34 @@ void main() {
     expect(_rect(tester, _textsKey).width, 300 - _gap - 200);
   });
 
-  testWidgets('a badge yields down to the texts longest word', (tester) async {
-    // A fixed 250 block that, like the badge, can be squeezed.
-    await _pump(
-      tester,
-      width: 200,
-      trailingShrinks: true,
-      trailing: const SizedBox(key: _trailingKey, width: 250, height: _unit),
-    );
+  testWidgets('a trailing with a small floor, like the badge, yields down '
+      'to the texts longest word', (tester) async {
+    // 250 natural, but its own floor is one unit.
+    await _pump(tester, width: 200, trailing: _words(25, key: _trailingKey));
     expect(_rect(tester, _textsKey).width, _unit);
     expect(_rect(tester, _trailingKey).width, 200 - _gap - _unit);
+  });
+
+  testWidgets('when both floors cannot fit, the trailing keeps its floor and '
+      'the texts get the rest; the row still caps it', (tester) async {
+    // A badge-like trailing: 250 natural, a 50 floor.
+    final trailing = Wrap(
+      key: _trailingKey,
+      children: [
+        for (var i = 0; i < 5; i++)
+          const SizedBox(width: 5 * _unit, height: _unit),
+      ],
+    );
+    // Texts whose one word is 180: beside it only 10 is left.
+    const texts = SizedBox(key: _textsKey, width: 180, height: _unit);
+    await _pump(tester, width: 200, texts: texts, trailing: trailing);
+    expect(_rect(tester, _trailingKey).width, 5 * _unit);
+    expect(_rect(tester, _textsKey).width, 200 - _gap - 5 * _unit);
+
+    // Narrower than gap + floor: capped at the row, so nothing overflows.
+    await _pump(tester, width: 40, texts: texts, trailing: trailing);
+    expect(_rect(tester, _trailingKey).width, 40 - _gap);
+    expect(_rect(tester, _textsKey).width, 0);
   });
 
   testWidgets('a price wraps between words but keeps its longest word, even '
@@ -151,19 +168,13 @@ void main() {
     expect(box.getMaxIntrinsicWidth(double.infinity), 8 * _unit + _gap + 200);
     expect(box.getMinIntrinsicWidth(double.infinity), _unit + _gap + 150);
 
-    await _pump(
-      tester,
-      width: 300,
-      trailingShrinks: true,
-      trailing: _price(),
-    );
-    final shrinking = tester.renderObject<RenderBox>(
-      find.byType(ListRowBody),
-    );
-    expect(shrinking.getMinIntrinsicWidth(double.infinity), _unit + _gap);
+    // The trailing's floor is its own minimum, whatever it is.
+    await _pump(tester, width: 300, trailing: _words(25, key: _trailingKey));
+    final small = tester.renderObject<RenderBox>(find.byType(ListRowBody));
+    expect(small.getMinIntrinsicWidth(double.infinity), _unit + _gap + _unit);
   });
 
-  testWidgets('updates when the gap, direction or shrinking changes', (
+  testWidgets('updates when the direction changes', (
     tester,
   ) async {
     await _pump(tester, width: 300, trailing: _price());
@@ -171,17 +182,14 @@ void main() {
       find.byType(ListRowBody),
     );
     expect(body.gap, _gap);
-    expect(body.trailingShrinks, isFalse);
     expect(body.textDirection, TextDirection.ltr);
 
     await _pump(
       tester,
       width: 300,
       trailing: _price(),
-      trailingShrinks: true,
       direction: TextDirection.rtl,
     );
-    expect(body.trailingShrinks, isTrue);
     expect(body.textDirection, TextDirection.rtl);
     expect(
       _rect(tester, _trailingKey).left,

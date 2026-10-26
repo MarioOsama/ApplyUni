@@ -5,6 +5,7 @@ import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/theme/app_radii.dart';
 import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
+import 'package:apply_uni_app/core/theme/app_state_tokens.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/src/field_box_style.dart';
@@ -21,8 +22,10 @@ import 'package:flutter/material.dart';
 /// state; only the number's box shows focus, error and valid.
 ///
 /// Tapping the code box calls [onCountryCodeTap]; the picker it opens
-/// belongs to the calling feature. Without [onCountryCodeTap] the box is
-/// drawn disabled, like any control without its callback.
+/// belongs to the calling feature. Without [onCountryCodeTap] the code is
+/// fixed: the box keeps its full colour and size but drops the chevron,
+/// takes no taps, and screen readers read the code as plain text rather
+/// than as a button. A disabled field fades the box either way.
 class AppPhoneField extends StatelessWidget {
   /// Creates a phone field labelled [label], showing [countryCode].
   ///
@@ -52,8 +55,8 @@ class AppPhoneField extends StatelessWidget {
   /// The dialling code shown in the box, such as `+20`.
   final String countryCode;
 
-  /// Called when the code box is tapped. Null, or a disabled field,
-  /// disables the box.
+  /// Called when the code box is tapped. Null shows a fixed code with no
+  /// chevron; a disabled field disables the box.
   final VoidCallback? onCountryCodeTap;
 
   /// The number being edited, or null to keep it inside the field.
@@ -109,44 +112,51 @@ class AppPhoneField extends StatelessWidget {
       textDirection: TextDirection.ltr,
       prefix: _CountryCodeBox(
         countryCode: countryCode,
-        onTap: enabled ? onCountryCodeTap : null,
+        onTap: onCountryCodeTap,
+        enabled: enabled,
       ),
     );
   }
 }
 
-/// The 96-wide country-code box with its chevron.
+/// The 96-wide country-code box: a picker button with a chevron when
+/// [onTap] is set, a fixed code otherwise.
 class _CountryCodeBox extends StatelessWidget {
-  const _CountryCodeBox({required this.countryCode, required this.onTap});
+  const _CountryCodeBox({
+    required this.countryCode,
+    required this.onTap,
+    required this.enabled,
+  });
 
   final String countryCode;
   final VoidCallback? onTap;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    return InteractiveSurface(
-      shape: RoundedRectangleBorder(borderRadius: AppRadii.fieldBorder),
-      onTap: onTap,
-      semanticLabel: context.l10n.selectCountryCodeLabel,
-      child: Container(
-        width: AppSizes.prefixBoxWidth,
-        constraints: BoxConstraints(minHeight: fieldMinHeight),
-        decoration: fieldRestingDecoration(),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Flexible(
-              child: Text(
-                ltr(countryCode),
-                style: context.appText.input.copyWith(
-                  color: colors.textPrimary,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                softWrap: false,
+    final onTap = this.onTap;
+    final hasPicker = onTap != null;
+    // The same box either way, so a fixed code never moves the number's box.
+    final box = Container(
+      width: AppSizes.prefixBoxWidth,
+      constraints: BoxConstraints(minHeight: fieldMinHeight),
+      decoration: fieldRestingDecoration(),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Flexible(
+            child: Text(
+              ltr(countryCode),
+              style: context.appText.input.copyWith(
+                color: colors.textPrimary,
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              softWrap: false,
             ),
+          ),
+          if (hasPicker) ...[
             SizedBox(width: AppSpacing.s4),
             // Decorative: the box's label already says it opens a picker.
             // Slate, not Slate Dark: it sits on the white box.
@@ -156,8 +166,26 @@ class _CountryCodeBox extends StatelessWidget {
               color: colors.textSecondary,
             ),
           ],
-        ),
+        ],
       ),
+    );
+
+    if (!hasPicker) {
+      // A fixed code is information, not a control: no InteractiveSurface,
+      // so it is neither dimmed nor announced as a (disabled) button. Its
+      // own node keeps the code from merging into a neighbour's label.
+      // FieldFrame leaves the prefix to fade itself, so a disabled field
+      // fades it here.
+      return Opacity(
+        opacity: enabled ? 1 : AppStateTokens.disabledOpacity,
+        child: Semantics(container: true, child: box),
+      );
+    }
+    return InteractiveSurface(
+      shape: RoundedRectangleBorder(borderRadius: AppRadii.fieldBorder),
+      onTap: enabled ? onTap : null,
+      semanticLabel: context.l10n.selectCountryCodeLabel,
+      child: box,
     );
   }
 }

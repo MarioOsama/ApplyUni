@@ -1,15 +1,15 @@
+import 'package:apply_uni_app/app/dev/dev_language_switch.dart';
 import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:apply_uni_app/core/l10n/locale_state.dart';
-import 'package:apply_uni_app/features/home/presentation/widgets/dev_language_switch.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import '../../../../helpers/mocks.dart';
-import '../../../../helpers/pump_app.dart';
+import '../../helpers/mocks.dart';
+import '../../helpers/pump_app.dart';
 
 void main() {
   late MockLocaleCubit localeCubit;

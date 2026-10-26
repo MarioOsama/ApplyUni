@@ -8,8 +8,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 /// only initialised at runtime, so read them inside the `ScreenUtilInit`
 /// subtree.
 abstract final class AppSpacing {
-  /// 2 at the design size: the back NavBar's horizontal padding and icon
-  /// nudges (S:NavBar).
+  /// 2 at the design size: icon nudges (C:Banner) and the large nav bar's
+  /// bell badge inset (S:NavBar).
   static double get s2 => 2.w;
 
   /// 4 at the design size (`space.gap`): segment gaps, label to field.

@@ -7,6 +7,8 @@
 /// `widgets_barrel_test.dart` fails if a public file here is left out.
 library;
 
+export 'package:apply_uni_app/core/widgets/app_action_bar.dart';
+export 'package:apply_uni_app/core/widgets/app_app_bar.dart';
 export 'package:apply_uni_app/core/widgets/app_banner.dart';
 export 'package:apply_uni_app/core/widgets/app_button.dart';
 export 'package:apply_uni_app/core/widgets/app_card.dart';
@@ -23,12 +25,15 @@ export 'package:apply_uni_app/core/widgets/app_offline_state.dart';
 export 'package:apply_uni_app/core/widgets/app_phone_field.dart';
 export 'package:apply_uni_app/core/widgets/app_progress_segments.dart';
 export 'package:apply_uni_app/core/widgets/app_scaffold.dart';
+export 'package:apply_uni_app/core/widgets/app_shell_scaffold.dart';
 export 'package:apply_uni_app/core/widgets/app_shimmer.dart';
 export 'package:apply_uni_app/core/widgets/app_skeleton_card.dart';
 export 'package:apply_uni_app/core/widgets/app_stat_tile.dart';
 export 'package:apply_uni_app/core/widgets/app_status_chip.dart';
+export 'package:apply_uni_app/core/widgets/app_tab_bar.dart';
 export 'package:apply_uni_app/core/widgets/app_text_field.dart';
 export 'package:apply_uni_app/core/widgets/app_tracker_step.dart';
 export 'package:apply_uni_app/core/widgets/app_tracker_timeline.dart';
 export 'package:apply_uni_app/core/widgets/app_university_card.dart';
 export 'package:apply_uni_app/core/widgets/offline_banner.dart';
+export 'package:apply_uni_app/core/widgets/test_error_button.dart';

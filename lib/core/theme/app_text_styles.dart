@@ -48,6 +48,13 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
   /// 17 / 700: the centred nav bar title (T type.navTitle).
   TextStyle get navTitle => this[AppTextRole.navTitle];
 
+  /// 15 / 400 / 1.5: the subtitle under a root or large nav bar title.
+  /// S:NavBar.
+  TextStyle get navSubtitle => this[AppTextRole.navSubtitle];
+
+  /// 14 / 700: the modal nav bar's trailing action link. S:NavBar.
+  TextStyle get navAction => this[AppTextRole.navAction];
+
   /// 16 / 700: group headings and list titles (T type.bodyStrong).
   TextStyle get bodyStrong => this[AppTextRole.bodyStrong];
 

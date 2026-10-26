@@ -32,8 +32,8 @@ enum _ButtonVariant { primary, navy, outline, text }
 /// The derived states (FR-051, research R13) come from
 /// [InteractiveSurface]: pressed, focus ring and, when [onPressed] is null,
 /// disabled. While [isLoading], a spinner replaces the label and icon, the
-/// button keeps its size and colours, ignores taps and announces
-/// "Loading".
+/// button keeps its size and colours, ignores taps and is announced as a
+/// disabled "Loading" button.
 class AppButton extends StatelessWidget {
   /// The main action: the primary gradient with a white label.
   const AppButton.primary({
@@ -89,7 +89,8 @@ class AppButton extends StatelessWidget {
   final IconData? icon;
 
   /// Whether the action is running: a spinner replaces the content and
-  /// taps are ignored, at the same size.
+  /// taps are ignored, at the same size and colours. Screen readers hear
+  /// "Loading", disabled.
   final bool isLoading;
 
   /// Whether the button fills the available width (true) or hugs its
@@ -166,14 +167,25 @@ class AppButton extends StatelessWidget {
       shape: AppRadii.pillShape,
       filled: _filled,
       onTap: onPressed,
-      semanticLabel: isLoading ? context.l10n.loadingLabel : semanticLabel,
+      semanticLabel: semanticLabel,
       child: visual,
     );
     if (isLoading) {
-      // Loading is not disabled: the button keeps its colours and opacity
+      // Loading looks enabled: the button keeps its colours and opacity
       // (R13), so input is blocked around the surface rather than by
-      // dropping its callback. IgnorePointer also drops the semantic tap.
-      button = IgnorePointer(child: ExcludeFocus(child: button));
+      // dropping its callback, which would dim it. IgnorePointer also drops
+      // the semantic tap. Screen readers still hear it as disabled: the
+      // surface's own node (always enabled while it has a callback) is
+      // replaced by one that says "Loading", disabled.
+      button = Semantics(
+        container: true,
+        button: true,
+        enabled: false,
+        label: context.l10n.loadingLabel,
+        child: ExcludeSemantics(
+          child: IgnorePointer(child: ExcludeFocus(child: button)),
+        ),
+      );
     }
     return expand ? FillWidth(child: button) : button;
   }

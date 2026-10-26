@@ -12,12 +12,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'ApplyUni';
 
   @override
-  String get homeTitle => 'Home';
-
-  @override
-  String get homeFoundationReady => 'The app foundation is ready.';
-
-  @override
   String get languageSwitchLabel => 'App language';
 
   @override
@@ -139,6 +133,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String universityFeeLine(String fee) {
     return 'From $fee / year';
+  }
+
+  @override
+  String timelineStepDoneLabel(String step) {
+    return '$step, completed';
+  }
+
+  @override
+  String timelineStepCurrentLabel(String step) {
+    return '$step, current step';
+  }
+
+  @override
+  String timelineStepUpcomingLabel(String step) {
+    return '$step, upcoming';
   }
 
   @override

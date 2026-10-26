@@ -167,4 +167,8 @@ abstract final class AppSizes {
 
   /// Logo width on the root nav bar: 140 at the design size. S:NavBar.
   static double get navLogoWidth => 140.w;
+
+  /// Logo height on the root nav bar: 49 at the design size, the bundled
+  /// asset's 140 x 49 ratio. S:NavBar.
+  static double get navLogoHeight => 49.w;
 }

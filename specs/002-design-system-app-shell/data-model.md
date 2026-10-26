@@ -100,6 +100,8 @@ too, so no widget writes a size.
 | `statValueSmall` | 16 / 800 | C:UniversityCard stat, C:ListRow price |
 | `detailValue` | 16 / 700 / 1.35 | C:StatTile detail value |
 | `feeNote` | 13 / 400 / 1.5 | C:StatTile fee note (navy) |
+| `navSubtitle` | 15 / 400 / 1.5 | S:NavBar root and large subtitle (slate) |
+| `navAction` | 14 / 700 | S:NavBar modal action link (raspberryDeep) |
 | `cardName` | 17 / 700 | C:UniversityCard full name |
 | `timelineStep` | 16 / 600 · 700 · 800 (upcoming · done · current) | C:TrackerTimeline |
 | `fieldTileLabel` | 15 / 600 / 1.3 | C:FieldTile |
@@ -111,7 +113,7 @@ Weights are tokens (`AppFontWeights.regular…black` = 400…900).
 
 | Token | pt | Source / use |
 |---|---|---|
-| `s2` | 2 | S:NavBar back padding x; icon nudges |
+| `s2` | 2 | S:NavBar large bell badge inset; C:Banner icon nudge |
 | `s4` | 4 | F/T gap; segment gap, label → field |
 | `s6` | 6 | F tag gap; back NavBar gap |
 | `s8` | 8 | F chip gap, stat grid |
@@ -167,11 +169,11 @@ component uses its export's exact value.
 | `navTopRoot` / `navTopSub` | 62 / 58 incl. 54 status bar → 8 / 4 below the safe area | T layout.navTop |
 | `hero` / `heroSheetEdge` | 260 / 24 | F sizes, S:NavBar hero |
 | `cardCompactWidth` / `photoCompact` / `photoFull` | 250 / 110 / 128 | C:UniversityCard |
-| `navLogoWidth` | 140 | S:NavBar root |
+| `navLogoWidth` / `navLogoHeight` | 140 / 49 | S:NavBar root (the asset's ratio) |
 | **Icon sizes** `AppIconSizes` | tab 24, nav 24, rowLarge 22, row 20, bubble 19–20 → 20, inline 18, inlineSmall 16, inlineTiny 15, empty 36 | T icons.sizes, component exports |
 | **Skeleton widths** `AppSkeletonFractions` (unitless, of the available width) | header 0.60 / 0.30; row column 0.65; row line a 0.80, 0.70, 0.75, 0.65 and line b 0.55, 0.40, 0.50, 0.45, by row index | C:SkeletonCard |
 | **Elevation** `AppShadows` | `segmentThumb` = 0 1 3 navy@12% (reserved for the deferred segment control); `heroScrim` = navy@45% → navy@0% over the top 40% | T elevation |
-| **Strokes** `AppStrokes` | hairline 1, outline 1.5, focus 1.5, error 2, checkbox 2 | component exports |
+| **Strokes** `AppStrokes` | hairline 1, outline 1.5, focus 1.5, error 2, checkbox 2, dotRing 2 (S:NavBar root unread dot) | component exports |
 | **Motion** `AppMotion` | `shimmerPeriod` 1500 ms, `stateChange` 150 ms | derived (R14) |
 | **State** `AppStateTokens` | `disabledOpacity` 0.4, `pressedOverlayOnFilled` white@0.12, `pressedOverlayOnLight` navy@0.08, `loadingIndicatorSize` 22, `loadingStroke` 2.5, `focusRingWidth` 2, `focusRingGap` 2 | derived (R13) |
 
@@ -213,7 +215,7 @@ Every item in Maro's plan brief, plus every exported component.
 | AppButton (`.primary/.navy/.outline/.text`) | C:Button | **Built** | variant × optional leading icon × full/content width · pressed, disabled, loading (derived) |
 | AppIconButton (`.outlined/.floating`) | C:Button icon, floating | **Built** (split from AppButton: icon-only needs a required `semanticLabel`) | · pressed, disabled (derived) |
 | AppTextField | C:TextField | **Built** | default (value/placeholder), focus, error, valid · disabled, helper text (derived) |
-| AppPhoneField | C:TextField `prefix` | **Built**: TextField + 96-wide country-code box with chevron and `onCountryCodeTap`. The picker itself is deferred | as AppTextField |
+| AppPhoneField | C:TextField `prefix` | **Built**: TextField + 96-wide country-code box with chevron and `onCountryCodeTap`; without it the code is fixed (no chevron, not tappable, not dimmed). The picker itself is deferred | as AppTextField |
 | AppPasswordField | — | **Deferred → 003** | — |
 | AppSearchField | — (T mentions "search field") | **Deferred → 005** | — |
 | AppDropdownField, AppBottomSheetPicker | — (T radius.sheet only) | **Deferred → 006**; bottom-sheet **theme-only** (derived) | — |
@@ -243,7 +245,7 @@ Every item in Maro's plan brief, plus every exported component.
 | AppAvatar | — | **Deferred → 010** | — |
 | AppTabBar | S:TabBar | **Built** | 4 tabs × active (EN/AR) · pressed (derived) |
 | AppActionBar | S:ActionBar | **Built** | primary / navy / contact × save on/off × secondary on/off × caption on/off |
-| AppShellScaffold | S:Shell layout | **Built** (`core/widgets`, plain values: `currentIndex`, `onTabSelected`, `child`) | — |
+| AppShellScaffold | S:Shell layout | **Built** (`core/widgets`, plain values: `currentIndex`, `onTabSelected`, `tabs` (`List<AppTabItem>`), `child`) | — |
 | AppScaffold (001) | S:Shell layout | **Updated**: navBar slot, scroll body with `screenMargin`, actionBar slot, Ghost background | — |
 
 `AppIcons.all` is a `const` list of every constant, used by the gallery's icon grid (R3).
@@ -258,5 +260,5 @@ Every item in Maro's plan brief, plus every exported component.
 | `AppTab` (enum) | `explore`, `saved`, `applications`, `profile`. Each has an icon (compass, heart, file-text, circle-user), an l10n label, a branch path (`/explore`, `/saved`, `/applications`, `/profile`) and a route name | Order fixed by S:TabBar; mirrored automatically in RTL |
 | Branch state | the navigation stack per tab | Kept across tab switches (indexedStack); re-tap active → root; back: pop → tab 0 → exit (R10) |
 | Screen kind | tab root / list sub-screen / flow-detail | root & list sub-screen: TabBar visible; flow-detail: root navigator, ActionBar, no TabBar |
-| `DevRoutes` (dev only) | `routes` (`/dev`, `/dev/gallery`, `/dev/flow`), `tabSubRoutes(AppTab)`, `entry` (widget) | Passed only by `main_dev.dart`; `null` in prod (R11). `/dev/flow` is a root-navigator flow screen (modal NavBar + ActionBar) for testing US3 #6. Each tab's `dev-sub` is a sample list screen with list / loading / empty / error / offline states (SC-009) |
+| `DevRoutes` (dev only) | `routes` (`/dev`, `/dev/gallery`, `/dev/flow`), `tabSubRoutes(AppTab)`, `entry` (`WidgetBuilder`) | Passed only by `main_dev.dart`; `null` in prod (R11). `/dev/flow` is a root-navigator flow screen (modal NavBar + ActionBar) for testing US3 #6. Each tab's `dev-sub` is a sample list screen with list / loading / empty / error / offline states (SC-009) |
 | `GalleryState` (`GalleryCubit`) | `locale` (en/ar), `textScale` (1.0/1.3) | Local to the gallery route; doesn't touch `LocaleCubit` |

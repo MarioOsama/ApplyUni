@@ -74,7 +74,7 @@ void main() {
         'lib/core/widgets/x.dart',
         'lib/core/theme/app_colors.dart',
         'lib/l10n/app_localizations.dart',
-        'lib/features/home/presentation/pages/home_page.dart',
+        'lib/features/not_found/presentation/pages/not_found_page.dart',
         'lib/core/usecase/usecase.dart',
         'lib/app/di/injection.dart',
       ]) {
@@ -128,7 +128,7 @@ void main() {
           record('lib/features/a/data/a_model.freezed.dart', hit: 0, found: 5),
           record('lib/core/widgets/x.dart', hit: 0, found: 5),
           record(
-            'lib/features/home/presentation/pages/home_page.dart',
+            'lib/features/not_found/presentation/pages/not_found_page.dart',
             hit: 0,
             found: 5,
           ),

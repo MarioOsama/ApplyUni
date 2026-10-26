@@ -17,7 +17,7 @@ const _ar = Locale('ar');
 
 /// The English line height of every style that has one, written out from
 /// data-model §2 rather than read from AppTextRole, so the test can't agree
-/// with a wrong table. These 14 are exactly the styles Arabic boosts
+/// with a wrong table. These 15 are exactly the styles Arabic boosts
 /// (FR-005, research R2); every other style uses the font's natural height.
 const _designLineHeights = <AppTextRole, double>{
   AppTextRole.display: 1.15,
@@ -34,6 +34,7 @@ const _designLineHeights = <AppTextRole, double>{
   AppTextRole.detailValue: 1.35,
   AppTextRole.fieldTileLabel: 1.3,
   AppTextRole.feeNote: 1.5,
+  AppTextRole.navSubtitle: 1.5,
 };
 
 /// What Arabic adds to each of those line heights (research R2).
@@ -160,7 +161,7 @@ void main() {
   });
 
   // Research R2: Arabic and English share one scale and differ only by
-  // +0.15 on the 14 styles with a design line height.
+  // +0.15 on the 15 styles with a design line height.
   group('Arabic line height boost', () {
     late AppTextStyles en;
     late AppTextStyles ar;
@@ -177,8 +178,8 @@ void main() {
       ar = arStyles!;
     }
 
-    test('the expected set is the 14 styles data-model §2 lists', () {
-      expect(_designLineHeights, hasLength(14));
+    test('the expected set is the 15 styles data-model §2 lists', () {
+      expect(_designLineHeights, hasLength(15));
     });
 
     testWidgets('adds exactly 0.15 to every style with a line height', (

@@ -28,4 +28,8 @@ abstract final class AppStrokes {
 
   /// Unchecked checkbox border: 2 at the design size. C:ListRow.
   static double get checkbox => 2.w;
+
+  /// Ghost ring around the root nav bar's unread dot: 2 at the design
+  /// size, drawn outside the dot so its fill stays `unreadDot`. S:NavBar.
+  static double get dotRing => 2.w;
 }

@@ -1,0 +1,55 @@
+import 'package:apply_uni_app/app/dev/dev_flow_page.dart';
+import 'package:apply_uni_app/app/dev/dev_tab_sub_page.dart';
+import 'package:apply_uni_app/app/dev/dev_tools_page.dart';
+import 'package:apply_uni_app/app/router/app_router.dart';
+import 'package:apply_uni_app/app/router/app_routes.dart';
+import 'package:apply_uni_app/app/router/dev_routes.dart';
+import 'package:apply_uni_app/core/extensions/context_l10n.dart';
+import 'package:apply_uni_app/core/theme/app_icons.dart';
+import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:go_router/go_router.dart';
+
+/// Builds the dev-only routes and entry that `main_dev.dart` passes through
+/// `bootstrap` to `AppRouter.create` (research R11, contracts/app-shell.md).
+///
+/// It lives in `lib/app/dev/` so that only the dev entry point references
+/// the dev pages, and prod builds drop them.
+///
+/// - `routes`: `/dev` ([DevToolsPage]) and `/dev/flow` ([DevFlowPage]),
+///   on the root navigator so they cover the tab bar.
+/// - `tabSubRoutes`: one `dev-sub` route per tab ([DevTabSubPage]), named
+///   with `AppRoutes.devTabSubOf` because go_router rejects duplicate
+///   names.
+/// - `entry`: the "Dev tools" button the tab placeholders show.
+DevRoutes createDevRoutes() => DevRoutes(
+  routes: [
+    GoRoute(
+      name: AppRoutes.devTools,
+      path: AppRoutes.devToolsPath,
+      parentNavigatorKey: AppRouter.rootNavigatorKey,
+      builder: (_, _) => const DevToolsPage(),
+    ),
+    // T070 adds `/dev/gallery` (AppRoutes.devGallery) here.
+    GoRoute(
+      name: AppRoutes.devFlow,
+      path: AppRoutes.devFlowPath,
+      parentNavigatorKey: AppRouter.rootNavigatorKey,
+      builder: (_, _) => const DevFlowPage(),
+    ),
+  ],
+  tabSubRoutes: (tab) => [
+    GoRoute(
+      name: AppRoutes.devTabSubOf(tab.routeName),
+      path: AppRoutes.devTabSubPath,
+      builder: (_, _) => DevTabSubPage(tab: tab),
+    ),
+  ],
+  entry: (context) => AppButton.outline(
+    label: context.l10n.devToolsLabel,
+    icon: AppIcons.cog,
+    // Push, not go: Dev tools opens on top of the tab it was opened from,
+    // so back returns to that tab with its history, instead of the shell
+    // being rebuilt at Explore.
+    onPressed: () => context.pushNamed(AppRoutes.devTools),
+  ),
+);

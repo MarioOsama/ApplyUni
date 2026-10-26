@@ -9,8 +9,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// A dev-flavor control that switches the app language between English and
 /// Arabic, to check both locales and both text directions quickly.
 ///
-/// Reads and writes the [LocaleCubit] provided above it. The settings
-/// screen (spec 010) gives users the real language choice.
+/// Reads and writes the app-wide [LocaleCubit] provided above it, so the
+/// whole shell switches, not just one subtree (research R11). It lives in
+/// `lib/app/dev/`, which prod never compiles; the settings screen (spec 010)
+/// gives users the real language choice.
 class DevLanguageSwitch extends StatelessWidget {
   /// Creates a [DevLanguageSwitch].
   const DevLanguageSwitch({super.key});

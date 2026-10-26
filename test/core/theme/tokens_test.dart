@@ -133,6 +133,7 @@ const Map<String, double> _specSizes = {
   'photoCompact': 110,
   'photoFull': 128,
   'navLogoWidth': 140,
+  'navLogoHeight': 49,
 };
 
 // data-model §5 icon sizes (9 tokens).
@@ -148,13 +149,14 @@ const Map<String, double> _specIconSizes = {
   'empty': 36,
 };
 
-// data-model §5 strokes (5 tokens).
+// data-model §5 strokes (6 tokens).
 const Map<String, double> _specStrokes = {
   'hairline': 1,
   'outline': 1.5,
   'focus': 1.5,
   'error': 2,
   'checkbox': 2,
+  'dotRing': 2,
 };
 
 // data-model §6 (45 icons), in table order: (codepoint, matchTextDirection).
@@ -329,6 +331,7 @@ final Map<String, double Function()> _sizes = {
   'photoCompact': () => AppSizes.photoCompact,
   'photoFull': () => AppSizes.photoFull,
   'navLogoWidth': () => AppSizes.navLogoWidth,
+  'navLogoHeight': () => AppSizes.navLogoHeight,
 };
 
 final Map<String, double Function()> _iconSizes = {
@@ -349,6 +352,7 @@ final Map<String, double Function()> _strokes = {
   'focus': () => AppStrokes.focus,
   'error': () => AppStrokes.error,
   'checkbox': () => AppStrokes.checkbox,
+  'dotRing': () => AppStrokes.dotRing,
 };
 
 /// A small phone: narrower and much shorter than the design frame.

@@ -155,8 +155,9 @@ class _FieldFrameState extends State<FieldFrame> {
             ForcedInteractionState.of(context).contains(WidgetState.focused));
 
     // Every faded part gets its own Opacity, leaving out [prefix]: the
-    // country-code box fades itself through InteractiveSurface when it is
-    // disabled, and one shared Opacity would fade it twice.
+    // country-code box fades itself when it is disabled (a picker through
+    // InteractiveSurface, a fixed code through its own Opacity), and one
+    // shared Opacity would fade it twice.
     Widget fade(Widget child) => Opacity(
       opacity: enabled ? 1 : AppStateTokens.disabledOpacity,
       child: child,

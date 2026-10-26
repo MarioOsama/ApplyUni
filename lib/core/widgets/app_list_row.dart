@@ -32,8 +32,9 @@ export 'package:apply_uni_app/core/widgets/app_list_row_parts.dart';
 ///   trailing text, plus the checked state of a checkbox and the selected
 ///   state of a check.
 /// - The trailing takes the width it needs, but never squeezes the title
-///   narrower than its longest word; past that a badge ellipsizes (see
-///   `ListRowBody` for the full rule).
+///   narrower than its longest word; past that a badge ellipsizes, but
+///   never below its padding plus one "…" (see `ListRowBody` for the full
+///   rule).
 ///
 /// The row fills its parent's width, which must be bounded, as with
 /// `ListTile`. It answers intrinsic queries, so it can sit under
@@ -194,8 +195,6 @@ class AppListRow extends StatelessWidget {
       texts: texts,
       trailing: ListRowSlot.trailing(trailing),
       gap: AppSpacing.s12,
-      // Only the badge ellipsizes; a cut fee or note would misstate it.
-      trailingShrinks: trailing is AppRowBadgeTrailing,
     );
   }
 }

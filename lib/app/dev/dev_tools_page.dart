@@ -1,0 +1,101 @@
+import 'package:apply_uni_app/app/dev/dev_language_switch.dart';
+import 'package:apply_uni_app/app/router/app_routes.dart';
+import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/core/extensions/context_l10n.dart';
+import 'package:apply_uni_app/core/theme/app_icons.dart';
+import 'package:apply_uni_app/core/theme/app_spacing.dart';
+import 'package:apply_uni_app/core/theme/app_text_styles.dart';
+import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+/// The dev-only Dev tools page at `/dev` (research R11, FR-039).
+///
+/// It gathers what a reviewer needs before the feature screens exist:
+///
+/// - the **app-wide** language switch, which drives `LocaleCubit`, so the
+///   whole shell is checked in Arabic, not just one subtree;
+/// - a link to each tab's test sub-screen, opened inside that tab's branch;
+/// - a link to the sample flow, which covers the tab bar.
+///
+/// Dev builds only: nothing prod compiles imports `lib/app/dev/`. The
+/// section and link labels are English because the page is never
+/// user-facing (R15); only the title, shown on the entry button too, is
+/// localized.
+class DevToolsPage extends StatelessWidget {
+  /// Creates the Dev tools page.
+  const DevToolsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final headingStyle = context.appText.heading;
+
+    return AppScaffold(
+      navBar: AppAppBar.back(
+        title: l10n.devToolsLabel,
+        onBack: () => _back(context),
+      ),
+      body: Padding(
+        padding: EdgeInsetsDirectional.symmetric(
+          vertical: AppSpacing.screenMargin,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('App language', style: headingStyle),
+            SizedBox(height: AppSpacing.s12),
+            const Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: DevLanguageSwitch(),
+            ),
+            SizedBox(height: AppSpacing.sectionGap),
+            Text('Test screens', style: headingStyle),
+            SizedBox(height: AppSpacing.s12),
+            AppListCard(
+              rows: [
+                // T070 adds the "Component gallery" row here, first.
+                for (final tab in AppTab.values)
+                  AppListRow(
+                    title: '${tab.label(l10n)} test sub-screen',
+                    subtitle: 'Inside the tab, with the tab bar',
+                    leading: AppRowLeading.icon(tab.icon),
+                    trailing: AppRowTrailing.chevron,
+                    // Go, not push: the sub-screen lives in the tab's
+                    // branch, so the shell is rebuilt with that branch at
+                    // `/<tab>/dev-sub`, and back then pops to the tab root.
+                    onTap: () => context.goNamed(
+                      AppRoutes.devTabSubOf(tab.routeName),
+                    ),
+                  ),
+                AppListRow(
+                  title: 'Flow test',
+                  subtitle: 'Covers the tab bar',
+                  leading: const AppRowLeading.icon(AppIcons.send),
+                  trailing: AppRowTrailing.chevron,
+                  // Pushed on top of this page, so closing the flow comes
+                  // back here; the flow's close pops and needs a page
+                  // below it.
+                  onTap: () => context.pushNamed(AppRoutes.devFlow),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Pops back to where the page was opened from (a tab, through the
+  /// entry's push), or goes home when it was reached directly, such as by
+  /// `flutter run --route /dev`, and there is nothing to pop.
+  void _back(BuildContext context) {
+    final router = GoRouter.of(context);
+    if (router.canPop()) {
+      router.pop();
+    } else {
+      router.go(AppRoutes.homePath);
+    }
+  }
+}

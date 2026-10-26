@@ -1,11 +1,13 @@
-// Every component below comes through the barrel alone (T045). The
+// Every component below comes through the barrel alone (T045, T054). The
 // connectivity and bloc imports are not components: `OfflineBanner` reads a
-// `ConnectivityCubit`, so the page has to provide one.
+// `ConnectivityCubit`, so the page has to provide one. `ErrorReporter` is
+// what `TestErrorButton` takes.
 import 'dart:io';
 
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
+import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
@@ -63,8 +65,17 @@ Map<String, List<String>> _reachableExports() {
   return reached;
 }
 
+/// The tab bar items the tab bar and the shell scaffold show.
+const List<AppTabItem> _tabs = [
+  AppTabItem(icon: Icons.explore, label: 'Explore'),
+  AppTabItem(icon: Icons.favorite, label: 'Saved'),
+];
+
 /// One of each barrel component, in a scrollable column.
-Widget _allComponents() {
+///
+/// [reporter] is what the `TestErrorButton` would report to; it is never
+/// tapped here.
+Widget _allComponents(ErrorReporter reporter) {
   final rows = [
     AppListRow(
       title: 'Row with logo',
@@ -85,6 +96,34 @@ Widget _allComponents() {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // The other nav bar variants; `.large` is in the scaffold's slot.
+        AppAppBar.root(
+          title: 'Root bar',
+          languageLabel: 'EN',
+          hasUnread: true,
+          onLanguage: () {},
+          onBell: () {},
+        ),
+        AppAppBar.back(title: 'Back bar', onBack: () {}, trailing: '28'),
+        AppAppBar.modal(
+          title: 'Modal bar',
+          onBack: () {},
+          actionLabel: 'Skip',
+          onAction: () {},
+        ),
+        AppAppBar.hero(onBack: () {}, onShare: () {}, onSave: () {}),
+        AppTabBar(currentIndex: 0, onTap: (_) {}, items: _tabs),
+        // A real Scaffold inside the scroll view needs a bounded height.
+        SizedBox(
+          height: 160,
+          child: AppShellScaffold(
+            currentIndex: 1,
+            onTabSelected: (_) {},
+            tabs: _tabs,
+            child: const Text('Shell child'),
+          ),
+        ),
+        AppActionBar.contact(label: 'Contact', onPressed: () {}),
         const AppBanner.info(body: 'Info banner'),
         AppButton.primary(label: 'Primary', onPressed: () {}),
         const AppCard(child: Text('Card')),
@@ -170,6 +209,7 @@ Widget _allComponents() {
           onTap: () {},
         ),
         const AppUniversityCard.compact(name: 'University', fee: '1,000'),
+        TestErrorButton(reporter: reporter),
       ],
     ),
   );
@@ -192,7 +232,26 @@ void main() {
     await tester.pumpApp(
       BlocProvider<ConnectivityCubit>.value(
         value: cubit,
-        child: AppScaffold(top: const OfflineBanner(), body: _allComponents()),
+        // _allComponents() scrolls by itself.
+        child: AppScaffold(
+          navBar: AppAppBar.large(
+            title: 'Large bar',
+            subtitle: 'Subtitle',
+            onBell: () {},
+            unreadCount: 3,
+          ),
+          top: const OfflineBanner(),
+          scrollable: false,
+          body: _allComponents(MockErrorReporter()),
+          actionBar: AppActionBar.primary(
+            label: 'Continue',
+            onPressed: () {},
+            onSave: () {},
+            secondaryLabel: 'Later',
+            onSecondary: () {},
+            caption: 'Caption',
+          ),
+        ),
       ),
       // Shimmer and the skeleton animate forever, so the tree never settles.
       settle: false,
@@ -202,6 +261,11 @@ void main() {
     expectNoOverflow(tester);
     for (final type in [
       AppScaffold,
+      AppAppBar,
+      AppTabBar,
+      AppActionBar,
+      AppShellScaffold,
+      TestErrorButton,
       OfflineBanner,
       AppBanner,
       AppButton,

@@ -1,8 +1,6 @@
 {
   "@@locale": "ar",
   "appTitle": "ApplyUni",
-  "homeTitle": "الرئيسية",
-  "homeFoundationReady": "أساس التطبيق جاهز.",
   "languageSwitchLabel": "لغة التطبيق",
   "testErrorButtonLabel": "إرسال خطأ تجريبي",
   "languageEnglish": "English",
@@ -38,6 +36,9 @@
   "selectCountryCodeLabel": "اختيار رمز الدولة",
   "notificationUnreadLabel": "غير مقروء",
   "universityFeeLine": "ابتداءً من {fee} سنويًا",
+  "timelineStepDoneLabel": "{step}، مكتملة",
+  "timelineStepCurrentLabel": "{step}، الخطوة الحالية",
+  "timelineStepUpcomingLabel": "{step}، قادمة",
   "placeholderComingSoon": "قريبًا",
   "placeholderExploreBody": "ستجد الجامعات والبرامج هنا.",
   "placeholderSavedBody": "ستظهر هنا الجامعات والبرامج التي تحفظها.",

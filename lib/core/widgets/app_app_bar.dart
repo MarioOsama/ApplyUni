@@ -1,0 +1,237 @@
+import 'package:apply_uni_app/core/widgets/src/app_bar_back.dart';
+import 'package:apply_uni_app/core/widgets/src/app_bar_hero.dart';
+import 'package:apply_uni_app/core/widgets/src/app_bar_large.dart';
+import 'package:apply_uni_app/core/widgets/src/app_bar_modal.dart';
+import 'package:apply_uni_app/core/widgets/src/app_bar_root.dart';
+import 'package:flutter/material.dart';
+
+enum _AppAppBarVariant { root, large, back, modal, hero }
+
+/// The nav bar at the top of every screen (S:NavBar, FR-028), in the
+/// design's five variants:
+///
+/// - [AppAppBar.root]: the Explore home. Logo, language toggle and bell
+///   with an unread dot, over a large title.
+/// - [AppAppBar.large]: other tab roots. A large title, with an optional
+///   bell showing the unread count.
+/// - [AppAppBar.back]: list sub-screens. Back, a title and an optional
+///   count.
+/// - [AppAppBar.modal]: flows and details. Back or close, a centred
+///   title, and an optional action link.
+/// - [AppAppBar.hero]: a photo header with floating back, share and save.
+///
+/// It is a plain widget for `AppScaffold.navBar`, not a Material `AppBar`.
+/// It owns the top safe area: the white header (or the hero photo) runs
+/// under the status bar and pads its content below it, and it sets the
+/// status-bar icons for what it paints, dark on white and light on the
+/// photo (FR-037).
+///
+/// Text comes from the caller; the controls' screen-reader labels (Back,
+/// Close, Share, Save, Notifications, Switch language) come from
+/// `context.l10n`. Every control takes taps across at least 48 × 48
+/// (FR-041) and is disabled when its callback is null (contract rule 3).
+/// Pressed and focused are derived (FR-051).
+class AppAppBar extends StatelessWidget {
+  /// The Explore home's header: the logo, a [languageLabel] pill (such as
+  /// "EN · ع") and the bell, above [title] and an optional [subtitle].
+  ///
+  /// The bell shows an unread dot when [hasUnread]. A null [onBell] shows
+  /// the bell disabled; a null [onLanguage] disables the toggle.
+  const AppAppBar.root({
+    required String this.title,
+    required String this.languageLabel,
+    required this.hasUnread,
+    this.subtitle,
+    this.onLanguage,
+    this.onBell,
+    super.key,
+  }) : unreadCount = null,
+       onBack = null,
+       trailing = null,
+       close = false,
+       actionLabel = null,
+       onAction = null,
+       photo = null,
+       onShare = null,
+       onSave = null,
+       _variant = _AppAppBarVariant.root;
+
+  /// A tab root's header: [title] and an optional [subtitle], with a bell
+  /// when [onBell] is given.
+  ///
+  /// The bell's badge shows [unreadCount] when it is above zero, printed
+  /// "99+" above 99; screen readers still hear the real count.
+  const AppAppBar.large({
+    required String this.title,
+    this.subtitle,
+    this.onBell,
+    this.unreadCount,
+    super.key,
+  }) : languageLabel = null,
+       onLanguage = null,
+       hasUnread = false,
+       onBack = null,
+       trailing = null,
+       close = false,
+       actionLabel = null,
+       onAction = null,
+       photo = null,
+       onShare = null,
+       onSave = null,
+       _variant = _AppAppBarVariant.large;
+
+  /// A list sub-screen's header: a back control, [title], and an optional
+  /// short [trailing] text such as a result count ("28").
+  const AppAppBar.back({
+    required String this.title,
+    this.onBack,
+    this.trailing,
+    super.key,
+  }) : subtitle = null,
+       languageLabel = null,
+       onLanguage = null,
+       onBell = null,
+       hasUnread = false,
+       unreadCount = null,
+       close = false,
+       actionLabel = null,
+       onAction = null,
+       photo = null,
+       onShare = null,
+       onSave = null,
+       _variant = _AppAppBarVariant.back;
+
+  /// A flow's or detail's header: back (or close, with [close]), [title]
+  /// centred on the bar, and an optional [actionLabel] link calling
+  /// [onAction].
+  const AppAppBar.modal({
+    required String this.title,
+    this.onBack,
+    this.close = false,
+    this.actionLabel,
+    this.onAction,
+    super.key,
+  }) : subtitle = null,
+       languageLabel = null,
+       onLanguage = null,
+       onBell = null,
+       hasUnread = false,
+       unreadCount = null,
+       trailing = null,
+       photo = null,
+       onShare = null,
+       onSave = null,
+       _variant = _AppAppBarVariant.modal;
+
+  /// A photo header: [photo] under the design's scrim, a floating back
+  /// button, and share and save buttons shown only when [onShare] and
+  /// [onSave] are given. A null [photo] keeps the header's height with a
+  /// placeholder.
+  const AppAppBar.hero({
+    this.photo,
+    this.onBack,
+    this.onShare,
+    this.onSave,
+    super.key,
+  }) : title = null,
+       subtitle = null,
+       languageLabel = null,
+       onLanguage = null,
+       onBell = null,
+       hasUnread = false,
+       unreadCount = null,
+       trailing = null,
+       close = false,
+       actionLabel = null,
+       onAction = null,
+       _variant = _AppAppBarVariant.hero;
+
+  /// The screen's title; null only on [AppAppBar.hero].
+  final String? title;
+
+  /// The line under a root or large title, or null for none.
+  final String? subtitle;
+
+  /// The language toggle's text on [AppAppBar.root], for example
+  /// "EN · ع". It is announced as "Switch language".
+  final String? languageLabel;
+
+  /// Called when the language toggle is tapped. Null disables it.
+  final VoidCallback? onLanguage;
+
+  /// Called when the bell is tapped. On [AppAppBar.root] null disables the
+  /// bell; on [AppAppBar.large] null hides it.
+  final VoidCallback? onBell;
+
+  /// Whether [AppAppBar.root]'s bell shows its unread dot.
+  final bool hasUnread;
+
+  /// The unread count on [AppAppBar.large]'s bell, or null for none.
+  final int? unreadCount;
+
+  /// Called by the back (or close) control. Null disables it.
+  final VoidCallback? onBack;
+
+  /// [AppAppBar.back]'s short trailing text, such as a count, or null.
+  final String? trailing;
+
+  /// Whether [AppAppBar.modal] leads with close (an X) instead of back.
+  final bool close;
+
+  /// [AppAppBar.modal]'s trailing action link text, or null for none.
+  final String? actionLabel;
+
+  /// Called by the action link. Null disables it.
+  final VoidCallback? onAction;
+
+  /// [AppAppBar.hero]'s photo, or null for the placeholder.
+  final ImageProvider? photo;
+
+  /// Called by the hero's share button; null hides the button.
+  final VoidCallback? onShare;
+
+  /// Called by the hero's save button; null hides the button.
+  final VoidCallback? onSave;
+
+  final _AppAppBarVariant _variant;
+
+  @override
+  Widget build(BuildContext context) {
+    // Safe: each constructor below sets the fields its variant reads as
+    // required non-null parameters.
+    return switch (_variant) {
+      _AppAppBarVariant.root => AppBarRoot(
+        title: title!,
+        subtitle: subtitle,
+        languageLabel: languageLabel!,
+        onLanguage: onLanguage,
+        onBell: onBell,
+        hasUnread: hasUnread,
+      ),
+      _AppAppBarVariant.large => AppBarLarge(
+        title: title!,
+        subtitle: subtitle,
+        onBell: onBell,
+        unreadCount: unreadCount,
+      ),
+      _AppAppBarVariant.back => AppBarBack(
+        title: title!,
+        onBack: onBack,
+        trailing: trailing,
+      ),
+      _AppAppBarVariant.modal => AppBarModal(
+        title: title!,
+        onBack: onBack,
+        close: close,
+        actionLabel: actionLabel,
+        onAction: onAction,
+      ),
+      _AppAppBarVariant.hero => AppBarHero(
+        photo: photo,
+        onBack: onBack,
+        onShare: onShare,
+        onSave: onSave,
+      ),
+    };
+  }
+}

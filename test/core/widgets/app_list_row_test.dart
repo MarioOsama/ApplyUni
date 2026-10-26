@@ -224,6 +224,44 @@ double _leadingWidth(_L l) => switch (l) {
   _L.none => 0,
 };
 
+/// How many pixels inside [area] differ from [background], in a capture
+/// of the [boundary] `RepaintBoundary` at one pixel per logical pixel.
+Future<int> _inkedPixels(
+  WidgetTester tester,
+  Finder boundary,
+  Finder area,
+  Color background,
+) async {
+  final origin = tester.getTopLeft(boundary);
+  final rect = tester.getRect(area).shift(-origin);
+  final render = tester.renderObject<RenderRepaintBoundary>(boundary);
+  final count = await tester.runAsync(() async {
+    final image = await render.toImage();
+    final bytes = (await image.toByteData())!;
+    final width = image.width;
+    image.dispose();
+    final target = [
+      (background.r * 255).round(),
+      (background.g * 255).round(),
+      (background.b * 255).round(),
+    ];
+    var inked = 0;
+    for (var y = rect.top.ceil(); y < rect.bottom.floor(); y++) {
+      for (var x = rect.left.ceil(); x < rect.right.floor(); x++) {
+        final i = (y * width + x) * 4;
+        for (var c = 0; c < 3; c++) {
+          if (bytes.getUint8(i + c) != target[c]) {
+            inked++;
+            break;
+          }
+        }
+      }
+    }
+    return inked;
+  });
+  return count ?? 0;
+}
+
 void main() {
   testWidgets('every leading × trailing pair: padding, s12 gaps, start and '
       'end placement, centred, white, no divider, in en and ar', (
@@ -810,6 +848,89 @@ void main() {
           ),
           Size.square(AppIconSizes.row),
           reason: 'an icon never collapses',
+        );
+      },
+    );
+  });
+
+  testWidgets('a word too long for the row never squeezes the badge below '
+      'its padding plus one "…", which it still shows (360 @1.3)', (
+    tester,
+  ) async {
+    // One word each, far wider than the row: the title's floor alone
+    // leaves the badge nothing.
+    const words = {
+      'en': 'Rindfleischetikettierungsüberwachungsaufgabenübertragungsgesetz',
+      'ar': 'والاستراتيجيةوالتكنولوجياوالابتكاروالاستشاراتالأكاديمية',
+    };
+    const key = Key('floor');
+    const shot = Key('shot');
+    await forEachLayout(
+      tester,
+      (context) => RepaintBoundary(
+        key: shot,
+        child: AppListRow(
+          key: key,
+          title: words[Localizations.localeOf(context).languageCode]!,
+          leading: const AppRowLeading.logo(null),
+          trailing: AppRowTrailing.badge(_sample(context, _short).badge),
+        ),
+      ),
+      layouts: ComponentLayout.all.where(
+        (l) =>
+            l.size == ComponentLayout.smallSize &&
+            l.textScale == ComponentLayout.largeTextScale,
+      ),
+      (layout) async {
+        expectNoOverflow(tester);
+        final s = _sample(tester.element(find.byKey(key)), _short);
+        final labelFinder = _in(key, find.text(s.badge));
+        final label = tester.renderObject<RenderParagraph>(labelFinder);
+        expect(label.didExceedMaxLines, isTrue, reason: 'ellipsized');
+
+        // The floor: the badge's padding plus one "…" in the label's style.
+        final ellipsis = TextPainter(
+          text: TextSpan(text: '…', style: label.text.style),
+          textScaler: label.textScaler,
+          textDirection: label.textDirection,
+          locale: label.locale,
+        )..layout();
+        addTearDown(ellipsis.dispose);
+        final floor = 2 * AppSpacing.s8 + ellipsis.width;
+        final badge = tester.getSize(_trailingOf(key, _T.badge, s)).width;
+        expect(badge, moreOrLessEquals(floor, epsilon: _px));
+
+        // Something is drawn over the Blush where the label sits: the "…".
+        // (A paragraph alone draws nothing at that width.)
+        final blush =
+            (tester
+                        .widget<DecoratedBox>(
+                          find
+                              .ancestor(
+                                of: labelFinder,
+                                matching: find.byType(DecoratedBox),
+                              )
+                              .first,
+                        )
+                        .decoration
+                    as BoxDecoration)
+                .color!;
+        expect(
+          await _inkedPixels(tester, find.byKey(shot), labelFinder, blush),
+          greaterThan(0),
+        );
+
+        // The title gets the rest: texts, gap and badge fill the row.
+        final row = tester.getRect(_content(key));
+        expect(
+          tester.getSize(_texts(key)).width + AppSpacing.s12 + badge,
+          moreOrLessEquals(
+            row.width -
+                2 * AppSpacing.rowPaddingX -
+                _leadingWidth(_L.logo) -
+                AppSpacing.s12,
+            epsilon: _px,
+          ),
         );
       },
     );

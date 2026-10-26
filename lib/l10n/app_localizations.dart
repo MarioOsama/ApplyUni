@@ -104,25 +104,13 @@ abstract class AppLocalizations {
   /// **'ApplyUni'**
   String get appTitle;
 
-  /// Title in the app bar of the home screen.
-  ///
-  /// In en, this message translates to:
-  /// **'Home'**
-  String get homeTitle;
-
-  /// Body text on the placeholder home screen, confirming that the app's foundation is set up. Replaced by real content in later releases.
-  ///
-  /// In en, this message translates to:
-  /// **'The app foundation is ready.'**
-  String get homeFoundationReady;
-
   /// Accessibility label read by screen readers for the control that switches the app's language.
   ///
   /// In en, this message translates to:
   /// **'App language'**
   String get languageSwitchLabel;
 
-  /// Label of a developer and QA tool on the home screen that sends a fake error to crash reporting, to check that personal data is removed. Shown only in debug builds of the production app; end users never see it.
+  /// Label of a developer and QA tool on the Profile tab that sends a fake error to crash reporting, to check that personal data is removed. Shown only in debug builds of the production app; end users never see it.
   ///
   /// In en, this message translates to:
   /// **'Send test error'**
@@ -325,6 +313,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'From {fee} / year'**
   String universityFeeLine(String fee);
+
+  /// Accessibility label read by screen readers for a finished step in an application's status timeline (shown with a check mark). step is the step's name as shown, for example 'Visa fee paid'; keep {step} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{step}, completed'**
+  String timelineStepDoneLabel(String step);
+
+  /// Accessibility label read by screen readers for the step in progress in an application's status timeline (shown as a highlighted dot). step is the step's name as shown, for example 'Visa fee paid'; keep {step} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{step}, current step'**
+  String timelineStepCurrentLabel(String step);
+
+  /// Accessibility label read by screen readers for a step not reached yet in an application's status timeline (shown as an empty ring). step is the step's name as shown, for example 'Visa fee paid'; keep {step} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{step}, upcoming'**
+  String timelineStepUpcomingLabel(String step);
 
   /// Title of the temporary screen shown in a tab whose feature is not built yet. Replaced by real content in later releases.
   ///

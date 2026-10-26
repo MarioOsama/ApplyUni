@@ -1,12 +1,12 @@
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/error/exceptions.dart';
-import 'package:apply_uni_app/features/home/presentation/widgets/test_error_button.dart';
+import 'package:apply_uni_app/core/widgets/test_error_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import '../../../../helpers/mocks.dart';
-import '../../../../helpers/pump_app.dart';
+import '../../helpers/mocks.dart';
+import '../../helpers/pump_app.dart';
 
 void main() {
   late MockErrorReporter reporter;

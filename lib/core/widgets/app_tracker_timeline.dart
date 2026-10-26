@@ -1,3 +1,4 @@
+import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_colors_extension.dart';
 import 'package:apply_uni_app/core/theme/app_icon_sizes.dart';
@@ -115,37 +116,57 @@ class _TrackerStepRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // IntrinsicHeight lets the connector stretch to the content's height,
-    // as the export's flex column does, while keeping its 20 minimum.
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Column(
+    final l10n = context.l10n;
+    // The state is shown only by the dot, so a screen reader hears it in
+    // the step's label instead: one node per step reading the state label,
+    // then the date and the note. The label carries the step's name, so
+    // the visible name is excluded below to avoid reading it twice.
+    final stateLabel = switch (state) {
+      _StepState.done => l10n.timelineStepDoneLabel(step.label),
+      _StepState.current => l10n.timelineStepCurrentLabel(step.label),
+      _StepState.upcoming => l10n.timelineStepUpcomingLabel(step.label),
+    };
+    return MergeSemantics(
+      child: Semantics(
+        label: stateLabel,
+        // IntrinsicHeight lets the connector stretch to the content's
+        // height, as the export's flex column does, while keeping its 20
+        // minimum.
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _dot(context),
-              if (!isLast)
-                Expanded(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: AppSizes.timelineConnectorMin,
-                    ),
-                    child: SizedBox(
-                      width: AppSizes.timelineConnector,
-                      child: DecoratedBox(decoration: _connector()),
-                    ),
-                  ),
+              // Decorative: the state label above already says what the
+              // dot, check and connector show.
+              ExcludeSemantics(
+                child: Column(
+                  children: [
+                    _dot(context),
+                    if (!isLast)
+                      Expanded(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: AppSizes.timelineConnectorMin,
+                          ),
+                          child: SizedBox(
+                            width: AppSizes.timelineConnector,
+                            child: DecoratedBox(decoration: _connector()),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
+              ),
+              SizedBox(width: AppSpacing.s14),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsetsDirectional.only(bottom: AppSpacing.s18),
+                  child: _content(context),
+                ),
+              ),
             ],
           ),
-          SizedBox(width: AppSpacing.s14),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsetsDirectional.only(bottom: AppSpacing.s18),
-              child: _content(context),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -221,7 +242,12 @@ class _TrackerStepRow extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(child: _onDotLine(Text(step.label, style: labelStyle))),
+            Expanded(
+              child: _onDotLine(
+                // Read through the row's state label instead.
+                ExcludeSemantics(child: Text(step.label, style: labelStyle)),
+              ),
+            ),
             if (showDate) ...[
               SizedBox(width: AppSpacing.s8),
               _onDotLine(

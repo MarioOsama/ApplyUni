@@ -17,7 +17,8 @@ enum _AppIconButtonVariant { outlined, floating }
 /// - [AppIconButton.floating]: a 44 white circle for use over photos. It
 ///   still takes taps across [AppSizes.minTapTarget] (FR-041).
 ///
-/// The glyph is navy at [AppIconSizes.rowLarge], the export's 22. A
+/// The glyph is navy at [AppIconSizes.rowLarge], the export's 22, unless a
+/// floating button passes another `iconSize`. A
 /// directional icon (one with `matchTextDirection`) mirrors in Arabic.
 /// Pressed, focused and disabled (no [onPressed]) are derived by
 /// `InteractiveSurface` (FR-051).
@@ -28,14 +29,19 @@ class AppIconButton extends StatelessWidget {
     required this.semanticLabel,
     this.onPressed,
     super.key,
-  }) : _variant = _AppIconButtonVariant.outlined;
+  }) : iconSize = null,
+       _variant = _AppIconButtonVariant.outlined;
 
   /// A 44 white circle with a navy [icon], for use on photos. Its hit area
   /// is still [AppSizes.minTapTarget].
+  ///
+  /// [iconSize] defaults to [AppIconSizes.rowLarge]; the hero's share and
+  /// save pass [AppIconSizes.row], as the export draws them.
   const AppIconButton.floating({
     required this.icon,
     required this.semanticLabel,
     this.onPressed,
+    this.iconSize,
     super.key,
   }) : _variant = _AppIconButtonVariant.floating;
 
@@ -48,6 +54,11 @@ class AppIconButton extends StatelessWidget {
 
   /// Called on tap. Null disables the button.
   final VoidCallback? onPressed;
+
+  /// The glyph's size, or null for [AppIconSizes.rowLarge]. Only
+  /// [AppIconButton.floating] takes one: the S:NavBar hero draws its share
+  /// and save glyphs at 20 next to a 22 back glyph.
+  final double? iconSize;
 
   final _AppIconButtonVariant _variant;
 
@@ -84,7 +95,7 @@ class AppIconButton extends StatelessWidget {
             // and a second one would be read twice.
             child: Icon(
               icon,
-              size: AppIconSizes.rowLarge,
+              size: iconSize ?? AppIconSizes.rowLarge,
               color: AppColors.navy,
             ),
           ),

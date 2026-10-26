@@ -14,7 +14,7 @@ Everything there still holds unless it is listed under Changed.
 | `profile` | `/profile` | branch 3 | Placeholder. Replaced by 010. Shows `TestErrorButton` in prod debug builds |
 | `devTools` | `/dev` | root | **Dev only** (from `DevRoutes`). App-wide language switch, links to the gallery and the tab test sub-screens |
 | `devGallery` | `/dev/gallery` | root | **Dev only**. Component gallery |
-| `devTabSub` | `/<tab>/dev-sub` | that tab's branch | **Dev only**. Back NavBar sample list screen with a list / loading / empty / error / offline switch, for testing history and back and for showing SC-009 |
+| `devTabSub-<tab>` (`AppRoutes.devTabSubOf`) | `/<tab>/dev-sub` | that tab's branch | **Dev only**. One name per tab, because go_router rejects duplicate route names. Back NavBar sample list screen with a list / loading / empty / error / offline switch, for testing history and back and for showing SC-009 |
 | `devFlow` | `/dev/flow` | root | **Dev only**. Modal NavBar + ActionBar flow screen that covers the tab bar (US3 #6) |
 
 Feature specs add list sub-screens as nested routes of their branch (the tab bar stays visible).

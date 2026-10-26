@@ -151,6 +151,48 @@ void main() {
     });
   });
 
+  testWidgets('floating takes an iconSize; the circle keeps its size', (
+    tester,
+  ) async {
+    await forEachLayout(
+      tester,
+      (context) => ColoredBox(
+        color: AppColors.navy,
+        child: AppIconButton.floating(
+          key: _floatingKey,
+          icon: AppIcons.share,
+          semanticLabel: context.l10n.actionShare,
+          onPressed: () {},
+          iconSize: AppIconSizes.row,
+        ),
+      ),
+      (layout) {
+        expectNoOverflow(tester);
+        expect(
+          tester.widget<Icon>(_icon(_Variant.floating)).size,
+          AppIconSizes.row,
+        );
+        expect(
+          tester.getSize(_visual(_Variant.floating)),
+          Size.square(AppSizes.floatingButton),
+        );
+      },
+    );
+  });
+
+  testWidgets('without an iconSize both variants draw rowLarge', (
+    tester,
+  ) async {
+    await pumpComponent(tester, _both);
+    for (final variant in _Variant.values) {
+      expect(
+        tester.widget<AppIconButton>(find.byKey(_keyOf(variant))).iconSize,
+        isNull,
+      );
+      expect(tester.widget<Icon>(_icon(variant)).size, AppIconSizes.rowLarge);
+    }
+  });
+
   testWidgets('hit area is at least 48 while the visual keeps its own size', (
     tester,
   ) async {

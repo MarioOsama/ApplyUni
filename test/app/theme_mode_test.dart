@@ -1,13 +1,13 @@
 import 'package:apply_uni_app/app/app.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
+import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/l10n/locale_state.dart';
-import 'package:apply_uni_app/features/home/presentation/pages/home_page.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,8 +25,8 @@ void main() {
       const {'FLAVOR': 'prod', 'API_BASE_URL': 'https://api.example.com'},
       expected: Flavor.prod,
     );
-    // The real router's home route reads its ConnectivityCubit from the
-    // service locator; tearDown removes it so tests don't leak into each
+    // The real router's shell reads its ConnectivityCubit from the service
+    // locator; tearDown removes it so tests don't leak into each
     // other.
     final connectivityCubit = MockConnectivityCubit();
     whenListen(
@@ -81,16 +81,18 @@ void main() {
       expect(app.themeMode, ThemeMode.light);
     });
 
-    testWidgets('renders HomePage with the light theme', (tester) async {
+    testWidgets('renders the launch tab with the light theme', (
+      tester,
+    ) async {
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
 
       await pumpApp(tester);
 
-      final homeContext = tester.element(find.byType(HomePage));
+      final tabContext = tester.element(find.byType(TabPlaceholderPage));
       // Guards the test itself: the platform really reports dark here.
-      expect(MediaQuery.platformBrightnessOf(homeContext), Brightness.dark);
-      expect(Theme.of(homeContext).brightness, Brightness.light);
+      expect(MediaQuery.platformBrightnessOf(tabContext), Brightness.dark);
+      expect(Theme.of(tabContext).brightness, Brightness.light);
     });
   });
 }

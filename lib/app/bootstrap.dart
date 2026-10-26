@@ -4,6 +4,7 @@ import 'package:apply_uni_app/app/app.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/font_licenses.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
+import 'package:apply_uni_app/app/router/dev_routes.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/error/exceptions.dart';
@@ -21,7 +22,12 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 ///
 /// [loadEnv] builds and validates the configuration. Its errors are not
 /// caught: a bad env must stop the launch before `runApp`.
-Future<void> bootstrap(Env Function() loadEnv) async {
+///
+/// [dev] adds the dev-only routes and the tab placeholders' "Dev tools"
+/// entry. Only `main_dev.dart` passes it, since only it may import
+/// `lib/app/dev/` (research R11); prod passes nothing, so the compiler
+/// drops the dev pages from prod builds.
+Future<void> bootstrap(Env Function() loadEnv, {DevRoutes? dev}) async {
   // 1. Platform channels (preferences, secure storage) need the binding.
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -39,13 +45,13 @@ Future<void> bootstrap(Env Function() loadEnv) async {
   if (env.crashReportingEnabled) {
     await SentryFlutter.init(
       (options) => _configureSentry(options, env),
-      appRunner: () => _start(env, logger),
+      appRunner: () => _start(env, logger, dev),
     );
   } else {
     if (env.isProd) {
       logger.warning('prod build without SENTRY_DSN: crash reporting disabled');
     }
-    await _start(env, logger);
+    await _start(env, logger, dev);
   }
 }
 
@@ -88,7 +94,7 @@ void _configureSentry(SentryFlutterOptions options, Env env) {
 
 /// Runs the launch from DI onwards: inside Sentry's `appRunner` when crash
 /// reporting is on, directly otherwise.
-Future<void> _start(Env env, AppLogger logger) async {
+Future<void> _start(Env env, AppLogger logger, DevRoutes? dev) async {
   // 5. Dependencies.
   await configureDependencies(env);
 
@@ -103,9 +109,14 @@ Future<void> _start(Env env, AppLogger logger) async {
   await localeCubit.init(PlatformDispatcher.instance.locales);
 
   // 8. The single launch-decision point (FR-007). No guards yet, so launch
-  //    always lands on home. Spec 003 passes `guards: [AuthGuard(...)]`
-  //    here, so launch lands on login or home.
-  final router = AppRouter.create(flavor: env.flavor, errorReporter: reporter);
+  //    always lands on the Explore tab (`/` redirects there). Spec 003
+  //    passes `guards: [AuthGuard(...)]` here, so launch lands on login or
+  //    Explore.
+  final router = AppRouter.create(
+    flavor: env.flavor,
+    errorReporter: reporter,
+    dev: dev,
+  );
 
   // 9. Bundled-font licences (FR-011). Only a collector is registered: the
   //    files are read when the licence page opens, not at launch.

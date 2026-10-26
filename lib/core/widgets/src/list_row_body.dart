@@ -13,12 +13,14 @@ import 'package:flutter/widgets.dart';
 ///    minimum intrinsic width). That is the title's longest word, and also
 ///    the subtitle's when that is longer, so neither line breaks inside a
 ///    word because of the trailing.
-/// 3. A trailing that [trailingShrinks] (the badge) yields to that floor
-///    and ellipsizes. The others are never cut: a price or a note wraps
-///    between its words down to its own longest word, and the icons keep
-///    their size. If even that leaves the texts less than their longest
-///    word, which only a very long word in a narrow row can cause, the
-///    trailing keeps its floor and the title breaks inside its word.
+/// 3. Past that the trailing yields, down to its own minimum intrinsic
+///    width and no further: a price or a note wraps between its words down
+///    to its longest word, the icons keep their size, and the badge
+///    ellipsizes down to its padding plus one "…" (it reports that as its
+///    minimum, Maro 2026-10-26), so it never shrinks to a blank sliver. If
+///    even that floor leaves the texts less than their longest word, which
+///    only a very long word in a narrow row can cause, the trailing keeps
+///    its floor and the title breaks inside its word.
 /// 4. The trailing never takes more than the row minus [gap], so nothing
 ///    overflows. A single price word wider than that is the one case where
 ///    the price itself breaks.
@@ -33,25 +35,24 @@ import 'package:flutter/widgets.dart';
 /// supports them.
 class ListRowBody extends MultiChildRenderObjectWidget {
   /// Lays out [texts] and [trailing], [gap] apart.
+  ///
+  /// [trailing]'s minimum intrinsic width is the floor it never yields
+  /// below, so a trailing that can shrink further than its longest word
+  /// (the badge) reports how far.
   ListRowBody({
     required Widget texts,
     required Widget trailing,
     required this.gap,
-    required this.trailingShrinks,
     super.key,
   }) : super(children: [texts, trailing]);
 
   /// The space between the texts and the trailing.
   final double gap;
 
-  /// Whether the trailing can ellipsize, so it yields to the texts' floor.
-  final bool trailingShrinks;
-
   @override
   RenderListRowBody createRenderObject(BuildContext context) =>
       RenderListRowBody(
         gap: gap,
-        trailingShrinks: trailingShrinks,
         textDirection: Directionality.of(context),
       );
 
@@ -62,7 +63,6 @@ class ListRowBody extends MultiChildRenderObjectWidget {
   ) {
     renderObject
       ..gap = gap
-      ..trailingShrinks = trailingShrinks
       ..textDirection = Directionality.of(context);
   }
 }
@@ -89,10 +89,8 @@ class RenderListRowBody extends RenderBox
   /// children.
   RenderListRowBody({
     required double gap,
-    required bool trailingShrinks,
     required TextDirection textDirection,
   }) : _gap = gap,
-       _trailingShrinks = trailingShrinks,
        _textDirection = textDirection;
 
   /// See [ListRowBody.gap].
@@ -101,15 +99,6 @@ class RenderListRowBody extends RenderBox
   set gap(double value) {
     if (_gap == value) return;
     _gap = value;
-    markNeedsLayout();
-  }
-
-  /// See [ListRowBody.trailingShrinks].
-  bool get trailingShrinks => _trailingShrinks;
-  bool _trailingShrinks;
-  set trailingShrinks(bool value) {
-    if (_trailingShrinks == value) return;
-    _trailingShrinks = value;
     markNeedsLayout();
   }
 
@@ -140,9 +129,7 @@ class RenderListRowBody extends RenderBox
   double _trailingMaxWidth(double width) {
     const unbounded = double.infinity;
     final natural = _trailing.getMaxIntrinsicWidth(unbounded);
-    final floor = trailingShrinks
-        ? 0.0
-        : _trailing.getMinIntrinsicWidth(unbounded);
+    final floor = _trailing.getMinIntrinsicWidth(unbounded);
     final beside = width - gap - _texts.getMinIntrinsicWidth(unbounded);
     final room = math.max(0, width - gap).toDouble();
     return math.min(math.min(natural, math.max(beside, floor)), room);
@@ -196,7 +183,7 @@ class RenderListRowBody extends RenderBox
   double computeMinIntrinsicWidth(double height) =>
       _texts.getMinIntrinsicWidth(height) +
       gap +
-      (trailingShrinks ? 0 : _trailing.getMinIntrinsicWidth(height));
+      _trailing.getMinIntrinsicWidth(height);
 
   @override
   double computeMaxIntrinsicWidth(double height) =>

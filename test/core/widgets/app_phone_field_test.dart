@@ -16,6 +16,7 @@ import 'package:apply_uni_app/core/widgets/src/interactive_surface.dart';
 import 'package:apply_uni_app/l10n/app_localizations_ar.dart';
 import 'package:apply_uni_app/l10n/app_localizations_en.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/component_harness.dart';
@@ -91,6 +92,15 @@ final Finder _prefix = find.descendant(
 /// The number's box: the decorated Container around the input.
 final Finder _box = find.ancestor(
   of: _input,
+  matching: find.byWidgetPredicate(
+    (w) => w is Container && w.decoration is BoxDecoration,
+  ),
+);
+
+/// The code box with or without a surface: the decorated Container that
+/// holds the code.
+final Finder _fixedBox = find.ancestor(
+  of: find.text(ltr(_code)),
   matching: find.byWidgetPredicate(
     (w) => w is Container && w.decoration is BoxDecoration,
   ),
@@ -451,6 +461,8 @@ void main() {
       );
       expect(_opacityOf(tester, _prefix), AppStateTokens.disabledOpacity);
       expect(_opacityOf(tester, _box), AppStateTokens.disabledOpacity);
+      // A disabled picker is still a picker: the chevron stays.
+      expect(_chevron, findsOneWidget);
 
       await tester.tap(_surface, warnIfMissed: false);
       await tester.pump();
@@ -462,15 +474,101 @@ void main() {
     }
   });
 
-  testWidgets('without onCountryCodeTap the code box is drawn disabled while '
-      'the number stays enabled', (tester) async {
+  testWidgets('without onCountryCodeTap the code is fixed: full colour, no '
+      'chevron, read as plain text, and a tap does nothing', (tester) async {
+    await forEachLayout(
+      tester,
+      (context) => AppPhoneField(
+        label: _sample(context).label,
+        countryCode: _code,
+      ),
+      (layout) async {
+        expectNoOverflow(tester);
+        expect(_surface, findsNothing);
+        expect(_chevron, findsNothing);
+        expect(_opacityOf(tester, _fixedBox), 1);
+        expect(_opacityOf(tester, _box), 1);
+        _expectResting(_decorationOf(tester, _fixedBox));
+        expect(
+          tester.getSize(_fixedBox).width,
+          moreOrLessEquals(AppSizes.prefixBoxWidth),
+        );
+        expect(
+          tester.getSize(_fixedBox).height,
+          moreOrLessEquals(tester.getSize(_box).height),
+        );
+
+        final data = tester.getSemantics(_fixedBox).getSemanticsData();
+        expect(data.label, ltr(_code));
+        expect(data.flagsCollection.isButton, isFalse);
+        expect(data.flagsCollection.hasEnabledState, isFalse);
+        expect(data.hasAction(SemanticsAction.tap), isFalse);
+
+        await tester.tap(_fixedBox);
+        await tester.pump();
+        expect(tester.widget<EditableText>(_input).focusNode.hasFocus, isFalse);
+      },
+    );
+  });
+
+  testWidgets('a fixed code box and a picker box are the same size, so the '
+      'number box does not move', (tester) async {
+    await forEachLayout(
+      tester,
+      (context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppPhoneField(
+            key: const Key('fixed'),
+            label: _sample(context).label,
+            countryCode: _code,
+          ),
+          AppPhoneField(
+            key: const Key('picker'),
+            label: _sample(context).label,
+            countryCode: _code,
+            onCountryCodeTap: () {},
+          ),
+        ],
+      ),
+      (layout) {
+        Finder boxIn(String key) => find.descendant(
+          of: find.byKey(Key(key)),
+          matching: _fixedBox,
+        );
+        Finder numberIn(String key) => find.ancestor(
+          of: find.descendant(
+            of: find.byKey(Key(key)),
+            matching: find.byType(EditableText),
+          ),
+          matching: find.byWidgetPredicate(
+            (w) => w is Container && w.decoration is BoxDecoration,
+          ),
+        );
+        expect(tester.getSize(boxIn('fixed')), tester.getSize(boxIn('picker')));
+        final fixedNumber = tester.getRect(numberIn('fixed'));
+        final pickerNumber = tester.getRect(numberIn('picker'));
+        expect(fixedNumber.left, moreOrLessEquals(pickerNumber.left));
+        expect(fixedNumber.width, moreOrLessEquals(pickerNumber.width));
+      },
+      layouts: [ComponentLayout.all.first, ComponentLayout.all[3]],
+    );
+  });
+
+  testWidgets('a disabled field fades a fixed code box exactly once', (
+    tester,
+  ) async {
     await pumpComponent(
       tester,
-      (context) => const AppPhoneField(label: 'Phone', countryCode: _code),
+      (context) => const AppPhoneField(
+        label: 'Phone',
+        countryCode: _code,
+        enabled: false,
+      ),
     );
-    expect(tester.widget<InteractiveSurface>(_surface).onTap, isNull);
-    expect(_opacityOf(tester, _prefix), AppStateTokens.disabledOpacity);
-    expect(_opacityOf(tester, _box), 1);
+    expect(_chevron, findsNothing);
+    expect(_opacityOf(tester, _fixedBox), AppStateTokens.disabledOpacity);
+    expect(_opacityOf(tester, _box), AppStateTokens.disabledOpacity);
   });
 
   testWidgets('no overflow with a long code, label and error', (tester) async {

@@ -50,6 +50,28 @@ captured in the requirements below.)
 - Q: The compact university card's fee line is a whole sentence passed by the caller, so the fee
   isn't forced LTR inside the component (contract rule 5). → A: The card takes the raw `fee` and
   prints the localized "From {fee} / year" with the fee forced LTR.
+- Q: An audit of the shell exports (NavBar, TabBar, ActionBar, Shell) found task text that differs
+  from them and values with no token. → A (2026-10-26): Follow the exports. The contact action
+  button is 56 tall; nav bar padding is per variant with a bottom hairline; new text roles
+  `navSubtitle` 15/400/1.5 and `navAction` 14/700; the modal title stays centred between
+  equal-width slots; the action bar keeps at least 12 below its button when the phone has no
+  bottom inset; the hero's share and save icons are 20; a shared Ghost bell button; new tokens
+  `navLogoHeight` 49 and `AppStrokes.dotRing` 2; status-bar-only overlay styles; `AppScaffold`
+  has no outer safe area; `titleL` and `heading` keep their line heights (0.05 from the export).
+- Q: The large nav bar's bell badge has no rule for big counts. → A: Above 99 it shows "99+";
+  screen readers still hear the real count.
+- Q: A phone field with no country-code picker draws its code box disabled. → A (2026-10-26):
+  No picker means a fixed code: the box is drawn in full colour without the chevron, is not
+  tappable, and is read as plain text. It looks disabled only when the whole field is.
+- Q: A very long title can squeeze a list row's badge to an empty sliver. → A (2026-10-26):
+  The badge never gets narrower than its padding plus an ellipsis; at that point the title
+  gives up its longest-word floor and wraps or ellipsizes in the space left.
+- Q: Tracker steps show done / current / upcoming only visually. → A (2026-10-26): Each step
+  announces its state with a localized label ("…, completed", "…, current step",
+  "…, upcoming").
+- Q: A loading button blocks taps but is still announced as enabled. → A (2026-10-26): While
+  loading it is announced as disabled, with its "Loading" label; it still looks unchanged
+  (R13).
 
 ### Session 2026-10-24
 

@@ -9,6 +9,9 @@ import 'package:apply_uni_app/core/theme/app_strokes.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/widgets/app_tracker_step.dart';
 import 'package:apply_uni_app/core/widgets/app_tracker_timeline.dart';
+import 'package:apply_uni_app/l10n/app_localizations.dart';
+import 'package:apply_uni_app/l10n/app_localizations_ar.dart';
+import 'package:apply_uni_app/l10n/app_localizations_en.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -120,6 +123,61 @@ void main() {
         }
       });
     }
+  });
+
+  group('semantics: each step reads its state, then its date', () {
+    for (final (locale, list, l10n)
+        in <(Locale, List<AppTrackerStep>, AppLocalizations)>[
+          (const Locale('en'), steps, AppLocalizationsEn()),
+          (ar, stepsAr, AppLocalizationsAr()),
+        ]) {
+      testWidgets(locale.languageCode, (tester) async {
+        final handle = tester.ensureSemantics();
+        await pump(tester, list: list, locale: locale);
+
+        String labelOf(String text) =>
+            tester.getSemantics(find.text(text)).getSemanticsData().label;
+
+        // Done and current: the state label, then the date (and, for the
+        // current step, the note) in the same node.
+        expect(
+          labelOf(list[0].label),
+          '${l10n.timelineStepDoneLabel(list[0].label)}\n${list[0].date}',
+        );
+        expect(labelOf(list[0].date!), labelOf(list[0].label));
+        expect(
+          labelOf(list[1].label),
+          '${l10n.timelineStepCurrentLabel(list[1].label)}\n'
+          '${list[1].date}\n$note',
+        );
+        expect(labelOf(note), labelOf(list[1].label));
+        // Upcoming: no date is shown, so only the state label.
+        for (final i in [2, 3]) {
+          expect(
+            labelOf(list[i].label),
+            l10n.timelineStepUpcomingLabel(list[i].label),
+          );
+        }
+        handle.dispose();
+      });
+    }
+
+    testWidgets('a done step without a date reads only its state', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pump(tester, current: 99);
+      final l10n = AppLocalizationsEn();
+      String labelOf(String text) =>
+          tester.getSemantics(find.text(text)).getSemanticsData().label;
+      expect(labelOf('Enrolled'), l10n.timelineStepDoneLabel('Enrolled'));
+      // A step that was upcoming before reads its date once it is done.
+      expect(
+        labelOf('Visa fee paid'),
+        '${l10n.timelineStepDoneLabel('Visa fee paid')}\n20 Oct',
+      );
+      handle.dispose();
+    });
   });
 
   testWidgets('connectors: gradient after done steps, Line otherwise', (

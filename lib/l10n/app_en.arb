@@ -4,21 +4,13 @@
   "@appTitle": {
     "description": "The app name shown in the task switcher and the title bar. It is the brand name and is always written in Latin script in every language; never translate or transliterate it."
   },
-  "homeTitle": "Home",
-  "@homeTitle": {
-    "description": "Title in the app bar of the home screen."
-  },
-  "homeFoundationReady": "The app foundation is ready.",
-  "@homeFoundationReady": {
-    "description": "Body text on the placeholder home screen, confirming that the app's foundation is set up. Replaced by real content in later releases."
-  },
   "languageSwitchLabel": "App language",
   "@languageSwitchLabel": {
     "description": "Accessibility label read by screen readers for the control that switches the app's language."
   },
   "testErrorButtonLabel": "Send test error",
   "@testErrorButtonLabel": {
-    "description": "Label of a developer and QA tool on the home screen that sends a fake error to crash reporting, to check that personal data is removed. Shown only in debug builds of the production app; end users never see it."
+    "description": "Label of a developer and QA tool on the Profile tab that sends a fake error to crash reporting, to check that personal data is removed. Shown only in debug builds of the production app; end users never see it."
   },
   "languageEnglish": "English",
   "@languageEnglish": {
@@ -166,6 +158,33 @@
     "description": "Line under a university's name on a small university card, giving its lowest yearly tuition fee. fee is the amount exactly as the server sends it, for example 7000 or $7,000; keep {fee} unchanged.",
     "placeholders": {
       "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineStepDoneLabel": "{step}, completed",
+  "@timelineStepDoneLabel": {
+    "description": "Accessibility label read by screen readers for a finished step in an application's status timeline (shown with a check mark). step is the step's name as shown, for example 'Visa fee paid'; keep {step} unchanged.",
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineStepCurrentLabel": "{step}, current step",
+  "@timelineStepCurrentLabel": {
+    "description": "Accessibility label read by screen readers for the step in progress in an application's status timeline (shown as a highlighted dot). step is the step's name as shown, for example 'Visa fee paid'; keep {step} unchanged.",
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineStepUpcomingLabel": "{step}, upcoming",
+  "@timelineStepUpcomingLabel": {
+    "description": "Accessibility label read by screen readers for a step not reached yet in an application's status timeline (shown as an empty ring). step is the step's name as shown, for example 'Visa fee paid'; keep {step} unchanged.",
+    "placeholders": {
+      "step": {
         "type": "String"
       }
     }

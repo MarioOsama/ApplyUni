@@ -45,7 +45,7 @@ text-style sets from one scale, `en` and `ar`, as the brief asks. They differ on
 height: Arabic adds **+0.15** to every style that has a design line height: Display, Hero,
 Title L, Title, Title S, Heading and Body, and the component styles with a line height in
 data-model §2 (bodySmall, bodySmallLoose, bodyNotification, bodyNote, detailValue,
-fieldTileLabel, feeNote; **[Maro]**, 2026-10-25). That is the top of the design's "+0.1 to +0.15" range,
+fieldTileLabel, feeNote, navSubtitle; **[Maro]**, 2026-10-25). That is the top of the design's "+0.1 to +0.15" range,
 and it matches what the Foundations specimen renders (EN 1.25, AR 1.4). Styles with no design
 line height keep the font's natural line height in both languages, as the exports do in CSS
 (`line-height: normal`).
@@ -152,6 +152,10 @@ Two `ThemeExtension`s carry what Material has no slot for:
 TabBar has no indicator pill. It shows a 24 icon over an 11 pt label, active in Raspberry Deep
 w700, inactive Slate w600, with a white background and a top Line border. That is
 `BottomNavigationBar`'s layout. `NavigationBar` is 80 tall with an indicator.
+*Update (implementation, 2026-10-26)*: `AppTabBar` is built on `InteractiveSurface` instead,
+because `BottomNavigationBar` can't give fixed `tabItemWidth` items or the token pressed
+overlay. The theme's `bottomNavigationBarTheme` stays only as the fallback look of a raw
+`BottomNavigationBar`; no 002 screen uses one.
 
 **Derived values**: These theme slots style Material widgets that 002 does not wrap in
 components. The design doesn't show them, so their values are derived from tokens and labelled

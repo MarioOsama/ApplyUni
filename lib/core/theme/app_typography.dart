@@ -59,6 +59,19 @@ enum AppTextRole {
   /// 17 / 700: the centred nav bar title (T type.navTitle).
   navTitle(17, AppFontWeights.bold),
 
+  /// 15 / 400 / 1.5: the subtitle under a root or large nav bar title.
+  /// S:NavBar.
+  navSubtitle(
+    15,
+    AppFontWeights.regular,
+    lineHeight: 1.5,
+    boostedInArabic: true,
+    foregroundFromComponent: true,
+  ),
+
+  /// 14 / 700: the modal nav bar's trailing action link. S:NavBar.
+  navAction(14, AppFontWeights.bold, foregroundFromComponent: true),
+
   /// 16 / 700: group headings and list titles (T type.bodyStrong).
   bodyStrong(16, AppFontWeights.bold),
 

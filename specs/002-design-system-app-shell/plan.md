@@ -317,6 +317,7 @@ android/app/src/main/AndroidManifest.xml  # main activity screenOrientation="por
 | Gap | Decision |
 |---|---|
 | Non-text contrast (WCAG 1.4.11): Line Strong field and chip borders are 1.3:1 on White; the Control checkbox border is 1.67:1 | Keep the design. Recorded as an accepted deviation (Δ) in the gallery and the spec (FR-040) |
+| Non-text contrast: the root nav bar's language toggle has a Line border on White (1.19:1) (shell audit, 2026-10-26) | Keep the design; accepted Δ, recorded in the gallery like the field and chip borders |
 | Digits in Arabic: the specimen shows both Arabic-Indic ("٥٨٠٠") and Western ("5800 / سنة") | Western digits for text the app formats itself ("{step} of {total}", the bell count). Fees print as sent |
 | CLAUDE.md v1.8 (`app/dev/`, and the shell living in `app/router/`) | Approved as written |
 | Exact Arabic line-height boost (design: +0.1 to +0.15) | +0.15 on every style that has a design line height (R2) |

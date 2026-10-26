@@ -496,10 +496,16 @@ void main() {
               en: AppLocalizationsEn().loadingLabel,
               ar: AppLocalizationsAr().loadingLabel,
             );
-            // IgnorePointer blocks the semantic tap too.
+            // IgnorePointer blocks the semantic tap too, and screen readers
+            // hear a disabled button although nothing is dimmed.
             expect(
               tester.getSemantics(_in(key, find.byType(InteractiveSurface))),
-              containsSemantics(hasTapAction: false),
+              containsSemantics(
+                isButton: true,
+                hasEnabledState: true,
+                isEnabled: false,
+                hasTapAction: false,
+              ),
             );
           }
           expect(taps, isEmpty);
@@ -841,6 +847,50 @@ void main() {
             );
           }
         },
+      );
+    });
+
+    testWidgets('while loading, "Loading" replaces semanticLabel too and the '
+        'button is announced disabled at full opacity', (tester) async {
+      await forEachLayout(
+        tester,
+        (context) => _column([
+          for (final v in _V.values)
+            _button(
+              v,
+              key: _keyOf(v),
+              label: _sample(context, _short),
+              semanticLabel: _sample(context, _semantic),
+              onPressed: () {},
+              isLoading: true,
+            ),
+        ]),
+        (_) {
+          for (final v in _V.values) {
+            final surface = _in(_keyOf(v), find.byType(InteractiveSurface));
+            expectLocalizedLabel(
+              tester,
+              find.byKey(_keyOf(v)),
+              en: AppLocalizationsEn().loadingLabel,
+              ar: AppLocalizationsAr().loadingLabel,
+            );
+            expect(
+              tester.getSemantics(surface),
+              containsSemantics(
+                isButton: true,
+                hasEnabledState: true,
+                isEnabled: false,
+                hasTapAction: false,
+              ),
+              reason: '$v',
+            );
+            final opacities = tester.widgetList<Opacity>(
+              find.descendant(of: surface, matching: find.byType(Opacity)),
+            );
+            expect(opacities.first.opacity, 1, reason: '$v');
+          }
+        },
+        animated: true,
       );
     });
   });

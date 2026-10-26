@@ -515,7 +515,8 @@ EmptyState early. After that, the [P] components can run in any order.
   - **Loading**: the label and icon are replaced by a spinner `loadingIndicatorSize` /
     `loadingStroke` in the label color. The size is unchanged in EN and AR (compare
     `tester.getSize` between idle and loading), taps are ignored, and semantics say
-    `loadingLabel` (US2 #11).
+    `loadingLabel` (US2 #11) and report the button disabled, with no visual change (Maro,
+    2026-10-26).
   - **Pressed / disabled**: through `InteractiveSurface`, with `filled` for primary and navy.
   - **Tests**: the CTS, plus a check that the primary gradient begins top-right in RTL.
 - [X] T026 [P] [US2] Add `lib/core/widgets/app_icon_button.dart`, `AppIconButton`, with tests in
@@ -597,7 +598,9 @@ EmptyState early. After that, the [P] components can run in any order.
   - **Parameters**: as `AppTextField`, plus `countryCode` and `onCountryCodeTap?`.
   - **Prefix box**: `prefixBoxWidth` 96, r14. It shows `ltr(countryCode)` and an
     `AppIcons.chevronDown`, and is tappable through `InteractiveSurface` with the semantic label
-    `selectCountryCodeLabel`.
+    `selectCountryCodeLabel`. Without `onCountryCodeTap` it is a fixed code: full colour, no
+    chevron, not tappable, read as text; it is dimmed only when the field is disabled (Maro,
+    2026-10-26).
   - **Input**: `textDirection: TextDirection.ltr` and `keyboardType: phone`, so the number stays
     LTR in Arabic (FR-045).
   - **Not included**: the country picker itself (deferred).
@@ -644,7 +647,9 @@ EmptyState early. After that, the [P] components can run in any order.
   - **Focus ring**: inset (`insetFocusRing: true`), because rows are full width.
   - **Trailing width**: the trailing takes what it needs, but never squeezes the title narrower
     than the title's longest word; past that it ellipsizes. No ratio constant (Maro,
-    2026-10-25).
+    2026-10-25). A badge never gets narrower than its padding plus a measured ellipsis; when
+    both floors can't fit, the badge's wins and the title wraps or ellipsizes (Maro,
+    2026-10-26).
   - **`copyWith({bool? divider})`**: for T037.
   - **Tests**: the CTS for every leading × trailing pair the export shows, plus a check that a
     mixed-script title is wrapped in FSI/PDI.
@@ -706,6 +711,8 @@ EmptyState early. After that, the [P] components can run in any order.
     export's 28 line height. Connectors are at least `timelineConnectorMin` 20 long.
   - **Upcoming steps**: an empty controlSoft ring, a slate label at 600, and no date.
   - **Plumage colors**: more than 5 steps reuse the plumage colors in order. `current` is clamped.
+  - **Semantics**: each step is one node announcing its state with a localized label
+    (completed / current step / upcoming), then its date when shown (Maro, 2026-10-26).
 - [X] T043 [P] [US2] Add `lib/core/widgets/app_notification_row.dart`, `AppNotificationRow`, with
   tests in `test/core/widgets/app_notification_row_test.dart` (C:NotificationRow, FR-025).
   - **Parameters**: `title`, `body`, `time`, `icon`, `tone: AppNotificationTone.apricot | plain`,
@@ -756,53 +763,71 @@ EmptyState early. After that, the [P] components can run in any order.
 **Depends on**: US1, plus T022–T027 and T033–T034 from US2. T064 also needs T028, T029, T035–T037
 and T044. Everything else can run in parallel with the rest of US2.
 
-- [ ] T046 [US3] Add the NavBar frame and the first two `AppAppBar` variants (S:NavBar, FR-028).
+- [X] T046 [US3] Add the NavBar frame and the first two `AppAppBar` variants (S:NavBar, FR-028).
   Tests go in `test/core/widgets/app_app_bar_test.dart`.
-  - **`lib/core/widgets/src/nav_bar_frame.dart`**: a white header, the safe-area top plus
-    `navTopRoot` / `navTopSub`, and horizontal `screenMargin`. It wraps its content in an
-    `AnnotatedRegion<SystemUiOverlayStyle>` with **dark** status-bar icons (FR-037).
+  - **`lib/core/widgets/src/nav_bar_frame.dart`**: a white header painted through the top
+    safe area, then `navTopRoot` / `navTopSub`. Padding is per variant (shell audit,
+    2026-10-26): root `s20` sides / `s20` bottom, large `s20` / `s16`, back `s16` / `s14`, modal
+    `s16` / `s12`. It always draws a `hairline` `line` bottom border. It wraps its content in an
+    `AnnotatedRegion<SystemUiOverlayStyle>` with **dark** status-bar icons (FR-037), using a
+    status-bar-only style (the SDK's `.dark` and `.light` also repaint the Android navigation
+    bar).
+  - **`lib/core/widgets/src/nav_bell_button.dart`**: the shared bell (root and large): a 44
+    `floatingButton` Ghost circle, `rowLarge` navy glyph, 48 hit area, with a dot or a badge.
   - **`lib/core/widgets/app_app_bar.dart`**: the public `AppAppBar`, which delegates to one
     `src/` body per variant (one public widget per file).
     - **`.large`** (`title`, `subtitle?`, `onBell?`, `unreadCount?`), in
       `src/app_bar_large.dart`. The title is `titleL` 28/800 with a subtitle. The bell is
-      optional; it uses `AppIconButton`-style hit rules and a `bellBadge` 18 count in
-      `bellCount` 11/700. The count is `int.toString()`, so digits stay Western. Its semantics
-      are `notificationsUnreadCount`.
+      optional (a null `onBell` hides it, as the export's `showBell`); it uses the shared
+      bell and a `bellBadge` 18 count (min width 18, `s4` side padding) in `bellCount` 11/700.
+      The count is `int.toString()`, so digits stay Western, and above 99 it shows "99+" (Maro,
+      2026-10-26). Its semantics are `notificationsUnreadCount` with the real count. The
+      subtitle is `navSubtitle` in slate.
     - **`.back`** (`title`, `onBack?`, `trailing?`), in `src/app_bar_back.dart`. It has an
       `AppIcons.chevronLeft` back control (mirrored, 44 visual / 48 hit, semantics
       `actionBack`) and a `heading` title at w800.
   - **Tests**: the CTS; the status-bar style is dark; the back chevron points right in `ar`.
-- [ ] T047 [US3] Add `AppAppBar.root` in `src/app_bar_root.dart` and extend
+- [X] T047 [US3] Add `AppAppBar.root` in `src/app_bar_root.dart` and extend
   `app_app_bar.dart` and its test (S:NavBar root). Depends on T046.
   - **Parameters**: `title`, `subtitle?`, `languageLabel`, `onLanguage?`, `onBell?`, `hasUnread`.
   - **Logo**: `AppImage(AssetImage('assets/images/brand/applyuni_logo_fullcolour.png'))`, at
-    `navLogoWidth` 140, with the semantics label `appTitle`.
+    `navLogoWidth` 140 × `navLogoHeight` 49, `BoxFit.contain`, with the semantics label
+    `appTitle`.
   - **Language toggle**: a text control showing `languageLabel` (for example "EN · ع"), with the
-    semantics `switchLanguageLabel`.
-  - **Bell**: shows an unread dot, with semantics `notificationsUnreadLabel` or
-    `notificationsLabel`.
-  - **Title**: `titleL`, plus a subtitle.
+    semantics `switchLanguageLabel`. Visual height `chipSm` 36, hit area 48. Its Line border on
+    White (1.19:1) is an accepted Δ (plan, FR-040).
+  - **Bell**: the shared bell with an unread dot: an `unreadDot` fill plus an
+    `AppStrokes.dotRing` Ghost ring outside it (as the export), at `top: s8` / `end: s10`. Semantics
+    `notificationsUnreadLabel` or `notificationsLabel`. A null `onBell` shows the bell disabled.
+  - **Title**: `titleL`, plus a subtitle in `navSubtitle`, slate.
   - No 002 screen wires `onLanguage` (spec assumption).
-- [ ] T048 [US3] Add `AppAppBar.modal` (`title`, `onBack?`, `close = false`, `actionLabel?`,
+- [X] T048 [US3] Add `AppAppBar.modal` (`title`, `onBack?`, `close = false`, `actionLabel?`,
   `onAction?`) in `src/app_bar_modal.dart`, and extend the public file and its test. Depends on
   T047.
   - **Leading**: back (a chevron) or close (`AppIcons.x`, semantics `actionClose`).
-  - **Title**: centred `navTitle` 17/700.
-  - **Action**: an optional trailing action link in raspberryDeep.
-- [ ] T049 [US3] Add `AppAppBar.hero` (`photo?`, `onBack?`, `onShare?`, `onSave?`) in
+  - **Title**: centred `navTitle` 17/700, one line with an ellipsis, between two equal-width
+    slots (each the larger of the 48 hit area and the measured action), so it stays centred.
+    The slots never squeeze the title below its longest word; past that the action ellipsizes
+    (the list-row rule, no ratio constant).
+  - **Action**: an optional trailing action link in `navAction` 14/700, raspberryDeep.
+- [X] T049 [US3] Add `AppAppBar.hero` (`photo?`, `onBack?`, `onShare?`, `onSave?`) in
   `src/app_bar_hero.dart`, and extend the public file and its test. Depends on T048.
   - **Photo**: a `hero` 260 `AppImage` photo under `AppShadows.heroScrim`.
   - **Buttons**: `AppIconButton.floating` for back, share and save, with the semantics
     `actionBack`, `actionShare` and `actionSave`. Share and save are shown only when their
-    callbacks are given.
+    callbacks are given, and pass `iconSize: AppIconSizes.row` (20, as the export); back keeps
+    22. Add the optional `iconSize` to `AppIconButton.floating` (and its test) in this task.
+    The 260 photo starts at the very top of the screen; the buttons sit at the top inset plus
+    `navTopSub`, `s16` from the sides.
   - **Sheet edge**: a `heroSheetEdge` 24 rounded white edge.
   - **Status bar**: `AnnotatedRegion` with **light** icons (FR-037).
   - **Tests**: the status-bar style is light, and a missing photo keeps the 260 height.
-- [ ] T050 [P] [US3] Add `lib/core/widgets/app_tab_bar.dart`, `AppTabBar` (`currentIndex`, `onTap`,
+- [X] T050 [P] [US3] Add `lib/core/widgets/app_tab_bar.dart`, `AppTabBar` (`currentIndex`, `onTap`,
   `items: List<AppTabItem(icon, label)>`), with tests in `test/core/widgets/app_tab_bar_test.dart`
   (S:TabBar, FR-029).
-  - **Bar**: white, with a top line hairline. It is `tabBarContent` 50 plus the bottom safe area
-    (84 on the design frame).
+  - **Bar**: white, with a top line hairline. It is at least `tabBarContent` 50 plus the bottom
+    safe area (84 on the design frame; Cairo's real metrics make the content about 54, so tests
+    assert `>=`, not `== 84`).
   - **Items**: each is `tabItemWidth` 84 wide, with an `AppIconSizes.tab` 24 icon above an 11-pt
     label.
     - Active: raspberryDeep, `tabActive` w700.
@@ -811,59 +836,66 @@ and T044. Everything else can run in parallel with the rest of US2.
   - **Semantics**: `selected` and `button`.
   - **Pressed**: derived.
   - **Tests**: the CTS. In `ar` the first item is the rightmost (US3 #8).
-- [ ] T051 [P] [US3] Add `lib/core/widgets/app_action_bar.dart`, `AppActionBar`, with tests in
+- [X] T051 [P] [US3] Add `lib/core/widgets/app_action_bar.dart`, `AppActionBar`, with tests in
   `test/core/widgets/app_action_bar_test.dart` (S:ActionBar, FR-029).
   - **Constructors**: `.primary`, `.navy` and `.contact`, each taking `label`, `onPressed?`,
     `isLoading = false`, `onSave?`, `secondaryLabel?`, `onSecondary?` and `caption?`.
-  - **Bar**: white, with a top line hairline, pinned above the bottom safe area.
+  - **Bar**: white, with a top line hairline, pinned at the bottom. Below the button it pads
+    `max(bottom inset, AppSpacing.s12)`, so a phone with no bottom inset still has a gap.
   - **Main button**:
     - primary and navy use `AppButton`.
-    - contact is an outline button with `AppIcons.messageCircle` and the `buttonContact` 17/700
-      style.
+    - contact is a private 56-tall (`buttonHeight`) outline button built in this file:
+      `InteractiveSurface`, a navy `AppStrokes.outline` border, `AppIcons.messageCircle` at
+      `AppIconSizes.row` 20, an `s8` gap and the `buttonContact` 17/700 label.
   - **Save button**: an optional `AppIconButton.outlined` with `AppIcons.heart` and the semantics
     `actionSave`.
   - **Optional parts**: a secondary outline action and a caption. Each one shown or hidden is
     tested.
-- [ ] T052 [P] [US3] Update `lib/core/widgets/app_scaffold.dart`, `AppScaffold` (`body`, `navBar?`,
+- [X] T052 [P] [US3] Update `lib/core/widgets/app_scaffold.dart`, `AppScaffold` (`body`, `navBar?`,
   `actionBar?`, `top?`, `scrollable = true`), and its test in
   `test/core/widgets/app_scaffold_test.dart` (S:Shell layout).
-  - **Background**: ghost.
+  - **Background**: ghost. **No outer `SafeArea`**: the navBar paints white through the top
+    inset, and the actionBar (or, in the shell, the tab bar) owns the bottom inset. Without a
+    navBar the body still keeps clear of the top inset.
   - **Slots**: the navBar at the top, then the optional `top` widget (for example
     `OfflineBanner`), then the body.
   - **Body**: horizontal `screenMargin` 20, and scrollable when `scrollable`.
   - **Bottom**: the actionBar pinned at the bottom.
   - Update its current uses.
-- [ ] T053 [US3] Add `lib/core/widgets/app_shell_scaffold.dart`, `AppShellScaffold`
+- [X] T053 [US3] Add `lib/core/widgets/app_shell_scaffold.dart`, `AppShellScaffold`
   (`currentIndex`, `onTabSelected`, `tabs`, `child`), with tests in
   `test/core/widgets/app_shell_scaffold_test.dart`. Depends on T050.
-  - It shows `child` above an `AppTabBar`. It takes plain values only; no router imports.
-- [ ] T054 [US3] Add `AppAppBar`, `AppTabBar`, `AppActionBar` and `AppShellScaffold` to
+  - It shows `child` above an `AppTabBar`, hosted as `Scaffold.bottomNavigationBar` so a
+    page's `AppScaffold` doesn't add the bottom inset again. It takes plain values only; no
+    router imports.
+- [X] T054 [US3] Add `AppAppBar`, `AppTabBar`, `AppActionBar` and `AppShellScaffold` to
   `lib/core/widgets/widgets.dart`, and extend `widgets_barrel_test.dart`. Depends on T045 and
   T046–T053.
-- [ ] T055 [P] [US3] Add `lib/app/router/app_tab.dart`, the enum `AppTab`, with tests in
+- [X] T055 [P] [US3] Add `lib/app/router/app_tab.dart`, the enum `AppTab`, with tests in
   `test/app/router/app_tab_test.dart` (data-model §8).
   - **Values**: `explore`, `saved`, `applications`, `profile`, in this order.
   - **Icons**: `AppIcons.compass`, `heart`, `fileText`, `circleUser`.
   - **`label(AppLocalizations)`**: `tabExplore` …
   - **Paths**: `/explore`, `/saved`, `/applications`, `/profile`, with their route names.
   - **`placeholderBody(AppLocalizations)`**.
-- [ ] T056 [P] [US3] Add `lib/app/router/dev_routes.dart`, the value type `DevRoutes`, with no
+- [X] T056 [P] [US3] Add `lib/app/router/dev_routes.dart`, the value type `DevRoutes`, with no
   imports from `app/dev/` (R11).
   - **Fields**: `routes` (`List<RouteBase>`, top-level, root navigator),
     `tabSubRoutes` (`List<RouteBase> Function(AppTab)`) and `entry` (`WidgetBuilder`, the "Dev
     tools" button placeholders show).
-- [ ] T057 [US3] Extend `lib/app/router/app_routes.dart`.
+- [X] T057 [US3] Extend `lib/app/router/app_routes.dart`.
   - **Tab routes**: `explore`, `saved`, `applications` and `profile`, with their paths.
   - **Dev routes**: `devTools` `/dev`, `devGallery` `/dev/gallery`, `devFlow` `/dev/flow`, and
-    `devTabSub` `dev-sub` (relative to each tab).
+    `devTabSub` `dev-sub` (relative to each tab; each tab's route is named
+    `AppRoutes.devTabSubOf(tab)`, because go_router rejects duplicate names).
   - Keep `home` `/` (contracts/app-shell.md).
-- [ ] T058 [US3] Move `TestErrorButton` from
+- [X] T058 [US3] Move `TestErrorButton` from
   `lib/features/home/presentation/widgets/test_error_button.dart` to
   `lib/core/widgets/test_error_button.dart`, and its test to
   `test/core/widgets/test_error_button_test.dart`. Its API is unchanged.
   - Update `HomePage`'s import; the page is still there until T062.
   - Add it to the barrel.
-- [ ] T059 [US3] Add `lib/app/router/tab_placeholder_page.dart`, `TabPlaceholderPage` (`tab`,
+- [X] T059 [US3] Add `lib/app/router/tab_placeholder_page.dart`, `TabPlaceholderPage` (`tab`,
   `flavor`, `errorReporter`, `devEntry?`), with tests in
   `test/app/router/tab_placeholder_page_test.dart` (FR-032, FR-038). Depends on T052, T055, T058.
   - **Layout**: an `AppScaffold` with:
@@ -872,15 +904,17 @@ and T044. Everything else can run in parallel with the rest of US2.
     - body: `AppEmptyState(tone: blush, icon: tab.icon, title: placeholderComingSoon, body: tab.placeholderBody)`
   - **Dev entry**: shown below when `devEntry != null`.
   - **Test error button**: on the **Profile** tab only, and only when
-    `flavor == Flavor.prod && !kReleaseMode`.
+    `flavor == Flavor.prod && !kReleaseMode`. The page takes `isRelease` (default
+    `kReleaseMode`) so tests can cover the release case; `devEntry` is a `WidgetBuilder?`, as
+    `DevRoutes.entry`.
   - **Tests**: each tab in EN and AR, the dev entry shown or hidden, and the test error button's
     visibility rule.
-- [ ] T060 [US3] Add `lib/app/router/shell_page.dart`, `ShellPage`, which binds a
+- [X] T060 [US3] Add `lib/app/router/shell_page.dart`, `ShellPage`, which binds a
   `StatefulNavigationShell` to `AppShellScaffold` (R10).
   - **Back**: wrap the shell in `PopScope(canPop: shell.currentIndex == 0, onPopInvokedWithResult: (didPop, _) { if (!didPop) shell.goBranch(0); })`.
   - **Tab taps**: `shell.goBranch(i, initialLocation: i == shell.currentIndex)`.
   - **Tabs**: built from `AppTab.values` with localized labels.
-- [ ] T061 [US3] Rewrite `AppRouter.create` in `lib/app/router/app_router.dart` (contracts/app-shell.md,
+- [X] T061 [US3] Rewrite `AppRouter.create` in `lib/app/router/app_router.dart` (contracts/app-shell.md,
   R10, R11). Depends on T056, T057, T059, T060.
   - **Navigator key**: add `static final GlobalKey<NavigatorState> rootNavigatorKey`, and pass it
     as `GoRouter(navigatorKey: rootNavigatorKey, …)`. Routes that set `parentNavigatorKey:
@@ -900,7 +934,7 @@ and T044. Everything else can run in parallel with the rest of US2.
   - **Tests**: update `test/app/app_boot_test.dart`, `test/app/router/app_router_test.dart`,
     `test/app/responsive_layout_test.dart` and `test/app/theme_mode_test.dart` in **this task**.
     The app now opens on Explore.
-- [ ] T062 [US3] Delete `lib/features/home/` in full, following R17. Depends on T061.
+- [X] T062 [US3] Delete `lib/features/home/` in full, following R17. Depends on T061.
   - Move `DevLanguageSwitch` to `lib/app/dev/dev_language_switch.dart`, and its test to
     `test/app/dev/dev_language_switch_test.dart`.
   - Delete `test/features/home/presentation/pages/home_page_test.dart`, along with the now-empty
@@ -908,10 +942,10 @@ and T044. Everything else can run in parallel with the rest of US2.
   - Remove the ARB keys `homeTitle` and `homeFoundationReady` from both ARB files, and run
     `fvm flutter gen-l10n`.
   - Grep that nothing references `features/home` any more.
-- [ ] T063 [US3] Restyle `lib/features/not_found/presentation/pages/not_found_page.dart` and
+- [X] T063 [US3] Restyle `lib/features/not_found/presentation/pages/not_found_page.dart` and
   update `test/features/not_found/presentation/pages/not_found_page_test.dart` (R17).
   - Use `AppScaffold` with `AppAppBar.back`, plus `AppEmptyState(tone: neutral, icon: AppIcons.searchX, title: notFoundTitle, body: notFoundMessage, primaryLabel: goHome, onPrimary: () => context.go('/'))`.
-- [ ] T064 [P] [US3] Add the dev-only test screens, `lib/app/dev/dev_tab_sub_page.dart` and
+- [X] T064 [P] [US3] Add the dev-only test screens, `lib/app/dev/dev_tab_sub_page.dart` and
   `lib/app/dev/dev_flow_page.dart` (FR-039, SC-009, US3 #6). Depends on T028, T029, T035–T037 and
   T044.
   - **`DevTabSubPage(tab)`**: an `AppScaffold` with `AppAppBar.back(onBack: () => context.pop())`
@@ -935,7 +969,7 @@ and T044. Everything else can run in parallel with the rest of US2.
     - The token scan (T009) passing on the file is the "no new styling" check.
   - **`DevFlowPage`**: an `AppScaffold` with `AppAppBar.modal(close: true)` and
     `AppActionBar.primary`.
-- [ ] T065 [US3] Add `lib/app/dev/dev_tools_page.dart` and `lib/app/dev/dev_routes_factory.dart`.
+- [X] T065 [US3] Add `lib/app/dev/dev_tools_page.dart` and `lib/app/dev/dev_routes_factory.dart`.
   Depends on T062 and T064.
   - **`DevToolsPage`** (`/dev`): the app-wide `DevLanguageSwitch` (`LocaleCubit`), a link to
     each tab's `dev-sub` route, and a link to `/dev/flow`. The gallery link is added in T070.
@@ -943,13 +977,13 @@ and T044. Everything else can run in parallel with the rest of US2.
     - `routes`: `/dev` and `/dev/flow`, with `parentNavigatorKey: AppRouter.rootNavigatorKey`.
     - `tabSubRoutes`: one `dev-sub` `GoRoute` per tab, building `DevTabSubPage`.
     - `entry`: an `AppButton.outline(label: l10n.devToolsLabel)` that goes to `/dev`.
-- [ ] T066 [US3] Wire the dev routes through. Depends on T065.
+- [X] T066 [US3] Wire the dev routes through. Depends on T065.
   - `bootstrap(Env Function() loadEnv, {DevRoutes? dev})` in `lib/app/bootstrap.dart` passes
     `dev` to `AppRouter.create`.
   - `lib/main_dev.dart` calls `bootstrap(..., dev: createDevRoutes())`.
   - `lib/main_prod.dart` is unchanged.
   - Run `dart run tool/check_design_tokens.dart` to confirm the import boundary holds.
-- [ ] T067 [P] [US3] Add the shell behaviour tests in `test/app/router/shell_navigation_test.dart`.
+- [X] T067 [P] [US3] Add the shell behaviour tests in `test/app/router/shell_navigation_test.dart`.
   Use `pumpRouterApp` with a test `DevRoutes` whose sub-routes and flow are simple pages. Create
   one router per `testWidgets`, because `rootNavigatorKey` is a `static final` `GlobalKey`; T068
   follows the same rule.
@@ -969,7 +1003,7 @@ and T044. Everything else can run in parallel with the rest of US2.
   - **Rapid taps**: rapid taps across tabs end on the last tapped tab, with no duplicate pages.
   - **Language change**: re-pumping with `ar` keeps the current tab and its pushed sub-screen,
     the tab order mirrors, and the back chevron points right (US3 #8, spec edge case).
-- [ ] T068 [P] [US3] Add the dev/prod config tests in `test/app/router/dev_routes_config_test.dart`
+- [X] T068 [P] [US3] Add the dev/prod config tests in `test/app/router/dev_routes_config_test.dart`
   (FR-049, SC-008).
   - **Prod config**: with `dev: null`, `/dev`, `/dev/gallery`, `/dev/flow` and
     `/explore/dev-sub` all show `NotFoundPage`, and no placeholder shows a Dev tools entry.

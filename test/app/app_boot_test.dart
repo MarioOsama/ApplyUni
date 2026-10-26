@@ -1,6 +1,8 @@
 import 'package:apply_uni_app/app/app.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
+import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
@@ -8,7 +10,7 @@ import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/l10n/locale_state.dart';
-import 'package:apply_uni_app/features/home/presentation/pages/home_page.dart';
+import 'package:apply_uni_app/core/widgets/app_app_bar.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,8 +28,8 @@ void main() {
       const {'FLAVOR': 'prod', 'API_BASE_URL': 'https://api.example.com'},
       expected: Flavor.prod,
     );
-    // The real router's home route reads its ConnectivityCubit from the
-    // service locator; tearDown removes it so tests don't leak into each
+    // The real router's shell reads its ConnectivityCubit from the service
+    // locator; tearDown removes it so tests don't leak into each
     // other.
     final connectivityCubit = MockConnectivityCubit();
     whenListen(
@@ -69,22 +71,38 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  TextDirection homeDirection(WidgetTester tester) =>
-      Directionality.of(tester.element(find.byType(HomePage)));
+  TextDirection launchDirection(WidgetTester tester) =>
+      Directionality.of(tester.element(find.byType(TabPlaceholderPage)));
+
+  // The large nav bar's title; the tab bar shows the same label too.
+  Finder navBarTitle(String text) =>
+      find.descendant(of: find.byType(AppAppBar), matching: find.text(text));
 
   group('App', () {
-    testWidgets('boots in English, left to right', (tester) async {
+    testWidgets('boots on the Explore tab in English, left to right', (
+      tester,
+    ) async {
       await pumpApp(tester, AppLanguage.en);
 
-      expect(homeDirection(tester), TextDirection.ltr);
-      expect(find.text('Home'), findsOneWidget);
+      expect(
+        tester.widget<TabPlaceholderPage>(find.byType(TabPlaceholderPage)).tab,
+        AppTab.explore,
+      );
+      expect(launchDirection(tester), TextDirection.ltr);
+      expect(navBarTitle('Explore'), findsOneWidget);
     });
 
-    testWidgets('boots in Arabic, right to left', (tester) async {
+    testWidgets('boots on the Explore tab in Arabic, right to left', (
+      tester,
+    ) async {
       await pumpApp(tester, AppLanguage.ar);
 
-      expect(homeDirection(tester), TextDirection.rtl);
-      expect(find.text('الرئيسية'), findsOneWidget);
+      expect(
+        tester.widget<TabPlaceholderPage>(find.byType(TabPlaceholderPage)).tab,
+        AppTab.explore,
+      );
+      expect(launchDirection(tester), TextDirection.rtl);
+      expect(navBarTitle('استكشاف'), findsOneWidget);
     });
 
     testWidgets('sets Intl.defaultLocale to ar in Arabic', (tester) async {
