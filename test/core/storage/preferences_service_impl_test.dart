@@ -77,6 +77,107 @@ void main() {
     });
   });
 
+  test('003 keys are onboarding_seen, guest_mode and the attempt keys', () {
+    expect(PreferencesServiceImpl.onboardingSeenKey, 'onboarding_seen');
+    expect(PreferencesServiceImpl.guestModeKey, 'guest_mode');
+    expect(PreferencesServiceImpl.signInFailuresKey, 'sign_in_failures');
+    expect(PreferencesServiceImpl.signInWaitUntilKey, 'sign_in_wait_until');
+  });
+
+  group('onboarding seen', () {
+    const key = PreferencesServiceImpl.onboardingSeenKey;
+
+    test('defaults to false, and to false for a wrong type', () async {
+      expect(await (await serviceWith({})).isOnboardingSeen(), isFalse);
+      expect(await (await serviceWith({key: 1})).isOnboardingSeen(), isFalse);
+    });
+
+    test('markOnboardingSeen stores true under onboarding_seen', () async {
+      final service = await serviceWith({});
+
+      await service.markOnboardingSeen();
+
+      expect(await service.isOnboardingSeen(), isTrue);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(key), isTrue);
+    });
+  });
+
+  group('guest mode', () {
+    const key = PreferencesServiceImpl.guestModeKey;
+
+    test('defaults to false, and to false for a wrong type', () async {
+      expect(await (await serviceWith({})).isGuestMode(), isFalse);
+      expect(await (await serviceWith({key: 'yes'})).isGuestMode(), isFalse);
+    });
+
+    test('setGuestMode turns it on and off', () async {
+      final service = await serviceWith({});
+
+      await service.setGuestMode(value: true);
+      expect(await service.isGuestMode(), isTrue);
+
+      await service.setGuestMode(value: false);
+      expect(await service.isGuestMode(), isFalse);
+    });
+  });
+
+  group('sign-in attempts', () {
+    const failuresKey = PreferencesServiceImpl.signInFailuresKey;
+    const waitKey = PreferencesServiceImpl.signInWaitUntilKey;
+
+    test('failures default to 0, and to 0 for a wrong type', () async {
+      expect(await (await serviceWith({})).readSignInFailures(), 0);
+      expect(
+        await (await serviceWith({failuresKey: '3'})).readSignInFailures(),
+        0,
+      );
+    });
+
+    test('writeSignInFailures stores the count', () async {
+      final service = await serviceWith({});
+
+      await service.writeSignInFailures(4);
+
+      expect(await service.readSignInFailures(), 4);
+    });
+
+    test('wait end defaults to null, and to null for a wrong type', () async {
+      expect(await (await serviceWith({})).readSignInWaitUntil(), isNull);
+      expect(
+        await (await serviceWith({waitKey: true})).readSignInWaitUntil(),
+        isNull,
+      );
+    });
+
+    test('writeSignInWaitUntil stores the end, and null removes it', () async {
+      final service = await serviceWith({});
+
+      await service.writeSignInWaitUntil(1700000000000);
+      expect(await service.readSignInWaitUntil(), 1700000000000);
+
+      await service.writeSignInWaitUntil(null);
+      expect(await service.readSignInWaitUntil(), isNull);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.containsKey(waitKey), isFalse);
+    });
+
+    test('leaves the language and first-launch keys untouched', () async {
+      final service = await serviceWith({
+        languageKey: 'ar',
+        firstLaunchKey: true,
+      });
+
+      await service.writeSignInFailures(1);
+      await service.writeSignInWaitUntil(null);
+      await service.setGuestMode(value: true);
+      await service.markOnboardingSeen();
+
+      expect(await service.readLanguageCode(), 'ar');
+      expect(await service.isFirstLaunchDone(), isTrue);
+    });
+  });
+
   group('write errors', () {
     late _MockSharedPreferences prefs;
     late PreferencesServiceImpl service;
@@ -118,6 +219,22 @@ void main() {
         service.markFirstLaunchDone(),
         throwsA(isA<CacheException>()),
       );
+    });
+
+    test('003 writes throw CacheException when the store refuses', () async {
+      when(() => prefs.setBool(any(), any())).thenAnswer((_) async => false);
+      when(() => prefs.setInt(any(), any())).thenAnswer((_) async => false);
+      when(() => prefs.remove(any())).thenAnswer((_) async => false);
+
+      for (final write in <Future<void> Function()>[
+        service.markOnboardingSeen,
+        () => service.setGuestMode(value: true),
+        () => service.writeSignInFailures(1),
+        () => service.writeSignInWaitUntil(1),
+        () => service.writeSignInWaitUntil(null),
+      ]) {
+        await expectLater(write(), throwsA(isA<CacheException>()));
+      }
     });
 
     test('markFirstLaunchDone throws CacheException when set throws', () async {

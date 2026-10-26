@@ -1,5 +1,5 @@
-/// Non-sensitive app preferences: the chosen language and whether the
-/// first launch has completed.
+/// Non-sensitive app preferences: the chosen language, the first-launch and
+/// onboarding flags, guest mode, and the device's sign-in attempt count.
 ///
 /// Secrets never go here (CLAUDE.md §7); they belong in
 /// `SecureStorageService`. Abstracted so repositories and bootstrap can be
@@ -26,4 +26,41 @@ abstract class PreferencesService {
   ///
   /// Throws `CacheException` if the write fails.
   Future<void> markFirstLaunchDone();
+
+  /// Whether the student has reached Sign in or Create account once, so
+  /// Welcome no longer opens by itself. `false` when nothing was saved or
+  /// the stored value isn't a bool.
+  Future<bool> isOnboardingSeen();
+
+  /// Records that onboarding has been seen.
+  ///
+  /// Throws `CacheException` if the write fails.
+  Future<void> markOnboardingSeen();
+
+  /// Whether the app was last left in guest mode. `false` when nothing was
+  /// saved or the stored value isn't a bool.
+  Future<bool> isGuestMode();
+
+  /// Turns guest mode on or off.
+  ///
+  /// Throws `CacheException` if the write fails.
+  Future<void> setGuestMode({required bool value});
+
+  /// Reads the number of wrong sign-in attempts in a row on this device, or
+  /// `0` when nothing was saved or the stored value isn't an int.
+  Future<int> readSignInFailures();
+
+  /// Saves [value] as the number of wrong sign-in attempts in a row.
+  ///
+  /// Throws `CacheException` if the write fails.
+  Future<void> writeSignInFailures(int value);
+
+  /// Reads when the sign-in wait ends, in milliseconds since the epoch, or
+  /// `null` when there is no wait or the stored value isn't an int.
+  Future<int?> readSignInWaitUntil();
+
+  /// Saves [epochMs] as the end of the sign-in wait; `null` removes it.
+  ///
+  /// Throws `CacheException` if the write fails.
+  Future<void> writeSignInWaitUntil(int? epochMs);
 }

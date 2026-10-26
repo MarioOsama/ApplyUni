@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:apply_uni_app/core/logging/redactor.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +15,101 @@ void main() {
   late Redactor redactor;
 
   setUp(() => redactor = const Redactor());
+
+  group('spec 003 auth bodies (SC-008)', () {
+    // The exact bodies the app sends to Auth/create and Auth/login, and the
+    // captured login reply, so a change to the key rules that lets one of
+    // them through fails here.
+    const signUpBody = <String, Object?>{
+      'email': 'layla+003@example.com',
+      'userName': 'layla+003@example.com',
+      'firstName': 'Layla',
+      'lastName': 'Al-Sayed',
+      'password': 'Pa55-word',
+      'phoneNumber': '+201012345678',
+      'userType': 2,
+    };
+    final arabicSignUpBody = <String, Object?>{
+      ...signUpBody,
+      'firstName': 'ليلى',
+      'lastName': 'السيد',
+    };
+    const signInBody = <String, Object?>{
+      'email': 'layla+003@example.com',
+      'password': 'Pa55-word',
+      'deviceToken': null,
+    };
+    const planted = [
+      'layla+003@example.com',
+      'Layla',
+      'Al-Sayed',
+      'ليلى',
+      'السيد',
+      'Pa55-word',
+      '+201012345678',
+      '201012345678',
+    ];
+
+    /// Step 3 of the masked capture: the login 200 reply.
+    Map<String, Object?> loginReply() {
+      final samples =
+          jsonDecode(
+                File(
+                  'specs/003-auth-session/api-samples-2026-10-26-account.json',
+                ).readAsStringSync(),
+              )
+              as Map<String, Object?>;
+      final step = (samples['results']! as List<Object?>)
+          .cast<Map<String, Object?>>()
+          .singleWhere((result) => result['step'] == 3);
+      return step['body']! as Map<String, Object?>;
+    }
+
+    void expectClean(Object? redactedValue, List<String> secrets) {
+      final json = jsonEncode(redactedValue);
+      for (final secret in secrets) {
+        expect(json, isNot(contains(secret)), reason: secret);
+      }
+    }
+
+    test('the sign-up body keeps only userType', () {
+      for (final body in [signUpBody, arabicSignUpBody]) {
+        final result = redactor.redact(body)! as Map<Object?, Object?>;
+
+        expectClean(result, planted);
+        expect(result['userType'], 2);
+        expectClean(redactor.redactText(jsonEncode(body)), planted);
+      }
+    });
+
+    test('the sign-in body hides the email and password', () {
+      expectClean(redactor.redact(signInBody), planted);
+      expectClean(redactor.redactText(jsonEncode(signInBody)), planted);
+    });
+
+    test('the login reply hides the token, names, email and phone', () {
+      final reply = loginReply();
+      final data = reply['data']! as Map<String, Object?>;
+      final user = data['user']! as Map<String, Object?>;
+      final secrets = [
+        data['token']! as String,
+        // The token without its masked signature, which is what a JWT
+        // pattern would match.
+        (data['token']! as String).split('.').take(2).join('.'),
+        user['firstName']! as String,
+        user['lastName']! as String,
+        user['email']! as String,
+        user['phoneNumber']! as String,
+      ];
+      // Guards the absence checks: each secret is really in the reply.
+      for (final secret in secrets) {
+        expect(jsonEncode(reply), contains(secret), reason: secret);
+      }
+
+      expectClean(redactor.redact(reply), secrets);
+      expectClean(redactor.redactText(jsonEncode(reply)), secrets);
+    });
+  });
 
   group('Redactor.redact (keys)', () {
     test('redacts every sensitive key, whatever the value type', () {
