@@ -1,0 +1,7 @@
+{
+  "status": 302,
+  "headers": {
+    "location": "https://system.abeereducation.com/Identity/Account/Login?ReturnUrl=%2Fapi%2FAuth%2Flogout"
+  },
+  "body": null
+}

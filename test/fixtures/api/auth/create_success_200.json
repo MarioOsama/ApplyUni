@@ -1,0 +1,15 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "userName": "student+003@example.com",
+      "email": "student+003@example.com"
+    }
+  }
+}
