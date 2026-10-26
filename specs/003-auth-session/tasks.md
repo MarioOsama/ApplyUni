@@ -76,7 +76,7 @@ component test standard (002 tasks.md, "CTS").
 **Purpose**: add the approved packages, the country asset and its licence, the Android
 `<queries>` entries, and every auth string. Nothing in the app uses them yet.
 
-- [ ] T001 Add the five approved packages to `pubspec.yaml` (Maro, 2026-10-26, research R15):
+- [X] T001 Add the five approved packages to `pubspec.yaml` (Maro, 2026-10-26, research R15):
   `formz: ^0.8.0`, `json_annotation: ^4.9.0`, `phone_numbers_parser: ^9.0.28`,
   `url_launcher: ^6.3.2` under `dependencies`, and `json_serializable: ^6.11.2` under
   `dev_dependencies`.
@@ -84,7 +84,7 @@ component test standard (002 tasks.md, "CTS").
     json_serializable 6.11.2, phone_numbers_parser 9.0.28 and url_launcher 6.3.2. If any other
     version resolves, stop and tell Maro.
   - Add `assets/data/` under `flutter: assets:`.
-- [ ] T002 [P] Write `tool/generate_countries.dart`, its output `assets/data/countries.json`, and
+- [X] T002 [P] Write `tool/generate_countries.dart`, its output `assets/data/countries.json`, and
   `test/tool/generate_countries_test.dart` (research R8, data-model §10).
   - Generate mode: `dart run tool/generate_countries.dart --en <path>/en/territories.json
     --ar <path>/ar/territories.json`. The inputs are CLDR 48.2.3 `cldr-localenames-full`
@@ -98,15 +98,15 @@ component test standard (002 tasks.md, "CTS").
     parser's, or if any entry lacks a non-empty `en` or `ar`. The test runs `--check` logic on the
     committed asset and on small broken samples.
   - Put a header comment in the tool with the CLDR version, the source URL and the date.
-- [ ] T003 [P] Add `assets/licenses/cldr-unicode-3.0.txt` (the Unicode License v3 text that
+- [X] T003 [P] Add `assets/licenses/cldr-unicode-3.0.txt` (the Unicode License v3 text that
   ships with CLDR 48). Register it in `lib/app/font_licenses.dart` next to the Cairo and Lucide
   licences, with the package name `CLDR`. Extend `test/app/font_licenses_test.dart` to expect it.
-- [ ] T004 [P] Add the `<queries>` entries that url_launcher documents for Android 11+ to
+- [X] T004 [P] Add the `<queries>` entries that url_launcher documents for Android 11+ to
   `android/app/src/main/AndroidManifest.xml` (research R9): an intent with `action VIEW`,
   `category BROWSABLE` and `data scheme="https"`, plus the
   `android.support.customtabs.action.CustomTabsService` action. Touch nothing else in the
   manifest (no permissions, no signing).
-- [ ] T005 Add every 003 string to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb`, with a
+- [X] T005 Add every 003 string to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb`, with a
   `@key` description each (002's style), then run `flutter gen-l10n`.
   - **Copy comes from the designs**: `docs/design/auth/Auth Screens.dc.html` (A.1–A.5) and
     `docs/design/auth/Auth Additions.dc.html` (A.10–A.13), EN and AR. When the export has no
@@ -145,6 +145,11 @@ component test standard (002 tasks.md, "CTS").
       `errorTimeout` and friends where they fit).
   - Extend the existing ARB parity test (EN and AR have the same keys and placeholders) if it
     doesn't already cover new keys automatically.
+  - Done 2026-10-26: no parity test existed, so `test/l10n/arb_parity_test.dart` was added. Keys
+    reused from 002 or renamed to fit the designs are listed in `strings-for-review.md`
+    (`welcomeStepOf` → `stepOfTotal`, `signUpCountryCodeLabel` → `selectCountryCodeLabel`,
+    `countrySheetClose` → `actionClose`, `signInExpiredBanner` → `…Title` + `…Body`; no
+    `signInNoAccount`, `authPasswordHint` or `errorServerGeneric`).
 
 **Checkpoint**: `flutter pub get`, `flutter gen-l10n` and `flutter analyze` are clean.
 
@@ -491,7 +496,8 @@ counts down 30 s, and the wait survives a relaunch.
     - when `GoRouter.of(context).canPop()` is false → `AppLanguagePill`, toggling `LocaleCubit`
       (FR-032; typed values stay);
     - when it is true → `AppStepHeader(onBack: pop)`.
-  - Banners: `AppBanner.tint` with the clock icon and `signInExpiredBanner` for `expired`; the
+  - Banners: `AppBanner.tint` with the clock icon, `signInExpiredBannerTitle` and
+    `signInExpiredBannerBody` for `expired`; the
     `signInAccountCreatedBanner` for `accountCreated`. Each shows once; leaving the screen
     doesn't bring it back.
   - Fields: email (`AutofillHints.email`, `TextInputAction.next`) and `AppPasswordField`
@@ -566,7 +572,7 @@ data on production). Otherwise check the success path with the T046 test.
 - [ ] T041 [P] [US1] Write `AppCountryCodeSheet` in `lib/core/widgets/app_country_code_sheet.dart`
   and export `showAppCountryCodeSheet<T>` and `AppCountryItem<T>` (shared-components, A.13).
   - A tall sheet at about 90 % of the height, with a title, a close X labelled
-    `countrySheetClose`, and a ghost search field.
+    `actionClose` (002's key, reused by T005), and a ghost search field.
   - A "Selected" row with a check, then "All countries".
   - Search results replace the list; no results → `AppEmptyState`.
   - Dial codes are shown LTR. Returns the picked value, or `null`.
@@ -916,7 +922,7 @@ itself.
 - [ ] T068 [P] [US7] Write `WelcomePage` in `features/auth/presentation/pages/welcome_page.dart`
   (A.1), with page-private parts in `features/auth/presentation/widgets/`:
   - the design's layout and copy, with `AppLanguagePill` toggling `LocaleCubit`;
-  - the step indicator `welcomeStepOf(1, 3)`;
+  - the step indicator `stepOfTotal(1, 3)` (002's key, reused by T005);
   - "Start exploring" pushes `/welcome/how-it-works`;
   - "I already have an account" pushes `/sign-in`.
   - Route it at `/welcome`.

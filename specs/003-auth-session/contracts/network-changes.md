@@ -94,4 +94,4 @@ Future<int?> readSignInWaitUntil();   Future<void> writeSignInWaitUntil(int? epo
   `ValidationException`; 3xx → `UnknownException`. The repository maps these (R2).
 - `Redactor`: no change; 003 adds tests with the real sign-in and sign-up bodies (R14).
 - `FailureMessageMapper`: `errorUnauthorized` stays for generic use; Sign in uses its own
-  `signInExpiredBanner` text.
+  `signInExpiredBannerTitle` / `signInExpiredBannerBody` text.
