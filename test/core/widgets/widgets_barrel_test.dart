@@ -165,6 +165,7 @@ Widget _allComponents(ErrorReporter reporter) {
           onTap: () {},
         ),
         const AppTextField(label: 'Text field', hint: 'Hint'),
+        const AppPasswordField(label: 'Password'),
         AppPhoneField(
           label: 'Phone',
           countryCode: '+20',
@@ -281,6 +282,7 @@ void main() {
       AppListRow,
       AppNotificationRow,
       AppTextField,
+      AppPasswordField,
       AppPhoneField,
       AppProgressSegments,
       AppShimmer,

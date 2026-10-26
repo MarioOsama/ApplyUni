@@ -159,6 +159,12 @@ abstract final class AppIcons {
   /// Lucide `log-out` (U+E111).
   static const IconData logOut = IconData(0xe111, fontFamily: _family);
 
+  /// Lucide `eye` (U+E0BE): show a hidden password (spec 003, A.3, A.5).
+  static const IconData eye = IconData(0xe0be, fontFamily: _family);
+
+  /// Lucide `eye-off` (U+E0BF): hide a shown password (spec 003).
+  static const IconData eyeOff = IconData(0xe0bf, fontFamily: _family);
+
   /// Every icon above, in data-model §6 order, for the gallery's icon grid.
   ///
   /// A `const` list, so the gallery never builds an [IconData] at runtime.
@@ -208,6 +214,8 @@ abstract final class AppIcons {
     shield,
     lock,
     logOut,
+    eye,
+    eyeOff,
   ];
 
   /// The Lucide name of each entry in [all], at the same index.
@@ -257,5 +265,7 @@ abstract final class AppIcons {
     'shield',
     'lock',
     'log-out',
+    'eye',
+    'eye-off',
   ];
 }

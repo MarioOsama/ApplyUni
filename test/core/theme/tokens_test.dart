@@ -206,6 +206,9 @@ const Map<String, (int, bool)> _specIcons = {
   'shield': (0xe15b, false),
   'lock': (0xe10e, false),
   'log-out': (0xe111, false),
+  // Spec 003 (research R13), from the same lucide.css.
+  'eye': (0xe0be, false),
+  'eye-off': (0xe0bf, false),
 };
 
 // The type.button size (data-model §2, T type.button).

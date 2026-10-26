@@ -10,6 +10,13 @@ with LTR/RTL and 360 × 640 × 1.3 widget tests and a gallery section (dev flavo
 New optional parameters: `bool obscureText = false`, `Widget? suffix` (end side, inside the
 field border). Existing callers are unchanged.
 
+Added in T010 because `AppPasswordField` needs them and the frame owns the `TextField`:
+`ValueChanged<String>? onSubmitted`, `bool autocorrect = true`, `bool enableSuggestions = true`.
+With a suffix the box's end padding shrinks to `fieldSuffixEndInset` (in `field_box_style.dart`),
+so the 48 eye target reaches into the padding while its 20 glyph stays 16 from the border; the
+suffix also replaces the valid check. `AppIcons` gains `eye` (U+E0BE) and `eyeOff` (U+E0BF)
+from the same `lucide.css` 0.469.0.
+
 ## `AppPasswordField` (A.3, A.5)
 
 ```dart
