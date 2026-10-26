@@ -1,6 +1,8 @@
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
+import 'package:apply_uni_app/core/theme/app_icons.dart';
+import 'package:apply_uni_app/core/widgets/app_banner.dart';
 import 'package:apply_uni_app/core/widgets/app_scaffold.dart';
 import 'package:apply_uni_app/core/widgets/offline_banner.dart';
 import 'package:apply_uni_app/l10n/app_localizations_ar.dart';
@@ -48,6 +50,12 @@ void main() {
     );
   }
 
+  /// The design-system banner inside the [OfflineBanner].
+  Finder appBanner() => find.descendant(
+    of: find.byType(OfflineBanner),
+    matching: find.byType(AppBanner),
+  );
+
   testWidgets('offline shows the localized strip with a live-region label', (
     tester,
   ) async {
@@ -55,6 +63,12 @@ void main() {
     await pumpBanner(tester, status: ConnectivityStatus.offline);
 
     expect(find.text(enText), findsOneWidget);
+    // The designed offline tone (C:Banner, FR-020), not a strip of its own.
+    expect(appBanner(), findsOneWidget);
+    final banner = tester.widget<AppBanner>(appBanner());
+    expect(banner.body, enText);
+    expect(banner.icon, AppIcons.wifiOff);
+    expect(banner.title, isNull);
     expect(
       tester.getSemantics(find.bySemanticsLabel(enText)),
       containsSemantics(label: enText, isLiveRegion: true),
@@ -69,6 +83,7 @@ void main() {
   testWidgets('online renders nothing', (tester) async {
     await pumpBanner(tester, status: ConnectivityStatus.online);
 
+    expect(appBanner(), findsNothing);
     expect(find.byType(OfflineBanner), findsOneWidget);
     expect(find.text(enText), findsNothing);
     expect(
@@ -109,10 +124,16 @@ void main() {
     );
 
     expect(find.text(arText), findsOneWidget);
+    expect(tester.widget<AppBanner>(appBanner()).body, arText);
     expect(
       Directionality.of(tester.element(find.text(arText))),
       TextDirection.rtl,
     );
+    // The icon leads on the right in Arabic.
+    final icon = tester.getRect(
+      find.descendant(of: appBanner(), matching: find.byType(Icon)),
+    );
+    expect(icon.left, greaterThan(tester.getRect(find.text(arText)).right));
   });
 
   for (final locale in const [Locale('en'), Locale('ar')]) {

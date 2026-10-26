@@ -55,7 +55,7 @@ class App extends StatelessWidget {
             Intl.defaultLocale = state.language.locale.languageCode;
             return MaterialApp.router(
               onGenerateTitle: (context) => context.l10n.appTitle,
-              theme: AppTheme.light(),
+              theme: AppTheme.light(state.language.locale),
               // Light only in V1 (CLAUDE.md §8).
               themeMode: ThemeMode.light,
               locale: state.language.locale,

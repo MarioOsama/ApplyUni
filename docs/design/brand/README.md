@@ -15,9 +15,9 @@ it on 2026-10-23. Swap it for an official reverse export if one becomes availabl
 
 ## Platform assets
 
-The native splash screens and app icons were generated from these masters with a local Pillow
-script (not a project dependency). Each master is cropped to its alpha bounds and downscaled with
-Lanczos. Outputs:
+The native splash screens, app icons and in-app logo were generated from these masters with a
+local Pillow script (not a project dependency). Each master is cropped to its alpha bounds and
+downscaled with Lanczos. Outputs:
 
 - Android below 12 splash: `drawable-*/splash_logo.png`, the reverse lockup 200 dp wide
   (200–800 px), on `@color/splash_background`.
@@ -31,3 +31,5 @@ Lanczos. Outputs:
   as listed in its `Contents.json`.
 - iOS splash: `LaunchImage.imageset/LaunchImage{,@2x,@3x}.png`, the reverse lockup at
   200×69 pt (200/400/600 px), on a navy `LaunchScreen.storyboard`.
+- Root NavBar logo: `assets/images/brand/{,2.0x/,3.0x/}applyuni_logo_fullcolour.png`, the
+  full-colour lockup at 140×49 logical px (140/280/420 px), for the light NavBar.

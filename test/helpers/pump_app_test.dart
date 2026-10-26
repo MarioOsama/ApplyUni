@@ -42,5 +42,17 @@ void main() {
       expect(tester.view.physicalSize, const Size(360, 640));
       expect(tester.view.devicePixelRatio, 1);
     });
+
+    // An indeterminate spinner never settles, so pumpAndSettle would time
+    // out; settle: false pumps one frame and returns.
+    testWidgets('pumps one frame with settle: false', (tester) async {
+      await tester.pumpApp(
+        const Center(child: CircularProgressIndicator()),
+        settle: false,
+      );
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(tester.hasRunningAnimations, isTrue);
+    });
   });
 }

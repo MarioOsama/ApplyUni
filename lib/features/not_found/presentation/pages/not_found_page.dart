@@ -1,14 +1,21 @@
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
+import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
-import 'package:apply_uni_app/core/widgets/app_scaffold.dart';
+import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// The screen for a location with no route, such as an outdated deep link.
+/// The screen for a location with no route, such as an outdated deep link
+/// or a dev-only path in prod.
 ///
-/// The router shows it from its error builder, and its button takes the
-/// user back to home.
+/// The router shows it from its error builder: a back nav bar over a
+/// neutral empty state (R17), whose "Go home" button goes to home.
+///
+/// The back control pops when there is a page to return to (the not-found
+/// page was pushed on top of one) and otherwise goes home too. The usual
+/// way here is a deep link, which leaves nothing to pop, and a back
+/// control that did nothing would read as broken.
 class NotFoundPage extends StatelessWidget {
   /// Creates a [NotFoundPage].
   const NotFoundPage({super.key});
@@ -18,33 +25,47 @@ class NotFoundPage extends StatelessWidget {
     final l10n = context.l10n;
 
     return AppScaffold(
-      appBar: AppBar(title: Text(l10n.notFoundTitle)),
-      // Scrollable so large text scales never overflow on small screens.
-      body: ListView(
-        padding: EdgeInsetsDirectional.symmetric(vertical: AppSpacing.lg),
-        children: [
-          Text(
-            l10n.notFoundMessage,
-            style: Theme.of(context).textTheme.bodyLarge,
-          ),
-          SizedBox(height: AppSpacing.lg),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            // The button's text is its semantic label.
-            child: FilledButton(
-              // Padded explicitly: the theme default shrink-wraps on
-              // desktop, and every target must stay at least 48 x 48
-              // (CLAUDE.md §8). Not sized with ScreenUtil, which would
-              // shrink it below 48 on narrow phones.
-              style: FilledButton.styleFrom(
-                tapTargetSize: MaterialTapTargetSize.padded,
+      navBar: AppAppBar.back(
+        title: l10n.notFoundTitle,
+        onBack: () => _back(context),
+      ),
+      // The body scrolls by itself (see LayoutBuilder below).
+      scrollable: false,
+      body: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          // At least the visible height, so the message is centred when it
+          // fits and scrolls instead of overflowing at large text scales.
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(
+              child: Padding(
+                padding: EdgeInsetsDirectional.symmetric(
+                  vertical: AppSpacing.sectionGap,
+                ),
+                // Neutral: something went wrong, where the brand blush
+                // would read as a warning (FR-026).
+                child: AppEmptyState(
+                  icon: AppIcons.searchX,
+                  title: l10n.notFoundTitle,
+                  body: l10n.notFoundMessage,
+                  primaryLabel: l10n.goHome,
+                  onPrimary: () => context.go(AppRoutes.homePath),
+                  tone: AppEmptyTone.neutral,
+                ),
               ),
-              onPressed: () => context.go(AppRoutes.homePath),
-              child: Text(l10n.goHome),
             ),
           ),
-        ],
+        ),
       ),
     );
+  }
+
+  void _back(BuildContext context) {
+    final router = GoRouter.of(context);
+    if (router.canPop()) {
+      router.pop();
+    } else {
+      router.go(AppRoutes.homePath);
+    }
   }
 }

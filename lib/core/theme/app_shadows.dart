@@ -2,18 +2,42 @@ import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-/// Shadow tokens, scaled to the 402 x 874 design frame.
+/// Elevation tokens from the Claude Design foundations (`elevation` in
+/// `tokens.json`, spec 002 data-model §5).
 ///
-/// These are placeholders until the design system lands in spec 002. They
-/// are getters because ScreenUtil is only initialised at runtime, so read
-/// them inside the `ScreenUtilInit` subtree.
+/// The design is flat: cards and rows use [AppColors.line] borders, not
+/// shadows. These two values are the only elevation it defines, and no
+/// other shadow may be added (FR-007). They are getters because the shadow
+/// reads ScreenUtil, which is only initialised at runtime, and
+/// `Color.withValues` is not const.
 abstract final class AppShadows {
-  /// A soft navy-tinted shadow for cards on the page background.
-  static List<BoxShadow> get card => [
+  /// The segment control thumb's shadow (`elevation.segmentThumb`,
+  /// `0 1px 3px` navy at 12%).
+  ///
+  /// Reserved for the segment control, which spec 002 defers (data-model
+  /// §5), so nothing uses it yet. Offset and blur scale with `.w`, like
+  /// every other dimension (research R4).
+  static List<BoxShadow> get segmentThumb => [
     BoxShadow(
-      color: AppColors.navy.withValues(alpha: 0.08),
-      blurRadius: 16.r,
-      offset: Offset(0, 4.h),
+      color: AppColors.navy.withValues(alpha: 0.12),
+      offset: Offset(0, 1.w),
+      blurRadius: 3.w,
     ),
   ];
+
+  /// The scrim over the hero photo (`elevation.heroScrim`): navy at 45% at
+  /// the top, fading to transparent navy 40% of the way down.
+  ///
+  /// It is a gradient, not a shadow, but it lives here because tokens.json
+  /// files it under elevation. It keeps the hero's floating buttons and
+  /// light status-bar icons readable on any photo.
+  static LinearGradient get heroScrim => LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [
+      AppColors.navy.withValues(alpha: 0.45),
+      AppColors.navy.withValues(alpha: 0),
+    ],
+    stops: const [0, 0.4],
+  );
 }

@@ -63,7 +63,8 @@ Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
 - Dependencies point inward only: `presentation → domain ← data`.
 - Folder structure MUST follow `CLAUDE.md` §4: `lib/main_dev.dart`, `lib/main_prod.dart` →
   `app/bootstrap.dart`; `lib/app/` (`app.dart`, `bootstrap.dart`, `di/injection.dart`,
-  `router/`); `lib/core/` (`config/`, `network/`, `error/`, `storage/`, `theme/`, `widgets/`,
+  `router/` (routes, guards, route names, tab shell and its placeholder pages), `dev/`
+  (dev-flavor-only tools, imported only by `main_dev.dart` and never compiled into prod)); `lib/core/` (`config/`, `network/`, `error/`, `storage/`, `theme/`, `widgets/`,
   `usecase/`, `l10n/`, `logging/`, `connectivity/`, `utils/`, `extensions/`);
   `lib/features/<feature>/{data/{datasources,models,repositories},
   domain/{entities,repositories,usecases},presentation/{bloc,pages,widgets}}`; `lib/l10n/`;
@@ -168,11 +169,19 @@ Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
   MUST link the screens it implements. If a screen has no design, ask before inventing one.
 - All colors, text styles, spacing, radii and shadows MUST come from `core/theme/` tokens. **No
   hardcoded colors, font sizes or magic numbers in widgets.**
-- `flutter_screenutil` design size: **402 × 874** (the Claude Design frame). Dimensions use
-  `.w/.h/.r/.sp`.
-- Reuse `core/widgets/` components (buttons, text fields, app bar, cards, empty/error states,
-  shimmer skeletons, upload tile with `dotted_border`). Add a new shared component instead of
-  duplicating one.
+- `flutter_screenutil` design size: **402 × 874** (the Claude Design frame). Scaling happens only
+  inside `core/theme/` tokens; widgets MUST NOT call `.w/.h/.r/.sp`. Text uses `.sp` floored at the
+  design size, dimensions `.w`, radii `.r`; `.h` is not used. The 48 × 48 minimum tap target is
+  unscaled.
+- Reuse `core/widgets/` components (`widgets.dart`): buttons and icon buttons, chips and status
+  chips, text and phone fields, banners, list rows and list cards, cards and university cards,
+  field, stat and progress tiles, the tracker timeline, notification rows, empty/error/offline
+  states, shimmer skeletons, the app bar (root, large, back, modal, hero), the tab bar, the action
+  bar and the page scaffolds. Add a new shared component instead of duplicating one. Components with
+  no design yet (password field, snackbar, search field, segment control, dropdown and picker,
+  multi-line field, radio and switch rows, confirmation dialog, avatar header) are added by the
+  first spec that needs them, once Claude Design covers them. The upload tile with `dotted_border`
+  and the file row come with spec 008.
 - Every data screen MUST handle: **loading (shimmer)**, **empty**, **error with retry**, and
   **offline**.
 - Accessibility: min tap target 48×48, semantic labels on icons/images, supports text scale up to
@@ -249,7 +258,9 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
 - V1 is for **students only**. Registration MUST always send `userType: 2` (student). Agent users
   (`userType: 1`) and their features (referrals, points, withdrawals) are not supported in V1.
 - **In V1:** email/password auth, student registration, password recovery (OTP), university
-  discovery, applying to universities (`Application/apply`), my applications + status, uploading
+  discovery, saving universities/programmes to a Saved list (favourites; the API has no
+  favourites endpoint, so their storage is `[NEEDS CLARIFICATION]` for spec 005), applying to
+  universities (`Application/apply`), my applications + status, uploading
   the student's own documents (`Data/upload`, list with `Data/files`, delete with
   `Data/delete-file`), notifications (in-app list + push via FCM), profile/settings, contact us,
   account deletion, EN/AR localization.
@@ -270,7 +281,7 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   | 002 | Design system & app shell                                  | —                                                                                  |
   | 003 | Authentication & session (login, student register, logout) | `Auth/login`, `Auth/create`, `Auth/logout`                                         |
   | 004 | Password recovery & change password                        | `Auth/forgot-password`, `verify-otp`, `reset-password`, `change-password`          |
-  | 005 | University discovery                                       | `Universities?category=`                                                           |
+  | 005 | University discovery & saved (favourites)                  | `Universities?category=` (favourites storage `[NEEDS CLARIFICATION]`)              |
   | 006 | Apply to universities                                      | `Application/apply`, `Dropdowns/Countries`                                         |
   | 007 | My applications & status tracking                          | `Application/mine`, `Dropdowns/ClientStatuses`, `RequestStatuses`                  |
   | 008 | My documents (upload, list, delete)                        | `Data/upload`, `Data/files`, `Data/delete-file`                                    |
@@ -376,4 +387,4 @@ other violation requires amending `CLAUDE.md` first.*
 5. **Compliance review.** Every `plan.md` MUST pass the Constitution Check before Phase 0 and after
    Phase 1. Every PR MUST be reviewed against the Definition of Done (Principle XIV).
 
-**Version**: 1.6.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-10-24
+**Version**: 1.9.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-10-26

@@ -1,0 +1,155 @@
+import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/shell_page.dart';
+import 'package:apply_uni_app/core/widgets/app_shell_scaffold.dart';
+import 'package:apply_uni_app/core/widgets/app_tab_bar.dart';
+import 'package:apply_uni_app/l10n/app_localizations.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../helpers/pump_app.dart';
+
+/// The text a branch's root page shows, so tests can tell the pages apart.
+String _rootText(AppTab tab) => '${tab.name} root';
+
+/// The text a branch's child page shows.
+String _childText(AppTab tab) => '${tab.name} child';
+
+/// A router with one branch per [AppTab], each a root page plus one `child`
+/// sub-route, wrapped in [ShellPage] the way the app's router wraps it.
+///
+/// It stands alone rather than using `AppRouter.create`, so these tests pin
+/// [ShellPage]'s own binding; the full shell suite runs against the real
+/// router (T067).
+GoRouter _router() => GoRouter(
+  initialLocation: AppTab.explore.path,
+  routes: [
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, shell) => ShellPage(navigationShell: shell),
+      branches: [
+        for (final tab in AppTab.values)
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: tab.path,
+                builder: (_, _) => Center(child: Text(_rootText(tab))),
+                routes: [
+                  GoRoute(
+                    path: 'child',
+                    builder: (_, _) => Center(child: Text(_childText(tab))),
+                  ),
+                ],
+              ),
+            ],
+          ),
+      ],
+    ),
+  ],
+);
+
+/// Pumps a fresh router in [locale] and returns it; the test disposes it.
+Future<GoRouter> _pumpShell(
+  WidgetTester tester, {
+  Locale locale = const Locale('en'),
+}) async {
+  final router = _router();
+  addTearDown(router.dispose);
+  await tester.pumpRouterApp(router, locale: locale);
+  return router;
+}
+
+void main() {
+  final en = lookupAppLocalizations(const Locale('en'));
+  final ar = lookupAppLocalizations(const Locale('ar'));
+
+  group('ShellPage', () {
+    for (final (locale, l10n) in [
+      (const Locale('en'), en),
+      (const Locale('ar'), ar),
+    ]) {
+      testWidgets('shows the tabs in AppTab order with ${locale.languageCode} '
+          'labels', (tester) async {
+        await _pumpShell(tester, locale: locale);
+
+        final scaffold = tester.widget<AppShellScaffold>(
+          find.byType(AppShellScaffold),
+        );
+        expect(scaffold.tabs, [
+          for (final tab in AppTab.values)
+            AppTabItem(icon: tab.icon, label: tab.label(l10n)),
+        ]);
+        expect(scaffold.currentIndex, AppTab.explore.index);
+
+        // On screen the order runs start to end, so it mirrors in Arabic.
+        final xs = [
+          for (final tab in AppTab.values)
+            tester.getCenter(find.text(tab.label(l10n))).dx,
+        ];
+        final startToEnd = locale.languageCode == 'ar'
+            ? xs.reversed.toList()
+            : xs;
+        expect(startToEnd, orderedEquals([...startToEnd]..sort()));
+      });
+    }
+
+    testWidgets('tapping a tab switches to its branch', (tester) async {
+      await _pumpShell(tester);
+      expect(find.text(_rootText(AppTab.explore)), findsOneWidget);
+
+      await tester.tap(find.text(en.tabSaved));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_rootText(AppTab.saved)), findsOneWidget);
+      expect(find.text(_rootText(AppTab.explore)), findsNothing);
+      expect(
+        tester
+            .widget<AppShellScaffold>(find.byType(AppShellScaffold))
+            .currentIndex,
+        AppTab.saved.index,
+      );
+    });
+
+    testWidgets('re-tapping the active tab on a sub-screen returns to its '
+        'root', (tester) async {
+      final router = await _pumpShell(tester);
+      router.go('${AppTab.saved.path}/child');
+      await tester.pumpAndSettle();
+      expect(find.text(_childText(AppTab.saved)), findsOneWidget);
+
+      await tester.tap(find.text(en.tabSaved));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_rootText(AppTab.saved)), findsOneWidget);
+      expect(find.text(_childText(AppTab.saved)), findsNothing);
+    });
+
+    testWidgets('system back at a non-Explore tab root goes to Explore', (
+      tester,
+    ) async {
+      final router = await _pumpShell(tester);
+      router.go(AppTab.applications.path);
+      await tester.pumpAndSettle();
+      expect(find.text(_rootText(AppTab.applications)), findsOneWidget);
+
+      final handled = await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(handled, isTrue);
+      expect(find.text(_rootText(AppTab.explore)), findsOneWidget);
+      expect(find.text(_rootText(AppTab.applications)), findsNothing);
+    });
+
+    testWidgets('system back at the Explore root is left to the system', (
+      tester,
+    ) async {
+      await _pumpShell(tester);
+
+      // False tells the platform nothing handled it, so it closes the app.
+      final handled = await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(handled, isFalse);
+      expect(find.text(_rootText(AppTab.explore)), findsOneWidget);
+    });
+  });
+}

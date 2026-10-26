@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><meta name="design_doc_mode" content="canvas"><link rel="stylesheet" href="../assets/fonts/fonts.css"><link rel="stylesheet" href="https://unpkg.com/lucide-static@0.469.0/font/lucide.css"><style>body{margin:0;background:#f0eee9;font-family:'Cairo',system-ui,sans-serif;color:#110C2D}a{color:#B82F53}a:hover{color:#DF416A}</style></helmet>
+<section style="padding:40px 44px 28px;border-bottom:1px solid rgba(0,0,0,.08);display:flex;flex-direction:column;gap:8px;max-width:900px">
+<div style="font:800 28px/1.25 'Cairo',sans-serif">Components</div>
+<div style="font:400 15px/1.65 'Cairo',sans-serif;color:#4A4B4E;text-wrap:pretty">Building blocks taken from the 1a screens. Each one is a separate file in components/, and its props are listed under it. Fees print exactly as the API sends them. See also <a href="../foundations/Foundations.dc.html">foundations</a> and <a href="../shell/Shell.dc.html">shell</a>.</div>
+</section>
+
+<section id="actions" style="padding:40px 44px;border-bottom:1px solid rgba(0,0,0,.08)">
+<div style="display:flex;align-items:baseline;gap:10px;margin:0 0 22px"><span style="font:600 10px ui-monospace,Menlo,monospace;padding:3px 7px;background:#1a1a1a;color:#fff;border-radius:4px">1</span><span style="font:600 15px/1.3 'Cairo',sans-serif">Button &amp; Chip</span><span style="font:400 13px 'Cairo',sans-serif;color:rgba(0,0,0,.55)">Button: variant, label, icon · Chip: size, selected</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start">
+<div style="width:362px;padding:20px;background:#fff;border-radius:18px;display:flex;flex-direction:column;gap:12px;box-sizing:content-box">
+<dc-import name="Button" variant="primary" label="Apply for this programme" hint-size="100%,56px"></dc-import>
+<dc-import name="Button" variant="primary" label="Try again" icon="refresh-cw" hint-size="100%,56px"></dc-import>
+<dc-import name="Button" variant="navy" label="Done · 3 selected" hint-size="100%,56px"></dc-import>
+<dc-import name="Button" variant="outline" label="Compare these 3" icon="columns-3" hint-size="100%,52px"></dc-import>
+<dc-import name="Button" variant="text" label="Not now" hint-size="100%,44px"></dc-import>
+<div style="display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:#5C6B80"><dc-import name="Button" variant="icon" icon="heart" label="Save" hint-size="56px,56px"></dc-import><dc-import name="Button" variant="floating" icon="chevron-left" label="Back" hint-size="44px,44px"></dc-import><dc-import name="Button" variant="floating" icon="share" label="Share" hint-size="44px,44px"></dc-import><span style="font:600 12px 'Cairo',sans-serif;color:#fff">icon · floating (on photo)</span></div>
+</div>
+<div style="width:362px;padding:20px;background:#fff;border-radius:18px;display:flex;flex-direction:column;gap:14px;box-sizing:content-box">
+<div style="font:700 12px 'Cairo',sans-serif;color:#737477">md · level filter</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><dc-import name="Chip" label="Diploma" selected="{{ true }}" hint-size="96px,40px"></dc-import><dc-import name="Chip" label="Bachelor" selected="{{ false }}" hint-size="100px,40px"></dc-import></div>
+<div style="font:700 12px 'Cairo',sans-serif;color:#737477">sm · in header</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><dc-import name="Chip" label="Diploma" size="sm" selected="{{ true }}" hint-size="88px,36px"></dc-import><dc-import name="Chip" label="Certificate" size="sm" selected="{{ false }}" hint-size="104px,36px"></dc-import></div>
+<div style="font:700 12px 'Cairo',sans-serif;color:#737477">tag · programme meta</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><dc-import name="Chip" label="Diploma" size="tag" hint-size="80px,28px"></dc-import><dc-import name="Chip" label="Accounting, banking &amp; finance" size="tag-neutral" hint-size="220px,28px"></dc-import></div>
+<div style="font:700 12px 'Cairo',sans-serif;color:#737477">StatusBadge · tone</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><dc-import name="StatusBadge" label="Received" tone="rose" hint-size="80px,26px"></dc-import><dc-import name="StatusBadge" label="Action needed" tone="apricot" hint-size="110px,26px"></dc-import><dc-import name="StatusBadge" label="Saved" tone="neutral" hint-size="56px,24px"></dc-import><dc-import name="StatusBadge" label="Closed" tone="closed" hint-size="80px,28px"></dc-import></div>
+</div>
+</div>
+</section>
+
+<section id="forms" style="padding:40px 44px;border-bottom:1px solid rgba(0,0,0,.08)">
+<div style="display:flex;align-items:baseline;gap:10px;margin:0 0 22px"><span style="font:600 10px ui-monospace,Menlo,monospace;padding:3px 7px;background:#1a1a1a;color:#fff;border-radius:4px">2</span><span style="font:600 15px/1.3 'Cairo',sans-serif">TextField &amp; Banner</span><span style="font:400 13px 'Cairo',sans-serif;color:rgba(0,0,0,.55)">TextField: state, prefix, message · Banner: tone</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start">
+<div style="width:362px;padding:20px;background:#F9F8FF;border-radius:18px;display:flex;flex-direction:column;gap:14px;box-sizing:content-box">
+<dc-import name="TextField" label="Full name" value="Layla Al-Sayed" hint-size="100%,76px"></dc-import>
+<dc-import name="TextField" label="Universities" value="apu" state="focus" hint-size="100%,76px"></dc-import>
+<dc-import name="TextField" label="Phone" value="" placeholder="50 000 0000" prefix="+971" state="error" hint-size="100%,104px"></dc-import>
+<dc-import name="TextField" label="Email" value="layla@example.com" state="valid" hint-size="100%,76px"></dc-import>
+</div>
+<div style="width:362px;padding:20px;background:#F9F8FF;border-radius:18px;display:flex;flex-direction:column;gap:12px;box-sizing:content-box">
+<dc-import name="Banner" tone="error" title="2 things to fix before sending" body="Add your phone number and your passport. Everything else is saved." hint-size="100%,90px"></dc-import>
+<dc-import name="Banner" tone="offline" body="You’re offline. Showing what’s saved on this phone." hint-size="100%,44px"></dc-import>
+<dc-import name="Banner" tone="info" hint-size="100%,90px"></dc-import>
+<dc-import name="Banner" tone="tint" icon="badge-check" title="Your counsellor confirms" body="entry requirements, English rules and scholarships within two working days." hint-size="100%,90px"></dc-import>
+</div>
+</div>
+</section>
+
+<section id="content" style="padding:40px 44px;border-bottom:1px solid rgba(0,0,0,.08)">
+<div style="display:flex;align-items:baseline;gap:10px;margin:0 0 22px"><span style="font:600 10px ui-monospace,Menlo,monospace;padding:3px 7px;background:#1a1a1a;color:#fff;border-radius:4px">3</span><span style="font:600 15px/1.3 'Cairo',sans-serif">Catalogue content</span><span style="font:400 13px 'Cairo',sans-serif;color:rgba(0,0,0,.55)">ListRow · UniversityCard · FieldTile · StatTile</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start">
+<div style="width:362px;display:flex;flex-direction:column;gap:12px">
+<div style="background:#fff;border:1px solid #ECEAF5;border-radius:16px;overflow:hidden">
+<dc-import name="ListRow" hint-size="100%,66px"></dc-import>
+<dc-import name="ListRow" title="Diploma in Accounting" subtitle="2 Years. · March, July, September, November." leading="none" trailing="price" price="5800" divider="{{ true }}" hint-size="100%,66px"></dc-import>
+<dc-import name="ListRow" title="MAHSA University" subtitle="1900 / year" logo="https://abeereducation.com/storage/universities_logos/01J30GZEW29458BEDX9HTM8GKV.png" trailing="check" divider="{{ true }}" hint-size="100%,66px"></dc-import>
+<dc-import name="ListRow" title="City University Malaysia" subtitle="Diploma in Accountancy · 2550 / year" leading="checkbox-off" logo="https://abeereducation.com/storage/universities_logos/01J30GVKHAPYDZ1KSBDFZN4537.png" trailing="badge" badge="Saved" divider="{{ true }}" hint-size="100%,66px"></dc-import>
+<dc-import name="ListRow" title="Passport" subtitle="passport.jpg · 1.1 MB" leading="icon" icon="file-check" trailing="added" badge="Added" divider="{{ true }}" hint-size="100%,66px"></dc-import>
+<dc-import name="ListRow" title="Diploma in Accounting" subtitle-name="جامعة APU" subtitle="5800 / year" trailing="heart" divider="{{ true }}" hint-size="100%,66px"></dc-import>
+</div>
+<div style="font:400 12.5px 'Cairo',sans-serif;color:rgba(0,0,0,.55)">ListRow · leading: logo, icon, checkbox · trailing: chevron, price, check, badge, added, heart</div>
+</div>
+<div style="width:362px;display:flex;flex-direction:column;gap:12px">
+<dc-import name="UniversityCard" variant="full" hint-size="100%,268px"></dc-import>
+<dc-import name="UniversityCard" variant="compact" title="Taylor’s University" fee="7500" photo="https://abeereducation.com/storage/featured_images/01J30H4FHHK5KQV856F886FP6Y.webp" logo="https://abeereducation.com/storage/universities_logos/01J30H4FHFVTW2MXVZWZ8MGPMN.webp" hint-size="250px,170px"></dc-import>
+<div style="font:400 12.5px 'Cairo',sans-serif;color:rgba(0,0,0,.55)">UniversityCard · full (search), compact (carousel)</div>
+</div>
+<div style="width:362px;display:flex;flex-direction:column;gap:12px">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><dc-import name="FieldTile" hint-size="100%,120px"></dc-import><dc-import name="FieldTile" label="Engineering" icon="cog" hint-size="100%,120px"></dc-import></div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><dc-import name="StatTile" hint-size="100%,64px"></dc-import><dc-import name="StatTile" label="Students" value="423" hint-size="100%,64px"></dc-import><dc-import name="StatTile" label="Programmes" value="30" hint-size="100%,64px"></dc-import></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><dc-import name="StatTile" variant="detail" label="Duration" value="2 Years." icon="clock" hint-size="100%,72px"></dc-import><dc-import name="StatTile" variant="detail" label="Intakes" value="March, July, September, November." icon="calendar" hint-size="100%,96px"></dc-import></div>
+<dc-import name="StatTile" variant="fee" label="Tuition per year" value="5800" hint-size="100%,140px"></dc-import>
+<div style="font:400 12.5px 'Cairo',sans-serif;color:rgba(0,0,0,.55)">FieldTile · StatTile: outline, detail, fee</div>
+</div>
+</div>
+</section>
+
+<section id="tracker" style="padding:40px 44px;border-bottom:1px solid rgba(0,0,0,.08)">
+<div style="display:flex;align-items:baseline;gap:10px;margin:0 0 22px"><span style="font:600 10px ui-monospace,Menlo,monospace;padding:3px 7px;background:#1a1a1a;color:#fff;border-radius:4px">4</span><span style="font:600 15px/1.3 'Cairo',sans-serif">Tracker</span><span style="font:400 13px 'Cairo',sans-serif;color:rgba(0,0,0,.55)">The only place plumage colours appear, one per step in feather order.</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start">
+<div style="width:362px;padding:16px;background:#fff;border-radius:18px;display:flex;flex-direction:column;gap:20px;box-sizing:content-box">
+<dc-import name="ProgressSegments" step="{{ 1 }}" label="Received" hint-size="100%,44px"></dc-import>
+<dc-import name="ProgressSegments" step="{{ 2 }}" hint-size="100%,44px"></dc-import>
+<dc-import name="ProgressSegments" step="{{ 3 }}" label="Visa fee paid" hint-size="100%,44px"></dc-import>
+<dc-import name="ProgressSegments" step="{{ 4 }}" label="Enrolled" hint-size="100%,44px"></dc-import>
+<div style="font:400 12.5px 'Cairo',sans-serif;color:rgba(0,0,0,.55)">ProgressSegments · step, total, label (Applications list)</div>
+</div>
+<div style="width:362px;display:flex;flex-direction:column;gap:10px">
+<dc-import name="TrackerTimeline" hint-size="100%,330px"></dc-import>
+<div style="font:400 12.5px 'Cairo',sans-serif;color:rgba(0,0,0,.55)">TrackerTimeline · current, note, steps (Tracker screen)</div>
+</div>
+</div>
+</section>
+
+<section id="feedback" style="padding:40px 44px">
+<div style="display:flex;align-items:baseline;gap:10px;margin:0 0 22px"><span style="font:600 10px ui-monospace,Menlo,monospace;padding:3px 7px;background:#1a1a1a;color:#fff;border-radius:4px">5</span><span style="font:600 15px/1.3 'Cairo',sans-serif">Feedback &amp; states</span><span style="font:400 13px 'Cairo',sans-serif;color:rgba(0,0,0,.55)">NotificationRow · EmptyState · SkeletonCard</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start">
+<div style="width:402px;display:flex;flex-direction:column;gap:10px">
+<div style="background:#fff;border-radius:16px;overflow:hidden">
+<dc-import name="NotificationRow" hint-size="100%,90px"></dc-import>
+<dc-import name="NotificationRow" tone="plain" icon="send" title="Applied to university" body="Diploma in Accounting" university="جامعة APU" time="2d" hint-size="100%,90px"></dc-import>
+<dc-import name="NotificationRow" tone="plain" icon="receipt" title="Visa fee paid" body="Diploma in Islamic Banking · City University Malaysia" time="8 Oct" unread="{{ false }}" hint-size="100%,90px"></dc-import>
+</div>
+<div style="font:400 12.5px 'Cairo',sans-serif;color:rgba(0,0,0,.55)">NotificationRow · tone, unread</div>
+</div>
+<div style="width:346px;padding:28px;background:#F9F8FF;border-radius:18px;display:flex;flex-direction:column;gap:10px;box-sizing:content-box">
+<dc-import name="EmptyState" hint-size="100%,330px"></dc-import>
+</div>
+<div style="width:346px;padding:28px;background:#F9F8FF;border-radius:18px;display:flex;flex-direction:column;gap:10px;box-sizing:content-box">
+<dc-import name="EmptyState" tone="neutral" icon="cloud-off" title="We couldn’t load programmes" body="Check your connection and try again. Your saved programmes and applications still open." primary-label="Try again" secondary-label="Open Saved" hint-size="100%,400px"></dc-import>
+</div>
+<div style="width:362px;padding:16px;background:#F9F8FF;border-radius:18px;display:flex;flex-direction:column;gap:12px;box-sizing:content-box">
+<dc-import name="SkeletonCard" rows="{{ 2 }}" hint-size="100%,150px"></dc-import>
+<dc-import name="SkeletonCard" rows="{{ 1 }}" hint-size="100%,110px"></dc-import>
+<div style="font:400 12.5px 'Cairo',sans-serif;color:rgba(0,0,0,.55)">SkeletonCard · rows</div>
+</div>
+</div>
+</section>
+</x-dc>
+</body>
+</html>

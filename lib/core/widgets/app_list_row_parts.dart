@@ -1,0 +1,143 @@
+import 'package:flutter/widgets.dart';
+
+/// What an `AppListRow` shows before its title (C:ListRow, FR-021).
+///
+/// A sealed set, so the row handles every option and a new one can't be
+/// added without drawing it.
+sealed class AppRowLeading {
+  const AppRowLeading();
+
+  /// A university logo: 40, r10, white behind it and a Line hairline
+  /// around it. Null, loading or broken shows a placeholder of the same
+  /// size. Decorative: the title already names the university (FR-044).
+  const factory AppRowLeading.logo(ImageProvider? image) = AppRowLogoLeading;
+
+  /// A bare navy glyph, usually an `AppIcons` constant. Decorative.
+  const factory AppRowLeading.icon(IconData icon) = AppRowIconLeading;
+
+  /// A checkbox, on (navy, white check) or off (Control border). Screen
+  /// readers announce the checked state with the row.
+  // The contract (contracts/design-system.md) spells it `checkbox(bool)`.
+  // ignore: avoid_positional_boolean_parameters
+  const factory AppRowLeading.checkbox(bool checked) = AppRowCheckboxLeading;
+
+  /// Nothing before the title.
+  static const AppRowLeading none = AppRowNoLeading();
+}
+
+/// [AppRowLeading.logo].
+final class AppRowLogoLeading extends AppRowLeading {
+  /// See [AppRowLeading.logo].
+  const AppRowLogoLeading(this.image);
+
+  /// The logo, or null for the placeholder.
+  final ImageProvider? image;
+}
+
+/// [AppRowLeading.icon].
+final class AppRowIconLeading extends AppRowLeading {
+  /// See [AppRowLeading.icon].
+  const AppRowIconLeading(this.icon);
+
+  /// The glyph.
+  final IconData icon;
+}
+
+/// [AppRowLeading.checkbox].
+final class AppRowCheckboxLeading extends AppRowLeading {
+  /// See [AppRowLeading.checkbox].
+  // ignore: avoid_positional_boolean_parameters
+  const AppRowCheckboxLeading(this.checked);
+
+  /// Whether the box is ticked.
+  final bool checked;
+}
+
+/// [AppRowLeading.none].
+final class AppRowNoLeading extends AppRowLeading {
+  /// See [AppRowLeading.none].
+  const AppRowNoLeading();
+}
+
+/// What an `AppListRow` shows after its title (C:ListRow, FR-021).
+///
+/// A sealed set, so the row handles every option and a new one can't be
+/// added without drawing it.
+sealed class AppRowTrailing {
+  const AppRowTrailing();
+
+  /// A price, printed exactly as passed and always left to right
+  /// (research R8).
+  const factory AppRowTrailing.price(String price) = AppRowPriceTrailing;
+
+  /// A small Raspberry-on-Blush badge, such as "Your pick". One line; a
+  /// label too long for the row ends in an ellipsis.
+  const factory AppRowTrailing.badge(String label) = AppRowBadgeTrailing;
+
+  /// A success-green note, such as "Added".
+  const factory AppRowTrailing.added(String label) = AppRowAddedTrailing;
+
+  /// A slate chevron pointing to the end edge: the row opens a page.
+  static const AppRowTrailing chevron = AppRowChevronTrailing();
+
+  /// A navy circle with a white check: the row is the chosen one. Screen
+  /// readers announce the row as selected.
+  static const AppRowTrailing check = AppRowCheckTrailing();
+
+  /// A Raspberry heart: the item is saved. Announced as "Save".
+  static const AppRowTrailing heart = AppRowHeartTrailing();
+
+  /// Nothing after the title.
+  static const AppRowTrailing none = AppRowNoTrailing();
+}
+
+/// [AppRowTrailing.chevron].
+final class AppRowChevronTrailing extends AppRowTrailing {
+  /// See [AppRowTrailing.chevron].
+  const AppRowChevronTrailing();
+}
+
+/// [AppRowTrailing.check].
+final class AppRowCheckTrailing extends AppRowTrailing {
+  /// See [AppRowTrailing.check].
+  const AppRowCheckTrailing();
+}
+
+/// [AppRowTrailing.price].
+final class AppRowPriceTrailing extends AppRowTrailing {
+  /// See [AppRowTrailing.price].
+  const AppRowPriceTrailing(this.price);
+
+  /// The price as the API sends it.
+  final String price;
+}
+
+/// [AppRowTrailing.heart].
+final class AppRowHeartTrailing extends AppRowTrailing {
+  /// See [AppRowTrailing.heart].
+  const AppRowHeartTrailing();
+}
+
+/// [AppRowTrailing.badge].
+final class AppRowBadgeTrailing extends AppRowTrailing {
+  /// See [AppRowTrailing.badge].
+  const AppRowBadgeTrailing(this.label);
+
+  /// The badge text.
+  final String label;
+}
+
+/// [AppRowTrailing.added].
+final class AppRowAddedTrailing extends AppRowTrailing {
+  /// See [AppRowTrailing.added].
+  const AppRowAddedTrailing(this.label);
+
+  /// The note's text.
+  final String label;
+}
+
+/// [AppRowTrailing.none].
+final class AppRowNoTrailing extends AppRowTrailing {
+  /// See [AppRowTrailing.none].
+  const AppRowNoTrailing();
+}

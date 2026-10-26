@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="stylesheet" href="../assets/fonts/fonts.css"><style>body{margin:0;font-family:'Cairo',system-ui,sans-serif;color:#110C2D}a{color:#B82F53}a:hover{color:#DF416A}</style></helmet>
+<div style="display:flex;flex-direction:column;gap:10px;font-family:'Cairo',sans-serif;color:#110C2D">
+<div style="display:flex;gap:4px"><sc-for list="{{ segs }}" as="s" hint-placeholder-count="4"><div style="flex:1;height:6px;border-radius:3px;background:{{ s.color }}"></div></sc-for></div>
+<div style="display:flex;justify-content:space-between;gap:8px"><span style="font-size:13.5px;font-weight:600;color:#182841">{{ label }}</span><span style="font-size:13px;color:#737477">{{ count }}</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:330,&quot;height&quot;:60},&quot;step&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:2,&quot;min&quot;:0,&quot;max&quot;:5,&quot;tsType&quot;:&quot;number&quot;},&quot;total&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:4,&quot;min&quot;:2,&quot;max&quot;:5,&quot;tsType&quot;:&quot;number&quot;},&quot;label&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Applied to university&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+const PLUMAGE = ['#DF416A', '#F5995D', '#F9D24F', '#0B874B', '#314F8B'];
+class Component extends DCLogic {
+  renderVals() {
+    const total = this.props.total ?? 4;
+    const step = Math.max(0, Math.min(total, this.props.step ?? 2));
+    const segs = Array.from({ length: total }, (_, i) => ({ color: i < step ? PLUMAGE[i % 5] : '#ECEAF5' }));
+    return { segs, label: this.props.label ?? 'Applied to university', count: step + ' of ' + total };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="stylesheet" href="../assets/fonts/fonts.css"><link rel="stylesheet" href="https://unpkg.com/lucide-static@0.469.0/font/lucide.css"><style>body{margin:0;font-family:'Cairo',system-ui,sans-serif;color:#110C2D}a{color:#B82F53}a:hover{color:#DF416A}</style></helmet>
+<sc-if value="{{ isRose }}" hint-placeholder-val="{{ true }}"><span style="display:inline-flex;height:26px;padding:0 10px;border-radius:7px;background:#FFF5F8;color:#B82F53;font-family:'Cairo',sans-serif;font-size:12.5px;font-weight:700;align-items:center">{{ label }}</span></sc-if>
+<sc-if value="{{ isApricot }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;height:26px;padding:0 10px;border-radius:7px;background:#F5995D;color:#182841;font-family:'Cairo',sans-serif;font-size:12.5px;font-weight:700;align-items:center">{{ label }}</span></sc-if>
+<sc-if value="{{ isNeutral }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;height:24px;padding:0 8px;border-radius:6px;background:#F9F8FF;color:#182841;font-family:'Cairo',sans-serif;font-size:12px;font-weight:700;align-items:center">{{ label }}</span></sc-if>
+<sc-if value="{{ isClosed }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;height:28px;padding:0 12px;border-radius:8px;background:#ECEAF5;color:#182841;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;align-items:center;gap:6px"><i class="icon-ban" style="font-size:14px"></i>{{ label }}</span></sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:160,&quot;height&quot;:44},&quot;label&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Received&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;tone&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;rose&quot;,&quot;apricot&quot;,&quot;neutral&quot;,&quot;closed&quot;],&quot;default&quot;:&quot;rose&quot;,&quot;tsType&quot;:&quot;'rose'|'apricot'|'neutral'|'closed'&quot;,&quot;description&quot;:&quot;rose = in progress, apricot = action needed, neutral = Saved tag, closed = closed application&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const t = this.props.tone ?? 'rose';
+    return { label: this.props.label ?? 'Received', isRose: t === 'rose', isApricot: t === 'apricot', isNeutral: t === 'neutral', isClosed: t === 'closed' };
+  }
+}
+</script>
+</body>
+</html>

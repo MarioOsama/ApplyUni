@@ -2,13 +2,12 @@ import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
-import 'package:apply_uni_app/core/theme/app_colors.dart';
-import 'package:apply_uni_app/core/theme/app_spacing.dart';
-import 'package:apply_uni_app/core/theme/app_typography.dart';
+import 'package:apply_uni_app/core/widgets/app_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// A full-width "You're offline" strip, shown while the device is offline.
+/// The "You're offline" bar, shown while the device is offline: the
+/// design's offline [AppBanner] (C:Banner offline, FR-020).
 ///
 /// It reads the nearest [ConnectivityCubit], so the page must provide one.
 /// Online it renders nothing. Put it in `AppScaffold.top`. Screen readers
@@ -26,40 +25,12 @@ class OfflineBanner extends StatelessWidget {
           return const SizedBox.shrink();
         }
         final message = context.l10n.offlineBanner;
-        // White on navy is about 15:1, well above the 4.5:1 minimum.
-        final style = AppTypography.bodyMedium.copyWith(
-          color: AppColors.white,
-        );
         return Semantics(
           liveRegion: true,
           label: message,
-          // The label above is the announcement; excluding the children
-          // keeps the text from being read a second time.
-          child: ExcludeSemantics(
-            child: ColoredBox(
-              color: AppColors.navy,
-              child: Padding(
-                padding: EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.sm,
-                ),
-                child: Row(
-                  children: [
-                    // Sized from the text token rather than a literal.
-                    Icon(
-                      Icons.wifi_off,
-                      size: style.fontSize,
-                      color: AppColors.white,
-                    ),
-                    SizedBox(width: AppSpacing.sm),
-                    // Flexible so long text wraps instead of overflowing at
-                    // large text scales on narrow screens.
-                    Flexible(child: Text(message, style: style)),
-                  ],
-                ),
-              ),
-            ),
-          ),
+          // The label above is the announcement; excluding the banner's own
+          // semantics keeps the text from being read a second time.
+          child: ExcludeSemantics(child: AppBanner.offline(body: message)),
         );
       },
     );

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="stylesheet" href="../assets/fonts/fonts.css"><link rel="stylesheet" href="https://unpkg.com/lucide-static@0.469.0/font/lucide.css"><style>body{margin:0;font-family:'Cairo',system-ui,sans-serif;color:#110C2D}a{color:#B82F53}a:hover{color:#DF416A}</style></helmet>
+<div style="background:#fff;border:1px solid #ECEAF5;border-radius:18px;padding:18px 16px 6px;font-family:'Cairo',sans-serif;color:#110C2D">
+<sc-for list="{{ steps }}" as="s" hint-placeholder-count="4">
+<div style="display:flex;gap:14px">
+<div style="display:flex;flex-direction:column;align-items:center">
+<sc-if value="{{ s.done }}" hint-placeholder-val="{{ true }}"><div style="width:28px;height:28px;border-radius:14px;background:{{ s.color }};display:flex;align-items:center;justify-content:center;flex:none"><i class="icon-check" style="font-size:16px;color:#fff"></i></div></sc-if>
+<sc-if value="{{ s.current }}" hint-placeholder-val="{{ false }}"><div style="width:28px;height:28px;border-radius:14px;background:{{ s.color }};box-shadow:0 0 0 5px #FEF4EE;flex:none"></div></sc-if>
+<sc-if value="{{ s.upcoming }}" hint-placeholder-val="{{ false }}"><div style="width:28px;height:28px;border-radius:14px;border:2px solid #D9D6E6;background:#fff;box-sizing:border-box;flex:none"></div></sc-if>
+<sc-if value="{{ s.notLast }}" hint-placeholder-val="{{ true }}"><div style="width:3px;flex:1;min-height:20px;background:{{ s.line }}"></div></sc-if>
+</div>
+<div style="flex:1;padding-bottom:18px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;gap:8px"><span style="font-size:16px;line-height:28px;font-weight:{{ s.weight }};color:{{ s.fg }}">{{ s.label }}</span><span style="font-size:13px;color:#737477;line-height:28px">{{ s.date }}</span></div>
+<sc-if value="{{ s.showNote }}" hint-placeholder-val="{{ false }}"><div style="padding:12px 14px;border-radius:12px;background:#FEF4EE;font-size:14px;line-height:1.55;color:#182841">{{ note }}</div></sc-if>
+</div>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:362,&quot;height&quot;:330},&quot;current&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:1,&quot;min&quot;:0,&quot;max&quot;:4,&quot;tsType&quot;:&quot;number&quot;,&quot;description&quot;:&quot;Index of the current step; earlier steps show as done&quot;},&quot;note&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;We’ve sent your application to the university. Offers usually take 2–4 weeks.&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;steps&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ label: string; date?: string }[]&quot;}}">
+const PLUMAGE = ['#DF416A', '#F5995D', '#F9D24F', '#0B874B', '#314F8B'];
+const DEFAULT_STEPS = [{ label: 'Received', date: '12 Oct' }, { label: 'Applied to university', date: '16 Oct' }, { label: 'Visa fee paid', date: '' }, { label: 'Enrolled', date: '' }];
+class Component extends DCLogic {
+  renderVals() {
+    const list = this.props.steps ?? DEFAULT_STEPS;
+    const cur = this.props.current ?? 1;
+    const note = this.props.note ?? 'We’ve sent your application to the university. Offers usually take 2–4 weeks.';
+    const steps = list.map((s, i) => {
+      const done = i < cur, current = i === cur, upcoming = i > cur;
+      return {
+        label: s.label, date: upcoming ? '' : (s.date || ''),
+        done, current, upcoming, notLast: i < list.length - 1,
+        color: PLUMAGE[i % 5],
+        line: done ? `linear-gradient(180deg,${PLUMAGE[i % 5]},${PLUMAGE[(i + 1) % 5]})` : '#ECEAF5',
+        weight: current ? 800 : upcoming ? 600 : 700,
+        fg: upcoming ? '#737477' : '#110C2D',
+        showNote: current && !!note
+      };
+    });
+    return { steps, note };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,28 +1,49 @@
+import 'dart:async';
+
 import 'package:apply_uni_app/app/router/app_routes.dart';
+import 'package:apply_uni_app/core/theme/app_colors.dart';
+import 'package:apply_uni_app/core/theme/app_icons.dart';
+import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/not_found/presentation/pages/not_found_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../helpers/component_harness.dart';
 import '../../../../helpers/pump_app.dart';
 
 const _homeKey = Key('home');
+const _pageKey = Key('page');
+const _pagePath = '/page';
+const _pushedNotFoundPath = '/page/not-found';
 
 void main() {
   final en = lookupAppLocalizations(const Locale('en'));
   final ar = lookupAppLocalizations(const Locale('ar'));
 
-  // A minimal router: a placeholder home, and the page under test as the
-  // error builder, which is how the app shows it.
-  GoRouter createRouter() {
+  // A minimal router: a placeholder home, a page with a child route that
+  // builds the page under test (so it can be pushed on top of something),
+  // and the page under test as the error builder, which is how the app
+  // shows it.
+  GoRouter createRouter({String initialLocation = '/missing'}) {
     final router = GoRouter(
-      initialLocation: '/missing',
+      initialLocation: initialLocation,
       routes: [
         GoRoute(
           name: AppRoutes.home,
           path: AppRoutes.homePath,
           builder: (_, _) => const SizedBox(key: _homeKey),
+        ),
+        GoRoute(
+          path: _pagePath,
+          builder: (_, _) => const SizedBox(key: _pageKey),
+          routes: [
+            GoRoute(
+              path: 'not-found',
+              builder: (_, _) => const NotFoundPage(),
+            ),
+          ],
         ),
       ],
       errorBuilder: (_, _) => const NotFoundPage(),
@@ -31,41 +52,109 @@ void main() {
     return router;
   }
 
+  String pathOf(GoRouter router) =>
+      router.routerDelegate.currentConfiguration.uri.path;
+
+  /// The nav bar's back control.
+  Finder backControl() => find.descendant(
+    of: find.byType(AppAppBar),
+    matching: find.byIcon(AppIcons.chevronLeft),
+  );
+
+  /// The "Go home" button in the empty state.
+  Finder goHomeButton(String label) => find.descendant(
+    of: find.byType(AppEmptyState),
+    matching: find.widgetWithText(AppButton, label),
+  );
+
   group('NotFoundPage', () {
-    testWidgets('shows the English title, message and button', (
-      tester,
-    ) async {
-      await tester.pumpRouterApp(createRouter());
+    for (final (locale, l10n) in [
+      (const Locale('en'), en),
+      (const Locale('ar'), ar),
+    ]) {
+      testWidgets('shows the back bar and the neutral empty state '
+          '(${locale.languageCode})', (tester) async {
+        await tester.pumpRouterApp(createRouter(), locale: locale);
 
-      expect(find.text(en.notFoundTitle), findsOneWidget);
-      expect(find.text(en.notFoundMessage), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, en.goHome), findsOneWidget);
-    });
+        final bar = tester.widget<AppAppBar>(find.byType(AppAppBar));
+        expect(bar.title, l10n.notFoundTitle);
+        expect(bar.onBack, isNotNull, reason: 'a null onBack disables it');
+        expect(backControl(), findsOneWidget);
 
-    testWidgets('shows the Arabic title, right to left', (tester) async {
-      await tester.pumpRouterApp(createRouter(), locale: const Locale('ar'));
+        final empty = tester.widget<AppEmptyState>(
+          find.byType(AppEmptyState),
+        );
+        expect(empty.tone, AppEmptyTone.neutral);
+        expect(empty.icon, AppIcons.searchX);
+        expect(empty.title, l10n.notFoundTitle);
+        expect(empty.body, l10n.notFoundMessage);
+        expect(empty.primaryLabel, l10n.goHome);
 
-      expect(find.text(ar.notFoundTitle), findsOneWidget);
-      expect(find.text(ar.notFoundMessage), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, ar.goHome), findsOneWidget);
-      expect(
-        Directionality.of(tester.element(find.byType(NotFoundPage))),
-        TextDirection.rtl,
-      );
-    });
+        // The title shows twice: in the nav bar and in the empty state.
+        expect(find.text(l10n.notFoundTitle), findsNWidgets(2));
+        expect(find.text(l10n.notFoundMessage), findsOneWidget);
+        // Navy on Ghost (about 14:1). Asserted as tokens because Flutter's
+        // pixel-sampling contrast guideline misreads this thin 15-pt text
+        // (see responsive_layout_test.dart).
+        expect(
+          tester.widget<Text>(find.text(l10n.notFoundMessage)).style?.color,
+          AppColors.navy,
+        );
+        expect(
+          tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+          AppColors.ghost,
+        );
+        expect(goHomeButton(l10n.goHome), findsOneWidget);
+        expect(find.byIcon(AppIcons.searchX), findsOneWidget);
+        expect(
+          Directionality.of(tester.element(find.byType(NotFoundPage))),
+          locale.languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+        );
+      });
+    }
 
     testWidgets('"Go home" navigates to home', (tester) async {
       final router = createRouter();
       await tester.pumpRouterApp(router);
 
-      await tester.tap(find.widgetWithText(FilledButton, en.goHome));
+      await tester.tap(goHomeButton(en.goHome));
       await tester.pumpAndSettle();
 
-      expect(
-        router.routerDelegate.currentConfiguration.uri.path,
-        AppRoutes.homePath,
-      );
+      expect(pathOf(router), AppRoutes.homePath);
       expect(find.byKey(_homeKey), findsOneWidget);
+      expect(find.byType(NotFoundPage), findsNothing);
+    });
+
+    testWidgets('back goes home when there is nothing to pop (deep link)', (
+      tester,
+    ) async {
+      final router = createRouter();
+      await tester.pumpRouterApp(router);
+      expect(router.canPop(), isFalse);
+
+      await tester.tap(backControl());
+      await tester.pumpAndSettle();
+
+      expect(pathOf(router), AppRoutes.homePath);
+      expect(find.byKey(_homeKey), findsOneWidget);
+      expect(find.byType(NotFoundPage), findsNothing);
+    });
+
+    testWidgets('back pops to the previous page when there is one', (
+      tester,
+    ) async {
+      final router = createRouter(initialLocation: _pagePath);
+      await tester.pumpRouterApp(router);
+      unawaited(router.push<void>(_pushedNotFoundPath));
+      await tester.pumpAndSettle();
+      expect(find.byType(NotFoundPage), findsOneWidget);
+
+      await tester.tap(backControl());
+      await tester.pumpAndSettle();
+
+      expect(pathOf(router), _pagePath);
+      expect(find.byKey(_pageKey), findsOneWidget);
+      expect(find.byKey(_homeKey), findsNothing);
       expect(find.byType(NotFoundPage), findsNothing);
     });
 
@@ -77,21 +166,27 @@ void main() {
       handle.dispose();
     });
 
-    for (final locale in const [Locale('en'), Locale('ar')]) {
-      testWidgets(
-        'does not overflow at text scale 1.3 on a small screen '
-        '(${locale.languageCode})',
-        (tester) async {
-          await tester.pumpRouterApp(
-            createRouter(),
-            locale: locale,
-            size: const Size(320, 568),
-            textScale: 1.3,
-          );
+    for (final locale in ComponentLayout.locales) {
+      for (final size in const [
+        ComponentLayout.smallSize,
+        ComponentLayout.largeSize,
+      ]) {
+        testWidgets(
+          'does not overflow at text scale 1.3 on '
+          '${size.width.toInt()}x${size.height.toInt()} '
+          '(${locale.languageCode})',
+          (tester) async {
+            await tester.pumpRouterApp(
+              createRouter(),
+              locale: locale,
+              size: size,
+              textScale: ComponentLayout.largeTextScale,
+            );
 
-          expect(tester.takeException(), isNull);
-        },
-      );
+            expectNoOverflow(tester);
+          },
+        );
+      }
     }
   });
 }

@@ -4,21 +4,13 @@
   "@appTitle": {
     "description": "The app name shown in the task switcher and the title bar. It is the brand name and is always written in Latin script in every language; never translate or transliterate it."
   },
-  "homeTitle": "Home",
-  "@homeTitle": {
-    "description": "Title in the app bar of the home screen."
-  },
-  "homeFoundationReady": "The app foundation is ready.",
-  "@homeFoundationReady": {
-    "description": "Body text on the placeholder home screen, confirming that the app's foundation is set up. Replaced by real content in later releases."
-  },
   "languageSwitchLabel": "App language",
   "@languageSwitchLabel": {
     "description": "Accessibility label read by screen readers for the control that switches the app's language."
   },
   "testErrorButtonLabel": "Send test error",
   "@testErrorButtonLabel": {
-    "description": "Label of a developer and QA tool on the home screen that sends a fake error to crash reporting, to check that personal data is removed. Shown only in debug builds of the production app; end users never see it."
+    "description": "Label of a developer and QA tool on the Profile tab that sends a fake error to crash reporting, to check that personal data is removed. Shown only in debug builds of the production app; end users never see it."
   },
   "languageEnglish": "English",
   "@languageEnglish": {
@@ -75,5 +67,150 @@
   "offlineBanner": "You're offline",
   "@offlineBanner": {
     "description": "Short strip shown at the top of a screen while the device has no network connection. It disappears when the connection returns."
+  },
+  "tabExplore": "Explore",
+  "@tabExplore": {
+    "description": "Label of the Explore tab in the bottom tab bar, where students discover universities and programmes. Keep it to one short word so it fits under the tab icon."
+  },
+  "tabSaved": "Saved",
+  "@tabSaved": {
+    "description": "Label of the Saved tab in the bottom tab bar, which lists the universities and programmes the student has saved. Keep it to one short word so it fits under the tab icon."
+  },
+  "tabApplications": "Applications",
+  "@tabApplications": {
+    "description": "Label of the Applications tab in the bottom tab bar, which lists the student's university applications and their status. Keep it short so it fits under the tab icon."
+  },
+  "tabProfile": "Profile",
+  "@tabProfile": {
+    "description": "Label of the Profile tab in the bottom tab bar, which holds the student's account and settings. Keep it to one short word so it fits under the tab icon."
+  },
+  "actionRetry": "Retry",
+  "@actionRetry": {
+    "description": "Button on an error message that tries the failed action again, for example reloading a screen that could not load."
+  },
+  "actionBack": "Back",
+  "@actionBack": {
+    "description": "Accessibility label read by screen readers for the back button (an arrow icon) at the top of a screen. It returns to the previous screen."
+  },
+  "actionClose": "Close",
+  "@actionClose": {
+    "description": "Accessibility label read by screen readers for the close button (an X icon) at the top of a full-screen flow. It closes the flow."
+  },
+  "actionSave": "Save",
+  "@actionSave": {
+    "description": "Accessibility label read by screen readers for the heart icon button that saves a university or programme to the student's Saved list. It means 'save to my list', not 'store a file'."
+  },
+  "actionShare": "Share",
+  "@actionShare": {
+    "description": "Accessibility label read by screen readers for the share icon button at the top of a university or programme page. It opens the device's share sheet."
+  },
+  "notificationsLabel": "Notifications",
+  "@notificationsLabel": {
+    "description": "Accessibility label read by screen readers for the notifications bell icon at the top of the main screens, when there are no unread notifications."
+  },
+  "notificationsUnreadLabel": "Notifications, new unread",
+  "@notificationsUnreadLabel": {
+    "description": "Accessibility label read by screen readers for the notifications bell icon at the top of the main screens, when there are unread notifications and the bell shows a dot without a number."
+  },
+  "notificationsUnreadCount": "{count, plural, =1{1 unread notification} other{{count} unread notifications}}",
+  "@notificationsUnreadCount": {
+    "description": "Accessibility label read by screen readers for the notifications bell when it shows a number badge. count is the number of unread notifications; keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "switchLanguageLabel": "Switch language",
+  "@switchLanguageLabel": {
+    "description": "Accessibility label read by screen readers for the language toggle at the top of the main screens, which shows a short text such as 'EN · ع'. It switches the app between English and Arabic."
+  },
+  "loadingLabel": "Loading",
+  "@loadingLabel": {
+    "description": "Accessibility label that screen readers announce for loading placeholders (grey skeleton shapes and spinners) while content is loading."
+  },
+  "validLabel": "Valid",
+  "@validLabel": {
+    "description": "Accessibility label read by screen readers for the check icon shown at the end of a text field when what the user typed is valid."
+  },
+  "stepOfTotal": "{step} of {total}",
+  "@stepOfTotal": {
+    "description": "Progress count next to the step indicator of a multi-step flow, for example '2 of 5'. step is the current step and total the number of steps; keep {step} and {total} unchanged, they are shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "selectCountryCodeLabel": "Select country code",
+  "@selectCountryCodeLabel": {
+    "description": "Accessibility label read by screen readers for the country-code button at the start of the phone number field, which shows a code such as +20. Tapping it lets the user choose the country code."
+  },
+  "notificationUnreadLabel": "Unread",
+  "@notificationUnreadLabel": {
+    "description": "Accessibility label read by screen readers at the end of a notification in the notifications list when the user hasn't opened it yet. The row also shows a small dot."
+  },
+  "universityFeeLine": "From {fee} / year",
+  "@universityFeeLine": {
+    "description": "Line under a university's name on a small university card, giving its lowest yearly tuition fee. fee is the amount exactly as the server sends it, for example 7000 or $7,000; keep {fee} unchanged.",
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineStepDoneLabel": "{step}, completed",
+  "@timelineStepDoneLabel": {
+    "description": "Accessibility label read by screen readers for a finished step in an application's status timeline (shown with a check mark). step is the step's name as shown, for example 'Visa fee paid'; keep {step} unchanged.",
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineStepCurrentLabel": "{step}, current step",
+  "@timelineStepCurrentLabel": {
+    "description": "Accessibility label read by screen readers for the step in progress in an application's status timeline (shown as a highlighted dot). step is the step's name as shown, for example 'Visa fee paid'; keep {step} unchanged.",
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineStepUpcomingLabel": "{step}, upcoming",
+  "@timelineStepUpcomingLabel": {
+    "description": "Accessibility label read by screen readers for a step not reached yet in an application's status timeline (shown as an empty ring). step is the step's name as shown, for example 'Visa fee paid'; keep {step} unchanged.",
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "placeholderComingSoon": "Coming soon",
+  "@placeholderComingSoon": {
+    "description": "Title of the temporary screen shown in a tab whose feature is not built yet. Replaced by real content in later releases."
+  },
+  "placeholderExploreBody": "Find universities and programmes here.",
+  "@placeholderExploreBody": {
+    "description": "Body text on the temporary screen of the Explore tab, below the 'Coming soon' title, saying what the tab will hold. Replaced by real content in later releases."
+  },
+  "placeholderSavedBody": "Universities and programmes you save will appear here.",
+  "@placeholderSavedBody": {
+    "description": "Body text on the temporary screen of the Saved tab, below the 'Coming soon' title, saying what the tab will hold. Replaced by real content in later releases."
+  },
+  "placeholderApplicationsBody": "Your applications and their status will appear here.",
+  "@placeholderApplicationsBody": {
+    "description": "Body text on the temporary screen of the Applications tab, below the 'Coming soon' title, saying what the tab will hold. Replaced by real content in later releases."
+  },
+  "placeholderProfileBody": "Your profile and settings will appear here.",
+  "@placeholderProfileBody": {
+    "description": "Body text on the temporary screen of the Profile tab, below the 'Coming soon' title, saying what the tab will hold. Replaced by real content in later releases."
+  },
+  "devToolsLabel": "Dev tools",
+  "@devToolsLabel": {
+    "description": "Label of a developer and QA button that opens the developer tools. Shown only in development builds; end users never see it in the production app."
   }
 }

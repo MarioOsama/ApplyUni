@@ -73,6 +73,12 @@ jobs:
       - name: Analyze
         run: flutter analyze --fatal-infos --fatal-warnings
 
+      # SC-002 and the dev-code boundary (research R12): no literal colors,
+      # font sizes, layout numbers or ScreenUtil outside lib/core/theme/, and
+      # lib/app/dev/ imported only by main_dev.dart.
+      - name: Check design tokens
+        run: dart run tool/check_design_tokens.dart
+
       - name: Run tests with coverage
         run: flutter test --coverage
 

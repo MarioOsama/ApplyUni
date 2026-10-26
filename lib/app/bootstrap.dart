@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:apply_uni_app/app/app.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
+import 'package:apply_uni_app/app/font_licenses.dart';
+import 'package:apply_uni_app/app/orientation.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
+import 'package:apply_uni_app/app/router/dev_routes.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/error/exceptions.dart';
@@ -20,31 +23,40 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 ///
 /// [loadEnv] builds and validates the configuration. Its errors are not
 /// caught: a bad env must stop the launch before `runApp`.
-Future<void> bootstrap(Env Function() loadEnv) async {
+///
+/// [dev] adds the dev-only routes and the tab placeholders' "Dev tools"
+/// entry. Only `main_dev.dart` passes it, since only it may import
+/// `lib/app/dev/` (research R11); prod passes nothing, so the compiler
+/// drops the dev pages from prod builds.
+Future<void> bootstrap(Env Function() loadEnv, {DevRoutes? dev}) async {
   // 1. Platform channels (preferences, secure storage) need the binding.
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 2. Validation errors propagate on purpose.
+  // 2. Portrait only (FR-046). Here rather than in _start, so the Sentry and
+  //    non-Sentry paths both get it, and before anything can draw.
+  await lockPortrait();
+
+  // 3. Validation errors propagate on purpose.
   final env = loadEnv();
 
-  // 3. A logger for the steps before DI; DI registers its own instance.
+  // 4. A logger for the steps before DI; DI registers its own instance.
   final logger = AppLogger(redactor: const Redactor())
     ..info('Starting the ${env.flavor.name} flavor');
 
-  // 4. Crash reporting: Sentry starts first, so that from here on an
+  // 5. Crash reporting: Sentry starts first, so that from here on an
   //    uncaught error (in DI, for example) is already captured by its own
   //    handlers. Dev, and prod without a DSN, skip Sentry entirely, and DI
   //    then registers the no-op ErrorReporter.
   if (env.crashReportingEnabled) {
     await SentryFlutter.init(
       (options) => _configureSentry(options, env),
-      appRunner: () => _start(env, logger),
+      appRunner: () => _start(env, logger, dev),
     );
   } else {
     if (env.isProd) {
       logger.warning('prod build without SENTRY_DSN: crash reporting disabled');
     }
-    await _start(env, logger);
+    await _start(env, logger, dev);
   }
 }
 
@@ -87,29 +99,38 @@ void _configureSentry(SentryFlutterOptions options, Env env) {
 
 /// Runs the launch from DI onwards: inside Sentry's `appRunner` when crash
 /// reporting is on, directly otherwise.
-Future<void> _start(Env env, AppLogger logger) async {
-  // 5. Dependencies.
+Future<void> _start(Env env, AppLogger logger, DevRoutes? dev) async {
+  // 6. Dependencies.
   await configureDependencies(env);
 
-  // 6. Uncaught errors from here on are logged and reported. This runs after
+  // 7. Uncaught errors from here on are logged and reported. This runs after
   //    Sentry init on purpose: see installErrorHooks.
   final reporter = sl<ErrorReporter>();
   installErrorHooks(logger, reporter);
 
-  // 7. The start language must be resolved before runApp; otherwise the
+  // 8. The start language must be resolved before runApp; otherwise the
   //    first frame is built in the default language and then switches.
   final localeCubit = sl<LocaleCubit>();
   await localeCubit.init(PlatformDispatcher.instance.locales);
 
-  // 8. The single launch-decision point (FR-007). No guards yet, so launch
-  //    always lands on home. Spec 003 passes `guards: [AuthGuard(...)]`
-  //    here, so launch lands on login or home.
-  final router = AppRouter.create(flavor: env.flavor, errorReporter: reporter);
+  // 9. The single launch-decision point (FR-007). No guards yet, so launch
+  //    always lands on the Explore tab (`/` redirects there). Spec 003
+  //    passes `guards: [AuthGuard(...)]` here, so launch lands on login or
+  //    Explore.
+  final router = AppRouter.create(
+    flavor: env.flavor,
+    errorReporter: reporter,
+    dev: dev,
+  );
 
-  // 9. Start the UI.
+  // 10. Bundled-font licences (FR-011). Only a collector is registered: the
+  //     files are read when the licence page opens, not at launch.
+  registerFontLicenses();
+
+  // 11. Start the UI.
   runApp(App(env: env, router: router, localeCubit: localeCubit));
 
-  // 10. Only once the app has actually drawn does the launch count.
+  // 12. Only once the app has actually drawn does the launch count.
   final preferences = sl<PreferencesService>();
   WidgetsBinding.instance.addPostFrameCallback(
     (_) => unawaited(_markFirstLaunchDone(preferences, logger)),

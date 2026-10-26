@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="stylesheet" href="../assets/fonts/fonts.css"><link rel="stylesheet" href="https://unpkg.com/lucide-static@0.469.0/font/lucide.css"><style>body{margin:0;font-family:'Cairo',system-ui,sans-serif;color:#110C2D}a{color:#B82F53}a:hover{color:#DF416A}</style></helmet>
+<div onClick="{{ onClick }}" style="display:flex;gap:12px;padding:14px 20px;background:{{ rowBg }};font-family:'Cairo',sans-serif;color:#110C2D;cursor:pointer">
+<sc-if value="{{ isApricot }}" hint-placeholder-val="{{ true }}"><div style="width:44px;height:44px;border-radius:22px;background:#F5995D;display:flex;align-items:center;justify-content:center;flex:none"><i class="{{ iconClass }}" style="font-size:20px;color:#182841"></i></div></sc-if>
+<sc-if value="{{ isPlain }}" hint-placeholder-val="{{ false }}"><div style="width:44px;height:44px;border-radius:22px;background:{{ bubbleBg }};border:{{ bubbleBd }};display:flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box"><i class="{{ iconClass }}" style="font-size:19px;color:#182841"></i></div></sc-if>
+<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px"><span style="font-size:15px;font-weight:700">{{ title }}</span><span style="font-size:13px;color:#737477;flex:none">{{ time }}</span></div><div style="font-size:14px;line-height:1.45;color:#182841">{{ body }}<sc-if value="{{ hasName }}" hint-placeholder-val="{{ false }}"> · <bdi>{{ name }}</bdi></sc-if></div></div>
+<sc-if value="{{ unread }}" hint-placeholder-val="{{ true }}"><span style="width:9px;height:9px;border-radius:5px;background:#DF416A;margin-top:8px;flex:none"></span></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:402,&quot;height&quot;:90},&quot;title&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;We couldn’t reach you&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;body&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Management &amp; Science University · please check your phone number&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;university&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;description&quot;:&quot;Optional catalogue name appended after the body, isolated so Arabic names don't flip the line&quot;},&quot;time&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;1h&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;icon&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;phone-missed&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;tone&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;apricot&quot;,&quot;plain&quot;],&quot;default&quot;:&quot;apricot&quot;,&quot;tsType&quot;:&quot;'apricot'|'plain'&quot;,&quot;description&quot;:&quot;apricot = action needed&quot;},&quot;unread&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;onClick&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;() =&gt; void&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const unread = this.props.unread ?? true;
+    const tone = this.props.tone ?? 'apricot';
+    return {
+      unread, onClick: this.props.onClick,
+      rowBg: unread ? '#FFF5F8' : '#fff',
+      isApricot: tone === 'apricot', isPlain: tone !== 'apricot',
+      bubbleBg: unread ? '#fff' : '#F9F8FF', bubbleBd: unread ? '1px solid #F6D3DD' : '0',
+      iconClass: 'icon-' + (this.props.icon ?? 'phone-missed'),
+      title: this.props.title ?? 'We couldn’t reach you',
+      body: this.props.body ?? 'Management & Science University · please check your phone number',
+      time: this.props.time ?? '1h',
+      name: this.props.university ?? '', hasName: !!this.props.university
+    };
+  }
+}
+</script>
+</body>
+</html>

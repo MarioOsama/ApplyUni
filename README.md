@@ -20,6 +20,9 @@ as a spec in [`specs/`](specs/) (GitHub spec-kit). Read CLAUDE.md §2 before you
 - [Code generation](#code-generation)
 - [Tests and coverage](#tests-and-coverage)
 - [Lint and format](#lint-and-format)
+- [Design tokens check](#design-tokens-check)
+- [Fonts and icons](#fonts-and-icons)
+- [Component gallery](#component-gallery)
 - [CI](#ci)
 - [Folder structure](#folder-structure)
 - [Where to plug in](#where-to-plug-in)
@@ -160,8 +163,43 @@ fvm dart run tool/check_coverage.dart
   - **blocs**: every `*_cubit.dart` and `*_bloc.dart`.
 - It prints per-file coverage and both totals, and exits with code 1 if either total is below
   80 %. It exits with code 2 if `coverage/lcov.info` is missing, so run the tests first.
+- Golden tests only run on Linux. See [Golden tests](#golden-tests).
 - Tests never use the real network. Mocks use `mocktail`. Real API responses used by parsing
   tests are in `test/fixtures/api/` (see `test/fixtures/api/core/README.md`).
+
+### Golden tests
+
+Golden tests compare widgets with saved images. Fonts and text rendering differ per OS, so the
+baselines are made on Linux only. The tests are tagged `golden` (see `dart_test.yaml`) and skip
+themselves on Windows and macOS. They live in `test/core/widgets/goldens/` (buttons, fields,
+cards and the tab bar, in English and Arabic), and the images are saved next to them.
+
+On Windows or macOS, run everything except the goldens:
+
+```bash
+fvm flutter test --exclude-tags golden
+```
+
+To create or update baselines, run the tests in the Linux Flutter image. Never write baselines
+on Windows or macOS.
+
+```bash
+# Git Bash: MSYS_NO_PATHCONV=1 stops MSYS from rewriting "-w /app", and $(pwd -W) gives Docker
+# the repo's Windows path. On Linux or macOS, use "$PWD" and drop the prefix.
+MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W)":/app -w /app ghcr.io/cirruslabs/flutter:3.35.5 \
+  sh -c "flutter pub get && flutter test --tags golden --update-goldens"
+```
+
+```powershell
+# PowerShell
+docker run --rm -v "${PWD}:/app" -w /app ghcr.io/cirruslabs/flutter:3.35.5 `
+  sh -c "flutter pub get && flutter test --tags golden --update-goldens"
+```
+
+- Afterwards, run `fvm flutter pub get` on your machine. The container rewrites
+  `.dart_tool/package_config.json` with Linux paths.
+- Commit the changed `*.png` files, and review the image diffs in the PR.
+- CI runs the goldens on Ubuntu as part of `flutter test`.
 
 ## Lint and format
 
@@ -177,6 +215,71 @@ fvm flutter analyze --fatal-infos --fatal-warnings
 
 To fix formatting locally: `fvm dart format lib test tool`.
 
+## Design tokens check
+
+All colors, font sizes, spacing and screen scaling come from `lib/core/theme/` (CLAUDE.md §8).
+`tool/check_design_tokens.dart` enforces this. It needs only the SDK:
+
+```bash
+dart run tool/check_design_tokens.dart
+```
+
+It scans `lib/` (not `lib/core/theme/`, `lib/l10n/` or generated files) and fails on:
+
+- a literal color (`Color(0x…)`, or `Colors.x` other than `Colors.transparent`)
+- a literal `fontSize:`
+- a non-zero number inside padding, radius, `SizedBox` width/height or `BoxConstraints`
+- a number with `.w`, `.h`, `.r` or `.sp`, or an import of `flutter_screenutil`, outside the theme
+  (`app.dart` may import it)
+- an import of `lib/app/dev/` from anywhere except `lib/app/dev/` and `lib/main_dev.dart`
+- a `plumage` color used outside the tracker components
+
+It prints each violation as `path:line: rule N, message`. It exits with 0 when clean, 1 on
+violations and 2 when `lib/` is missing. CI runs it after Analyze.
+
+## Fonts and icons
+
+**Cairo** is the app font (SIL Open Font License 1.1). The six static weights (400 to 900) in
+`assets/fonts/cairo/` were generated from the design's variable font,
+`docs/design/assets/fonts/Cairo-Variable.ttf`, with fontTools (`instancer`, then `subset` to the
+design's Arabic and Latin ranges). The exact commands and the SHA-256 of each file are in
+`assets/fonts/cairo/README.md`. fontTools is a local tool, not a project dependency. The fonts
+are declared in the `fonts:` section of `pubspec.yaml`.
+
+**Licences** for Cairo (`assets/licenses/cairo-OFL.txt`) and Lucide
+(`assets/licenses/lucide-ISC.txt`) are registered for the app's licence page by
+`registerFontLicenses()` in `lib/app/font_licenses.dart`, which `bootstrap.dart` calls once.
+Bundled fonts are not in Flutter's automatic list, so add a new bundled font or icon set there.
+
+**Icons** are [Lucide](https://lucide.dev) 0.469.0, from the `Lucide` icon font
+(`assets/fonts/lucide/lucide.ttf`, source and checksums in `assets/fonts/lucide/README.md`).
+They are listed in `lib/core/theme/app_icons.dart`. To add an icon:
+
+1. Find its codepoint in `lucide.css` from the `lucide-static@0.469.0` npm package
+   (`.icon-<name>:before { content: "\eXXX"; }`).
+2. Add a `static const IconData` to `AppIcons`, with `fontFamily: _family`. It must be `const`.
+   Release builds only shrink the icon font for `const IconData`, and a runtime-built one fails
+   the build.
+3. For an arrow or chevron that points the way the text flows, add `matchTextDirection: true`.
+   `Icon` then mirrors it in Arabic. Leave it off for icons that must not flip.
+
+There is no new asset to add. To update Lucide itself, follow "Updating" in the Lucide README.
+
+## Component gallery
+
+The gallery shows every shared component in `lib/core/widgets/` on one screen. It is for
+developers and designers, and exists in the **dev** flavor only.
+
+- Run the dev flavor, open any tab, tap **Dev tools**, then **Component gallery**
+  (`/dev/gallery`).
+- The top bar has an **EN / AR** action that switches the specimens' language, and two chips,
+  **Text 1.0×** and **Text 1.3×**, that switch the text scale. Use them to check RTL and
+  overflow without changing device settings.
+- The code is in `lib/app/dev/`. Only `lib/main_dev.dart` imports that folder, so the prod build
+  does not contain it, and `/dev/gallery` is "Not found" in prod. The token scan enforces this.
+- Labels in the gallery and Dev tools are English only, on purpose. They are not in the ARB
+  files.
+
 ## CI
 
 The workflow is `.github/workflows/ci.yml`. It runs on every pull request and on every push to
@@ -187,8 +290,10 @@ The workflow is `.github/workflows/ci.yml`. It runs on every pull request and on
   2. codegen (`build_runner`, `gen-l10n`), then a clean `git status` check for stale generated files
   3. format check
   4. analyze
-  5. tests with coverage, then the coverage gate (`tool/check_coverage.dart`)
-  6. Android dev debug APK, built with `env/example.json`
+  5. design tokens check (`tool/check_design_tokens.dart`)
+  6. tests with coverage (goldens included, on Linux), then the coverage gate
+     (`tool/check_coverage.dart`)
+  7. Android dev debug APK, built with `env/example.json`
 - **`ios-build`** (macOS): iOS simulator debug build of the dev flavor, with `env/example.json`.
   No signing.
 
@@ -206,14 +311,16 @@ lib/
     app.dart                      # MaterialApp.router, theme, l10n, ScreenUtilInit, global blocs
     bootstrap.dart                # launch: env check, Sentry, DI, error hooks, start language
     di/injection.dart             # get_it setup (`sl`); calls each register*Dependencies function
-    router/                       # AppRouter, route names and paths, RouteGuard
+    router/                       # AppRouter, route names and paths, RouteGuard, tab shell, placeholders
+    dev/                          # dev flavor only: component gallery, Dev tools (imported by main_dev.dart only)
+    font_licenses.dart            # registers the Cairo and Lucide licences
   core/
     config/                       # Env (validated build-time settings) and Flavor
     network/                      # ApiClient, endpoints, interceptors/, envelope parsing, upload types
     error/                        # exceptions, Failures, failure -> message mapping, ErrorReporter
     storage/                      # SecureStorageService, PreferencesService
-    theme/                        # tokens: colors, typography, spacing, radii, shadows
-    widgets/                      # shared components (AppScaffold, OfflineBanner)
+    theme/                        # tokens: colors, typography, spacing, radii, shadows, AppIcons
+    widgets/                      # shared design-system components (AppScaffold, buttons, fields, cards, bars, ...)
     usecase/                      # UseCase<Type, Params> base
     l10n/                         # LocaleCubit and the app-language use cases
     logging/                      # AppLogger, Redactor, Sentry scrubber
@@ -228,7 +335,8 @@ lib/
 test/                             # mirrors lib/
   helpers/                        # pumpApp, shared mocks, fake HTTP adapter, fixture loader
   fixtures/api/                   # real captured API responses (JSON), one folder per area
-tool/                             # check_coverage.dart (coverage gate)
+assets/                           # fonts/ (cairo, lucide), images/brand/, licenses/
+tool/                             # check_coverage.dart (coverage gate), check_design_tokens.dart
 env/                              # example.json (committed); dev.json, prod.json (local only)
 specs/                            # one folder per spec (spec.md, plan.md, tasks.md, contracts/)
 docs/design/                      # Claude Design exports, one folder per feature
@@ -359,3 +467,7 @@ Other messages of the same kind:
 generators (see [Code generation](#code-generation)) and commit the result.
 
 **CI fails on formatting.** Run `fvm dart format lib test tool` and commit.
+
+**CI fails on "Check design tokens".** A file outside `lib/core/theme/` has a literal color, size
+or screen scaling, or imports `lib/app/dev/`. Run `dart run tool/check_design_tokens.dart` to see
+the file and line, and use a token instead.

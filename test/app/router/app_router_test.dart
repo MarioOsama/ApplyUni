@@ -1,14 +1,18 @@
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
+import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/dev_routes.dart';
 import 'package:apply_uni_app/app/router/route_guard.dart';
+import 'package:apply_uni_app/app/router/shell_page.dart';
+import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
+import 'package:apply_uni_app/core/widgets/app_tab_bar.dart';
 import 'package:apply_uni_app/core/widgets/offline_banner.dart';
-import 'package:apply_uni_app/features/home/presentation/pages/home_page.dart';
 import 'package:apply_uni_app/features/not_found/presentation/pages/not_found_page.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/widgets.dart';
@@ -19,18 +23,18 @@ import 'package:go_router/go_router.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/pump_app.dart';
 
-/// A guard whose decision is supplied by the test, and which counts how
-/// often the router consults it.
+/// A guard whose decision is supplied by the test, and which records every
+/// location the router consults it on.
 class _FakeGuard implements RouteGuard {
   _FakeGuard(this._decide);
 
   final String? Function(GoRouterState state) _decide;
 
-  int calls = 0;
+  final List<String> seen = [];
 
   @override
   String? redirect(BuildContext context, GoRouterState state) {
-    calls++;
+    seen.add(state.uri.path);
     return _decide(state);
   }
 }
@@ -40,12 +44,38 @@ class _FakeGuard implements RouteGuard {
 String? Function(GoRouterState) _fromHomeTo(String target) =>
     (state) => state.uri.path == AppRoutes.homePath ? target : null;
 
+const _devEntryKey = Key('devEntry');
+const _devPageText = 'dev page';
+
+/// Sub-screen text for [tab], so a test can tell which branch it opened in.
+String _devSubText(AppTab tab) => '${tab.name} dev sub';
+
+/// A stand-in for what `main_dev.dart` passes: one top-level page and one
+/// sub-screen per tab, named as the real ones are.
+DevRoutes _testDevRoutes() => DevRoutes(
+  routes: [
+    GoRoute(
+      name: AppRoutes.devTools,
+      path: AppRoutes.devToolsPath,
+      builder: (_, _) => const Center(child: Text(_devPageText)),
+    ),
+  ],
+  tabSubRoutes: (tab) => [
+    GoRoute(
+      name: AppRoutes.devTabSubOf(tab.routeName),
+      path: AppRoutes.devTabSubPath,
+      builder: (_, _) => Center(child: Text(_devSubText(tab))),
+    ),
+  ],
+  entry: (_) => const SizedBox(key: _devEntryKey),
+);
+
 void main() {
   late MockConnectivityCubit connectivityCubit;
 
-  // The home route builder reads its ConnectivityCubit from the service
-  // locator, so each test registers a mock there and removes it after;
-  // otherwise the next test's registration would fail as a duplicate.
+  // The shell builder reads its ConnectivityCubit from the service locator,
+  // so each test registers a mock there and removes it after; otherwise the
+  // next test's registration would fail as a duplicate.
   setUp(() {
     connectivityCubit = MockConnectivityCubit();
     whenListen(
@@ -58,17 +88,21 @@ void main() {
 
   tearDown(() => sl.unregister<ConnectivityCubit>());
 
-  // Prod: the dev flavor's language switch would need a LocaleCubit above
-  // the page, which is irrelevant to routing.
+  // One router per test: rootNavigatorKey is a static GlobalKey, so two
+  // live routers would mount it twice. Prod by default, the shipping
+  // config.
   GoRouter createRouter({
+    Flavor flavor = Flavor.prod,
     List<RouteGuard> guards = const [],
     Listenable? refreshListenable,
+    DevRoutes? dev,
   }) {
     final router = AppRouter.create(
-      flavor: Flavor.prod,
+      flavor: flavor,
       errorReporter: const NoopErrorReporter(),
       guards: guards,
       refreshListenable: refreshListenable,
+      dev: dev,
     );
     addTearDown(router.dispose);
     return router;
@@ -77,24 +111,67 @@ void main() {
   String location(GoRouter router) =>
       router.routerDelegate.currentConfiguration.uri.path;
 
+  TabPlaceholderPage placeholder(WidgetTester tester) =>
+      tester.widget<TabPlaceholderPage>(find.byType(TabPlaceholderPage));
+
   group('AppRouter', () {
-    testWidgets('launches on HomePage', (tester) async {
+    testWidgets('launches on the Explore tab, inside the shell', (
+      tester,
+    ) async {
       final router = createRouter();
       await tester.pumpRouterApp(router);
 
-      expect(location(router), AppRoutes.homePath);
-      expect(find.byType(HomePage), findsOneWidget);
+      expect(location(router), AppRoutes.explorePath);
+      expect(find.byType(ShellPage), findsOneWidget);
+      expect(placeholder(tester).tab, AppTab.explore);
+      expect(
+        tester.widget<AppTabBar>(find.byType(AppTabBar)).currentIndex,
+        AppTab.explore.index,
+      );
     });
 
-    testWidgets('the home route provides a ConnectivityCubit', (tester) async {
+    testWidgets('owns rootNavigatorKey as its root navigator', (tester) async {
       final router = createRouter();
       await tester.pumpRouterApp(router);
 
-      final home = tester.element(find.byType(HomePage));
-      expect(BlocProvider.of<ConnectivityCubit>(home), same(connectivityCubit));
+      expect(
+        router.routerDelegate.navigatorKey,
+        same(AppRouter.rootNavigatorKey),
+      );
+      expect(AppRouter.rootNavigatorKey.currentState, isNotNull);
     });
 
-    testWidgets('home shows the offline banner when offline', (tester) async {
+    for (final tab in AppTab.values) {
+      testWidgets('${tab.path} shows the ${tab.name} placeholder in branch '
+          '${tab.index}', (tester) async {
+        final router = createRouter();
+        await tester.pumpRouterApp(router);
+
+        router.go(tab.path);
+        await tester.pumpAndSettle();
+
+        expect(location(router), tab.path);
+        expect(placeholder(tester).tab, tab);
+        expect(placeholder(tester).flavor, Flavor.prod);
+        expect(placeholder(tester).devEntry, isNull);
+        expect(
+          tester.widget<AppTabBar>(find.byType(AppTabBar)).currentIndex,
+          tab.index,
+        );
+      });
+    }
+
+    testWidgets('the shell provides the ConnectivityCubit from the locator', (
+      tester,
+    ) async {
+      final router = createRouter();
+      await tester.pumpRouterApp(router);
+
+      final page = tester.element(find.byType(TabPlaceholderPage));
+      expect(BlocProvider.of<ConnectivityCubit>(page), same(connectivityCubit));
+    });
+
+    testWidgets('a tab shows the offline banner when offline', (tester) async {
       whenListen(
         connectivityCubit,
         const Stream<ConnectivityState>.empty(),
@@ -117,7 +194,19 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(NotFoundPage), findsOneWidget);
-      expect(find.byType(HomePage), findsNothing);
+      expect(find.byType(ShellPage), findsNothing);
+    });
+
+    testWidgets('the guards decide on `/` first, before it redirects', (
+      tester,
+    ) async {
+      final guard = _FakeGuard((_) => null);
+      final router = createRouter(guards: [guard]);
+      await tester.pumpRouterApp(router);
+
+      // Spec 003's AuthGuard relies on this to make the launch decision.
+      expect(guard.seen.first, AppRoutes.homePath);
+      expect(location(router), AppRoutes.explorePath);
     });
 
     testWidgets('a guard redirect is followed to its target', (tester) async {
@@ -156,9 +245,9 @@ void main() {
       final router = createRouter(guards: [guard]);
       await tester.pumpRouterApp(router);
 
-      expect(guard.calls, greaterThan(0));
-      expect(location(router), AppRoutes.homePath);
-      expect(find.byType(HomePage), findsOneWidget);
+      expect(guard.seen, isNotEmpty);
+      expect(location(router), AppRoutes.explorePath);
+      expect(placeholder(tester).tab, AppTab.explore);
     });
 
     testWidgets('a refreshListenable change re-evaluates the guards', (
@@ -166,39 +255,55 @@ void main() {
     ) async {
       final redirectEnabled = ValueNotifier<bool>(false);
       addTearDown(redirectEnabled.dispose);
+      // Launch has already left `/` for Explore, so this guard redirects
+      // from there.
       final guard = _FakeGuard(
-        (state) => redirectEnabled.value ? _fromHomeTo('/x')(state) : null,
+        (state) =>
+            redirectEnabled.value && state.uri.path == AppRoutes.explorePath
+            ? '/x'
+            : null,
       );
       final router = createRouter(
         guards: [guard],
         refreshListenable: redirectEnabled,
       );
       await tester.pumpRouterApp(router);
-      expect(location(router), AppRoutes.homePath);
-      final callsBefore = guard.calls;
+      expect(location(router), AppRoutes.explorePath);
+      final callsBefore = guard.seen.length;
 
       redirectEnabled.value = true;
       await tester.pumpAndSettle();
 
-      expect(guard.calls, greaterThan(callsBefore));
+      expect(guard.seen.length, greaterThan(callsBefore));
       expect(location(router), '/x');
       expect(find.byType(NotFoundPage), findsOneWidget);
     });
 
     group('deep links (FR-032)', () {
-      testWidgets('a platform-pushed `/` shows HomePage', (tester) async {
+      testWidgets('a platform-pushed `/` opens Explore', (tester) async {
         final router = createRouter();
         await tester.pumpRouterApp(router);
-        // Leave home first, so the push is what brings HomePage back.
+        // Leave the shell first, so the push is what brings Explore back.
         router.go('/missing');
         await tester.pumpAndSettle();
-        expect(find.byType(HomePage), findsNothing);
+        expect(find.byType(TabPlaceholderPage), findsNothing);
 
         await tester.binding.handlePushRoute(AppRoutes.homePath);
         await tester.pumpAndSettle();
 
-        expect(location(router), AppRoutes.homePath);
-        expect(find.byType(HomePage), findsOneWidget);
+        expect(location(router), AppRoutes.explorePath);
+        expect(placeholder(tester).tab, AppTab.explore);
+      });
+
+      testWidgets('a platform-pushed tab path opens that tab', (tester) async {
+        final router = createRouter();
+        await tester.pumpRouterApp(router);
+
+        await tester.binding.handlePushRoute(AppRoutes.applicationsPath);
+        await tester.pumpAndSettle();
+
+        expect(location(router), AppRoutes.applicationsPath);
+        expect(placeholder(tester).tab, AppTab.applications);
       });
 
       testWidgets('a platform-pushed unknown path shows NotFoundPage', (
@@ -213,6 +318,69 @@ void main() {
         expect(location(router), '/nope');
         expect(find.byType(NotFoundPage), findsOneWidget);
       });
+    });
+
+    group('dev routes', () {
+      test('are rejected outside the dev flavor', () {
+        expect(
+          () => AppRouter.create(
+            flavor: Flavor.prod,
+            errorReporter: const NoopErrorReporter(),
+            dev: _testDevRoutes(),
+          ),
+          throwsA(isA<AssertionError>()),
+        );
+      });
+
+      testWidgets('without them no placeholder gets a dev entry', (
+        tester,
+      ) async {
+        final router = createRouter(flavor: Flavor.dev);
+        await tester.pumpRouterApp(router);
+
+        expect(placeholder(tester).devEntry, isNull);
+        expect(find.byKey(_devEntryKey), findsNothing);
+      });
+
+      testWidgets('the placeholders show the dev entry', (tester) async {
+        final router = createRouter(flavor: Flavor.dev, dev: _testDevRoutes());
+        await tester.pumpRouterApp(router);
+
+        expect(find.byKey(_devEntryKey), findsOneWidget);
+      });
+
+      testWidgets('a top-level dev route covers the tab bar', (tester) async {
+        final router = createRouter(flavor: Flavor.dev, dev: _testDevRoutes());
+        await tester.pumpRouterApp(router);
+
+        router.go(AppRoutes.devToolsPath);
+        await tester.pumpAndSettle();
+
+        expect(find.text(_devPageText), findsOneWidget);
+        expect(find.byType(AppTabBar), findsNothing);
+      });
+
+      for (final tab in AppTab.values) {
+        testWidgets('the ${tab.name} sub-route opens inside its branch', (
+          tester,
+        ) async {
+          final router = createRouter(
+            flavor: Flavor.dev,
+            dev: _testDevRoutes(),
+          );
+          await tester.pumpRouterApp(router);
+
+          router.goNamed(AppRoutes.devTabSubOf(tab.routeName));
+          await tester.pumpAndSettle();
+
+          expect(location(router), '${tab.path}/${AppRoutes.devTabSubPath}');
+          expect(find.text(_devSubText(tab)), findsOneWidget);
+          expect(
+            tester.widget<AppTabBar>(find.byType(AppTabBar)).currentIndex,
+            tab.index,
+          );
+        });
+      }
     });
   });
 }
