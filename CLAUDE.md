@@ -29,7 +29,8 @@ V1 is for **students only**. Registration always sends `userType: 2` (student). 
 
 In: email/password auth, student registration, password recovery (OTP), university discovery,
 saving universities/programmes to a Saved list (favourites; the API has no favourites endpoint,
-so where they are stored is `[NEEDS CLARIFICATION]` for spec 005), applying to universities (`Application/apply`), my applications + status, uploading the
+so where they are stored is `[NEEDS CLARIFICATION]` for spec 005), guest browsing (Explore without
+an account; account-only areas ask the student to sign in or register), applying to universities (`Application/apply`), my applications + status, uploading the
 student's own documents (`Data/upload`, list with `Data/files`, delete with
 `Data/delete-file`), notifications (in-app list + push via FCM),
 profile/settings, contact us, account deletion, EN/AR localization.
@@ -116,7 +117,8 @@ lib/
   app/
     app.dart                        # MaterialApp.router, theme, l10n, ScreenUtilInit
     bootstrap.dart                  # Sentry, DI, error zones, logger
-    di/injection.dart               # get_it setup; calls each feature's register fn
+    di/                             # injection.dart (get_it setup) + one <feature>_dependencies.dart
+                                    # per feature with its registerXDependencies fn
     router/                         # routes, guards, route names, tab shell, tab placeholders
     dev/                            # dev-flavor-only tools (component gallery, dev tools);
                                     # imported only by main_dev.dart, never compiled into prod
@@ -173,7 +175,9 @@ test/                               # mirrors lib/
 
 ### DI (get_it)
 
-- Each feature exposes `registerXDependencies(GetIt sl)`.
+- Each feature has a `registerXDependencies(GetIt sl)` in `app/di/<feature>_dependencies.dart`
+  (e.g. `app/di/auth_dependencies.dart`), called from `app/di/injection.dart`. The app layer is
+  the composition root: features never register themselves.
 - Datasources, repositories, use cases → `registerLazySingleton`. Blocs/Cubits → `registerFactory`.
 
 ---
@@ -263,7 +267,8 @@ test/                               # mirrors lib/
   bar and the page scaffolds. Add a new shared component instead of duplicating one. Components with
   no design yet (password field, snackbar, search field, segment control, dropdown and picker,
   multi-line field, radio and switch rows, confirmation dialog, avatar header) are added by the
-  first spec that needs them, once Claude Design covers them. The upload tile with `dotted_border`
+  first spec that needs them, once Claude Design covers them or Maro approves a frame drawn
+  from the design tokens (recorded in that spec's plan and reviewed by him). The upload tile with `dotted_border`
   and the file row come with spec 008.
 - Every data screen handles: **loading (shimmer)**, **empty**, **error with retry**, and
   **offline**.
@@ -364,7 +369,7 @@ fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-fr
 | --- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------ |
 | 001 | Project foundation                                         | —                                                                                  | 🟡     |
 | 002 | Design system & app shell                                  | —                                                                                  | 🟡     |
-| 003 | Authentication & session (login, student register, logout) | `Auth/login`, `Auth/create`, `Auth/logout`                                         | ⬜     |
+| 003 | Auth & session (login, student register, guest, logout)    | `Auth/login`, `Auth/create`, `Auth/logout`                                         | ⬜     |
 | 004 | Password recovery & change password                        | `Auth/forgot-password`, `verify-otp`, `reset-password`, `change-password`          | ⬜     |
 | 005 | University discovery & saved (favourites)                  | `Universities?category=` (favourites storage `[NEEDS CLARIFICATION]`)              | ⬜     |
 | 006 | Apply to universities                                      | `Application/apply`, `Dropdowns/Countries`                                         | ⬜     |
@@ -378,6 +383,9 @@ Status: ⬜ not started · 🟡 implemented, in review or waiting on an open che
 done met). 001 waits on its iOS simulator run (T075). 002 waits on Maro's gallery sign-off and
 the real-device checks (T102, T103).
 
+Blocker for 003's guest mode: `GET Universities` answers `401` without a session (checked
+2026-10-26). The backend team will make it public; until then guests can't load Explore.
+
 Blocker for 010/011: Apple requires in-app account deletion for any app that allows sign-up.
 The backend team is building the endpoint; 011 can't ship without it.
 
@@ -385,6 +393,17 @@ The backend team is building the endpoint; 011 can't ship without it.
 
 ## Changelog
 
+- 2026-10-26 — v1.12: §8: a component with no Claude Design frame may also be built from a frame
+  drawn from the design tokens when Maro approves it. The approval is recorded in the spec's plan
+  (Complexity Tracking) and Maro reviews the frame. First used by spec 003 (A.10–A.13). Approved
+  by Maro during spec 003's analyze.
+- 2026-10-26 — v1.11: each feature's `registerXDependencies(GetIt sl)` lives in
+  `app/di/<feature>_dependencies.dart` (the app layer composes the features), instead of being
+  exposed by the feature itself. Approved by Maro during spec 003's analyze.
+- 2026-10-26 — v1.10: guest browsing is in V1 (spec 003). Students can tap "Continue as guest" to
+  browse Explore without an account; Saved, Applications, Profile, saving and applying ask them to
+  sign in or register. Roadmap row 003 renamed, and a blocker added: `Universities` must answer
+  without a session. Approved by Maro during spec 003's specify.
 - 2026-10-26 — v1.9: §8 lists the components spec 002 built. Components with no design yet are
   added by the spec that first needs them; the upload tile and `dotted_border` move to spec 008.
   §8's scaling rule now matches 002's research R4: tokens scale, text `.sp` floored at the design
