@@ -74,32 +74,45 @@ class SelectionControlsSample extends StatelessWidget {
         RadioGroup<int>(
           groupValue: 1,
           onChanged: (_) {},
-          child: const Row(
+          child: Row(
             children: [
-              Radio<int>(value: 1),
-              Radio<int>(value: 2),
-              Radio<int>(value: 3, enabled: false),
+              _labelled('Radio 1', const Radio<int>(value: 1)),
+              _labelled('Radio 2', const Radio<int>(value: 2)),
+              _labelled('Radio 3', const Radio<int>(value: 3, enabled: false)),
             ],
           ),
         ),
         Row(
           children: [
-            Switch(value: true, onChanged: (_) {}),
-            Switch(value: false, onChanged: (_) {}),
-            const Switch(value: true, onChanged: null),
+            _labelled('Switch 1', Switch(value: true, onChanged: (_) {})),
+            _labelled('Switch 2', Switch(value: false, onChanged: (_) {})),
+            _labelled('Switch 3', const Switch(value: true, onChanged: null)),
           ],
         ),
         Row(
           children: [
-            Checkbox(value: true, onChanged: (_) {}),
-            Checkbox(value: false, onChanged: (_) {}),
-            const Checkbox(value: true, onChanged: null),
-            const Checkbox(value: false, onChanged: null),
+            _labelled('Checkbox 1', Checkbox(value: true, onChanged: (_) {})),
+            _labelled('Checkbox 2', Checkbox(value: false, onChanged: (_) {})),
+            _labelled(
+              'Checkbox 3',
+              const Checkbox(value: true, onChanged: null),
+            ),
+            _labelled(
+              'Checkbox 4',
+              const Checkbox(value: false, onChanged: null),
+            ),
           ],
         ),
       ],
     );
   }
+
+  // Bare Material controls carry no label, and every tappable needs one
+  // (FR-044, the T089 audit). The control reports its own state, so the
+  // label only names the specimen.
+  static Widget _labelled(String label, Widget control) => MergeSemantics(
+    child: Semantics(label: label, child: control),
+  );
 }
 
 /// A `Scrollbar` thumb over a short scrolling list.

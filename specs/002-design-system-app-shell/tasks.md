@@ -1161,35 +1161,38 @@ checks everything together.
 
 **Depends on**: US2, US3 and US4.
 
-- [ ] T088 [P] [US5] Add contrast tests in `test/audit/contrast_test.dart` (FR-042, SC-005).
+- [X] T088 [P] [US5] Add contrast tests in `test/audit/contrast_test.dart` (FR-042, SC-005).
   - Compute the WCAG 2.x ratio from the token colors for every text/background pair in research
     R6, plus the status tones, the tab colors and the banner tones.
   - Assert ≥ 4.5 for normal text, or ≥ 3 for large text.
   - The single allowed exception is white on raspberry at 4.12, and only for the `button` style,
     which is ≥ 18 pt bold.
-- [ ] T089 [P] [US5] Add tap-target and label guideline tests in
-  `test/audit/tap_target_guideline_test.dart` (FR-041, FR-044, SC-004).
+- [X] T089 [P] [US5] Add tap-target and label guideline tests in
+  `test/audit/tap_target_guideline_test.dart` (FR-041, FR-044, SC-004). The screen list shared
+  with T092 is `audit_screens.dart`; the scroll-through scan is `tap_target_scan.dart`.
   - Call `tester.ensureSemantics()` first. Pump **each gallery section on its own** inside
     `GalleryFrame`, because the gallery is a lazy list and off-screen sections are never built.
     Pump the shell screens too: the four tab roots, a sub-screen and the flow.
   - For each of them, in `en` and `ar`, run
     `expect(tester, meetsGuideline(androidTapTargetGuideline))` and
     `expect(tester, meetsGuideline(labeledTapTargetGuideline))`.
-- [ ] T090 [P] [US5] Add semantics tests in `test/audit/semantics_test.dart` (US5 #3, FR-044).
+- [X] T090 [P] [US5] Add semantics tests in `test/audit/semantics_labels_test.dart` and
+  `test/audit/semantics_images_test.dart`, with shared helpers in `semantics_cases.dart` (US5 #3,
+  FR-044).
   - In `en` and `ar`, these icon-only controls announce their localized label: icon button,
     floating, back, close, bell (with and without unread), heart, share, save, the language
     toggle and the country-code box.
   - Skeletons read `loadingLabel`.
   - Logos next to a name and photos are excluded from semantics.
-- [ ] T091 [P] [US5] Add RTL and bidi tests in `test/audit/rtl_bidi_test.dart` (US5 #4–#6,
-  FR-045).
+- [X] T091 [P] [US5] Add RTL and bidi tests in `test/audit/rtl_bidi_text_test.dart` (isolates,
+  LTR values) and `test/audit/rtl_direction_test.dart` (gradients, mirroring) (US5 #4–#6, FR-045).
   - In `ar`, a row titled "جامعة APU" renders the FSI/PDI-wrapped text, and the subtitle keeps
     its position.
   - Fees, phone codes and prices are LRI-wrapped and equal the input.
   - `AppButton.primary`, `AppActionBar.primary` and `AppEmptyState`'s primary all resolve their
     gradient to topRight → bottomLeft.
   - Directional chevrons are mirrored. Non-directional icons (heart, bell) are not.
-- [ ] T092 [P] [US5] Add a small-screen sweep in `test/audit/small_screen_sweep_test.dart` (US5 #1,
+- [X] T092 [P] [US5] Add a small-screen sweep in `test/audit/small_screen_sweep_test.dart` (US5 #1,
   SC-003).
   - At 360 × 640 × 1.3 and 440 × 956 × 1.3, in `en` and `ar`, pump each of these and assert there
     is no exception:
@@ -1200,7 +1203,7 @@ checks everything together.
       list)
   - Repeat with `MediaQuery.boldText: true`: still no overflow, and the text is still in Cairo
     (spec edge case).
-- [ ] T093 [P] [US5] Lock the app to portrait on phones (FR-046, clarified 2026-10-24). Depends
+- [X] T093 [P] [US5] Lock the app to portrait on phones (FR-046, clarified 2026-10-24). Depends
   on T066, which also edits `bootstrap.dart`.
   - Add `lib/app/orientation.dart` with `lockPortrait()`, which calls
     `SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp])`.
@@ -1212,10 +1215,12 @@ checks everything together.
     main activity, so there is no rotated frame before Flutter starts.
   - Test in `test/app/orientation_test.dart`: mock `SystemChannels.platform` and assert that
     `SystemChrome.setPreferredOrientations` is sent with `['DeviceOrientation.portraitUp']`.
-- [ ] T094 [P] [US5] Make the iOS app iPhone-only (FR-046, clarified 2026-10-24; Maro approved
+- [X] T094 [P] [US5] Make the iOS app iPhone-only (FR-046, clarified 2026-10-24; Maro approved
   this store-configuration change in the clarify session).
-  - In `ios/Runner.xcodeproj/project.pbxproj`, set every `TARGETED_DEVICE_FAMILY = "1,2";` (three
-    build configurations) to `TARGETED_DEVICE_FAMILY = 1;`.
+  - In `ios/Runner.xcodeproj/project.pbxproj`, set every `TARGETED_DEVICE_FAMILY = "1,2";` to
+    `TARGETED_DEVICE_FAMILY = 1;`. There are nine, one per build configuration (Debug, Release and
+    Profile, plain and per flavor), all in the Runner project's configuration list; the Runner
+    target inherits them.
   - Change nothing else in the project: signing, bundle IDs and flavors stay as they are.
   - This can't be built on Windows. CI's `ios-build` job (simulator build) is the check, plus
     the iOS run in T103.

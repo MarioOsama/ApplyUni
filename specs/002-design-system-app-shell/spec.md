@@ -80,6 +80,19 @@ captured in the requirements below.)
   looks cut. → A (2026-10-26): Caller-supplied texts that can truncate lay out in their
   content's own direction (first strong character) and stay aligned to the app's start
   side, so English ends in "…" on the right and Arabic on the left in either language.
+- Q: Phase 3–5 reviews left small differences from the exports. Are they accepted? → A
+  (2026-10-26): Yes, all of them:
+  - With the real Cairo font the tab bar is 85–86 pt tall on the design frame, not the export's 84,
+    because the labels sit 1–2 pt taller.
+  - The 48 pt hit areas around 44 pt nav-bar visuals shift those visuals by 2–4 pt (back and close
+    at 18 instead of 16, the back title at 70 instead of 66, the large bell 22 from the edge, the
+    hero buttons 2 lower and further in).
+  - `AppScaffold`'s top slot keeps an 8 pt gap, and the large bar an 8 pt gap before the bell.
+  - The tab and contact details no export specifies (for example the tab's 12 pt pressed corner
+    and inset focus ring) stay as built and shown in the gallery.
+  - Where the framework's text-contrast check misreads thin Latin strokes at text scale 1.0 (two
+    not-found and fourteen tab layouts), it stays skipped; the real token colours are checked
+    instead.
 
 ### Session 2026-10-24
 
