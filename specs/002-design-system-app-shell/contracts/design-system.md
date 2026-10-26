@@ -27,6 +27,11 @@ listed in [../data-model.md](../data-model.md).
    - Directional icons come from `AppIcons` constants with `matchTextDirection`.
    - Names are isolated, and fees, phones, codes and file names are forced LTR, inside the
      component (R8). Callers pass raw strings.
+   - Caller-supplied text that can truncate takes its direction from its first strong
+     character and keeps the ambient start alignment, so the ellipsis marks the real cut
+     (Maro, 2026-10-26).
+   - `AppTextField` types LTR for email, URL and visible-password keyboards, like
+     `AppPhoneField` (Maro, 2026-10-26).
 6. **Localized generic text** comes from `context.l10n`:
    - Retry
    - Back, Close

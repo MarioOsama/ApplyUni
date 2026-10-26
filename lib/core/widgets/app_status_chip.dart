@@ -6,6 +6,7 @@ import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/theme/app_tone_colors.dart';
+import 'package:apply_uni_app/core/widgets/src/content_text.dart';
 import 'package:flutter/material.dart';
 
 /// The look of an [AppStatusChip] (C:StatusBadge, FR-018).
@@ -95,7 +96,7 @@ class AppStatusChip extends StatelessWidget {
                 SizedBox(width: AppSpacing.s6),
               ],
               Flexible(
-                child: Text(
+                child: ContentText(
                   label,
                   style: style,
                   maxLines: 1,

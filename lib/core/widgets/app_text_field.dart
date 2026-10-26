@@ -17,6 +17,13 @@ import 'package:flutter/material.dart';
 /// Helper text and disabled are derived (FR-051, R13): [helperText] shows
 /// under the field until an error replaces it, and `enabled: false` fades
 /// the field to `AppStateTokens.disabledOpacity` and makes it unfocusable.
+///
+/// Email, URL and password keyboards ([TextInputType.emailAddress],
+/// [TextInputType.url], [TextInputType.visiblePassword]) type left to right
+/// in Arabic too, so `maro@` never shows as `@maro`. This is automatic. Only
+/// the input is forced: the label, hint, helper and error keep the app's
+/// direction, and the input and hint stay on the field's start side (right
+/// in Arabic), so the hint doesn't jump when typing starts.
 class AppTextField extends StatelessWidget {
   /// Creates a text field labelled [label].
   ///
@@ -74,6 +81,15 @@ class AppTextField extends StatelessWidget {
   /// `AutofillHints`.
   final Iterable<String>? autofillHints;
 
+  /// Whether [keyboardType] holds latin-script data that must read left to
+  /// right. Compared by index: TextInputType has no usable `==` for these.
+  bool get _typesLeftToRight {
+    final index = keyboardType?.index;
+    return index == TextInputType.emailAddress.index ||
+        index == TextInputType.url.index ||
+        index == TextInputType.visiblePassword.index;
+  }
+
   @override
   Widget build(BuildContext context) {
     return FieldFrame(
@@ -89,6 +105,7 @@ class AppTextField extends StatelessWidget {
       onChanged: onChanged,
       focusNode: focusNode,
       autofillHints: autofillHints,
+      textDirection: _typesLeftToRight ? TextDirection.ltr : null,
     );
   }
 }

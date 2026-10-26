@@ -27,8 +27,14 @@ class BadgeEllipsisFloor extends SingleChildRenderObjectWidget {
     required this.label,
     required this.style,
     required super.child,
+    this.textDirection,
     super.key,
   });
+
+  /// The direction [child] lays the label out in, when it is not the ambient
+  /// one (a `ContentText` follows its content), so the "…" is painted on the
+  /// side the label would end on. Null for the ambient direction.
+  final TextDirection? textDirection;
 
   /// The label [child] draws.
   final String label;
@@ -50,7 +56,7 @@ class BadgeEllipsisFloor extends SingleChildRenderObjectWidget {
         label: label,
         style: _effectiveStyle(context),
         textScaler: MediaQuery.textScalerOf(context),
-        textDirection: Directionality.of(context),
+        textDirection: textDirection ?? Directionality.of(context),
         locale: Localizations.maybeLocaleOf(context),
       );
 
@@ -62,7 +68,7 @@ class BadgeEllipsisFloor extends SingleChildRenderObjectWidget {
     renderObject
       ..setText(label: label, style: _effectiveStyle(context))
       ..textScaler = MediaQuery.textScalerOf(context)
-      ..textDirection = Directionality.of(context)
+      ..textDirection = textDirection ?? Directionality.of(context)
       ..locale = Localizations.maybeLocaleOf(context);
   }
 }

@@ -1,0 +1,167 @@
+import 'package:apply_uni_app/app/dev/gallery/gallery_samples.dart';
+import 'package:apply_uni_app/app/dev/gallery/gallery_section.dart';
+import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:flutter/widgets.dart';
+
+/// The gallery's "Navigation bars" section.
+class NavBarsSection extends StatelessWidget {
+  /// Creates the section.
+  const NavBarsSection({super.key});
+
+  /// The section heading, shared with the gallery list and tests.
+  static const String sectionTitle = 'Navigation bars';
+
+  @override
+  Widget build(BuildContext context) {
+    return GallerySection(
+      title: sectionTitle,
+      children: [
+        for (final unread in const [true, false])
+          GallerySpecimen(
+            label: 'root, unread ${unread ? 'on' : 'off'}',
+            child: _Bar(
+              AppAppBar.root(
+                title: 'Apply Uni',
+                subtitle: 'Find your university',
+                languageLabel: 'EN',
+                hasUnread: unread,
+                onLanguage: () {},
+                onBell: () {},
+              ),
+            ),
+          ),
+        GallerySpecimen(
+          label: 'large, bell with count 3',
+          child: _Bar(
+            AppAppBar.large(
+              title: 'Applications',
+              subtitle: 'Track every application',
+              unreadCount: 3,
+              onBell: () {},
+            ),
+          ),
+        ),
+        GallerySpecimen(
+          label: 'large, count 99',
+          child: _Bar(
+            AppAppBar.large(title: 'Saved', unreadCount: 99, onBell: () {}),
+          ),
+        ),
+        GallerySpecimen(
+          label: 'large, count above 99',
+          child: _Bar(
+            AppAppBar.large(title: 'Saved', unreadCount: 100, onBell: () {}),
+          ),
+        ),
+        GallerySpecimen(
+          label: 'large, bell without count',
+          child: _Bar(AppAppBar.large(title: 'Profile', onBell: () {})),
+        ),
+        const GallerySpecimen(
+          label: 'large, no bell',
+          child: _Bar(AppAppBar.large(title: 'Profile')),
+        ),
+        GallerySpecimen(
+          label: 'back',
+          child: _Bar(AppAppBar.back(title: 'Details', onBack: () {})),
+        ),
+        GallerySpecimen(
+          label: 'back, trailing count',
+          child: _Bar(
+            AppAppBar.back(title: 'Programmes', trailing: '28', onBack: () {}),
+          ),
+        ),
+        GallerySpecimen(
+          label: 'back, long mixed-script title',
+          child: _Bar(
+            AppAppBar.back(
+              title:
+                  '${GallerySamples.mixedScriptName} '
+                  '${GallerySamples.longEnglishLabel}',
+              trailing: '12,345',
+              onBack: () {},
+            ),
+          ),
+        ),
+        GallerySpecimen(
+          label: 'modal, back',
+          child: _Bar(AppAppBar.modal(title: 'Filters', onBack: () {})),
+        ),
+        GallerySpecimen(
+          label: 'modal, back and action',
+          child: _Bar(
+            AppAppBar.modal(
+              title: 'Filters',
+              onBack: () {},
+              actionLabel: 'Reset',
+              onAction: () {},
+            ),
+          ),
+        ),
+        GallerySpecimen(
+          label: 'modal, close',
+          child: _Bar(
+            AppAppBar.modal(title: 'Filters', close: true, onBack: () {}),
+          ),
+        ),
+        GallerySpecimen(
+          label: 'modal, close and action',
+          child: _Bar(
+            AppAppBar.modal(
+              title: 'Filters',
+              close: true,
+              onBack: () {},
+              actionLabel: 'Reset',
+              onAction: () {},
+            ),
+          ),
+        ),
+        GallerySpecimen(
+          label: 'hero, with photo',
+          child: _Bar(
+            AppAppBar.hero(
+              photo: GallerySamples.logoImage,
+              onBack: () {},
+              onShare: () {},
+              onSave: () {},
+            ),
+          ),
+        ),
+        GallerySpecimen(
+          label: 'hero, no photo',
+          child: _Bar(
+            AppAppBar.hero(onBack: () {}, onShare: () {}, onSave: () {}),
+          ),
+        ),
+        GallerySpecimen(
+          label: 'hero, failed photo',
+          child: _Bar(
+            AppAppBar.hero(
+              photo: GallerySamples.brokenImage,
+              onBack: () {},
+              onShare: () {},
+              onSave: () {},
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Shows one bar as a specimen. The bars pad themselves by the status-bar
+/// inset, so the inset is removed here to keep each specimen exactly the bar.
+class _Bar extends StatelessWidget {
+  const _Bar(this.bar);
+
+  final Widget bar;
+
+  @override
+  Widget build(BuildContext context) {
+    return MediaQuery.removePadding(
+      context: context,
+      removeTop: true,
+      child: bar,
+    );
+  }
+}

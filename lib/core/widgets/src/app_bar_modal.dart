@@ -6,6 +6,7 @@ import 'package:apply_uni_app/core/theme/app_radii.dart';
 import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
+import 'package:apply_uni_app/core/widgets/src/content_text.dart';
 import 'package:apply_uni_app/core/widgets/src/interactive_surface.dart';
 import 'package:apply_uni_app/core/widgets/src/modal_bar_layout.dart';
 import 'package:apply_uni_app/core/widgets/src/nav_bar_frame.dart';
@@ -65,7 +66,7 @@ class AppBarModal extends StatelessWidget {
         ),
         title: Semantics(
           header: true,
-          child: Text(
+          child: ContentText(
             title,
             textAlign: TextAlign.center,
             maxLines: 1,
@@ -98,7 +99,7 @@ class _ActionLink extends StatelessWidget {
     return InteractiveSurface(
       shape: const RoundedRectangleBorder(borderRadius: AppRadii.pillBorder),
       onTap: onTap,
-      child: Text(
+      child: ContentText(
         label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,

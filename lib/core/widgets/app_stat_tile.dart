@@ -6,6 +6,7 @@ import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_strokes.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
+import 'package:apply_uni_app/core/widgets/src/content_text.dart';
 import 'package:apply_uni_app/core/widgets/src/fill_width.dart';
 import 'package:flutter/material.dart';
 
@@ -181,7 +182,7 @@ class _Label extends StatelessWidget {
   final TextStyle style;
 
   @override
-  Widget build(BuildContext context) => Text(
+  Widget build(BuildContext context) => ContentText(
     text,
     style: style,
     maxLines: 1,

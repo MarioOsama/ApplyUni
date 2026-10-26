@@ -16,6 +16,7 @@ import 'package:go_router/go_router.dart';
 /// - the **app-wide** language switch, which drives `LocaleCubit`, so the
 ///   whole shell is checked in Arabic, not just one subtree;
 /// - a link to each tab's test sub-screen, opened inside that tab's branch;
+/// - a link to the component gallery;
 /// - a link to the sample flow, which covers the tab bar.
 ///
 /// Dev builds only: nothing prod compiles imports `lib/app/dev/`. The
@@ -55,7 +56,14 @@ class DevToolsPage extends StatelessWidget {
             SizedBox(height: AppSpacing.s12),
             AppListCard(
               rows: [
-                // T070 adds the "Component gallery" row here, first.
+                AppListRow(
+                  title: 'Component gallery',
+                  subtitle: 'Every token and component, EN/AR, 1.0/1.3',
+                  leading: const AppRowLeading.icon(AppIcons.palette),
+                  trailing: AppRowTrailing.chevron,
+                  // Pushed, like the flow: closing comes back here.
+                  onTap: () => context.pushNamed(AppRoutes.devGallery),
+                ),
                 for (final tab in AppTab.values)
                   AppListRow(
                     title: '${tab.label(l10n)} test sub-screen',

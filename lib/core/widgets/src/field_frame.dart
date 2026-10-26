@@ -85,7 +85,9 @@ class FieldFrame extends StatefulWidget {
   /// Autofill hints for the platform's autofill service.
   final Iterable<String>? autofillHints;
 
-  /// Forces the input's direction (LTR for phone numbers, FR-045).
+  /// Forces the input's direction (LTR for phone numbers, FR-045). A forced
+  /// LTR input in an RTL app stays on the field's start side (right), so the
+  /// input and its hint sit together; the frame aligns it, callers don't.
   final TextDirection? textDirection;
 
   /// A box at the start of the field row (the country code). The frame
@@ -270,6 +272,12 @@ class _FieldFrameState extends State<FieldFrame> {
       onChanged: widget.onChanged,
       autofillHints: widget.autofillHints,
       textDirection: widget.textDirection,
+      // Forcing LTR makes `start` mean left, so ask for the app's start side.
+      textAlign:
+          widget.textDirection == TextDirection.ltr &&
+              Directionality.of(context) == TextDirection.rtl
+          ? TextAlign.right
+          : TextAlign.start,
       style: text.input.copyWith(color: colors.textPrimary),
       // FR-019's raspberry caret, set here so it holds under any theme.
       cursorColor: colors.primary,

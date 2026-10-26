@@ -11,6 +11,7 @@ import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/app_list_row_parts.dart';
 import 'package:apply_uni_app/core/widgets/src/badge_ellipsis_floor.dart';
+import 'package:apply_uni_app/core/widgets/src/content_text.dart';
 import 'package:apply_uni_app/core/widgets/src/icon_bubble.dart';
 import 'package:apply_uni_app/core/widgets/src/logo_tile.dart';
 import 'package:flutter/material.dart';
@@ -161,7 +162,8 @@ class _Badge extends StatelessWidget {
                 child: BadgeEllipsisFloor(
                   label: label,
                   style: style,
-                  child: Text(
+                  textDirection: contentDirection(label),
+                  child: ContentText(
                     label,
                     style: style,
                     maxLines: 1,

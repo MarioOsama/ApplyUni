@@ -2,6 +2,7 @@ import 'package:apply_uni_app/app/dev/dev_flow_page.dart';
 import 'package:apply_uni_app/app/dev/dev_language_switch.dart';
 import 'package:apply_uni_app/app/dev/dev_tab_sub_page.dart';
 import 'package:apply_uni_app/app/dev/dev_tools_page.dart';
+import 'package:apply_uni_app/app/dev/gallery/gallery_page.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
@@ -31,6 +32,7 @@ Finder _tabLink(AppTab tab, [AppLocalizations? l10n]) =>
     _row('${tab.label(l10n ?? _en)} test sub-screen');
 
 final Finder _flowLink = _row('Flow test');
+final Finder _galleryLink = _row('Component gallery');
 
 /// Opens Dev tools directly, as `flutter run --route /dev` would.
 Future<void> _openDevTools(WidgetTester tester, GoRouter router) async {
@@ -84,6 +86,7 @@ void main() {
             expect(_tabLink(tab, l10n), findsOneWidget);
           }
           expect(_flowLink, findsOneWidget);
+          expect(_galleryLink, findsOneWidget);
           // On the root navigator: the page covers the tab bar.
           expect(find.byType(AppTabBar), findsNothing);
         });
@@ -165,6 +168,38 @@ void main() {
       expect(find.byType(DevFlowPage), findsNothing);
       expect(locationOf(router), AppRoutes.devToolsPath);
       expect(find.byType(DevToolsPage), findsOneWidget);
+    });
+
+    testWidgets('the gallery link opens the gallery over Dev tools, and '
+        'closing it comes back', (tester) async {
+      final router = await harness.pump(tester);
+      await _openDevTools(tester, router);
+
+      await _tap(tester, _galleryLink);
+
+      expect(locationOf(router), AppRoutes.devGalleryPath);
+      expect(find.byType(GalleryPage), findsOneWidget);
+      expect(find.byType(AppTabBar), findsNothing);
+
+      await tester.tap(find.byIcon(AppIcons.x));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(GalleryPage), findsNothing);
+      expect(locationOf(router), AppRoutes.devToolsPath);
+    });
+
+    testWidgets('closing the gallery goes home when there is nothing to '
+        'pop', (tester) async {
+      final router = await harness.pump(tester);
+      router.go(AppRoutes.devGalleryPath);
+      await tester.pumpAndSettle();
+      expect(find.byType(GalleryPage), findsOneWidget);
+
+      await tester.tap(find.byIcon(AppIcons.x));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(GalleryPage), findsNothing);
+      expect(locationOf(router), AppRoutes.explorePath);
     });
 
     testWidgets('back goes home when there is nothing to pop', (tester) async {

@@ -78,6 +78,39 @@ void main() {
     });
   });
 
+  group('contentDirection', () {
+    test('is LTR for Latin text and RTL for Arabic text', () {
+      expect(contentDirection('Cairo University'), TextDirection.ltr);
+      expect(contentDirection('جامعة القاهرة'), TextDirection.rtl);
+    });
+
+    test('follows the first strong character in mixed text', () {
+      expect(contentDirection('جامعة APU'), TextDirection.rtl);
+      expect(contentDirection('APU جامعة'), TextDirection.ltr);
+    });
+
+    test('skips leading digits, spaces and punctuation', () {
+      expect(contentDirection('  (2026) Computer Science'), TextDirection.ltr);
+      expect(contentDirection('١٢٣ - جامعة'), TextDirection.rtl);
+    });
+
+    test('is null when there is no strong character', () {
+      expect(contentDirection('12,500.00'), isNull);
+      expect(contentDirection('+20 100 123 4567'), isNull);
+      expect(contentDirection('١٢٬٥٠٠'), isNull);
+      expect(contentDirection(' - '), isNull);
+      expect(contentDirection(''), isNull);
+    });
+
+    test('skips the isolates ltr() and isolate() add', () {
+      expect(contentDirection(ltr('Bachelor')), TextDirection.ltr);
+      expect(contentDirection(isolate('جامعة')), TextDirection.rtl);
+      expect(contentDirection(ltr('EGP 12,500')), TextDirection.ltr);
+      expect(contentDirection(ltr('12,500')), isNull);
+      expect(contentDirection(ltr('')), isNull);
+    });
+  });
+
   // Cairo has no glyphs for U+2066–U+2069 (research R1). The isolates must
   // still draw nothing: no tofu box and no fallback glyph. Either would add
   // width, so the wrapped text must be exactly as wide as the plain text.

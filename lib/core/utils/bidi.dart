@@ -14,6 +14,8 @@
 /// default-ignorable (research R8, checked by width in `bidi_test.dart`).
 library;
 
+import 'package:flutter/painting.dart' show TextDirection;
+
 /// U+2068 FIRST STRONG ISOLATE: the isolated text takes the direction of its
 /// first strong character.
 const String _firstStrongIsolate = '\u2068';
@@ -41,3 +43,27 @@ String isolate(String text) =>
 /// reverse order, with the `+` at the far end. [text] is returned
 /// unchanged inside the isolate; digits and separators stay as passed.
 String ltr(String text) => '$_leftToRightIsolate$text$_popDirectionalIsolate';
+
+final RegExp _letter = RegExp(r'\p{L}', unicode: true);
+
+/// Hebrew, Arabic, Syriac, Thaana, N'Ko and Arabic presentation forms: the
+/// right-to-left scripts Cairo and the catalogue can contain.
+bool _isRtlRune(int rune) =>
+    (rune >= 0x0590 && rune <= 0x08FF) ||
+    (rune >= 0xFB1D && rune <= 0xFDFF) ||
+    (rune >= 0xFE70 && rune <= 0xFEFF);
+
+/// The direction of [text]'s first strong character, or null when it has none
+/// (digits, punctuation, spaces or an empty string).
+///
+/// This is the paragraph direction the Unicode bidi algorithm would pick for
+/// the text (rules P2/P3). Only letters are strong here, so the isolates and
+/// marks that [isolate] and [ltr] add, digits and punctuation are skipped. It
+/// does not look inside a wrapper: `ltr('جامعة')` still reports RTL.
+TextDirection? contentDirection(String text) {
+  for (final rune in text.runes) {
+    if (!_letter.hasMatch(String.fromCharCode(rune))) continue;
+    return _isRtlRune(rune) ? TextDirection.rtl : TextDirection.ltr;
+  }
+  return null;
+}

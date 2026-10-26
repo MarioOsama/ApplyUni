@@ -1037,7 +1037,7 @@ build.
 
   The bundled brand logo is the sample image.
 
-- [ ] T069 [US4] Add the gallery state and cubit, with tests in
+- [X] T069 [US4] Add the gallery state and cubit, with tests in
   `test/app/dev/gallery/gallery_cubit_test.dart`. Run `fvm dart run build_runner build --delete-conflicting-outputs`
   and keep `gallery_state.freezed.dart`.
   - **`lib/app/dev/gallery/gallery_state.dart`**: a freezed `GalleryState` (`locale`, which is
@@ -1046,7 +1046,7 @@ build.
     `toggleTextScale()`. It never touches `LocaleCubit`.
   - **Tests**: `bloc_test` covering every transition. The coverage gate counts `*_cubit.dart`
     files, so this one needs 100%.
-- [ ] T070 [US4] Add the gallery page and its scaffolding. Depends on T069.
+- [X] T070 [US4] Add the gallery page and its scaffolding. Depends on T069.
   - **`lib/app/dev/gallery/gallery_frame.dart`**: `GalleryFrame` (`state`, `child`). It wraps the
     child in `Localizations.override(locale)`, which brings `Directionality`, then
     `Theme(data: AppTheme.light(locale))`, then `MediaQuery` with `TextScaler.linear(textScale)`.
@@ -1055,34 +1055,36 @@ build.
     shared helpers.
   - **`lib/app/dev/gallery/gallery_page.dart`**: `GalleryPage`. It has an `AppAppBar.modal` with
     the EN/AR and 1.0/1.3 toggles, and a `GalleryFrame` around a scrollable list of the 16
-    section widgets below.
+    section widgets below. The modal bar holds one action, so it switches EN/AR (naming the
+    language a tap switches to), and two `AppChip.sm` chips in the scaffold's `top` slot switch
+    1.0/1.3. Only the list sits inside `GalleryFrame`; the page chrome keeps the app's locale.
   - **Section stubs**: create one stub file per section now (a title only), so the section tasks
     can run in parallel without editing `gallery_page.dart`.
   - **Route**: add `/dev/gallery` to `createDevRoutes()`, with a `BlocProvider(create: (_) => GalleryCubit())`
     in the route builder, and add a "Component gallery" link to `DevToolsPage`.
-- [ ] T071 [P] [US4] Fill `lib/app/dev/gallery/sections/foundations_colors_section.dart`.
+- [X] T071 [P] [US4] Fill `lib/app/dev/gallery/sections/foundations_colors_section.dart`.
   - A swatch for every `AppColors` token, with its name and hex.
   - The plumage row.
   - Every `AppColorsExtension` role, including the status tone pairs.
-- [ ] T072 [P] [US4] Fill `lib/app/dev/gallery/sections/foundations_type_section.dart`.
+- [X] T072 [P] [US4] Fill `lib/app/dev/gallery/sections/foundations_type_section.dart`.
   - Every named and component style.
   - Each style shows its size, weight and line height, with sample text in English and Arabic
     side by side, whatever the gallery locale. Use the `en` and `ar` `AppTypography` sets
     directly, so the +0.15 shows.
-- [ ] T073 [P] [US4] Fill `lib/app/dev/gallery/sections/foundations_scales_section.dart`.
+- [X] T073 [P] [US4] Fill `lib/app/dev/gallery/sections/foundations_scales_section.dart`.
   - Spacing bars, radius samples, `AppSizes`, `AppStrokes`, `AppShadows` (`segmentThumb`,
     `heroScrim`), `AppMotion`, and `AppStateTokens`, which is tagged "derived".
-- [ ] T074 [P] [US4] Fill `lib/app/dev/gallery/sections/foundations_icons_section.dart`.
+- [X] T074 [P] [US4] Fill `lib/app/dev/gallery/sections/foundations_icons_section.dart`.
   - A grid over `AppIcons.all` / `names` (no runtime `IconData`).
   - The icon sizes.
   - The two chevrons shown mirrored in RTL.
-- [ ] T075 [P] [US4] Fill `lib/app/dev/gallery/sections/buttons_section.dart`.
+- [X] T075 [P] [US4] Fill `lib/app/dev/gallery/sections/buttons_section.dart`.
   - `AppButton`: every variant with and without an icon, full width and content width.
   - `AppIconButton`: outlined and floating.
   - Pressed and focused (forced with `ForcedInteractionState`), disabled and loading, all tagged
     "derived".
   - A long Arabic label.
-- [ ] T076 [P] [US4] Fill `lib/app/dev/gallery/sections/fields_section.dart`.
+- [X] T076 [P] [US4] Fill `lib/app/dev/gallery/sections/fields_section.dart`.
   - `AppTextField`:
     - default, with a value and with a placeholder
     - focus (forced)
@@ -1091,44 +1093,44 @@ build.
     - helper and disabled, tagged "derived"
   - `AppPhoneField`.
   - The lineStrong border, tagged "Δ".
-- [ ] T077 [P] [US4] Fill `lib/app/dev/gallery/sections/chips_badges_section.dart`.
+- [X] T077 [P] [US4] Fill `lib/app/dev/gallery/sections/chips_badges_section.dart`.
   - `AppChip` md and sm, selected and unselected, tag and tagNeutral.
   - Pressed and disabled, tagged "derived".
   - `AppStatusChip`: all four tones.
   - A long badge that truncates.
-- [ ] T078 [P] [US4] Fill `lib/app/dev/gallery/sections/banners_section.dart`.
+- [X] T078 [P] [US4] Fill `lib/app/dev/gallery/sections/banners_section.dart`.
   - `AppBanner`: info, tint, error and offline, with and without a title.
-- [ ] T079 [P] [US4] Fill `lib/app/dev/gallery/sections/rows_cards_section.dart`.
+- [X] T079 [P] [US4] Fill `lib/app/dev/gallery/sections/rows_cards_section.dart`.
   - `AppListRow`: every leading × trailing option the export shows, with and without a divider,
     the "جامعة APU" mixed-script title, a long title, and missing and broken logos.
   - `AppCard`, normal and large, and `AppListCard`.
   - Pressed, tagged "derived".
-- [ ] T080 [P] [US4] Fill `lib/app/dev/gallery/sections/tiles_section.dart`.
+- [X] T080 [P] [US4] Fill `lib/app/dev/gallery/sections/tiles_section.dart`.
   - `AppUniversityCard`, full and compact, including a failed photo.
   - `AppFieldTile`, and `AppStatTile` outline, detail and fee.
-- [ ] T081 [P] [US4] Fill `lib/app/dev/gallery/sections/tracker_section.dart`.
+- [X] T081 [P] [US4] Fill `lib/app/dev/gallery/sections/tracker_section.dart`.
   - `AppProgressSegments`: totals 2–5, each at every step from 0 to the total, plus an
     out-of-range step.
   - `AppTrackerTimeline`: done, current with a note, and upcoming steps, plus 7 steps (reused
     plumage).
-- [ ] T082 [P] [US4] Fill `lib/app/dev/gallery/sections/notifications_section.dart`.
+- [X] T082 [P] [US4] Fill `lib/app/dev/gallery/sections/notifications_section.dart`.
   - `AppNotificationRow`: apricot and plain × read and unread × with and without a university.
-- [ ] T083 [P] [US4] Fill `lib/app/dev/gallery/sections/states_section.dart`.
+- [X] T083 [P] [US4] Fill `lib/app/dev/gallery/sections/states_section.dart`.
   - `AppEmptyState`: blush and neutral, with 0, 1 and 2 actions.
   - `AppErrorState` and `AppOfflineState`.
   - `AppSkeletonCard` with 1–4 rows.
-- [ ] T084 [P] [US4] Fill `lib/app/dev/gallery/sections/nav_bars_section.dart`.
+- [X] T084 [P] [US4] Fill `lib/app/dev/gallery/sections/nav_bars_section.dart`.
   - `AppAppBar` in all five variants with their options:
     - root, with unread on and off
     - large, with a bell and a count
     - back, with a trailing count
     - modal, with back or close and an action
     - hero, with and without a photo
-- [ ] T085 [P] [US4] Fill `lib/app/dev/gallery/sections/bars_section.dart`.
+- [X] T085 [P] [US4] Fill `lib/app/dev/gallery/sections/bars_section.dart`.
   - `AppTabBar`: each tab active, with pressed tagged "derived".
   - `AppActionBar`: primary, navy and contact × save on and off × secondary on and off × caption
     on and off.
-- [ ] T086 [P] [US4] Fill `lib/app/dev/gallery/sections/deviations_section.dart` (FR-040–FR-043).
+- [X] T086 [P] [US4] Fill `lib/app/dev/gallery/sections/deviations_section.dart` (FR-040–FR-043).
   - The export gradient (`AppGradients.exportPrimary`) next to the adopted one, with white
     "Apply now" on each, and their contrast ratios.
   - Slate vs Slate Dark on Ghost and on Blush.
@@ -1136,7 +1138,7 @@ build.
   - The lineStrong 1.3:1 and control 1.67:1 borders, tagged as accepted Δ.
   - The derived Material theme values, each tagged "derived": `SnackBar`, `AlertDialog`, a
     bottom-sheet sample, `Radio`, `Switch`, `Checkbox` and a `Scrollbar`.
-- [ ] T087 [US4] Add a gallery smoke test in `test/app/dev/gallery/gallery_page_test.dart`.
+- [X] T087 [US4] Add a gallery smoke test in `test/app/dev/gallery/gallery_page_test.dart`.
   Depends on T070–T086.
   - Pump `GalleryPage` at 360 × 640.
   - For each state of `en`/`ar` × 1.0/1.3: scroll through every section, check

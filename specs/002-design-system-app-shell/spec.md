@@ -72,6 +72,14 @@ captured in the requirements below.)
 - Q: A loading button blocks taps but is still announced as enabled. → A (2026-10-26): While
   loading it is announced as disabled, with its "Loading" label; it still looks unchanged
   (R13).
+- Q: The Phase 6 device check found an email typed in the Arabic app shown as "@maro". What
+  direction do text fields type in? → A (2026-10-26): `AppTextField` types left-to-right
+  automatically for email, URL and visible-password keyboards, like the phone field; label,
+  hint and error keep the app's direction.
+- Q: English content that truncates in the Arabic app draws its "…" on the left, so the start
+  looks cut. → A (2026-10-26): Caller-supplied texts that can truncate lay out in their
+  content's own direction (first strong character) and stay aligned to the app's start
+  side, so English ends in "…" on the right and Arabic on the left in either language.
 
 ### Session 2026-10-24
 
@@ -509,7 +517,9 @@ directions)
 - **FR-045**: Every component MUST lay out correctly in right-to-left: direction-aware padding and
   alignment, mirrored directional icons, mirrored gradient angle (135° → 225°), tab order
   mirrored. Catalogue names MUST be bidi-isolated; fees, phone numbers, codes and file names MUST
-  stay left-to-right and print exactly as provided.
+  stay left-to-right and print exactly as provided. Caller-supplied text that can truncate MUST
+  lay out in its own content direction, aligned to the app's start side, so its ellipsis marks
+  the real cut. Email, URL and password input MUST be typed left-to-right.
 - **FR-046**: All components and the shell MUST scale from the 402 × 874 design frame and lay out
   without overflow from 360 × 640 up to 440 × 956 (the largest current phone), at text scale 1.0
   to 1.3, in portrait. The app MUST be locked to portrait on phones (Android and iOS); rotating

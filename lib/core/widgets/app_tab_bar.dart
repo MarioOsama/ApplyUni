@@ -5,6 +5,7 @@ import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_strokes.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
+import 'package:apply_uni_app/core/widgets/src/content_text.dart';
 import 'package:apply_uni_app/core/widgets/src/interactive_surface.dart';
 import 'package:flutter/material.dart';
 
@@ -153,7 +154,7 @@ class _TabItem extends StatelessWidget {
               children: [
                 // No semantic label: the label below is what is announced.
                 Icon(item.icon, size: AppIconSizes.tab, color: color),
-                Text(
+                ContentText(
                   item.label,
                   style: style,
                   maxLines: 1,

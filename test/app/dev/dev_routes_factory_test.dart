@@ -22,13 +22,14 @@ List<GoRoute> _goRoutes(List<RouteBase> routes) {
 
 void main() {
   group('createDevRoutes', () {
-    test('puts /dev and /dev/flow on the root navigator', () {
+    test('puts /dev, /dev/gallery and /dev/flow on the root navigator', () {
       final routes = _goRoutes(createDevRoutes().routes);
 
       expect(
         [for (final r in routes) (r.name, r.path)],
         [
           (AppRoutes.devTools, AppRoutes.devToolsPath),
+          (AppRoutes.devGallery, AppRoutes.devGalleryPath),
           (AppRoutes.devFlow, AppRoutes.devFlowPath),
         ],
       );

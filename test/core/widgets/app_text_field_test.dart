@@ -622,4 +622,119 @@ void main() {
     expect(editable.textInputAction, TextInputAction.next);
     expect(editable.autofillHints, [AutofillHints.name]);
   });
+
+  group('input direction follows the keyboard', () {
+    final ltrKeyboards = [
+      TextInputType.emailAddress,
+      TextInputType.url,
+      TextInputType.visiblePassword,
+    ];
+    final ambientKeyboards = [
+      TextInputType.text,
+      TextInputType.name,
+      TextInputType.number,
+    ];
+
+    testWidgets('email, url and password type left to right in en and ar', (
+      tester,
+    ) async {
+      for (final type in ltrKeyboards) {
+        await forEachLayout(
+          tester,
+          (context) => AppTextField(
+            label: _sample(context).label,
+            hint: 'name@example.com',
+            keyboardType: type,
+          ),
+          (layout) {
+            final editable = tester.widget<EditableText>(_input);
+            expect(editable.textDirection, TextDirection.ltr);
+            // The input sits on the field's start side, so the hint does too.
+            expect(
+              editable.textAlign,
+              _isRtl(layout) ? TextAlign.right : TextAlign.start,
+            );
+            final boxRect = tester.getRect(_box);
+            final hintRect = tester.getRect(_textOf('name@example.com'));
+            if (_isRtl(layout)) {
+              expect(hintRect.right, lessThanOrEqualTo(boxRect.right));
+              expect(
+                boxRect.right - hintRect.right,
+                lessThan(boxRect.width / 4),
+              );
+            } else {
+              expect(hintRect.left - boxRect.left, lessThan(boxRect.width / 4));
+            }
+            // The label keeps the app's direction.
+            final labelRect = tester.getRect(
+              _textOf(_sample(tester.element(_field)).label),
+            );
+            if (_isRtl(layout)) {
+              expect(labelRect.right, moreOrLessEquals(boxRect.right));
+            } else {
+              expect(labelRect.left, moreOrLessEquals(boxRect.left));
+            }
+            expectNoOverflow(tester);
+          },
+        );
+      }
+    });
+
+    testWidgets('text, name and number follow the ambient direction', (
+      tester,
+    ) async {
+      for (final type in [...ambientKeyboards, null]) {
+        await forEachLayout(
+          tester,
+          (context) => AppTextField(label: 'Name', keyboardType: type),
+          (layout) {
+            final editable = tester.widget<EditableText>(_input);
+            expect(editable.textDirection, isNull);
+            expect(editable.textAlign, TextAlign.start);
+            expect(
+              Directionality.of(tester.element(_input)),
+              _isRtl(layout) ? TextDirection.rtl : TextDirection.ltr,
+            );
+          },
+          layouts: [ComponentLayout.all.first, ComponentLayout.all[3]],
+        );
+      }
+    });
+
+    testWidgets('in ar, typing maro@ keeps the @ after maro', (tester) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await pumpComponent(
+        tester,
+        (context) => AppTextField(
+          label: 'البريد',
+          controller: controller,
+          keyboardType: TextInputType.emailAddress,
+        ),
+        locale: const Locale('ar'),
+      );
+      await tester.enterText(_input, 'maro@');
+      await tester.pump();
+      expect(controller.text, 'maro@');
+      final editable = tester.widget<EditableText>(_input);
+      expect(editable.textDirection, TextDirection.ltr);
+
+      // In an LTR paragraph the "@" (last) lies to the right of "maro".
+      final painter = TextPainter(
+        text: TextSpan(text: controller.text, style: editable.style),
+        textDirection: editable.textDirection,
+      )..layout();
+      addTearDown(painter.dispose);
+      final at = painter.getOffsetForCaret(
+        const TextPosition(offset: 4),
+        Rect.zero,
+      );
+      final end = painter.getOffsetForCaret(
+        const TextPosition(offset: 5),
+        Rect.zero,
+      );
+      expect(end.dx, greaterThan(at.dx));
+      expect(at.dx, greaterThan(0));
+    });
+  });
 }

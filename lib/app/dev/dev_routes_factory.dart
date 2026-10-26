@@ -1,12 +1,15 @@
 import 'package:apply_uni_app/app/dev/dev_flow_page.dart';
 import 'package:apply_uni_app/app/dev/dev_tab_sub_page.dart';
 import 'package:apply_uni_app/app/dev/dev_tools_page.dart';
+import 'package:apply_uni_app/app/dev/gallery/gallery_cubit.dart';
+import 'package:apply_uni_app/app/dev/gallery/gallery_page.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/dev_routes.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 /// Builds the dev-only routes and entry that `main_dev.dart` passes through
@@ -15,7 +18,8 @@ import 'package:go_router/go_router.dart';
 /// It lives in `lib/app/dev/` so that only the dev entry point references
 /// the dev pages, and prod builds drop them.
 ///
-/// - `routes`: `/dev` ([DevToolsPage]) and `/dev/flow` ([DevFlowPage]),
+/// - `routes`: `/dev` ([DevToolsPage]), `/dev/gallery` ([GalleryPage]) and
+///   `/dev/flow` ([DevFlowPage]),
 ///   on the root navigator so they cover the tab bar.
 /// - `tabSubRoutes`: one `dev-sub` route per tab ([DevTabSubPage]), named
 ///   with `AppRoutes.devTabSubOf` because go_router rejects duplicate
@@ -29,7 +33,15 @@ DevRoutes createDevRoutes() => DevRoutes(
       parentNavigatorKey: AppRouter.rootNavigatorKey,
       builder: (_, _) => const DevToolsPage(),
     ),
-    // T070 adds `/dev/gallery` (AppRoutes.devGallery) here.
+    GoRoute(
+      name: AppRoutes.devGallery,
+      path: AppRoutes.devGalleryPath,
+      parentNavigatorKey: AppRouter.rootNavigatorKey,
+      builder: (_, _) => BlocProvider(
+        create: (_) => GalleryCubit(),
+        child: const GalleryPage(),
+      ),
+    ),
     GoRoute(
       name: AppRoutes.devFlow,
       path: AppRoutes.devFlowPath,

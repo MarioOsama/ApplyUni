@@ -219,16 +219,29 @@ void main() {
         final editable = tester.widget<EditableText>(_input);
         expect(editable.textDirection, TextDirection.ltr);
         expect(editable.keyboardType, TextInputType.phone);
-        // The number reads from the box's left edge in Arabic too.
+        final rtl = layout.locale.languageCode == 'ar';
+        // Left to right in both languages, on the field's start side: next
+        // to the code box and where the hint sits (left in en, right in ar).
+        expect(editable.textAlign, rtl ? TextAlign.right : TextAlign.start);
         final paragraph = tester
             .state<EditableTextState>(_input)
             .renderEditable;
         expect(paragraph.textDirection, TextDirection.ltr);
-        final caretStart = paragraph.localToGlobal(
+        final inputRect = tester.getRect(_input);
+        final first = paragraph.localToGlobal(
           paragraph.getLocalRectForCaret(const TextPosition(offset: 0)).topLeft,
         );
-        final inputRect = tester.getRect(_input);
-        expect(caretStart.dx, moreOrLessEquals(inputRect.left, epsilon: 1));
+        final last = paragraph.localToGlobal(
+          paragraph
+              .getLocalRectForCaret(const TextPosition(offset: _number.length))
+              .topRight,
+        );
+        expect(first.dx, lessThan(last.dx));
+        if (rtl) {
+          expect(last.dx, moreOrLessEquals(inputRect.right, epsilon: 2));
+        } else {
+          expect(first.dx, moreOrLessEquals(inputRect.left, epsilon: 1));
+        }
       },
       layouts: [ComponentLayout.all.first, ComponentLayout.all[3]],
     );
