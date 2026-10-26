@@ -87,28 +87,32 @@ void main() {
       expectClean(redactor.redactText(jsonEncode(signInBody)), planted);
     });
 
-    test('the login reply hides the token, names, email and phone', () {
-      final reply = loginReply();
-      final data = reply['data']! as Map<String, Object?>;
-      final user = data['user']! as Map<String, Object?>;
-      final secrets = [
-        data['token']! as String,
-        // The token without its masked signature, which is what a JWT
-        // pattern would match.
-        (data['token']! as String).split('.').take(2).join('.'),
-        user['firstName']! as String,
-        user['lastName']! as String,
-        user['email']! as String,
-        user['phoneNumber']! as String,
-      ];
-      // Guards the absence checks: each secret is really in the reply.
-      for (final secret in secrets) {
-        expect(jsonEncode(reply), contains(secret), reason: secret);
-      }
+    test(
+      'the login reply hides the token, user id, names, email and phone',
+      () {
+        final reply = loginReply();
+        final data = reply['data']! as Map<String, Object?>;
+        final user = data['user']! as Map<String, Object?>;
+        final secrets = [
+          data['token']! as String,
+          // The token without its masked signature, which is what a JWT
+          // pattern would match.
+          (data['token']! as String).split('.').take(2).join('.'),
+          user['id']! as String,
+          user['firstName']! as String,
+          user['lastName']! as String,
+          user['email']! as String,
+          user['phoneNumber']! as String,
+        ];
+        // Guards the absence checks: each secret is really in the reply.
+        for (final secret in secrets) {
+          expect(jsonEncode(reply), contains(secret), reason: secret);
+        }
 
-      expectClean(redactor.redact(reply), secrets);
-      expectClean(redactor.redactText(jsonEncode(reply)), secrets);
-    });
+        expectClean(redactor.redact(reply), secrets);
+        expectClean(redactor.redactText(jsonEncode(reply)), secrets);
+      },
+    );
   });
 
   group('Redactor.redact (keys)', () {
@@ -337,6 +341,26 @@ void main() {
       final text = redactor.redactText('Bearer $jwt');
 
       expect(text, 'Bearer $redacted');
+    });
+
+    test('replaces a GUID, which is how a user id looks', () {
+      expect(
+        redactor.redactText(
+          'user 8BCA3327-2aac-47ba-a227-3e155100d794 signed in',
+        ),
+        'user ${Redactor.placeholder} signed in',
+      );
+    });
+
+    test('replaces user id keys whatever the value', () {
+      expect(
+        redactor.redact(<String, Object?>{'userId': 42, 'user_id': 'u-1'}),
+        {'userId': Redactor.placeholder, 'user_id': Redactor.placeholder},
+      );
+      expect(
+        redactor.redactText('userId=42'),
+        'userId=${Redactor.placeholder}',
+      );
     });
 
     test('replaces an email address', () {
