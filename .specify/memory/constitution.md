@@ -169,11 +169,19 @@ Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
   MUST link the screens it implements. If a screen has no design, ask before inventing one.
 - All colors, text styles, spacing, radii and shadows MUST come from `core/theme/` tokens. **No
   hardcoded colors, font sizes or magic numbers in widgets.**
-- `flutter_screenutil` design size: **402 × 874** (the Claude Design frame). Dimensions use
-  `.w/.h/.r/.sp`.
-- Reuse `core/widgets/` components (buttons, text fields, app bar, cards, empty/error states,
-  shimmer skeletons, upload tile with `dotted_border`). Add a new shared component instead of
-  duplicating one.
+- `flutter_screenutil` design size: **402 × 874** (the Claude Design frame). Scaling happens only
+  inside `core/theme/` tokens; widgets MUST NOT call `.w/.h/.r/.sp`. Text uses `.sp` floored at the
+  design size, dimensions `.w`, radii `.r`; `.h` is not used. The 48 × 48 minimum tap target is
+  unscaled.
+- Reuse `core/widgets/` components (`widgets.dart`): buttons and icon buttons, chips and status
+  chips, text and phone fields, banners, list rows and list cards, cards and university cards,
+  field, stat and progress tiles, the tracker timeline, notification rows, empty/error/offline
+  states, shimmer skeletons, the app bar (root, large, back, modal, hero), the tab bar, the action
+  bar and the page scaffolds. Add a new shared component instead of duplicating one. Components with
+  no design yet (password field, snackbar, search field, segment control, dropdown and picker,
+  multi-line field, radio and switch rows, confirmation dialog, avatar header) are added by the
+  first spec that needs them, once Claude Design covers them. The upload tile with `dotted_border`
+  and the file row come with spec 008.
 - Every data screen MUST handle: **loading (shimmer)**, **empty**, **error with retry**, and
   **offline**.
 - Accessibility: min tap target 48×48, semantic labels on icons/images, supports text scale up to
@@ -379,4 +387,4 @@ other violation requires amending `CLAUDE.md` first.*
 5. **Compliance review.** Every `plan.md` MUST pass the Constitution Check before Phase 0 and after
    Phase 1. Every PR MUST be reviewed against the Definition of Done (Principle XIV).
 
-**Version**: 1.8.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-10-24
+**Version**: 1.9.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-10-26

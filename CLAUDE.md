@@ -252,11 +252,19 @@ test/                               # mirrors lib/
   spec links the screens it implements. If a screen has no design, ask before inventing one.
 - All colors, text styles, spacing, radii and shadows come from `core/theme/` tokens. **No hardcoded
   colors, font sizes or magic numbers in widgets.**
-- `flutter_screenutil` design size: **402 × 874** (the Claude Design frame). Use `.w/.h/.r/.sp`
-  for dimensions.
-- Reuse `core/widgets/` components (buttons, text fields, app bar, cards, empty/error states,
-  shimmer skeletons, upload tile with `dotted_border`). Add a new shared component instead of
-  duplicating one.
+- `flutter_screenutil` design size: **402 × 874** (the Claude Design frame). Scaling happens only
+  inside `core/theme/` tokens; widgets never call `.w/.h/.r/.sp`. Text uses `.sp` floored at the
+  design size, dimensions `.w`, radii `.r`; `.h` is not used. The 48 × 48 minimum tap target is
+  unscaled.
+- Reuse `core/widgets/` components (`widgets.dart`): buttons and icon buttons, chips and status
+  chips, text and phone fields, banners, list rows and list cards, cards and university cards,
+  field, stat and progress tiles, the tracker timeline, notification rows, empty/error/offline
+  states, shimmer skeletons, the app bar (root, large, back, modal, hero), the tab bar, the action
+  bar and the page scaffolds. Add a new shared component instead of duplicating one. Components with
+  no design yet (password field, snackbar, search field, segment control, dropdown and picker,
+  multi-line field, radio and switch rows, confirmation dialog, avatar header) are added by the
+  first spec that needs them, once Claude Design covers them. The upload tile with `dotted_border`
+  and the file row come with spec 008.
 - Every data screen handles: **loading (shimmer)**, **empty**, **error with retry**, and
   **offline**.
 - Accessibility: min tap target 48×48, semantic labels on icons/images, supports text scale up to
@@ -355,7 +363,7 @@ fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-fr
 | #   | Spec                                                       | Main endpoints                                                                     | Status |
 | --- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------ |
 | 001 | Project foundation                                         | —                                                                                  | 🟡     |
-| 002 | Design system & app shell                                  | —                                                                                  | ⬜     |
+| 002 | Design system & app shell                                  | —                                                                                  | 🟡     |
 | 003 | Authentication & session (login, student register, logout) | `Auth/login`, `Auth/create`, `Auth/logout`                                         | ⬜     |
 | 004 | Password recovery & change password                        | `Auth/forgot-password`, `verify-otp`, `reset-password`, `change-password`          | ⬜     |
 | 005 | University discovery & saved (favourites)                  | `Universities?category=` (favourites storage `[NEEDS CLARIFICATION]`)              | ⬜     |
@@ -367,7 +375,8 @@ fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-fr
 | 011 | Release readiness (stores)                                 | —                                                                                  | ⬜     |
 
 Status: ⬜ not started · 🟡 implemented, in review or waiting on an open check · ✅ done (Definition of
-done met). 001 waits on its iOS simulator run (T075).
+done met). 001 waits on its iOS simulator run (T075). 002 waits on Maro's gallery sign-off and
+the real-device checks (T102, T103).
 
 Blocker for 010/011: Apple requires in-app account deletion for any app that allows sign-up.
 The backend team is building the endpoint; 011 can't ship without it.
@@ -376,6 +385,10 @@ The backend team is building the endpoint; 011 can't ship without it.
 
 ## Changelog
 
+- 2026-10-26 — v1.9: §8 lists the components spec 002 built. Components with no design yet are
+  added by the spec that first needs them; the upload tile and `dotted_border` move to spec 008.
+  §8's scaling rule now matches 002's research R4: tokens scale, text `.sp` floored at the design
+  size, no `.h`, an unscaled 48 tap target. Approved in Maro's spec 002 plan brief.
 - 2026-10-24 — v1.8: `lib/app/dev/` added to §4 for dev-flavor-only code (component gallery, dev
   tools). Only `main_dev.dart` imports it, so prod never compiles it. Maro named the path in his
   spec 002 plan brief. `app/router/` also holds the tab shell and its placeholder pages.

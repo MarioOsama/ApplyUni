@@ -1232,7 +1232,7 @@ portrait-only and iPhone-only.
 
 ## Phase 8: Polish & cross-cutting concerns
 
-- [ ] T095 Add golden tests (R16). Use **one task**, because a golden committed without Linux
+- [X] T095 Add golden tests (R16). Use **one task**, because a golden committed without Linux
   baselines turns CI red.
   - **Tests**: `test/core/widgets/goldens/buttons_golden_test.dart`,
     `fields_golden_test.dart`, `cards_golden_test.dart` (ListRow card, UniversityCard) and
@@ -1250,13 +1250,13 @@ portrait-only and iPhone-only.
       paths, so run `fvm flutter pub get` on Windows afterwards.
   - **Check**: confirm `flutter test --tags golden` passes in the same container.
   - Never write baselines on Windows.
-- [ ] T096 [P] Update `README.md`:
+- [X] T096 [P] Update `README.md`:
   - the fonts (how Cairo was generated, and where the licences are)
   - Lucide icons (how to add a codepoint from `lucide.css`)
   - the gallery (`/dev/gallery`, its toggles, and that it is dev-only)
   - the token scan
   - goldens (the Linux-only Docker command)
-- [ ] T097 Amend `CLAUDE.md` as **v1.9** (approved in Maro's plan brief, "§8 if the component list
+- [X] T097 Amend `CLAUDE.md` as **v1.9** (approved in Maro's plan brief, "§8 if the component list
   changed").
   - Rewrite §8's component list to the built components. Note that the upload tile and
     `dotted_border` move to spec 008, and that the other deferred components are added by their
@@ -1266,18 +1266,32 @@ portrait-only and iPhone-only.
     not used, and the 48 tap target is unscaled.
   - Add a changelog line.
   - Sync `.specify/memory/constitution.md` to 1.9.0 with the same change.
-- [ ] T098 Run the quickstart §2 gates and fix anything that fails:
+- [X] T098 Run the quickstart §2 gates and fix anything that fails:
   - `fvm flutter analyze --fatal-infos --fatal-warnings`
   - `dart format --output=none --set-exit-if-changed lib test tool`
   - `dart run tool/check_design_tokens.dart`
   - `fvm flutter test --coverage --exclude-tags golden`
   - `dart run tool/check_coverage.dart`
-- [ ] T099 Run quickstart §3 (shell) and §4 steps 2–5 (gallery toggles, 360 × 640 at 1.3,
+- [X] T099 Run quickstart §3 (shell) and §4 steps 2–5 (gallery toggles, 360 × 640 at 1.3,
   TalkBack, offline) on an Android emulator in the dev flavor. Record the results in the PR notes.
-- [ ] T100 Run quickstart §6 (prod `--route /dev/gallery` shows Not found, with no Dev tools entry)
+  - Results (2026-10-26, dev release APK, `ApplyUni_API_35`), for the PR notes:
+    - §3 steps 1–7 pass, steps 6–7 in Arabic. Step 7's five states at 360 × 640 and
+      440 × 956, both at text scale 1.3, show no clipped text. Step 8 (rotation) passed in
+      Phase 7.
+    - §4 step 2: AR flips the gallery and EN restores it without a restart. Step 3: Arabic at
+      1.3 on 360 × 640 shows no clipping; long labels wrap and badges truncate on the right
+      side. Step 5: in airplane mode the fonts and icons render, the offline banner shows,
+      and missing and broken logos show the placeholder.
+    - §4 step 4: TalkBack runs on the emulator, but its speech can't be captured there (no
+      root, no speech log). The labels it reads were checked in the accessibility tree in EN
+      and AR, and by the T090 tests. Listening with TalkBack moves to T103.
+- [X] T100 Run quickstart §6 (prod `--route /dev/gallery` shows Not found, with no Dev tools entry)
   and §7 (release `apk` builds of **both** flavors succeed, and the log shows `lucide.ttf`
   tree-shaken).
-- [ ] T101 Set CLAUDE.md §15 row 002 to 🟡 when the PR opens.
+  - Results (2026-10-26): the prod release APK opened at `/dev/gallery` shows "Page not found",
+    and none of the four tabs has a Dev tools entry. Both release APKs build; `lucide.ttf`
+    goes from 680 KB to 16.8 KB (dev) and 3.7 KB (prod).
+- [X] T101 Set CLAUDE.md §15 row 002 to 🟡 when the PR opens.
   - The PR goes into `dev` after 001 merges, with screenshots in EN and AR.
   - The PR body has no "Generated with Claude Code" line.
   - Committing the untracked `docs/design/*` exports and this spec folder happens **only when
@@ -1288,7 +1302,9 @@ portrait-only and iPhone-only.
 - [ ] T103 **[Device]** Check, on a real Android phone and an iOS simulator in Arabic, that the
   primary button label, the ActionBar label and the tab labels render in true bold (FR-043,
   SC-005, US1 #2). Widget tests can't catch this. On the same devices, check that an isolated
-  name and an `ltr()` value in Arabic show no boxes or gaps (R8).
+  name and an `ltr()` value in Arabic show no boxes or gaps (R8). On the Android phone, also
+  listen with TalkBack in EN and AR: icon-only controls read their localized labels, and
+  skeletons read "Loading" (quickstart §4 step 4, moved here from T099).
 - [ ] T104 Set CLAUDE.md §15 row 002 to ✅, **only** once T102 and T103 are done and every
   Definition of Done item in CLAUDE.md §14 holds.
 
