@@ -1,0 +1,160 @@
+import 'package:apply_uni_app/core/error/exception_to_failure.dart';
+import 'package:apply_uni_app/core/error/exceptions.dart';
+import 'package:apply_uni_app/core/error/failures.dart';
+import 'package:apply_uni_app/core/logging/app_logger.dart';
+import 'package:apply_uni_app/core/network/session_expired_notifier.dart';
+import 'package:apply_uni_app/features/auth/data/datasources/auth_local_data_source.dart';
+import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_source.dart';
+import 'package:apply_uni_app/features/auth/data/models/create_account_request_model.dart';
+import 'package:apply_uni_app/features/auth/data/models/login_request_model.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/auth_params.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/create_account_outcome.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/launch_state.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/session.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/sign_in_outcome.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
+import 'package:apply_uni_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:fpdart/fpdart.dart';
+
+/// The [AuthRepository] over the auth API and the device's stores.
+///
+/// Server replies map to outcomes as research R2 and R3 describe:
+///
+/// - a sign-in 400 that isn't a field error is a wrong email or password.
+///   Its message is not compared: the server sends the same one for both;
+/// - a 429 is too many attempts;
+/// - a create 400 that says the email or user already exists is a taken
+///   email, and any other create 400 is a server failure.
+///
+/// Nothing here throws, and only exception types are logged (FR-037).
+class AuthRepositoryImpl implements AuthRepository {
+  /// Creates the repository.
+  const AuthRepositoryImpl({
+    required AuthRemoteDataSource remote,
+    required AuthLocalDataSource local,
+    required SessionExpiredNotifier sessionExpiredNotifier,
+    required AppLogger logger,
+  }) : _remote = remote,
+       _local = local,
+       _sessionExpiredNotifier = sessionExpiredNotifier,
+       _logger = logger;
+
+  final AuthRemoteDataSource _remote;
+  final AuthLocalDataSource _local;
+  final SessionExpiredNotifier _sessionExpiredNotifier;
+  final AppLogger _logger;
+
+  @override
+  Future<Either<Failure, SignInOutcome>> signIn(SignInParams params) async {
+    try {
+      return Right(SignedIn(await _signInAndSave(params)));
+    } on ServerException catch (e) {
+      return switch (e.statusCode) {
+        400 => const Right(InvalidCredentials()),
+        429 => const Right(TooManyAttempts()),
+        _ => Left(mapExceptionToFailure(e)),
+      };
+    } on Object catch (e) {
+      return Left(_failureOf(e, 'Sign-in failed'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, CreateAccountOutcome>> createAccount(
+    CreateAccountParams params,
+  ) async {
+    try {
+      await _remote.create(CreateAccountRequestModel.fromParams(params));
+    } on ServerException catch (e) {
+      if (e.statusCode == 400 && _saysEmailTaken(e.message)) {
+        return const Right(EmailAlreadyUsed());
+      }
+      return Left(mapExceptionToFailure(e));
+    } on Object catch (e) {
+      return Left(_failureOf(e, 'Create account failed'));
+    }
+
+    // The account exists now. Its reply has no session, so sign in to it
+    // (research R3); if that fails for any reason, the student signs in by
+    // hand with the email filled in.
+    try {
+      final session = await _signInAndSave(
+        SignInParams(email: params.email, password: params.password),
+      );
+      return Right(AccountCreated(session));
+    } on Object catch (e) {
+      _logger.warning('Sign-in after create failed: ${e.runtimeType}');
+      return Right(CreatedButSignInFailed(params.email));
+    }
+  }
+
+  @override
+  Future<Student?> currentStudent() async =>
+      (await _local.readSession())?.student;
+
+  // TODO(003): T057 (US6) implements sign-out.
+  @override
+  Future<void> signOut() => throw UnimplementedError('T057');
+
+  // TODO(003): T047 (US3) implements the launch decision.
+  @override
+  Future<LaunchState> restoreSession() => throw UnimplementedError('T047');
+
+  // TODO(003): T052 (US5) implements expiry.
+  @override
+  Future<void> expireSession() => throw UnimplementedError('T052');
+
+  // TODO(003): T052 (US5) exposes the notifier's stream.
+  @override
+  Stream<void> get sessionExpired => throw UnimplementedError('T052');
+
+  // TODO(003): T052 (US5) implements the marker check.
+  @override
+  Future<bool> isReturningStudent(Session session) =>
+      throw UnimplementedError('T052');
+
+  /// Signs in, saves the session and re-arms the expiry latch, so the next
+  /// expiry is heard. Throws the data layer's exceptions.
+  Future<Session> _signInAndSave(SignInParams params) async {
+    final reply = await _remote.login(LoginRequestModel.fromParams(params));
+    final session = reply.toEntity();
+    try {
+      await _local.saveSession(session);
+    } on Object {
+      // Don't leave half a session behind.
+      await _clearQuietly();
+      rethrow;
+    }
+    _sessionExpiredNotifier.reset();
+    return session;
+  }
+
+  Future<void> _clearQuietly() async {
+    try {
+      await _local.clearSession();
+    } on Object catch (e) {
+      _logger.warning('Clearing a partial session failed: ${e.runtimeType}');
+    }
+  }
+
+  /// Whether a create 400's [message] says the email is taken. The only
+  /// captured one is "User with this email already exists."; the check
+  /// allows small wording changes (research R2).
+  static bool _saysEmailTaken(String? message) {
+    final text = message?.toLowerCase() ?? '';
+    return text.contains('already exists') &&
+        (text.contains('email') || text.contains('user'));
+  }
+
+  /// The failure for anything a call threw, logged by type only.
+  Failure _failureOf(Object e, String what) {
+    _logger.warning('$what: ${e.runtimeType}');
+    return switch (e) {
+      // A cancel can't happen here (nothing passes a cancel token), so it is
+      // treated as unknown rather than crash the mapper.
+      RequestCancelledException() => const Failure.unknown(),
+      AppException() => mapExceptionToFailure(e),
+      _ => const Failure.unknown(),
+    };
+  }
+}

@@ -1,0 +1,50 @@
+import 'package:apply_uni_app/core/error/failures.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/auth_params.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/create_account_outcome.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/launch_state.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/session.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/sign_in_outcome.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
+import 'package:fpdart/fpdart.dart';
+
+/// The student's session: signing in and out, creating an account, and what
+/// the device remembers between launches (data-model §2).
+///
+/// No method throws. The ones returning an `Either` report transport
+/// problems as core `Failure`s; the others can't fail in a way the UI acts
+/// on, so storage errors are logged as types only and treated as "no
+/// session".
+abstract interface class AuthRepository {
+  /// Signs in with [params] and, on success, saves the session.
+  Future<Either<Failure, SignInOutcome>> signIn(SignInParams params);
+
+  /// Creates a student account with [params], then signs in to it and saves
+  /// the session (research R3).
+  Future<Either<Failure, CreateAccountOutcome>> createAccount(
+    CreateAccountParams params,
+  );
+
+  /// Signs out: clears the session and every per-student value on the device
+  /// first, then tells the server when it can. Always succeeds on the device
+  /// (FR-024).
+  Future<void> signOut();
+
+  /// Reads the stored session at launch and decides where the app starts
+  /// (FR-017).
+  Future<LaunchState> restoreSession();
+
+  /// Clears the session after the server rejected it, keeping the marker
+  /// that tells whether the same student signs back in (research R7).
+  Future<void> expireSession();
+
+  /// Emits once each time the server rejects the current session.
+  Stream<void> get sessionExpired;
+
+  /// Whether [session] belongs to the student whose session expired last,
+  /// or no session expired: only then may sign-in return to where that
+  /// student was (research R7).
+  Future<bool> isReturningStudent(Session session);
+
+  /// The signed-in student, or `null` without a session.
+  Future<Student?> currentStudent();
+}
