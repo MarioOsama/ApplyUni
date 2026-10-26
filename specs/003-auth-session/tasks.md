@@ -426,7 +426,7 @@ a placeholder.
 unknown email show the same message, and the password is cleared. After 5 failures the button
 counts down 30 s, and the wait survives a relaunch.
 
-- [ ] T032 [P] [US2] Write the formz inputs `EmailInput` and `RequiredPasswordInput` in
+- [X] T032 [P] [US2] Write the formz inputs `EmailInput` and `RequiredPasswordInput` in
   `features/auth/presentation/bloc/email_input.dart` and `required_password_input.dart` (research
   R10, data-model §8):
   - `EmailInput` errors are `empty`, `invalid` and `tooLong` (> 254). `normalized` = trimmed and
@@ -434,18 +434,24 @@ counts down 30 s, and the wait survives a relaunch.
   - `RequiredPasswordInput` has the error `empty` and is never trimmed.
   - Tests in `test/features/auth/presentation/bloc/`: spaces and capitals, 254 vs 255
     characters, Arabic text rejected as an email.
-- [ ] T033 [P] [US2] Write `AppLanguagePill` in `lib/core/widgets/app_language_pill.dart` and
+- [X] T033 [P] [US2] Write `AppLanguagePill` in `lib/core/widgets/app_language_pill.dart` and
   export it (shared-components): a globe icon and a label, a `lineStrong` border, full radius,
   48 minimum height. Its semantics are `l10n.languageSwitchLabel` plus the target language.
   - Test `test/core/widgets/app_language_pill_test.dart` (CTS).
   - Add a specimen to `lib/app/dev/gallery/sections/nav_bars_section.dart`.
-- [ ] T034 [P] [US2] Write `AppStepHeader` in `lib/core/widgets/app_step_header.dart` and export
+  - Done 2026-10-26: the semantic label is `switchLanguageLabel` ("Switch language"), then the
+    target language. `languageSwitchLabel` ("App language") names the settings row, not the
+    action.
+- [X] T034 [P] [US2] Write `AppStepHeader` in `lib/core/widgets/app_step_header.dart` and export
   it (shared-components): `AppStepHeader({VoidCallback? onBack, int? step, int? total})`.
   - A back control, mirrored in RTL. When `step` and `total` are given, it also shows the
     `l10n.stepCounter` text and an `AppProgressSegments` line.
   - Test `test/core/widgets/app_step_header_test.dart` (CTS).
   - Add a specimen to `nav_bars_section.dart`.
-- [ ] T035 [US2] Write `SignInCubit` and `SignInState` in
+  - Done 2026-10-26: the line is the header's own single navy fill on a Line-coloured track
+    (new token `AppSizes.stepProgress`, 4), not `AppProgressSegments`, which is the
+    multi-colour tracker. The back control is a 44 Ghost circle, as in A.2 and A.3.
+- [X] T035 [US2] Write `SignInCubit` and `SignInState` in
   `features/auth/presentation/bloc/sign_in_cubit.dart` and `sign_in_state.dart` (freezed,
   data-model §8). Dependencies: `SignInUseCase`, `GetSignInAttemptsUseCase`,
   `GetConnectivityStatusUseCase` and `DateTime Function() now`: use cases only, never
@@ -482,12 +488,22 @@ counts down 30 s, and the wait survives a relaunch.
     - a new cubit created during the wait still waits (SC-012);
     - offline sends nothing;
     - the password is cleared after a wrong attempt.
-- [ ] T036 [P] [US2] Write `ForgotPasswordPlaceholderPage` in
+  - Done 2026-10-26:
+    - no `passwordVisible` field: `AppPasswordField` owns its visibility (T010);
+    - added `fieldLeft(field)`: a field is marked touched when it loses focus, so errors
+      show after leaving a field, not on the first key;
+    - the timer tests use `testWidgets` with a manual clock and `tester.pump`, since
+      `fake_async` is only a transitive dependency and adding it needs approval;
+    - a synchronous guard is set before the first await, so rapid taps can't race the
+      connectivity check; the countdown is computed from `waitUntil - now()` on each tick.
+- [X] T036 [P] [US2] Write `ForgotPasswordPlaceholderPage` in
   `features/auth/presentation/pages/forgot_password_placeholder_page.dart` (FR-014):
   `AppScaffold` with a back app bar, and `AppEmptyState` with `forgotPasswordTitle` /
   `forgotPasswordPlaceholderBody`. Route it at `/forgot-password` in `app_router.dart`.
   Test in `test/features/auth/presentation/pages/` (PTS 1 and 3).
-- [ ] T037 [US2] Write `SignInPage` in `features/auth/presentation/pages/sign_in_page.dart`,
+  - Done 2026-10-26: the back bar is `AuthTopBar.back` (the same `AppStepHeader` back as the
+    other auth screens) rather than `AppAppBar.back`, to match A.5's top row.
+- [X] T037 [US2] Write `SignInPage` in `features/auth/presentation/pages/sign_in_page.dart`,
   with page-private parts in `features/auth/presentation/widgets/` (A.5 and A.10). The route
   builder creates the cubit with `getIt` and calls
   `init(banner: …, prefillEmail: …)` from `AuthState` and the `reason` query (contracts:
@@ -520,13 +536,45 @@ counts down 30 s, and the wait survives a relaunch.
     - a wrong password shows one message and an empty password field;
     - the countdown is disabled and announced;
     - the language switch keeps the values.
-- [ ] T038 [US2] End-to-end sign-in test `test/features/auth/sign_in_flow_test.dart`: a full
+  - Done 2026-10-26:
+    - `AppScaffold` gained a `background` colour (the auth screens are white, A.5);
+    - new typography role `authTitle` (30, extra bold, boosted in Arabic) for "Welcome back";
+    - new shared component `AppTextLink` (raspberry text link with a 48 target) for "Forgot
+      password?", with a gallery specimen in `buttons_section.dart` and a CTS test;
+    - the keyboard (FR-035): on focus and on `didChangeMetrics` the page calls the new
+      `core/utils/reveal_above_keyboard.dart`, which scrolls as little as possible to keep the
+      button and the focused input in view, and the field's label too when there is room;
+    - `isRoot` is passed in by the route (`!router.canPop()`), so the page doesn't read the
+      router; the guest slot is a comment, not a `SizedBox.shrink()`;
+    - test helpers: `pumpRouterApp` takes a `wrap` for the global blocs, and the route stub
+      lost its unused `devEntry` parameter.
+    - "each banner shows once": the route sends the new `AuthEvent.signInNoticeShown` once
+      the cubit has the banner, which resets `unauthenticated(expired | accountCreated)` to
+      `unauthenticated()` (data-model §7). Tested in `auth_bloc_test.dart`, and in
+      `app_router_test.dart` for Sign in → Create account → Sign in with each banner.
+- [X] T038 [US2] End-to-end sign-in test `test/features/auth/sign_in_flow_test.dart`: a full
   `App` with the real router, guard and bloc, and the fake HTTP adapter serving
   `login_success_200.json`. Sign in → `/explore`, and back doesn't return to Sign in. With
   `login_wrong_password_400.json`, you stay on Sign in with the message. The session is saved in
   a fake secure storage.
+  - Done 2026-10-26: the storage is the harness's mocked `SecureStorageService` (writes
+    verified) and the real `PreferencesServiceImpl` over mock shared preferences. The test also
+    checks the request body: email trimmed and lower-cased, password untouched.
 
 **Checkpoint**: US2 works on its own (quickstart §3 step 8, without the relaunch part).
+
+Device check 2026-10-26, `ApplyUni_API_35` emulator, dev debug build against production:
+- passed: step 8 without the relaunch (test account → Explore; back leaves the app) and step 4
+  (5 failures → countdown; the wait is on disk and a relaunch inside it still counts down).
+  Also passed: empty-field messages, the wrong-password message with the password cleared,
+  offline (banner and message, no request sent), EN/AR with values kept, the RTL back on
+  Forgot password, and 360 × 640 at 1.3 with the keyboard (field and button visible);
+- the log has no email, password, phone or token. It logged the user `id` (a GUID), so the
+  `Redactor` now hides GUIDs in text and `userId` / `user_id` keys (research R14);
+- the password label slid half under the top bar when the page was scrolled before focus.
+  Fixed: the reveal brings the label back when there is room. On a 360 × 640 phone at 1.3 with
+  a status bar and a two-line error, there is no room and the label can still be cut;
+- open: iOS simulator, a real Android device, Maro's design review.
 
 ---
 

@@ -148,7 +148,7 @@ reply; none is PROVISIONAL.
 |---|---|---|---|
 | Designs linked; undesigned screens raised | ✅ | ✅ | A.1–A.5 from Claude Design. A.10–A.13 were drawn by Claude Code at Maro's request, not in Claude Design: an approved exception, see Complexity Tracking. The forgot-password placeholder reuses `AppEmptyState` |
 | Loading / error / offline for each submit; empty not applicable | ✅ | ✅ | FR-034 |
-| Tokens and components only | ✅ | ✅ | 5 new shared components (contracts/shared-components.md); token scan in CI |
+| Tokens and components only | ✅ | ✅ | 6 new shared components (contracts/shared-components.md; `AppTextLink` added by T037) and 2 new tokens (data-model §11); token scan in CI |
 | ARB, RTL, `intl` | ✅ | ✅ | Country names in EN/AR. "+20" and emails isolated LTR (002 `bidi`) |
 | 48 × 48, semantics, text scale 1.3 | ✅ | ✅ | Page tests at 360 × 640 × 1.3 |
 

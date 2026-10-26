@@ -358,7 +358,9 @@ importing the auth feature's presentation.
 
 The existing `Redactor` already hides keys containing `name`, `phone`, `email`, `password` and
 `token`, plus emails, JWTs and long digit runs in text, so the sign-up and sign-in bodies are
-redacted by the debug logging interceptor and by Sentry's scrubber. 003 adds tests that run the
+redacted by the debug logging interceptor and by Sentry's scrubber. The device check found the
+login reply's `user.id` (a GUID) in the debug log, so 003 also hides GUIDs in text and the
+`userId` / `user_id` keys (CLAUDE.md §7); integer ids, `traceId` and `sheetId` stay readable. 003 adds tests that run the
 real sign-up and sign-in request bodies through the redactor (SC-008). `AuthBloc` logs state
 **types** only. No Sentry user is set.
 

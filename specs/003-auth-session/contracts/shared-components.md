@@ -39,7 +39,7 @@ AppLanguagePill({required String label, required VoidCallback onTap})
 ```
 
 Globe icon + label, `lineStrong` border, radius full, 48 min height. Semantics:
-`switchLanguage` + the target language. The pages pass `LocaleCubit`'s toggle.
+`switchLanguageLabel` + the target language. The pages pass `LocaleCubit`'s toggle.
 
 ## `AppStepHeader` (A.2, A.3)
 
@@ -50,6 +50,23 @@ AppStepHeader({VoidCallback? onBack, int? step, int? total})
 Back control (mirrored in RTL) and, when `step`/`total` are given, the "n / m" counter (Western
 digits) and the progress line. Used by How it works and Create account; Sign in uses it with no
 step when it can pop.
+
+As built (T034): the back control is a 44 Ghost circle, and the progress line is the header's own
+navy fill on a Line track, `AppSizes.stepProgress` (4) high. It doesn't use
+`AppProgressSegments`, which is the multi-colour application tracker.
+
+## `AppTextLink` (A.5, added by T037)
+
+```dart
+AppTextLink({required String label, required VoidCallback onTap})
+```
+
+An inline text action in `rowTitle`, raspberry deep, with a 48 hit area and focus ring from the
+shared interactive surface. Used for "Forgot password?".
+
+## `AppScaffold` (updated by T037)
+
+Takes a `background` colour, Ghost by default. The auth screens pass White (A.5).
 
 ## `AppConfirmSheet` (A.12)
 

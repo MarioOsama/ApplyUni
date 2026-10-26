@@ -218,6 +218,12 @@ AuthState.authenticated({required Student student,
 | `authenticated` | `sessionExpired` (internal) | `unauthenticated(expired)` | `ExpireSessionUseCase` |
 | `unauthenticated`, `guest` | `sessionExpired` | unchanged | ignored |
 | `unauthenticated` | `signOutRequested` | unchanged | ignored (idempotent) |
+| `unauthenticated(expired \| accountCreated)` | `signInNoticeShown` | `unauthenticated()` | — |
+
+`signInNoticeShown` is sent by the Sign in route once it has handed the banner (and the
+prefill) to a new `SignInCubit`. It makes each banner show once: a later Sign in, such as one
+reached through Create account, opens without it (spec edge cases, T037). The
+`reason=expired` query still shows the expired banner on the Sign in it opens.
 
 Sign-out on a guest can't be requested (no control, FR-042). The default event handling is
 enough (no `bloc_concurrency`, which isn't approved): every handler checks the current state
@@ -263,7 +269,7 @@ Editing a field clears its server error and `emailTaken` for the email.
 
 ### `SignInState` (freezed)
 
-`email`, `password`, `touched`, `passwordVisible`, `status`, `error: SignInError?`
+`email`, `password`, `touched: Set<SignInField>`, `status`, `error: SignInError?`
 (`invalidCredentials`, `tooManyAttempts`, `offline`, `timeout`, `server`, `unknown`),
 `waitRemaining: Duration?` (null = not waiting), `banner: SignInBanner?` (`expired`,
 `accountCreated`), and `session: Session?` (set on success, memory only, read by the page).
@@ -271,6 +277,9 @@ Editing a field clears its server error and `emailTaken` for the email.
 
 Dependencies: `SignInUseCase`, `GetSignInAttemptsUseCase`, `GetConnectivityStatusUseCase`,
 `DateTime Function() now`.
+
+The password's visibility is not in the state: `AppPasswordField` owns it. `fieldLeft(field)`
+marks a field touched when it loses focus, so its message appears then, or on submit (FR-008).
 
 On `invalidCredentials` the password is cleared (FR-013). While `waitRemaining` is not null the
 button is disabled and shows the countdown; a `Timer.periodic(1 s)` updates it and is cancelled
@@ -306,3 +315,12 @@ PhoneRules.isValid(iso, input) / toE164(iso, input)   // wraps phone_numbers_par
 
 `assets/data/countries.json`: `[{"iso":"EG","en":"Egypt","ar":"مصر"}, …]`; the dial code is not
 stored (it comes from the parser). Entries the parser doesn't know are dropped by the generator.
+
+## 11. Design tokens added by 003 (`core/theme/`)
+
+| Token | Value | Used by |
+|---|---|---|
+| `AppTextRole.authTitle` | 30 / 800 / line height 1.3, boosted in Arabic (+0.15) | The auth screens' title (A.2, A.3, A.5) |
+| `AppSizes.stepProgress` | 4 (scaled `.w`) | `AppStepHeader`'s progress line |
+
+Spec 002's tests that list every token and every line-height role include these two.
