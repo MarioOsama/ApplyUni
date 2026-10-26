@@ -90,9 +90,10 @@ captured in the requirements below.)
   - `AppScaffold`'s top slot keeps an 8 pt gap, and the large bar an 8 pt gap before the bell.
   - The tab and contact details no export specifies (for example the tab's 12 pt pressed corner
     and inset focus ring) stay as built and shown in the gallery.
-  - Where the framework's text-contrast check misreads thin Latin strokes at text scale 1.0 (two
-    not-found and fourteen tab layouts), it stays skipped; the real token colours are checked
-    instead.
+  - Where the framework's text-contrast check misreads thin strokes, it stays skipped and the
+    real colours are checked instead. That is two not-found layouts, and every tab layout,
+    because Linux CI misreads the tab labels in layouts Windows reads right (2026-10-26);
+    there every text on screen is checked against the fill it is drawn on.
 
 ### Session 2026-10-24
 

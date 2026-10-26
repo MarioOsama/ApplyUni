@@ -10,7 +10,6 @@ import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
-import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/not_found/presentation/pages/not_found_page.dart';
@@ -96,15 +95,16 @@ Future<void> Function(WidgetTester, _Layout) _openTab(
 };
 
 // The guideline takes the most frequent "dark" pixel in a text's rect as
-// its colour. Thin Latin strokes at text scale 1.0 leave that pixel an
-// anti-aliased grey, so in some layouts it reports far less than the real
-// contrast:
+// its colour. Thin strokes leave that pixel an anti-aliased grey, so in some
+// layouts it reports far less than the real contrast:
 // - AppEmptyState's 15-pt body, Navy on Ghost (about 14:1), read as 1.4-2.1;
 // - the tab bar's 11-pt inactive labels, Slate on White (about 4.7:1), read
-//   as 1.4-2.9.
-// Text scale 1.3 and Arabic pass in every layout, which fits that reading.
-// So the guideline is skipped only in the layouts where it misreads, and
-// the real colours are checked there instead.
+//   as 1.4-2.9 on Windows, and 1.7-3.9 on Linux CI, there also in Arabic and
+//   at text scale 1.3.
+// Which layouts it misreads depends on the OS's text rasterizer, so the tab
+// screens never use it: [_expectAllTextContrast] checks every text's real
+// colour on its real background instead. NotFoundPage reads right on both
+// OSes outside the Latin 1.0 layouts, so it keeps the guideline there.
 bool _latinAtScale1(_Layout layout) =>
     layout.textScale == 1.0 && layout.locale.languageCode == 'en';
 
@@ -118,47 +118,59 @@ double _contrast(Color a, Color b) {
   return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
 }
 
-/// Expects every text under [of] to reach [_minTextContrast] on
-/// [background], using the colour each text is really drawn in.
-void _expectTextContrast(WidgetTester tester, Finder of, Color background) {
-  final texts = tester.widgetList<RichText>(
-    // Through Text, so icons (also drawn as RichText glyphs) are left out.
-    find.descendant(
-      of: find.descendant(of: of, matching: find.byType(Text)),
-      matching: find.byType(RichText),
-    ),
-  );
-  expect(texts, isNotEmpty);
-  for (final text in texts) {
-    final color =
-        text.text.style?.color ??
-        fail('"${text.text.toPlainText()}" has no colour');
-    expect(
-      _contrast(color, background),
-      greaterThanOrEqualTo(_minTextContrast),
-      reason: text.text.toPlainText(),
-    );
-  }
+/// The colour [element] is drawn on: the nearest opaque fill above it. A
+/// gradient counts as its lowest-contrast stop, which the caller gets by
+/// checking each one.
+List<Color> _backgroundsOf(Element element) {
+  List<Color>? found;
+  element.visitAncestorElements((ancestor) {
+    final widget = ancestor.widget;
+    final fill = switch (widget) {
+      ColoredBox(:final color) => [color],
+      DecoratedBox(decoration: BoxDecoration(:final gradient?)) =>
+        gradient.colors,
+      DecoratedBox(decoration: BoxDecoration(:final color?)) => [color],
+      Material(:final color?) => [color],
+      Scaffold(:final backgroundColor?) => [backgroundColor],
+      _ => null,
+    };
+    // Translucent fills (overlays, transparent Material) let the colour
+    // below show through, so keep walking up.
+    if (fill == null || fill.any((c) => c.a < 1)) return true;
+    found = fill;
+    return false;
+  });
+  return found ?? fail('no opaque background above ${element.widget}');
 }
 
-/// What the guideline misreads on a tab screen, from the real colours: the
-/// tab labels on the bar's white surface (asserted in app_tab_bar_test.dart)
-/// and the placeholder's texts on the page background.
-void _expectTabTextContrast(WidgetTester tester) {
-  _expectTextContrast(tester, find.byType(AppTabBar), AppColors.white);
-  final page = tester.widget<Scaffold>(
-    find
-        .ancestor(
-          of: find.byType(AppEmptyState),
-          matching: find.byType(Scaffold),
-        )
-        .first,
+/// Expects every text on screen to reach [_minTextContrast] on the fill it
+/// is drawn on, from the colours really used rather than from pixels.
+///
+/// It fails unless the tab bar's labels are among the texts checked, so a
+/// screen that stopped rendering can't pass with nothing to check.
+void _expectAllTextContrast(WidgetTester tester) {
+  // Through Text, so icons (also drawn as RichText glyphs) are left out.
+  final texts = find.descendant(
+    of: find.byType(Text),
+    matching: find.byType(RichText),
   );
-  _expectTextContrast(
-    tester,
-    find.byType(AppEmptyState),
-    page.backgroundColor ?? fail('the page has no background colour'),
+  final tabLabels = find.descendant(
+    of: find.byType(AppTabBar),
+    matching: texts,
   );
+  expect(tabLabels, findsNWidgets(AppTab.values.length));
+  for (final element in texts.evaluate()) {
+    final text = (element.widget as RichText).text;
+    final color =
+        text.style?.color ?? fail('"${text.toPlainText()}" has no colour');
+    for (final background in _backgroundsOf(element)) {
+      expect(
+        _contrast(color, background),
+        greaterThanOrEqualTo(_minTextContrast),
+        reason: '"${text.toPlainText()}" on $background',
+      );
+    }
+  }
 }
 
 final List<_PageCase> _pages = [
@@ -173,18 +185,15 @@ final List<_PageCase> _pages = [
         find.byType(AppTabBar),
         if (tab == AppTab.profile) find.byType(TestErrorButton),
       ],
-      // Saved on the 430 screen is the one Latin 1.0 layout it reads right.
-      skipsTextContrast: (layout) =>
-          _latinAtScale1(layout) &&
-          !(tab == AppTab.saved && layout.size.width == 430),
-      checksRealContrast: _expectTabTextContrast,
+      skipsTextContrast: (_) => true,
+      checksRealContrast: _expectAllTextContrast,
     ),
   _PageCase(
     'explore tab dev',
     _openTab(AppTab.explore, flavor: Flavor.dev, dev: _devRoutes()),
     () => [_banner(), find.byType(AppTabBar), find.byType(AppButton)],
-    skipsTextContrast: _latinAtScale1,
-    checksRealContrast: _expectTabTextContrast,
+    skipsTextContrast: (_) => true,
+    checksRealContrast: _expectAllTextContrast,
   ),
   // NotFoundPage has no offline banner, so the cubit is unused.
   _PageCase(
