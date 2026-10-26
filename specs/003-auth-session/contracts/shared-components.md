@@ -1,0 +1,84 @@
+# Contract: shared components added by 003
+
+**Research**: R13 · Extends [002 design-system.md](../../002-design-system-app-shell/contracts/design-system.md)
+
+All in `lib/core/widgets/`, exported from `widgets.dart`, built from `core/theme` tokens only,
+with LTR/RTL and 360 × 640 × 1.3 widget tests and a gallery section (dev flavor).
+
+## `FieldFrame` (internal, updated)
+
+New optional parameters: `bool obscureText = false`, `Widget? suffix` (end side, inside the
+field border). Existing callers are unchanged.
+
+## `AppPasswordField` (A.3, A.5)
+
+```dart
+AppPasswordField({
+  required String label, TextEditingController? controller, String? hint,
+  String? helperText, String? errorText, bool enabled = true,
+  TextInputAction? textInputAction, ValueChanged<String>? onChanged,
+  ValueChanged<String>? onSubmitted, FocusNode? focusNode,
+  Iterable<String>? autofillHints,   // password / newPassword
+})
+```
+
+Owns its visibility (starts hidden). The eye is an `AppIconButton`-sized 48 × 48 target with
+`showPassword` / `hidePassword` semantics. No trimming; `enableSuggestions`/`autocorrect` off.
+
+## `AppLanguagePill` (A.1, A.10)
+
+```dart
+AppLanguagePill({required String label, required VoidCallback onTap})
+```
+
+Globe icon + label, `lineStrong` border, radius full, 48 min height. Semantics:
+`switchLanguage` + the target language. The pages pass `LocaleCubit`'s toggle.
+
+## `AppStepHeader` (A.2, A.3)
+
+```dart
+AppStepHeader({VoidCallback? onBack, int? step, int? total})
+```
+
+Back control (mirrored in RTL) and, when `step`/`total` are given, the "n / m" counter (Western
+digits) and the progress line. Used by How it works and Create account; Sign in uses it with no
+step when it can pop.
+
+## `AppConfirmSheet` (A.12)
+
+```dart
+Future<bool?> showAppConfirmSheet(BuildContext context, {
+  required IconData icon, required String title, required String body,
+  required String confirmLabel, required String cancelLabel,
+});
+```
+
+Modal bottom sheet, radius 24 top, grabber, blush icon bubble, primary confirm, outline cancel.
+Returns `true` (confirm), `false` (cancel), `null` (dismissed). Focus moves to the title;
+the barrier is labelled for screen readers.
+
+## `AppCountryCodeSheet` (A.13)
+
+```dart
+Future<T?> showAppCountryCodeSheet<T>(BuildContext context, {
+  required String title, required String searchHint, required String selectedLabel,
+  required String allLabel, required String noResultsLabel,
+  required List<AppCountryItem<T>> items, required T selected,
+  required List<AppCountryItem<T>> Function(String query) search,
+});
+
+class AppCountryItem<T> { T value; String name; String dialCode; }  // "+20" shown LTR
+```
+
+Tall sheet (about 90 % of the screen), close X, ghost search field, "Selected" row with a check,
+then "All countries" in the order given. Search results replace the list; "no results" uses
+`AppEmptyState`. The component knows nothing about phone rules; the page passes
+`CountryCatalog`'s list and search.
+
+## Not new components
+
+- Session-expired and "account created" banners: `AppBanner.tint` (A.10).
+- Guest prompt: `AppEmptyState` composed in `app/router/guest_tab_prompt.dart`.
+- Profile identity card (A.11): `AppCard` + `AppListRow`, composed in the page.
+- Countdown on the Sign in button: `AppButton.primary` disabled, label from l10n, wrapped in a
+  `Semantics(liveRegion: true)`.

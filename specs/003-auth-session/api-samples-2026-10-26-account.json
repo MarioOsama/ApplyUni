@@ -1,0 +1,215 @@
+{
+  "capturedAt": "2026-10-26T18:49:43+0300",
+  "baseUrl": "https://system.abeereducation.com",
+  "auth": "the test account from env/capture.json (approved by Maro 2026-10-26); every personal value masked",
+  "jwt": {
+    "header": {
+      "alg": "HS256",
+      "typ": "JWT"
+    },
+    "claims": [
+      "aud",
+      "exp",
+      "http://schemas.microsoft.com/ws/2008/06/identity/claims/role",
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name",
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier",
+      "iss",
+      "jti"
+    ],
+    "lifetime": "about 7 days (exp - now = 608398 s at capture)"
+  },
+  "results": [
+    {
+      "step": "1 (= 2)",
+      "endpoint": "POST /api/Auth/create",
+      "request": "{email, userName (= email), firstName \"Test\", lastName \"Student\", password, phoneNumber (E.164 +20...), userType: 2}",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "message": "User with this email already exists.",
+        "data": null
+      },
+      "note": "the supplied email already had an account, so nothing was created; this is the \"email already used\" reply"
+    },
+    {
+      "step": 3,
+      "endpoint": "POST /api/Auth/login",
+      "request": "{email, password, deviceToken: null}",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": true,
+        "message": "",
+        "data": {
+          "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoic3R1ZGVudCIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL25hbWVpZGVudGlmaWVyIjoiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAxIiwianRpIjoiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAxIiwiaHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93cy8yMDA4LzA2L2lkZW50aXR5L2NsYWltcy9yb2xlIjoiQ2xpZW50IiwiZXhwIjo0MTAyNTMxMjAwLCJpc3MiOiJzeXN0ZW0uYWJlZXJlZHVjYXRpb24uY29tIiwiYXVkIjoic3lzdGVtLmFiZWVyZWR1Y2F0aW9uLmNvbSJ9.<sig>",
+          "expiration": "2026-11-02T18:49:08.3733944+02:00",
+          "user": {
+            "id": "00000000-0000-0000-0000-000000000001",
+            "role": "Client",
+            "firstName": "Test",
+            "lastName": "Student",
+            "phoneNumber": "01000000000",
+            "email": "student@example.com",
+            "referralCode": null
+          }
+        }
+      },
+      "note": "token: real header and claim names, fake values, fake future exp, signature removed. Real lifetime: exp is 7 days after sign-in, same instant as data.expiration"
+    },
+    {
+      "step": 4,
+      "endpoint": "POST /api/Auth/login",
+      "request": "right email, wrong password",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "message": "Invalid Email or Password",
+        "data": null
+      },
+      "note": ""
+    },
+    {
+      "step": 5,
+      "endpoint": "POST /api/Auth/logout",
+      "request": "\"\" with Authorization: Bearer <token from step 3>",
+      "status": 302,
+      "headers": {
+        "location": "https://system.abeereducation.com/Identity/Account/Login?ReturnUrl=%2Fapi%2FAuth%2Flogout"
+      },
+      "body": null,
+      "note": ""
+    },
+    {
+      "step": "6-summary",
+      "probe": [
+        {
+          "attempt": 1,
+          "status": 400,
+          "sameAsStep4": true
+        },
+        {
+          "attempt": 2,
+          "status": 400,
+          "sameAsStep4": true
+        },
+        {
+          "attempt": 3,
+          "status": 400,
+          "sameAsStep4": true
+        },
+        {
+          "attempt": 4,
+          "status": 400,
+          "sameAsStep4": true
+        },
+        {
+          "attempt": 5,
+          "status": 400,
+          "sameAsStep4": true
+        },
+        {
+          "attempt": 6,
+          "status": 400,
+          "sameAsStep4": true
+        },
+        {
+          "attempt": 7,
+          "status": 400,
+          "sameAsStep4": true
+        },
+        {
+          "attempt": 8,
+          "status": 400,
+          "sameAsStep4": true
+        },
+        {
+          "attempt": 9,
+          "status": 400,
+          "sameAsStep4": true
+        }
+      ]
+    },
+    {
+      "step": "6b",
+      "endpoint": "POST /api/Auth/login",
+      "request": "correct password after the probe",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": true,
+        "message": "",
+        "data": {
+          "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoic3R1ZGVudCIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL25hbWVpZGVudGlmaWVyIjoiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAxIiwianRpIjoiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAxIiwiaHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93cy8yMDA4LzA2L2lkZW50aXR5L2NsYWltcy9yb2xlIjoiQ2xpZW50IiwiZXhwIjo0MTAyNTMxMjAwLCJpc3MiOiJzeXN0ZW0uYWJlZXJlZHVjYXRpb24uY29tIiwiYXVkIjoic3lzdGVtLmFiZWVyZWR1Y2F0aW9uLmNvbSJ9.<sig>",
+          "expiration": "2026-11-02T18:49:42.7844275+02:00",
+          "user": {
+            "id": "00000000-0000-0000-0000-000000000001",
+            "role": "Client",
+            "firstName": "Test",
+            "lastName": "Student",
+            "phoneNumber": "01000000000",
+            "email": "student@example.com",
+            "referralCode": null
+          }
+        }
+      },
+      "note": ""
+    },
+    {
+      "step": "C1",
+      "endpoint": "POST /api/Auth/create",
+      "request": "{email: student+003@example.com, userName: same, firstName \"Test\", lastName \"Student\", password, phoneNumber (E.164, same phone as the existing test account), userType: 2}",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": true,
+        "message": "",
+        "data": {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "userName": "student+003@example.com",
+          "email": "student+003@example.com"
+        }
+      },
+      "note": "the one account created for spec 003 (approved by Maro 2026-10-26). The reply holds no session. The phone is the same number the first test account has (stored there in national form), and it was accepted"
+    },
+    {
+      "step": "C2",
+      "endpoint": "POST /api/Auth/login",
+      "request": "the new account",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": true,
+        "message": "",
+        "data": {
+          "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoic3R1ZGVudCswMDNAZXhhbXBsZS5jb20iLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjAwMDAwMDAwLTAwMDAtMDAwMC0wMDAwLTAwMDAwMDAwMDAwMSIsImp0aSI6IjAwMDAwMDAwLTAwMDAtMDAwMC0wMDAwLTAwMDAwMDAwMDAwMSIsImh0dHA6Ly9zY2hlbWFzLm1pY3Jvc29mdC5jb20vd3MvMjAwOC8wNi9pZGVudGl0eS9jbGFpbXMvcm9sZSI6IkNsaWVudCIsImV4cCI6NDEwMjUzMTIwMCwiaXNzIjoic3lzdGVtLmFiZWVyZWR1Y2F0aW9uLmNvbSIsImF1ZCI6InN5c3RlbS5hYmVlcmVkdWNhdGlvbi5jb20ifQ.<sig>",
+          "expiration": "2026-11-02T18:58:13.3068809+02:00",
+          "user": {
+            "id": "00000000-0000-0000-0000-000000000001",
+            "role": "Client",
+            "firstName": "Test",
+            "lastName": "Student",
+            "phoneNumber": "+201000000000",
+            "email": "student+003@example.com",
+            "referralCode": null
+          }
+        }
+      },
+      "note": "sign-in right after create; the token name claim is the username (= the email)"
+    }
+  ],
+  "createdAccount": "student+003@example.com (example.com is reserved, no mailbox), the password from env/capture.json"
+}

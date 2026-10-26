@@ -1,0 +1,308 @@
+# Data Model: Authentication & Session
+
+**Spec**: [spec.md](spec.md) · **Research**: [research.md](research.md) · **Date**: 2026-10-26
+
+Shapes marked **PROVISIONAL** are built from Swagger or a guess, not from a captured response.
+They are release blockers until their fixture exists (CLAUDE.md §5).
+
+---
+
+## 1. Domain entities (`features/auth/domain/entities/`, pure Dart, Equatable)
+
+### `Student`
+
+The signed-in student's identity details (spec "Signed-in student").
+
+| Field | Type | Rule |
+|---|---|---|
+| `firstName` | `String` | trimmed, 1–50 |
+| `lastName` | `String` | trimmed, 1–50 |
+| `email` | `String` | trimmed, lower-cased |
+
+The values come from the login reply's `data.user` (captured 2026-10-26), for both sign-in and
+the sign-in that follows sign-up. Existing accounts may have names longer than 50 or untrimmed,
+so the rules above apply to what the app sends, not to what it reads; read names are only
+trimmed. A.4 and A.11 always have the names.
+
+### `Session`
+
+| Field | Type | Rule |
+|---|---|---|
+| `token` | `String` | the JWT, never logged |
+| `userId` | `String` | `data.user.id` (a GUID; same as the `nameidentifier` claim) |
+| `expiresAt` | `DateTime?` | `data.expiration` (7 days); the `exp` claim as a fallback; `null` = no expiry known (FR-021) |
+| `student` | `Student` | |
+
+`bool isExpiredAt(DateTime now) => expiresAt != null && !now.isBefore(expiresAt!)`.
+
+### Outcomes (sealed)
+
+```text
+SignInOutcome        = SignedIn(Session) | InvalidCredentials | TooManyAttempts
+CreateAccountOutcome = AccountCreated(Session) | EmailAlreadyUsed | CreatedButSignInFailed(email)
+LaunchState          = SignedInAtLaunch(Session) | ExpiredAtLaunch | GuestAtLaunch
+                     | SignedOutAtLaunch(onboardingSeen: bool)
+```
+
+Transport problems stay core `Failure`s (`NetworkFailure`, `TimeoutFailure`, `ServerFailure`,
+`ValidationFailure`, `UnknownFailure`); see R2.
+
+### Params
+
+- `SignInParams(email, password)`: `email` already normalised; `password` as typed.
+  `deviceToken` is **not** a field yet: spec 009 adds it (FR-015). The DTO already has the
+  nullable `deviceToken` and sends `null`.
+- `CreateAccountParams(firstName, lastName, email, phoneE164, password)`.
+
+### `SignInAttempts`
+
+| Field | Type | Rule |
+|---|---|---|
+| `failures` | `int` | 0–4; consecutive wrong-credential replies on this device |
+| `waitUntil` | `DateTime?` | set when `failures` reaches 5, then `failures` → 0 |
+
+`Duration remaining(DateTime now)`; `bool isWaiting(now)`. Limits are constants in the domain:
+`maxFailures = 5`, `wait = 30 s` (FR-044).
+
+## 2. Contracts in `domain/repositories/`
+
+```text
+AuthRepository
+  Future<Either<Failure, SignInOutcome>>        signIn(SignInParams)
+  Future<Either<Failure, CreateAccountOutcome>> createAccount(CreateAccountParams)
+  Future<void>                                  signOut()            // never fails (FR-024)
+  Future<LaunchState>                           restoreSession()     // never fails
+  Future<void>                                  expireSession()      // clears data, keeps marker
+  Stream<void>                                  sessionExpired       // 001's notifier
+  Future<bool>                                  isReturningStudent(Session)  // R7 marker check
+  Future<Student?>                              currentStudent()     // null without a session
+
+AuthPreferencesRepository        // device-level, no personal data
+  Future<void> continueAsGuest() / Future<void> leaveGuestMode()
+  Future<void> markOnboardingSeen()
+  Future<SignInAttempts> readAttempts()
+  Future<SignInAttempts> recordFailure(DateTime now)
+  Future<void> clearAttempts()
+```
+
+`signOut` and `restoreSession` return plain values: nothing the UI does depends on them failing.
+They still never throw (storage errors are caught, logged as types only, and treated as "no
+session").
+
+## 3. Use cases (`domain/usecases/`, one public `call`)
+
+| Use case | Wraps |
+|---|---|
+| `SignInUseCase` | `signIn`; on `SignedIn` also `leaveGuestMode` and `clearAttempts`; on `InvalidCredentials` `recordFailure` |
+| `CreateAccountUseCase` | `createAccount`; on `AccountCreated` also `leaveGuestMode` |
+| `SignOutUseCase` | `signOut` |
+| `RestoreSessionUseCase` | `restoreSession` |
+| `WatchSessionExpiryUseCase` (`StreamUseCase`) | `sessionExpired` |
+| `ExpireSessionUseCase` | `expireSession` |
+| `CheckReturningStudentUseCase` | `isReturningStudent` |
+| `ContinueAsGuestUseCase` | `continueAsGuest` |
+| `MarkOnboardingSeenUseCase` | `markOnboardingSeen` |
+| `GetSignInAttemptsUseCase` | `readAttempts` |
+| `GetSignedInStudentUseCase` | `currentStudent` (for later specs, auth-routing contract) |
+
+Keeping the attempt bookkeeping inside `SignInUseCase` means the cubit can't forget it.
+
+## 4. Data layer (`features/auth/data/`)
+
+### Request DTOs (from Swagger; field names are certain)
+
+`LoginRequestModel` (`LoginRequest`): `email`, `password`, `deviceToken` (nullable, `null` in 003).
+
+`CreateAccountRequestModel` (`AddUserExternalDto`, `additionalProperties: false`, so no extra
+keys may be sent): `email`, `userName`, `firstName`, `lastName`, `password`, `phoneNumber`,
+`userType` (`2`).
+
+Both `toJson` only (`createFactory: false`). Their JSON is checked against the Swagger schemas by
+a test, and run through the redactor (R14).
+
+### Response DTOs
+
+- `LoginResponseModel` (**captured** 2026-10-26), parsed from the envelope's `data` by 001's
+  `ApiResponseParser`:
+  - `token` (String) and `expiration` (ISO 8601 with offset → `DateTime`);
+  - `user`: `LoginUserModel {id, role, firstName, lastName, phoneNumber?, email, referralCode?}`.
+    `role`, `phoneNumber` and `referralCode` are parsed (so the shape is checked) but don't reach
+    the entity.
+- `CreateAccountResponseModel` (**captured** 2026-10-26): `data` is `{id, userName, email}`, with
+  no session. It is parsed to check the reply; the session comes from the follow-up sign-in
+  (R3).
+- Logout: no model; the reply is ignored (R5). It is a 302 with or without a token.
+
+Each has `toEntity()`, a fixture in `test/fixtures/api/auth/` and a parsing test.
+
+### Datasources
+
+`AuthRemoteDataSource` (throws 001's typed exceptions):
+
+```text
+Future<LoginResponseModel>         login(LoginRequestModel)
+Future<CreateAccountResponseModel> create(CreateAccountRequestModel)
+Future<void>                       logout(String token)    // explicit header, body ""
+```
+
+`AuthLocalDataSource` wraps `SecureStorageService` and `PreferencesService` (§5).
+
+Helpers, also in `datasources/` (no new folder): `jwt_claims.dart` (base64url decode of `exp`
+and the user id, R4) and `student_marker.dart` (FNV-1a-64, R7).
+
+### Server field keys → form fields
+
+| Server key (case-insensitive) | Field |
+|---|---|
+| `FirstName` | first name |
+| `LastName` | last name |
+| `Email`, `UserName` | email |
+| `PhoneNumber` | phone |
+| `Password` | password |
+| anything else | one message above the button |
+
+## 5. Device storage
+
+| Store | Key | Type | Written | Removed |
+|---|---|---|---|---|
+| secure | `auth_token` (001) | String | sign-in, sign-up | sign-out, expiry, unreadable |
+| secure | `user_id` (001) | String | sign-in, sign-up | sign-out, expiry |
+| secure | `session_details` | JSON `{firstName, lastName, email, expiresAt}` | sign-in, sign-up | sign-out, expiry |
+| secure | `expired_student_marker` | 16-hex FNV-1a-64 of `userId` | expiry | explicit sign-out, any sign-in |
+| prefs | `onboarding_seen` | bool | reaching Sign in or Create account | never |
+| prefs | `guest_mode` | bool | Continue as guest | sign-in, sign-up |
+| prefs | `sign_in_failures` | int | wrong credentials | sign-in success |
+| prefs | `sign_in_wait_until` | int (epoch ms) | 5th failure | when the wait ends or sign-in succeeds |
+
+`SecureStorageService` gains `readSessionDetails`/`writeSessionDetails`,
+`readExpiredMarker`/`writeExpiredMarker`/`deleteExpiredMarker`. `clear()` removes the session
+keys (the first three rows); `clearAll()` also removes the marker. `PreferencesService` gains the
+four prefs. Untouched: `app_language`, `first_launch_done`.
+
+## 6. Launch decision (FR-017, before `runApp`)
+
+```text
+token unreadable or missing ─┬─ guest_mode            → GuestAtLaunch
+                             ├─ marker present          → SignedOutAtLaunch(onboardingSeen: true)
+                             └─ otherwise               → SignedOutAtLaunch(onboardingSeen)
+token present, expired (exp) → clear session, write marker → ExpiredAtLaunch
+token present, valid         → SignedInAtLaunch(session)
+```
+
+A stored profile that can't be decoded with a readable token is still a session (the screens
+show the email only); a token that can't be read is no session (US3 #4).
+
+## 7. `AuthBloc` (global, `features/auth/presentation/bloc/`)
+
+### State (freezed, sealed)
+
+```text
+AuthState.unauthenticated({UnauthReason reason = none,     // none | signedOut | expired | accountCreated
+                           String? prefillEmail})          // only with accountCreated; memory only
+AuthState.guest()
+AuthState.authenticated({required Student student,
+                         bool isNewAccount = false,
+                         bool returnAllowed = true})
+```
+
+### Events and transitions
+
+| From | Event | To | Side effect |
+|---|---|---|---|
+| any non-auth | `signedIn(session)` | `authenticated(returnAllowed: marker matches or no marker)` | marker deleted (the repository already reset the expiry latch when it saved the session) |
+| any non-auth | `accountCreated(session)` | `authenticated(isNewAccount: true)` | — (latch reset by the repository on save) |
+| any non-auth | `createdButSignInFailed(email)` | `unauthenticated(accountCreated, email)` | — |
+| `authenticated(isNewAccount: true)` | `welcomeAcknowledged` | `authenticated(isNewAccount: false)` | — |
+| `unauthenticated` | `guestRequested` | `guest` | `guest_mode` = true |
+| `authenticated` | `signOutRequested` | `unauthenticated(signedOut)` | `SignOutUseCase` (clear, then fire logout) |
+| `authenticated` | `sessionExpired` (internal) | `unauthenticated(expired)` | `ExpireSessionUseCase` |
+| `unauthenticated`, `guest` | `sessionExpired` | unchanged | ignored |
+| `unauthenticated` | `signOutRequested` | unchanged | ignored (idempotent) |
+
+Sign-out on a guest can't be requested (no control, FR-042). The default event handling is
+enough (no `bloc_concurrency`, which isn't approved): every handler checks the current state
+first, so repeats are no-ops, and the sign-out handler clears storage and emits before it starts
+the fire-and-forget logout.
+
+The bloc's initial state is computed from `LaunchState` (`SignedInAtLaunch` → `authenticated`,
+`ExpiredAtLaunch` → `unauthenticated(expired)`, `GuestAtLaunch` → `guest`,
+`SignedOutAtLaunch` → `unauthenticated(none)`); `onboardingSeen` goes to the guard's
+`OnboardingStatus` (§9).
+
+## 8. Form state (route-scoped cubits)
+
+### Inputs (`presentation/bloc/`, next to the cubits; `FormzInput<String, E>`)
+
+| Input | Pure value | Errors (enum) |
+|---|---|---|
+| `NameInput` | `''` | `empty`, `tooLong` (> 50 after trim) |
+| `EmailInput` | `''` | `empty`, `invalid`, `tooLong` (> 254) |
+| `PhoneInput` (value `PhoneValue(iso, digits)`) | `EG`, `''` | `empty`, `invalid` (R8), `tooLong` (> 15 with code) |
+| `NewPasswordInput` | `''` | `tooShort` (< 6), `tooLong` (> 100) |
+| `RequiredPasswordInput` | `''` | `empty` |
+
+`EmailInput.normalized` = trimmed + lower-cased. Passwords are never trimmed.
+
+### `SignUpState` (freezed)
+
+`firstName`, `lastName`, `email`, `phone`, `password`, `touched: Set<SignUpField>`,
+`passwordVisible`, `status: FormzSubmissionStatus`, `serverFieldErrors: Map<SignUpField, …>`,
+`generalError: SignUpError?` (`offline`, `timeout`, `server`, `unknown`, `rejected`),
+`emailTaken: bool`, `country: CountryOption`, `catalog: CountryCatalog?` (from
+`LoadCountriesUseCase`), and the outcome fields the page reads, memory only:
+`session: Session?` (on `AccountCreated`) and `createdEmail: String?` (on
+`CreatedButSignInFailed`). `toString` prints only `status`, `generalError` and `emailTaken`
+(FR-037).
+
+Dependencies: `CreateAccountUseCase`, `GetConnectivityStatusUseCase`, `LoadCountriesUseCase`
+(use cases only, CLAUDE.md §4).
+
+Submit: mark all fields touched → if invalid, stop → if offline (connectivity), set
+`offline` and send nothing → else `inProgress` (ignores further submits) → map the outcome.
+Editing a field clears its server error and `emailTaken` for the email.
+
+### `SignInState` (freezed)
+
+`email`, `password`, `touched`, `passwordVisible`, `status`, `error: SignInError?`
+(`invalidCredentials`, `tooManyAttempts`, `offline`, `timeout`, `server`, `unknown`),
+`waitRemaining: Duration?` (null = not waiting), `banner: SignInBanner?` (`expired`,
+`accountCreated`), and `session: Session?` (set on success, memory only, read by the page).
+`toString` prints only `status`, `error` and `waitRemaining` (FR-037).
+
+Dependencies: `SignInUseCase`, `GetSignInAttemptsUseCase`, `GetConnectivityStatusUseCase`,
+`DateTime Function() now`.
+
+On `invalidCredentials` the password is cleared (FR-013). While `waitRemaining` is not null the
+button is disabled and shows the countdown; a `Timer.periodic(1 s)` updates it and is cancelled
+in `close()`.
+
+## 9. Router model (`app/router/`)
+
+```text
+enum RouteAccess { public, guestAllowed, accountOnly }
+
+AuthGuard(authState: () => AuthState, onboarding: OnboardingStatus)
+  redirect(context, state) → String?        // see contracts/auth-routing.md
+```
+
+`OnboardingStatus` is a tiny in-memory holder seeded from `onboarding_seen` at launch and set by
+`MarkOnboardingSeenUseCase`, so the guard never reads storage.
+
+`AuthRefresh` (`ChangeNotifier`) listens to `AuthBloc.stream` and notifies on **every** new
+state, passed as `refreshListenable`. Bloc already drops equal states (freezed equality), so
+nothing repeats; notifying only on type changes would miss `welcomeAcknowledged`, which stays
+`authenticated` and must re-run the guard.
+
+## 10. Country options (`core/utils/`, flat files)
+
+```text
+CountryOption(iso: 'EG', dialCode: '20', nameEn: 'Egypt', nameAr: 'مصر')
+CountryCatalog.load()            // reads assets/data/countries.json once
+  all(Locale) → List<CountryOption>   // sorted per R8
+  search(query, Locale)          // name (folded), ISO code, or dial-code digits
+  byIso(String) / defaultCountry (EG)
+PhoneRules.isValid(iso, input) / toE164(iso, input)   // wraps phone_numbers_parser
+```
+
+`assets/data/countries.json`: `[{"iso":"EG","en":"Egypt","ar":"مصر"}, …]`; the dial code is not
+stored (it comes from the parser). Entries the parser doesn't know are dropped by the generator.
