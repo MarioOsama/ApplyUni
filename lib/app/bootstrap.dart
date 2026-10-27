@@ -9,6 +9,7 @@ import 'package:apply_uni_app/app/router/auth_guard.dart';
 import 'package:apply_uni_app/app/router/auth_refresh.dart';
 import 'package:apply_uni_app/app/router/dev_routes.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
+import 'package:apply_uni_app/app/session_at_launch.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
@@ -18,6 +19,9 @@ import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/logging/redactor.dart';
 import 'package:apply_uni_app/core/logging/sentry_scrubber.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
+import 'package:apply_uni_app/core/usecase/usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/launch_state.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/restore_session_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -119,13 +123,15 @@ Future<void> _start(Env env, AppLogger logger, DevRoutes? dev) async {
   final localeCubit = sl<LocaleCubit>();
   await localeCubit.init(PlatformDispatcher.instance.locales);
 
-  // 9. The session. Every launch starts signed out until spec 003's US3
-  //    restores a saved session here, before runApp (T048).
-  final preferences = sl<PreferencesService>();
-  final onboarding = OnboardingStatus(
-    seen: await preferences.isOnboardingSeen(),
+  // 9. The session, restored before runApp so the first frame is already
+  //    the right screen: a saved session never flashes Sign in (FR-017).
+  //    The use case never fails; a Left would start signed out.
+  final launch = await sl<RestoreSessionUseCase>()(const NoParams());
+  final session = SessionAtLaunch.from(
+    launch.getOrElse((_) => const SignedOutAtLaunch(onboardingSeen: false)),
   );
-  final authBloc = sl<AuthBloc>(param1: const AuthState.unauthenticated());
+  final onboarding = OnboardingStatus(seen: session.onboardingSeen);
+  final authBloc = sl<AuthBloc>(param1: session.authState);
 
   // 10. The single launch-decision point (FR-007): the auth guard sends the
   //     launch location to Sign in or Explore, and re-runs on every session
@@ -154,7 +160,7 @@ Future<void> _start(Env env, AppLogger logger, DevRoutes? dev) async {
 
   // 13. Only once the app has actually drawn does the launch count.
   WidgetsBinding.instance.addPostFrameCallback(
-    (_) => unawaited(_markFirstLaunchDone(preferences, logger)),
+    (_) => unawaited(_markFirstLaunchDone(sl<PreferencesService>(), logger)),
   );
 }
 

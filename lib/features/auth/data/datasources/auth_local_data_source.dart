@@ -84,6 +84,10 @@ class AuthLocalDataSource {
   /// Whether onboarding has been seen.
   Future<bool> isOnboardingSeen() => _preferences.isOnboardingSeen();
 
+  /// Whether this install has completed a launch: `false` on the first
+  /// launch after an install, when preferences start empty.
+  Future<bool> isFirstLaunchDone() => _preferences.isFirstLaunchDone();
+
   /// Records that onboarding has been seen.
   Future<void> markOnboardingSeen() => _preferences.markOnboardingSeen();
 

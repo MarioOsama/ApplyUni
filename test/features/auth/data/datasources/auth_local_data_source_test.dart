@@ -206,11 +206,13 @@ void main() {
       ).thenAnswer((_) async {});
       when(preferences.isOnboardingSeen).thenAnswer((_) async => true);
       when(preferences.markOnboardingSeen).thenAnswer((_) async {});
+      when(preferences.isFirstLaunchDone).thenAnswer((_) async => true);
 
       expect(await local.isGuestMode(), isTrue);
       await local.setGuestMode(value: false);
       expect(await local.isOnboardingSeen(), isTrue);
       await local.markOnboardingSeen();
+      expect(await local.isFirstLaunchDone(), isTrue);
 
       verify(() => preferences.setGuestMode(value: false)).called(1);
       verify(preferences.markOnboardingSeen).called(1);

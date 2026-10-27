@@ -19,6 +19,7 @@ class _Row {
 }
 
 const _signedOut = AuthState.unauthenticated();
+const _expired = AuthState.unauthenticated(reason: UnauthReason.expired);
 const _signedIn = AuthState.authenticated(student: sampleStudent);
 const _newAccount = AuthState.authenticated(
   student: sampleStudent,
@@ -154,6 +155,20 @@ void main() {
       '/sign-in',
       null,
     ),
+
+    // Rule 8: expired, anywhere but a public route → Sign in with the
+    // expired message and the return location.
+    _Row('8', _expired, '/', '/sign-in?reason=expired&from=%2F'),
+    _Row('8', _expired, '/explore', '/sign-in?reason=expired&from=%2Fexplore'),
+    _Row(
+      '8',
+      _expired,
+      '/applications/42',
+      '/sign-in?reason=expired&from=%2Fapplications%2F42',
+    ),
+    _Row('8 no route', _expired, '/nowhere', '/sign-in?reason=expired'),
+    _Row('8 public', _expired, '/sign-in?reason=expired', null),
+    _Row('8 public', _expired, '/sign-up', null),
 
     // Rule 10: signed out, guest-allowed routes → Sign in.
     _Row('10', _signedOut, '/', '/sign-in'),

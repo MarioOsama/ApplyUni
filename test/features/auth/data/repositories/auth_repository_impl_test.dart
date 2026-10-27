@@ -59,6 +59,7 @@ void main() {
       local: local,
       sessionExpiredNotifier: api.sessionExpired,
       logger: logger,
+      now: () => DateTime.utc(2026, 10, 27),
     );
   });
 

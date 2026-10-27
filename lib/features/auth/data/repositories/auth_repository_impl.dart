@@ -5,6 +5,8 @@ import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/network/session_expired_notifier.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_source.dart';
+import 'package:apply_uni_app/features/auth/data/datasources/jwt_claims.dart';
+import 'package:apply_uni_app/features/auth/data/datasources/student_marker.dart';
 import 'package:apply_uni_app/features/auth/data/models/create_account_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/login_request_model.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/auth_params.dart';
@@ -39,15 +41,18 @@ class AuthRepositoryImpl implements AuthRepository {
     required AuthLocalDataSource local,
     required SessionExpiredNotifier sessionExpiredNotifier,
     required AppLogger logger,
+    required DateTime Function() now,
   }) : _remote = remote,
        _local = local,
        _sessionExpiredNotifier = sessionExpiredNotifier,
-       _logger = logger;
+       _logger = logger,
+       _now = now;
 
   final AuthRemoteDataSource _remote;
   final AuthLocalDataSource _local;
   final SessionExpiredNotifier _sessionExpiredNotifier;
   final AppLogger _logger;
+  final DateTime Function() _now;
 
   @override
   Future<Either<Failure, SignInOutcome>> signIn(SignInParams params) async {
@@ -110,9 +115,45 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> signOut() => throw UnimplementedError('T057');
 
-  // TODO(003): T047 (US3) implements the launch decision.
+  /// The launch table of data-model §6. A session with no expiry, in its
+  /// details or its token, counts as valid (FR-021). A failed write clears
+  /// the session and starts signed out; nothing here throws.
+  ///
+  /// The first launch of an install wipes the secure store first: iOS keeps
+  /// the keychain after an uninstall, and a new install must not sign the
+  /// previous student back in (Maro, 2026-10-27).
   @override
-  Future<LaunchState> restoreSession() => throw UnimplementedError('T047');
+  Future<LaunchState> restoreSession() async {
+    var found = false;
+    try {
+      if (!await _local.isFirstLaunchDone()) await _local.clearEverything();
+      final session = await _local.readSession();
+      if (session == null) {
+        final launch = await _signedOutLaunch();
+        // A token that can't be read reads as none, and the user id and
+        // details may still be stored next to it (US3 #4).
+        await _clearQuietly();
+        return launch;
+      }
+      found = true;
+      final expiresAt = session.expiresAt ?? readExpiry(session.token);
+      if (expiresAt != null && !expiresAt.isAfter(_now())) {
+        await _local.clearSession();
+        // Without a user id there is nothing to compare the next sign-in
+        // with, so no marker.
+        if (session.userId.isNotEmpty) {
+          await _local.writeExpiredMarker(studentMarker(session.userId));
+        }
+        return const ExpiredAtLaunch();
+      }
+      return SignedInAtLaunch(session);
+    } on Object catch (e) {
+      _logger.warning('Restoring the session failed: ${e.runtimeType}');
+      await _clearQuietly();
+      // A stored session means Welcome was seen before it.
+      return SignedOutAtLaunch(onboardingSeen: found);
+    }
+  }
 
   // TODO(003): T052 (US5) implements expiry.
   @override
@@ -141,6 +182,16 @@ class AuthRepositoryImpl implements AuthRepository {
     }
     _sessionExpiredNotifier.reset();
     return session;
+  }
+
+  /// The launch with no session: guest mode if it was left on, else signed
+  /// out. An expired-student marker means Welcome was seen.
+  Future<LaunchState> _signedOutLaunch() async {
+    if (await _local.isGuestMode()) return const GuestAtLaunch();
+    final returning = await _local.readExpiredMarker() != null;
+    return SignedOutAtLaunch(
+      onboardingSeen: returning || await _local.isOnboardingSeen(),
+    );
   }
 
   Future<void> _clearQuietly() async {

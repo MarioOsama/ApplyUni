@@ -18,6 +18,8 @@ import 'package:go_router/go_router.dart';
 ///    location when it is valid and allowed, else Explore;
 /// 4. signed in, anywhere else: no redirect;
 /// 7. signed out, on a public route: no redirect;
+/// 8. expired, anywhere else → Sign in with the expired message and the
+///    return location;
 /// 10. signed out, on a guest-allowed route → Sign in.
 ///
 /// Until their stories add them, a signed-out student on an account-only
@@ -88,7 +90,19 @@ class AuthGuard implements RouteGuard {
         // Rules 5 and 6 without the return location, until T062.
         return access == RouteAccess.accountOnly ? AppRoutes.signInPath : null;
 
-      case Unauthenticated():
+      case Unauthenticated(:final reason):
+        // Rule 8: an expired session, at launch or later, lands on Sign in
+        // with the expired message, and comes back here once signed in.
+        if (reason == UnauthReason.expired && access != RouteAccess.public) {
+          return Uri(
+            path: AppRoutes.signInPath,
+            queryParameters: {
+              AppRoutes.reasonQuery: AppRoutes.reasonExpired,
+              if (isValidReturnPath(location.toString(), matches))
+                AppRoutes.fromQuery: location.toString(),
+            },
+          ).toString();
+        }
         return switch (access) {
           // Rule 7.
           RouteAccess.public => null,
