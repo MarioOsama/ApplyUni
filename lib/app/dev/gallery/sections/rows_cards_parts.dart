@@ -8,6 +8,7 @@ final List<(String, AppRowLeading)> galleryLeadings = [
   ('logo, missing', const AppRowLeading.logo(GallerySamples.missingImage)),
   ('logo, broken', const AppRowLeading.logo(GallerySamples.brokenImage)),
   ('icon', const AppRowLeading.icon(AppIcons.landmark)),
+  ('bubble', const AppRowLeading.bubble(AppIcons.circleUser)),
   ('checkbox, checked', const AppRowLeading.checkbox(true)),
   ('checkbox, unchecked', const AppRowLeading.checkbox(false)),
   ('none', AppRowLeading.none),

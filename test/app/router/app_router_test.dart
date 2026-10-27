@@ -12,6 +12,7 @@ import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/app/router/route_guard.dart';
 import 'package:apply_uni_app/app/router/shell_page.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
+import 'package:apply_uni_app/app/router/tab_root_page.dart';
 import 'package:apply_uni_app/core/config/app_links.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
@@ -172,7 +173,10 @@ void main() {
 
         expect(location(router), tab.path);
         expect(placeholder(tester).tab, tab);
-        expect(placeholder(tester).flavor, Flavor.prod);
+        expect(
+          tester.widget<TabRootPage>(find.byType(TabRootPage)).flavor,
+          Flavor.prod,
+        );
         expect(placeholder(tester).devEntry, isNull);
         expect(
           tester.widget<AppTabBar>(find.byType(AppTabBar)).currentIndex,

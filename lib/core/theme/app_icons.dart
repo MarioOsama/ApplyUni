@@ -166,7 +166,14 @@ abstract final class AppIcons {
   static const IconData lock = IconData(0xe10e, fontFamily: _family);
 
   /// Lucide `log-out` (U+E111).
-  static const IconData logOut = IconData(0xe111, fontFamily: _family);
+  ///
+  /// Directional: [Icon] mirrors it in right-to-left layouts, so the arrow
+  /// leaves through the end edge (spec 003, A.11 and A.12).
+  static const IconData logOut = IconData(
+    0xe111,
+    fontFamily: _family,
+    matchTextDirection: true,
+  );
 
   /// Lucide `eye` (U+E0BE): show a hidden password (spec 003, A.3, A.5).
   static const IconData eye = IconData(0xe0be, fontFamily: _family);

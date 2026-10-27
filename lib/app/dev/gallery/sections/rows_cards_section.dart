@@ -1,6 +1,7 @@
 import 'package:apply_uni_app/app/dev/gallery/gallery_samples.dart';
 import 'package:apply_uni_app/app/dev/gallery/gallery_section.dart';
 import 'package:apply_uni_app/app/dev/gallery/sections/rows_cards_parts.dart';
+import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/widgets/src/forced_interaction_state.dart';
@@ -49,6 +50,20 @@ class RowsCardsSection extends StatelessWidget {
             title: GallerySamples.universityName,
             leading: AppRowLeading.icon(AppIcons.landmark),
             trailing: AppRowTrailing.none,
+          ),
+        ),
+        GallerySpecimen(
+          label: 'AppListRow: accent, an action row (A.11 Sign out)',
+          child: AppListCard(
+            rows: [
+              AppListRow(
+                title: context.l10n.profileSignOut,
+                leading: const AppRowLeading.icon(AppIcons.logOut),
+                trailing: AppRowTrailing.none,
+                accent: true,
+                onTap: _noop,
+              ),
+            ],
           ),
         ),
         GallerySpecimen(

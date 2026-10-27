@@ -233,6 +233,7 @@ void main() {
         const AuthEvent.createdButSignInFailed('student+003@example.com'),
         const AuthEvent.welcomeAcknowledged(),
         const AuthEvent.signInNoticeShown(),
+        const AuthEvent.signOutRequested(),
         const AuthEvent.sessionExpired(),
       ]) {
         final text = event.toString();

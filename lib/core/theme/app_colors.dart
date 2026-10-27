@@ -105,4 +105,9 @@ abstract final class AppColors {
 
   /// Plumage 5 (`plumage.5`): the fifth tracker step.
   static const Color plumage5 = Color(0xFF314F8B);
+
+  /// The dimmed page behind a bottom sheet: [ink] at 45%, as spec 003's
+  /// sheet frames draw it (A.12, A.13). Not a tokens.json colour, but
+  /// derived from one, so it is a getter (`Color.withValues` is not const).
+  static Color get scrim => ink.withValues(alpha: 0.45);
 }

@@ -7,7 +7,7 @@ import 'package:apply_uni_app/app/router/auth_stub_page.dart';
 import 'package:apply_uni_app/app/router/dev_routes.dart';
 import 'package:apply_uni_app/app/router/route_guard.dart';
 import 'package:apply_uni_app/app/router/shell_page.dart';
-import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
+import 'package:apply_uni_app/app/router/tab_root_page.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
@@ -47,7 +47,7 @@ abstract final class AppRouter {
   /// Creates the router, starting at [AppRoutes.homePath].
   ///
   /// [flavor] is passed to the pages that show flavor-dependent options,
-  /// and [errorReporter] to the Profile tab placeholder's test error button,
+  /// and [errorReporter] to the signed-in Profile page's test error button,
   /// so no widget has to read either from the service locator.
   ///
   /// [guards] run on every navigation, in order, and the first non-null
@@ -109,7 +109,7 @@ abstract final class AppRouter {
                   GoRoute(
                     name: tab.routeName,
                     path: tab.path,
-                    builder: (_, _) => TabPlaceholderPage(
+                    builder: (_, _) => TabRootPage(
                       tab: tab,
                       flavor: flavor,
                       errorReporter: errorReporter,

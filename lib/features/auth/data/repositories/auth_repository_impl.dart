@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apply_uni_app/core/error/exception_to_failure.dart';
 import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
@@ -111,9 +113,40 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Student?> currentStudent() async =>
       (await _local.readSession())?.student;
 
-  // TODO(003): T057 (US6) implements sign-out.
+  /// Ends the session on the device, then tells the server without
+  /// waiting for it (research R5, FR-024).
+  ///
+  /// Everything is cleared first, the expired-student marker too, so the
+  /// device is signed out whatever the server or the connection does. The
+  /// logout carries the old token explicitly, and since storage no longer
+  /// holds it, a 401 can't read as an expiry. Its reply is ignored: today
+  /// it is always a 302, which never ends the token on the server. Returns
+  /// before the request ends and never throws; failures are logged by type.
   @override
-  Future<void> signOut() => throw UnimplementedError('T057');
+  Future<void> signOut() async {
+    String? token;
+    try {
+      token = (await _local.readSession())?.token;
+    } on Object catch (e) {
+      _logger.warning(
+        'Reading the session to sign out failed: ${e.runtimeType}',
+      );
+    }
+    try {
+      await _local.clearEverything();
+    } on Object catch (e) {
+      // Every key is still attempted (SecureStorageService.clearAll).
+      _logger.warning(
+        'Clearing the session on sign-out failed: ${e.runtimeType}',
+      );
+    }
+    if (token == null || token.isEmpty) return;
+    unawaited(
+      _remote.logout(token).catchError((Object e) {
+        _logger.warning('The logout request failed: ${e.runtimeType}');
+      }),
+    );
+  }
 
   /// The launch table of data-model §6. A session with no expiry, in its
   /// details or its token, counts as valid (FR-021). A failed write clears

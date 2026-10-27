@@ -4,6 +4,7 @@ import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/session.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/check_returning_student_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/expire_session_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/sign_out_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/watch_session_expiry_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_state.dart';
@@ -29,14 +30,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     required WatchSessionExpiryUseCase watchSessionExpiry,
     required ExpireSessionUseCase expireSession,
     required CheckReturningStudentUseCase checkReturningStudent,
+    required SignOutUseCase signOut,
   }) : _expireSession = expireSession,
        _checkReturningStudent = checkReturningStudent,
+       _signOut = signOut,
        super(initial) {
     on<AuthSignedIn>(_onSignedIn, transformer: _sequential());
     on<AuthAccountCreated>(_onAccountCreated, transformer: _sequential());
     on<AuthCreatedButSignInFailed>(_onCreatedButSignInFailed);
     on<AuthWelcomeAcknowledged>(_onWelcomeAcknowledged);
     on<AuthSignInNoticeShown>(_onSignInNoticeShown);
+    on<AuthSignOutRequested>(_onSignOutRequested, transformer: _sequential());
     on<AuthSessionExpired>(_onSessionExpired, transformer: _sequential());
     _expiry = watchSessionExpiry(
       const NoParams(),
@@ -45,7 +49,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
   final ExpireSessionUseCase _expireSession;
   final CheckReturningStudentUseCase _checkReturningStudent;
+  final SignOutUseCase _signOut;
   late final StreamSubscription<void> _expiry;
+
+  // Set while a sign-out or an expiry ends the session. They are different
+  // event types, so the sequential transformers don't order them against
+  // each other, and both would pass the signed-in check while the first
+  // one waits (spec edge case "two sign-outs at once").
+  bool _ending = false;
 
   /// Handles one event of a type at a time. The default runs them
   /// concurrently, and a repeat would then pass a handler's state check
@@ -121,16 +132,44 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
+  // The device is cleared before the state changes (FR-024); the logout
+  // request goes out after, and nothing waits for it.
+  Future<void> _onSignOutRequested(
+    AuthSignOutRequested event,
+    Emitter<AuthState> emit,
+  ) => _endSession(
+    emit,
+    () => _signOut(const NoParams()),
+    const AuthState.unauthenticated(reason: UnauthReason.signedOut),
+  );
+
   // The session is cleared before the state changes, so nothing is sent on
   // the rejected token once the guard has left the screen. A guest or a
   // signed-out student has no session to end.
   Future<void> _onSessionExpired(
     AuthSessionExpired event,
     Emitter<AuthState> emit,
+  ) => _endSession(
+    emit,
+    () => _expireSession(const NoParams()),
+    const AuthState.unauthenticated(reason: UnauthReason.expired),
+  );
+
+  /// Ends a signed-in session once: [clear] runs, then [next] is emitted.
+  /// Anything else that ends it meanwhile, or after, is ignored.
+  Future<void> _endSession(
+    Emitter<AuthState> emit,
+    Future<Object?> Function() clear,
+    AuthState next,
   ) async {
-    if (!state.isSignedIn) return;
-    await _expireSession(const NoParams());
-    emit(const AuthState.unauthenticated(reason: UnauthReason.expired));
+    if (!state.isSignedIn || _ending) return;
+    _ending = true;
+    try {
+      await clear();
+      emit(next);
+    } finally {
+      _ending = false;
+    }
   }
 
   @override

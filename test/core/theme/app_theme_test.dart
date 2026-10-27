@@ -96,6 +96,16 @@ void main() {
       expect(theme.useMaterial3, isTrue);
     });
 
+    testWidgets('dims the page behind a sheet with ink at 45% (A.12, '
+        'A.13)', (tester) async {
+      await tester.pumpApp(const SizedBox.shrink());
+
+      final sheets = AppTheme.light(_en).bottomSheetTheme;
+
+      expect(sheets.modalBarrierColor, AppColors.scrim);
+      expect(AppColors.scrim, AppColors.ink.withValues(alpha: 0.45));
+    });
+
     testWidgets('maps every ColorScheme role to its token', (tester) async {
       await tester.pumpApp(const SizedBox.shrink());
 

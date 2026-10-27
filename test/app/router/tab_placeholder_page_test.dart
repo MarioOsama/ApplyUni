@@ -1,6 +1,5 @@
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
-import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
@@ -33,9 +32,7 @@ void main() {
   Future<void> pumpPage(
     WidgetTester tester, {
     AppTab tab = AppTab.explore,
-    Flavor flavor = Flavor.dev,
     WidgetBuilder? devEntry,
-    bool isRelease = false,
     ConnectivityStatus status = ConnectivityStatus.online,
     Locale locale = const Locale('en'),
     Size size = ComponentLayout.designSize,
@@ -49,13 +46,7 @@ void main() {
     return tester.pumpApp(
       BlocProvider<ConnectivityCubit>.value(
         value: cubit,
-        child: TabPlaceholderPage(
-          tab: tab,
-          flavor: flavor,
-          errorReporter: MockErrorReporter(),
-          devEntry: devEntry,
-          isRelease: isRelease,
-        ),
+        child: TabPlaceholderPage(tab: tab, devEntry: devEntry),
       ),
       locale: locale,
       size: size,
@@ -137,54 +128,21 @@ void main() {
       });
 
       testWidgets('is absent when not given (prod)', (tester) async {
-        await pumpPage(tester, flavor: Flavor.prod);
+        await pumpPage(tester);
 
         expect(find.byKey(_devEntryKey), findsNothing);
       });
     });
 
-    group('test error button', () {
-      testWidgets('shows on Profile in a prod debug build', (tester) async {
-        await pumpPage(tester, tab: AppTab.profile, flavor: Flavor.prod);
-
-        expect(find.byType(TestErrorButton), findsOneWidget);
-        expect(
-          tester.getRect(find.byType(TestErrorButton)).top,
-          greaterThan(tester.getRect(find.byType(AppEmptyState)).bottom),
-        );
-      });
-
-      testWidgets('is hidden on Profile in the dev flavor', (tester) async {
-        await pumpPage(tester, tab: AppTab.profile);
-
-        expect(find.byType(TestErrorButton), findsNothing);
-      });
-
-      testWidgets('is hidden on Profile in a prod release build', (
-        tester,
-      ) async {
-        await pumpPage(
-          tester,
-          tab: AppTab.profile,
-          flavor: Flavor.prod,
-          isRelease: true,
-        );
-
-        expect(find.byType(TestErrorButton), findsNothing);
-      });
-
-      for (final tab in AppTab.values.where((t) => t != AppTab.profile)) {
-        testWidgets('is hidden on ${tab.name} in a prod debug build', (
-          tester,
-        ) async {
-          await pumpPage(tester, tab: tab, flavor: Flavor.prod);
-
-          expect(find.byType(TestErrorButton), findsNothing);
-        });
+    // The button moved to the signed-in Profile page (spec 003, R16).
+    testWidgets('no tab shows the test error button', (tester) async {
+      for (final tab in AppTab.values) {
+        await pumpPage(tester, tab: tab);
+        expect(find.byType(TestErrorButton), findsNothing, reason: tab.name);
       }
     });
 
-    // The fullest page: offline banner, dev entry and test error button.
+    // The fullest page: offline banner and dev entry.
     for (final locale in ComponentLayout.locales) {
       for (final size in const [
         ComponentLayout.smallSize,
@@ -198,7 +156,6 @@ void main() {
             await pumpPage(
               tester,
               tab: AppTab.profile,
-              flavor: Flavor.prod,
               devEntry: _devEntry,
               status: ConnectivityStatus.offline,
               locale: locale,
@@ -207,19 +164,10 @@ void main() {
             );
 
             expectNoOverflow(tester);
-            expect(find.byType(TestErrorButton), findsOneWidget);
             expect(find.byKey(_devEntryKey), findsOneWidget);
           },
         );
       }
     }
-
-    testWidgets('the test error button keeps a 48 x 48 tap target', (
-      tester,
-    ) async {
-      await pumpPage(tester, tab: AppTab.profile, flavor: Flavor.prod);
-
-      expectMinTapTarget(tester, find.byType(TestErrorButton));
-    });
   });
 }

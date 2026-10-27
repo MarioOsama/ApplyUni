@@ -66,9 +66,13 @@ Future<void> registerAuthApp(AuthApiHarness api) async {
   });
 }
 
-/// Boots the app signed out, on Sign in, as bootstrap builds it, at the
-/// design size.
-Future<GoRouter> bootAuthApp(WidgetTester tester) async {
+/// Boots the app as bootstrap builds it, at the design size: signed out, on
+/// Sign in, unless [initial] says otherwise (a signed-in launch opens
+/// Explore).
+Future<GoRouter> bootAuthApp(
+  WidgetTester tester, {
+  AuthState initial = const AuthState.unauthenticated(),
+}) async {
   tester.view
     ..physicalSize = const Size(402, 874)
     ..devicePixelRatio = 1;
@@ -81,7 +85,7 @@ Future<GoRouter> bootAuthApp(WidgetTester tester) async {
     const Stream<LocaleState>.empty(),
     initialState: const LocaleState(),
   );
-  final authBloc = sl<AuthBloc>(param1: const AuthState.unauthenticated());
+  final authBloc = sl<AuthBloc>(param1: initial);
   addTearDown(authBloc.close);
   final router = createSessionRouter(
     flavor: Flavor.prod,

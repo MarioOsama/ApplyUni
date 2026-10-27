@@ -31,6 +31,8 @@ export 'package:apply_uni_app/core/widgets/app_list_row_parts.dart';
 /// - A screen reader reads the row as one item: title, subtitle and any
 ///   trailing text, plus the checked state of a checkbox and the selected
 ///   state of a check.
+/// - An [accent] row is an action, such as "Sign out" (spec 003, A.11): its
+///   title and leading glyph are Raspberry Deep instead of Ink and Navy.
 /// - The trailing takes the width it needs, but never squeezes the title
 ///   narrower than its longest word; past that a badge ellipsizes, but
 ///   never below its padding plus one "…" (see `ListRowBody` for the full
@@ -55,6 +57,7 @@ class AppListRow extends StatelessWidget {
     this.subtitle,
     this.subtitleName,
     this.divider = false,
+    this.accent = false,
     this.onTap,
     super.key,
   });
@@ -77,6 +80,10 @@ class AppListRow extends StatelessWidget {
   /// Whether a Line hairline runs across the top of the row.
   final bool divider;
 
+  /// Whether the title and an icon leading are Raspberry Deep, for an
+  /// action row.
+  final bool accent;
+
   /// Called when the row is tapped, or null for a row that is plain
   /// content.
   final VoidCallback? onTap;
@@ -91,6 +98,7 @@ class AppListRow extends StatelessWidget {
     leading: leading,
     trailing: trailing,
     divider: divider ?? this.divider,
+    accent: accent,
     onTap: onTap,
   );
 
@@ -120,7 +128,7 @@ class AppListRow extends StatelessWidget {
       child: Row(
         children: [
           if (leading is! AppRowNoLeading) ...[
-            ListRowSlot.leading(leading),
+            ListRowSlot.leading(leading, accent: accent),
             SizedBox(width: AppSpacing.s12),
           ],
           Expanded(child: _body(context)),
@@ -180,7 +188,12 @@ class AppListRow extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(isolate(title), style: text.rowTitle),
+        Text(
+          isolate(title),
+          style: accent
+              ? text.rowTitle.copyWith(color: AppColors.raspberryDeep)
+              : text.rowTitle,
+        ),
         if (subtitleLine != null)
           Text(
             subtitleLine,

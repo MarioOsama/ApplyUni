@@ -214,7 +214,8 @@ const Map<String, (int, bool)> _specIcons = {
   'globe': (0xe0eb, false),
   'shield': (0xe15b, false),
   'lock': (0xe10e, false),
-  'log-out': (0xe111, false),
+  // Mirrored since spec 003 (A.11, A.12).
+  'log-out': (0xe111, true),
   // Spec 003 (research R13), from the same lucide.css.
   'eye': (0xe0be, false),
   'eye-off': (0xe0bf, false),
@@ -597,13 +598,13 @@ void main() {
       }
     });
 
-    test('only the two chevrons match the text direction', () {
+    test('only the chevrons and log-out match the text direction', () {
       final directional = [
         for (final (index, icon) in AppIcons.all.indexed)
           if (icon.matchTextDirection) AppIcons.names[index],
       ];
 
-      expect(directional, ['chevron-left', 'chevron-right']);
+      expect(directional, ['chevron-left', 'chevron-right', 'log-out']);
       expect(AppIcons.chevronLeft.matchTextDirection, isTrue);
       expect(AppIcons.chevronRight.matchTextDirection, isTrue);
       for (final (index, name) in AppIcons.names.indexed) {

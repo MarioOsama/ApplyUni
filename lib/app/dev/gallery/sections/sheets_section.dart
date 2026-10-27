@@ -1,12 +1,13 @@
 import 'package:apply_uni_app/app/dev/gallery/gallery_section.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
+import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/theme/app_radii.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
-/// The gallery's "Sheets" section: the bottom sheets 003 adds (A.13; the
-/// sign-out confirmation, A.12, joins it with T056).
+/// The gallery's "Sheets" section: the bottom sheets 003 adds, the
+/// sign-out confirmation (A.12) and the country-code picker (A.13).
 class SheetsSection extends StatelessWidget {
   /// Creates the section.
   const SheetsSection({super.key});
@@ -66,9 +67,36 @@ class SheetsSection extends StatelessWidget {
       selected: 'EG',
       search: (query) => _search(items, query),
     );
+    final confirm = AppConfirmSheet(
+      icon: AppIcons.logOut,
+      title: l10n.signOutSheetTitle,
+      body: l10n.signOutSheetBody,
+      confirmLabel: l10n.signOutConfirm,
+      cancelLabel: l10n.signOutCancel,
+    );
     return GallerySection(
       title: sectionTitle,
       children: [
+        GallerySpecimen(
+          // A still, like the country sheet below: its buttons would pop the
+          // gallery. The button after it opens the real one.
+          label: 'AppConfirmSheet, sign out (preview)',
+          child: _still(confirm),
+        ),
+        GallerySpecimen(
+          label: 'AppConfirmSheet, as a modal (returns true, false or null)',
+          child: AppButton.outline(
+            label: 'Open the sign-out sheet',
+            onPressed: () => showAppConfirmSheet(
+              context,
+              icon: confirm.icon,
+              title: confirm.title,
+              body: confirm.body,
+              confirmLabel: confirm.confirmLabel,
+              cancelLabel: confirm.cancelLabel,
+            ),
+          ),
+        ),
         GallerySpecimen(
           // A still: the sheet's list would catch the gallery's drags, and
           // its close button would pop the gallery. The button below opens
@@ -76,14 +104,7 @@ class SheetsSection extends StatelessWidget {
           label: 'AppCountryCodeSheet, Egypt selected (preview)',
           child: SizedBox(
             height: MediaQuery.sizeOf(context).height * _previewHeightFactor,
-            child: IgnorePointer(
-              child: ExcludeSemantics(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.vertical(top: AppRadii.sheet),
-                  child: ColoredBox(color: AppColors.white, child: sheet),
-                ),
-              ),
-            ),
+            child: _still(sheet),
           ),
         ),
         GallerySpecimen(
@@ -107,6 +128,17 @@ class SheetsSection extends StatelessWidget {
       ],
     );
   }
+
+  /// [sheet] as it looks open, but inert and silent: a preview in the
+  /// gallery's scroll view, not a control.
+  static Widget _still(Widget sheet) => IgnorePointer(
+    child: ExcludeSemantics(
+      child: ClipRRect(
+        borderRadius: BorderRadius.vertical(top: AppRadii.sheet),
+        child: ColoredBox(color: AppColors.white, child: sheet),
+      ),
+    ),
+  );
 
   static List<AppCountryItem<String>> _search(
     List<AppCountryItem<String>> items,
