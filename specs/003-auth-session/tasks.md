@@ -1105,7 +1105,7 @@ always signs out on the device, offline included.
 **Independent Test**: signed in → Profile → Sign out → Cancel changes nothing; confirm → root
 Sign in, and back can't return. Relaunch → Sign in. Repeat in airplane mode within 1 s.
 
-- [ ] T056 [P] [US6] Write `AppConfirmSheet` in `lib/core/widgets/app_confirm_sheet.dart` and
+- [X] T056 [P] [US6] Write `AppConfirmSheet` in `lib/core/widgets/app_confirm_sheet.dart` and
   export `showAppConfirmSheet` (shared-components, A.12).
   - A modal bottom sheet with a 24 top radius, a grabber and a blush icon bubble, then the title,
     the body, a primary confirm and an outline cancel.
@@ -1113,16 +1113,46 @@ Sign in, and back can't return. Relaunch → Sign in. Repeat in airplane mode wi
     labelled.
   - Test `test/core/widgets/app_confirm_sheet_test.dart` (CTS plus the three results).
   - Add a specimen to `sheets_section.dart`.
-- [ ] T057 [US6] Implement `signOut()` in `auth_repository_impl.dart` (research R5, FR-024):
+  - Done 2026-10-27. Notes:
+    - the title is a header and the first thing read: the bubble and the grabber above it are
+      decorative. The barrier is labelled `actionClose`;
+    - the sheet scrolls at large text scales, and keeps at least 20 below the buttons;
+    - **two token changes** (contracts/shared-components.md):
+      - `AppColors.scrim` (Ink at 45 %) is the theme's sheet scrim. A.12 and A.13 both draw it;
+        the country sheet had Flutter's default;
+      - `AppIcons.logOut` now mirrors in Arabic, as A.11 and A.12 draw it. The tokens test now
+        lists three directional icons;
+    - the gallery shows a still of the sheet and a button that opens the real one;
+    - **found on the device**: from a tab page, the nearest navigator is the tab's, so the
+      sheet first opened above the tab bar, and the bar stayed uncovered and tappable. The sheet
+      now opens on the root navigator (`useRootNavigator: true`), over the whole screen as A.12
+      draws it. The flow test (T060) checks the navigator and that the sheet covers the bar; it
+      fails without the fix.
+- [X] T057 [US6] Implement `signOut()` in `auth_repository_impl.dart` (research R5, FR-024):
   read the token, then `clearEverything()` (`clearAll()`, which removes the marker too), then
   start `remote.logout(token)` without awaiting it, with `unawaited` and a `catchError` that logs
   the type only. Never throws, and returns before the request ends.
   Tests: storage is empty even when `logout` throws or hangs, and the 302 fixture is ignored.
   - Also check SC-004 with a fake that never answers: `signOut()` completes in under 1 s.
-- [ ] T058 [US6] Add `signOutRequested` to `AuthBloc`: only from `authenticated` → `SignOutUseCase`
+  - Done 2026-10-27. Tests in a new `auth_repository_sign_out_test.dart` (the impl test is over
+    300 lines):
+    - nothing is sent before the clear;
+    - the 302 is logged by type and ignored;
+    - offline still clears;
+    - a logout that never answers still returns within 1 s;
+    - a failed clear still sends the logout;
+    - with no session, or an unreadable one, the device is cleared and nothing is sent.
+- [X] T058 [US6] Add `signOutRequested` to `AuthBloc`: only from `authenticated` → `SignOutUseCase`
   → `unauthenticated(signedOut)`; ignored otherwise (the "two sign-outs" edge case).
   Tests in `auth_bloc_test.dart`: sign-out during an expiry gives one transition.
-- [ ] T059 [US6] Write `ProfileSignOutPage` in
+  - Done 2026-10-27. Notes:
+    - sign-out and expiry are different event types, so their sequential transformers don't
+      order them against each other. Both now end the session through one helper with a flag,
+      so only the first one counts (data-model §7). Without the flag both race tests fail;
+    - the tests are in a new `auth_bloc_sign_out_test.dart` (`auth_bloc_test.dart` gained only
+      the event's toString case). They cover two taps, every non-signed-in state, both orders
+      against an expiry, and a sign-in after a sign-out.
+- [X] T059 [US6] Write `ProfileSignOutPage` in
   `features/auth/presentation/pages/profile_sign_out_page.dart` (A.11, research R16).
   - `AppScaffold` + `AppAppBar.large`, then an identity card (`AppCard` + `AppListRow`) with the
     student's name and email (email isolated LTR), from the bloc state.
@@ -1134,14 +1164,50 @@ Sign in, and back can't return. Relaunch → Sign in. Repeat in airplane mode wi
     `authenticated`.
   - Tests: the page (PTS 1 and 3) in `test/features/auth/presentation/pages/`, and update
     `test/app/router/tab_placeholder_page_test.dart` for the moved button.
-- [ ] T060 [US6] Sign-out flow test `test/features/auth/sign_out_flow_test.dart`:
+  - Done 2026-10-27. Notes:
+    - the cards are one-row `AppListCard`s, not `AppCard`s, so the row's pressed overlay keeps
+      the card's corners;
+    - **`AppListRow` gained two options** (contracts/shared-components.md), with gallery
+      specimens and tests in `app_list_row_accent_test.dart`:
+      - `AppRowLeading.bubble(icon)`, the Blush avatar circle;
+      - `accent: true`, for the Raspberry Deep Sign out row;
+    - details that couldn't be read leave an empty student: then the card shows the email
+      alone, or no card;
+    - every tab's root is a new `TabRootPage` (`app/router/tab_root_page.dart`), which keeps
+      `app_router.dart` at 300 lines. It ignores `unauthenticated`, so the Profile page stays
+      under the transition to Sign in;
+    - `pumpRouterApp` now always provides an `AuthBloc` (unauthenticated by default), as `App`
+      does. The router tests that open Profile need one. `responsive_layout_test.dart` signs in
+      for its Profile case, so it now checks A.11 at every layout.
+- [X] T060 [US6] Sign-out flow test `test/features/auth/sign_out_flow_test.dart`:
   - signed in → Profile → Sign out → Cancel → still Profile;
   - confirm → `/sign-in` in root mode with no banner; system back exits rather than returning to
     the shell;
   - secure storage is empty, and the language and `onboarding_seen` are kept (FR-025);
   - with the adapter throwing `NetworkException`, the result is the same.
+  - Done 2026-10-27. 3 tests over the real secure-storage service and an in-memory key store
+    (`FlutterSecureStorage.setMockInitialValues`), so "empty" means the keys are gone. A
+    relaunch after the sign-out gives `SignedOutAtLaunch`. `bootAuthApp` takes an initial
+    state for a signed-in launch.
 
 **Checkpoint**: US6 works; SC-004 is covered.
+
+Device check, 2026-10-27, Android emulator (`ApplyUni_API_35`, a profile dev build against
+production, signed in with the existing test account; no data created):
+
+1. The session stayed across a reinstall. Profile shows A.11: the name, "Signed in as" with the
+   email, and Sign out in Raspberry Deep. Passed.
+2. Sign out → A.12 → Cancel → still on Profile, still signed in. Passed.
+3. Sign out → A.12 → confirm → the root Sign in (language pill, no message). Back leaves the
+   app, and a relaunch opens Sign in. Passed, after the `useRootNavigator` fix (T056): the first
+   build showed the sheet above the tab bar instead of over it.
+4. Arabic: A.11 and A.12 are mirrored, the email reads left to right, and the log-out glyph
+   flips. Passed.
+5. Airplane mode → Sign out → confirm: the root Sign in was on screen within 0.8 s, with only
+   the usual offline banner and no error. Back leaves the app; a relaunch opens Sign in.
+   Passed (SC-004).
+
+Airplane mode was turned off and the app's data cleared, so no session stays on the emulator.
 
 ---
 

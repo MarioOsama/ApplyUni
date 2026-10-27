@@ -234,6 +234,12 @@ could pass the check during the first one's wait. Each handler therefore uses a 
 transformer, a private one-liner in `auth_bloc.dart` (`events.asyncExpand(mapper)`, what
 `bloc_concurrency`'s `sequential()` does; that package isn't approved).
 
+A sign-out and an expiry are different event types, so their transformers don't order them
+against each other ("two sign-outs at once"). Both end the session through one helper that a
+flag keeps to one at a time: the first one to start clears and emits, and the other is
+ignored. So an expiry during a sign-out leaves `signedOut`, and a sign-out during an expiry
+leaves `expired` (with its marker). Added in phase 8.
+
 The bloc's initial state is computed from `LaunchState` (`SignedInAtLaunch` → `authenticated`,
 `ExpiredAtLaunch` → `unauthenticated(expired)`, `GuestAtLaunch` → `guest`,
 `SignedOutAtLaunch` → `unauthenticated(none)`); `onboardingSeen` goes to the guard's

@@ -81,6 +81,18 @@ Modal bottom sheet, radius 24 top, grabber, blush icon bubble, primary confirm, 
 Returns `true` (confirm), `false` (cancel), `null` (dismissed). Focus moves to the title;
 the barrier is labelled for screen readers.
 
+As built (T056): the title is a header and the first thing read, because the bubble and the
+grabber above it are excluded from semantics. The barrier is labelled `actionClose`. The sheet
+is scroll-controlled, so it scrolls at large text scales instead of being cut, and it keeps at
+least 20 below the buttons (the frame's 34 is the home indicator). It opens on the root
+navigator, so from a tab page it covers the tab bar too, as A.12 draws it. Two token changes came with
+it:
+- `AppColors.scrim`, Ink at 45 %, is the theme's `modalBarrierColor`. A.12 and A.13 both draw
+  that scrim, and the country sheet used Flutter's default until now;
+- `AppIcons.logOut` mirrors in RTL (`matchTextDirection`), as A.11 and A.12 draw it in Arabic.
+  It is the third directional icon, after the two chevrons.
+The gallery's Sheets section shows a still of it and a button that opens the real one.
+
 ## `AppCountryCodeSheet` (A.13)
 
 ```dart
@@ -131,6 +143,11 @@ the country code box and lands on the number.
 
 - Session-expired and "account created" banners: `AppBanner.tint` (A.10).
 - Guest prompt: `AppEmptyState` composed in `app/router/guest_tab_prompt.dart`.
-- Profile identity card (A.11): `AppCard` + `AppListRow`, composed in the page.
+- Profile identity card (A.11): `AppListCard` + `AppListRow`, composed in the page. It is an
+  `AppListCard` with one row, not an `AppCard`, so the Sign out row's pressed overlay and focus
+  ring follow the card's corners. `AppListRow` gained two options for it (T059), with gallery
+  specimens and tests in `app_list_row_accent_test.dart`:
+  - `AppRowLeading.bubble(icon)`: a Raspberry Deep glyph on a 44 Blush circle;
+  - `accent: true`: the title and an icon leading in Raspberry Deep, for an action row.
 - Countdown on the Sign in button: `AppButton.primary` disabled, label from l10n, wrapped in a
   `Semantics(liveRegion: true)`.

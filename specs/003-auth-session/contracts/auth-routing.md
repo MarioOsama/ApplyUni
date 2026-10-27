@@ -94,6 +94,11 @@ Signed in: `ProfileSignOutPage` (A.11, `features/auth/presentation/pages/`), wit
 `TestErrorButton` (prod debug builds only) moved onto it. Guest: `GuestTabPrompt(profile)`.
 "Sign out" → `showAppConfirmSheet` (A.12) → `true` → `signOutRequested`.
 
+As built (T059): every tab's root is `TabRootPage` (`app/router/tab_root_page.dart`). It shows
+the placeholder, except on Profile while `authenticated`. It ignores `unauthenticated`, so
+during a sign-out the Profile page stays under the transition to Sign in instead of turning
+into the placeholder. The placeholder no longer takes a flavor or an error reporter.
+
 ## Dev routes get their services from bootstrap (analyze C2)
 
 `main_dev.dart` passes a builder, `bootstrap(…, dev: createDevRoutes)`, where
