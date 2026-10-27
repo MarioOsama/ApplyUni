@@ -50,9 +50,9 @@ void main() {
     flowScreen,
   ];
 
-  test('covers the 16 gallery sections, 4 tabs, a sub-screen and the flow', () {
-    expect(gallerySectionScreens, hasLength(16));
-    expect(screens, hasLength(16 + 4 + 1 + 1));
+  test('covers the 17 gallery sections, 4 tabs, a sub-screen and the flow', () {
+    expect(gallerySectionScreens, hasLength(17));
+    expect(screens, hasLength(17 + 4 + 1 + 1));
   });
 
   for (final screen in screens) {

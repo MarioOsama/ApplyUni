@@ -39,6 +39,7 @@ dev_dependencies:
   freezed: ^3.2.3
   json_serializable: ^6.11.2
   mocktail: ^1.0.5
+  url_launcher_platform_interface: ^2.3.2
   very_good_analysis: ^10.0.0
 
 flutter:

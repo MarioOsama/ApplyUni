@@ -1,3 +1,5 @@
+import 'package:apply_uni_app/core/utils/country_catalog.dart';
+import 'package:apply_uni_app/core/utils/load_countries_usecase.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:apply_uni_app/features/auth/data/repositories/auth_preferences_repository_impl.dart';
@@ -17,6 +19,8 @@ import 'package:apply_uni_app/features/auth/domain/usecases/sign_out_usecase.dar
 import 'package:apply_uni_app/features/auth/domain/usecases/watch_session_expiry_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/sign_up_cubit.dart';
+import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 
 /// Registers the auth feature (spec 003) in [sl] (CLAUDE.md §4: the app
@@ -31,6 +35,13 @@ void registerAuthDependencies(GetIt sl) {
   // The app's clock, unless something registered one before.
   if (!sl.isRegistered<DateTime Function()>()) {
     sl.registerLazySingleton<DateTime Function()>(() => DateTime.now);
+  }
+  // The country list's loader, unless a test registered one before.
+  if (!sl.isRegistered<Future<CountryCatalog> Function()>()) {
+    sl.registerLazySingleton<Future<CountryCatalog> Function()>(
+      () =>
+          () => CountryCatalog.load(rootBundle),
+    );
   }
 
   sl
@@ -88,6 +99,9 @@ void registerAuthDependencies(GetIt sl) {
     ..registerLazySingleton<GetSignedInStudentUseCase>(
       () => GetSignedInStudentUseCase(sl()),
     )
+    ..registerLazySingleton<LoadCountriesUseCase>(
+      () => LoadCountriesUseCase(sl<Future<CountryCatalog> Function()>()),
+    )
     // Blocs.
     ..registerFactoryParam<AuthBloc, AuthState, void>(
       (initial, _) => AuthBloc(initial: initial),
@@ -98,6 +112,13 @@ void registerAuthDependencies(GetIt sl) {
         getAttempts: sl(),
         getConnectivity: sl(),
         now: sl<DateTime Function()>(),
+      ),
+    )
+    ..registerFactory<SignUpCubit>(
+      () => SignUpCubit(
+        createAccount: sl(),
+        getConnectivity: sl(),
+        loadCountries: sl(),
       ),
     );
 }

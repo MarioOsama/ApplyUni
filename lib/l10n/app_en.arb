@@ -374,9 +374,37 @@
   "@signUpPhoneHint": {
     "description": "Example number shown inside the empty phone number field, after the country code (+20, Egypt, by default). Keep the Western digits (0-9) in every language."
   },
-  "signUpPasswordHelper": "At least 6 characters",
-  "@signUpPasswordHelper": {
-    "description": "Hint under the password field on Create account, saying how long the password must be. Keep the number 6; it is shown with Western digits (0-9) in every language."
+  "passwordRuleLength": "At least 6 characters",
+  "@passwordRuleLength": {
+    "description": "Password checklist item: the length rule."
+  },
+  "passwordRuleUpperCase": "A capital letter (A–Z)",
+  "@passwordRuleUpperCase": {
+    "description": "Password checklist item. Only English capitals count."
+  },
+  "passwordRuleLowerCase": "A small letter (a–z)",
+  "@passwordRuleLowerCase": {
+    "description": "Password checklist item. Only English small letters count."
+  },
+  "passwordRuleDigit": "A number (0–9)",
+  "@passwordRuleDigit": {
+    "description": "Password checklist item. Only the digits 0-9 count."
+  },
+  "passwordRuleSymbol": "A symbol, such as _ or !",
+  "@passwordRuleSymbol": {
+    "description": "Password checklist item: any character that isn't an English letter or 0-9."
+  },
+  "checklistItemMet": "done",
+  "@checklistItemMet": {
+    "description": "Read by screen readers after a met checklist item, such as \"A number (0–9), done\"."
+  },
+  "checklistItemNotMet": "not yet",
+  "@checklistItemNotMet": {
+    "description": "Read by screen readers after an unmet checklist item, such as \"A number (0–9), not yet\"."
+  },
+  "errorPasswordWeak": "Add what’s missing from the list below.",
+  "@errorPasswordWeak": {
+    "description": "Password field error when the password is long enough but misses a checklist item."
   },
   "signUpButton": "Create account",
   "@signUpButton": {
@@ -445,6 +473,10 @@
   "countrySheetAll": "All countries",
   "@countrySheetAll": {
     "description": "Heading above the full list of countries in the country code sheet."
+  },
+  "countrySheetNoResultsTitle": "No matches",
+  "@countrySheetNoResultsTitle": {
+    "description": "Title of the country code sheet's empty state when no country matches the search; countrySheetNoResults is its body."
   },
   "countrySheetNoResults": "No countries match your search.",
   "@countrySheetNoResults": {

@@ -109,6 +109,7 @@ const Map<String, double> _specSizes = {
   'iconBubble': 44,
   'fieldTileBubble': 40,
   'emptyBubble': 88,
+  'successBubble': 72,
   'checkbox': 26,
   'trailingCheck': 24,
   'timelineDot': 28,
@@ -123,6 +124,8 @@ const Map<String, double> _specSizes = {
   'progressSegment': 6,
   // 003's step header (A.2, A.3).
   'stepProgress': 4,
+  'sheetHandleWidth': 36,
+  'sheetHandleHeight': 5,
   'unreadDot': 9,
   'bellBadge': 18,
   'tabBarContent': 50,
@@ -161,7 +164,8 @@ const Map<String, double> _specStrokes = {
   'dotRing': 2,
 };
 
-// data-model §6 (45 icons), in table order: (codepoint, matchTextDirection).
+// data-model §6 (45 icons), in table order, plus the ones later specs add:
+// (codepoint, matchTextDirection).
 const Map<String, (int, bool)> _specIcons = {
   'compass': (0xe09f, false),
   'heart': (0xe0f5, false),
@@ -194,6 +198,9 @@ const Map<String, (int, bool)> _specIcons = {
   'file-image': (0xe31c, false),
   'folder': (0xe0dc, false),
   'send': (0xe155, false),
+  'list-checks': (0xe1cf, false),
+  'circle': (0xe07a, false),
+  'circle-check': (0xe225, false),
   'receipt': (0xe3d6, false),
   'phone-missed': (0xe13a, false),
   'ban': (0xe055, false),
@@ -312,6 +319,7 @@ final Map<String, double Function()> _sizes = {
   'iconBubble': () => AppSizes.iconBubble,
   'fieldTileBubble': () => AppSizes.fieldTileBubble,
   'emptyBubble': () => AppSizes.emptyBubble,
+  'successBubble': () => AppSizes.successBubble,
   'checkbox': () => AppSizes.checkbox,
   'trailingCheck': () => AppSizes.trailingCheck,
   'timelineDot': () => AppSizes.timelineDot,
@@ -325,6 +333,8 @@ final Map<String, double Function()> _sizes = {
   'skeletonTrailingHeight': () => AppSizes.skeletonTrailingHeight,
   'progressSegment': () => AppSizes.progressSegment,
   'stepProgress': () => AppSizes.stepProgress,
+  'sheetHandleWidth': () => AppSizes.sheetHandleWidth,
+  'sheetHandleHeight': () => AppSizes.sheetHandleHeight,
   'unreadDot': () => AppSizes.unreadDot,
   'bellBadge': () => AppSizes.bellBadge,
   'tabBarContent': () => AppSizes.tabBarContent,

@@ -590,11 +590,53 @@ abstract class AppLocalizations {
   /// **'10 1234 5678'**
   String get signUpPhoneHint;
 
-  /// Hint under the password field on Create account, saying how long the password must be. Keep the number 6; it is shown with Western digits (0-9) in every language.
+  /// Password checklist item: the length rule.
   ///
   /// In en, this message translates to:
   /// **'At least 6 characters'**
-  String get signUpPasswordHelper;
+  String get passwordRuleLength;
+
+  /// Password checklist item. Only English capitals count.
+  ///
+  /// In en, this message translates to:
+  /// **'A capital letter (A–Z)'**
+  String get passwordRuleUpperCase;
+
+  /// Password checklist item. Only English small letters count.
+  ///
+  /// In en, this message translates to:
+  /// **'A small letter (a–z)'**
+  String get passwordRuleLowerCase;
+
+  /// Password checklist item. Only the digits 0-9 count.
+  ///
+  /// In en, this message translates to:
+  /// **'A number (0–9)'**
+  String get passwordRuleDigit;
+
+  /// Password checklist item: any character that isn't an English letter or 0-9.
+  ///
+  /// In en, this message translates to:
+  /// **'A symbol, such as _ or !'**
+  String get passwordRuleSymbol;
+
+  /// Read by screen readers after a met checklist item, such as "A number (0–9), done".
+  ///
+  /// In en, this message translates to:
+  /// **'done'**
+  String get checklistItemMet;
+
+  /// Read by screen readers after an unmet checklist item, such as "A number (0–9), not yet".
+  ///
+  /// In en, this message translates to:
+  /// **'not yet'**
+  String get checklistItemNotMet;
+
+  /// Password field error when the password is long enough but misses a checklist item.
+  ///
+  /// In en, this message translates to:
+  /// **'Add what’s missing from the list below.'**
+  String get errorPasswordWeak;
 
   /// Main button on the Create account screen that creates the account.
   ///
@@ -685,6 +727,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All countries'**
   String get countrySheetAll;
+
+  /// Title of the country code sheet's empty state when no country matches the search; countrySheetNoResults is its body.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches'**
+  String get countrySheetNoResultsTitle;
 
   /// Shown in the country code sheet when no country matches what was typed in the search field.
   ///

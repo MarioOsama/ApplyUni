@@ -2,7 +2,7 @@
 /// open each one.
 ///
 /// The tap-target audit (T089) and the small-screen sweep (T092) share this
-/// list so they can't drift apart: both cover the 16 gallery sections, the
+/// list so they can't drift apart: both cover the 17 gallery sections, the
 /// four tab roots, a tab's sub-screen, the flow and the not-found page.
 library;
 

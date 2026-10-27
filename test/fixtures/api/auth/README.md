@@ -23,6 +23,9 @@ Both captures are in `specs/003-auth-session/` and were approved by Maro on 2026
   data created.
 - `api-samples-2026-10-26-account.json`, captured 2026-10-26T18:49:43+03:00 with the test
   account. Step C1 is the one account created (`student+003@example.com`).
+- `api-samples-2026-10-27-password.json`, captured 2026-10-27 to find the server's password
+  rules, approved by Maro the same day. Every recorded request was rejected; no password is
+  recorded.
 
 | File | Source capture | Request | Case |
 |---|---|---|---|
@@ -35,6 +38,10 @@ Both captures are in `specs/003-auth-session/` and were approved by Maro on 2026
 | `logout_with_token_302.json` | `api-samples-2026-10-26-account.json`, step 5 | `POST /api/Auth/logout`, with the step 3 token | 302, the same as without a token |
 | `create_email_taken_400.json` | `api-samples-2026-10-26-account.json`, step "1 (= 2)" | `POST /api/Auth/create`, existing email | 400 wrapper "User with this email already exists." |
 | `create_success_200.json` | `api-samples-2026-10-26-account.json`, step C1 | `POST /api/Auth/create`, new email | 200 wrapper with `id`, `userName`, `email`, no session |
+| `create_password_no_symbol_400.json` | `api-samples-2026-10-27-password.json`, step P-no_symbol | `POST /api/Auth/create`, password with no symbol | 400 wrapper "Passwords must have at least one non alphanumeric character." |
+| `create_password_no_digit_400.json` | `api-samples-2026-10-27-password.json`, step P-no_digit | `POST /api/Auth/create`, password with no digit | 400 wrapper "Passwords must have at least one digit ('0'-'9')." |
+| `create_password_no_upper_400.json` | `api-samples-2026-10-27-password.json`, step P-no_upper | `POST /api/Auth/create`, password with no upper-case letter | 400 wrapper "Passwords must have at least one uppercase ('A'-'Z')." |
+| `create_password_no_lower_400.json` | `api-samples-2026-10-27-password.json`, step P-no_lower | `POST /api/Auth/create`, password with no lower-case letter | 400 wrapper "Passwords must have at least one lowercase ('a'-'z')." |
 
 There is no 429 fixture: ten wrong passwords in a row changed nothing (step 6), so the
 "too many attempts" path is tested with a synthetic response.

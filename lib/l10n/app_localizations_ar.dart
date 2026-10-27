@@ -289,7 +289,28 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signUpPhoneHint => '10 1234 5678';
 
   @override
-  String get signUpPasswordHelper => '6 أحرف على الأقل';
+  String get passwordRuleLength => '6 أحرف على الأقل';
+
+  @override
+  String get passwordRuleUpperCase => 'حرف إنجليزي كبير (A–Z)';
+
+  @override
+  String get passwordRuleLowerCase => 'حرف إنجليزي صغير (a–z)';
+
+  @override
+  String get passwordRuleDigit => 'رقم (0–9)';
+
+  @override
+  String get passwordRuleSymbol => 'رمز، مثل _ أو !';
+
+  @override
+  String get checklistItemMet => 'مكتمل';
+
+  @override
+  String get checklistItemNotMet => 'غير مكتمل';
+
+  @override
+  String get errorPasswordWeak => 'أضف ما ينقص من القائمة أدناه.';
 
   @override
   String get signUpButton => 'إنشاء حساب';
@@ -338,6 +359,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get countrySheetAll => 'كل الدول';
+
+  @override
+  String get countrySheetNoResultsTitle => 'لا نتائج';
 
   @override
   String get countrySheetNoResults => 'لا توجد دول مطابقة لبحثك.';

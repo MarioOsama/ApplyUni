@@ -81,6 +81,10 @@ abstract final class AppSizes {
   /// Empty-state bubble: 88 at the design size. T size.emptyBubble.
   static double get emptyBubble => 88.w;
 
+  /// Success bubble: 72 at the design size, the Raspberry check on
+  /// Account created (A.4).
+  static double get successBubble => 72.w;
+
   /// List row checkbox: 26 at the design size. C:ListRow.
   static double get checkbox => 26.w;
 
@@ -124,6 +128,12 @@ abstract final class AppSizes {
   /// Step progress line height: 4 at the design size. The step header of
   /// How it works and Create account (A.2, A.3).
   static double get stepProgress => 4.w;
+
+  /// Bottom sheet drag handle width: 36 at the design size (A.12, A.13).
+  static double get sheetHandleWidth => 36.w;
+
+  /// Bottom sheet drag handle height: 5 at the design size (A.12, A.13).
+  static double get sheetHandleHeight => 5.w;
 
   /// Unread notification dot: 9 at the design size. C:NotificationRow.
   static double get unreadDot => 9.w;

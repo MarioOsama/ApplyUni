@@ -15,13 +15,17 @@ import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/sign_up_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/account_created_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/forgot_password_placeholder_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/sign_up_page.dart';
 import 'package:apply_uni_app/features/not_found/presentation/pages/not_found_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Builds the app's [GoRouter]: the tabbed shell, the launch redirect and,
 /// in the dev build only, the dev routes (contracts/app-shell.md).
@@ -177,16 +181,60 @@ abstract final class AppRouter {
         onForgotPassword: () => router.push(AppRoutes.forgotPasswordPath),
         // Replaced, not pushed, so going back and forth doesn't stack up;
         // the return location goes along.
-        onCreateAccount: () => router.pushReplacement(
-          Uri(
-            path: AppRoutes.signUpPath,
-            queryParameters: from == null ? null : {AppRoutes.fromQuery: from},
-          ).toString(),
-        ),
+        onCreateAccount: () =>
+            router.pushReplacement(_withFrom(AppRoutes.signUpPath, from)),
         devEntry: dev?.entry,
       ),
     );
   }
+
+  /// Create account, with its form cubit and a connectivity watcher for
+  /// the offline banner, both scoped to the route.
+  ///
+  /// The "3 / 3" step shows only when How it works opened it with
+  /// `step=3`. Terms and Privacy open in an in-app browser view
+  /// (research R9).
+  static Widget _signUp(
+    BuildContext context,
+    GoRouterState state,
+    DevRoutes? dev,
+  ) {
+    final query = state.uri.queryParameters;
+    final from = query[AppRoutes.fromQuery];
+    final step = query[AppRoutes.stepQuery] == '${SignUpPage.onboardingSteps}'
+        ? SignUpPage.onboardingSteps
+        : null;
+    final router = GoRouter.of(context);
+    return MultiBlocProvider(
+      providers: [
+        // The getIt call sites of this route (CLAUDE.md §4).
+        BlocProvider<SignUpCubit>(
+          create: (_) {
+            final cubit = sl<SignUpCubit>();
+            unawaited(cubit.init());
+            return cubit;
+          },
+        ),
+        BlocProvider<ConnectivityCubit>(create: (_) => sl<ConnectivityCubit>()),
+      ],
+      child: SignUpPage(
+        isRoot: !router.canPop(),
+        onBack: router.pop,
+        // Replaced, not pushed, like Sign in's link to here.
+        onSignIn: () =>
+            router.pushReplacement(_withFrom(AppRoutes.signInPath, from)),
+        openLink: (url) => launchUrl(url, mode: LaunchMode.inAppBrowserView),
+        step: step,
+        devEntry: dev?.entry,
+      ),
+    );
+  }
+
+  /// [path] with the return location [from], when there is one.
+  static String _withFrom(String path, String? from) => Uri(
+    path: path,
+    queryParameters: from == null ? null : {AppRoutes.fromQuery: from},
+  ).toString();
 
   /// The auth routes. Each page is a stub until its story builds it.
   static List<RouteBase> _authRoutes(DevRoutes? dev) {
@@ -222,17 +270,15 @@ abstract final class AppRouter {
         AppIcons.info,
         (l10n) => l10n.howItWorksTitle,
       ),
-      stub(
-        AppRoutes.signUp,
-        AppRoutes.signUpPath,
-        AppIcons.circleUser,
-        (l10n) => l10n.signUpTitle,
+      GoRoute(
+        name: AppRoutes.signUp,
+        path: AppRoutes.signUpPath,
+        builder: (context, state) => _signUp(context, state, dev),
       ),
-      stub(
-        AppRoutes.accountCreated,
-        AppRoutes.accountCreatedPath,
-        AppIcons.badgeCheck,
-        (l10n) => l10n.accountCreatedStart,
+      GoRoute(
+        name: AppRoutes.accountCreated,
+        path: AppRoutes.accountCreatedPath,
+        builder: (_, _) => const AccountCreatedPage(),
       ),
       GoRoute(
         name: AppRoutes.signIn,

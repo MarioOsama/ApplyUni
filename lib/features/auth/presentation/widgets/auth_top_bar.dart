@@ -11,20 +11,33 @@ import 'package:flutter/material.dart';
 /// forms are the same height, so the title below doesn't move between
 /// them.
 class AuthTopBar extends StatelessWidget {
-  /// The back control.
-  const AuthTopBar.back({required VoidCallback this.onBack, super.key})
-    : languageLabel = null,
-      onLanguage = null;
+  /// The back control, with the onboarding step after it when [step] and
+  /// [total] are given ("3 / 3" on Create account from How it works, A.3).
+  const AuthTopBar.back({
+    required VoidCallback this.onBack,
+    this.step,
+    this.total,
+    super.key,
+  }) : languageLabel = null,
+       onLanguage = null;
 
   /// The language pill, at the end side.
   const AuthTopBar.language({
     required String this.languageLabel,
     required VoidCallback this.onLanguage,
     super.key,
-  }) : onBack = null;
+  }) : onBack = null,
+       step = null,
+       total = null;
 
   /// Goes back; set by [AuthTopBar.back].
   final VoidCallback? onBack;
+
+  /// The onboarding step shown with the back control, or null.
+  final int? step;
+
+  /// The number of onboarding steps, or null.
+  final int? total;
 
   /// The language the pill switches to; set by [AuthTopBar.language].
   final String? languageLabel;
@@ -62,7 +75,7 @@ class AuthTopBar extends StatelessWidget {
                 ),
               ),
             )
-          : AppStepHeader(onBack: onBack),
+          : AppStepHeader(onBack: onBack, step: step, total: total),
     );
   }
 }

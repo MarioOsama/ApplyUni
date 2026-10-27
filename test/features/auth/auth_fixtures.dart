@@ -14,6 +14,10 @@ const List<String> authFixtureNames = [
   'create_validation_400',
   'create_success_200',
   'create_email_taken_400',
+  'create_password_no_symbol_400',
+  'create_password_no_digit_400',
+  'create_password_no_upper_400',
+  'create_password_no_lower_400',
   'logout_no_token_302',
   'logout_with_token_302',
 ];

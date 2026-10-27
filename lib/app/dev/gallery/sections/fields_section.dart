@@ -149,6 +149,18 @@ class _FieldsSectionState extends State<FieldsSection> {
             errorText: 'Use at least 6 characters.',
           ),
         ),
+        const GallerySpecimen(
+          label: 'AppChecklist: password rules, partly met (A.14)',
+          child: AppChecklist(
+            items: [
+              AppChecklistItem(label: 'At least 6 characters', met: true),
+              AppChecklistItem(label: 'A capital letter (A–Z)', met: false),
+              AppChecklistItem(label: 'A small letter (a–z)', met: true),
+              AppChecklistItem(label: 'A number (0–9)', met: true),
+              AppChecklistItem(label: 'A symbol, such as _ or !', met: false),
+            ],
+          ),
+        ),
         GallerySpecimen(
           label: 'AppPasswordField: disabled',
           tag: GalleryTag.derived,

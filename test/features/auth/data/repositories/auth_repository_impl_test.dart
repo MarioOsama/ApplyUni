@@ -289,6 +289,24 @@ void main() {
       });
     }
 
+    for (final rule in ['symbol', 'digit', 'upper', 'lower']) {
+      final name = 'create_password_no_${rule}_400';
+      test('$name → ValidationFailure on Password, no sign-in', () async {
+        api.adapter.enqueue(authFakeResponse(name));
+
+        final failure = (await repository.createAccount(
+          sampleCreateAccount,
+        )).getLeft().toNullable();
+
+        expect(failure, isA<ValidationFailure>());
+        if (failure case ValidationFailure(:final fieldErrors)) {
+          expect(fieldErrors.keys, ['Password']);
+          expect(fieldErrors['Password'], hasLength(1));
+        }
+        expect(api.adapter.requests, hasLength(1));
+      });
+    }
+
     test('a 400 wrapper with no message → ServerFailure(400)', () async {
       api.adapter.enqueue(rejected(''));
 

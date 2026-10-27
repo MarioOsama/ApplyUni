@@ -4,15 +4,14 @@ import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
-import 'package:apply_uni_app/core/theme/app_colors_extension.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
-import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/utils/reveal_above_keyboard.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/email_input.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_or_divider.dart';
+import 'package:apply_uni_app/features/auth/presentation/widgets/auth_title.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_top_bar.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/sign_in_banner_view.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/sign_in_submit.dart';
@@ -194,7 +193,10 @@ class _SignInPageState extends State<SignInPage> with WidgetsBindingObserver {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: AppSpacing.s14,
                 children: [
-                  _Title(l10n: l10n),
+                  AuthTitle(
+                    title: l10n.signInTitle,
+                    subtitle: l10n.signInSubtitle,
+                  ),
                   if (state.banner case final banner?)
                     SignInBannerView(banner: banner),
                   AppTextField(
@@ -268,34 +270,4 @@ class _SignInPageState extends State<SignInPage> with WidgetsBindingObserver {
         EmailInputError.invalid => l10n.errorEmailInvalid,
         EmailInputError.tooLong => l10n.errorEmailTooLong,
       };
-}
-
-/// "Welcome back" and the line under it.
-class _Title extends StatelessWidget {
-  const _Title({required this.l10n});
-
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = context.appText;
-    final colors = context.appColors;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: AppSpacing.s4,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            l10n.signInTitle,
-            style: text.authTitle.copyWith(color: colors.textPrimary),
-          ),
-        ),
-        Text(
-          l10n.signInSubtitle,
-          style: text.body.copyWith(color: AppColors.navy),
-        ),
-      ],
-    );
-  }
 }

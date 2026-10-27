@@ -12,9 +12,11 @@ import 'package:apply_uni_app/core/l10n/set_language_usecase.dart';
 import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
 import 'package:apply_uni_app/core/storage/secure_storage_service.dart';
+import 'package:apply_uni_app/core/utils/load_countries_usecase.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_preferences_repository.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/create_account_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_sign_in_attempts_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/sign_in_usecase.dart';
 import 'package:bloc_test/bloc_test.dart';
@@ -85,6 +87,12 @@ class MockSignInUseCase extends Mock implements SignInUseCase {}
 /// Mock of [GetSignInAttemptsUseCase] for the Sign in cubit.
 class MockGetSignInAttemptsUseCase extends Mock
     implements GetSignInAttemptsUseCase {}
+
+/// Mock of [CreateAccountUseCase] for the Create account cubit.
+class MockCreateAccountUseCase extends Mock implements CreateAccountUseCase {}
+
+/// Mock of [LoadCountriesUseCase] for the Create account cubit.
+class MockLoadCountriesUseCase extends Mock implements LoadCountriesUseCase {}
 
 /// Mock of [GetConnectivityStatusUseCase] for forms that refuse to submit
 /// offline.

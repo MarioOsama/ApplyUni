@@ -12,6 +12,7 @@ import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/app/router/route_guard.dart';
 import 'package:apply_uni_app/app/router/shell_page.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
+import 'package:apply_uni_app/core/config/app_links.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
@@ -20,18 +21,24 @@ import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/widgets/app_tab_bar.dart';
 import 'package:apply_uni_app/core/widgets/offline_banner.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/account_created_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/forgot_password_placeholder_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/sign_up_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/sign_in_banner_view.dart';
 import 'package:apply_uni_app/features/not_found/presentation/pages/not_found_page.dart';
+import 'package:apply_uni_app/l10n/app_localizations_en.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 import '../../features/auth/auth_samples.dart';
 import '../../features/auth/sign_in_test_setup.dart';
+import '../../features/auth/sign_up_test_setup.dart';
+import '../../helpers/fake_url_launcher.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/pump_app.dart';
 
@@ -399,7 +406,10 @@ void main() {
     group('with the session guard', () {
       late AuthBloc authBloc;
 
-      setUp(() => registerFakeSignIn(sl));
+      setUp(() {
+        registerFakeSignIn(sl);
+        registerFakeSignUp(sl);
+      });
 
       // App provides AuthBloc above the router; Sign in reads it.
       Widget withSession(Widget app) =>
@@ -443,7 +453,7 @@ void main() {
       final pages = <String, Type>{
         AppRoutes.welcomePath: AuthStubPage,
         AppRoutes.howItWorksPath: AuthStubPage,
-        AppRoutes.signUpPath: AuthStubPage,
+        AppRoutes.signUpPath: SignUpPage,
         AppRoutes.signInPath: SignInPage,
         AppRoutes.forgotPasswordPath: ForgotPasswordPlaceholderPage,
       };
@@ -463,6 +473,66 @@ void main() {
           expect(location(router), path);
           expect(find.byType(page), findsOneWidget);
           expect(find.byType(AppTabBar), findsNothing);
+        });
+      }
+
+      testWidgets('Create account opens Terms and Privacy in an in-app '
+          'browser view', (tester) async {
+        final launcher = installFakeUrlLauncher();
+        final router = createSessionRouter();
+        await tester.pumpRouterApp(router, wrap: withSession);
+        router.go(AppRoutes.signUpPath);
+        await tester.pumpAndSettle();
+        final en = AppLocalizationsEn();
+
+        await tester.ensureVisible(find.text(en.signUpConsentPrivacy));
+        await tester.tap(find.text(en.signUpConsentTerms));
+        await tester.tap(find.text(en.signUpConsentPrivacy));
+        await tester.pumpAndSettle();
+
+        expect(
+          [for (final (url, options) in launcher.launches) (url, options.mode)],
+          [
+            ('${AppLinks.terms}', PreferredLaunchMode.inAppBrowserView),
+            ('${AppLinks.privacyPolicy}', PreferredLaunchMode.inAppBrowserView),
+          ],
+        );
+        expect(find.text(en.linkOpenFailed), findsNothing);
+      });
+
+      testWidgets("a link the platform can't open shows the message", (
+        tester,
+      ) async {
+        installFakeUrlLauncher().result = false;
+        final router = createSessionRouter();
+        await tester.pumpRouterApp(router, wrap: withSession);
+        router.go(AppRoutes.signUpPath);
+        await tester.pumpAndSettle();
+        final en = AppLocalizationsEn();
+
+        await tester.ensureVisible(find.text(en.signUpConsentTerms));
+        await tester.tap(find.text(en.signUpConsentTerms));
+        await tester.pumpAndSettle();
+
+        expect(find.text(en.linkOpenFailed), findsOneWidget);
+        expect(location(router), AppRoutes.signUpPath);
+      });
+
+      // How it works hands over with step=3; any other value shows none.
+      for (final (query, step) in [
+        ('?${AppRoutes.stepQuery}=3', SignUpPage.onboardingSteps),
+        ('', null),
+        ('?${AppRoutes.stepQuery}=2', null),
+      ]) {
+        testWidgets('${AppRoutes.signUpPath}$query passes step $step to '
+            'Create account', (tester) async {
+          final router = createSessionRouter();
+          await tester.pumpRouterApp(router, wrap: withSession);
+
+          router.go('${AppRoutes.signUpPath}$query');
+          await tester.pumpAndSettle();
+
+          expect(tester.widget<SignUpPage>(find.byType(SignUpPage)).step, step);
         });
       }
 
@@ -531,6 +601,47 @@ void main() {
 
         expect(location(router), AppRoutes.explorePath);
         expect(find.byType(ShellPage), findsOneWidget);
+      });
+
+      testWidgets('a new account shows Account created, outside the shell, '
+          'and "Start exploring" opens Explore (rules 2 and 3)', (
+        tester,
+      ) async {
+        final router = createSessionRouter();
+        await tester.pumpRouterApp(router, wrap: withSession);
+
+        authBloc.add(AuthEvent.accountCreated(sampleSession));
+        await tester.pumpAndSettle();
+        expect(location(router), AppRoutes.accountCreatedPath);
+        expect(find.byType(AccountCreatedPage), findsOneWidget);
+        expect(find.byType(AppTabBar), findsNothing);
+
+        await tester.tap(find.text(AppLocalizationsEn().accountCreatedStart));
+        await tester.pumpAndSettle();
+        expect(location(router), AppRoutes.explorePath);
+        expect(find.byType(AccountCreatedPage), findsNothing);
+      });
+
+      testWidgets('"Start exploring" opens the screen the student came from', (
+        tester,
+      ) async {
+        final router = createSessionRouter();
+        await tester.pumpRouterApp(router, wrap: withSession);
+        router.go(
+          Uri(
+            path: AppRoutes.signUpPath,
+            queryParameters: {AppRoutes.fromQuery: AppRoutes.savedPath},
+          ).toString(),
+        );
+        await tester.pumpAndSettle();
+
+        authBloc.add(AuthEvent.accountCreated(sampleSession));
+        await tester.pumpAndSettle();
+        expect(location(router), AppRoutes.accountCreatedPath);
+
+        await tester.tap(find.text(AppLocalizationsEn().accountCreatedStart));
+        await tester.pumpAndSettle();
+        expect(location(router), AppRoutes.savedPath);
       });
     });
   });

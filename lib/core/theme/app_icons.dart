@@ -117,6 +117,15 @@ abstract final class AppIcons {
   /// Lucide `send` (U+E155).
   static const IconData send = IconData(0xe155, fontFamily: _family);
 
+  /// Lucide `list-checks` (U+E1CF).
+  static const IconData listChecks = IconData(0xe1cf, fontFamily: _family);
+
+  /// Lucide `circle` (U+E07A).
+  static const IconData circle = IconData(0xe07a, fontFamily: _family);
+
+  /// Lucide `circle-check` (U+E225).
+  static const IconData circleCheck = IconData(0xe225, fontFamily: _family);
+
   /// Lucide `receipt` (U+E3D6).
   static const IconData receipt = IconData(0xe3d6, fontFamily: _family);
 
@@ -200,6 +209,9 @@ abstract final class AppIcons {
     fileImage,
     folder,
     send,
+    listChecks,
+    circle,
+    circleCheck,
     receipt,
     phoneMissed,
     ban,
@@ -251,6 +263,9 @@ abstract final class AppIcons {
     'file-image',
     'folder',
     'send',
+    'list-checks',
+    'circle',
+    'circle-check',
     'receipt',
     'phone-missed',
     'ban',

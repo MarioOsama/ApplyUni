@@ -24,7 +24,12 @@ import 'package:fpdart/fpdart.dart';
 ///   Its message is not compared: the server sends the same one for both;
 /// - a 429 is too many attempts;
 /// - a create 400 that says the email or user already exists is a taken
-///   email, and any other create 400 is a server failure.
+///   email;
+/// - a create 400 about the password ("Passwords must have at least one
+///   digit …", one reply per rule) is a validation failure on `Password`,
+///   so the form marks that field. The app checks the same rules first, so
+///   this only shows if the server's rules change;
+/// - any other create 400 is a server failure.
 ///
 /// Nothing here throws, and only exception types are logged (FR-037).
 class AuthRepositoryImpl implements AuthRepository {
@@ -68,6 +73,15 @@ class AuthRepositoryImpl implements AuthRepository {
     } on ServerException catch (e) {
       if (e.statusCode == 400 && _saysEmailTaken(e.message)) {
         return const Right(EmailAlreadyUsed());
+      }
+      if (e.statusCode == 400 && _isAboutPassword(e.message)) {
+        return Left(
+          Failure.validation(
+            fieldErrors: {
+              _passwordKey: [?e.message],
+            },
+          ),
+        );
       }
       return Left(mapExceptionToFailure(e));
     } on Object catch (e) {
@@ -145,6 +159,15 @@ class AuthRepositoryImpl implements AuthRepository {
     return text.contains('already exists') &&
         (text.contains('email') || text.contains('user'));
   }
+
+  /// The `fieldErrors` key of a password the server rejected, the one its
+  /// validation replies use (`create_validation_400.json`).
+  static const String _passwordKey = 'Password';
+
+  /// Whether a create 400's [message] is about the password, as the four
+  /// captured ones are ("Passwords must have at least one …").
+  static bool _isAboutPassword(String? message) =>
+      message?.toLowerCase().contains('password') ?? false;
 
   /// The failure for anything a call threw, logged by type only.
   Failure _failureOf(Object e, String what) {
