@@ -513,6 +513,9 @@ opens as a guest. Tap "Sign in" on a prompt and sign in: that tab opens with the
   shell as a guest while the splash screen is still showing, so the wrong screen never flashes.
 - **FR-018**: A saved session whose expiry time has passed MUST be cleared at launch, and Sign in
   MUST show the session-expired message.
+- **FR-018a**: The first launch after the app is installed MUST NOT restore a session left by an
+  earlier install (some phones keep the app's secure data after an uninstall); everything the
+  app keeps securely MUST be cleared on that launch. Added 2026-10-27 (Maro, phase 5).
 - **FR-019**: When the server rejects the session on any request, the app MUST sign the student
   out once, however many requests were rejected, and show the session-expired message once on
   Sign in.

@@ -302,6 +302,7 @@ Nothing waits on Maro except the reviews in phase 13.
 |---|---|
 | Does the server reject a phone number that another account already has? A second account with the same number (in another form) was accepted. Ask the backend team | The general "couldn't create your account" message; not a blocker |
 | ~~Which password rules does the server enforce?~~ **Answered 2026-10-27**: Maro approved probing them. The server enforces ASP.NET Identity's defaults: 6 characters, an ASCII digit, upper-case and lower-case letter, and a non-alphanumeric character (`api-samples-2026-10-27-password.json`; fixtures `create_password_no_*_400`). The app checks the same rules, shows them as a checklist (A.14), and maps any password 400 to the password field (FR-003) | Resolved |
+| ~~After a reinstall on iOS, the keychain still holds the old session. Should the first launch clear it?~~ **Answered 2026-10-27**: yes (Maro). `restoreSession()` wipes the secure store (`clearAll`) when 001's `first_launch_done` is still unset, before reading it (FR-018a) | Resolved |
 | Logout doesn't reach the server (302 even with a valid token), so tokens can't be revoked and stay valid for 7 days. Raise it with the backend team? | The app clears the phone and still sends the call; noted as a known limitation |
 
 ## Complexity Tracking

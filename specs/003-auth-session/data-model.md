@@ -182,6 +182,7 @@ four prefs. Untouched: `app_language`, `first_launch_done`.
 ## 6. Launch decision (FR-017, before `runApp`)
 
 ```text
+first launch of the install  → clear the secure store (clearAll), then read it (FR-018a)
 token unreadable or missing ─┬─ guest_mode            → GuestAtLaunch
                              ├─ marker present          → SignedOutAtLaunch(onboardingSeen: true)
                              └─ otherwise               → SignedOutAtLaunch(onboardingSeen)
@@ -233,7 +234,8 @@ the fire-and-forget logout.
 The bloc's initial state is computed from `LaunchState` (`SignedInAtLaunch` → `authenticated`,
 `ExpiredAtLaunch` → `unauthenticated(expired)`, `GuestAtLaunch` → `guest`,
 `SignedOutAtLaunch` → `unauthenticated(none)`); `onboardingSeen` goes to the guard's
-`OnboardingStatus` (§9).
+`OnboardingStatus` (§9). The other three launches count as onboarding seen (T048,
+`SessionAtLaunch` in `app/`).
 
 ## 8. Form state (route-scoped cubits)
 

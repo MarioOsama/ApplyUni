@@ -859,7 +859,7 @@ Sign in with the expired message, and a damaged one counts as no session.
 **Independent Test**: sign in, kill the app, relaunch → Explore, with Sign in never shown. With
 a saved session whose `expiresAt` has passed (test only) → Sign in with the banner.
 
-- [ ] T047 [US3] Implement `restoreSession()` in `auth_repository_impl.dart` with the launch table
+- [X] T047 [US3] Implement `restoreSession()` in `auth_repository_impl.dart` with the launch table
   from data-model §6:
   - token unreadable or missing → `GuestAtLaunch` if `guest_mode` is set, else
     `SignedOutAtLaunch(onboardingSeen: marker present || onboarding_seen)`;
@@ -869,7 +869,18 @@ a saved session whose `expiresAt` has passed (test only) → Sign in with the ba
     (FR-021).
   - Any storage error → `clearSession()` → `SignedOutAtLaunch`. It never throws.
   - Tests in `auth_repository_impl_test.dart`: one per row, plus a corrupt `session_details`.
-- [ ] T048 [US3] Restore the session before `runApp` in `lib/app/bootstrap.dart` (auth-routing
+  - Done 2026-10-27. `AuthRepositoryImpl` takes the app's clock (`now`, the
+    `DateTime Function()` DI already registers). An expiry equal to now counts as expired.
+    The tests are in `auth_repository_restore_session_test.dart`, since the repository's test
+    file was already over 400 lines. They cover each row, a failed clear and a failed marker
+    write (logged by type only), and a corrupt `session_details` over the real local data
+    source, with a valid and an expired token. Decisions, for Maro:
+    - no token → the session keys are cleared on every such launch. The secure store reads an
+      unreadable token as none, so this is how US3 #4's "it is cleared" holds;
+    - an expired session with no user id writes no marker (nothing to compare with);
+    - a failed clear or marker write on an expired launch starts signed out, so the expired
+      message is lost. That is the task's "any storage error → SignedOutAtLaunch", as written.
+- [X] T048 [US3] Restore the session before `runApp` in `lib/app/bootstrap.dart` (auth-routing
   "Bootstrap order"):
   - `launch = await RestoreSessionUseCase()()` runs after `localeCubit.init` and before
     `runApp`;
@@ -882,8 +893,39 @@ a saved session whose `expiresAt` has passed (test only) → Sign in with the ba
   - Test `test/app/app_boot_test.dart`: with a valid saved session, the **first** frame's route
     is `/explore` and no frame ever shows `SignInPage` (FR-017, SC-002). Also check the expired
     and corrupt cases.
+  - Done 2026-10-27. The mapping is `SessionAtLaunch.from(launch)` in
+    `lib/app/session_at_launch.dart` (tested in `test/app/session_at_launch_test.dart`).
+    `OnboardingStatus` now comes from it, not from bootstrap reading `isOnboardingSeen()`. A
+    signed-in, expired or guest launch counts as onboarding seen, since each needs Welcome
+    behind it (data-model §7 names only the signed-out case). Rule 8 carries
+    `from=<target>` as contracts/auth-routing.md has it; at launch the target is `/`. The
+    task's text has no `from`, so the contract was followed. The boot test records every
+    router location from the first frame and pumps 20 frames: with a saved session the first
+    is `/explore` and none is Sign in. Expired → `/sign-in?reason=expired&from=%2F` with the
+    banner; a damaged session (signed out) → Sign in with no banner.
 
 **Checkpoint**: US3 works (quickstart §3 step 8, the relaunch part).
+
+Device check 2026-10-27, `ApplyUni_API_35` emulator, dev profile build against production, a
+fresh install (app data cleared), signed in with the test account from `env/capture.json`
+(a sign-in, nothing created):
+- passed: Sign in → Explore; a force-stop, then a cold launch → splash → Explore. A burst of
+  16 screenshots across the launch shows no Sign in frame;
+- the app data was cleared afterwards, so no session stays on the emulator;
+- not checked on the device: an expired session (it needs a stored past expiry; covered by the
+  repository and boot tests), iOS;
+- found: a reinstall. Nothing cleared secure storage on the first launch after an install
+  (`first_launch_done` was written but never read). On iOS the keychain outlives an
+  uninstall, so a reinstalled app would have restored the old session. Resolved below.
+
+Follow-up 2026-10-27 (Maro accepted T047 and T048's decisions and asked for the reinstall
+wipe):
+- [X] `restoreSession()` first checks `AuthLocalDataSource.isFirstLaunchDone()` (001's
+  `first_launch_done`, set after the first frame). When it is unset, the secure store is wiped
+  with `clearEverything()` (the session and the marker) before it is read. A failed wipe starts
+  signed out, like any storage error. FR-018a in spec.md, data-model §6. Tests: the wipe runs
+  before the read and nothing is restored, a later launch wipes nothing, a failed wipe.
+  Not checked on an iOS device yet (no iOS run in 003 so far).
 
 ---
 
