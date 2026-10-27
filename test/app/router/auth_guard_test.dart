@@ -41,7 +41,8 @@ const _known = {
   '/sign-in',
   '/sign-up',
   '/account-created',
-  '/dev',
+  // No `/dev`: the prod table has none, and rule 1 lets the dev flavor's
+  // through before any lookup.
 };
 
 bool _matches(String path) => _known.contains(Uri.parse(path).path);
@@ -68,6 +69,7 @@ void main() {
     _Row('1', _signedOut, '/explore/dev-sub', null, dev: true),
     _Row('1', _newAccount, '/dev/flow', null, dev: true),
     // …but not in prod, where they are unknown, account-only paths.
+    // (an unknown path: no return location, rule 11)
     _Row('1 prod', _signedOut, '/dev', '/sign-in', dev: false),
     _Row('1 prod', _signedIn, '/dev', null, dev: false),
 
@@ -176,9 +178,21 @@ void main() {
     _Row('10', _signedOut, '/saved', '/sign-in'),
     _Row('10', _signedOut, '/profile', '/sign-in'),
 
-    // Until T049: account-only → Sign in, no return location yet.
-    _Row('11 (T049)', _signedOut, '/applications/42', '/sign-in'),
-    _Row('11 (T049)', _signedOut, '/account-created', '/sign-in'),
+    // Rule 11: signed out, account-only → Sign in with the return location.
+    _Row(
+      '11',
+      _signedOut,
+      '/applications/42',
+      '/sign-in?from=%2Fapplications%2F42',
+    ),
+    _Row(
+      '11 query',
+      _signedOut,
+      '/applications/42?tab=documents',
+      '/sign-in?from=%2Fapplications%2F42%3Ftab%3Ddocuments',
+    ),
+    _Row('11 Account created', _signedOut, '/account-created', '/sign-in'),
+    _Row('11 no route', _signedOut, '/nowhere', '/sign-in'),
 
     // Until T062: guests get the tab roots only.
     _Row('5 (T062)', AuthState.guest(), '/explore', null),
@@ -201,6 +215,35 @@ void main() {
       );
     });
   }
+
+  test('rule 11 wins over onboarding: an account-only link before Welcome '
+      'still opens Sign in with its return location (FR-027)', () {
+    final guard = AuthGuard(
+      authState: () => _signedOut,
+      onboarding: OnboardingStatus(seen: false),
+      isDevFlavor: false,
+    );
+    expect(
+      guard.redirectFor(Uri.parse('/applications/42'), _matches),
+      '/sign-in?from=%2Fapplications%2F42',
+    );
+  });
+
+  test('a return location survives the trip: Sign in with it, once signed '
+      'in, opens it (rules 11 then 3)', () {
+    var state = _signedOut;
+    final guard = AuthGuard(
+      authState: () => state,
+      onboarding: OnboardingStatus(seen: true),
+      isDevFlavor: false,
+    );
+    final signIn = guard.redirectFor(Uri.parse('/applications/42'), _matches);
+    state = _signedIn;
+    expect(
+      guard.redirectFor(Uri.parse(signIn ?? ''), _matches),
+      '/applications/42',
+    );
+  });
 
   test('every redirect target is a fixed point (no loop)', () {
     for (final row in rows) {

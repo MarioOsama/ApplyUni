@@ -20,11 +20,15 @@ import 'package:go_router/go_router.dart';
 /// 7. signed out, on a public route: no redirect;
 /// 8. expired, anywhere else → Sign in with the expired message and the
 ///    return location;
-/// 10. signed out, on a guest-allowed route → Sign in.
+/// 10. signed out, on a guest-allowed route → Sign in;
+/// 11. signed out, on an account-only route → Sign in with the return
+///     location.
 ///
-/// Until their stories add them, a signed-out student on an account-only
-/// route goes to Sign in without a return location (rule 11, T049), and a
-/// guest gets the tab roots only (rules 5 and 6, T062).
+/// A return location is kept only when [isValidReturnPath] accepts it: a
+/// path with a route that isn't an auth route or Account created.
+///
+/// Until US8 adds them, a guest gets the tab roots only (rules 5 and 6,
+/// T062).
 class AuthGuard implements RouteGuard {
   /// Creates the guard.
   ///
@@ -108,8 +112,14 @@ class AuthGuard implements RouteGuard {
           RouteAccess.public => null,
           // Rule 10.
           RouteAccess.guestAllowed => AppRoutes.signInPath,
-          // Rule 11 without the return location, until T049.
-          RouteAccess.accountOnly => AppRoutes.signInPath,
+          // Rule 11: the target comes back after sign-in, even before
+          // onboarding (FR-027 wins over FR-031).
+          RouteAccess.accountOnly => _withFrom(
+            AppRoutes.signInPath,
+            isValidReturnPath(location.toString(), matches)
+                ? location.toString()
+                : null,
+          ),
         };
     }
   }

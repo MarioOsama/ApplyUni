@@ -622,6 +622,32 @@ void main() {
         expect(find.byType(AccountCreatedPage), findsNothing);
       });
 
+      testWidgets('the return location survives Sign in ⇄ Create account, '
+          'then opens once signed in', (tester) async {
+        final router = createSessionRouter();
+        await tester.pumpRouterApp(router, wrap: withSession);
+        final en = AppLocalizationsEn();
+        // With the query, which location() leaves out.
+        String uri() =>
+            router.routerDelegate.currentConfiguration.uri.toString();
+        router.go('/sign-in?from=%2Fsaved');
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(find.text(en.signInCreateAccountLink));
+        await tester.tap(find.text(en.signInCreateAccountLink));
+        await tester.pumpAndSettle();
+        expect(uri(), '/sign-up?from=%2Fsaved');
+
+        await tester.ensureVisible(find.text(en.signUpSignInLink));
+        await tester.tap(find.text(en.signUpSignInLink));
+        await tester.pumpAndSettle();
+        expect(uri(), '/sign-in?from=%2Fsaved');
+
+        authBloc.add(AuthEvent.signedIn(sampleSession));
+        await tester.pumpAndSettle();
+        expect(location(router), AppRoutes.savedPath);
+      });
+
       testWidgets('"Start exploring" opens the screen the student came from', (
         tester,
       ) async {
