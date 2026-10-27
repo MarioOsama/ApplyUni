@@ -1,5 +1,7 @@
+import 'package:apply_uni_app/features/auth/domain/repositories/auth_preferences_repository.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/check_returning_student_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/continue_as_guest_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/expire_session_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/sign_out_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/watch_session_expiry_usecase.dart';
@@ -23,9 +25,21 @@ MockAuthRepository quietAuthRepository() {
   return repository;
 }
 
-/// An [AuthBloc] in [initial] over [repository]'s use cases, by default
-/// [quietAuthRepository].
-AuthBloc testAuthBloc(AuthState initial, {AuthRepository? repository}) {
+/// Preferences whose guest-mode writes succeed.
+MockAuthPreferencesRepository quietAuthPreferences() {
+  final preferences = MockAuthPreferencesRepository();
+  when(preferences.continueAsGuest).thenAnswer((_) async {});
+  when(preferences.leaveGuestMode).thenAnswer((_) async {});
+  return preferences;
+}
+
+/// An [AuthBloc] in [initial] over [repository]'s and [preferences]' use
+/// cases, by default [quietAuthRepository] and [quietAuthPreferences].
+AuthBloc testAuthBloc(
+  AuthState initial, {
+  AuthRepository? repository,
+  AuthPreferencesRepository? preferences,
+}) {
   final auth = repository ?? quietAuthRepository();
   return AuthBloc(
     initial: initial,
@@ -33,5 +47,8 @@ AuthBloc testAuthBloc(AuthState initial, {AuthRepository? repository}) {
     expireSession: ExpireSessionUseCase(auth),
     checkReturningStudent: CheckReturningStudentUseCase(auth),
     signOut: SignOutUseCase(auth),
+    continueAsGuest: ContinueAsGuestUseCase(
+      preferences ?? quietAuthPreferences(),
+    ),
   );
 }

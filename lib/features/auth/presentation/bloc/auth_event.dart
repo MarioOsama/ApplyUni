@@ -24,6 +24,9 @@ sealed class AuthEvent with _$AuthEvent {
   /// next Sign in opens without it.
   const factory AuthEvent.signInNoticeShown() = AuthSignInNoticeShown;
 
+  /// The student tapped "Continue as guest" (FR-030).
+  const factory AuthEvent.guestRequested() = AuthGuestRequested;
+
   /// The student confirmed signing out (A.12).
   const factory AuthEvent.signOutRequested() = AuthSignOutRequested;
 
@@ -42,6 +45,7 @@ sealed class AuthEvent with _$AuthEvent {
     AuthCreatedButSignInFailed() => 'AuthEvent.createdButSignInFailed(…)',
     AuthWelcomeAcknowledged() => 'AuthEvent.welcomeAcknowledged()',
     AuthSignInNoticeShown() => 'AuthEvent.signInNoticeShown()',
+    AuthGuestRequested() => 'AuthEvent.guestRequested()',
     AuthSignOutRequested() => 'AuthEvent.signOutRequested()',
     AuthSessionExpired() => 'AuthEvent.sessionExpired()',
   };

@@ -20,6 +20,10 @@ import 'package:go_router/go_router.dart';
 /// 3. signed in, on an auth route or Account created → the return
 ///    location when it is valid and allowed, else Explore;
 /// 4. signed in, anywhere else: no redirect;
+/// 5. a guest, on a guest-allowed or a public route: no redirect, so a
+///    guest prompt or a link can open Sign in and Create account;
+/// 6. a guest, on an account-only route → Sign in with the return
+///    location (US4 #5);
 /// 7. signed out, on a public route: no redirect;
 /// 10. signed out, on a guest-allowed route → Sign in;
 /// 11. signed out, on an account-only route → Sign in with the return
@@ -32,8 +36,9 @@ import 'package:go_router/go_router.dart';
 /// So when the guard re-runs on the location already shown, as when the
 /// session expires, rule 8 returns to the screen on top (FR-028).
 ///
-/// Until US8 adds them, a guest gets the tab roots only (rules 5 and 6,
-/// T062).
+/// The guard can't remove a screen pushed over the location, so leaving
+/// Sign in or Create account after "Continue as guest", or after signing in
+/// on a pushed one, is `AuthScreenExit`'s (contracts/auth-routing.md).
 class AuthGuard implements RouteGuard {
   /// Creates the guard.
   ///
@@ -103,7 +108,7 @@ class AuthGuard implements RouteGuard {
         // Rule 2: keep Account created on screen until "Start exploring".
         if (isNewAccount) {
           if (path == AppRoutes.accountCreatedPath) return null;
-          return _withFrom(
+          return AppRoutes.withFrom(
             AppRoutes.accountCreatedPath,
             _returnTarget(location, matches),
           );
@@ -120,8 +125,12 @@ class AuthGuard implements RouteGuard {
         return null;
 
       case Guest():
-        // Rules 5 and 6 without the return location, until T062.
-        return access == RouteAccess.accountOnly ? AppRoutes.signInPath : null;
+        return switch (access) {
+          // Rule 5.
+          RouteAccess.public || RouteAccess.guestAllowed => null,
+          // Rule 6.
+          RouteAccess.accountOnly => _signInReturningTo(location, matches),
+        };
 
       case Unauthenticated():
         return switch (access) {
@@ -131,12 +140,7 @@ class AuthGuard implements RouteGuard {
           RouteAccess.guestAllowed => AppRoutes.signInPath,
           // Rule 11: the target comes back after sign-in, even before
           // onboarding (FR-027 wins over FR-031).
-          RouteAccess.accountOnly => _withFrom(
-            AppRoutes.signInPath,
-            isValidReturnPath(location.toString(), matches)
-                ? location.toString()
-                : null,
-          ),
+          RouteAccess.accountOnly => _signInReturningTo(location, matches),
         };
     }
   }
@@ -151,10 +155,15 @@ class AuthGuard implements RouteGuard {
     return isValidReturnPath(candidate, matches) ? candidate : null;
   }
 
-  static String _withFrom(String path, String? from) => Uri(
-    path: path,
-    queryParameters: from == null ? null : {AppRoutes.fromQuery: from},
-  ).toString();
+  /// Sign in, returning to [location] once signed in when it is a valid
+  /// return path.
+  static String _signInReturningTo(Uri location, RouteMatcher matches) {
+    final target = location.toString();
+    return AppRoutes.withFrom(
+      AppRoutes.signInPath,
+      isValidReturnPath(target, matches) ? target : null,
+    );
+  }
 
   /// The dev-only routes: `/dev`, everything under it, and each tab's
   /// `dev-sub` screen.

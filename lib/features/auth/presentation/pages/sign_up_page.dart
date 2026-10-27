@@ -10,12 +10,11 @@ import 'package:apply_uni_app/core/utils/reveal_above_keyboard.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_up_cubit.dart';
-import 'package:apply_uni_app/features/auth/presentation/widgets/auth_switch_line.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_title.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_top_bar.dart';
-import 'package:apply_uni_app/features/auth/presentation/widgets/consent_line.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/pick_country_code.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/sign_up_form_fields.dart';
+import 'package:apply_uni_app/features/auth/presentation/widgets/sign_up_links.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/sign_up_submit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -41,6 +40,7 @@ class SignUpPage extends StatefulWidget {
     required this.isRoot,
     required this.onBack,
     required this.onSignIn,
+    required this.onContinueAsGuest,
     required this.openLink,
     this.step,
     this.devEntry,
@@ -59,6 +59,9 @@ class SignUpPage extends StatefulWidget {
 
   /// Opens Sign in in place of Create account.
   final VoidCallback onSignIn;
+
+  /// "Continue as guest" (FR-030).
+  final VoidCallback onContinueAsGuest;
 
   /// Opens a web page in an in-app browser view; false or a throw means it
   /// couldn't be opened.
@@ -269,16 +272,13 @@ class _SignUpPageState extends State<SignUpPage> with WidgetsBindingObserver {
                       state: state,
                       onSubmit: _submit,
                     ),
-                    ConsentLine(
+                    SignUpLinks(
                       onTerms: () => unawaited(_open(AppLinks.terms)),
                       onPrivacy: () => unawaited(_open(AppLinks.privacyPolicy)),
                       linkFailed: _linkFailed,
-                    ),
-                    // US8 adds "Not ready? Continue as guest" here.
-                    AuthSwitchLine(
-                      prompt: l10n.signUpHaveAccount,
-                      linkLabel: l10n.signUpSignInLink,
-                      onTap: () => _unlessBusy(widget.onSignIn),
+                      onContinueAsGuest: () =>
+                          _unlessBusy(widget.onContinueAsGuest),
+                      onSignIn: () => _unlessBusy(widget.onSignIn),
                     ),
                     if (devEntry != null) devEntry(context),
                   ],

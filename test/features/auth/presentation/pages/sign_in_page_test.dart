@@ -96,6 +96,7 @@ void main() {
         onBack: () => backs++,
         onForgotPassword: () => forgots++,
         onCreateAccount: () => creates++,
+        onContinueAsGuest: () {},
       ),
     );
   }

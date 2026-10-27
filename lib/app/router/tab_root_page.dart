@@ -1,4 +1,5 @@
 import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/guest_tab_prompt.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
@@ -7,11 +8,16 @@ import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// The root page of a tab, until the tab's own spec replaces it: the
-/// [TabPlaceholderPage], except on Profile while signed in, which is
-/// [ProfileSignOutPage] until spec 010 (contracts/auth-routing.md).
+/// The root page of a tab, until the tab's own spec replaces it
+/// (contracts/auth-routing.md):
 ///
-/// A sign-out doesn't rebuild Profile: the guard is already leaving the
+/// - Explore: the [TabPlaceholderPage], for everyone (FR-040);
+/// - Saved, Applications and Profile, for a guest: the [GuestTabPrompt]
+///   (FR-041);
+/// - Profile, signed in: [ProfileSignOutPage] until spec 010;
+/// - otherwise the placeholder.
+///
+/// Signing out doesn't rebuild the tab: the guard is already leaving the
 /// shell, so the page under the transition stays the one the student
 /// confirmed on.
 class TabRootPage extends StatelessWidget {
@@ -39,15 +45,17 @@ class TabRootPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final placeholder = TabPlaceholderPage(tab: tab, devEntry: devEntry);
-    if (tab != AppTab.profile) return placeholder;
+    if (tab == AppTab.explore) return placeholder;
     return BlocBuilder<AuthBloc, AuthState>(
       buildWhen: (_, next) => next is! Unauthenticated,
       builder: (_, state) => switch (state) {
-        Authenticated(:final student) => ProfileSignOutPage(
-          student: student,
-          flavor: flavor,
-          errorReporter: errorReporter,
-        ),
+        Guest() => GuestTabPrompt(tab: tab),
+        Authenticated(:final student) when tab == AppTab.profile =>
+          ProfileSignOutPage(
+            student: student,
+            flavor: flavor,
+            errorReporter: errorReporter,
+          ),
         _ => placeholder,
       },
     );

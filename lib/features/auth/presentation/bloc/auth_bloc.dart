@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/session.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/check_returning_student_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/continue_as_guest_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/expire_session_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/sign_out_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/watch_session_expiry_usecase.dart';
@@ -31,15 +32,18 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     required ExpireSessionUseCase expireSession,
     required CheckReturningStudentUseCase checkReturningStudent,
     required SignOutUseCase signOut,
+    required ContinueAsGuestUseCase continueAsGuest,
   }) : _expireSession = expireSession,
        _checkReturningStudent = checkReturningStudent,
        _signOut = signOut,
+       _continueAsGuest = continueAsGuest,
        super(initial) {
     on<AuthSignedIn>(_onSignedIn, transformer: _sequential());
     on<AuthAccountCreated>(_onAccountCreated, transformer: _sequential());
     on<AuthCreatedButSignInFailed>(_onCreatedButSignInFailed);
     on<AuthWelcomeAcknowledged>(_onWelcomeAcknowledged);
     on<AuthSignInNoticeShown>(_onSignInNoticeShown);
+    on<AuthGuestRequested>(_onGuestRequested, transformer: _sequential());
     on<AuthSignOutRequested>(_onSignOutRequested, transformer: _sequential());
     on<AuthSessionExpired>(_onSessionExpired, transformer: _sequential());
     _expiry = watchSessionExpiry(
@@ -50,6 +54,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final ExpireSessionUseCase _expireSession;
   final CheckReturningStudentUseCase _checkReturningStudent;
   final SignOutUseCase _signOut;
+  final ContinueAsGuestUseCase _continueAsGuest;
   late final StreamSubscription<void> _expiry;
 
   // Set while a sign-out or an expiry ends the session. They are different
@@ -130,6 +135,19 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     )) {
       emit(const AuthState.unauthenticated());
     }
+  }
+
+  // Guest mode is saved before the state changes, so a relaunch right after
+  // still opens as a guest (FR-039). Only a signed-out student can become
+  // one: a guest already is, and a signed-in student has an account.
+  Future<void> _onGuestRequested(
+    AuthGuestRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    if (state is! Unauthenticated) return;
+    await _continueAsGuest(const NoParams());
+    // A sign-in that finished meanwhile wins.
+    if (state is Unauthenticated) emit(const AuthState.guest());
   }
 
   // The device is cleared before the state changes (FR-024); the logout

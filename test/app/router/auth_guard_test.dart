@@ -21,6 +21,7 @@ class _Row {
 const _signedOut = AuthState.unauthenticated();
 const _expired = AuthState.unauthenticated(reason: UnauthReason.expired);
 const _signedIn = AuthState.authenticated(student: sampleStudent);
+const _guest = AuthState.guest();
 const _newAccount = AuthState.authenticated(
   student: sampleStudent,
   isNewAccount: true,
@@ -205,10 +206,32 @@ void main() {
     _Row('11 Account created', _signedOut, '/account-created', '/sign-in'),
     _Row('11 no route', _signedOut, '/nowhere', '/sign-in'),
 
-    // Until T062: guests get the tab roots only.
-    _Row('5 (T062)', AuthState.guest(), '/explore', null),
-    _Row('6 (T062)', AuthState.guest(), '/applications/42', '/sign-in'),
-    _Row('6 (T062)', AuthState.guest(), '/sign-in', null),
+    // Rule 5: a guest stays on guest-allowed routes, and may open the
+    // public ones (a prompt, a link).
+    _Row('5', _guest, '/', null),
+    _Row('5', _guest, '/explore', null),
+    _Row('5', _guest, '/saved', null),
+    _Row('5', _guest, '/applications', null),
+    _Row('5', _guest, '/profile', null),
+    _Row('5 public', _guest, '/sign-in', null),
+    _Row('5 public', _guest, '/sign-in?from=%2Fsaved', null),
+    _Row('5 public', _guest, '/sign-up?from=%2Fsaved', null),
+    _Row('5 public', _guest, '/welcome', null),
+    _Row('5 public', _guest, '/forgot-password', null),
+
+    // Rule 6: a guest, account-only → Sign in with the return location
+    // (US4 #5).
+    _Row('6', _guest, '/applications/42', '/sign-in?from=%2Fapplications%2F42'),
+    _Row(
+      '6 query',
+      _guest,
+      '/applications/42?tab=documents',
+      '/sign-in?from=%2Fapplications%2F42%3Ftab%3Ddocuments',
+    ),
+    _Row('6 Account created', _guest, '/account-created', '/sign-in'),
+    _Row('6 no route', _guest, '/nowhere', '/sign-in'),
+    // Rule 1 still comes first for a guest.
+    _Row('1 guest', _guest, '/dev', null, dev: true),
   ];
 
   for (final row in rows) {

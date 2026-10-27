@@ -96,6 +96,7 @@ void main() {
         onBack: () => backs++,
         // Records the session state Sign in would open with.
         onSignIn: () => signIns.add(auth.state),
+        onContinueAsGuest: () {},
         openLink: (url) {
           opened.add(url);
           return linkResult();

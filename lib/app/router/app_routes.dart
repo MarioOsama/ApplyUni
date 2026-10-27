@@ -91,6 +91,13 @@ abstract final class AppRoutes {
   /// Query key of the location to return to after signing in.
   static const String fromQuery = 'from';
 
+  /// [path] with the return location [from] as its [fromQuery], or [path]
+  /// alone when [from] is null.
+  static String withFrom(String path, String? from) => Uri(
+    path: path,
+    queryParameters: from == null ? null : {fromQuery: from},
+  ).toString();
+
   /// Query key of why Sign in opened; see [reasonExpired].
   static const String reasonQuery = 'reason';
 

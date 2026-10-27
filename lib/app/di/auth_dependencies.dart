@@ -111,6 +111,7 @@ void registerAuthDependencies(GetIt sl) {
         expireSession: sl(),
         checkReturningStudent: sl(),
         signOut: sl(),
+        continueAsGuest: sl(),
       ),
     )
     ..registerFactory<SignInCubit>(

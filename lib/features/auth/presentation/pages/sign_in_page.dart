@@ -10,6 +10,7 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/email_input.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/widgets/auth_fill_scroll.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_or_divider.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_title.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_top_bar.dart';
@@ -20,8 +21,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:formz/formz.dart';
 
-/// Sign in (A.5, A.10): email, password, "Forgot password?", and the way
-/// to Create account.
+/// Sign in (A.5, A.10): email, password, "Forgot password?", the way to
+/// Create account, and "Continue as guest" at the bottom.
 ///
 /// It reads [SignInCubit] from its route, and [AuthBloc] and
 /// [LocaleCubit] from above the router. On success it reports the session
@@ -37,6 +38,7 @@ class SignInPage extends StatefulWidget {
     required this.onBack,
     required this.onForgotPassword,
     required this.onCreateAccount,
+    required this.onContinueAsGuest,
     this.devEntry,
     super.key,
   });
@@ -52,6 +54,9 @@ class SignInPage extends StatefulWidget {
 
   /// Opens Create account in place of Sign in.
   final VoidCallback onCreateAccount;
+
+  /// "Continue as guest" (FR-030).
+  final VoidCallback onContinueAsGuest;
 
   /// The dev build's "Dev tools" entry; null in prod. Signed out, the
   /// guard keeps the student here, so the gallery would be out of reach.
@@ -180,7 +185,8 @@ class _SignInPageState extends State<SignInPage> with WidgetsBindingObserver {
                 )
               : AuthTopBar.back(onBack: widget.onBack),
           top: const OfflineBanner(),
-          body: Padding(
+          scrollable: false,
+          body: AuthFillScroll(
             // The auth screens inset 24: the scaffold's 20 plus 4 (A.5).
             padding: EdgeInsetsDirectional.only(
               start: AppSpacing.s4,
@@ -244,8 +250,17 @@ class _SignInPageState extends State<SignInPage> with WidgetsBindingObserver {
                         : widget.onCreateAccount,
                   ),
                   if (devEntry != null) devEntry(context),
-
-                  // US8 adds "Continue as guest" here, at the bottom.
+                  // At the bottom of the screen when the form fits (A.5).
+                  const Spacer(),
+                  Center(
+                    child: AppButton.text(
+                      label: l10n.authContinueAsGuest,
+                      expand: false,
+                      onPressed: state.status.isInProgress
+                          ? null
+                          : widget.onContinueAsGuest,
+                    ),
+                  ),
                 ],
               ),
             ),

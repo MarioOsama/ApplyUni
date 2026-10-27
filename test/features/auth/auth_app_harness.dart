@@ -69,9 +69,13 @@ Future<void> registerAuthApp(AuthApiHarness api) async {
 /// Boots the app as bootstrap builds it, at the design size: signed out, on
 /// Sign in, unless [initial] says otherwise (a signed-in launch opens
 /// Explore).
+///
+/// Without [settle] only the first frame is pumped, for checks of what the
+/// launch shows before anything moves.
 Future<GoRouter> bootAuthApp(
   WidgetTester tester, {
   AuthState initial = const AuthState.unauthenticated(),
+  bool settle = true,
 }) async {
   tester.view
     ..physicalSize = const Size(402, 874)
@@ -106,7 +110,7 @@ Future<GoRouter> bootAuthApp(
       authBloc: authBloc,
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) await tester.pumpAndSettle();
   return router;
 }
 
