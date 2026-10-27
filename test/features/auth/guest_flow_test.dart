@@ -1,7 +1,6 @@
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
-import 'package:apply_uni_app/app/router/auth_stub_page.dart';
 import 'package:apply_uni_app/app/router/guest_tab_prompt.dart';
 import 'package:apply_uni_app/app/session_at_launch.dart';
 import 'package:apply_uni_app/core/error/exceptions.dart';
@@ -18,6 +17,7 @@ import 'package:apply_uni_app/features/auth/domain/usecases/restore_session_usec
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/welcome_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations_en.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -123,7 +123,7 @@ void main() {
     expect(find.byType(GuestTabPrompt), findsNothing);
     expect(find.text(en.tabExplore), findsWidgets);
     expect(find.byType(SignInPage), findsNothing);
-    expect(find.byType(AuthStubPage), findsNothing);
+    expect(find.byType(WelcomePage), findsNothing);
     await tester.pumpAndSettle();
     expect(routerLocation(router), AppRoutes.explorePath);
     expect(router.canPop(), isFalse);

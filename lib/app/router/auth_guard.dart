@@ -9,8 +9,6 @@ import 'package:go_router/go_router.dart';
 /// Sends each location where the session allows (contracts/auth-routing.md,
 /// "Guard rules"; first match wins).
 ///
-/// Implemented so far:
-///
 /// 8. expired, anywhere but a public route → Sign in with the expired
 ///    message and the return location. Checked first, so an expiry on a
 ///    dev route ends there too (T054);
@@ -25,6 +23,8 @@ import 'package:go_router/go_router.dart';
 /// 6. a guest, on an account-only route → Sign in with the return
 ///    location (US4 #5);
 /// 7. signed out, on a public route: no redirect;
+/// 9. signed out, Welcome not yet seen, on a guest-allowed route (the plain
+///    launch) → Welcome (FR-031);
 /// 10. signed out, on a guest-allowed route → Sign in;
 /// 11. signed out, on an account-only route → Sign in with the return
 ///     location.
@@ -60,8 +60,6 @@ class AuthGuard implements RouteGuard {
        _matcher = matcher;
 
   final AuthState Function() _authState;
-  // Read by rule 9 (T067).
-  // ignore: unused_field
   final OnboardingStatus _onboarding;
   final bool _isDevFlavor;
   final RouteMatcher? _matcher;
@@ -136,8 +134,9 @@ class AuthGuard implements RouteGuard {
         return switch (access) {
           // Rule 7.
           RouteAccess.public => null,
-          // Rule 10.
-          RouteAccess.guestAllowed => AppRoutes.signInPath,
+          // Rules 9 and 10.
+          RouteAccess.guestAllowed =>
+            _onboarding.seen ? AppRoutes.signInPath : AppRoutes.welcomePath,
           // Rule 11: the target comes back after sign-in, even before
           // onboarding (FR-027 wins over FR-031).
           RouteAccess.accountOnly => _signInReturningTo(location, matches),

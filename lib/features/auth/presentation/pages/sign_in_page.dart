@@ -1,8 +1,6 @@
 import 'dart:async';
 
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
-import 'package:apply_uni_app/core/l10n/app_language.dart';
-import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/utils/reveal_above_keyboard.dart';
@@ -11,6 +9,7 @@ import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/email_input.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_fill_scroll.dart';
+import 'package:apply_uni_app/features/auth/presentation/widgets/auth_language_switch.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_or_divider.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_title.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_top_bar.dart';
@@ -25,7 +24,7 @@ import 'package:formz/formz.dart';
 /// Create account, and "Continue as guest" at the bottom.
 ///
 /// It reads [SignInCubit] from its route, and [AuthBloc] and
-/// [LocaleCubit] from above the router. On success it reports the session
+/// `LocaleCubit` from above the router. On success it reports the session
 /// to [AuthBloc]; the router's guard then leaves the screen.
 ///
 /// Navigation is passed in by the route, so the page doesn't depend on the
@@ -144,17 +143,6 @@ class _SignInPageState extends State<SignInPage> with WidgetsBindingObserver {
     unawaited(_cubit.submit());
   }
 
-  void _switchLanguage() {
-    final locale = context.read<LocaleCubit>();
-    unawaited(
-      locale.setLanguage(
-        locale.state.language == AppLanguage.ar
-            ? AppLanguage.en
-            : AppLanguage.ar,
-      ),
-    );
-  }
-
   void _onStateChanged(BuildContext context, SignInState state) {
     if (state.error == SignInError.invalidCredentials) _password.clear();
     // A success always carries its session; the guard then routes on.
@@ -180,8 +168,8 @@ class _SignInPageState extends State<SignInPage> with WidgetsBindingObserver {
           background: AppColors.white,
           navBar: widget.isRoot
               ? AuthTopBar.language(
-                  languageLabel: _otherLanguageName(context, l10n),
-                  onLanguage: _switchLanguage,
+                  languageLabel: AuthLanguageSwitch.label(context),
+                  onLanguage: () => AuthLanguageSwitch.toggle(context),
                 )
               : AuthTopBar.back(onBack: widget.onBack),
           top: const OfflineBanner(),
@@ -271,12 +259,6 @@ class _SignInPageState extends State<SignInPage> with WidgetsBindingObserver {
   }
 
   /// The language the pill switches to, in its own name.
-  static String _otherLanguageName(
-    BuildContext context,
-    AppLocalizations l10n,
-  ) => Localizations.localeOf(context).languageCode == AppLanguage.ar.name
-      ? l10n.languageEnglish
-      : l10n.languageArabic;
 
   static String? _emailMessage(EmailInputError? error, AppLocalizations l10n) =>
       switch (error) {

@@ -2,14 +2,13 @@ import 'dart:async';
 
 import 'package:apply_uni_app/core/config/app_links.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
-import 'package:apply_uni_app/core/l10n/app_language.dart';
-import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/utils/reveal_above_keyboard.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_up_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/widgets/auth_language_switch.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_title.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_top_bar.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/pick_country_code.dart';
@@ -24,7 +23,7 @@ import 'package:formz/formz.dart';
 /// password, the consent line, and the way to Sign in.
 ///
 /// It reads [SignUpCubit] from its route, and [AuthBloc] and
-/// [LocaleCubit] from above the router. On success it reports the session
+/// `LocaleCubit` from above the router. On success it reports the session
 /// to [AuthBloc], and the guard opens Account created. When the account
 /// was created but its sign-in failed, it reports that, waits for the
 /// session state to hold the email, then opens Sign in with
@@ -169,17 +168,6 @@ class _SignUpPageState extends State<SignUpPage> with WidgetsBindingObserver {
     if (mounted) setState(() => _linkFailed = !opened);
   }
 
-  void _switchLanguage() {
-    final locale = context.read<LocaleCubit>();
-    unawaited(
-      locale.setLanguage(
-        locale.state.language == AppLanguage.ar
-            ? AppLanguage.en
-            : AppLanguage.ar,
-      ),
-    );
-  }
-
   // Back and Sign in are ignored while a request runs: leaving would drop
   // its outcome.
   void _unlessBusy(VoidCallback action) {
@@ -230,8 +218,8 @@ class _SignUpPageState extends State<SignUpPage> with WidgetsBindingObserver {
             background: AppColors.white,
             navBar: widget.isRoot
                 ? AuthTopBar.language(
-                    languageLabel: _otherLanguageName(context),
-                    onLanguage: _switchLanguage,
+                    languageLabel: AuthLanguageSwitch.label(context),
+                    onLanguage: () => AuthLanguageSwitch.toggle(context),
                   )
                 : AuthTopBar.back(
                     onBack: () => _unlessBusy(widget.onBack),
@@ -290,10 +278,4 @@ class _SignUpPageState extends State<SignUpPage> with WidgetsBindingObserver {
       ),
     );
   }
-
-  /// The language the pill switches to, in its own name.
-  static String _otherLanguageName(BuildContext context) =>
-      Localizations.localeOf(context).languageCode == AppLanguage.ar.name
-      ? context.l10n.languageEnglish
-      : context.l10n.languageArabic;
 }

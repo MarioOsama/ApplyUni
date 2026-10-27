@@ -27,6 +27,7 @@ void main() {
     WidgetTester tester, {
     AuthState initial = const AuthState.unauthenticated(),
     String initialLocation = AppRoutes.explorePath,
+    bool onboardingSeen = false,
   }) async {
     authBloc = testAuthBloc(initial);
     addTearDown(authBloc.close);
@@ -34,8 +35,9 @@ void main() {
     addTearDown(refresh.dispose);
     final guard = AuthGuard(
       authState: () => authBloc.state,
-      // Even before Welcome, an account-only link goes to Sign in.
-      onboarding: OnboardingStatus(seen: false),
+      // Not seen by default: even before Welcome, an account-only link goes
+      // to Sign in.
+      onboarding: OnboardingStatus(seen: onboardingSeen),
       isDevFlavor: false,
     );
     router = GoRouter(
@@ -93,8 +95,8 @@ void main() {
   });
 
   testWidgets('a guest-allowed screen opens Sign in with no return '
-      'location', (tester) async {
-    await pumpRouter(tester);
+      'location, once Welcome was seen', (tester) async {
+    await pumpRouter(tester, onboardingSeen: true);
     expect(uri(), AppRoutes.signInPath);
   });
 

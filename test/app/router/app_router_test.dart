@@ -6,7 +6,6 @@ import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/auth_guard.dart';
 import 'package:apply_uni_app/app/router/auth_refresh.dart';
-import 'package:apply_uni_app/app/router/auth_stub_page.dart';
 import 'package:apply_uni_app/app/router/dev_routes.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/app/router/route_guard.dart';
@@ -24,8 +23,10 @@ import 'package:apply_uni_app/core/widgets/offline_banner.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/account_created_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/forgot_password_placeholder_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/how_it_works_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_up_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/welcome_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/sign_in_banner_view.dart';
 import 'package:apply_uni_app/features/not_found/presentation/pages/not_found_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations_en.dart';
@@ -434,8 +435,7 @@ void main() {
           guards: [
             AuthGuard(
               authState: () => authBloc.state,
-              // Seen, so this still holds once T067 sends a first launch
-              // to Welcome.
+              // Seen: a first launch opens Welcome instead (rule 9).
               onboarding: OnboardingStatus(seen: true),
               isDevFlavor: flavor == Flavor.dev,
             ),
@@ -456,8 +456,8 @@ void main() {
       });
 
       final pages = <String, Type>{
-        AppRoutes.welcomePath: AuthStubPage,
-        AppRoutes.howItWorksPath: AuthStubPage,
+        AppRoutes.welcomePath: WelcomePage,
+        AppRoutes.howItWorksPath: HowItWorksPage,
         AppRoutes.signUpPath: SignUpPage,
         AppRoutes.signInPath: SignInPage,
         AppRoutes.forgotPasswordPath: ForgotPasswordPlaceholderPage,

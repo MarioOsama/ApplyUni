@@ -361,6 +361,14 @@ void main() {
       expect(AppRadii.pillBorder, const BorderRadius.all(AppRadii.pill));
       expect(AppShadows.segmentThumb, hasLength(1));
       expect(AppShadows.heroScrim.colors, hasLength(2));
+      // Spec 003's one approved exception (A.1).
+      expect(AppShadows.welcomeMark, [
+        BoxShadow(
+          color: AppColors.navy.withValues(alpha: 0.10),
+          offset: const Offset(0, 12),
+          blurRadius: 32,
+        ),
+      ]);
     });
   });
 }

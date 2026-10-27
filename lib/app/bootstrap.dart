@@ -22,6 +22,7 @@ import 'package:apply_uni_app/core/network/session_expired_notifier.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/launch_state.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/mark_onboarding_seen_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/restore_session_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:flutter/foundation.dart';
@@ -138,7 +139,10 @@ Future<void> _start(
   final session = SessionAtLaunch.from(
     launch.getOrElse((_) => const SignedOutAtLaunch(onboardingSeen: false)),
   );
-  final onboarding = OnboardingStatus(seen: session.onboardingSeen);
+  final onboarding = OnboardingStatus(
+    seen: session.onboardingSeen,
+    save: () => sl<MarkOnboardingSeenUseCase>()(const NoParams()),
+  );
   final authBloc = sl<AuthBloc>(param1: session.authState);
 
   // 10. The single launch-decision point (FR-007): the auth guard sends the
@@ -180,7 +184,8 @@ Future<void> _start(
 
 /// Builds the app's router with the session guard (contracts/auth-routing.md):
 /// the [AuthGuard] reads [authBloc] and [onboarding], and every new session
-/// state re-runs it.
+/// state re-runs it. Reaching Sign in or Create account marks [onboarding]
+/// as seen.
 ///
 /// Public so the boot tests build the same router as the app.
 GoRouter createSessionRouter({
@@ -200,6 +205,7 @@ GoRouter createSessionRouter({
     ),
   ],
   refreshListenable: AuthRefresh(authBloc),
+  onboarding: onboarding,
   dev: dev,
 );
 

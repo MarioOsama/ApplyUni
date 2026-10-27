@@ -181,6 +181,9 @@ abstract final class AppIcons {
   /// Lucide `eye-off` (U+E0BF): hide a shown password (spec 003).
   static const IconData eyeOff = IconData(0xe0bf, fontFamily: _family);
 
+  /// Lucide `map-pin` (U+E114): Welcome's location chip (spec 003, A.1).
+  static const IconData mapPin = IconData(0xe114, fontFamily: _family);
+
   /// Every icon above, in data-model §6 order, for the gallery's icon grid.
   ///
   /// A `const` list, so the gallery never builds an [IconData] at runtime.
@@ -235,6 +238,7 @@ abstract final class AppIcons {
     logOut,
     eye,
     eyeOff,
+    mapPin,
   ];
 
   /// The Lucide name of each entry in [all], at the same index.
@@ -289,5 +293,6 @@ abstract final class AppIcons {
     'log-out',
     'eye',
     'eye-off',
+    'map-pin',
   ];
 }

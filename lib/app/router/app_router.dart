@@ -3,6 +3,7 @@ import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/auth_routes.dart';
 import 'package:apply_uni_app/app/router/dev_routes.dart';
+import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/app/router/route_guard.dart';
 import 'package:apply_uni_app/app/router/shell_page.dart';
 import 'package:apply_uni_app/app/router/tab_root_page.dart';
@@ -42,6 +43,9 @@ abstract final class AppRouter {
   /// notifies, the guards run again on the current location; spec 003
   /// passes the session state here, so signing out leaves protected pages.
   ///
+  /// [onboarding] is marked as seen when Sign in or Create account is
+  /// reached (spec 003, FR-033); the session's guard reads it.
+  ///
   /// [dev] adds the dev-only routes and the placeholders' "Dev tools"
   /// entry. Only `main_dev.dart` passes it (research R11), so it must be
   /// null in any other flavor.
@@ -50,6 +54,7 @@ abstract final class AppRouter {
     required ErrorReporter errorReporter,
     List<RouteGuard> guards = const [],
     Listenable? refreshListenable,
+    OnboardingStatus? onboarding,
     DevRoutes? dev,
   }) {
     assert(
@@ -112,7 +117,7 @@ abstract final class AppRouter {
         ),
         // The auth screens: top level, on the root navigator, outside the
         // shell (contracts/auth-routing.md).
-        ...AuthRoutes.routes(dev),
+        ...AuthRoutes.routes(dev, onboarding: onboarding),
         // Top level, on the root navigator, so they cover the tab bar.
         ...?dev?.routes,
       ],

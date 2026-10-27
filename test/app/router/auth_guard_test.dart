@@ -9,13 +9,23 @@ import '../../features/auth/auth_samples.dart';
 
 /// One row of the guard table.
 class _Row {
-  const _Row(this.rule, this.state, this.location, this.expected, {this.dev});
+  const _Row(
+    this.rule,
+    this.state,
+    this.location,
+    this.expected, {
+    this.dev,
+    this.onboardingSeen = true,
+  });
 
   final String rule;
   final AuthState state;
   final String location;
   final String? expected;
   final bool? dev;
+
+  /// Whether Welcome was seen; only rule 9 reads it.
+  final bool onboardingSeen;
 }
 
 const _signedOut = AuthState.unauthenticated();
@@ -184,6 +194,62 @@ void main() {
     _Row('8 public', _expired, '/sign-in?reason=expired', null),
     _Row('8 public', _expired, '/sign-up', null),
 
+    // Rule 9: signed out before Welcome was seen, the plain launch (and any
+    // tab root) → Welcome (FR-031).
+    _Row('9', _signedOut, '/', '/welcome', onboardingSeen: false),
+    _Row('9', _signedOut, '/explore', '/welcome', onboardingSeen: false),
+    _Row('9', _signedOut, '/profile', '/welcome', onboardingSeen: false),
+    // The onboarding screens themselves, and Sign in, stay (rule 7).
+    _Row('9 public', _signedOut, '/welcome', null, onboardingSeen: false),
+    _Row(
+      '9 public',
+      _signedOut,
+      '/welcome/how-it-works',
+      null,
+      onboardingSeen: false,
+    ),
+    _Row('9 public', _signedOut, '/sign-in', null, onboardingSeen: false),
+    _Row(
+      '9 public',
+      _signedOut,
+      '/sign-up?step=3',
+      null,
+      onboardingSeen: false,
+    ),
+    // An expiry wins (rule 8), and an account-only link opens Sign in with
+    // its return location (rule 11, FR-027 over FR-031).
+    _Row(
+      '9 expired',
+      _expired,
+      '/',
+      '/sign-in?reason=expired&from=%2F',
+      onboardingSeen: false,
+    ),
+    _Row(
+      '9 link',
+      _signedOut,
+      '/applications/42',
+      '/sign-in?from=%2Fapplications%2F42',
+      onboardingSeen: false,
+    ),
+    // Only a signed-out student sees Welcome.
+    _Row('9 guest', _guest, '/', null, onboardingSeen: false),
+    _Row('9 signed in', _signedIn, '/', null, onboardingSeen: false),
+    _Row(
+      '9 signed in',
+      _signedIn,
+      '/welcome',
+      '/explore',
+      onboardingSeen: false,
+    ),
+    _Row(
+      '9 new account',
+      _newAccount,
+      '/',
+      '/account-created?from=%2F',
+      onboardingSeen: false,
+    ),
+
     // Rule 10: signed out, guest-allowed routes → Sign in.
     _Row('10', _signedOut, '/', '/sign-in'),
     _Row('10', _signedOut, '/explore', '/sign-in'),
@@ -239,7 +305,7 @@ void main() {
         '${row.expected ?? 'stays'}', () {
       final guard = AuthGuard(
         authState: () => row.state,
-        onboarding: OnboardingStatus(seen: true),
+        onboarding: OnboardingStatus(seen: row.onboardingSeen),
         isDevFlavor: row.dev ?? true,
       );
 
@@ -316,7 +382,7 @@ void main() {
       // After rule 2 or 3 the state that sent there is the one that stays.
       final guard = AuthGuard(
         authState: () => row.state,
-        onboarding: OnboardingStatus(seen: true),
+        onboarding: OnboardingStatus(seen: row.onboardingSeen),
         isDevFlavor: row.dev ?? true,
       );
       expect(

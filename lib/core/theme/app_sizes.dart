@@ -185,4 +185,31 @@ abstract final class AppSizes {
   /// Logo height on the root nav bar: 49 at the design size, the bundled
   /// asset's 140 x 49 ratio. S:NavBar.
   static double get navLogoHeight => 49.w;
+
+  /// Logo width on Welcome's top row: 132 at the design size (A.1). Its
+  /// height follows the bundled asset's ratio.
+  static double get welcomeLogoWidth => 132.w;
+
+  /// Logo height on Welcome's top row: [welcomeLogoWidth] at the bundled
+  /// asset's 140 x 49 ratio.
+  static double get welcomeLogoHeight => (132 * 49 / 140).w;
+
+  /// The white circle on Welcome's picture: 168 at the design size (A.1).
+  static double get welcomeMarkCircle => 168.w;
+
+  /// The ApplyUni mark inside [welcomeMarkCircle]: 112 at the design size.
+  static double get welcomeMark => 112.w;
+
+  /// Height of Welcome's location chip: 32 at the design size (A.1).
+  static double get welcomeChip => 32.w;
+
+  /// Height and width of an onboarding step dot: 6 at the design size (A.1).
+  static double get stepDot => 6.w;
+
+  /// Width of the current onboarding step dot: 20 at the design size.
+  static double get stepDotCurrent => 20.w;
+
+  /// The numbered circle of a How it works step: 32 at the design size
+  /// (A.2).
+  static double get stepNumber => 32.w;
 }

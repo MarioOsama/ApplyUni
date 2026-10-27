@@ -3,68 +3,84 @@ import 'dart:async';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/auth_screen_exit.dart';
-import 'package:apply_uni_app/app/router/auth_stub_page.dart';
 import 'package:apply_uni_app/app/router/dev_routes.dart';
+import 'package:apply_uni_app/app/router/ends_onboarding.dart';
+import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
-import 'package:apply_uni_app/core/extensions/context_l10n.dart';
-import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_up_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/account_created_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/forgot_password_placeholder_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/how_it_works_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_up_page.dart';
-import 'package:apply_uni_app/l10n/app_localizations.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/welcome_page.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// The auth screens' routes: top level, on the root navigator, outside the
-/// shell (contracts/auth-routing.md). Each page is a stub until its story
-/// builds it.
+/// shell (contracts/auth-routing.md).
 ///
 /// Sign in and Create account sit under an [AuthScreenExit], which leaves
-/// them when the session changes in a way the guard can't act on.
+/// them when the session changes in a way the guard can't act on, and an
+/// [EndsOnboarding], which marks [OnboardingStatus] as seen.
 abstract final class AuthRoutes {
   /// The routes, with the dev build's "Dev tools" entry from [dev].
-  static List<RouteBase> routes(DevRoutes? dev) {
-    GoRoute stub(
-      String name,
-      String path,
-      IconData icon,
-      String Function(AppLocalizations l10n) title,
-    ) => GoRoute(
-      name: name,
-      path: path,
-      builder: (context, _) {
-        final l10n = context.l10n;
-        return AuthStubPage(
-          icon: icon,
-          title: title(l10n),
-          body: l10n.placeholderComingSoon,
-        );
-      },
-    );
+  ///
+  /// Reaching Sign in or Create account marks [onboarding] as seen. Without
+  /// it (routers built without a session, in tests) nothing is marked.
+  static List<RouteBase> routes(
+    DevRoutes? dev, {
+    OnboardingStatus? onboarding,
+  }) {
+    Widget endsOnboarding(Widget child) => onboarding == null
+        ? child
+        : EndsOnboarding(onboarding: onboarding, child: child);
 
     return [
-      stub(
-        AppRoutes.welcome,
-        AppRoutes.welcomePath,
-        AppIcons.graduationCap,
-        (l10n) => l10n.welcomeStart,
+      GoRoute(
+        name: AppRoutes.welcome,
+        path: AppRoutes.welcomePath,
+        builder: (context, _) {
+          final router = GoRouter.of(context);
+          return WelcomePage(
+            onStart: () => unawaited(router.push(AppRoutes.howItWorksPath)),
+            onHaveAccount: () => unawaited(router.push(AppRoutes.signInPath)),
+          );
+        },
       ),
-      stub(
-        AppRoutes.howItWorks,
-        AppRoutes.howItWorksPath,
-        AppIcons.info,
-        (l10n) => l10n.howItWorksTitle,
+      GoRoute(
+        name: AppRoutes.howItWorks,
+        path: AppRoutes.howItWorksPath,
+        builder: (context, _) {
+          final router = GoRouter.of(context);
+          return HowItWorksPage(
+            // Opened from a link with nothing below it, back leads to
+            // Welcome.
+            onBack: () => router.canPop()
+                ? router.pop()
+                : router.go(AppRoutes.welcomePath),
+            onContinue: () => unawaited(
+              router.push(
+                Uri(
+                  path: AppRoutes.signUpPath,
+                  queryParameters: {
+                    AppRoutes.stepQuery: '${SignUpPage.onboardingSteps}',
+                  },
+                ).toString(),
+              ),
+            ),
+          );
+        },
       ),
       GoRoute(
         name: AppRoutes.signUp,
         path: AppRoutes.signUpPath,
-        builder: (context, state) => _signUp(context, state, dev),
+        builder: (context, state) =>
+            endsOnboarding(_signUp(context, state, dev)),
       ),
       GoRoute(
         name: AppRoutes.accountCreated,
@@ -74,7 +90,8 @@ abstract final class AuthRoutes {
       GoRoute(
         name: AppRoutes.signIn,
         path: AppRoutes.signInPath,
-        builder: (context, state) => _signIn(context, state, dev),
+        builder: (context, state) =>
+            endsOnboarding(_signIn(context, state, dev)),
       ),
       GoRoute(
         name: AppRoutes.forgotPassword,

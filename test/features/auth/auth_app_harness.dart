@@ -15,6 +15,8 @@ import 'package:apply_uni_app/core/network/session_expired_notifier.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
 import 'package:apply_uni_app/core/storage/preferences_service_impl.dart';
 import 'package:apply_uni_app/core/storage/secure_storage_service.dart';
+import 'package:apply_uni_app/core/usecase/usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/mark_onboarding_seen_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
@@ -68,13 +70,15 @@ Future<void> registerAuthApp(AuthApiHarness api) async {
 
 /// Boots the app as bootstrap builds it, at the design size: signed out, on
 /// Sign in, unless [initial] says otherwise (a signed-in launch opens
-/// Explore).
+/// Explore). Unless [onboardingSeen], a signed-out launch opens Welcome;
+/// reaching Sign in or Create account stores the flag, as in the app.
 ///
 /// Without [settle] only the first frame is pumped, for checks of what the
 /// launch shows before anything moves.
 Future<GoRouter> bootAuthApp(
   WidgetTester tester, {
   AuthState initial = const AuthState.unauthenticated(),
+  bool onboardingSeen = true,
   bool settle = true,
 }) async {
   tester.view
@@ -95,7 +99,10 @@ Future<GoRouter> bootAuthApp(
     flavor: Flavor.prod,
     errorReporter: const NoopErrorReporter(),
     authBloc: authBloc,
-    onboarding: OnboardingStatus(seen: true),
+    onboarding: OnboardingStatus(
+      seen: onboardingSeen,
+      save: () => sl<MarkOnboardingSeenUseCase>()(const NoParams()),
+    ),
   );
   addTearDown(router.dispose);
 

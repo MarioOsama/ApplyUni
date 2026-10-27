@@ -139,6 +139,15 @@ const Map<String, double> _specSizes = {
   'photoFull': 128,
   'navLogoWidth': 140,
   'navLogoHeight': 49,
+  // Spec 003, Welcome and How it works (A.1, A.2).
+  'welcomeLogoWidth': 132,
+  'welcomeLogoHeight': 132 * 49 / 140,
+  'welcomeMarkCircle': 168,
+  'welcomeMark': 112,
+  'welcomeChip': 32,
+  'stepDot': 6,
+  'stepDotCurrent': 20,
+  'stepNumber': 32,
 };
 
 // data-model §5 icon sizes (9 tokens).
@@ -219,6 +228,8 @@ const Map<String, (int, bool)> _specIcons = {
   // Spec 003 (research R13), from the same lucide.css.
   'eye': (0xe0be, false),
   'eye-off': (0xe0bf, false),
+  // Spec 003, Welcome's location chip (A.1).
+  'map-pin': (0xe114, false),
 };
 
 // The type.button size (data-model §2, T type.button).
@@ -349,6 +360,14 @@ final Map<String, double Function()> _sizes = {
   'photoFull': () => AppSizes.photoFull,
   'navLogoWidth': () => AppSizes.navLogoWidth,
   'navLogoHeight': () => AppSizes.navLogoHeight,
+  'welcomeLogoWidth': () => AppSizes.welcomeLogoWidth,
+  'welcomeLogoHeight': () => AppSizes.welcomeLogoHeight,
+  'welcomeMarkCircle': () => AppSizes.welcomeMarkCircle,
+  'welcomeMark': () => AppSizes.welcomeMark,
+  'welcomeChip': () => AppSizes.welcomeChip,
+  'stepDot': () => AppSizes.stepDot,
+  'stepDotCurrent': () => AppSizes.stepDotCurrent,
+  'stepNumber': () => AppSizes.stepNumber,
 };
 
 final Map<String, double Function()> _iconSizes = {
