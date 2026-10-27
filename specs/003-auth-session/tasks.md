@@ -60,6 +60,9 @@ Every page test in `test/features/auth/presentation/pages/` covers:
 1. `en` (LTR) and `ar` (RTL), each at 360 × 640 with text scale 1.3: `tester.takeException()` is
    `null`, both with the keyboard closed and with `MediaQuery.viewInsets.bottom` set to 300. With
    the inset, the focused field and the submit button are on screen (FR-035, SC-007).
+   Accepted exception (Maro, 2026-10-27): on Create account at this size, the names and the
+   email are too far above the button to share the screen with it, so the focused input is
+   shown alone; the phone and the password do show with the button (T044).
 2. Each submit state: loading (button `isLoading`, second tap sends nothing), error (values kept),
    and offline (banner shown, nothing sent) (FR-034).
 3. Semantics: every control has a label, tap targets are ≥ `AppSizes.minTapTarget`, and the
@@ -589,7 +592,7 @@ under their fields. An email that already has an account (`student@example.com`)
 searches in EN and AR. **Creating a new account on the server needs Maro's approval** (it creates
 data on production). Otherwise check the success path with the T046 test.
 
-- [ ] T039 [P] [US1] Write the country helpers in `lib/core/utils/`, flat files (data-model §10),
+- [X] T039 [P] [US1] Write the country helpers in `lib/core/utils/`, flat files (data-model §10),
   with tests in `test/core/utils/`:
   - `arabic_folding.dart`: `String foldArabic(String)`. It folds أ إ آ → ا, ى → ي and ة → ه,
     strips tatweel and diacritics, and drops a leading "ال" for **sorting** (a separate
@@ -607,17 +610,31 @@ data on production). Otherwise check the success path with the T046 test.
     loader, as lazy singletons in `registerAuthDependencies`.
   - `phone_rules.dart`: `bool isValid(String iso, String input)`, `String? toE164(String iso,
     String input)` and `int digitCountWithCode(...)`, on
-    `PhoneNumber.parse(input, destinationCountry: IsoCode.values.byName(iso))`. It accepts
+    `PhoneNumber.parse(input, callerCountry: IsoCode.values.byName(iso))`, with the parsed
+    country code required to equal the selected one (amended 2026-10-27, approved by Maro;
+    `destinationCountry` read a pasted "+971 …" as Egyptian). It rejects letters and accepts
     Eastern Arabic digits, spaces, dashes and brackets, drops Egypt's leading 0, and recognises a
     pasted `+20 …`.
   - Tests: "010 1234 5678" with EG → `+201012345678`; "٠١٠١٢٣٤٥٦٧٨" → the same; "+20 10 1234
     5678" → the same, not doubled; letters → invalid; searching "مصر", "egy", "20" and "+20"
     finds Egypt; أ/ا folding.
-- [ ] T040 [P] [US1] Write `lib/core/config/app_links.dart`, holding the Terms
+  - Done 2026-10-27:
+    - `PhoneRules` parses with `callerCountry` and then requires the parsed country code to
+      match the selected one (data-model §10). The task first said `destinationCountry`, which
+      silently read a pasted "+971 …" as Egyptian; Maro approved the change on 2026-10-27 and
+      the text above is amended. Letters make the number invalid instead of being dropped.
+    - `sortKeyArabic` drops a leading bare «ال» (so «ألبانيا» sorts under أ, after «أفغانستان»).
+      English sorting and search fold Latin accents ("aland" finds Åland).
+    - `LoadCountriesUseCase` returns `CacheFailure` when the asset can't be read, and forgets
+      the failed load so the next call tries again. The loader is registered only when a test
+      hasn't registered its own.
+- [X] T040 [P] [US1] Write `lib/core/config/app_links.dart`, holding the Terms
   (`https://abeereducation.com/terms`) and Privacy Policy
   (`https://abeereducation.com/privacy-policy`) URLs, the same in both languages (FR-010). Doc
   comment: change them here only.
-- [ ] T041 [P] [US1] Write `AppCountryCodeSheet` in `lib/core/widgets/app_country_code_sheet.dart`
+  - Done 2026-10-27. Nothing opens these URLs in tests; whether the pages exist is for Maro's
+    review.
+- [X] T041 [P] [US1] Write `AppCountryCodeSheet` in `lib/core/widgets/app_country_code_sheet.dart`
   and export `showAppCountryCodeSheet<T>` and `AppCountryItem<T>` (shared-components, A.13).
   - A tall sheet at about 90 % of the height, with a title, a close X labelled
     `actionClose` (002's key, reused by T005), and a ghost search field.
@@ -626,8 +643,20 @@ data on production). Otherwise check the success path with the T046 test.
   - Dial codes are shown LTR. Returns the picked value, or `null`.
   - Test `test/core/widgets/app_country_code_sheet_test.dart` (CTS, plus search and selection).
   - Add a specimen to a new `lib/app/dev/gallery/sections/sheets_section.dart`, registered in
-    the gallery's section list (T056 adds the confirm sheet to it).
-- [ ] T042 [P] [US1] Write the formz inputs in `features/auth/presentation/bloc/`, with tests
+    the gallery's section list (T056 adds the confirm sheet to it): a still preview of the sheet
+    that ignores touches, and a button that opens the real one.
+  - Done 2026-10-27:
+    - "no results" takes `noResultsTitle` + `noResultsBody` (new key
+      `countrySheetNoResultsTitle`), because `AppEmptyState` has a title and a body; contract
+      updated.
+    - New tokens `AppSizes.sheetHandleWidth/Height` (36 × 5) for the grabber (data-model §11).
+    - Private parts in `core/widgets/src/`: `sheet_handle.dart`, `country_search_field.dart`,
+      `country_sheet_entry.dart`, `country_row.dart`. The rows are built lazily.
+    - The gallery's Sheets section shows the sheet inline at 60 % of the screen, inside
+      `IgnorePointer` and `ExcludeSemantics` (its list would catch the gallery's drags, and its
+      close button would pop the gallery), plus a button that opens the real, interactive
+      sheet. An interactive inline specimen broke the gallery's scroll test.
+- [X] T042 [P] [US1] Write the formz inputs in `features/auth/presentation/bloc/`, with tests
   (research R10, data-model §8):
   - `name_input.dart`: errors `empty` and `tooLong`, "required after trimming, at most 50
     characters, any script". "Al-Sayed", "O'Brien" and "ليلى" are valid.
@@ -635,13 +664,17 @@ data on production). Otherwise check the success path with the T046 test.
     `invalid` (per `phone_rules`) and `tooLong` ("at most 15 digits including the country
     code").
   - `new_password_input.dart`: errors `tooShort` (< 6) and `tooLong` (> 100), never trimmed.
-- [ ] T043 [US1] Write `SignUpCubit` and `SignUpState` in
+    Phase 4's follow-up added `weak` and `PasswordRule` (the server's rules; see the device
+    check after the Phase 4 checkpoint).
+  - Done 2026-10-27. Lengths count UTF-16 code units, as .NET does. `PhoneInput` checks
+    `tooLong` before `invalid`, and its value's `toString` hides the digits.
+- [X] T043 [US1] Write `SignUpCubit` and `SignUpState` in
   `features/auth/presentation/bloc/sign_up_cubit.dart` and `sign_up_state.dart` (data-model §8).
   Dependencies: `CreateAccountUseCase`, `GetConnectivityStatusUseCase` and
   `LoadCountriesUseCase`: use cases only (analyze C1). Register it as a factory in
   `registerAuthDependencies`.
-  - State: `firstName`, `lastName`, `email`, `phone`, `password`, `touched`, `passwordVisible`,
-    `status`, `serverFieldErrors` (`Map<SignUpField, …>`), `generalError`
+  - State (amended 2026-10-27, approved by Maro): `firstName`, `lastName`, `email`, `phone`,
+    `password`, `touched`, `status`, `serverFieldErrors` (`Set<SignUpField>`), `generalError`
     (`offline`, `timeout`, `server`, `unknown`, `rejected`), `emailTaken`, `country`, and the
     outcome fields read by the page: `session` (`Session?`, on `AccountCreated`) and
     `createdEmail` (`String?`, on `CreatedButSignInFailed`), both memory only.
@@ -659,7 +692,7 @@ data on production). Otherwise check the success path with the T046 test.
   - Outcome mapping:
     - `AccountCreated` → success;
     - `EmailAlreadyUsed` → `emailTaken`;
-    - `CreatedButSignInFailed` → `createdEmail` set and a distinct status the page handles;
+    - `CreatedButSignInFailed` → `success` with `createdEmail` set and no `session`;
     - `ValidationFailure` keys go to fields, case-insensitively (`FirstName`, `LastName`,
       `Email`, `UserName` → email, `PhoneNumber` → phone, `Password`), others →
       `generalError: rejected`.
@@ -669,7 +702,15 @@ data on production). Otherwise check the success path with the T046 test.
     - an email with spaces and capitals is sent trimmed and lower-cased;
     - the `create_validation_400` keys map to fields;
     - the email-taken path.
-- [ ] T044 [US1] Write `SignUpPage` in `features/auth/presentation/pages/sign_up_page.dart`,
+  - Done 2026-10-27. Three points differed from the first text and were approved by Maro on
+    2026-10-27, so the text above is amended (data-model §8):
+    - no `passwordVisible`: `AppPasswordField` owns it, as on Sign in;
+    - `serverFieldErrors` is a `Set<SignUpField>`: a rejected field shows `errorFieldRejected`,
+      never the server's text;
+    - `CreatedButSignInFailed` is `success` with `createdEmail` set, not a distinct status;
+    - editing a field also clears `generalError` and turns a failure back to `initial`. A
+      validation reply with no keys, or any key not on the form, is `rejected`.
+- [X] T044 [US1] Write `SignUpPage` in `features/auth/presentation/pages/sign_up_page.dart`,
   with parts in `features/auth/presentation/widgets/` (A.3; `consent_line.dart` and others).
   - Header: `AppStepHeader`, showing `step: 3, total: 3` only when the `step=3` query is present
     (plan assumption), and back when it can pop.
@@ -698,7 +739,36 @@ data on production). Otherwise check the success path with the T046 test.
     - the consent links launch (mock the `url_launcher` platform with
       `UrlLauncherPlatform.instance` fake);
     - the "3 / 3" header only with `step=3`.
-- [ ] T045 [US1] Write `AccountCreatedPage` in
+  - Done 2026-10-27:
+    - Parts in `widgets/`: `sign_up_form_fields.dart`, `sign_up_submit.dart`,
+      `consent_line.dart`, `pick_country_code.dart`, and two shared with Sign in:
+      `auth_title.dart` (Sign in's private title moved there) and `auth_switch_line.dart`.
+      `AuthTopBar.back` takes the step. `AppTextField` gained `onSubmitted`, so "next" on the
+      email skips the country code box.
+    - The consent links are `AppTextLink`s inside the sentence (`WidgetSpan`), so each keeps its
+      48 target. A line that holds a link is 48 tall, taller than the design's 13 / 1.5 line;
+      Maro kept it that way (2026-10-27).
+    - Links open through an `openLink` callback the route passes
+      (`launchUrl(url, mode: LaunchMode.inAppBrowserView)`). The page test fakes the callback;
+      `app_router_test.dart` installs a fake `UrlLauncherPlatform.instance`
+      (`test/helpers/fake_url_launcher.dart`) and checks the route launches both URLs in an
+      in-app browser view, and that a refusal shows the message. That needs the dev dependency
+      `url_launcher_platform_interface` ^2.3.2, approved by Maro on 2026-10-27. A launch that
+      returns false or throws shows `linkOpenFailed` inline, in a live region; there is no
+      snackbar component yet.
+    - "Created but not signed in": the page adds the event, then opens Sign in only once
+      `AuthBloc` holds `unauthenticated(accountCreated, email)`, since the event is handled
+      asynchronously and Sign in reads the email from that state.
+    - Back and "Sign in" are ignored while the request runs (`PopScope` covers system back).
+    - The keyboard limit (PTS 1): at 360 × 640 × 1.3 with a 300 inset, the names and the email
+      are too far above the button to share the screen with it, so the focused input wins
+      (`revealAboveKeyboard`'s rule). The phone and the password do show with the button. At
+      402 × 874 × 1.3 every field does; both are tested. Maro accepted this limit on
+      2026-10-27 (PTS 1).
+    - A router test checks `/sign-up?step=3` gives the page step 3, and `/sign-up` or another
+      value none.
+    - The router tests register a fake `SignUpCubit` and expect `SignUpPage` at `/sign-up`.
+- [X] T045 [US1] Write `AccountCreatedPage` in
   `features/auth/presentation/pages/account_created_page.dart` (A.4):
   - `accountCreatedTitle(firstName)` and `accountCreatedSignedInAs(email)`, with the email
     isolated LTR;
@@ -709,7 +779,16 @@ data on production). Otherwise check the success path with the T046 test.
     `/account-created?from=…`, everything else blocked). Check that `welcomeAcknowledged`
     re-runs the guard through `AuthRefresh` and lands on `/explore`, or on `from`.
   - Page test (PTS 1 and 3) in `test/features/auth/presentation/pages/`.
-- [ ] T046 [US1] End-to-end create test `test/features/auth/sign_up_flow_test.dart`. The fake
+  - Done 2026-10-27:
+    - The page reads the student from `AuthBloc` itself, so the route is `const
+      AccountCreatedPage()`. The benefits card is `widgets/account_created_benefits.dart`:
+      `AppCard(large)` with A.4's own rows (16 bold over 14), not `AppListRow` (15 over 13).
+    - New token `AppSizes.successBubble` (72) and icon `AppIcons.listChecks` (U+E1CF, read from
+      the bundled `lucide.ttf`); the check reuses `AppIconSizes.empty` (36). data-model §11.
+    - Guard rule 2 already existed (T031). New router tests: a new account lands on Account
+      created outside the shell, "Start exploring" opens Explore, and with `from=/saved` it
+      opens Saved.
+- [X] T046 [US1] End-to-end create test `test/features/auth/sign_up_flow_test.dart`. The fake
   adapter serves `create_success_200.json` then `login_success_200.json`:
   - Create account → Account created with the first name → Start exploring → `/explore`, and
     back can't return to the auth screens (FR-011).
@@ -717,8 +796,58 @@ data on production). Otherwise check the success path with the T046 test.
   - Create 200 then login 500 → Sign in with the email filled in and the account-created
     banner.
   - The request body the adapter received has `userType: 2` and `userName == email`.
+  - Done 2026-10-27. The app boot is now shared with the sign-in flow test in
+    `test/features/auth/auth_app_harness.dart`. The country list is the real asset, read
+    through `rootBundle`. The login 500 is built inline (`FakeResponse(statusCode: 500)`), not
+    saved as a fixture, since no such reply was captured. The test also checks the phone is
+    sent as E.164 and the sign-in after it reuses the typed credentials.
 
 **Checkpoint**: US1 and US2 both work; a new student can get from Create account to Explore.
+
+Device check 2026-10-27, `ApplyUni_API_35` emulator, dev build against production, real account
+creation approved by Maro (`student+004@example.com`, phone `01234567890`; the details are in
+the gitignored `env/capture.json`):
+- passed: Sign in → Create account; "next" walks first name → last name → email → phone (skipping
+  the country code) → password, and "done" submits; +20 by default; create 200, then the
+  automatic sign-in 200 → Account created ("You're in, Test", the email, the three benefits;
+  matches A.4); system back stays on it; "Start exploring" → Explore; back there leaves the
+  app; an edited field clears the error above the button;
+- the device log has no email, password, phone digits, last name, token or user id;
+- **found**: the server rejects a password with no non-alphanumeric character (400,
+  `{"success":false,"message":"Passwords must have at least one non alphanumeric
+  character.","data":null}`). The app only checks 6–100 characters, so it shows "Something went
+  wrong on our side" (`errorServer`). Two submits with such a password created nothing
+  (checked by signing in: "incorrect"). The account was then created with a password that has
+  a symbol. **Resolved the same day** (follow-up below);
+- expected for now: a relaunch opens Sign in, not Explore. Restoring the session is US3
+  (phase 5);
+- open: 360 × 640 on the device and iOS. The Terms and Privacy links and Maro's design review
+  passed later the same day (below).
+
+Follow-up 2026-10-27, the password rules (Maro: "Probe the rules, then match", and show the
+rules as checkpoints while the password is entered):
+- [X] Probe the server's rules, approved by Maro: one `Auth/create` per rule with a password
+  missing only that rule (4 rejected, nothing created), then a 6-character password meeting
+  all of them (accepted, creating `student+005@example.com`). Record in
+  `api-samples-2026-10-27-password.json` (no passwords); fixtures
+  `create_password_no_{symbol,digit,upper,lower}_400.json`, in the fixture README and the
+  parsing list. Finding: ASP.NET Identity's defaults (research R10).
+- [X] `NewPasswordInput` adds `weak` after `tooShort` and `tooLong`; `PasswordRule` with
+  ASCII-only `isMetBy`, and `meets(rule)` (data-model §8). Tests for the four rejected
+  passwords, the accepted 6-character one, and Arabic and accented characters.
+- [X] `AuthRepositoryImpl.createAccount` maps a 400 whose message names the password to
+  `ValidationFailure` on `Password`, so the cubit marks the password field
+  (`errorFieldRejected`) and the server's text is never shown. Tested against the 4 fixtures.
+- [X] `AppChecklist` in `core/widgets/` (A.14, drawn from the tokens; plan, Complexity
+  Tracking), icons `AppIcons.circle` and `circleCheck`, a gallery specimen in Fields. Create
+  account shows it under the password while the password is focused, filled in or in error,
+  in place of A.3's helper line; a `weak` password shows `errorPasswordWeak`, focuses the
+  field and sends nothing. Strings in both ARB files and `strings-for-review.md`.
+- [X] Cubit and page tests updated to passwords that meet the rules; new tests for the
+  checklist ticking, the weak error and the server's password reply.
+- passed 2026-10-27, Maro on the `ApplyUni_API_35` emulator (dev profile build): the Terms and
+  Privacy links, and his design review of phase 4 (A.14's checklist in EN and AR, the country
+  sheet, the new icons and tokens, the gallery's sheet preview and checklist specimen).
 
 ---
 

@@ -86,7 +86,7 @@ the barrier is labelled for screen readers.
 ```dart
 Future<T?> showAppCountryCodeSheet<T>(BuildContext context, {
   required String title, required String searchHint, required String selectedLabel,
-  required String allLabel, required String noResultsLabel,
+  required String allLabel, required String noResultsTitle, required String noResultsBody,
   required List<AppCountryItem<T>> items, required T selected,
   required List<AppCountryItem<T>> Function(String query) search,
 });
@@ -98,6 +98,34 @@ Tall sheet (about 90 % of the screen), close X, ghost search field, "Selected" r
 then "All countries" in the order given. Search results replace the list; "no results" uses
 `AppEmptyState`. The component knows nothing about phone rules; the page passes
 `CountryCatalog`'s list and search.
+
+Changed by T041: "no results" takes a title and a body (`noResultsTitle`, `noResultsBody`)
+instead of one `noResultsLabel`, because `AppEmptyState` has both. The rows are built lazily
+(about 245 countries), and the selected row is announced as selected. The gallery shows a
+fixed-height preview of the sheet (not scrollable and hidden from the screen reader: a
+scrolling list inside the gallery's own scroll view broke its scroll test) and a button that
+opens the real sheet. The preview was added at Maro's request (2026-10-27).
+
+## `AppChecklist` (A.14, added in phase 4's follow-up)
+
+```dart
+class AppChecklistItem { String label; bool met; }
+const AppChecklist({required List<AppChecklistItem> items});
+```
+
+Points side by side that wrap. A met point is a Success `circleCheck` with Success caption
+text; an open one is a Slate `circle` with Slate text (`AppIconSizes.inlineSmall`, spacing
+`s4` inside a point, `s12` between points, `s4` between lines). Each point is one semantics
+node read as "label, done" or "label, not yet" (`checklistItemMet` / `checklistItemNotMet`) and
+is a live region, so it is announced when it changes. Create account shows it under the
+password field while the password is focused, filled in or in error, one point per
+`PasswordRule`. No Claude Design frame: drawn from the tokens at Maro's request, and his design
+review is the gate (plan, Complexity Tracking).
+
+## `AppTextField` (updated by T044)
+
+Takes `onSubmitted`, passed to the input. Create account uses it so "next" on the email skips
+the country code box and lands on the number.
 
 ## Not new components
 

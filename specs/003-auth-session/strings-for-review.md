@@ -24,6 +24,14 @@ so they were written in the exports' tone. Numbers use Western digits in both la
 | `errorPasswordEmpty` | Enter your password. | أدخل كلمة المرور. |
 | `errorPasswordTooShort` | Use at least 6 characters. | استخدم 6 أحرف على الأقل. |
 | `errorPasswordTooLong` | Use at most 100 characters. | استخدم 100 حرف على الأكثر. |
+| `errorPasswordWeak` | Add what’s missing from the list below. | أضف ما ينقص من القائمة أدناه. |
+| `passwordRuleLength` | At least 6 characters | 6 أحرف على الأقل |
+| `passwordRuleUpperCase` | A capital letter (A–Z) | حرف إنجليزي كبير (A–Z) |
+| `passwordRuleLowerCase` | A small letter (a–z) | حرف إنجليزي صغير (a–z) |
+| `passwordRuleDigit` | A number (0–9) | رقم (0–9) |
+| `passwordRuleSymbol` | A symbol, such as _ or ! | رمز، مثل _ أو ! |
+| `checklistItemMet` | done | مكتمل |
+| `checklistItemNotMet` | not yet | غير مكتمل |
 | `errorFieldRejected` | Check this and try again. | تحقّق من هذه المعلومة وحاول مرة أخرى. |
 | `signInInvalidCredentials` | The email or password is incorrect. | البريد الإلكتروني أو كلمة المرور غير صحيحة. |
 | `signInTooManyAttempts` | Too many attempts. Please try again later. | محاولات كثيرة جدًا. يُرجى المحاولة لاحقًا. |
@@ -34,6 +42,7 @@ so they were written in the exports' tone. Numbers use Western digits in both la
 | `signUpEmailTakenAction` | Sign in instead | سجّل الدخول بدلاً من ذلك |
 | `signUpGeneralError` | We couldn’t create your account. Please try again. | تعذّر إنشاء حسابك. يُرجى المحاولة مرة أخرى. |
 | `linkOpenFailed` | We couldn’t open the page. Please try again. | تعذّر فتح الصفحة. يُرجى المحاولة مرة أخرى. |
+| `countrySheetNoResultsTitle` | No matches | لا نتائج |
 | `countrySheetNoResults` | No countries match your search. | لا توجد دول مطابقة لبحثك. |
 | `guestPromptTitle` | You’re browsing as a guest | أنت تتصفّح كضيف |
 | `guestPromptSavedBody` | Sign in or create an account to save universities and programmes. | سجّل الدخول أو أنشئ حسابًا لحفظ الجامعات والبرامج. |
@@ -74,7 +83,14 @@ These come from the exports as they are, but may need a decision:
   (`authOrDivider`) above "Create an account".
 - `authPasswordHint` → not added: the empty password field in A.10 has no hint.
 - Added for design lines the list didn't name: `authOrDivider`, `signUpNotReady`,
-  `signUpPasswordHelper`, `accountCreated{Save,Apply,Track}{Title,Body}`, `welcomeLocation`,
+  ~~`signUpPasswordHelper`~~ (removed, below), `accountCreated{Save,Apply,Track}{Title,Body}`, `welcomeLocation`,
   `welcomeTitle`, `welcomeBody`, `welcomeStart`, `welcomeHaveAccount`, `howItWorks*`,
   `profileComingSoon`, `profileSignedInAs`, and `guestPromptTitle` (`AppEmptyState` needs a
   title).
+- Password rules (phase 4's follow-up, 2026-10-27): `errorPasswordWeak`, the five
+  `passwordRule*` labels and the checklist's `checklistItemMet` / `checklistItemNotMet` (read
+  after each point by the screen reader) were added. `signUpPasswordHelper` ("At least 6
+  characters", A.3's helper line) was removed: `passwordRuleLength` in the checklist replaces
+  it. The Arabic labels say "English" letter because the server accepts only A–Z and a–z.
+- `countrySheetNoResultsTitle`: added by T041. The country sheet's "no results" is an
+  `AppEmptyState`, which needs a title above `countrySheetNoResults`.

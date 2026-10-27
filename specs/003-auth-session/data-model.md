@@ -244,15 +244,21 @@ The bloc's initial state is computed from `LaunchState` (`SignedInAtLaunch` → 
 | `NameInput` | `''` | `empty`, `tooLong` (> 50 after trim) |
 | `EmailInput` | `''` | `empty`, `invalid`, `tooLong` (> 254) |
 | `PhoneInput` (value `PhoneValue(iso, digits)`) | `EG`, `''` | `empty`, `invalid` (R8), `tooLong` (> 15 with code) |
-| `NewPasswordInput` | `''` | `tooShort` (< 6), `tooLong` (> 100) |
+| `NewPasswordInput` | `''` | `tooShort` (< 6), `tooLong` (> 100), `weak` (a `PasswordRule` not met), checked in that order |
 | `RequiredPasswordInput` | `''` | `empty` |
 
 `EmailInput.normalized` = trimmed + lower-cased. Passwords are never trimmed.
 
+`PasswordRule` (`length`, `upperCase`, `lowerCase`, `digit`, `symbol`) holds the server's rules,
+captured 2026-10-27 (ASP.NET Identity's defaults): `isMetBy(password)` reads ASCII only, so an
+Arabic letter, an Eastern Arabic digit or a space counts as a symbol, as on the server.
+`NewPasswordInput.meets(rule)` feeds the checklist under the password field (A.14). Added in
+phase 4's follow-up, approved by Maro on 2026-10-27.
+
 ### `SignUpState` (freezed)
 
 `firstName`, `lastName`, `email`, `phone`, `password`, `touched: Set<SignUpField>`,
-`passwordVisible`, `status: FormzSubmissionStatus`, `serverFieldErrors: Map<SignUpField, …>`,
+`status: FormzSubmissionStatus`, `serverFieldErrors: Set<SignUpField>`,
 `generalError: SignUpError?` (`offline`, `timeout`, `server`, `unknown`, `rejected`),
 `emailTaken: bool`, `country: CountryOption`, `catalog: CountryCatalog?` (from
 `LoadCountriesUseCase`), and the outcome fields the page reads, memory only:
@@ -266,6 +272,16 @@ Dependencies: `CreateAccountUseCase`, `GetConnectivityStatusUseCase`, `LoadCount
 Submit: mark all fields touched → if invalid, stop → if offline (connectivity), set
 `offline` and send nothing → else `inProgress` (ignores further submits) → map the outcome.
 Editing a field clears its server error and `emailTaken` for the email.
+
+Changed by T043, approved by Maro on 2026-10-27:
+
+- No `passwordVisible`: as on Sign in, `AppPasswordField` owns the visibility.
+- `serverFieldErrors` is a set. A rejected field shows the app's own `errorFieldRejected`,
+  never the server's text, so there is nothing to keep per field.
+- `CreatedButSignInFailed` has no status of its own: it is `success` with `createdEmail` set
+  (and no `session`). The page tells the two successes apart by which field is set.
+- Editing also clears `generalError`, and turns a `failure` status back to `initial`. Edits
+  made while a request runs are kept in the state, but don't change what was sent.
 
 ### `SignInState` (freezed)
 
@@ -311,7 +327,16 @@ CountryCatalog.load()            // reads assets/data/countries.json once
   search(query, Locale)          // name (folded), ISO code, or dial-code digits
   byIso(String) / defaultCountry (EG)
 PhoneRules.isValid(iso, input) / toE164(iso, input)   // wraps phone_numbers_parser
+  / digitCountWithCode(iso, input)
+foldArabic(text) / sortKeyArabic(name)   // arabic_folding.dart
+LoadCountriesUseCase                     // loads the catalog once; an error retries next call
 ```
+
+Changed by T039, approved by Maro on 2026-10-27: `PhoneRules` parses with `callerCountry`, not `destinationCountry`, and then
+requires the parsed country code to equal the selected one. With `destinationCountry` a pasted
+"+971 …" was silently read as an Egyptian number. Letters make the input invalid instead of
+being dropped. `sortKeyArabic` drops a leading bare «ال» before folding, so «ألبانيا» sorts
+under أ. English names sort and search with Latin accents folded (Å → a).
 
 `assets/data/countries.json`: `[{"iso":"EG","en":"Egypt","ar":"مصر"}, …]`; the dial code is not
 stored (it comes from the parser). Entries the parser doesn't know are dropped by the generator.
@@ -322,5 +347,10 @@ stored (it comes from the parser). Entries the parser doesn't know are dropped b
 |---|---|---|
 | `AppTextRole.authTitle` | 30 / 800 / line height 1.3, boosted in Arabic (+0.15) | The auth screens' title (A.2, A.3, A.5) |
 | `AppSizes.stepProgress` | 4 (scaled `.w`) | `AppStepHeader`'s progress line |
+| `AppSizes.sheetHandleWidth` / `sheetHandleHeight` | 36 × 5 (scaled `.w`) | The country sheet's grabber (A.13) |
+| `AppSizes.successBubble` | 72 (scaled `.w`) | Account created's check bubble (A.4) |
+| `AppIcons.listChecks` | Lucide `list-checks`, U+E1CF | Account created's "Track every application" row (A.4) |
+| `AppIcons.circle` / `circleCheck` | Lucide `circle`, U+E07A / `circle-check`, U+E225 | The password checklist's open and met points (A.14) |
 
-Spec 002's tests that list every token and every line-height role include these two.
+Spec 002's tests that list every token and every line-height role include these. The check in
+A.4's bubble is 36, the size of `AppIconSizes.empty`, so it reuses that token.

@@ -68,6 +68,11 @@ here as decisions so Maro can confirm or overturn them.
 - Q: Password rules? → A: At least 6 characters, as the design's helper text says ("At least 6
   characters"), and at most 100. The server's real rule must still be confirmed with a captured
   response, since the design notes list the minimum as open.
+  **Updated 2026-10-27 (Maro, phase 4):** the captured replies showed the server's rules: at least
+  6 characters, with an English capital letter (A–Z), an English small letter (a–z), a number
+  (0–9) and a symbol (any other character, a space or an Arabic letter included). The app checks
+  the same rules before sending, and while the student types the password it shows the rules as
+  a checklist, each point ticked once it is met.
 - Q: Is the username a field? → A: No. The design has no username field, so the app derives it
   from the email. "Email already in use" and "username already in use" therefore become one
   message to the student.
@@ -459,7 +464,12 @@ opens as a guest. Tap "Sign in" on a prompt and sign in: that tab opens with the
   - email: required, valid format, at most 254 characters;
   - phone number: required; digits only once spaces, dashes and brackets are removed; a valid
     length for the chosen country, and at most 15 digits including the country code;
-  - password: at least 6 and at most 100 characters, never trimmed.
+  - password: at least 6 and at most 100 characters, never trimmed, with at least one English
+    capital letter (A–Z), one English small letter (a–z), one number (0–9) and one symbol (any
+    character that is not an English letter or a number). While the student enters the password,
+    the app MUST show these rules as a checklist and tick each one as it is met (Maro,
+    2026-10-27). A password the server still rejects MUST mark the password field, never show
+    the server's text.
 - **FR-004**: The app MUST derive the account's username from the email; the student never sees or
   types a username.
 - **FR-005**: The app MUST send the email trimmed and lower-cased and the names trimmed, and MUST
@@ -675,8 +685,9 @@ opens as a guest. Tap "Sign in" on a prompt and sign in: that tab opens with the
 - **Real server responses** (captured before building on them, and any request that creates data
   only with Maro's approval; anything not yet captured is marked provisional and blocks release):
   - account creation: success (does it return a session?), email already used, username already
-    used, phone already used (if checked), each validation error, the real password rule and the
-    phone format the server expects;
+    used, phone already used (if checked), each validation error, the real password rule
+    (captured 2026-10-27; see the clarification "Password rules?") and the phone format the
+    server expects;
   - the university list Explore needs: checked 2026-10-26, it answers `401` with an empty body
     without a session. The backend team will make it public (Maro, 2026-10-26); until then guests
     can't load Explore (a release blocker for guest mode, recorded in CLAUDE.md §15). Explore

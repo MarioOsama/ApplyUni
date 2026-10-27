@@ -250,6 +250,9 @@ asset for country names.
   mobile: some students may have only a landline). It accepts Eastern Arabic digits, spaces,
   dashes and brackets, strips the national trunk prefix (Egypt's leading 0), and recognises a
   pasted `+20 …` (edge cases).
+  - Changed by T039, approved by Maro on 2026-10-27: parsed with `callerCountry: iso`, then the parsed country code must equal
+    the selected one. `destinationCountry` read a pasted `+971 …` as an Egyptian number. Input
+    with letters is invalid rather than having them dropped (data-model §10).
 - Sent value: `"+" + countryCode + nsn` (E.164), e.g. `+201012345678` (FR-006). Confirmed: the
   server stores and returns it as sent.
 - Dialling codes come from the parser's metadata, so they can't drift from the validation rules.
@@ -296,6 +299,20 @@ are in the same feature and reuse them: `NameInput` (first and last name, max 50
 `EmailInput` (trim and lower-case, simple RFC-like check, max 254), `PhoneInput` (holds the
 country ISO code and the typed number; valid per R8), `NewPasswordInput` (6–100, never trimmed),
 `SignInPasswordInput` (required only).
+
+**Password rules (2026-10-27, phase 4)**: in the device check the server rejected the app's password with "Passwords
+must have at least one non alphanumeric character." Maro approved probing the rules: one probe
+per rule, each password missing just that rule, then one meeting all of them at 6 characters
+(`api-samples-2026-10-27-password.json`, which holds no passwords). The server enforces ASP.NET
+Identity's defaults: length ≥ 6, an ASCII digit, an ASCII upper-case and lower-case letter, and a
+non-alphanumeric character, each failure a 400 `{success:false, message:"Passwords must have at
+least one …", data:null}` (fixtures `create_password_no_{symbol,digit,upper,lower}_400`).
+`NewPasswordInput` adds `weak` for a missing rule; `PasswordRule` reads ASCII as Identity does.
+The repository maps a 400 whose message names the password to `ValidationFailure` on
+`Password`, so the field is marked and the server's English text is never shown. Maro asked
+for the rules to show as checkpoints while the password is typed: `AppChecklist` (A.14).
+**Alternative rejected**: keeping 6–100 and showing the general error, which left students
+unable to tell why their account wasn't created.
 
 FR-008's timing: each input tracks "touched" (left once, or a submit attempt). Messages show only
 for touched inputs and then update live. The cubits keep a single freezed state with a
