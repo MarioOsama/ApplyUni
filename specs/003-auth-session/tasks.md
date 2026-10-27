@@ -937,7 +937,7 @@ With a session, auth screens lead to the shell.
 **Independent Test**: signed out, deep-link to an account-only test route → Sign in. Sign in →
 that route. Signed in, deep-link to `/sign-in` → the shell.
 
-- [ ] T049 [US4] Finish the `from` handling in `auth_guard.dart` (auth-routing rules 3, 10 and
+- [X] T049 [US4] Finish the `from` handling in `auth_guard.dart` (auth-routing rules 3, 10 and
   11):
   - unauthenticated + account-only → `/sign-in?from=<target>`, **even before onboarding**
     (FR-027 wins over FR-031);
@@ -949,14 +949,34 @@ that route. Signed in, deep-link to `/sign-in` → the shell.
     (rule 2 keeps it).
   - Tests in `auth_guard_test.dart`. Add a dev-only, test-only account-only route through the
     test router; don't add a real route.
-- [ ] T050 [US4] Deep-link test `test/app/router/protected_routes_test.dart` with a test router:
+  - Done 2026-10-27. Rule 11 keeps the target, query included, when `isValidReturnPath`
+    accepts it, so an unknown path or `/account-created` opens Sign in with no `from`. Notes:
+    - the "even before onboarding" test passes because rule 9 doesn't exist yet. It stays as
+      the check for T067: rule 9 must apply to guest-allowed routes only;
+    - guests still get no return location: rule 6 is T062 (US8), so of "rules 6, 8 and 11",
+      8 and 11 are done;
+    - `from` across Sign in ⇄ Create account and back, then a sign-in, is checked over the
+      real router in `app_router_test.dart`. That file's shared `location()` helper compares
+      only the path, so this test reads the full URI. The older tests there never checked
+      `from`;
+    - `/dev` came out of the guard test's fake route table, so its prod row matches prod
+      (where `/dev` has no route).
+- [X] T050 [US4] Deep-link test `test/app/router/protected_routes_test.dart` with a test router:
   - `go('/some/account-only')` while signed out → Sign in → sign in → that path (SC-005);
   - a `from` for a path that doesn't exist → `/explore` (US4 #3);
   - `from=https://evil.example`, `from=/sign-up` and `from=/account-created` → dropped, with no
     redirect loop;
   - signed in → `go('/sign-in')` → `/explore`.
+  - Done 2026-10-27, 11 tests over a router built in the test with the real `AuthGuard` and
+    `AuthRefresh`. It also covers a deep link at launch (`initialLocation`, query kept), a
+    protocol-relative `from=//evil.example/x`, and `from=/sign-in`.
 
 **Checkpoint**: US4 works; SC-005 is covered.
+
+Not checked on a device: the app has no deep-link entry yet (no Android intent filter for
+VIEW links, no iOS URL scheme), so a link can't reach it from outside, and the app has no real
+account-only route (the tabs are guest-allowed; T049 forbids adding one). The router tests are
+the evidence until a later spec adds deep links.
 
 ---
 
