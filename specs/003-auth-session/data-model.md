@@ -321,8 +321,13 @@ AuthGuard(authState: () => AuthState, onboarding: OnboardingStatus)
   redirect(context, state) → String?        // see contracts/auth-routing.md
 ```
 
-`OnboardingStatus` is a tiny in-memory holder seeded from `onboarding_seen` at launch and set by
-`MarkOnboardingSeenUseCase`, so the guard never reads storage.
+`OnboardingStatus` is a tiny in-memory holder seeded from `onboarding_seen` at launch, so the
+guard never reads storage.
+
+As built (T067): `OnboardingStatus(seen:, save:)`. Bootstrap passes `MarkOnboardingSeenUseCase`
+as `save`. `markSeen()` sets the flag and, the first time only, calls `save` without awaiting it.
+`EndsOnboarding`, which wraps the Sign in and Create account routes, calls `markSeen()` when
+the screen is first shown. The status reaches those routes through `AppRouter.create(onboarding:)`.
 
 `AuthRefresh` (`ChangeNotifier`) listens to `AuthBloc.stream` and notifies on **every** new
 state, passed as `refreshListenable`. Bloc already drops equal states (freezed equality), so

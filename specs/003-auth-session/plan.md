@@ -208,13 +208,14 @@ lib/
 │   │   ├── app_router.dart                 # the shell, the launch redirect, AuthRoutes.routes
 │   │   ├── auth_routes.dart                # auth routes on the root navigator (moved out in T065)
 │   │   ├── auth_screen_exit.dart           # leaves pushed / guest auth screens (auth-routing)
+│   │   ├── ends_onboarding.dart            # marks onboarding seen on Sign in / Create account (T067)
 │   │   ├── tab_root_page.dart              # tab bodies by auth state (T059, T063)
 │   │   ├── tab_message_page.dart           # the placeholder's and the prompt's shared layout
 │   │   ├── app_routes.dart                 # + welcome, howItWorks, signUp, accountCreated, signIn, forgotPassword
 │   │   ├── route_access.dart               # RouteAccess table (public / guestAllowed / accountOnly)
 │   │   ├── auth_guard.dart                 # rules 1–11
 │   │   ├── auth_refresh.dart               # ChangeNotifier from AuthBloc.stream
-│   │   ├── onboarding_status.dart
+│   │   ├── onboarding_status.dart          # + save callback (MarkOnboardingSeenUseCase)
 │   │   ├── guest_tab_prompt.dart           # FR-041
 │   │   └── require_account.dart            # FR-043
 │   ├── router/dev_routes.dart              # + DevServices (callbacks bootstrap hands to the dev routes)
@@ -255,10 +256,13 @@ lib/
 │       │         account_created_page.dart, sign_in_page.dart, forgot_password_placeholder_page.dart,
 │       │         profile_sign_out_page.dart
 │       └── widgets/                        # page-private parts (consent line, onboarding steps, identity card…)
+│                                           #   + welcome_picture, onboarding_dots, how_it_works_steps,
+│                                           #     auth_language_switch (T067–T069)
 └── l10n/app_en.arb, app_ar.arb             # auth strings, field errors, country sheet, guest prompts
 
 android/app/src/main/AndroidManifest.xml    # <queries> for https views / Custom Tabs (R9)
 pubspec.yaml / pubspec.lock                 # 5 packages, assets/data/
+assets/images/brand/applyuni_mark.png       # Welcome's mark, from the design export (T068)
 
 test/
 ├── fixtures/api/auth/                      # contracts/auth-api.md
@@ -316,5 +320,6 @@ Nothing waits on Maro except the reviews in phase 13.
 | A.10–A.13 (session-expired Sign in, temporary Profile, sign-out sheet, country-code sheet) were drawn by Claude Code from the design tokens and the existing exports, not in Claude Design (Principle IX says undesigned screens wait for Claude Design) | The flows need them in 003 and Claude Design had no frames for them. Maro asked Claude Code to draw them (2026-10-26, specify) | Maro, 2026-10-26 (analyze C4), allowed by CLAUDE.md v1.12 §8. T077, his design review in EN and AR, is the gate before release; any frame he redraws in Claude Design replaces Claude Code's |
 | A.14, the password-rules checklist under Create account's password field (`AppChecklist`), was drawn by Claude Code from the design tokens (Success check and Slate circle at `inlineSmall`, caption text, points that wrap), not in Claude Design | Maro asked for checkpoints that show which password rules are met (2026-10-27, phase 4); A.3 has only the helper line | Maro asked for it on 2026-10-27, under CLAUDE.md v1.12 §8. He reviewed and passed it on the emulator in EN and AR (2026-10-27); a Claude Design frame would replace it |
 | On Create account at 360 × 640 × 1.3 with a 300 keyboard, first name, last name and email can't share the screen with the button (FR-035, SC-007) | The form is too tall at that size; the focused input is kept in view and wins over the button (`revealAboveKeyboard`). The phone and the password do show with it (the password with its A.14 checklist, rechecked after the follow-up), and at 402 × 874 every field does | Maro, 2026-10-27 (phase 4). The alternative, moving the button into the pinned action bar, departs from A.3 |
+| A.1's mark circle has a shadow (`0 12 32`, navy 10 %), a third elevation token beside 002's two (002 FR-007 allows no others): `AppShadows.welcomeMark` | The design draws it, and without it the white circle sits flat on the Ghost panel | Maro, 2026-10-27 (phase 10). Used only by Welcome's picture |
 
 No other violations.

@@ -92,6 +92,24 @@ to `AuthBloc`:
 "Continue as guest" tapped by someone who is **already a guest** (a Sign in opened from a prompt
 or a link) can't change the state, so the route opens Explore directly (FR-030).
 
+### Onboarding (T067–T070, as built)
+
+- **Rule 9** is the guard's `Unauthenticated` → guest-allowed branch. When onboarding wasn't seen
+  it goes to `/welcome`, otherwise to `/sign-in` (rule 10).
+  - Rules 8 and 11 come first, so an expiry or an account-only link still ends on Sign in.
+  - The public routes stay public, so the onboarding screens, and Sign in pushed from Welcome,
+    open.
+- **Where the marking happens.** `EndsOnboarding` (`app/router/ends_onboarding.dart`) wraps the
+  Sign in and Create account routes, like `AuthScreenExit`. When either screen is first shown,
+  it calls `OnboardingStatus.markSeen()`, which also stores the flag (`save`, wired by
+  bootstrap).
+  - This covers every way there: the onboarding path, "I already have an account", a guard
+    redirect and a guest prompt.
+  - A student who quits on Welcome or How it works sees Welcome again.
+- Welcome's two buttons `push` (How it works; Sign in).
+- How it works' "Continue" `push`es `/sign-up?step=3`. Its back control pops, or opens Welcome
+  when How it works was opened from a link with nothing below it.
+
 ## Session API for later specs
 
 Later features never import `features/auth/data` or `features/auth/presentation` (CLAUDE.md
@@ -147,7 +165,9 @@ calls `getIt`.
 
 1. Existing steps through DI and `localeCubit.init`.
 2. `launch = await RestoreSessionUseCase()` (before `runApp`, FR-017).
-3. `authBloc = AuthBloc(initial: launch, …)`; `onboarding = OnboardingStatus(seen: …)`.
-4. `AppRouter.create(guards: [AuthGuard(...)], refreshListenable: AuthRefresh(authBloc))`.
+3. `authBloc = AuthBloc(initial: launch, …)`; `onboarding = OnboardingStatus(seen: …, save:
+   MarkOnboardingSeenUseCase)`.
+4. `AppRouter.create(guards: [AuthGuard(...)], refreshListenable: AuthRefresh(authBloc),
+   onboarding: onboarding)`.
 5. `App` provides `AuthBloc` next to `LocaleCubit` (the two global blocs).
 6. `CountryCatalog` is loaded lazily on the first Create account, not at launch.

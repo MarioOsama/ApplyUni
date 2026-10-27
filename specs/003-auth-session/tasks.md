@@ -1355,11 +1355,38 @@ itself.
 **Independent Test**: fresh install → Welcome (1 of 3) → How it works (2 / 3) → Create account
 (3 / 3). Kill and relaunch → Sign in.
 
-- [ ] T067 [US7] Implement `markOnboardingSeen()` in `auth_preferences_repository_impl.dart`, and
+- [X] T067 [US7] Implement `markOnboardingSeen()` in `auth_preferences_repository_impl.dart`, and
   call `MarkOnboardingSeenUseCase` plus `OnboardingStatus.markSeen()` when `SignInPage` or
   `SignUpPage` is first shown (FR-033). Add guard rule 9: `unauthenticated`, onboarding not seen,
   and a guest-allowed target → `/welcome`. Tests in the repository, page and guard test files.
-- [ ] T068 [P] [US7] Write `WelcomePage` in `features/auth/presentation/pages/welcome_page.dart`
+  - Done 2026-10-27.
+    - The repository method and its tests were already in place from phase 2 (T021).
+    - **Where the marking happens (as built).** A domain use case can't set
+      `OnboardingStatus`, which lives in `app/router`, and the pages don't depend on the
+      router. So the marking happens at the route:
+      - `OnboardingStatus` takes an optional `save` callback. Bootstrap passes
+        `MarkOnboardingSeenUseCase`. `markSeen()` sets the flag and calls `save` once, the
+        first time, without awaiting it;
+      - the new `app/router/ends_onboarding.dart` (`EndsOnboarding`) calls `markSeen()` in
+        `initState`. `AuthRoutes` wraps Sign in and Create account in it;
+      - the status reaches the routes through the new `AppRouter.create(onboarding:)`
+        parameter, which `createSessionRouter` passes. Without it nothing is marked; this is
+        for tests that build a router with no session.
+    - Data-model §9 and contracts/auth-routing.md are updated to match. There are no page tests
+      for this: the pages don't mark anything. The tests are in `onboarding_status_test.dart`
+      (save once, never for a status already seen) and the flow test (T070).
+    - Rule 9 is the `Unauthenticated` → guest-allowed branch: Welcome when not seen, else
+      Sign in (rule 10). New guard rows:
+      - `/`, `/explore` and `/profile` → `/welcome`;
+      - the public routes stay;
+      - an expiry still wins (rule 8);
+      - an account-only link still opens Sign in with its return location (rule 11);
+      - guests, signed-in students and new accounts are unaffected.
+    - `protected_routes_test.dart` seeds "not seen". Its rule-10 case now seeds "seen".
+    - The language pill's label and switch, which were copied in Sign in and Create account,
+      moved into one helper, `features/auth/presentation/widgets/auth_language_switch.dart`
+      (`AuthLanguageSwitch`), which Welcome also uses.
+- [X] T068 [P] [US7] Write `WelcomePage` in `features/auth/presentation/pages/welcome_page.dart`
   (A.1), with page-private parts in `features/auth/presentation/widgets/`:
   - the design's layout and copy, with `AppLanguagePill` toggling `LocaleCubit`;
   - the step indicator `stepOfTotal(1, 3)` (002's key, reused by T005);
@@ -1367,20 +1394,120 @@ itself.
   - "I already have an account" pushes `/sign-in`.
   - Route it at `/welcome`.
   - Test (PTS 1 and 3, plus the language switch flipping the direction and persisting).
-- [ ] T069 [P] [US7] Write `HowItWorksPage` in
+  - Done 2026-10-27.
+    - **Layout:**
+      - Welcome is a `scrollable: false` scaffold over `AuthFillScroll`;
+      - the picture (`widgets/welcome_picture.dart`) is `Expanded`, so it takes the spare
+        height on a tall phone and shrinks to the circle plus room for the chip on a short one,
+        where the page scrolls;
+      - the buttons are in the body, not in an `AppActionBar`: A.1 has no hairline above them.
+    - **Parts:**
+      - `widgets/onboarding_dots.dart` draws the dots, announced as "1 of 3";
+      - the location chip uses the new `AppIcons.mapPin` (Lucide `map-pin`, U+E114), from the
+        same font;
+      - new `AppSizes` tokens: `welcomeLogoWidth/Height`, `welcomeMarkCircle`, `welcomeMark`,
+        `welcomeChip`, `stepDot`, `stepDotCurrent` and `stepNumber`;
+      - the picture's 24 radius is `AppRadii.sheet`.
+    - **Mark asset.** The mark is the design export's `applyuni-mark.png`, bundled as
+      `assets/images/brand/applyuni_mark.png`. It is 160 px only, drawn at 112 pt, so it is
+      soft on 2x and 3x screens; a larger export is needed (open, for Maro).
+    - **The circle's shadow.** A.1's circle has a shadow (`0 12 32`, navy 10 %). Maro approved
+      it as a third elevation token, `AppShadows.welcomeMark` (plan, Complexity Tracking).
+    - Digits stay Western in Arabic (002's decision, strings-for-review.md).
+    - **Tests:** `welcome_page_test.dart`, 15 tests, covering:
+      - the content;
+      - fitting at the design size with no scrolling;
+      - PTS 1 and 3, with the reading order;
+      - start/end placement in both directions;
+      - the callbacks;
+      - the pill asking for the other language;
+      - with a real `LocaleCubit`: switching to Arabic flips the direction and saves the choice.
+- [X] T069 [P] [US7] Write `HowItWorksPage` in
   `features/auth/presentation/pages/how_it_works_page.dart` (A.2):
   - `AppStepHeader(onBack: pop, step: 2, total: 3)` and the design's steps;
   - "Continue" pushes `/sign-up?step=3`.
   - Route it at `/welcome/how-it-works`.
   - Test (PTS 1 and 3).
-- [ ] T070 [US7] Onboarding flow test `test/features/auth/onboarding_flow_test.dart`:
+  - Done 2026-10-27.
+    - **Layout.** The header is `AuthTopBar.back(step: 2, total: 3)`, which wraps
+      `AppStepHeader`. Then:
+      - `AuthTitle`;
+      - the steps card (`widgets/how_it_works_steps.dart`), in `AppCard.large` like Account
+        created's card. The first number is Raspberry, the others Ghost, and each row reads as
+        one item;
+      - the note as `AppBanner.tint`;
+      - "Continue" at the bottom after a `Spacer`, as on Sign in. The content above it insets
+        24, while "Continue" keeps the 20 screen margin, as A.2 draws it. This was fixed after
+        the device check.
+    - **Back.** Opened from a link with nothing below it, back goes to Welcome.
+    - **Tests:** `how_it_works_page_test.dart`, 10 tests, covering:
+      - the content and the step order;
+      - fitting at the design size;
+      - PTS 1 and 3;
+      - the callbacks.
+- [X] T070 [US7] Onboarding flow test `test/features/auth/onboarding_flow_test.dart`:
   - fresh prefs → `/welcome` → `/welcome/how-it-works` → `/sign-up?step=3` showing "3 / 3";
     back goes one step at a time;
   - relaunch → `/sign-in` as root;
   - quitting on How it works and relaunching → Welcome again (plan assumption);
   - a deep link to an account-only route on a first launch → Sign in, not Welcome (rule 11).
+  - Done 2026-10-27.
+    - **Setup.** 6 tests over the real stack:
+      - fresh preferences;
+      - the real secure-storage service;
+      - launches through `RestoreSessionUseCase` and `SessionAtLaunch.from`;
+      - a relaunch closes the previous run first;
+      - `bootAuthApp` gained `onboardingSeen` and wires `save` as bootstrap does.
+    - **Extra cases:**
+      - "I already have an account" → Sign in with a back control and no pill → back →
+        Welcome;
+      - a link straight to How it works → back → Welcome;
+      - signing in from Welcome, then signing out in the same run → Sign in, not Welcome;
+        this is the in-memory status.
+    - The deep link is `/applications/42`, which has no route yet, so Sign in opens with no
+      return location. `protected_routes_test.dart` covers the return location.
+    - **Checked.** With `EndsOnboarding`'s mark removed, 4 of the first 5 tests fail; the
+      quit-on-How-it-works case doesn't depend on it. The How it works link case came after
+      that check.
+  - `AuthStubPage` lost its last two routes, so it was deleted.
 
 **Checkpoint**: all eight stories work.
+
+Device check, 2026-10-27, Android emulator (`ApplyUni_API_35`, a profile dev build; no network
+needed, no data created):
+
+1. A fresh install (`pm clear`) opens Welcome, as in A.1:
+   - the logo and "العربية" pill;
+   - the picture with the location chip;
+   - the pitch, the dots ("1 of 3") and both buttons.
+
+   Passed.
+2. "Start exploring" → How it works (2 / 3), as in A.2. "Continue" → Create account showing
+   "3 of 3". Back → How it works → back → Welcome. Passed, after one fix: "Continue" was inset 24
+   instead of the design's 20, and is now at 20.
+3. Kill and relaunch → Sign in as the root, with the pill and no back control. Passed.
+4. A fresh install, then the pill → Arabic at once, mirrored:
+   - the pill shows "English" at the start;
+   - the logo is at the end;
+   - the chip is at the bottom right;
+   - the current dot is at the right.
+
+   How it works is mirrored too, and its line fills from the right. Passed.
+5. Quitting on How it works, then relaunching → Welcome again, still in Arabic. Passed.
+6. "I already have an account" → Sign in with a back control → back → Welcome. Passed.
+
+The app's data was then cleared and the emulator closed.
+
+Decisions accepted by Maro, 2026-10-27:
+- the onboarding flag is set at the route (`EndsOnboarding`), with `OnboardingStatus` storing it;
+- the language pill's label and switch live in one helper (`AuthLanguageSwitch`);
+- `AuthStubPage` is deleted, along with the `stub()` routes;
+- `AppIcons.mapPin` and the new `AppSizes` tokens are added;
+- A.1's circle shadow is added as `AppShadows.welcomeMark`. The circle was flat during the
+  device check.
+
+Open: Maro will supply a larger mark, 336 px or more, or a vector. Until then the 160 px
+export is used, which looks soft on 2x and 3x screens.
 
 ---
 
