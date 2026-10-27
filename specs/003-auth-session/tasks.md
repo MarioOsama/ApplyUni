@@ -989,7 +989,7 @@ expired banner once, and after the same student signs in again, reopens the scre
 banner once. Sign in with the same account → Dev tools again. In tests: 5 parallel 401s → one
 sign-out.
 
-- [ ] T051 [US5] Change `lib/core/network/interceptors/error_interceptor.dart` (network-changes
+- [X] T051 [US5] Change `lib/core/network/interceptors/error_interceptor.dart` (network-changes
   §1):
   - inject `SecureStorageService`;
   - in `onError` (async), notify only when the mapped error is `UnauthorizedException`, the
@@ -1002,14 +1002,26 @@ sign-out.
     `SessionExpiredNotifier.stream`" (SC-003), and "a 401 is not resent": the adapter sees the
     request exactly once (FR-021). Fix any existing test that relied on the old
     behaviour (`dio_api_client_test.dart`, `injection_test.dart`).
-- [ ] T052 [US5] Implement `expireSession()`, `sessionExpired` and `isReturningStudent(session)` in
+  - Done 2026-10-27. Notes:
+    - the header is read in any casing, and `Bearer ` is stripped before comparing;
+    - `injection.dart` needed no change: the interceptor is built in `createApiDio`
+      (`dio_factory.dart`), which already had the storage;
+    - no existing test relied on the old behaviour.
+    - The tests cover a stored token, the three ✎ rows (guest, an older token, after sign-out),
+      a storage error, a public path, a login 400, 5 parallel 401s → 1 event, and a 401 sent
+      once with the token not in the exception's text.
+- [X] T052 [US5] Implement `expireSession()`, `sessionExpired` and `isReturningStudent(session)` in
   `auth_repository_impl.dart`:
   - `expireSession` writes the marker (`studentMarker(userId)`) **before** `clearSession()`;
   - `isReturningStudent` is true when there is no marker, or the marker matches the new
     session's id, and it deletes the marker afterwards;
   - `sessionExpired` exposes `SessionExpiredNotifier.stream`.
   - Tests in `auth_repository_impl_test.dart`.
-- [ ] T053 [US5] Add the expiry to `AuthBloc`:
+  - Done 2026-10-27. The tests are in a new `auth_repository_expiry_test.dart`, because
+    `auth_repository_impl_test.dart` is already over 300 lines. A session with no user id writes
+    no marker. A failed marker write or delete is logged (its type only) and doesn't stop the
+    clear or the sign-in.
+- [X] T053 [US5] Add the expiry to `AuthBloc`:
   - subscribe to `WatchSessionExpiryUseCase` in the constructor and cancel it in `close`;
   - the internal `sessionExpired` event acts only when `authenticated` →
     `ExpireSessionUseCase` → `unauthenticated(expired)`;
@@ -1018,14 +1030,39 @@ sign-out.
     - 5 expiry events → one transition and one `expireSession` call (SC-003);
     - expiry while `guest` or `unauthenticated` is ignored;
     - the same student → `returnAllowed: true`; a different one → `false`.
-- [ ] T054 [US5] Add guard rule 8 for expiry during use: `unauthenticated(expired)` + any
+  - Done 2026-10-27. Notes:
+    - the tests are in a new `auth_bloc_expiry_test.dart`, because `auth_bloc_test.dart` is over
+      300 lines. A shared `test/features/auth/auth_bloc_setup.dart` (`testAuthBloc`) builds the
+      bloc for the other tests, which now need the three use cases;
+    - `signedIn`, `accountCreated` and `sessionExpired` run one at a time (a sequential
+      transformer, `asyncExpand`, with no new package). Then two sign-ins at once can't both
+      use the marker, and 5 expiries make one clear;
+    - the bloc clears first, then emits `unauthenticated(expired)`, so the next screen never
+      sees the old data (data-model §7);
+    - **for Maro's review:** `accountCreated` checks the marker too. Without it, a new account
+      made after an expiry would reopen the screen of the student who expired. Recorded in
+      data-model §7;
+    - if the check fails (a Left), the return is allowed, as when there is no marker.
+- [X] T054 [US5] Add guard rule 8 for expiry during use: `unauthenticated(expired)` + any
   non-public target → `/sign-in?reason=expired&from=<target>`. When the refresh is triggered by
   the expiry, the target is the current location. Rule 3 drops `from` when `returnAllowed` is
   false. Tests in `auth_guard_test.dart` and a widget test in
   `test/app/router/session_expiry_test.dart`: on `/explore`, the expiry fires → Sign in shows the
   banner once. Sign in as the same student → `/explore`; as another student → `/explore` with no
   `from`. With a dev route the same checks apply, with that route as the target.
-- [ ] T055 [P] [US5] Add a "Simulate session expiry" button to Dev tools **without `getIt` in a
+  - Done 2026-10-27. Notes:
+    - rule 8 is checked before rule 1, so a dev route also ends on Sign in and is the target
+      (contracts/auth-routing.md updated);
+    - Dev tools is pushed, and a push doesn't change the router's location. So when the guard
+      re-runs on the location already shown, it uses the screen on top
+      (`routerDelegate.state`). Without this, the return went to Explore, not Dev tools;
+    - the widget test runs the real `AppRouter` and covers:
+      - the banner once, Sign in as the root, one clear;
+      - a second expiry does nothing;
+      - the same student → `/saved`; another student → `/explore`;
+      - a later Sign in has no banner;
+      - the dev flavor's Dev tools → Sign in → Dev tools.
+- [X] T055 [P] [US5] Add a "Simulate session expiry" button to Dev tools **without `getIt` in a
   widget** (CLAUDE.md §4; analyze C2, contracts/auth-routing "Dev routes get their services from
   bootstrap"):
   - add `DevServices({required VoidCallback simulateSessionExpiry})` to
@@ -1041,8 +1078,22 @@ sign-out.
   - Tests: `test/app/dev/` (the button calls the callback),
     `test/app/router/dev_routes_config_test.dart` (prod still has no dev routes), and the token
     scan still passes the dev-import boundary.
+  - Done 2026-10-27. The row sits in a new "Session" section of Dev tools. Its subtitle reads
+    "As a 401 on the current token; signed in only": it fires the same signal as a real 401,
+    and the bloc ignores it unless signed in. The dev test harness, the routes factory test and
+    the audit screens pass `DevServices`. `dev_routes_config_test.dart` (prod has no dev
+    routes) and the token scan's dev-import check pass unchanged.
 
 **Checkpoint**: US5 works; SC-003 is covered.
+
+Device check, 2026-10-27, Android emulator (`ApplyUni_API_35`, a profile dev build against
+production, signed in with the existing test account; no data created):
+
+1. Dev tools → "Simulate session expiry" → Sign in as the root screen, with "Your session has
+   expired. Please sign in again." shown once. Passed.
+2. Signed in again with the same account → Dev tools opened again. Passed.
+
+The app's data was then cleared, so no session stays on the emulator.
 
 ---
 

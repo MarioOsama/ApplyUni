@@ -211,12 +211,12 @@ AuthState.authenticated({required Student student,
 | From | Event | To | Side effect |
 |---|---|---|---|
 | any non-auth | `signedIn(session)` | `authenticated(returnAllowed: marker matches or no marker)` | marker deleted (the repository already reset the expiry latch when it saved the session) |
-| any non-auth | `accountCreated(session)` | `authenticated(isNewAccount: true)` | — (latch reset by the repository on save) |
+| any non-auth | `accountCreated(session)` | `authenticated(isNewAccount: true, returnAllowed: no marker)` | marker deleted. A new account never matches a marker, so after an expiry it never returns to the expired student's screen (FR-028). Changed in phase 7, for Maro's review |
 | any non-auth | `createdButSignInFailed(email)` | `unauthenticated(accountCreated, email)` | — |
 | `authenticated(isNewAccount: true)` | `welcomeAcknowledged` | `authenticated(isNewAccount: false)` | — |
 | `unauthenticated` | `guestRequested` | `guest` | `guest_mode` = true |
 | `authenticated` | `signOutRequested` | `unauthenticated(signedOut)` | `SignOutUseCase` (clear, then fire logout) |
-| `authenticated` | `sessionExpired` (internal) | `unauthenticated(expired)` | `ExpireSessionUseCase` |
+| `authenticated` | `sessionExpired` (internal) | `unauthenticated(expired)` | `ExpireSessionUseCase` first, then the emit, so no request leaves on the dead token after the redirect |
 | `unauthenticated`, `guest` | `sessionExpired` | unchanged | ignored |
 | `unauthenticated` | `signOutRequested` | unchanged | ignored (idempotent) |
 | `unauthenticated(expired \| accountCreated)` | `signInNoticeShown` | `unauthenticated()` | — |
@@ -226,10 +226,13 @@ prefill) to a new `SignInCubit`. It makes each banner show once: a later Sign in
 reached through Create account, opens without it (spec edge cases, T037). The
 `reason=expired` query still shows the expired banner on the Sign in it opens.
 
-Sign-out on a guest can't be requested (no control, FR-042). The default event handling is
-enough (no `bloc_concurrency`, which isn't approved): every handler checks the current state
-first, so repeats are no-ops, and the sign-out handler clears storage and emits before it starts
-the fire-and-forget logout.
+Sign-out on a guest can't be requested (no control, FR-042). Every handler checks the current
+state first, so repeats are no-ops, and the sign-out handler clears storage and emits before it
+starts the fire-and-forget logout. Since phase 7 some handlers wait (the returning-student check,
+the expiry clear), and bloc runs an event type's handlers concurrently by default, so a repeat
+could pass the check during the first one's wait. Each handler therefore uses a sequential
+transformer, a private one-liner in `auth_bloc.dart` (`events.asyncExpand(mapper)`, what
+`bloc_concurrency`'s `sequential()` does; that package isn't approved).
 
 The bloc's initial state is computed from `LaunchState` (`SignedInAtLaunch` → `authenticated`,
 `ExpiredAtLaunch` → `unauthenticated(expired)`, `GuestAtLaunch` → `guest`,

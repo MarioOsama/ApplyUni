@@ -36,10 +36,15 @@ Explore sub-screens).
 | 10 | `unauthenticated` | guest-allowed | `/sign-in` |
 | 11 | `unauthenticated` | account-only (link, notification) | `/sign-in?from=<target>`, even before onboarding (FR-027 wins over FR-031) |
 
+- Rule 8 is checked **before** rule 1 (T054): an expiry on a dev route also ends on Sign in, and
+  that dev route is the return location. The numbers stay as they are, so other docs keep
+  pointing at the same rules.
 - `from` is accepted only when it is a path in the route table (no scheme, no host, not an auth
   route); otherwise dropped.
 - After an expiry, the target in rule 8 is the location the student was on when the bloc changed
-  state (the router's current location), so FR-028 reopens it.
+  state, so FR-028 reopens it. A pushed screen doesn't change the router's location, so when
+  the guard re-runs on the location already shown, it uses the screen on top
+  (`routerDelegate.state`) instead.
 - `returnAllowed` (rule 3) is false when an expiry marker exists and doesn't match the new
   student (R7); `from` is then dropped and Explore opens.
 - Rule 2 keeps A.4 on screen until "Start exploring"; `welcomeAcknowledged` then triggers rule 3.
