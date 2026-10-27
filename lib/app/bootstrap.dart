@@ -18,6 +18,7 @@ import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/logging/redactor.dart';
 import 'package:apply_uni_app/core/logging/sentry_scrubber.dart';
+import 'package:apply_uni_app/core/network/session_expired_notifier.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/launch_state.dart';
@@ -38,7 +39,10 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 /// entry. Only `main_dev.dart` passes it, since only it may import
 /// `lib/app/dev/` (research R11); prod passes nothing, so the compiler
 /// drops the dev pages from prod builds.
-Future<void> bootstrap(Env Function() loadEnv, {DevRoutes? dev}) async {
+Future<void> bootstrap(
+  Env Function() loadEnv, {
+  DevRoutes Function(DevServices services)? dev,
+}) async {
   // 1. Platform channels (preferences, secure storage) need the binding.
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -109,7 +113,11 @@ void _configureSentry(SentryFlutterOptions options, Env env) {
 
 /// Runs the launch from DI onwards: inside Sentry's `appRunner` when crash
 /// reporting is on, directly otherwise.
-Future<void> _start(Env env, AppLogger logger, DevRoutes? dev) async {
+Future<void> _start(
+  Env env,
+  AppLogger logger,
+  DevRoutes Function(DevServices services)? dev,
+) async {
   // 6. Dependencies.
   await configureDependencies(env);
 
@@ -141,7 +149,13 @@ Future<void> _start(Env env, AppLogger logger, DevRoutes? dev) async {
     errorReporter: reporter,
     authBloc: authBloc,
     onboarding: onboarding,
-    dev: dev,
+    // The dev pages get their services here, after DI, so none of them
+    // reads the service locator.
+    dev: dev?.call(
+      DevServices(
+        simulateSessionExpiry: sl<SessionExpiredNotifier>().notifyExpired,
+      ),
+    ),
   );
 
   // 11. Bundled-font licences (FR-011). Only a collector is registered: the

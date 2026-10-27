@@ -25,13 +25,18 @@ import 'package:go_router/go_router.dart';
 ///   with `AppRoutes.devTabSubOf` because go_router rejects duplicate
 ///   names.
 /// - `entry`: the "Dev tools" button the tab placeholders show.
-DevRoutes createDevRoutes() => DevRoutes(
+///
+/// [services] are the app services the dev pages call, such as the session
+/// expiry Dev tools simulates.
+DevRoutes createDevRoutes(DevServices services) => DevRoutes(
   routes: [
     GoRoute(
       name: AppRoutes.devTools,
       path: AppRoutes.devToolsPath,
       parentNavigatorKey: AppRouter.rootNavigatorKey,
-      builder: (_, _) => const DevToolsPage(),
+      builder: (_, _) => DevToolsPage(
+        onSimulateSessionExpiry: services.simulateSessionExpiry,
+      ),
     ),
     GoRoute(
       name: AppRoutes.devGallery,

@@ -9,5 +9,5 @@ import 'package:apply_uni_app/core/config/flavor.dart';
 /// it hands the dev routes to the router, which `main_prod.dart` never does.
 Future<void> main() => bootstrap(
   () => Env.fromEnvironment(expected: Flavor.dev),
-  dev: createDevRoutes(),
+  dev: createDevRoutes,
 );

@@ -155,18 +155,38 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // TODO(003): T052 (US5) implements expiry.
+  /// Writes the marker of the student whose session it was, then clears
+  /// the session (research R7). The marker goes first, so a failed clear
+  /// still leaves it. Never throws: a failed write is logged by type.
   @override
-  Future<void> expireSession() => throw UnimplementedError('T052');
+  Future<void> expireSession() async {
+    final userId = (await _local.readSession())?.userId ?? '';
+    if (userId.isNotEmpty) {
+      try {
+        await _local.writeExpiredMarker(studentMarker(userId));
+      } on Object catch (e) {
+        _logger.warning('Writing the expiry marker failed: ${e.runtimeType}');
+      }
+    }
+    await _clearQuietly();
+  }
 
-  // TODO(003): T052 (US5) exposes the notifier's stream.
   @override
-  Stream<void> get sessionExpired => throw UnimplementedError('T052');
+  Stream<void> get sessionExpired => _sessionExpiredNotifier.stream;
 
-  // TODO(003): T052 (US5) implements the marker check.
+  /// True with no marker, or one that matches [session]'s student. The
+  /// marker is used once: it is deleted either way.
   @override
-  Future<bool> isReturningStudent(Session session) =>
-      throw UnimplementedError('T052');
+  Future<bool> isReturningStudent(Session session) async {
+    final marker = await _local.readExpiredMarker();
+    if (marker == null) return true;
+    try {
+      await _local.deleteExpiredMarker();
+    } on Object catch (e) {
+      _logger.warning('Deleting the expiry marker failed: ${e.runtimeType}');
+    }
+    return marker == studentMarker(session.userId);
+  }
 
   /// Signs in, saves the session and re-arms the expiry latch, so the next
   /// expiry is heard. Throws the data layer's exceptions.

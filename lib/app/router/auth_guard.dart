@@ -11,6 +11,9 @@ import 'package:go_router/go_router.dart';
 ///
 /// Implemented so far:
 ///
+/// 8. expired, anywhere but a public route → Sign in with the expired
+///    message and the return location. Checked first, so an expiry on a
+///    dev route ends there too (T054);
 /// 1. dev routes in the dev flavor: no redirect;
 /// 2. a new account anywhere but Account created → Account created,
 ///    carrying the return location;
@@ -18,14 +21,16 @@ import 'package:go_router/go_router.dart';
 ///    location when it is valid and allowed, else Explore;
 /// 4. signed in, anywhere else: no redirect;
 /// 7. signed out, on a public route: no redirect;
-/// 8. expired, anywhere else → Sign in with the expired message and the
-///    return location;
 /// 10. signed out, on a guest-allowed route → Sign in;
 /// 11. signed out, on an account-only route → Sign in with the return
 ///     location.
 ///
 /// A return location is kept only when [isValidReturnPath] accepts it: a
 /// path with a route that isn't an auth route or Account created.
+///
+/// A screen pushed over a location doesn't change the router's location.
+/// So when the guard re-runs on the location already shown, as when the
+/// session expires, rule 8 returns to the screen on top (FR-028).
 ///
 /// Until US8 adds them, a guest gets the tab roots only (rules 5 and 6,
 /// T062).
@@ -57,19 +62,43 @@ class AuthGuard implements RouteGuard {
   final RouteMatcher? _matcher;
 
   @override
-  String? redirect(BuildContext context, GoRouterState state) =>
-      redirectFor(state.uri, _matcher ?? _matcherFrom(context));
+  String? redirect(BuildContext context, GoRouterState state) {
+    final router = GoRouter.maybeOf(context);
+    return redirectFor(
+      state.uri,
+      _matcher ?? _matcherFrom(context),
+      shown: router == null ? null : _shownOver(router, state.uri),
+    );
+  }
 
   /// Where [location] leads for the current session, or `null` to stay.
-  /// [matches] tells whether a return location has a route.
-  String? redirectFor(Uri location, RouteMatcher matches) {
+  /// [matches] tells whether a return location has a route. [shown] is the
+  /// screen on top when [location] is the one already shown; rule 8
+  /// returns there.
+  String? redirectFor(Uri location, RouteMatcher matches, {Uri? shown}) {
     final path = location.path;
+    final access = accessOf(path);
+    final session = _authState();
+
+    // Rule 8: an expired session, at launch or during use, lands on Sign
+    // in with the expired message, and comes back once signed in.
+    if (session case Unauthenticated(
+      reason: UnauthReason.expired,
+    ) when access != RouteAccess.public) {
+      final target = (shown ?? location).toString();
+      return Uri(
+        path: AppRoutes.signInPath,
+        queryParameters: {
+          AppRoutes.reasonQuery: AppRoutes.reasonExpired,
+          if (isValidReturnPath(target, matches)) AppRoutes.fromQuery: target,
+        },
+      ).toString();
+    }
 
     // Rule 1.
     if (_isDevFlavor && _isDevPath(path)) return null;
 
-    final access = accessOf(path);
-    switch (_authState()) {
+    switch (session) {
       case Authenticated(:final isNewAccount, :final returnAllowed):
         // Rule 2: keep Account created on screen until "Start exploring".
         if (isNewAccount) {
@@ -94,19 +123,7 @@ class AuthGuard implements RouteGuard {
         // Rules 5 and 6 without the return location, until T062.
         return access == RouteAccess.accountOnly ? AppRoutes.signInPath : null;
 
-      case Unauthenticated(:final reason):
-        // Rule 8: an expired session, at launch or later, lands on Sign in
-        // with the expired message, and comes back here once signed in.
-        if (reason == UnauthReason.expired && access != RouteAccess.public) {
-          return Uri(
-            path: AppRoutes.signInPath,
-            queryParameters: {
-              AppRoutes.reasonQuery: AppRoutes.reasonExpired,
-              if (isValidReturnPath(location.toString(), matches))
-                AppRoutes.fromQuery: location.toString(),
-            },
-          ).toString();
-        }
+      case Unauthenticated():
         return switch (access) {
           // Rule 7.
           RouteAccess.public => null,
@@ -145,6 +162,15 @@ class AuthGuard implements RouteGuard {
       path == AppRoutes.devToolsPath ||
       path.startsWith('${AppRoutes.devToolsPath}/') ||
       path.endsWith('/${AppRoutes.devTabSubPath}');
+
+  /// The screen on top of [router] when [location] is its location, or
+  /// `null`. They differ when a screen was pushed over it.
+  static Uri? _shownOver(GoRouter router, Uri location) {
+    final delegate = router.routerDelegate;
+    final shown = delegate.currentConfiguration;
+    if (shown.isEmpty || shown.uri != location) return null;
+    return delegate.state.uri;
+  }
 
   /// A [RouteMatcher] that asks [router]'s route table.
   static RouteMatcher matcherOf(GoRouter router) => (path) {

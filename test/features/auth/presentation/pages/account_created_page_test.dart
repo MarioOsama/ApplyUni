@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../auth_bloc_setup.dart';
 import '../../auth_samples.dart';
 import 'auth_page_harness.dart';
 
@@ -21,8 +22,8 @@ void main() {
   /// Account created over a new account's session. The bloc is made here,
   /// inside the test's fake-async zone, so its changes reach the page.
   Widget page() {
-    auth = AuthBloc(
-      initial: const AuthState.authenticated(
+    auth = testAuthBloc(
+      const AuthState.authenticated(
         student: sampleStudent,
         isNewAccount: true,
       ),

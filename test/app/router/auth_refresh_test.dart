@@ -2,6 +2,7 @@ import 'package:apply_uni_app/app/router/auth_refresh.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../features/auth/auth_bloc_setup.dart';
 import '../../features/auth/auth_samples.dart';
 
 void main() {
@@ -10,7 +11,7 @@ void main() {
   late int notified;
 
   setUp(() {
-    bloc = AuthBloc(initial: const AuthState.unauthenticated());
+    bloc = testAuthBloc(const AuthState.unauthenticated());
     refresh = AuthRefresh(bloc);
     notified = 0;
     refresh.addListener(() => notified++);

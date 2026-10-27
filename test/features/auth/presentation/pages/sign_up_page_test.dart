@@ -27,6 +27,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../../../helpers/mocks.dart';
 import '../../../../helpers/pump_app.dart';
+import '../../auth_bloc_setup.dart';
 import '../../auth_samples.dart';
 import '../../sign_up_test_setup.dart';
 import 'auth_page_harness.dart';
@@ -75,7 +76,7 @@ void main() {
   /// made in `setUp`, its state changes would reach the page's listener
   /// only on the real event loop, after the test has ended.
   Widget page({bool isRoot = true, int? step}) {
-    auth = AuthBloc(initial: const AuthState.unauthenticated());
+    auth = testAuthBloc(const AuthState.unauthenticated());
     addTearDown(auth.close);
     return MultiBlocProvider(
       providers: [

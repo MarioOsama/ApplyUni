@@ -14,6 +14,7 @@ import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/dev_routes.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
@@ -73,7 +74,7 @@ Future<void> _openRoute(
   final router = AppRouter.create(
     flavor: Flavor.dev,
     errorReporter: const NoopErrorReporter(),
-    dev: createDevRoutes(),
+    dev: createDevRoutes(DevServices(simulateSessionExpiry: () {})),
   );
   addTearDown(router.dispose);
   await tester.pumpRouterApp(

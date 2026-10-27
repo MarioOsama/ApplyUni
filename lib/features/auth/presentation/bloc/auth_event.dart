@@ -24,6 +24,10 @@ sealed class AuthEvent with _$AuthEvent {
   /// next Sign in opens without it.
   const factory AuthEvent.signInNoticeShown() = AuthSignInNoticeShown;
 
+  /// The server rejected the current session. Internal: `AuthBloc` adds it
+  /// from the expiry stream; pages never send it.
+  const factory AuthEvent.sessionExpired() = AuthSessionExpired;
+
   // Lets the variants extend this class, so they inherit toString.
   const AuthEvent._();
 
@@ -35,5 +39,6 @@ sealed class AuthEvent with _$AuthEvent {
     AuthCreatedButSignInFailed() => 'AuthEvent.createdButSignInFailed(…)',
     AuthWelcomeAcknowledged() => 'AuthEvent.welcomeAcknowledged()',
     AuthSignInNoticeShown() => 'AuthEvent.signInNoticeShown()',
+    AuthSessionExpired() => 'AuthEvent.sessionExpired()',
   };
 }

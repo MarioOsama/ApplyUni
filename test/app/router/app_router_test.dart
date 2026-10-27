@@ -35,6 +35,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
+import '../../features/auth/auth_bloc_setup.dart';
 import '../../features/auth/auth_samples.dart';
 import '../../features/auth/sign_in_test_setup.dart';
 import '../../features/auth/sign_up_test_setup.dart';
@@ -420,7 +421,7 @@ void main() {
         DevRoutes? dev,
         AuthState initial = const AuthState.unauthenticated(),
       }) {
-        authBloc = AuthBloc(initial: initial);
+        authBloc = testAuthBloc(initial);
         addTearDown(authBloc.close);
         final refresh = AuthRefresh(authBloc);
         addTearDown(refresh.dispose);

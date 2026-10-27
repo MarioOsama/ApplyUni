@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/auth/auth_bloc_setup.dart';
 import '../../features/auth/auth_samples.dart';
 
 /// An account-only route that exists only in this test (T049, T050).
@@ -27,7 +28,7 @@ void main() {
     AuthState initial = const AuthState.unauthenticated(),
     String initialLocation = AppRoutes.explorePath,
   }) async {
-    authBloc = AuthBloc(initial: initial);
+    authBloc = testAuthBloc(initial);
     addTearDown(authBloc.close);
     final refresh = AuthRefresh(authBloc);
     addTearDown(refresh.dispose);

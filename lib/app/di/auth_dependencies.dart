@@ -105,7 +105,12 @@ void registerAuthDependencies(GetIt sl) {
     )
     // Blocs.
     ..registerFactoryParam<AuthBloc, AuthState, void>(
-      (initial, _) => AuthBloc(initial: initial),
+      (initial, _) => AuthBloc(
+        initial: initial,
+        watchSessionExpiry: sl(),
+        expireSession: sl(),
+        checkReturningStudent: sl(),
+      ),
     )
     ..registerFactory<SignInCubit>(
       () => SignInCubit(

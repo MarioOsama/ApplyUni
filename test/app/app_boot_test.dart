@@ -21,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show Intl;
 
+import '../features/auth/auth_bloc_setup.dart';
 import '../features/auth/auth_samples.dart';
 import '../features/auth/sign_in_test_setup.dart';
 import '../helpers/mocks.dart';
@@ -79,7 +80,7 @@ void main() {
       const Stream<LocaleState>.empty(),
       initialState: LocaleState(language: language),
     );
-    final authBloc = AuthBloc(initial: session.authState);
+    final authBloc = testAuthBloc(session.authState);
     addTearDown(authBloc.close);
     final router = createSessionRouter(
       flavor: Flavor.prod,

@@ -2,6 +2,7 @@ import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../auth_bloc_setup.dart';
 import '../../auth_samples.dart';
 
 void main() {
@@ -16,7 +17,7 @@ void main() {
     prefillEmail: 'student+003@example.com',
   );
 
-  AuthBloc build(AuthState initial) => AuthBloc(initial: initial);
+  AuthBloc build(AuthState initial) => testAuthBloc(initial);
 
   test('starts in the given state', () async {
     final bloc = build(const AuthState.guest());
@@ -232,6 +233,7 @@ void main() {
         const AuthEvent.createdButSignInFailed('student+003@example.com'),
         const AuthEvent.welcomeAcknowledged(),
         const AuthEvent.signInNoticeShown(),
+        const AuthEvent.sessionExpired(),
       ]) {
         final text = event.toString();
         expect(text, isNot(contains('example.com')), reason: text);

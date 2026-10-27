@@ -169,6 +169,17 @@ void main() {
       '/sign-in?reason=expired&from=%2Fapplications%2F42',
     ),
     _Row('8 no route', _expired, '/nowhere', '/sign-in?reason=expired'),
+    // Before rule 1: an expiry on a dev route ends there too (T054). The
+    // fake table has no dev paths, so no return location here; the real dev
+    // router keeps it (session_expiry_test.dart).
+    _Row('8 dev', _expired, '/dev', '/sign-in?reason=expired', dev: true),
+    _Row(
+      '8 dev',
+      _expired,
+      '/explore/dev-sub',
+      '/sign-in?reason=expired',
+      dev: true,
+    ),
     _Row('8 public', _expired, '/sign-in?reason=expired', null),
     _Row('8 public', _expired, '/sign-up', null),
 
@@ -242,6 +253,36 @@ void main() {
     expect(
       guard.redirectFor(Uri.parse(signIn ?? ''), _matches),
       '/applications/42',
+    );
+  });
+
+  test('rule 8 returns to the screen on top when the location is the one '
+      'shown (a screen pushed over it)', () {
+    final guard = AuthGuard(
+      authState: () => _expired,
+      onboarding: OnboardingStatus(seen: true),
+      isDevFlavor: false,
+    );
+    expect(
+      guard.redirectFor(
+        Uri.parse('/explore'),
+        _matches,
+        shown: Uri.parse('/applications/42'),
+      ),
+      '/sign-in?reason=expired&from=%2Fapplications%2F42',
+    );
+    // Only rule 8 reads it.
+    expect(
+      AuthGuard(
+        authState: () => _signedOut,
+        onboarding: OnboardingStatus(seen: true),
+        isDevFlavor: false,
+      ).redirectFor(
+        Uri.parse('/explore'),
+        _matches,
+        shown: Uri.parse('/applications/42'),
+      ),
+      '/sign-in',
     );
   });
 

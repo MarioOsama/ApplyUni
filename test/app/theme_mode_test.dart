@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart' show Intl;
 
+import '../features/auth/auth_bloc_setup.dart';
 import '../helpers/mocks.dart';
 
 void main() {
@@ -61,7 +62,7 @@ void main() {
     );
     addTearDown(router.dispose);
     // No session guard: these tests are about the theme of the shell.
-    final authBloc = AuthBloc(initial: const AuthState.unauthenticated());
+    final authBloc = testAuthBloc(const AuthState.unauthenticated());
     addTearDown(authBloc.close);
 
     await tester.pumpWidget(

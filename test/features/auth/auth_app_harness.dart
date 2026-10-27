@@ -39,6 +39,8 @@ Future<void> registerAuthApp(AuthApiHarness api) async {
   when(() => storage.writeUserId(any())).thenAnswer((_) async {});
   when(() => storage.writeSessionDetails(any())).thenAnswer((_) async {});
   when(storage.deleteExpiredStudentMarker).thenAnswer((_) async {});
+  // No session expired before: every sign-in may return (FR-028).
+  when(storage.readExpiredStudentMarker).thenAnswer((_) async => null);
   when(
     () => api.connectivity.onStatusChanged,
   ).thenAnswer((_) => const Stream<ConnectivityStatus>.empty());

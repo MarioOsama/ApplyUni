@@ -28,6 +28,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../../../helpers/mocks.dart';
 import '../../../../helpers/pump_app.dart';
+import '../../auth_bloc_setup.dart';
 import '../../auth_samples.dart';
 import '../../sign_in_test_setup.dart';
 import 'auth_page_harness.dart';
@@ -48,7 +49,6 @@ void main() {
 
   setUp(() {
     fake = FakeSignIn();
-    auth = AuthBloc(initial: const AuthState.unauthenticated());
     locale = MockLocaleCubit();
     whenListen(
       locale,
@@ -65,34 +65,40 @@ void main() {
     backs = forgots = creates = 0;
   });
 
-  tearDown(() => auth.close());
-
   /// Sign in as its route builds it, over the fake use cases.
+  ///
+  /// The session bloc is made here, inside the test's fake-async zone:
+  /// made in `setUp`, its state changes (its sign-in handler waits on the
+  /// returning-student check) would land only on the real event loop.
   Widget page({
     bool isRoot = true,
     SignInBanner? banner,
     String? prefill,
     LocaleCubit? localeCubit,
-  }) => MultiBlocProvider(
-    providers: [
-      BlocProvider<AuthBloc>.value(value: auth),
-      BlocProvider<LocaleCubit>.value(value: localeCubit ?? locale),
-      BlocProvider<ConnectivityCubit>.value(value: connectivity),
-      BlocProvider<SignInCubit>(
-        create: (_) {
-          final cubit = fake.cubit();
-          unawaited(cubit.init(banner: banner, prefillEmail: prefill));
-          return cubit;
-        },
+  }) {
+    auth = testAuthBloc(const AuthState.unauthenticated());
+    addTearDown(auth.close);
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<AuthBloc>.value(value: auth),
+        BlocProvider<LocaleCubit>.value(value: localeCubit ?? locale),
+        BlocProvider<ConnectivityCubit>.value(value: connectivity),
+        BlocProvider<SignInCubit>(
+          create: (_) {
+            final cubit = fake.cubit();
+            unawaited(cubit.init(banner: banner, prefillEmail: prefill));
+            return cubit;
+          },
+        ),
+      ],
+      child: SignInPage(
+        isRoot: isRoot,
+        onBack: () => backs++,
+        onForgotPassword: () => forgots++,
+        onCreateAccount: () => creates++,
       ),
-    ],
-    child: SignInPage(
-      isRoot: isRoot,
-      onBack: () => backs++,
-      onForgotPassword: () => forgots++,
-      onCreateAccount: () => creates++,
-    ),
-  );
+    );
+  }
 
   Finder field(String label) => find.ancestor(
     of: find.text(label),

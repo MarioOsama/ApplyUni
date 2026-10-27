@@ -36,3 +36,16 @@ class DevRoutes {
   /// no [DevRoutes] (prod), no entry is shown.
   final WidgetBuilder entry;
 }
+
+/// The app services the dev pages use, handed over by `bootstrap` after DI
+/// (contracts/auth-routing.md, "Dev routes get their services from
+/// bootstrap"), so no dev widget reads the service locator (CLAUDE.md §4).
+@immutable
+class DevServices {
+  /// Creates the services.
+  const DevServices({required this.simulateSessionExpiry});
+
+  /// Signals that the server rejected the session, as a 401 on the current
+  /// token would (spec 003, US5).
+  final VoidCallback simulateSessionExpiry;
+}

@@ -2,6 +2,7 @@ import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
 import 'package:apply_uni_app/core/network/api_response_parser.dart';
 import 'package:apply_uni_app/core/network/session_expired_notifier.dart';
+import 'package:apply_uni_app/core/storage/secure_storage_service.dart';
 import 'package:dio/dio.dart';
 
 /// Maps a [DioException] to the matching [AppException] (research R3).
@@ -38,26 +39,67 @@ AppException mapDioException(DioException e, ApiResponseParser parser) {
 /// [AppException], and signals an expired session.
 ///
 /// The last interceptor, so earlier ones (logging) still see the raw error.
-/// A 401 from a non-public path calls [SessionExpiredNotifier.notifyExpired];
-/// a 401 from a public path is a wrong credential, not an expiry.
+/// A 401 from a non-public path calls [SessionExpiredNotifier.notifyExpired]
+/// only when the request carried the session that is stored now
+/// (contracts/network-changes.md §1). A request sent with no token (a
+/// guest), with an older token (a late reply after signing in again) or
+/// after sign-out is not this session's expiry. A 401 from a public path is
+/// a wrong credential, not an expiry.
+///
+/// The sent token is compared in memory only: it is never logged and never
+/// kept in the exception.
 class ErrorInterceptor extends Interceptor {
   /// Creates an [ErrorInterceptor].
   ErrorInterceptor({
     required ApiResponseParser parser,
     required SessionExpiredNotifier sessionExpired,
+    required SecureStorageService secureStorage,
   }) : _parser = parser,
-       _sessionExpired = sessionExpired;
+       _sessionExpired = sessionExpired,
+       _secureStorage = secureStorage;
 
   final ApiResponseParser _parser;
   final SessionExpiredNotifier _sessionExpired;
+  final SecureStorageService _secureStorage;
+
+  static const String _bearerPrefix = 'Bearer ';
 
   @override
-  void onError(DioException err, ErrorInterceptorHandler handler) {
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
     final mapped = mapDioException(err, _parser);
     if (mapped is UnauthorizedException &&
-        !ApiEndpoints.isPublic(err.requestOptions.path)) {
+        !ApiEndpoints.isPublic(err.requestOptions.path) &&
+        await _carriedStoredToken(err.requestOptions)) {
       _sessionExpired.notifyExpired();
     }
     handler.reject(err.copyWith(error: mapped));
+  }
+
+  /// Whether [options] sent the token stored now. A storage error counts
+  /// as no: a doubtful 401 must not sign the student out.
+  Future<bool> _carriedStoredToken(RequestOptions options) async {
+    final sent = _sentToken(options);
+    if (sent == null) return false;
+    try {
+      return sent == await _secureStorage.readToken();
+    } on Object {
+      return false;
+    }
+  }
+
+  /// The bearer token [options] sent, read in any header casing.
+  static String? _sentToken(RequestOptions options) {
+    for (final MapEntry(:key, :value) in options.headers.entries) {
+      if (key.toLowerCase() == 'authorization' &&
+          value is String &&
+          value.startsWith(_bearerPrefix)) {
+        final token = value.substring(_bearerPrefix.length);
+        return token.isEmpty ? null : token;
+      }
+    }
+    return null;
   }
 }

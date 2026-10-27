@@ -51,6 +51,10 @@ Dio createApiDio({
         isDebug: isDebug,
       ))
         LoggingInterceptor(logger: logger, redactor: redactor),
-      ErrorInterceptor(parser: parser, sessionExpired: sessionExpired),
+      ErrorInterceptor(
+        parser: parser,
+        sessionExpired: sessionExpired,
+        secureStorage: secureStorage,
+      ),
     ]);
 }
