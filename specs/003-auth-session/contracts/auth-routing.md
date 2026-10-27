@@ -60,10 +60,37 @@ Explore sub-screens).
 | Sign in ⇄ Create account links | `pushReplacement` (keeps `from`) | back history doesn't grow |
 | Sign in → Forgot password | `push` | |
 | Create account → `createdButSignInFailed` | page does `pushReplacement` to `/sign-in` (keeps `from`) | Sign in reads the email prefill and the "account created" banner from `AuthState.unauthenticated(accountCreated, prefillEmail)`, never from the query (no email in URLs) |
-| Continue as guest; Start exploring; successful sign-in | guard (`go`) | auth screens gone from history (FR-011, FR-030) |
+| Start exploring; successful sign-in on the router's location | guard (`go`) | auth screens gone from history (FR-011) |
+| Continue as guest; successful sign-in on a pushed auth screen | `AuthScreenExit` (`go`), see below | auth screens gone from history (FR-030, FR-041) |
 
 The Sign in page decides "root" by `GoRouter.of(context).canPop()`: false → language pill in the
 top row; true → back control.
+
+### Leaving an auth screen the guard can't leave (T062–T065, as built)
+
+The guard re-runs on the **router's location** when the session changes, and a redirect to the
+location already shown changes nothing, so it can't remove a pushed screen (checked with
+go_router 17.2.3, 2026-10-27). Two flows need more than the guard:
+
+1. **A guest signs in from a prompt.** The prompt pushed `/sign-in?from=/saved` over `/saved`, so
+   the guard sees `/saved` (rule 4) and Sign in would stay on top.
+2. **Continue as guest.** Rule 5 must let a guest open Sign in and Create account (a prompt, a
+   link), so a guest on `/sign-in` is not redirected, and the unauthenticated → guest change would
+   leave the student there.
+
+`AuthScreenExit` (`app/router/auth_screen_exit.dart`) wraps Sign in and Create account. It listens
+to `AuthBloc`:
+
+- becoming **guest** → `go(/explore)`. Not from the tap: the state changes after the preference is
+  written, and `/explore` while still unauthenticated would hit rule 10;
+- becoming **authenticated** (not a new account) → `go` to the screen's own location, so the guard
+  applies rule 3 to it (`from` when valid and allowed, else Explore) and the stack is replaced. On
+  a root Sign in the guard has already done it, and the `go` changes nothing;
+- a **new account** is left to rule 2, which moves to `/account-created?from=…`, a different
+  location, so the guard replaces the stack itself.
+
+"Continue as guest" tapped by someone who is **already a guest** (a Sign in opened from a prompt
+or a link) can't change the state, so the route opens Explore directly (FR-030).
 
 ## Session API for later specs
 
@@ -83,6 +110,10 @@ GetSignedInStudentUseCase  // Future<Student?>: name and email from secure stora
 If a later spec needs to react to sign-in changes inside its own bloc, it adds a domain-level
 watch use case then, rather than reading `AuthBloc`.
 
+As built (T064): `requireAccount` treats anyone not signed in like a guest. `returnTo` is the
+screen's location, query included; once signed in, `AuthScreenExit` sends the pushed Sign in
+through rule 3, so a `returnTo` the guard won't accept (no route, an auth route) opens Explore.
+
 `GuestTabPrompt(tab)` (`app/router/guest_tab_prompt.dart`) is the Saved, Applications and
 Profile body for guests: `AppEmptyState` with the tab's icon, `guestPrompt{Tab}Body`, and "Sign
 in" / "Create account" buttons that push with `from=<tab path>`. 005, 007 and 010 keep using it
@@ -94,10 +125,14 @@ Signed in: `ProfileSignOutPage` (A.11, `features/auth/presentation/pages/`), wit
 `TestErrorButton` (prod debug builds only) moved onto it. Guest: `GuestTabPrompt(profile)`.
 "Sign out" → `showAppConfirmSheet` (A.12) → `true` → `signOutRequested`.
 
-As built (T059): every tab's root is `TabRootPage` (`app/router/tab_root_page.dart`). It shows
-the placeholder, except on Profile while `authenticated`. It ignores `unauthenticated`, so
-during a sign-out the Profile page stays under the transition to Sign in instead of turning
-into the placeholder. The placeholder no longer takes a flavor or an error reporter.
+As built (T059, T063): every tab's root is `TabRootPage` (`app/router/tab_root_page.dart`).
+Explore is always the placeholder. Saved, Applications and Profile show `GuestTabPrompt` for a
+guest; Profile shows `ProfileSignOutPage` while `authenticated`; anything else is the
+placeholder. It ignores `unauthenticated`, so during a sign-out the Profile page stays under the
+transition to Sign in instead of turning into the placeholder. The placeholder no longer takes a
+flavor or an error reporter. The placeholder and the prompt share one layout,
+`TabMessagePage` (the tab's large nav bar, the offline banner, a centred message that scrolls
+at large text scales).
 
 ## Dev routes get their services from bootstrap (analyze C2)
 

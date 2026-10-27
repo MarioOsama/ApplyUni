@@ -205,7 +205,11 @@ lib/
 │   │   ├── injection.dart                  # calls registerAuthDependencies
 │   │   └── auth_dependencies.dart          # registerAuthDependencies(GetIt sl) (CLAUDE.md v1.11 §4)
 │   ├── router/
-│   │   ├── app_router.dart                 # auth routes on the root navigator; tab bodies by auth state
+│   │   ├── app_router.dart                 # the shell, the launch redirect, AuthRoutes.routes
+│   │   ├── auth_routes.dart                # auth routes on the root navigator (moved out in T065)
+│   │   ├── auth_screen_exit.dart           # leaves pushed / guest auth screens (auth-routing)
+│   │   ├── tab_root_page.dart              # tab bodies by auth state (T059, T063)
+│   │   ├── tab_message_page.dart           # the placeholder's and the prompt's shared layout
 │   │   ├── app_routes.dart                 # + welcome, howItWorks, signUp, accountCreated, signIn, forgotPassword
 │   │   ├── route_access.dart               # RouteAccess table (public / guestAllowed / accountOnly)
 │   │   ├── auth_guard.dart                 # rules 1–11

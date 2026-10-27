@@ -1221,19 +1221,32 @@ account.
 prompt, and a relaunch → Explore as a guest. The prompt's "Sign in" → sign in → that tab, signed
 in. A later sign-out → Sign in, not guest.
 
-- [ ] T061 [US8] Implement `continueAsGuest()` and `leaveGuestMode()` in
+- [X] T061 [US8] Implement `continueAsGuest()` and `leaveGuestMode()` in
   `auth_preferences_repository_impl.dart` (`guest_mode` true / false), and add `guestRequested`
   to `AuthBloc`: only from `unauthenticated` → `ContinueAsGuestUseCase` → `guest()`. Tests in
   the repository and bloc test files. `SignInUseCase` and `CreateAccountUseCase` already call
   `leaveGuestMode` (T017). Check FR-039 in `auth_repository_impl_test.dart`: with `guest_mode`
   cleared by a sign-in and the session cleared by a sign-out, `restoreSession` gives
   `SignedOutAtLaunch`, not `GuestAtLaunch`. T066 checks the same thing end to end.
-- [ ] T062 [US8] Add guard rules 5 and 6 to `auth_guard.dart`:
+  - Done 2026-10-27. Notes:
+    - both repository methods and `ContinueAsGuestUseCase` already existed (T017), with their
+      tests;
+    - `guestRequested` saves guest mode, then emits `guest()`. A sign-in that finishes meanwhile
+      wins. Two taps give one save. Tests are in a new `auth_bloc_guest_test.dart`;
+    - the FR-039 check is a new `auth_guest_mode_test.dart` (the impl test is over 300 lines),
+      over the real repositories, preferences and secure-storage service: guest → relaunch as
+      a guest → sign in → sign out → relaunch signed out. It fails if the sign-in doesn't leave
+      guest mode (checked);
+    - a "Continue as guest" racing a sign-in could leave `guest_mode` set, so both pages
+      disable the link while their request runs (T065).
+- [X] T062 [US8] Add guard rules 5 and 6 to `auth_guard.dart`:
   - `guest` + guest-allowed → none;
   - `guest` + account-only → `/sign-in?from=<target>` (US4 #5).
   - `guest` + a public auth route → none, so a guest can open Sign in.
   - Tests in `auth_guard_test.dart`.
-- [ ] T063 [US8] Write `GuestTabPrompt` in `lib/app/router/guest_tab_prompt.dart` (FR-041,
+  - Done 2026-10-27. Rule 6 shares Sign in's return location with rule 11. The doc comment
+    lists rules 5 and 6. `AppRoutes.withFrom` replaces the guard's and the router's copies.
+- [X] T063 [US8] Write `GuestTabPrompt` in `lib/app/router/guest_tab_prompt.dart` (FR-041,
   auth-routing).
   - `AppEmptyState` with the tab's `AppTab` icon, `guestPrompt{Saved|Applications|Profile}Body`,
     a primary `guestPromptSignIn` and a secondary `guestPromptCreateAccount`. Both `push`
@@ -1242,23 +1255,94 @@ in. A later sign-out → Sign in, not guest.
     the Profile root shows `ProfileSignOutPage` for `authenticated`).
   - Test `test/app/router/guest_tab_prompt_test.dart`: the three bodies; the push carries `from`;
     back from Sign in returns to the tab as a guest (US8 #4).
-- [ ] T064 [US8] Write `requireAccount(BuildContext, {required String returnTo})` in
+  - Done 2026-10-27. Notes:
+    - `TabRootPage` picks the prompt, not `app_router.dart` (as T059 did for Profile);
+    - the prompt and the placeholder share a new `TabMessagePage`, with the tab's large nav bar,
+      the offline banner and a centred message. The prompt uses `guestPromptTitle` as its title;
+    - tests cover both languages, PTS 1 and 3 offline, both pushes and back, Explore staying the
+      placeholder, and signed in.
+- [X] T064 [US8] Write `requireAccount(BuildContext, {required String returnTo})` in
   `lib/app/router/require_account.dart` (FR-043, auth-routing): signed in → `true` with no
   navigation; otherwise push `/sign-in?from=returnTo` and return `false`. Doc comment for
   specs 005–010. Test `test/app/router/require_account_test.dart`.
-- [ ] T065 [US8] Fill the "Continue as guest" slots on `sign_in_page.dart` and
+  - Done 2026-10-27. Anyone not signed in is treated as a guest. After the sign-in,
+    `AuthScreenExit` (T065) sends the pushed Sign in through rule 3, so the student lands on
+    `returnTo`.
+- [X] T065 [US8] Fill the "Continue as guest" slots on `sign_in_page.dart` and
   `sign_up_page.dart` (`authContinueAsGuest`, as in the design): add `AuthEvent.guestRequested`,
   and the guard sends the student to `/explore`, out of the auth back history (FR-030). Extend
   both page tests.
-- [ ] T066 [US8] Guest flow test `test/features/auth/guest_flow_test.dart`:
+  - Done 2026-10-27. **Diverged from the plan** (contracts/auth-routing.md, "Leaving an auth
+    screen", updated first). A probe showed that go_router re-runs the guard on the router's
+    location, and a redirect to the location already shown leaves a pushed screen on top.
+    Two flows needed more than the guard:
+    - Continue as guest: rule 5 lets a guest stay on Sign in (a prompt opens it), so the guard
+      can't leave it;
+    - signing in on a Sign in pushed from a prompt: the guard sees the tab (rule 4).
+    - So a new `AuthScreenExit` (`app/router/auth_screen_exit.dart`) wraps both pages:
+      - becoming a guest → `go(/explore)`;
+      - becoming signed in (not a new account) → `go` to the page's own location, so the guard
+        applies rule 3;
+      - a new account is left to rule 2.
+    - Tests in `test/app/router/auth_screen_exit_test.dart`; 6 of them fail without the exit
+      (checked). Someone already a guest who taps "Continue as guest" goes straight to
+      Explore.
+    - Pages:
+      - Sign in: the link is a navy `AppButton.text` at the bottom (A.5). A new
+        `AuthFillScroll` lets a `Spacer` push it down when the form fits, and the page scrolls
+        when it doesn't;
+      - Create account: "Not ready? Continue as guest" is a quiet `AuthSwitchLine` (the navy
+        text button). The bottom links moved to a new `SignUpLinks`, which keeps the page at
+        299 lines;
+      - both disable the link while their request runs;
+      - both get it as an `onContinueAsGuest` callback from the route.
+    - The auth routes moved to a new `app/router/auth_routes.dart`, so `app_router.dart` is now
+      121 lines.
+    - Tests are in new `sign_in_page_guest_test.dart` and `sign_up_page_guest_test.dart` files.
+      The page tests are over 500 lines; they only gained the new callback.
+- [X] T066 [US8] Guest flow test `test/features/auth/guest_flow_test.dart`:
   - Continue as guest → `/explore`. Each of the three tabs shows the prompt. No sign-out is
     offered and nothing is in secure storage (FR-042).
   - A fresh app with `guest_mode` set → `/explore` on the first frame (SC-011).
   - The prompt's "Sign in" → sign in → back on that tab, signed in.
   - Sign out → relaunch → `/sign-in`.
   - A guest's 401 (`Universities`-style, no token) triggers no sign-out and no banner.
+  - Done 2026-10-27. 5 tests over the real stack, with the real secure-storage service on an
+    in-memory key store. Launches go through `RestoreSessionUseCase` and
+    `SessionAtLaunch.from`, as bootstrap does. The guest relaunch is checked on its first
+    frame (`bootAuthApp(settle: false)`): Explore, with no auth screen in the tree. One more
+    case: a guest on a Sign in opened from a prompt taps "Continue as guest" → Explore. The 401 is the captured `www-authenticate:
+    Bearer` reply, sent through the real `ErrorInterceptor` with no token; the expiry latch
+    stays clear.
 
 **Checkpoint**: US8 works; SC-011 is covered.
+
+Device check, 2026-10-27, Android emulator (`ApplyUni_API_35`, a profile dev build against
+production; signed in with the existing test account; no data created):
+
+1. Sign in shows "Continue as guest" at the bottom, as in A.5 → Explore. Saved, Applications and
+   Profile each show the guest prompt with their own line; Profile offers no sign-out. Passed.
+2. A relaunch opens Explore as a guest. Passed.
+3. Profile's prompt → Sign in (with a back control) → back → the prompt, still a guest. Passed.
+4. Profile's prompt → Sign in → signed in → Profile shows A.11. Back goes to Explore (the
+   shell's tab back), never to Sign in. Passed.
+5. Sign out → relaunch → Sign in, not guest mode. Passed.
+6. Create account shows "Not ready? Continue as guest" between the consent line and "Already
+   have an account? Sign in", as in A.3 → Explore. Back leaves the app. Passed, after one fix:
+   the first build had an extra 14 between the two lines (about 90 pt apart against the
+   design's 65). It was removed, and the lines are now about 61 pt apart.
+7. Arabic: Sign in, Create account and the Profile prompt are mirrored, with every string
+   translated. Passed.
+
+A fresh install opens Sign in rather than Welcome: rule 9 is T067 (phase 10). The app's data was
+then cleared, so no session stays on the emulator.
+
+Decisions accepted by Maro, 2026-10-27:
+- `AuthScreenExit` handles the two exits the guard can't (contracts/auth-routing.md);
+- an existing guest who taps "Continue as guest" goes to Explore (FR-030);
+- choosing guest after an expiry keeps the expired-student marker, a one-way hash in secure
+  storage, so the same student still returns to their screen;
+- the guest prompts don't show the dev build's "Dev tools" entry: Explore and Sign in still do.
 
 ---
 
