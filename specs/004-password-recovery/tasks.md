@@ -164,31 +164,35 @@ keys, the outcomes, the use cases, the data layer, the route names and DI.
 
 ### Core changes (contracts/network-changes.md)
 
-- [ ] T003 [P] `lib/core/utils/digits.dart`: `String westernDigits(String text)` folds
+- [X] T003 [P] `lib/core/utils/digits.dart`: `String westernDigits(String text)` folds
   Arabic-Indic (U+0660–0669) and Persian (U+06F0–06F9) digits to `0`–`9` and passes everything
   else through, plus `int? digitValue(int rune)`. Move the logic out of `CountryCatalog._digitValue`
   (`lib/core/utils/country_catalog.dart`), which then calls `digitValue`, so there is one copy
   (research R8). Tests: `test/core/utils/digits_test.dart` (each range, mixed text, non-digits
   kept); `test/core/utils/country_catalog_test.dart` stays green unchanged.
-- [ ] T004 [P] `lib/core/utils/ticker.dart`: `abstract interface class Ticker { Stream<void>
+- [X] T004 [P] `lib/core/utils/ticker.dart`: `abstract interface class Ticker { Stream<void>
   every(Duration interval); }` and `PeriodicTicker` (`Stream.periodic`), with doc comments
   (research R6). Add `test/helpers/fake_ticker.dart`: a `FakeTicker` whose `tick()` emits on
   demand to every listener, and which records cancellation. Tests:
   `test/core/utils/ticker_test.dart` (`PeriodicTicker` under `fakeAsync`; cancel stops it) and a
   small test of `FakeTicker` itself.
-- [ ] T005 [P] Add the optional `Duration? receiveTimeout` parameter to `ApiClient.post` only
+  - Done 2026-10-28, with one change: `PeriodicTicker` is tested in real time with a 20 ms
+    interval, and each check relies only on a lower bound, so a slow machine can't make it flaky.
+    `fake_async` isn't a direct dev dependency (adding one needs Maro's OK), and `testWidgets`'
+    fake clock left a periodic timer pending and hung on cancel.
+- [X] T005 [P] Add the optional `Duration? receiveTimeout` parameter to `ApiClient.post` only
   (`lib/core/network/api_client.dart`). `lib/core/network/dio_api_client.dart` passes it through
   `Options(receiveTimeout: …)`, as `upload` sets its send timeout; `null` keeps the 30 s from
   `dio_factory.dart` (network-changes §1). The mocktail mocks need no change; update any
   hand-written fake. Tests in `test/core/network/dio_api_client_test.dart`: the value reaches the
   request options; the default is untouched; a timeout still throws `TimeoutException`.
-- [ ] T006 [P] Extend `PreferencesService` (`lib/core/storage/preferences_service.dart` and
+- [X] T006 [P] Extend `PreferencesService` (`lib/core/storage/preferences_service.dart` and
   `preferences_service_impl.dart`), network-changes §5: `change_password_failures` (int, default
   0; `readChangePasswordFailures` / `writeChangePasswordFailures`) and
   `change_password_wait_until` (int epoch ms, nullable; writing `null` removes it;
   `readChangePasswordWaitUntil` / `writeChangePasswordWaitUntil`). Same types and error handling
   as 003's sign-in keys. Tests in `test/core/storage/preferences_service_impl_test.dart`.
-- [ ] T007 [P] Pin the error interceptor with the fixtures (network-changes §2), in
+- [X] T007 [P] Pin the error interceptor with the fixtures (network-changes §2), in
   `test/core/network/error_interceptor_test.dart`:
   - `change_wrong_current_400.json` on `Auth/change-password` with a stored token →
     `ServerException(400)` and **no** expiry signal (FR-031);
@@ -196,15 +200,18 @@ keys, the outcomes, the use cases, the data layer, the route names and DI.
   - a 400 and a 401 on `Auth/forgot-password`, `Auth/verify-otp` and `Auth/reset-password` →
     never a signal (public endpoints).
   No interceptor change is expected. If a test fails, stop and update the plan first.
-- [ ] T008 [P] Redactor tests (network-changes §3, research R10) in
+  - Done 2026-10-28: no interceptor change was needed; the tests pass as the contract says.
+- [X] T008 [P] Redactor tests (network-changes §3, research R10) in
   `test/core/logging/redactor_test.dart` and `test/core/logging/sentry_scrubber_test.dart`:
   the four request bodies with sample values (`email`, `otp`, `newPassword`, `currentPassword`,
   `confirmPassword`) and the R1 reply bodies keep no email, code or password. No Redactor change
   is expected.
+  - Done 2026-10-28: no Redactor change was needed. The tests also cover a reply that would
+    echo the email.
 
 ### Domain (`features/auth/domain/`, data-model §1–3)
 
-- [ ] T009 [P] Entities in `features/auth/domain/entities/`:
+- [X] T009 [P] Entities in `features/auth/domain/entities/`:
   - `password_recovery_params.dart`: `RequestCodeParams(email)`, `VerifyCodeParams(email, code)`,
     `ResetPasswordParams(email, code, newPassword)`, `ChangePasswordParams(currentPassword,
     newPassword)`. `Equatable`; `toString()` names the type only (FR-032);
@@ -219,12 +226,12 @@ keys, the outcomes, the use cases, the data layer, the route names and DI.
     `WrongCurrentPassword`.
   Tests: extend `test/features/auth/domain/entities/outcomes_test.dart` (equality; no email,
   code or password in any `toString()`).
-- [ ] T010 [P] `features/auth/domain/entities/change_password_attempts.dart`: the same shape and
+- [X] T010 [P] `features/auth/domain/entities/change_password_attempts.dart`: the same shape and
   API as `SignInAttempts` (`failures` 0–4, `waitUntil`, `maxFailures = 5`, `wait = 30 s`,
   `remaining(now)`, `isWaiting(now)`), as a separate type so the two counts can't mix (FR-024a).
   Test: `test/features/auth/domain/entities/change_password_attempts_test.dart`, mirroring
   `sign_in_attempts_test.dart`.
-- [ ] T011 Contracts (depends on T009, T010):
+- [X] T011 Contracts (depends on T009, T010):
   - `features/auth/domain/repositories/auth_repository.dart` gains `requestResetCode`,
     `verifyResetCode`, `resetPassword` (resets, then signs in and saves the session) and
     `changePassword`, each `Future<Either<Failure, …Outcome>>` (data-model §2);
@@ -232,24 +239,29 @@ keys, the outcomes, the use cases, the data layer, the route names and DI.
     `readChangeAttempts()` (clears an ended wait on the way), `recordChangeFailure(DateTime now)`
     and `clearChangeAttempts()`.
   Doc comments state that none throws.
-- [ ] T012 [P] Reset use cases in `features/auth/domain/usecases/`, each with one public `call()`
+- [X] T012 [P] Reset use cases in `features/auth/domain/usecases/`, each with one public `call()`
   and a test in `test/features/auth/domain/usecases/`:
   - `request_reset_code_usecase.dart` and `verify_reset_code_usecase.dart`: pass through;
   - `reset_password_usecase.dart`: on **any** successful reset (`PasswordResetAndSignedIn` **or**
     `PasswordResetButSignInFailed`) it calls `leaveGuestMode()` and `clearAttempts()` (003's
     sign-in count and its 30 s wait), as `SignInUseCase` does (FR-017, research R3). On
     `ResetCodeRejected` or a `Failure` it touches neither. Tests cover all four paths.
-- [ ] T013 [P] Change use cases in `features/auth/domain/usecases/`, with tests:
+- [X] T013 [P] Change use cases in `features/auth/domain/usecases/`, with tests:
   - `change_password_usecase.dart` (takes the clock, `DateTime Function() now`):
     `WrongCurrentPassword` → `recordChangeFailure(now())`; `PasswordChanged` →
     `clearChangeAttempts()`; offline, timeout and server failures record nothing (FR-024a);
   - `get_change_password_attempts_usecase.dart`;
   - `sign_out_usecase.dart` and `expire_session_usecase.dart` also call `clearChangeAttempts()`
     (research R9). Update `sign_out_usecase_test.dart` and `expire_session_usecase_test.dart`.
+  - Done 2026-10-28: both now take `AuthPreferencesRepository` as a second argument, so
+    `auth_dependencies.dart` and the shared test setup (`test/features/auth/auth_bloc_setup.dart`,
+    `quietAuthPreferences()` stubs `clearChangeAttempts`) were updated. Sign-out clears the count
+    **before** `AuthRepository.signOut()`, with the rest of the device and ahead of the logout
+    request (data-model §6); expiry clears it after `expireSession()`.
 
 ### Data (`features/auth/data/`, data-model §4, recovery-api §2)
 
-- [ ] T014 [P] Models in `features/auth/data/models/` (`json_serializable`, `fromParams`):
+- [X] T014 [P] Models in `features/auth/data/models/` (`json_serializable`, `fromParams`):
   - `forgot_password_request_model.dart` `{email}`, `verify_otp_request_model.dart`
     `{email, otp}`, `reset_password_request_model.dart`
     `{email, otp, newPassword, confirmPassword}`, `change_password_request_model.dart`
@@ -261,7 +273,7 @@ keys, the outcomes, the use cases, the data layer, the route names and DI.
   Run `build_runner`. Tests: extend `test/features/auth/data/models/request_models_test.dart`
   (exact JSON keys) and `response_models_test.dart` (`AcknowledgedModel` on the `data` of every
   `*_success_200.json`; `false`, `null`, `{}` and a string are rejected).
-- [ ] T015 `features/auth/data/datasources/auth_remote_data_source.dart` gains
+- [X] T015 `features/auth/data/datasources/auth_remote_data_source.dart` gains
   `forgotPassword`, `verifyOtp`, `resetPassword` and `changePassword`, each `Future<void>`
   through 001's parser and `AcknowledgedModel` (depends on T005, T014).
   - `forgotPassword` passes `receiveTimeout: const Duration(seconds: 90)`, the only call that
@@ -272,7 +284,7 @@ keys, the outcomes, the use cases, the data layer, the route names and DI.
   Tests in `test/features/auth/data/datasources/auth_remote_data_source_test.dart`: the body and
   path of each, the 90 s option on forgot-password only, each success fixture, and a 400 fixture
   surfacing as `ServerException(400, message)`.
-- [ ] T016 `features/auth/data/repositories/auth_repository_impl.dart`: `requestResetCode`,
+- [X] T016 `features/auth/data/repositories/auth_repository_impl.dart`: `requestResetCode`,
   `verifyResetCode` and `resetPassword` (depends on T011, T015). The file already has 287
   lines, so research R2's matching goes in a new
   `features/auth/data/repositories/recovery_reply_mapping.dart` (plain functions over a
@@ -294,20 +306,32 @@ keys, the outcomes, the use cases, the data layer, the route names and DI.
   its outcome; a timeout → `CodeSentUnconfirmed`; reset 200 then login 200 saves the session
   (restored at next launch); reset 200 then a failed login → `PasswordResetButSignInFailed`;
   offline / 5xx → failures.
-- [ ] T017 Same file: `changePassword` (depends on T016, same file). `incorrect password` →
+  - Done 2026-10-28, with three changes:
+    - The four repository methods live in a new part file,
+      `features/auth/data/repositories/auth_repository_recovery.dart`, as a private extension
+      that `AuthRepositoryImpl`'s overrides call, so `auth_repository_impl.dart` stays near 300
+      lines (plan, Structure decision).
+    - Only a **reply** timeout means `CodeSentUnconfirmed`. A connect or send timeout may never
+      have reached the server, so it stays `Failure.timeout` (Maro, 2026-10-28; research R4).
+    - Reset's "Too many attempts" is tested with `verify_too_many_attempts_400`, since no reset
+      capture of it exists (recovery-api §2).
+- [X] T017 Same file: `changePassword` (depends on T016, same file). `incorrect password` →
   `WrongCurrentPassword`; a password-rule 400 → `Failure.validation({'NewPassword': […]})`;
   problem details (`ConfirmPassword`, …) → `Failure.validation`; a 401 → `Failure.unauthorized`
   (001's interceptor has already signalled the expiry, FR-026). Tests in a new
   `test/features/auth/data/repositories/auth_repository_change_test.dart` with every `change_*`
   fixture.
-- [ ] T018 [P] `features/auth/data/repositories/auth_preferences_repository_impl.dart`:
+- [X] T018 [P] `features/auth/data/repositories/auth_preferences_repository_impl.dart`:
   `readChangeAttempts`, `recordChangeFailure` (the 5th failure sets `waitUntil = now + 30 s` and
   resets `failures` to 0, as the sign-in count does) and `clearChangeAttempts`, on T006's keys.
   Tests in `test/features/auth/data/repositories/auth_preferences_repository_impl_test.dart`.
+  - Done 2026-10-28: `AuthLocalDataSource` also gained the four pass-throughs to T006's keys
+    (`read`/`writeChangePasswordFailures`, `read`/`writeChangePasswordWaitUntil`, as `DateTime`),
+    tested in `auth_local_data_source_test.dart`.
 
 ### Routes and DI
 
-- [ ] T019 Route names and the public table (recovery-routing §1), in
+- [X] T019 Route names and the public table (recovery-routing §1), in
   `lib/app/router/app_routes.dart` and `lib/app/router/route_access.dart`:
   - names and paths: `forgotPasswordCode` `/forgot-password/code`, `forgotPasswordNew`
     `/forgot-password/new-password`, `forgotPasswordDone` `/forgot-password/done`,
@@ -320,9 +344,15 @@ keys, the outcomes, the use cases, the data layer, the route names and DI.
     `String? take()` (returns and empties), in memory only (recovery-routing §2).
   Tests: `test/app/router/app_routes_test.dart`, `route_access_test.dart` (each new path's
   access) and a new `recovery_email_handoff_test.dart`.
-- [ ] T020 DI in `lib/app/di/auth_dependencies.dart`: lazy singletons for the five new use cases
+  - Done 2026-10-28. The three new public paths have no page until T029, T033 and T034, which
+    broke 003's router test "every auth route has a page here". Maro chose to narrow that test:
+    `test/app/router/app_router_test.dart` lists them in `pendingRecoverySteps`, and each of
+    those tasks moves its path back into the test's `pages` map.
+- [X] T020 DI in `lib/app/di/auth_dependencies.dart`: lazy singletons for the five new use cases
   and `Ticker` (`PeriodicTicker`). The bloc and the cubit are registered by their stories (T021,
   T038). Test: `test/app/di/injection_test.dart` resolves them.
+  - Done 2026-10-28: the `Ticker` is registered only when none is, as the clock is, so a test
+    can register a `FakeTicker` first.
 
 **Checkpoint**: the whole data path works from the fixtures; nothing is on screen yet.
 
@@ -470,7 +500,8 @@ on a device, a pasted code opens the next step (needs US3's page for that last h
   Test: `test/features/auth/presentation/widgets/recovery_step_guard_test.dart`.
 - [ ] T029 [US2] `VerifyOtpPage` (A.7) in `features/auth/presentation/pages/verify_otp_page.dart`
   and its route `/forgot-password/code` in the public shell, `lib/app/router/recovery_routes.dart`
-  (depends on T025–T028):
+  (depends on T025–T028). Move `/forgot-password/code` from `pendingRecoverySteps` into `pages`
+  in `test/app/router/app_router_test.dart` (T019's note):
   - `AppStepHeader` 2 / 3, `resetCodeSentTo` with the email isolated LTR, `AppOtpField`
     (autofocus, locked while checking, `resetCodeChecking` loading state), the spam hint,
     `ResendLine`, the error `AppBanner` (`resetCodeWrong` / `resetCodeExpired` /
@@ -535,7 +566,8 @@ A.9 → Explore on the fixtures. Together with US1 and US2 this is the MVP.
   Tests: `test/features/auth/presentation/bloc/password_recovery_bloc_reset_test.dart`.
 - [ ] T033 [US3] `ResetPasswordPage` (A.8) in
   `features/auth/presentation/pages/reset_password_page.dart` and its route
-  `/forgot-password/new-password`:
+  `/forgot-password/new-password` (move it from `pendingRecoverySteps` into `pages` in
+  `test/app/router/app_router_test.dart`, T019's note):
   - `AppStepHeader` 3 / 3, `AppPasswordField` for the new password (show/hide, autofill
     `newPassword`, next) with 003's `AppChecklist` under it, the confirmation (autofill
     `newPassword`, done → submit) with "Passwords match" and a tick once it matches, and
@@ -555,7 +587,8 @@ A.9 → Explore on the fixtures. Together with US1 and US2 this is the MVP.
   lands on A.6.
 - [ ] T034 [US3] `PasswordResetSuccessPage` (A.9) in
   `features/auth/presentation/pages/password_reset_success_page.dart` and its route
-  `/forgot-password/done`: the title, "You're signed in with your new password", "Signed in as
+  `/forgot-password/done` (move it from `pendingRecoverySteps` into `pages` in
+  `test/app/router/app_router_test.dart`, which then has none left): the title, "You're signed in with your new password", "Signed in as
   {email}" (isolated LTR), and Continue. Continue **and system back** take the session from the
   state, add `FlowExited`, then send `AuthEvent.signedIn(session)`; guard rule 3 opens `from`
   or Explore and the reset screens leave the history (FR-018). Wrapped in `RecoveryStepGuard`. Tests:

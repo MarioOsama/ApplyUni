@@ -25,7 +25,8 @@ All are pure Dart and `Equatable`, with no Flutter, dio or JSON imports.
 ```text
 RequestCodeOutcome
 ├── CodeSent                    # 200
-├── CodeSentUnconfirmed         # no reply within 90 s (research R4): treated as sent
+├── CodeSentUnconfirmed         # no reply within 90 s (research R4): treated as sent;
+│                               #   a connect or send timeout stays Failure.timeout
 └── ResendTooSoon(seconds)      # 400 "Please wait N seconds…": the code screen opens with N
 
 VerifyCodeOutcome
@@ -120,7 +121,8 @@ Future<void> changePassword(ChangePasswordRequestModel)   # carries the session 
 
 ### `AuthRepositoryImpl` mapping
 
-- `requestResetCode`: `TimeoutException` → `Right(CodeSentUnconfirmed)`; a 400 "wait … seconds"
+- `requestResetCode`: a reply `TimeoutException` (receive) → `Right(CodeSentUnconfirmed)`; a
+  connect or send timeout → `Failure.timeout`; a 400 "wait … seconds"
   → `ResendTooSoon`. Others go through `mapExceptionToFailure`.
 - `verifyResetCode` / `resetPassword`: code messages → outcomes (R2).
   - A password-rule 400 → `Failure.validation({'NewPassword': [message]})`.

@@ -24,7 +24,7 @@ After a reset, the app signs in with 003's `POST /api/Auth/login` (`login_succes
 | Reply | Endpoint(s) | Outcome / failure |
 |---|---|---|
 | 200 wrapper `data: true` | all four | `CodeSent` / `CodeAccepted` / reset then sign-in / `PasswordChanged` |
-| no reply within 90 s | forgot-password | `CodeSentUnconfirmed` |
+| no reply within 90 s (receive timeout) | forgot-password | `CodeSentUnconfirmed`; a connect or send timeout is `Failure.timeout` |
 | 400 wrapper "Please wait N seconds before requesting a new code." | forgot-password | `ResendTooSoon(N)` |
 | 400 wrapper "Invalid or expired code" | verify-otp, reset-password | `CodeInvalid` |
 | 400 wrapper "Code has expired. Please request a new code." | verify-otp, reset-password | `CodeExpired` |

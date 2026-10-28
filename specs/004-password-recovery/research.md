@@ -141,7 +141,9 @@ shows the new "password updated" banner with the email filled in (FR-019), as 00
 other call keeps CLAUDE.md §5's 30 s.
 
 - `ApiClient.post` gains an optional `receiveTimeout` (contracts/network-changes.md).
-- If 90 s is still reached, the repository returns `CodeSentUnconfirmed`. The flow moves to the
+- If 90 s is still reached, the repository returns `CodeSentUnconfirmed`. Only the **reply**
+  wait counts: a connect or send timeout may never have reached the server, so it stays a
+  timeout failure (Maro, 2026-10-28, at implement). The flow moves to the
   code screen as if the code were sent: the copy is neutral, the countdown starts, and resend
   recovers if nothing arrives.
 - Offline and other errors stay errors.

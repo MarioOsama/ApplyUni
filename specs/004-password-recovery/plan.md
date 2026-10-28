@@ -202,7 +202,8 @@ lib/
 │   │   │          reset_password_request_model.dart, change_password_request_model.dart,
 │   │   │          acknowledged_model.dart (+ .g.dart)
 │   │   └── repositories/auth_repository_impl.dart, auth_preferences_repository_impl.dart,
-│   │                    recovery_reply_mapping.dart (new: research R2's message matching)
+│   │                    recovery_reply_mapping.dart (new: research R2's message matching),
+│   │                    auth_repository_recovery.dart (new part file: the four methods)
 │   ├── domain/
 │   │   ├── entities/password_recovery_params.dart, request_code_outcome.dart,
 │   │   │            verify_code_outcome.dart, reset_password_outcome.dart,
@@ -238,7 +239,10 @@ under ~300 lines (CLAUDE.md §11; `auth_repository_impl.dart` already has 287 an
 - the public flow's routes go in a new `app/router/recovery_routes.dart`, and Change password's
   in a new `app/router/account_routes.dart`;
 - research R2's message matching goes in `data/repositories/recovery_reply_mapping.dart`, so the
-  repository only calls it.
+  repository only calls it;
+- the four recovery and change-password methods go in a part file,
+  `data/repositories/auth_repository_recovery.dart`, as a private extension that the
+  repository's overrides call (added at implement, T016).
 
 ## Implementation phases (input for `/speckit-tasks`)
 
