@@ -204,7 +204,9 @@ test/                               # mirrors lib/
   - Integer enums (`UserType`, `ClientStatus 1–22`, `RequestStatus`, `PaymentMethod`, …) are
     mapped to Dart enums only once their meanings are confirmed. Unknown values map to an
     `unknown` case — never crash.
-- Timeouts: connect 15s, receive 30s; uploads use a longer send timeout.
+- Timeouts: connect 15s, receive 30s; uploads use a longer send timeout. A named endpoint may
+  use a longer receive timeout when its spec's plan records why (Complexity Tracking) and Maro
+  approves it.
 - Interceptors: auth header, logging (debug only, redacted, never logs multipart bodies), error
   mapping, connectivity check.
 - Document uploads (`POST /api/Data/upload`, multipart: `File`, `Name`, `CreatedDate`,
@@ -394,6 +396,10 @@ The backend team is building the endpoint; 011 can't ship without it.
 
 ## Changelog
 
+- 2026-10-28 — v1.13: §5: a named endpoint may use a longer receive timeout when its plan
+  records why and Maro approves it. First used by spec 004: `Auth/forgot-password` waits 90 s,
+  because the server sends the email before it replies (52 s seen). Approved by Maro during
+  spec 004's plan.
 - 2026-10-27 — status only, no rule change (stays v1.12): §15 row 003 → 🟡, with what it waits
   on. Spec 003, T074.
 - 2026-10-26 — v1.12: §8: a component with no Claude Design frame may also be built from a frame
