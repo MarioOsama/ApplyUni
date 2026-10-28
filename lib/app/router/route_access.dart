@@ -45,13 +45,23 @@ typedef RouteMatcher = bool Function(String path);
 /// It must be a path in this app, with no scheme or host, that isn't an
 /// auth route or Account created (either would loop back through the
 /// guard), and that [matches] finds a route for.
+///
+/// The own-account reset (`/profile/change-password/reset` and below) isn't
+/// either: its steps live in a flow that a new sign-in can't resume, so
+/// returning there would drop the student on reset step 1 (spec 004
+/// contracts/recovery-routing.md §1).
 bool isValidReturnPath(String? from, RouteMatcher matches) {
   if (from == null || !from.startsWith('/')) return false;
   final uri = Uri.tryParse(from);
   if (uri == null || uri.hasScheme || uri.hasAuthority) return false;
   if (AppRoutes.authPaths.contains(uri.path) ||
-      uri.path == AppRoutes.accountCreatedPath) {
+      uri.path == AppRoutes.accountCreatedPath ||
+      _isOwnAccountReset(uri.path)) {
     return false;
   }
   return matches(from);
 }
+
+bool _isOwnAccountReset(String path) =>
+    path == AppRoutes.changePasswordResetPath ||
+    path.startsWith('${AppRoutes.changePasswordResetPath}/');

@@ -1,14 +1,20 @@
 import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/auth_params.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/change_password_outcome.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/create_account_outcome.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/launch_state.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/password_recovery_params.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/request_code_outcome.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/reset_password_outcome.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/session.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/sign_in_outcome.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/verify_code_outcome.dart';
 import 'package:fpdart/fpdart.dart';
 
-/// The student's session: signing in and out, creating an account, and what
-/// the device remembers between launches (data-model §2).
+/// The student's session: signing in and out, creating an account,
+/// recovering and changing the password, and what the device remembers
+/// between launches (data-model §2; spec 004 data-model §2).
 ///
 /// No method throws. The ones returning an `Either` report transport
 /// problems as core `Failure`s; the others can't fail in a way the UI acts
@@ -47,4 +53,35 @@ abstract interface class AuthRepository {
 
   /// The signed-in student, or `null` without a session.
   Future<Student?> currentStudent();
+
+  /// Asks the server to email a reset code to [params]' email (spec 004).
+  ///
+  /// The reply is the same whether or not the email has an account
+  /// (FR-003). No reply within 90 s is [CodeSentUnconfirmed], not a failure
+  /// (research R4).
+  Future<Either<Failure, RequestCodeOutcome>> requestResetCode(
+    RequestCodeParams params,
+  );
+
+  /// Checks a reset code. Checking doesn't use the code up.
+  Future<Either<Failure, VerifyCodeOutcome>> verifyResetCode(
+    VerifyCodeParams params,
+  );
+
+  /// Resets the password with an accepted code, then signs in with the new
+  /// password and saves the session (research R3).
+  ///
+  /// A sign-in that fails after the reset is
+  /// [PasswordResetButSignInFailed], never a failure: the password did
+  /// change. A password the server refuses is `Failure.validation` on
+  /// `NewPassword`.
+  Future<Either<Failure, ResetPasswordOutcome>> resetPassword(
+    ResetPasswordParams params,
+  );
+
+  /// Changes the signed-in student's password. The session stays valid
+  /// (research R5); a 401 is `Failure.unauthorized`.
+  Future<Either<Failure, ChangePasswordOutcome>> changePassword(
+    ChangePasswordParams params,
+  );
 }

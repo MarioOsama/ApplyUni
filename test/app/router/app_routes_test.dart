@@ -36,6 +36,28 @@ void main() {
       expect(AppRoutes.forgotPasswordPath, '/forgot-password');
     });
 
+    test('puts the spec 004 routes at their contract paths', () {
+      expect(AppRoutes.forgotPasswordCodePath, '/forgot-password/code');
+      expect(
+        AppRoutes.forgotPasswordNewPath,
+        '/forgot-password/new-password',
+      );
+      expect(AppRoutes.forgotPasswordDonePath, '/forgot-password/done');
+      expect(AppRoutes.changePasswordPath, '/profile/change-password');
+      expect(
+        AppRoutes.changePasswordResetPath,
+        '/profile/change-password/reset',
+      );
+      expect(
+        AppRoutes.changePasswordResetCodePath,
+        '/profile/change-password/reset/code',
+      );
+      expect(
+        AppRoutes.changePasswordResetNewPath,
+        '/profile/change-password/reset/new-password',
+      );
+    });
+
     test('the public auth paths leave out Account created', () {
       expect(AppRoutes.authPaths, {
         '/welcome',
@@ -43,6 +65,9 @@ void main() {
         '/sign-up',
         '/sign-in',
         '/forgot-password',
+        '/forgot-password/code',
+        '/forgot-password/new-password',
+        '/forgot-password/done',
       });
       expect(
         AppRoutes.authPaths,
@@ -80,6 +105,13 @@ void main() {
         AppRoutes.accountCreated,
         AppRoutes.signIn,
         AppRoutes.forgotPassword,
+        AppRoutes.forgotPasswordCode,
+        AppRoutes.forgotPasswordNew,
+        AppRoutes.forgotPasswordDone,
+        AppRoutes.changePassword,
+        AppRoutes.changePasswordReset,
+        AppRoutes.changePasswordResetCode,
+        AppRoutes.changePasswordResetNew,
         for (final tab in AppTab.values) AppRoutes.devTabSubOf(tab.routeName),
       ];
       expect(names.toSet(), hasLength(names.length));
@@ -108,6 +140,13 @@ void main() {
         AppRoutes.accountCreatedPath,
         AppRoutes.signInPath,
         AppRoutes.forgotPasswordPath,
+        AppRoutes.forgotPasswordCodePath,
+        AppRoutes.forgotPasswordNewPath,
+        AppRoutes.forgotPasswordDonePath,
+        AppRoutes.changePasswordPath,
+        AppRoutes.changePasswordResetPath,
+        AppRoutes.changePasswordResetCodePath,
+        AppRoutes.changePasswordResetNewPath,
       ];
       expect(paths.toSet(), hasLength(paths.length));
       expect(paths, everyElement(startsWith('/')));

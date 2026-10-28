@@ -1,4 +1,5 @@
-import 'dart:async';
+// Core's TimeoutException is the one this file catches.
+import 'dart:async' hide TimeoutException;
 
 import 'package:apply_uni_app/core/error/exception_to_failure.dart';
 import 'package:apply_uni_app/core/error/exceptions.dart';
@@ -9,16 +10,30 @@ import 'package:apply_uni_app/features/auth/data/datasources/auth_local_data_sou
 import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/jwt_claims.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/student_marker.dart';
+import 'package:apply_uni_app/features/auth/data/models/change_password_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/create_account_request_model.dart';
+import 'package:apply_uni_app/features/auth/data/models/forgot_password_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/login_request_model.dart';
+import 'package:apply_uni_app/features/auth/data/models/reset_password_request_model.dart';
+import 'package:apply_uni_app/features/auth/data/models/verify_otp_request_model.dart';
+import 'package:apply_uni_app/features/auth/data/repositories/recovery_reply_mapping.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/auth_params.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/change_password_outcome.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/create_account_outcome.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/launch_state.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/password_recovery_params.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/request_code_outcome.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/reset_password_outcome.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/session.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/sign_in_outcome.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/verify_code_outcome.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_repository.dart';
+// Only to tell a reply timeout from a connect or send one (research R4).
+import 'package:dio/dio.dart' show DioExceptionType;
 import 'package:fpdart/fpdart.dart';
+
+part 'auth_repository_recovery.dart';
 
 /// The [AuthRepository] over the auth API and the device's stores.
 ///
@@ -34,6 +49,9 @@ import 'package:fpdart/fpdart.dart';
 ///   so the form marks that field. The app checks the same rules first, so
 ///   this only shows if the server's rules change;
 /// - any other create 400 is a server failure.
+///
+/// Password recovery and change password (spec 004) live in
+/// `auth_repository_recovery.dart`.
 ///
 /// Nothing here throws, and only exception types are logged (FR-037).
 class AuthRepositoryImpl implements AuthRepository {
@@ -108,6 +126,26 @@ class AuthRepositoryImpl implements AuthRepository {
       return Right(CreatedButSignInFailed(params.email));
     }
   }
+
+  @override
+  Future<Either<Failure, RequestCodeOutcome>> requestResetCode(
+    RequestCodeParams params,
+  ) => _requestResetCode(params);
+
+  @override
+  Future<Either<Failure, VerifyCodeOutcome>> verifyResetCode(
+    VerifyCodeParams params,
+  ) => _verifyResetCode(params);
+
+  @override
+  Future<Either<Failure, ResetPasswordOutcome>> resetPassword(
+    ResetPasswordParams params,
+  ) => _resetPassword(params);
+
+  @override
+  Future<Either<Failure, ChangePasswordOutcome>> changePassword(
+    ChangePasswordParams params,
+  ) => _changePassword(params);
 
   @override
   Future<Student?> currentStudent() async =>

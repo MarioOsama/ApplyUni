@@ -71,21 +71,73 @@ abstract final class AppRoutes {
   /// and [reasonQuery].
   static const String signInPath = '/sign-in';
 
-  /// Name of the Forgot password placeholder (spec 004 builds the flow).
+  /// Name of the first password-reset step, the email (A.6, spec 004).
   static const String forgotPassword = 'forgotPassword';
 
-  /// Path of the Forgot password placeholder, on the root navigator.
+  /// Path of the first password-reset step, on the root navigator. Takes
+  /// [fromQuery].
   static const String forgotPasswordPath = '/forgot-password';
+
+  /// Name of the password-reset code step (A.7).
+  static const String forgotPasswordCode = 'forgotPasswordCode';
+
+  /// Path of the password-reset code step.
+  static const String forgotPasswordCodePath = '/forgot-password/code';
+
+  /// Name of the password-reset new-password step (A.8).
+  static const String forgotPasswordNew = 'forgotPasswordNew';
+
+  /// Path of the password-reset new-password step.
+  static const String forgotPasswordNewPath = '/forgot-password/new-password';
+
+  /// Name of the password-updated screen (A.9).
+  static const String forgotPasswordDone = 'forgotPasswordDone';
+
+  /// Path of the password-updated screen.
+  static const String forgotPasswordDonePath = '/forgot-password/done';
+
+  /// Name of Change password (A.15, spec 004).
+  static const String changePassword = 'changePassword';
+
+  /// Path of Change password, on the root navigator so it covers the tab
+  /// bar. Account-only.
+  static const String changePasswordPath = '/profile/change-password';
+
+  /// Name of the own-account reset's email step (FR-027).
+  static const String changePasswordReset = 'changePasswordReset';
+
+  /// Path of the own-account reset's email step. Account-only.
+  static const String changePasswordResetPath =
+      '/profile/change-password/reset';
+
+  /// Name of the own-account reset's code step.
+  static const String changePasswordResetCode = 'changePasswordResetCode';
+
+  /// Path of the own-account reset's code step.
+  static const String changePasswordResetCodePath =
+      '/profile/change-password/reset/code';
+
+  /// Name of the own-account reset's new-password step.
+  static const String changePasswordResetNew = 'changePasswordResetNew';
+
+  /// Path of the own-account reset's new-password step.
+  static const String changePasswordResetNewPath =
+      '/profile/change-password/reset/new-password';
 
   /// The paths of the public auth screens, open with or without a session.
   ///
-  /// [accountCreatedPath] isn't one: it needs a new account.
+  /// [accountCreatedPath] isn't one: it needs a new account. The four
+  /// password-reset steps are: signed-out students and guests reset from
+  /// them (spec 004 contracts/recovery-routing.md §1).
   static const Set<String> authPaths = {
     welcomePath,
     howItWorksPath,
     signUpPath,
     signInPath,
     forgotPasswordPath,
+    forgotPasswordCodePath,
+    forgotPasswordNewPath,
+    forgotPasswordDonePath,
   };
 
   /// Query key of the location to return to after signing in.
