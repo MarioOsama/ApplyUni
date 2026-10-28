@@ -656,10 +656,6 @@
   "@forgotPasswordTitle": {
     "description": "Large title of the Reset email screen (step 1 of 3 of password recovery), opened from \"Forgot password?\" on Sign in."
   },
-  "forgotPasswordPlaceholderBody": "Resetting your password from the app is coming soon.",
-  "@forgotPasswordPlaceholderBody": {
-    "description": "Text on the temporary password recovery screen, until that feature is built in a later release."
-  },
   "resetEmailBody": "Enter your account email and we’ll send you a 6-digit code.",
   "@resetEmailBody": {
     "description": "Line under the title of the Reset email screen (step 1 of 3 of password recovery). Keep the Western digit 6 in every language."

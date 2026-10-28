@@ -502,10 +502,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get forgotPasswordTitle => 'إعادة تعيين كلمة المرور';
 
   @override
-  String get forgotPasswordPlaceholderBody =>
-      'إعادة تعيين كلمة المرور من التطبيق قادمة قريبًا.';
-
-  @override
   String get resetEmailBody => 'أدخل بريد حسابك وسنرسل إليك رمزًا من 6 أرقام.';
 
   @override

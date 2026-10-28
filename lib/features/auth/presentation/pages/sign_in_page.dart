@@ -48,8 +48,9 @@ class SignInPage extends StatefulWidget {
   /// Goes back; used when not [isRoot].
   final VoidCallback onBack;
 
-  /// Opens "Forgot password?".
-  final VoidCallback onForgotPassword;
+  /// Opens "Forgot password?" with the email typed so far, which the reset
+  /// flow fills in (spec 004 FR-002).
+  final ValueChanged<String> onForgotPassword;
 
   /// Opens Create account in place of Sign in.
   final VoidCallback onCreateAccount;
@@ -222,7 +223,7 @@ class _SignInPageState extends State<SignInPage> with WidgetsBindingObserver {
                     alignment: AlignmentDirectional.centerEnd,
                     child: AppTextLink(
                       label: l10n.signInForgotPassword,
-                      onTap: widget.onForgotPassword,
+                      onTap: () => widget.onForgotPassword(_email.text),
                     ),
                   ),
                   SignInSubmit(

@@ -6,12 +6,13 @@ import 'package:apply_uni_app/app/router/auth_screen_exit.dart';
 import 'package:apply_uni_app/app/router/dev_routes.dart';
 import 'package:apply_uni_app/app/router/ends_onboarding.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
+import 'package:apply_uni_app/app/router/recovery_email_handoff.dart';
+import 'package:apply_uni_app/app/router/recovery_routes.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_up_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/account_created_page.dart';
-import 'package:apply_uni_app/features/auth/presentation/pages/forgot_password_placeholder_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/how_it_works_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_up_page.dart';
@@ -39,6 +40,8 @@ abstract final class AuthRoutes {
     Widget endsOnboarding(Widget child) => onboarding == null
         ? child
         : EndsOnboarding(onboarding: onboarding, child: child);
+    // One per router: Sign in fills it, the reset flow empties it.
+    final recoveryEmail = RecoveryEmailHandoff();
 
     return [
       GoRoute(
@@ -91,18 +94,9 @@ abstract final class AuthRoutes {
         name: AppRoutes.signIn,
         path: AppRoutes.signInPath,
         builder: (context, state) =>
-            endsOnboarding(_signIn(context, state, dev)),
+            endsOnboarding(_signIn(context, state, dev, recoveryEmail)),
       ),
-      GoRoute(
-        name: AppRoutes.forgotPassword,
-        path: AppRoutes.forgotPasswordPath,
-        builder: (context, _) => ForgotPasswordPlaceholderPage(
-          // Opened from a link with nothing below it, back leads to Sign in.
-          onBack: () => context.canPop()
-              ? context.pop()
-              : context.go(AppRoutes.signInPath),
-        ),
-      ),
+      RecoveryRoutes.publicFlow(handoff: recoveryEmail),
     ];
   }
 
@@ -115,6 +109,7 @@ abstract final class AuthRoutes {
     BuildContext context,
     GoRouterState state,
     DevRoutes? dev,
+    RecoveryEmailHandoff recoveryEmail,
   ) {
     final authBloc = context.read<AuthBloc>();
     final session = authBloc.state;
@@ -153,7 +148,16 @@ abstract final class AuthRoutes {
         child: SignInPage(
           isRoot: !router.canPop(),
           onBack: router.pop,
-          onForgotPassword: () => router.push(AppRoutes.forgotPasswordPath),
+          // The typed email goes through the hand-off, never the location
+          // (spec 004 contracts/recovery-routing.md §2).
+          onForgotPassword: (email) {
+            recoveryEmail.put(email);
+            unawaited(
+              router.push(
+                AppRoutes.withFrom(AppRoutes.forgotPasswordPath, from),
+              ),
+            );
+          },
           // Replaced, not pushed, so going back and forth doesn't stack up;
           // the return location goes along.
           onCreateAccount: () => router.pushReplacement(

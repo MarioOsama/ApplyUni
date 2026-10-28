@@ -986,12 +986,6 @@ abstract class AppLocalizations {
   /// **'Reset your password'**
   String get forgotPasswordTitle;
 
-  /// Text on the temporary password recovery screen, until that feature is built in a later release.
-  ///
-  /// In en, this message translates to:
-  /// **'Resetting your password from the app is coming soon.'**
-  String get forgotPasswordPlaceholderBody;
-
   /// Line under the title of the Reset email screen (step 1 of 3 of password recovery). Keep the Western digit 6 in every language.
   ///
   /// In en, this message translates to:

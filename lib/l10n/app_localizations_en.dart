@@ -506,10 +506,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get forgotPasswordTitle => 'Reset your password';
 
   @override
-  String get forgotPasswordPlaceholderBody =>
-      'Resetting your password from the app is coming soon.';
-
-  @override
   String get resetEmailBody =>
       'Enter your account email and we’ll send you a 6-digit code.';
 

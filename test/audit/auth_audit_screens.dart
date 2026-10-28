@@ -21,15 +21,18 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../features/auth/auth_samples.dart';
+import '../features/auth/recovery_test_setup.dart';
 import '../features/auth/sign_in_test_setup.dart';
 import '../features/auth/sign_up_test_setup.dart';
 import '../helpers/pump_app.dart';
 import 'audit_screens.dart';
 
-/// Registers the Sign in and Create account cubits their routes read.
+/// Registers the Sign in and Create account cubits and the reset flow's
+/// bloc that their routes read.
 void registerAuthAuditServices() {
   registerFakeSignIn(sl);
   registerFakeSignUp(sl);
+  registerFakeRecovery(sl);
 }
 
 const AuthState _signedOut = AuthState.unauthenticated();
@@ -145,7 +148,7 @@ final List<AuditScreen> authScreens = [
       prefillEmail: 'student+003@example.com',
     ),
   ),
-  _route('Forgot password placeholder', AppRoutes.forgotPasswordPath),
+  _route('A.6 Reset email', AppRoutes.forgotPasswordPath),
   _route('A.11 Profile sign-out', AppTab.profile.path, session: _signedIn),
   _route(
     'A.12 sign-out sheet',

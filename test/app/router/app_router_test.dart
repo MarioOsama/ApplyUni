@@ -22,7 +22,7 @@ import 'package:apply_uni_app/core/widgets/app_tab_bar.dart';
 import 'package:apply_uni_app/core/widgets/offline_banner.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/account_created_page.dart';
-import 'package:apply_uni_app/features/auth/presentation/pages/forgot_password_placeholder_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/forgot_password_email_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/how_it_works_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_up_page.dart';
@@ -39,6 +39,7 @@ import 'package:url_launcher_platform_interface/url_launcher_platform_interface.
 
 import '../../features/auth/auth_bloc_setup.dart';
 import '../../features/auth/auth_samples.dart';
+import '../../features/auth/recovery_test_setup.dart';
 import '../../features/auth/sign_in_test_setup.dart';
 import '../../features/auth/sign_up_test_setup.dart';
 import '../../helpers/fake_url_launcher.dart';
@@ -415,6 +416,7 @@ void main() {
       setUp(() {
         registerFakeSignIn(sl);
         registerFakeSignUp(sl);
+        registerFakeRecovery(sl);
       });
 
       // App provides AuthBloc above the router; Sign in reads it.
@@ -460,7 +462,7 @@ void main() {
         AppRoutes.howItWorksPath: HowItWorksPage,
         AppRoutes.signUpPath: SignUpPage,
         AppRoutes.signInPath: SignInPage,
-        AppRoutes.forgotPasswordPath: ForgotPasswordPlaceholderPage,
+        AppRoutes.forgotPasswordPath: ForgotPasswordEmailPage,
       };
       // Spec 004 made these public ahead of their pages; each returns to
       // `pages` with its page: T029 (code), T033 (new password) and T034

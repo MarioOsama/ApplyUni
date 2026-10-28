@@ -49,6 +49,8 @@ import 'package:apply_uni_app/features/auth/domain/usecases/sign_out_usecase.dar
 import 'package:apply_uni_app/features/auth/domain/usecases/verify_reset_code_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/watch_session_expiry_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/email_input.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -376,5 +378,33 @@ void main() {
       expect(identical(first, second), isFalse);
       expect(first.state, const SignInState());
     });
+
+    test(
+      'PasswordRecoveryBloc is a factory that starts in the given mode, '
+      'with the given email',
+      () async {
+        final first = locator<PasswordRecoveryBloc>(
+          param1: RecoveryMode.public,
+          param2: 'student@example.com',
+        );
+        final second = locator<PasswordRecoveryBloc>(
+          param1: RecoveryMode.ownAccount,
+        );
+        addTearDown(first.close);
+        addTearDown(second.close);
+
+        expect(identical(first, second), isFalse);
+        expect(
+          first.state,
+          const PasswordRecoveryState(
+            email: EmailInput.dirty('student@example.com'),
+          ),
+        );
+        expect(
+          second.state,
+          const PasswordRecoveryState(mode: RecoveryMode.ownAccount),
+        );
+      },
+    );
   });
 }

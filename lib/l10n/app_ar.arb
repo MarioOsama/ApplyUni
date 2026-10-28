@@ -148,7 +148,6 @@
   "guestPromptSignIn": "تسجيل الدخول",
   "guestPromptCreateAccount": "إنشاء حساب",
   "forgotPasswordTitle": "إعادة تعيين كلمة المرور",
-  "forgotPasswordPlaceholderBody": "إعادة تعيين كلمة المرور من التطبيق قادمة قريبًا.",
   "resetEmailBody": "أدخل بريد حسابك وسنرسل إليك رمزًا من 6 أرقام.",
   "resetSendCode": "إرسال الرمز",
   "resetSendingHint": "قد يستغرق الإرسال حتى دقيقة.",

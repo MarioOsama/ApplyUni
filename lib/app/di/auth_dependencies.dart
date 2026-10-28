@@ -24,6 +24,7 @@ import 'package:apply_uni_app/features/auth/domain/usecases/sign_out_usecase.dar
 import 'package:apply_uni_app/features/auth/domain/usecases/verify_reset_code_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/watch_session_expiry_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_up_cubit.dart';
 import 'package:flutter/services.dart';
@@ -36,7 +37,8 @@ import 'package:get_it/get_it.dart';
 /// `SessionExpiredNotifier`, `AppLogger`). Data sources, repositories and
 /// use cases are lazy singletons. `AuthBloc` is a factory that takes its
 /// initial state as a parameter, since bootstrap decides it at launch:
-/// `sl<AuthBloc>(param1: initialState)`.
+/// `sl<AuthBloc>(param1: initialState)`. `PasswordRecoveryBloc` likewise
+/// takes the flow's mode and starting email.
 void registerAuthDependencies(GetIt sl) {
   // The app's clock, unless something registered one before.
   if (!sl.isRegistered<DateTime Function()>()) {
@@ -154,6 +156,18 @@ void registerAuthDependencies(GetIt sl) {
         createAccount: sl(),
         getConnectivity: sl(),
         loadCountries: sl(),
+      ),
+    )
+    // The flow's mode and the email it starts with:
+    // `sl<PasswordRecoveryBloc>(param1: mode, param2: email)`.
+    ..registerFactoryParam<PasswordRecoveryBloc, RecoveryMode, String?>(
+      (mode, email) => PasswordRecoveryBloc(
+        mode: mode,
+        email: email,
+        requestCode: sl(),
+        getConnectivity: sl(),
+        ticker: sl(),
+        now: sl<DateTime Function()>(),
       ),
     );
 }
