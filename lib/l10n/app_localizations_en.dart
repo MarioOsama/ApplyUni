@@ -508,4 +508,146 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get forgotPasswordPlaceholderBody =>
       'Resetting your password from the app is coming soon.';
+
+  @override
+  String get resetEmailBody =>
+      'Enter your account email and we’ll send you a 6-digit code.';
+
+  @override
+  String get resetSendCode => 'Send code';
+
+  @override
+  String get resetSendingHint => 'Sending can take up to a minute.';
+
+  @override
+  String get resetRememberedIt => 'Remembered it?';
+
+  @override
+  String get resetSignInLink => 'Sign in';
+
+  @override
+  String get resetCodeTitle => 'Enter the code';
+
+  @override
+  String resetCodeSentTo(String email) {
+    return 'If $email has an account, we’ve sent it a code.';
+  }
+
+  @override
+  String get resetCodeSpamHint => 'Didn’t get it? Check your spam folder.';
+
+  @override
+  String resetResendIn(String time) {
+    return 'Resend in $time';
+  }
+
+  @override
+  String get resetResendCode => 'Resend code';
+
+  @override
+  String get resetResendUnavailable => 'Resend code, not available yet';
+
+  @override
+  String get resetResendAvailable => 'You can request a new code now.';
+
+  @override
+  String get resetNewCodeSent => 'New code requested. Check your email.';
+
+  @override
+  String get resetCodeChecking => 'Checking the code…';
+
+  @override
+  String get resetCodeWrong =>
+      'That code didn’t work. Check it, or request a new one.';
+
+  @override
+  String get resetCodeExpired => 'This code has expired. Request a new one.';
+
+  @override
+  String get resetCodeTooMany => 'Too many wrong codes. Request a new code.';
+
+  @override
+  String get otpFieldLabel => 'Code';
+
+  @override
+  String otpDigitOf(int position, int total) {
+    return 'digit $position of $total';
+  }
+
+  @override
+  String get resetNewPasswordTitle => 'Choose a new password';
+
+  @override
+  String get newPasswordLabel => 'New password';
+
+  @override
+  String get confirmPasswordLabel => 'Confirm password';
+
+  @override
+  String get confirmNewPasswordLabel => 'Confirm new password';
+
+  @override
+  String get passwordsMatch => 'Passwords match';
+
+  @override
+  String get errorPasswordsDontMatch => 'Passwords don’t match.';
+
+  @override
+  String get errorConfirmEmpty => 'Enter the new password again.';
+
+  @override
+  String get resetSaveAndSignIn => 'Save and sign in';
+
+  @override
+  String get passwordUpdatedTitle => 'Password updated';
+
+  @override
+  String get passwordUpdatedBody =>
+      'You’re signed in with your new password. Use it next time you sign in on another device.';
+
+  @override
+  String passwordUpdatedSignedInAs(String email) {
+    return 'Signed in as $email';
+  }
+
+  @override
+  String get passwordUpdatedContinue => 'Continue';
+
+  @override
+  String get signInPasswordUpdatedBanner =>
+      'Password updated. Sign in with your new password.';
+
+  @override
+  String get profileChangePassword => 'Change password';
+
+  @override
+  String get changePasswordTitle => 'Change password';
+
+  @override
+  String get changePasswordStaySignedIn =>
+      'You’ll stay signed in on this device.';
+
+  @override
+  String get currentPasswordLabel => 'Current password';
+
+  @override
+  String get changePasswordForgotCurrent => 'Forgot your current password?';
+
+  @override
+  String get changePasswordButton => 'Update password';
+
+  @override
+  String changePasswordWaitCountdown(int seconds) {
+    return 'Try again in $seconds s';
+  }
+
+  @override
+  String get errorCurrentPasswordWrong => 'Your current password is incorrect.';
+
+  @override
+  String get errorPasswordSameAsCurrent =>
+      'Choose a password different from your current one.';
+
+  @override
+  String get passwordUpdatedSnackbar => 'Password updated';
 }

@@ -980,7 +980,7 @@ abstract class AppLocalizations {
   /// **'Create account'**
   String get guestPromptCreateAccount;
 
-  /// Title of the password recovery screen, opened from "Forgot password?" on Sign in.
+  /// Large title of the Reset email screen (step 1 of 3 of password recovery), opened from "Forgot password?" on Sign in.
   ///
   /// In en, this message translates to:
   /// **'Reset your password'**
@@ -991,6 +991,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Resetting your password from the app is coming soon.'**
   String get forgotPasswordPlaceholderBody;
+
+  /// Line under the title of the Reset email screen (step 1 of 3 of password recovery). Keep the Western digit 6 in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your account email and we’ll send you a 6-digit code.'**
+  String get resetEmailBody;
+
+  /// Main button on the Reset email screen. It asks the server to email a 6-digit code.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get resetSendCode;
+
+  /// Line under the Send code button while a code is being requested. It shows for every email, as soon as the request starts.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending can take up to a minute.'**
+  String get resetSendingHint;
+
+  /// Text at the bottom of the Reset email screen, before the resetSignInLink link. "it" is the password.
+  ///
+  /// In en, this message translates to:
+  /// **'Remembered it?'**
+  String get resetRememberedIt;
+
+  /// Link after resetRememberedIt at the bottom of the Reset email screen. It goes back to the Sign in screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get resetSignInLink;
+
+  /// Large title of the code screen (step 2 of 3 of password recovery).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code'**
+  String get resetCodeTitle;
+
+  /// Line under the title of the code screen. email is the address the student typed; keep {email} unchanged. The sentence must not say whether the email has an account.
+  ///
+  /// In en, this message translates to:
+  /// **'If {email} has an account, we’ve sent it a code.'**
+  String resetCodeSentTo(String email);
+
+  /// Hint under the code boxes on the code screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Didn’t get it? Check your spam folder.'**
+  String get resetCodeSpamHint;
+
+  /// Countdown under the code boxes until a new code can be requested. time is minutes and seconds, such as 0:42, formatted by the app with Western digits (0-9) in every language; keep {time} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend in {time}'**
+  String resetResendIn(String time);
+
+  /// Link under the code boxes, once the countdown ends. It asks for a new code for the same email.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code'**
+  String get resetResendCode;
+
+  /// Read by screen readers on the countdown line while a new code can't be requested yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code, not available yet'**
+  String get resetResendUnavailable;
+
+  /// Announced by screen readers when the countdown ends and a new code can be requested.
+  ///
+  /// In en, this message translates to:
+  /// **'You can request a new code now.'**
+  String get resetResendAvailable;
+
+  /// Short confirmation on the code screen after Resend code. It must not say whether the email has an account.
+  ///
+  /// In en, this message translates to:
+  /// **'New code requested. Check your email.'**
+  String get resetNewCodeSent;
+
+  /// Shown on the code screen while the code just entered is being checked.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the code…'**
+  String get resetCodeChecking;
+
+  /// Error on the code screen when the code entered is wrong.
+  ///
+  /// In en, this message translates to:
+  /// **'That code didn’t work. Check it, or request a new one.'**
+  String get resetCodeWrong;
+
+  /// Error on the code screen when the code is no longer valid.
+  ///
+  /// In en, this message translates to:
+  /// **'This code has expired. Request a new one.'**
+  String get resetCodeExpired;
+
+  /// Error on the code screen after too many wrong codes: that code no longer works, and the student must request a new one.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong codes. Request a new code.'**
+  String get resetCodeTooMany;
+
+  /// Read by screen readers for the row of six code boxes on the code screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get otpFieldLabel;
+
+  /// Read by screen readers after otpFieldLabel: which box is next, such as "digit 2 of 6". Keep {position} and {total} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'digit {position} of {total}'**
+  String otpDigitOf(int position, int total);
+
+  /// Large title of the new password screen (step 3 of 3 of password recovery).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new password'**
+  String get resetNewPasswordTitle;
+
+  /// Label above the new password field, on the new password screen and on Change password.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get newPasswordLabel;
+
+  /// Label above the field where the new password is typed again, on the new password screen of password recovery.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm password'**
+  String get confirmPasswordLabel;
+
+  /// Label above the field where the new password is typed again, on the Change password screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm new password'**
+  String get confirmNewPasswordLabel;
+
+  /// Shown with a tick under the confirmation field once it matches the new password.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords match'**
+  String get passwordsMatch;
+
+  /// Error under the confirmation field when it differs from the new password.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords don’t match.'**
+  String get errorPasswordsDontMatch;
+
+  /// Error under the empty confirmation field when the form is submitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the new password again.'**
+  String get errorConfirmEmpty;
+
+  /// Main button on the new password screen. It sets the new password and signs the student in.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and sign in'**
+  String get resetSaveAndSignIn;
+
+  /// Large title of the screen shown after the password was reset and the student is signed in.
+  ///
+  /// In en, this message translates to:
+  /// **'Password updated'**
+  String get passwordUpdatedTitle;
+
+  /// Text under the title of the Password updated screen.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re signed in with your new password. Use it next time you sign in on another device.'**
+  String get passwordUpdatedBody;
+
+  /// Line on the Password updated screen saying which email the student is signed in with. email is the address; keep {email} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as {email}'**
+  String passwordUpdatedSignedInAs(String email);
+
+  /// Button on the Password updated screen that opens the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get passwordUpdatedContinue;
+
+  /// Note at the top of the Sign in screen when the password was reset but the app couldn't sign the student in by itself. The email is already filled in.
+  ///
+  /// In en, this message translates to:
+  /// **'Password updated. Sign in with your new password.'**
+  String get signInPasswordUpdatedBanner;
+
+  /// Row on the Profile tab that opens the Change password screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get profileChangePassword;
+
+  /// Large title of the Change password screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get changePasswordTitle;
+
+  /// Line under the title of the Change password screen.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ll stay signed in on this device.'**
+  String get changePasswordStaySignedIn;
+
+  /// Label above the current password field on the Change password screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get currentPasswordLabel;
+
+  /// Link under the Update password button. It opens password recovery for the signed-in student's own email.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot your current password?'**
+  String get changePasswordForgotCurrent;
+
+  /// Main button on the Change password screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Update password'**
+  String get changePasswordButton;
+
+  /// Label of the disabled Update password button after 5 wrong current passwords in a row, counting down to when the student can try again. seconds is the number of seconds left (30 at most); keep {seconds} unchanged, it is shown with Western digits (0-9) in every language. "s" is the short form of seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in {seconds} s'**
+  String changePasswordWaitCountdown(int seconds);
+
+  /// Error under the current password field on Change password when the server says it is wrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current password is incorrect.'**
+  String get errorCurrentPasswordWrong;
+
+  /// Error under the new password field on Change password when it is the same as the current password.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a password different from your current one.'**
+  String get errorPasswordSameAsCurrent;
+
+  /// Short message shown on the Profile tab after the password was changed, or reset from Change password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password updated'**
+  String get passwordUpdatedSnackbar;
 }
 
 class _AppLocalizationsDelegate
