@@ -22,6 +22,32 @@ const List<String> authFixtureNames = [
   'logout_with_token_302',
 ];
 
+/// The password recovery and change password fixtures (spec 004), by name:
+/// replies of `Auth/forgot-password`, `verify-otp`, `reset-password` and
+/// `change-password`, captured on 2026-10-28 (contracts/recovery-api.md §3).
+const List<String> recoveryFixtureNames = [
+  'forgot_success_200',
+  'forgot_unknown_email_200',
+  'forgot_too_soon_400',
+  'forgot_validation_400',
+  'verify_success_200',
+  'verify_invalid_code_400',
+  'verify_expired_code_400',
+  'verify_too_many_attempts_400',
+  'verify_validation_400',
+  'reset_success_200',
+  'reset_invalid_code_400',
+  'reset_expired_code_400',
+  'reset_weak_password_400',
+  'reset_validation_400',
+  'change_success_200',
+  'change_wrong_current_400',
+  'change_weak_password_400',
+  'change_confirm_mismatch_400',
+  'change_validation_400',
+  'change_no_token_401',
+];
+
 /// The captured `{status, headers, body}` of `auth/<name>.json`.
 Map<String, Object?> authFixture(String name) => fixture('auth/$name.json');
 
