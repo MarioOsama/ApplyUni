@@ -31,14 +31,21 @@ class Redactor {
     'cookie',
   ];
 
-  // `code` is matched exactly so statusCode and errorCode stay readable.
+  // `code` is matched exactly so statusCode and errorCode stay readable;
+  // the user id keys exactly so traceId and sheetId do.
   /// Keys that are sensitive only when the lower-cased key equals one.
-  static const Set<String> _sensitiveExactKeys = {'code'};
+  static const Set<String> _sensitiveExactKeys = {'code', 'userid', 'user_id'};
 
   // JWTs run first so a token is replaced whole; the digit rule alone would
   // mask only the digit runs inside it and leave the rest readable.
   static final RegExp _jwt = RegExp(
     r'eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*',
+  );
+  // A student's id is a GUID (the login reply's `user.id`, CLAUDE.md §7).
+  // Other records use integer ids, which stay readable.
+  static final RegExp _guid = RegExp(
+    '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}'
+    '-[0-9a-fA-F]{12}',
   );
   static final RegExp _email = RegExp(
     r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}',
@@ -69,7 +76,8 @@ class Redactor {
   /// Maps (including dio [Headers]) and lists are walked recursively. A
   /// sensitive key's value is replaced by [placeholder] whatever its type.
   /// A key is sensitive when it contains a sensitive fragment (for example
-  /// `password` or `token`, case-insensitive) or equals `code`.
+  /// `password` or `token`, case-insensitive) or equals `code`, `userId` or
+  /// `user_id`.
   /// Strings go through [redactText]. [FormData] is summarised and never
   /// serialised, because it carries document contents.
   Object? redact(Object? value) {
@@ -89,7 +97,8 @@ class Redactor {
 
   /// Replaces sensitive data in free text with [placeholder]:
   ///
-  /// - JWTs, email addresses and runs of 8 or more digits;
+  /// - JWTs, GUIDs (user ids), email addresses and runs of 8 or more
+  ///   digits;
   /// - the value after a sensitive key and `=` or `:` (for example
   ///   `password=x`, `token: x` or `"otp": "x"`), keeping the key. The value
   ///   ends at whitespace, `&`, `,`, `;`, a quote or `}`;
@@ -99,8 +108,11 @@ class Redactor {
   /// Keys follow the same rule as [redact], so `statusCode: 500` and
   /// `errorCode=7` stay readable.
   String redactText(String text) {
-    final withoutJwts = text.replaceAll(_jwt, placeholder);
-    return _redactKeyValues(withoutJwts)
+    // GUIDs go before the digit rule, which would mask only their digit runs.
+    final withoutIds = text
+        .replaceAll(_jwt, placeholder)
+        .replaceAll(_guid, placeholder);
+    return _redactKeyValues(withoutIds)
         .replaceAll(_email, placeholder)
         .replaceAll(_documentFileName, placeholder)
         .replaceAll(_longDigitRun, placeholder);

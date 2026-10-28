@@ -12,8 +12,13 @@ sealed class AppRowLeading {
   /// size. Decorative: the title already names the university (FR-044).
   const factory AppRowLeading.logo(ImageProvider? image) = AppRowLogoLeading;
 
-  /// A bare navy glyph, usually an `AppIcons` constant. Decorative.
+  /// A bare navy glyph, usually an `AppIcons` constant, Raspberry Deep in
+  /// an accent row. Decorative.
   const factory AppRowLeading.icon(IconData icon) = AppRowIconLeading;
+
+  /// A Raspberry Deep glyph on a 44 Blush circle, such as the student's
+  /// avatar on the Profile tab (spec 003, A.11). Decorative.
+  const factory AppRowLeading.bubble(IconData icon) = AppRowBubbleLeading;
 
   /// A checkbox, on (navy, white check) or off (Control border). Screen
   /// readers announce the checked state with the row.
@@ -38,6 +43,15 @@ final class AppRowLogoLeading extends AppRowLeading {
 final class AppRowIconLeading extends AppRowLeading {
   /// See [AppRowLeading.icon].
   const AppRowIconLeading(this.icon);
+
+  /// The glyph.
+  final IconData icon;
+}
+
+/// [AppRowLeading.bubble].
+final class AppRowBubbleLeading extends AppRowLeading {
+  /// See [AppRowLeading.bubble].
+  const AppRowBubbleLeading(this.icon);
 
   /// The glyph.
   final IconData icon;

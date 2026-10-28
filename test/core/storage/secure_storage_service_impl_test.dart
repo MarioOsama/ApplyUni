@@ -12,6 +12,8 @@ void main() {
 
   const tokenKey = SecureStorageServiceImpl.tokenKey;
   const userIdKey = SecureStorageServiceImpl.userIdKey;
+  const detailsKey = SecureStorageServiceImpl.sessionDetailsKey;
+  const markerKey = SecureStorageServiceImpl.expiredStudentMarkerKey;
   final platformError = PlatformException(code: 'keystore');
 
   setUp(() {
@@ -19,9 +21,17 @@ void main() {
     service = SecureStorageServiceImpl(storage: storage);
   });
 
-  test('keys are auth_token and user_id', () {
+  void stubAllDeletes() {
+    when(
+      () => storage.delete(key: any(named: 'key')),
+    ).thenAnswer((_) async {});
+  }
+
+  test('keys are auth_token, user_id, session_details and the marker', () {
     expect(tokenKey, 'auth_token');
     expect(userIdKey, 'user_id');
+    expect(detailsKey, 'session_details');
+    expect(markerKey, 'expired_student_marker');
   });
 
   group('token', () {
@@ -104,22 +114,115 @@ void main() {
     });
   });
 
-  group('clear', () {
-    test('deletes exactly auth_token and user_id', () async {
+  group('session details', () {
+    test('readSessionDetails returns the stored JSON', () async {
       when(
-        () => storage.delete(key: any(named: 'key')),
+        () => storage.read(key: detailsKey),
+      ).thenAnswer((_) async => '{"email":"a@b.c"}');
+
+      expect(await service.readSessionDetails(), '{"email":"a@b.c"}');
+    });
+
+    test('readSessionDetails returns null on PlatformException', () async {
+      when(() => storage.read(key: detailsKey)).thenThrow(platformError);
+
+      expect(await service.readSessionDetails(), isNull);
+    });
+
+    test('writeSessionDetails writes under session_details', () async {
+      when(
+        () => storage.write(key: detailsKey, value: '{}'),
       ).thenAnswer((_) async {});
+
+      await service.writeSessionDetails('{}');
+
+      verify(() => storage.write(key: detailsKey, value: '{}')).called(1);
+    });
+
+    test('writeSessionDetails throws CacheException on failure', () async {
+      when(
+        () => storage.write(key: detailsKey, value: '{}'),
+      ).thenThrow(platformError);
+
+      await expectLater(
+        service.writeSessionDetails('{}'),
+        throwsA(isA<CacheException>()),
+      );
+    });
+  });
+
+  group('expired student marker', () {
+    test('readExpiredStudentMarker returns the stored marker', () async {
+      when(
+        () => storage.read(key: markerKey),
+      ).thenAnswer((_) async => 'cbf29ce484222325');
+
+      expect(await service.readExpiredStudentMarker(), 'cbf29ce484222325');
+    });
+
+    test('readExpiredStudentMarker returns null on failure', () async {
+      when(() => storage.read(key: markerKey)).thenThrow(platformError);
+
+      expect(await service.readExpiredStudentMarker(), isNull);
+    });
+
+    test('writeExpiredStudentMarker writes under the marker key', () async {
+      when(
+        () => storage.write(key: markerKey, value: 'm'),
+      ).thenAnswer((_) async {});
+
+      await service.writeExpiredStudentMarker('m');
+
+      verify(() => storage.write(key: markerKey, value: 'm')).called(1);
+    });
+
+    test('writeExpiredStudentMarker throws CacheException on failure', () {
+      when(
+        () => storage.write(key: markerKey, value: 'm'),
+      ).thenThrow(platformError);
+
+      expect(
+        service.writeExpiredStudentMarker('m'),
+        throwsA(isA<CacheException>()),
+      );
+    });
+
+    test('deleteExpiredStudentMarker deletes only the marker', () async {
+      stubAllDeletes();
+
+      await service.deleteExpiredStudentMarker();
+
+      verify(() => storage.delete(key: markerKey)).called(1);
+      verifyNoMoreInteractions(storage);
+    });
+
+    test('deleteExpiredStudentMarker throws CacheException on failure', () {
+      when(() => storage.delete(key: markerKey)).thenThrow(platformError);
+
+      expect(
+        service.deleteExpiredStudentMarker(),
+        throwsA(isA<CacheException>()),
+      );
+    });
+  });
+
+  group('clear', () {
+    test('deletes the session keys and keeps the marker', () async {
+      stubAllDeletes();
 
       await service.clear();
 
       verify(() => storage.delete(key: tokenKey)).called(1);
       verify(() => storage.delete(key: userIdKey)).called(1);
+      verify(() => storage.delete(key: detailsKey)).called(1);
+      verifyNever(() => storage.delete(key: markerKey));
       verifyNever(() => storage.deleteAll());
+      verifyNoMoreInteractions(storage);
     });
 
     test('throws CacheException when a delete fails', () async {
+      stubAllDeletes();
       when(() => storage.delete(key: tokenKey)).thenThrow(platformError);
-      when(() => storage.delete(key: userIdKey)).thenAnswer((_) async {});
 
       await expectLater(
         service.clear(),
@@ -129,22 +232,46 @@ void main() {
       );
     });
 
-    test('still deletes user_id when deleting auth_token fails', () async {
+    test('still deletes the rest when deleting auth_token fails', () async {
+      stubAllDeletes();
       when(() => storage.delete(key: tokenKey)).thenThrow(platformError);
-      when(() => storage.delete(key: userIdKey)).thenAnswer((_) async {});
 
       await expectLater(service.clear(), throwsA(isA<CacheException>()));
 
       verify(() => storage.delete(key: userIdKey)).called(1);
+      verify(() => storage.delete(key: detailsKey)).called(1);
     });
 
     test('throws CacheException when only user_id delete fails', () async {
-      when(() => storage.delete(key: tokenKey)).thenAnswer((_) async {});
+      stubAllDeletes();
       when(() => storage.delete(key: userIdKey)).thenThrow(platformError);
 
       await expectLater(service.clear(), throwsA(isA<CacheException>()));
 
       verify(() => storage.delete(key: tokenKey)).called(1);
+    });
+  });
+
+  group('clearAll', () {
+    test('deletes the session keys and the marker, nothing else', () async {
+      stubAllDeletes();
+
+      await service.clearAll();
+
+      for (final key in [tokenKey, userIdKey, detailsKey, markerKey]) {
+        verify(() => storage.delete(key: key)).called(1);
+      }
+      verifyNever(() => storage.deleteAll());
+      verifyNoMoreInteractions(storage);
+    });
+
+    test('attempts every delete, then throws CacheException', () async {
+      stubAllDeletes();
+      when(() => storage.delete(key: tokenKey)).thenThrow(platformError);
+
+      await expectLater(service.clearAll(), throwsA(isA<CacheException>()));
+
+      verify(() => storage.delete(key: markerKey)).called(1);
     });
   });
 }

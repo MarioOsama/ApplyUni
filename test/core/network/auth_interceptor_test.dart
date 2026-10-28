@@ -105,6 +105,33 @@ void main() {
     expect(authorizationValues(adapter.requests.single), isEmpty);
   });
 
+  test('with no stored token, a caller Authorization header is kept', () async {
+    // Sign-out (spec 003) clears storage first, then sends the old token
+    // itself on Auth/logout, which is not a public path.
+    when(storage.readToken).thenAnswer((_) async => null);
+
+    await dio.post<Object?>(
+      ApiEndpoints.authLogout,
+      data: '',
+      options: Options(headers: {'Authorization': 'Bearer old'}),
+    );
+
+    expect(authorizationValues(adapter.requests.single), ['Bearer old']);
+  });
+
+  test(
+    'with a stored token, it replaces a caller Authorization header',
+    () async {
+      await dio.post<Object?>(
+        ApiEndpoints.authLogout,
+        data: '',
+        options: Options(headers: {'Authorization': 'Bearer old'}),
+      );
+
+      expect(authorizationValues(adapter.requests.single), ['Bearer $_token']);
+    },
+  );
+
   test('an empty stored token means no header', () async {
     when(storage.readToken).thenAnswer((_) async => '');
 

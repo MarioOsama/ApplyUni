@@ -6,6 +6,7 @@ import 'package:apply_uni_app/core/theme/app_colors_extension.dart';
 import 'package:apply_uni_app/core/theme/app_icon_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/theme/app_radii.dart';
+import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_state_tokens.dart';
 import 'package:apply_uni_app/core/theme/app_strokes.dart';
@@ -46,6 +47,11 @@ class FieldFrame extends StatefulWidget {
     this.autofillHints,
     this.textDirection,
     this.prefix,
+    this.onSubmitted,
+    this.obscureText = false,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
+    this.suffix,
     super.key,
   });
 
@@ -93,6 +99,24 @@ class FieldFrame extends StatefulWidget {
   /// A box at the start of the field row (the country code). The frame
   /// neither fades nor borders it.
   final Widget? prefix;
+
+  /// Called when the keyboard's action button is pressed.
+  final ValueChanged<String>? onSubmitted;
+
+  /// Whether to hide the text being typed (a password).
+  final bool obscureText;
+
+  /// Whether the keyboard may autocorrect. Off for passwords.
+  final bool autocorrect;
+
+  /// Whether the keyboard may suggest words. Off for passwords.
+  final bool enableSuggestions;
+
+  /// A widget at the end of the field, inside its border: the password
+  /// field's eye toggle. It should be an [AppSizes.minTapTarget] box around
+  /// an [AppIconSizes.row] glyph (see [fieldSuffixEndInset]). It is faded
+  /// with the field and replaces the valid check.
+  final Widget? suffix;
 
   @override
   State<FieldFrame> createState() => _FieldFrameState();
@@ -183,7 +207,8 @@ class _FieldFrameState extends State<FieldFrame> {
         : focused
         ? (AppColors.navy, AppStrokes.focus)
         : (AppColors.lineStrong, AppStrokes.hairline);
-    final showValid = widget.isValid && !hasError;
+    final suffix = widget.suffix;
+    final showValid = widget.isValid && !hasError && suffix == null;
 
     final box = Semantics(
       container: true,
@@ -201,7 +226,10 @@ class _FieldFrameState extends State<FieldFrame> {
         onTap: enabled ? _handleBoxTap : null,
         child: Container(
           constraints: BoxConstraints(minHeight: fieldMinHeight),
-          padding: EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.s16),
+          padding: EdgeInsetsDirectional.only(
+            start: AppSpacing.s16,
+            end: suffix == null ? AppSpacing.s16 : fieldSuffixEndInset,
+          ),
           decoration: BoxDecoration(
             color: hasError ? colors.errorSurface : AppColors.white,
             borderRadius: AppRadii.fieldBorder,
@@ -221,6 +249,7 @@ class _FieldFrameState extends State<FieldFrame> {
                   semanticLabel: context.l10n.validLabel,
                 ),
               ],
+              ?suffix,
             ],
           ),
         ),
@@ -270,6 +299,10 @@ class _FieldFrameState extends State<FieldFrame> {
       keyboardType: widget.keyboardType,
       textInputAction: widget.textInputAction,
       onChanged: widget.onChanged,
+      onSubmitted: widget.onSubmitted,
+      obscureText: widget.obscureText,
+      autocorrect: widget.autocorrect,
+      enableSuggestions: widget.enableSuggestions,
       autofillHints: widget.autofillHints,
       textDirection: widget.textDirection,
       // Forcing LTR makes `start` mean left, so ask for the app's start side.

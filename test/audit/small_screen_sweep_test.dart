@@ -3,8 +3,9 @@
 /// Every screen of the audit is pumped at 360 x 640 and 440 x 956, both at
 /// text scale 1.3, in `en` and `ar`, and must build with no exception (an
 /// overflow is a `FlutterError`). The screens are the four tab roots, each
-/// tab's `dev-sub` in all five sample states, the flow, the not-found page
-/// and every gallery section pumped on its own.
+/// tab's `dev-sub` in all five sample states, the flow, the not-found page,
+/// every gallery section pumped on its own, and the auth screens and sheets
+/// (spec 003, T071).
 ///
 /// The whole sweep then repeats with the system's bold-text setting on.
 /// Bold text widens glyphs, so it can overflow what regular text doesn't,
@@ -24,6 +25,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/component_harness.dart';
 import 'audit_screens.dart';
+import 'auth_audit_screens.dart';
 
 /// The two phones of the sweep, both at [ComponentLayout.largeTextScale].
 const List<Size> _sizes = [
@@ -138,7 +140,10 @@ void _sweep(
 }
 
 void main() {
-  setUp(registerAuditServices);
+  setUp(() {
+    registerAuditServices();
+    registerAuthAuditServices();
+  });
   tearDown(unregisterAuditServices);
 
   group('small-screen sweep', () {
@@ -147,6 +152,7 @@ void main() {
       flowScreen,
       notFoundScreen,
       ...gallerySectionScreens,
+      ...authScreens,
     ]) {
       _sweep(screen.name, screen.open);
     }

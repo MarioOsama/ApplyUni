@@ -213,5 +213,16 @@ void main() {
       expect(locationOf(router), AppRoutes.explorePath);
       expect(selectedTab(tester), AppTab.explore);
     });
+
+    testWidgets('"Simulate session expiry" calls the bootstrap service once '
+        'per tap', (tester) async {
+      final router = await harness.pump(tester);
+      await _openDevTools(tester, router);
+
+      await _tap(tester, _row('Simulate session expiry'));
+      expect(harness.simulatedExpiries, 1);
+      await _tap(tester, _row('Simulate session expiry'));
+      expect(harness.simulatedExpiries, 2);
+    });
   });
 }

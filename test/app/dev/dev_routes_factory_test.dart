@@ -3,6 +3,7 @@ import 'package:apply_uni_app/app/dev/dev_tools_page.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/dev_routes.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
 import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
@@ -20,10 +21,13 @@ List<GoRoute> _goRoutes(List<RouteBase> routes) {
   return routes.cast<GoRoute>();
 }
 
+/// Services that do nothing: these tests only read the routes.
+final _services = DevServices(simulateSessionExpiry: () {});
+
 void main() {
   group('createDevRoutes', () {
     test('puts /dev, /dev/gallery and /dev/flow on the root navigator', () {
-      final routes = _goRoutes(createDevRoutes().routes);
+      final routes = _goRoutes(createDevRoutes(_services).routes);
 
       expect(
         [for (final r in routes) (r.name, r.path)],
@@ -43,7 +47,7 @@ void main() {
     });
 
     test('nests exactly one dev-sub route in each tab', () {
-      final dev = createDevRoutes();
+      final dev = createDevRoutes(_services);
 
       for (final tab in AppTab.values) {
         final routes = _goRoutes(dev.tabSubRoutes(tab));
@@ -56,7 +60,7 @@ void main() {
     });
 
     test('names every route uniquely, as go_router requires', () {
-      final dev = createDevRoutes();
+      final dev = createDevRoutes(_services);
       final names = [
         for (final route in _goRoutes(dev.routes)) route.name,
         for (final tab in AppTab.values)

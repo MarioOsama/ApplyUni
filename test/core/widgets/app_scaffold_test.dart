@@ -174,6 +174,23 @@ void main() {
       );
     });
 
+    testWidgets('a background replaces Ghost (the White auth screens)', (
+      tester,
+    ) async {
+      await pumpComponent(
+        tester,
+        (_) => const AppScaffold(
+          background: AppColors.white,
+          body: SizedBox.shrink(),
+        ),
+      );
+
+      expect(
+        tester.widget<Scaffold>(_ownScaffold()).backgroundColor,
+        AppColors.white,
+      );
+    });
+
     testWidgets('scrollable: the body scrolls between the fixed bars', (
       tester,
     ) async {

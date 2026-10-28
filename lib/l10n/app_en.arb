@@ -212,5 +212,452 @@
   "devToolsLabel": "Dev tools",
   "@devToolsLabel": {
     "description": "Label of a developer and QA button that opens the developer tools. Shown only in development builds; end users never see it in the production app."
+  },
+  "authEmailLabel": "Email",
+  "@authEmailLabel": {
+    "description": "Label above the email field on the Sign in and Create account screens."
+  },
+  "authEmailHint": "you@example.com",
+  "@authEmailHint": {
+    "description": "Example shown inside the empty email field on Sign in and Create account. It is an email address, so keep it in Latin script in every language."
+  },
+  "authPasswordLabel": "Password",
+  "@authPasswordLabel": {
+    "description": "Label above the password field on the Sign in and Create account screens."
+  },
+  "authShowPassword": "Show password",
+  "@authShowPassword": {
+    "description": "Accessibility label read by screen readers for the eye icon at the end of a password field while the password is hidden. Tapping it shows the password."
+  },
+  "authHidePassword": "Hide password",
+  "@authHidePassword": {
+    "description": "Accessibility label read by screen readers for the eye icon at the end of a password field while the password is shown. Tapping it hides the password again."
+  },
+  "authContinueAsGuest": "Continue as guest",
+  "@authContinueAsGuest": {
+    "description": "Link on the Sign in and Create account screens that opens the app without an account. A guest can browse universities but must sign in to save or apply."
+  },
+  "authOrDivider": "or",
+  "@authOrDivider": {
+    "description": "Short word in the middle of a horizontal line on the Sign in screen, between the Sign in button and the Create an account button."
+  },
+  "stepCounter": "{step} / {total}",
+  "@stepCounter": {
+    "description": "Step count at the top of the How it works and Create account screens, for example \"2 / 3\". step is the current step and total the number of steps; keep {step} and {total} unchanged, they are shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "errorNameEmpty": "Enter a name.",
+  "@errorNameEmpty": {
+    "description": "Error under the first name or last name field on Create account when it is empty."
+  },
+  "errorNameTooLong": "Use at most 50 characters.",
+  "@errorNameTooLong": {
+    "description": "Error under the first name or last name field on Create account when the name is longer than 50 characters. Keep the number 50; it is shown with Western digits (0-9) in every language."
+  },
+  "errorEmailEmpty": "Enter your email.",
+  "@errorEmailEmpty": {
+    "description": "Error under the email field on Sign in or Create account when it is empty."
+  },
+  "errorEmailInvalid": "Enter a valid email address.",
+  "@errorEmailInvalid": {
+    "description": "Error under the email field on Sign in or Create account when what was typed is not an email address."
+  },
+  "errorEmailTooLong": "Use at most 254 characters.",
+  "@errorEmailTooLong": {
+    "description": "Error under the email field when the address is longer than 254 characters. Keep the number 254; it is shown with Western digits (0-9) in every language."
+  },
+  "errorPhoneEmpty": "Enter your phone number.",
+  "@errorPhoneEmpty": {
+    "description": "Error under the phone number field on Create account when it is empty."
+  },
+  "errorPhoneInvalid": "Enter a valid number for this country code.",
+  "@errorPhoneInvalid": {
+    "description": "Error under the phone number field on Create account when the number is not a valid phone number for the chosen country code (for example +20)."
+  },
+  "errorPhoneTooLong": "Use at most 15 digits, including the country code.",
+  "@errorPhoneTooLong": {
+    "description": "Error under the phone number field on Create account when the number, with its country code, has more than 15 digits. Keep the number 15; it is shown with Western digits (0-9) in every language."
+  },
+  "errorPasswordEmpty": "Enter your password.",
+  "@errorPasswordEmpty": {
+    "description": "Error under the password field on Sign in when it is empty."
+  },
+  "errorPasswordTooShort": "Use at least 6 characters.",
+  "@errorPasswordTooShort": {
+    "description": "Error under the password field on Create account when the password has fewer than 6 characters (an empty password included). Keep the number 6; it is shown with Western digits (0-9) in every language."
+  },
+  "errorPasswordTooLong": "Use at most 100 characters.",
+  "@errorPasswordTooLong": {
+    "description": "Error under the password field on Create account when the password has more than 100 characters. Keep the number 100; it is shown with Western digits (0-9) in every language."
+  },
+  "errorFieldRejected": "Check this and try again.",
+  "@errorFieldRejected": {
+    "description": "Error under a field on Create account when the server rejected what was typed there without a reason the app can show."
+  },
+  "signInTitle": "Welcome back",
+  "@signInTitle": {
+    "description": "Large title at the top of the Sign in screen."
+  },
+  "signInSubtitle": "Your shortlist and applications are waiting.",
+  "@signInSubtitle": {
+    "description": "Line under the title of the Sign in screen. The shortlist is the list of universities and programmes the student saved."
+  },
+  "signInButton": "Sign in",
+  "@signInButton": {
+    "description": "Main button on the Sign in screen that sends the email and password."
+  },
+  "signInForgotPassword": "Forgot password?",
+  "@signInForgotPassword": {
+    "description": "Link under the password field on the Sign in screen that opens password recovery."
+  },
+  "signInCreateAccountLink": "Create an account",
+  "@signInCreateAccountLink": {
+    "description": "Button on the Sign in screen, under the \"or\" line, that opens the Create account screen."
+  },
+  "signInInvalidCredentials": "The email or password is incorrect.",
+  "@signInInvalidCredentials": {
+    "description": "Error above the Sign in button when the email and password don't match an account. It must not say which of the two is wrong, or whether the email has an account."
+  },
+  "signInTooManyAttempts": "Too many attempts. Please try again later.",
+  "@signInTooManyAttempts": {
+    "description": "Error above the Sign in button when the server refuses more sign-in attempts for now."
+  },
+  "signInWaitCountdown": "Try again in {seconds} s",
+  "@signInWaitCountdown": {
+    "description": "Label of the disabled Sign in button after 5 wrong passwords in a row, counting down to when the student can try again. seconds is the number of seconds left (30 at most); keep {seconds} unchanged, it is shown with Western digits (0-9) in every language. \"s\" is the short form of seconds.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "signInExpiredBannerTitle": "Your session has expired.",
+  "@signInExpiredBannerTitle": {
+    "description": "Bold first sentence of the note at the top of the Sign in screen when the student was signed out because their session ended. Followed by the sentence in signInExpiredBannerBody."
+  },
+  "signInExpiredBannerBody": "Please sign in again.",
+  "@signInExpiredBannerBody": {
+    "description": "Second sentence of the session-expired note at the top of the Sign in screen, after the bold \"Your session has expired.\""
+  },
+  "signInAccountCreatedBanner": "Your account was created. Sign in to continue.",
+  "@signInAccountCreatedBanner": {
+    "description": "Note at the top of the Sign in screen when the account was created but the app couldn't sign the student in by itself. The email is already filled in."
+  },
+  "signUpTitle": "Create your account",
+  "@signUpTitle": {
+    "description": "Large title at the top of the Create account screen."
+  },
+  "signUpSubtitle": "Free. Your shortlist and documents stay in one place.",
+  "@signUpSubtitle": {
+    "description": "Line under the title of the Create account screen."
+  },
+  "signUpFirstNameLabel": "First name",
+  "@signUpFirstNameLabel": {
+    "description": "Label above the first name field on the Create account screen."
+  },
+  "signUpLastNameLabel": "Last name",
+  "@signUpLastNameLabel": {
+    "description": "Label above the last name (family name) field on the Create account screen."
+  },
+  "signUpPhoneLabel": "Phone",
+  "@signUpPhoneLabel": {
+    "description": "Label above the phone number field (country code and number) on the Create account screen."
+  },
+  "signUpPhoneHint": "10 1234 5678",
+  "@signUpPhoneHint": {
+    "description": "Example number shown inside the empty phone number field, after the country code (+20, Egypt, by default). Keep the Western digits (0-9) in every language."
+  },
+  "passwordRuleLength": "At least 6 characters",
+  "@passwordRuleLength": {
+    "description": "Password checklist item: the length rule."
+  },
+  "passwordRuleUpperCase": "A capital letter (A–Z)",
+  "@passwordRuleUpperCase": {
+    "description": "Password checklist item. Only English capitals count."
+  },
+  "passwordRuleLowerCase": "A small letter (a–z)",
+  "@passwordRuleLowerCase": {
+    "description": "Password checklist item. Only English small letters count."
+  },
+  "passwordRuleDigit": "A number (0–9)",
+  "@passwordRuleDigit": {
+    "description": "Password checklist item. Only the digits 0-9 count."
+  },
+  "passwordRuleSymbol": "A symbol, such as _ or !",
+  "@passwordRuleSymbol": {
+    "description": "Password checklist item: any character that isn't an English letter or 0-9."
+  },
+  "checklistItemMet": "done",
+  "@checklistItemMet": {
+    "description": "Read by screen readers after a met checklist item, such as \"A number (0–9), done\"."
+  },
+  "checklistItemNotMet": "not yet",
+  "@checklistItemNotMet": {
+    "description": "Read by screen readers after an unmet checklist item, such as \"A number (0–9), not yet\"."
+  },
+  "errorPasswordWeak": "Add what’s missing from the list below.",
+  "@errorPasswordWeak": {
+    "description": "Password field error when the password is long enough but misses a checklist item."
+  },
+  "signUpButton": "Create account",
+  "@signUpButton": {
+    "description": "Main button on the Create account screen that creates the account."
+  },
+  "signUpConsent": "By creating an account you agree to our {terms} and {privacy}.",
+  "@signUpConsent": {
+    "description": "Consent line under the Create account button. terms is the tappable signUpConsentTerms link and privacy the tappable signUpConsentPrivacy link; keep {terms} and {privacy} unchanged.",
+    "placeholders": {
+      "terms": {
+        "type": "String"
+      },
+      "privacy": {
+        "type": "String"
+      }
+    }
+  },
+  "signUpConsentTerms": "Terms",
+  "@signUpConsentTerms": {
+    "description": "Tappable link inside the consent line on Create account that opens the terms of use in the browser."
+  },
+  "signUpConsentPrivacy": "Privacy Policy",
+  "@signUpConsentPrivacy": {
+    "description": "Tappable link inside the consent line on Create account that opens the privacy policy in the browser."
+  },
+  "signUpNotReady": "Not ready?",
+  "@signUpNotReady": {
+    "description": "Short question on Create account before the \"Continue as guest\" link."
+  },
+  "signUpHaveAccount": "Already have an account?",
+  "@signUpHaveAccount": {
+    "description": "Question at the bottom of Create account before the \"Sign in\" link."
+  },
+  "signUpSignInLink": "Sign in",
+  "@signUpSignInLink": {
+    "description": "Link at the bottom of Create account, after \"Already have an account?\", that opens the Sign in screen."
+  },
+  "signUpEmailTaken": "This email already has an account.",
+  "@signUpEmailTaken": {
+    "description": "Error under the email field on Create account when an account with this email already exists."
+  },
+  "signUpEmailTakenAction": "Sign in instead",
+  "@signUpEmailTakenAction": {
+    "description": "Link under the \"This email already has an account\" error that opens the Sign in screen."
+  },
+  "signUpGeneralError": "We couldn’t create your account. Please try again.",
+  "@signUpGeneralError": {
+    "description": "Error above the Create account button when the server refused to create the account and gave no reason the app can show next to a field."
+  },
+  "linkOpenFailed": "We couldn’t open the page. Please try again.",
+  "@linkOpenFailed": {
+    "description": "Short message shown when the Terms or Privacy Policy page can't be opened, for example because the phone has no browser."
+  },
+  "countrySheetTitle": "Country code",
+  "@countrySheetTitle": {
+    "description": "Title of the sheet that lists every country to choose the phone number's country code."
+  },
+  "countrySheetSearchHint": "Search country or code",
+  "@countrySheetSearchHint": {
+    "description": "Hint inside the search field of the country code sheet. The student can type a country name or a code such as 20."
+  },
+  "countrySheetSelected": "Selected",
+  "@countrySheetSelected": {
+    "description": "Heading above the currently chosen country at the top of the country code sheet."
+  },
+  "countrySheetAll": "All countries",
+  "@countrySheetAll": {
+    "description": "Heading above the full list of countries in the country code sheet."
+  },
+  "countrySheetNoResultsTitle": "No matches",
+  "@countrySheetNoResultsTitle": {
+    "description": "Title of the country code sheet's empty state when no country matches the search; countrySheetNoResults is its body."
+  },
+  "countrySheetNoResults": "No countries match your search.",
+  "@countrySheetNoResults": {
+    "description": "Shown in the country code sheet when no country matches what was typed in the search field."
+  },
+  "accountCreatedTitle": "You’re in, {firstName}",
+  "@accountCreatedTitle": {
+    "description": "Large title on the screen shown right after the account is created. firstName is the first name the student typed; keep {firstName} unchanged.",
+    "placeholders": {
+      "firstName": {
+        "type": "String"
+      }
+    }
+  },
+  "accountCreatedBody": "Your account is ready. Save programmes, compare them and apply with one form.",
+  "@accountCreatedBody": {
+    "description": "Text under the title of the Account created screen."
+  },
+  "accountCreatedSignedInAs": "Signed in as {email}",
+  "@accountCreatedSignedInAs": {
+    "description": "Line on the Account created screen saying which email the student is signed in with. email is the address; keep {email} unchanged.",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "accountCreatedSaveTitle": "Save to your shortlist",
+  "@accountCreatedSaveTitle": {
+    "description": "Title of the first benefit on the Account created screen: saving universities and programmes."
+  },
+  "accountCreatedSaveBody": "Synced across your devices",
+  "@accountCreatedSaveBody": {
+    "description": "Line under \"Save to your shortlist\" on the Account created screen."
+  },
+  "accountCreatedApplyTitle": "Apply to several universities",
+  "@accountCreatedApplyTitle": {
+    "description": "Title of the second benefit on the Account created screen."
+  },
+  "accountCreatedApplyBody": "One form for all of them",
+  "@accountCreatedApplyBody": {
+    "description": "Line under \"Apply to several universities\" on the Account created screen."
+  },
+  "accountCreatedTrackTitle": "Track every application",
+  "@accountCreatedTrackTitle": {
+    "description": "Title of the third benefit on the Account created screen."
+  },
+  "accountCreatedTrackBody": "We’ll tell you when anything changes",
+  "@accountCreatedTrackBody": {
+    "description": "Line under \"Track every application\" on the Account created screen."
+  },
+  "accountCreatedStart": "Start exploring",
+  "@accountCreatedStart": {
+    "description": "Button on the Account created screen that opens the app's main screens."
+  },
+  "welcomeLocation": "Kuala Lumpur · Malaysia",
+  "@welcomeLocation": {
+    "description": "Small label with a map pin on the picture of the Welcome screen, the first screen of the app."
+  },
+  "welcomeTitle": "2,565 programmes in Malaysia. We’ll help you pick one.",
+  "@welcomeTitle": {
+    "description": "Large title of the Welcome screen, the first screen of the app. Keep the number 2,565 with Western digits (0-9) in every language."
+  },
+  "welcomeBody": "28 universities, one application form, and a counsellor who follows up for you.",
+  "@welcomeBody": {
+    "description": "Text under the title of the Welcome screen. Keep the number 28 with Western digits (0-9) in every language."
+  },
+  "welcomeStart": "Start exploring",
+  "@welcomeStart": {
+    "description": "Main button on the Welcome screen that opens the How it works screen."
+  },
+  "welcomeHaveAccount": "I already have an account",
+  "@welcomeHaveAccount": {
+    "description": "Second button on the Welcome screen that opens the Sign in screen."
+  },
+  "howItWorksTitle": "How it works",
+  "@howItWorksTitle": {
+    "description": "Large title of the How it works screen, the second of three first-launch screens."
+  },
+  "howItWorksSubtitle": "Four steps. You do the first three; we take it from there.",
+  "@howItWorksSubtitle": {
+    "description": "Text under the title of the How it works screen, introducing the four numbered steps below it."
+  },
+  "howItWorksStep1Title": "Discover programmes & fields",
+  "@howItWorksStep1Title": {
+    "description": "Title of step 1 of 4 on the How it works screen."
+  },
+  "howItWorksStep1Body": "Browse by field and level",
+  "@howItWorksStep1Body": {
+    "description": "Line under the title of step 1 on the How it works screen."
+  },
+  "howItWorksStep2Title": "Choose programme & university",
+  "@howItWorksStep2Title": {
+    "description": "Title of step 2 of 4 on the How it works screen."
+  },
+  "howItWorksStep2Body": "Shortlist, then apply to one or several",
+  "@howItWorksStep2Body": {
+    "description": "Line under the title of step 2 on the How it works screen."
+  },
+  "howItWorksStep3Title": "Documents & application",
+  "@howItWorksStep3Title": {
+    "description": "Title of step 3 of 4 on the How it works screen."
+  },
+  "howItWorksStep3Body": "Your details, passport and supporting files",
+  "@howItWorksStep3Body": {
+    "description": "Line under the title of step 3 on the How it works screen."
+  },
+  "howItWorksStep4Title": "Submit your application",
+  "@howItWorksStep4Title": {
+    "description": "Title of step 4 of 4 on the How it works screen."
+  },
+  "howItWorksStep4Body": "You authorise; we submit and follow up",
+  "@howItWorksStep4Body": {
+    "description": "Line under the title of step 4 on the How it works screen."
+  },
+  "howItWorksFootnote": "After you submit, follow each university in Applications. A counsellor confirms what’s needed.",
+  "@howItWorksFootnote": {
+    "description": "Note under the four steps on the How it works screen. \"Applications\" is the name of the app's Applications tab."
+  },
+  "howItWorksContinue": "Continue",
+  "@howItWorksContinue": {
+    "description": "Button on the How it works screen that opens the Create account screen."
+  },
+  "profileComingSoon": "Full account settings are coming soon.",
+  "@profileComingSoon": {
+    "description": "Line under the title of the temporary Profile tab, which for now only shows the student's name, email and Sign out."
+  },
+  "profileSignedInAs": "Signed in as",
+  "@profileSignedInAs": {
+    "description": "Small label on the temporary Profile tab, above the email the student is signed in with."
+  },
+  "profileSignOut": "Sign out",
+  "@profileSignOut": {
+    "description": "Row on the temporary Profile tab that signs the student out after they confirm."
+  },
+  "signOutSheetTitle": "Sign out?",
+  "@signOutSheetTitle": {
+    "description": "Title of the sheet that asks the student to confirm signing out."
+  },
+  "signOutSheetBody": "You’ll need your email and password to sign in again. Your applications stay safe in your account.",
+  "@signOutSheetBody": {
+    "description": "Text of the sign-out confirmation sheet, under its title."
+  },
+  "signOutConfirm": "Sign out",
+  "@signOutConfirm": {
+    "description": "Main button of the sign-out confirmation sheet that signs the student out."
+  },
+  "signOutCancel": "Cancel",
+  "@signOutCancel": {
+    "description": "Second button of the sign-out confirmation sheet that closes it and keeps the student signed in."
+  },
+  "guestPromptTitle": "You’re browsing as a guest",
+  "@guestPromptTitle": {
+    "description": "Title shown in the Saved, Applications and Profile tabs to someone using the app without an account."
+  },
+  "guestPromptSavedBody": "Sign in or create an account to save universities and programmes.",
+  "@guestPromptSavedBody": {
+    "description": "Text in the Saved tab for someone using the app without an account, under the guest title."
+  },
+  "guestPromptApplicationsBody": "Sign in or create an account to apply and follow your applications.",
+  "@guestPromptApplicationsBody": {
+    "description": "Text in the Applications tab for someone using the app without an account, under the guest title."
+  },
+  "guestPromptProfileBody": "Sign in or create an account to see your profile.",
+  "@guestPromptProfileBody": {
+    "description": "Text in the Profile tab for someone using the app without an account, under the guest title."
+  },
+  "guestPromptSignIn": "Sign in",
+  "@guestPromptSignIn": {
+    "description": "Main button in the guest prompt of the Saved, Applications and Profile tabs. It opens the Sign in screen."
+  },
+  "guestPromptCreateAccount": "Create account",
+  "@guestPromptCreateAccount": {
+    "description": "Second button in the guest prompt of the Saved, Applications and Profile tabs. It opens the Create account screen."
+  },
+  "forgotPasswordTitle": "Reset your password",
+  "@forgotPasswordTitle": {
+    "description": "Title of the password recovery screen, opened from \"Forgot password?\" on Sign in."
+  },
+  "forgotPasswordPlaceholderBody": "Resetting your password from the app is coming soon.",
+  "@forgotPasswordPlaceholderBody": {
+    "description": "Text on the temporary password recovery screen, until that feature is built in a later release."
   }
 }

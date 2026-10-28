@@ -1,0 +1,89 @@
+{
+  "capturedAt": "2026-10-26T18:21:00+03:00",
+  "baseUrl": "https://system.abeereducation.com",
+  "auth": "none (no data created; approved by Maro 2026-10-26)",
+  "results": [
+    {
+      "method": "POST",
+      "endpoint": "/api/Auth/login",
+      "request": "{}",
+      "status": 400,
+      "headers": {
+        "content-type": "application/problem+json; charset=utf-8"
+      },
+      "body": {
+        "errors": {
+          "Email": [
+            "The Email field is required."
+          ],
+          "Password": [
+            "The Password field is required."
+          ]
+        },
+        "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+        "title": "One or more validation errors occurred.",
+        "status": 400,
+        "traceId": "00-<32 hex>-<16 hex>-00"
+      }
+    },
+    {
+      "method": "POST",
+      "endpoint": "/api/Auth/login",
+      "request": "{\"email\":\"<made-up address @example.com>\",\"password\":\"<made-up>\"}",
+      "note": "email that has no account",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "message": "Invalid Email or Password",
+        "data": null
+      }
+    },
+    {
+      "method": "POST",
+      "endpoint": "/api/Auth/create",
+      "request": "{}",
+      "note": "nothing stored",
+      "status": 400,
+      "headers": {
+        "content-type": "application/problem+json; charset=utf-8"
+      },
+      "body": {
+        "errors": {
+          "Email": [
+            "The Email field is required."
+          ],
+          "LastName": [
+            "The LastName field is required."
+          ],
+          "Password": [
+            "The Password field is required."
+          ],
+          "UserName": [
+            "The UserName field is required."
+          ],
+          "FirstName": [
+            "The FirstName field is required."
+          ]
+        },
+        "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+        "title": "One or more validation errors occurred.",
+        "status": 400,
+        "traceId": "00-<32 hex>-<16 hex>-00"
+      }
+    },
+    {
+      "method": "POST",
+      "endpoint": "/api/Auth/logout",
+      "request": "\"\" (no Authorization header)",
+      "status": 302,
+      "headers": {
+        "location": "https://system.abeereducation.com/Identity/Account/Login?ReturnUrl=%2Fapi%2FAuth%2Flogout"
+      },
+      "body": null,
+      "note": "cookie-auth challenge: redirect to the website login page, no body"
+    }
+  ]
+}

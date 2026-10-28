@@ -39,6 +39,7 @@ class AppTextField extends StatelessWidget {
     this.keyboardType,
     this.textInputAction,
     this.onChanged,
+    this.onSubmitted,
     this.focusNode,
     this.autofillHints,
     super.key,
@@ -74,6 +75,10 @@ class AppTextField extends StatelessWidget {
   /// Called on every edit.
   final ValueChanged<String>? onChanged;
 
+  /// Called when the keyboard's action button is pressed, after the
+  /// action's own move (next field, or closing the keyboard).
+  final ValueChanged<String>? onSubmitted;
+
   /// The field's focus node, or null for one the field owns.
   final FocusNode? focusNode;
 
@@ -103,6 +108,7 @@ class AppTextField extends StatelessWidget {
       keyboardType: keyboardType,
       textInputAction: textInputAction,
       onChanged: onChanged,
+      onSubmitted: onSubmitted,
       focusNode: focusNode,
       autofillHints: autofillHints,
       textDirection: _typesLeftToRight ? TextDirection.ltr : null,

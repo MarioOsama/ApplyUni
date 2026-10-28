@@ -32,6 +32,9 @@ class _FieldsSectionState extends State<FieldsSection> {
       _phoneNumber, // 6 phone fixed
       _phoneNumber, // 7 phone disabled
       '', // 8 lineStrong
+      'Pa55-word', // 9 password
+      'Pa55-word', // 10 password error
+      'Pa55-word', // 11 password disabled
     ])
       TextEditingController(text: text),
   ];
@@ -125,6 +128,47 @@ class _FieldsSectionState extends State<FieldsSection> {
           label: 'Resting border is lineStrong (accepted deviation)',
           tag: GalleryTag.deviation,
           child: AppTextField(label: 'Full name', controller: c[8]),
+        ),
+        const GallerySpecimen(
+          label: 'AppPasswordField: empty (A.10)',
+          child: AppPasswordField(label: 'Password'),
+        ),
+        GallerySpecimen(
+          label: 'AppPasswordField: with helper (A.3; tap the eye)',
+          child: AppPasswordField(
+            label: 'Password',
+            controller: c[9],
+            helperText: 'At least 6 characters',
+          ),
+        ),
+        GallerySpecimen(
+          label: 'AppPasswordField: error',
+          child: AppPasswordField(
+            label: 'Password',
+            controller: c[10],
+            errorText: 'Use at least 6 characters.',
+          ),
+        ),
+        const GallerySpecimen(
+          label: 'AppChecklist: password rules, partly met (A.14)',
+          child: AppChecklist(
+            items: [
+              AppChecklistItem(label: 'At least 6 characters', met: true),
+              AppChecklistItem(label: 'A capital letter (A–Z)', met: false),
+              AppChecklistItem(label: 'A small letter (a–z)', met: true),
+              AppChecklistItem(label: 'A number (0–9)', met: true),
+              AppChecklistItem(label: 'A symbol, such as _ or !', met: false),
+            ],
+          ),
+        ),
+        GallerySpecimen(
+          label: 'AppPasswordField: disabled',
+          tag: GalleryTag.derived,
+          child: AppPasswordField(
+            label: 'Password',
+            controller: c[11],
+            enabled: false,
+          ),
         ),
         GallerySpecimen(
           label: 'AppPhoneField: with a country picker',

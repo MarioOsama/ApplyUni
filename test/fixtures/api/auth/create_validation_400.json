@@ -1,0 +1,29 @@
+{
+  "status": 400,
+  "headers": {
+    "content-type": "application/problem+json; charset=utf-8"
+  },
+  "body": {
+    "errors": {
+      "Email": [
+        "The Email field is required."
+      ],
+      "LastName": [
+        "The LastName field is required."
+      ],
+      "Password": [
+        "The Password field is required."
+      ],
+      "UserName": [
+        "The UserName field is required."
+      ],
+      "FirstName": [
+        "The FirstName field is required."
+      ]
+    },
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+    "title": "One or more validation errors occurred.",
+    "status": 400,
+    "traceId": "00-<32 hex>-<16 hex>-00"
+  }
+}

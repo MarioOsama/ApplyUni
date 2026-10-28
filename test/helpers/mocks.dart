@@ -1,6 +1,7 @@
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
+import 'package:apply_uni_app/core/connectivity/get_connectivity_status_usecase.dart';
 import 'package:apply_uni_app/core/connectivity/watch_connectivity_usecase.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/l10n/language_repository.dart';
@@ -11,6 +12,13 @@ import 'package:apply_uni_app/core/l10n/set_language_usecase.dart';
 import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
 import 'package:apply_uni_app/core/storage/secure_storage_service.dart';
+import 'package:apply_uni_app/core/utils/load_countries_usecase.dart';
+import 'package:apply_uni_app/features/auth/data/datasources/auth_local_data_source.dart';
+import 'package:apply_uni_app/features/auth/domain/repositories/auth_preferences_repository.dart';
+import 'package:apply_uni_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/create_account_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/get_sign_in_attempts_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/sign_in_usecase.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -62,6 +70,34 @@ class MockLocaleCubit extends MockCubit<LocaleState> implements LocaleCubit {}
 /// Mock of [WatchConnectivityUseCase] for the connectivity cubit.
 class MockWatchConnectivityUseCase extends Mock
     implements WatchConnectivityUseCase {}
+
+/// Mock of [AuthLocalDataSource] for the auth repositories.
+class MockAuthLocalDataSource extends Mock implements AuthLocalDataSource {}
+
+/// Mock of [AuthRepository] for the auth use cases.
+class MockAuthRepository extends Mock implements AuthRepository {}
+
+/// Mock of [AuthPreferencesRepository] for the auth use cases.
+class MockAuthPreferencesRepository extends Mock
+    implements AuthPreferencesRepository {}
+
+/// Mock of [SignInUseCase] for the Sign in cubit.
+class MockSignInUseCase extends Mock implements SignInUseCase {}
+
+/// Mock of [GetSignInAttemptsUseCase] for the Sign in cubit.
+class MockGetSignInAttemptsUseCase extends Mock
+    implements GetSignInAttemptsUseCase {}
+
+/// Mock of [CreateAccountUseCase] for the Create account cubit.
+class MockCreateAccountUseCase extends Mock implements CreateAccountUseCase {}
+
+/// Mock of [LoadCountriesUseCase] for the Create account cubit.
+class MockLoadCountriesUseCase extends Mock implements LoadCountriesUseCase {}
+
+/// Mock of [GetConnectivityStatusUseCase] for forms that refuse to submit
+/// offline.
+class MockGetConnectivityStatusUseCase extends Mock
+    implements GetConnectivityStatusUseCase {}
 
 /// Mock of [ConnectivityCubit] for widgets that show the connectivity state.
 ///

@@ -117,6 +117,15 @@ abstract final class AppIcons {
   /// Lucide `send` (U+E155).
   static const IconData send = IconData(0xe155, fontFamily: _family);
 
+  /// Lucide `list-checks` (U+E1CF).
+  static const IconData listChecks = IconData(0xe1cf, fontFamily: _family);
+
+  /// Lucide `circle` (U+E07A).
+  static const IconData circle = IconData(0xe07a, fontFamily: _family);
+
+  /// Lucide `circle-check` (U+E225).
+  static const IconData circleCheck = IconData(0xe225, fontFamily: _family);
+
   /// Lucide `receipt` (U+E3D6).
   static const IconData receipt = IconData(0xe3d6, fontFamily: _family);
 
@@ -157,7 +166,23 @@ abstract final class AppIcons {
   static const IconData lock = IconData(0xe10e, fontFamily: _family);
 
   /// Lucide `log-out` (U+E111).
-  static const IconData logOut = IconData(0xe111, fontFamily: _family);
+  ///
+  /// Directional: [Icon] mirrors it in right-to-left layouts, so the arrow
+  /// leaves through the end edge (spec 003, A.11 and A.12).
+  static const IconData logOut = IconData(
+    0xe111,
+    fontFamily: _family,
+    matchTextDirection: true,
+  );
+
+  /// Lucide `eye` (U+E0BE): show a hidden password (spec 003, A.3, A.5).
+  static const IconData eye = IconData(0xe0be, fontFamily: _family);
+
+  /// Lucide `eye-off` (U+E0BF): hide a shown password (spec 003).
+  static const IconData eyeOff = IconData(0xe0bf, fontFamily: _family);
+
+  /// Lucide `map-pin` (U+E114): Welcome's location chip (spec 003, A.1).
+  static const IconData mapPin = IconData(0xe114, fontFamily: _family);
 
   /// Every icon above, in data-model §6 order, for the gallery's icon grid.
   ///
@@ -194,6 +219,9 @@ abstract final class AppIcons {
     fileImage,
     folder,
     send,
+    listChecks,
+    circle,
+    circleCheck,
     receipt,
     phoneMissed,
     ban,
@@ -208,6 +236,9 @@ abstract final class AppIcons {
     shield,
     lock,
     logOut,
+    eye,
+    eyeOff,
+    mapPin,
   ];
 
   /// The Lucide name of each entry in [all], at the same index.
@@ -243,6 +274,9 @@ abstract final class AppIcons {
     'file-image',
     'folder',
     'send',
+    'list-checks',
+    'circle',
+    'circle-check',
     'receipt',
     'phone-missed',
     'ban',
@@ -257,5 +291,8 @@ abstract final class AppIcons {
     'shield',
     'lock',
     'log-out',
+    'eye',
+    'eye-off',
+    'map-pin',
   ];
 }

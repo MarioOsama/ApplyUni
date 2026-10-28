@@ -1,7 +1,9 @@
+import 'package:apply_uni_app/app/di/auth_dependencies.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_service_impl.dart';
+import 'package:apply_uni_app/core/connectivity/get_connectivity_status_usecase.dart';
 import 'package:apply_uni_app/core/connectivity/watch_connectivity_usecase.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/l10n/language_repository.dart';
@@ -40,6 +42,8 @@ Future<void> configureDependencies(Env env) async {
   registerNetworkDependencies(sl, env);
   registerLocaleDependencies(sl);
   registerConnectivityDependencies(sl);
+  // After the network: auth needs ApiClient and SessionExpiredNotifier.
+  registerAuthDependencies(sl);
 }
 
 /// Registers the `core/` services in [sl].
@@ -97,16 +101,20 @@ void registerLocaleDependencies(GetIt sl) {
     );
 }
 
-/// Registers the offline-banner stack (`core/connectivity`) in [sl].
+/// Registers the connectivity stack (`core/connectivity`) in [sl]: the
+/// offline banner's, and the status forms read before they submit.
 ///
 /// Needs `ConnectivityService` from [registerCoreDependencies]. The use
-/// case is a lazy singleton: it shares nothing between calls, so one
+/// cases are lazy singletons: they share nothing between calls, so one
 /// instance serves every page. `ConnectivityCubit` is a factory, because
 /// each page that shows the banner provides (and closes) its own.
 void registerConnectivityDependencies(GetIt sl) {
   sl
     ..registerLazySingleton<WatchConnectivityUseCase>(
       () => WatchConnectivityUseCase(sl()),
+    )
+    ..registerLazySingleton<GetConnectivityStatusUseCase>(
+      () => GetConnectivityStatusUseCase(sl()),
     )
     ..registerFactory<ConnectivityCubit>(
       () => ConnectivityCubit(watchConnectivity: sl()),

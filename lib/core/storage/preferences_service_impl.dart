@@ -15,6 +15,18 @@ class PreferencesServiceImpl implements PreferencesService {
   /// Key under which the first-launch flag is stored.
   static const String firstLaunchDoneKey = 'first_launch_done';
 
+  /// Key under which the onboarding-seen flag is stored.
+  static const String onboardingSeenKey = 'onboarding_seen';
+
+  /// Key under which the guest-mode flag is stored.
+  static const String guestModeKey = 'guest_mode';
+
+  /// Key under which the count of wrong sign-in attempts is stored.
+  static const String signInFailuresKey = 'sign_in_failures';
+
+  /// Key under which the end of the sign-in wait (epoch ms) is stored.
+  static const String signInWaitUntilKey = 'sign_in_wait_until';
+
   final SharedPreferences _prefs;
 
   // Values are read with `get` and type-checked because the typed getters
@@ -40,6 +52,49 @@ class PreferencesServiceImpl implements PreferencesService {
   @override
   Future<void> markFirstLaunchDone() =>
       _write(() => _prefs.setBool(firstLaunchDoneKey, true));
+
+  @override
+  Future<bool> isOnboardingSeen() async {
+    final value = _prefs.get(onboardingSeenKey);
+    return value is bool && value;
+  }
+
+  @override
+  Future<void> markOnboardingSeen() =>
+      _write(() => _prefs.setBool(onboardingSeenKey, true));
+
+  @override
+  Future<bool> isGuestMode() async {
+    final value = _prefs.get(guestModeKey);
+    return value is bool && value;
+  }
+
+  @override
+  Future<void> setGuestMode({required bool value}) =>
+      _write(() => _prefs.setBool(guestModeKey, value));
+
+  @override
+  Future<int> readSignInFailures() async {
+    final value = _prefs.get(signInFailuresKey);
+    return value is int ? value : 0;
+  }
+
+  @override
+  Future<void> writeSignInFailures(int value) =>
+      _write(() => _prefs.setInt(signInFailuresKey, value));
+
+  @override
+  Future<int?> readSignInWaitUntil() async {
+    final value = _prefs.get(signInWaitUntilKey);
+    return value is int ? value : null;
+  }
+
+  @override
+  Future<void> writeSignInWaitUntil(int? epochMs) => _write(
+    () => epochMs == null
+        ? _prefs.remove(signInWaitUntilKey)
+        : _prefs.setInt(signInWaitUntilKey, epochMs),
+  );
 
   // The plugin reports some failures by returning `false` rather than
   // throwing; both mean the value was not persisted.

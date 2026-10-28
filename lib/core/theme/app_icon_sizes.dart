@@ -42,6 +42,7 @@ abstract final class AppIconSizes {
   /// T icons.sizes.inline (15–18). C:ListRow.
   static double get inlineTiny => 15.w;
 
-  /// Empty-state icon: 36 at the design size. C:EmptyState.
+  /// Empty-state icon: 36 at the design size. C:EmptyState, and the check
+  /// in Account created's success bubble (A.4).
   static double get empty => 36.w;
 }

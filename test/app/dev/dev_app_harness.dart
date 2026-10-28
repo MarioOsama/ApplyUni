@@ -3,6 +3,7 @@ import 'package:apply_uni_app/app/dev/dev_routes_factory.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/dev_routes.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
@@ -11,6 +12,7 @@ import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:apply_uni_app/core/widgets/app_tab_bar.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,11 +21,13 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show Intl;
 import 'package:mocktail/mocktail.dart';
 
+import '../../features/auth/auth_bloc_setup.dart';
 import '../../helpers/mocks.dart';
 
 /// The real dev app, for the Dev tools tests: the [App] widget, a real
 /// [LocaleCubit] and the router `main_dev.dart` builds
-/// (`createDevRoutes()`).
+/// (`createDevRoutes`, with [DevServices] that count the simulated
+/// expiries).
 ///
 /// The real [App] is used rather than `pumpRouterApp` because the Dev tools
 /// page's language switch reads the app-wide [LocaleCubit], which only
@@ -38,6 +42,9 @@ class DevAppHarness {
   /// The app-wide cubit the Dev tools page switches; set by [pump].
   late LocaleCubit localeCubit;
 
+  /// How many times Dev tools simulated a session expiry.
+  int simulatedExpiries = 0;
+
   /// Registers the fallbacks for `any()` and the shell's connectivity
   /// cubit. Call it from `setUp`; [tearDown] undoes it.
   void setUp() {
@@ -45,6 +52,7 @@ class DevAppHarness {
     registerFallbackValue(<Locale>[]);
     // One harness serves a whole test file, so clear the last test's calls.
     reset(setLanguage);
+    simulatedExpiries = 0;
     when(() => setLanguage(any())).thenAnswer((_) async => right(unit));
 
     // The shell builder reads its ConnectivityCubit from the service
@@ -96,9 +104,15 @@ class DevAppHarness {
     final router = AppRouter.create(
       flavor: Flavor.dev,
       errorReporter: const NoopErrorReporter(),
-      dev: createDevRoutes(),
+      dev: createDevRoutes(
+        DevServices(simulateSessionExpiry: () => simulatedExpiries++),
+      ),
     );
     addTearDown(router.dispose);
+    // No session guard, so launch opens Explore; the guard's dev-route rule
+    // is tested in auth_guard_test.dart.
+    final authBloc = testAuthBloc(const AuthState.unauthenticated());
+    addTearDown(authBloc.close);
 
     await tester.pumpWidget(
       App(
@@ -108,6 +122,7 @@ class DevAppHarness {
         ),
         router: router,
         localeCubit: localeCubit,
+        authBloc: authBloc,
       ),
     );
     await tester.pumpAndSettle();

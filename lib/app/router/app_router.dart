@@ -1,10 +1,12 @@
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/auth_routes.dart';
 import 'package:apply_uni_app/app/router/dev_routes.dart';
+import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/app/router/route_guard.dart';
 import 'package:apply_uni_app/app/router/shell_page.dart';
-import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
+import 'package:apply_uni_app/app/router/tab_root_page.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
@@ -33,13 +35,16 @@ abstract final class AppRouter {
   /// Creates the router, starting at [AppRoutes.homePath].
   ///
   /// [flavor] is passed to the pages that show flavor-dependent options,
-  /// and [errorReporter] to the Profile tab placeholder's test error button,
+  /// and [errorReporter] to the signed-in Profile page's test error button,
   /// so no widget has to read either from the service locator.
   ///
   /// [guards] run on every navigation, in order, and the first non-null
   /// result is the redirect (see [RouteGuard]). When [refreshListenable]
   /// notifies, the guards run again on the current location; spec 003
   /// passes the session state here, so signing out leaves protected pages.
+  ///
+  /// [onboarding] is marked as seen when Sign in or Create account is
+  /// reached (spec 003, FR-033); the session's guard reads it.
   ///
   /// [dev] adds the dev-only routes and the placeholders' "Dev tools"
   /// entry. Only `main_dev.dart` passes it (research R11), so it must be
@@ -49,6 +54,7 @@ abstract final class AppRouter {
     required ErrorReporter errorReporter,
     List<RouteGuard> guards = const [],
     Listenable? refreshListenable,
+    OnboardingStatus? onboarding,
     DevRoutes? dev,
   }) {
     assert(
@@ -95,7 +101,7 @@ abstract final class AppRouter {
                   GoRoute(
                     name: tab.routeName,
                     path: tab.path,
-                    builder: (_, _) => TabPlaceholderPage(
+                    builder: (_, _) => TabRootPage(
                       tab: tab,
                       flavor: flavor,
                       errorReporter: errorReporter,
@@ -109,6 +115,9 @@ abstract final class AppRouter {
               ),
           ],
         ),
+        // The auth screens: top level, on the root navigator, outside the
+        // shell (contracts/auth-routing.md).
+        ...AuthRoutes.routes(dev, onboarding: onboarding),
         // Top level, on the root navigator, so they cover the tab bar.
         ...?dev?.routes,
       ],

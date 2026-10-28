@@ -88,7 +88,7 @@ const Map<String, double> _specRadii = {
 // spells it 999.
 const double _specPill = 999;
 
-// data-model §5 sizes (37 tokens).
+// data-model §5 sizes (37 tokens), plus the ones later specs add.
 const Map<String, double> _specSizes = {
   'minTapTarget': 48,
   'buttonHeight': 56,
@@ -109,6 +109,7 @@ const Map<String, double> _specSizes = {
   'iconBubble': 44,
   'fieldTileBubble': 40,
   'emptyBubble': 88,
+  'successBubble': 72,
   'checkbox': 26,
   'trailingCheck': 24,
   'timelineDot': 28,
@@ -121,6 +122,10 @@ const Map<String, double> _specSizes = {
   'skeletonTrailingWidth': 48,
   'skeletonTrailingHeight': 16,
   'progressSegment': 6,
+  // 003's step header (A.2, A.3).
+  'stepProgress': 4,
+  'sheetHandleWidth': 36,
+  'sheetHandleHeight': 5,
   'unreadDot': 9,
   'bellBadge': 18,
   'tabBarContent': 50,
@@ -134,6 +139,15 @@ const Map<String, double> _specSizes = {
   'photoFull': 128,
   'navLogoWidth': 140,
   'navLogoHeight': 49,
+  // Spec 003, Welcome and How it works (A.1, A.2).
+  'welcomeLogoWidth': 132,
+  'welcomeLogoHeight': 132 * 49 / 140,
+  'welcomeMarkCircle': 168,
+  'welcomeMark': 112,
+  'welcomeChip': 32,
+  'stepDot': 6,
+  'stepDotCurrent': 20,
+  'stepNumber': 32,
 };
 
 // data-model §5 icon sizes (9 tokens).
@@ -159,7 +173,8 @@ const Map<String, double> _specStrokes = {
   'dotRing': 2,
 };
 
-// data-model §6 (45 icons), in table order: (codepoint, matchTextDirection).
+// data-model §6 (45 icons), in table order, plus the ones later specs add:
+// (codepoint, matchTextDirection).
 const Map<String, (int, bool)> _specIcons = {
   'compass': (0xe09f, false),
   'heart': (0xe0f5, false),
@@ -192,6 +207,9 @@ const Map<String, (int, bool)> _specIcons = {
   'file-image': (0xe31c, false),
   'folder': (0xe0dc, false),
   'send': (0xe155, false),
+  'list-checks': (0xe1cf, false),
+  'circle': (0xe07a, false),
+  'circle-check': (0xe225, false),
   'receipt': (0xe3d6, false),
   'phone-missed': (0xe13a, false),
   'ban': (0xe055, false),
@@ -205,7 +223,13 @@ const Map<String, (int, bool)> _specIcons = {
   'globe': (0xe0eb, false),
   'shield': (0xe15b, false),
   'lock': (0xe10e, false),
-  'log-out': (0xe111, false),
+  // Mirrored since spec 003 (A.11, A.12).
+  'log-out': (0xe111, true),
+  // Spec 003 (research R13), from the same lucide.css.
+  'eye': (0xe0be, false),
+  'eye-off': (0xe0bf, false),
+  // Spec 003, Welcome's location chip (A.1).
+  'map-pin': (0xe114, false),
 };
 
 // The type.button size (data-model §2, T type.button).
@@ -307,6 +331,7 @@ final Map<String, double Function()> _sizes = {
   'iconBubble': () => AppSizes.iconBubble,
   'fieldTileBubble': () => AppSizes.fieldTileBubble,
   'emptyBubble': () => AppSizes.emptyBubble,
+  'successBubble': () => AppSizes.successBubble,
   'checkbox': () => AppSizes.checkbox,
   'trailingCheck': () => AppSizes.trailingCheck,
   'timelineDot': () => AppSizes.timelineDot,
@@ -319,6 +344,9 @@ final Map<String, double Function()> _sizes = {
   'skeletonTrailingWidth': () => AppSizes.skeletonTrailingWidth,
   'skeletonTrailingHeight': () => AppSizes.skeletonTrailingHeight,
   'progressSegment': () => AppSizes.progressSegment,
+  'stepProgress': () => AppSizes.stepProgress,
+  'sheetHandleWidth': () => AppSizes.sheetHandleWidth,
+  'sheetHandleHeight': () => AppSizes.sheetHandleHeight,
   'unreadDot': () => AppSizes.unreadDot,
   'bellBadge': () => AppSizes.bellBadge,
   'tabBarContent': () => AppSizes.tabBarContent,
@@ -332,6 +360,14 @@ final Map<String, double Function()> _sizes = {
   'photoFull': () => AppSizes.photoFull,
   'navLogoWidth': () => AppSizes.navLogoWidth,
   'navLogoHeight': () => AppSizes.navLogoHeight,
+  'welcomeLogoWidth': () => AppSizes.welcomeLogoWidth,
+  'welcomeLogoHeight': () => AppSizes.welcomeLogoHeight,
+  'welcomeMarkCircle': () => AppSizes.welcomeMarkCircle,
+  'welcomeMark': () => AppSizes.welcomeMark,
+  'welcomeChip': () => AppSizes.welcomeChip,
+  'stepDot': () => AppSizes.stepDot,
+  'stepDotCurrent': () => AppSizes.stepDotCurrent,
+  'stepNumber': () => AppSizes.stepNumber,
 };
 
 final Map<String, double Function()> _iconSizes = {
@@ -581,13 +617,13 @@ void main() {
       }
     });
 
-    test('only the two chevrons match the text direction', () {
+    test('only the chevrons and log-out match the text direction', () {
       final directional = [
         for (final (index, icon) in AppIcons.all.indexed)
           if (icon.matchTextDirection) AppIcons.names[index],
       ];
 
-      expect(directional, ['chevron-left', 'chevron-right']);
+      expect(directional, ['chevron-left', 'chevron-right', 'log-out']);
       expect(AppIcons.chevronLeft.matchTextDirection, isTrue);
       expect(AppIcons.chevronRight.matchTextDirection, isTrue);
       for (final (index, name) in AppIcons.names.indexed) {

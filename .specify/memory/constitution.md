@@ -90,7 +90,9 @@ Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
 - Exactly two global blocs are provided above the router: `AuthBloc` (session) and `LocaleCubit`
   (app language, which must sit above `MaterialApp`; lives in `core/l10n/`). Every other
   bloc/cubit is scoped to its route.
-- Each feature exposes `registerXDependencies(GetIt sl)`, called from `app/di/injection.dart`.
+- Each feature has a `registerXDependencies(GetIt sl)` in `app/di/<feature>_dependencies.dart`
+  (e.g. `app/di/auth_dependencies.dart`), called from `app/di/injection.dart`. The app layer is
+  the composition root: features never register themselves.
 - Datasources, repositories and use cases → `registerLazySingleton`. Blocs/Cubits →
   `registerFactory`.
 
@@ -180,7 +182,8 @@ Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
   bar and the page scaffolds. Add a new shared component instead of duplicating one. Components with
   no design yet (password field, snackbar, search field, segment control, dropdown and picker,
   multi-line field, radio and switch rows, confirmation dialog, avatar header) are added by the
-  first spec that needs them, once Claude Design covers them. The upload tile with `dotted_border`
+  first spec that needs them, once Claude Design covers them or Maro approves a frame drawn
+  from the design tokens (recorded in that spec's plan and reviewed by him). The upload tile with `dotted_border`
   and the file row come with spec 008.
 - Every data screen MUST handle: **loading (shimmer)**, **empty**, **error with retry**, and
   **offline**.
@@ -259,8 +262,9 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   (`userType: 1`) and their features (referrals, points, withdrawals) are not supported in V1.
 - **In V1:** email/password auth, student registration, password recovery (OTP), university
   discovery, saving universities/programmes to a Saved list (favourites; the API has no
-  favourites endpoint, so their storage is `[NEEDS CLARIFICATION]` for spec 005), applying to
-  universities (`Application/apply`), my applications + status, uploading
+  favourites endpoint, so their storage is `[NEEDS CLARIFICATION]` for spec 005), guest browsing
+  (Explore without an account; account-only areas ask the student to sign in or register),
+  applying to universities (`Application/apply`), my applications + status, uploading
   the student's own documents (`Data/upload`, list with `Data/files`, delete with
   `Data/delete-file`), notifications (in-app list + push via FCM), profile/settings, contact us,
   account deletion, EN/AR localization.
@@ -279,7 +283,7 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   | --- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------- |
   | 001 | Project foundation                                         | —                                                                                  |
   | 002 | Design system & app shell                                  | —                                                                                  |
-  | 003 | Authentication & session (login, student register, logout) | `Auth/login`, `Auth/create`, `Auth/logout`                                         |
+  | 003 | Auth & session (login, student register, guest, logout)    | `Auth/login`, `Auth/create`, `Auth/logout`                                         |
   | 004 | Password recovery & change password                        | `Auth/forgot-password`, `verify-otp`, `reset-password`, `change-password`          |
   | 005 | University discovery & saved (favourites)                  | `Universities?category=` (favourites storage `[NEEDS CLARIFICATION]`)              |
   | 006 | Apply to universities                                      | `Application/apply`, `Dropdowns/Countries`                                         |
@@ -289,6 +293,8 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   | 010 | Profile, settings, contact us & account deletion           | `ContactUs/PostContactUs`, account-deletion endpoint (being built by backend)      |
   | 011 | Release readiness (stores)                                 | —                                                                                  |
 
+- Blocker for 003's guest mode: `GET Universities` answers `401` without a session (checked
+  2026-10-26). The backend team will make it public; until then guests can't load Explore.
 - Blocker for 010/011: Apple requires in-app account deletion for any app that allows sign-up.
   The backend team is building the endpoint; 011 MUST NOT ship without it.
 
@@ -324,7 +330,7 @@ other violation requires amending `CLAUDE.md` first.*
       `Future<Either<Failure, T>>` and never throw.
 - [ ] Blocs/Cubits depend only on use cases; no cross-feature `data/`/`presentation/` imports.
 - [ ] Bloc vs Cubit choice matches Principle V; states are `freezed`; forms use `FormzInput`.
-- [ ] DI registration plan: `registerXDependencies(GetIt sl)`, lazy singletons for
+- [ ] DI registration plan: `registerXDependencies(GetIt sl)` in `app/di/<feature>_dependencies.dart`, lazy singletons for
       datasources/repositories/use cases, factories for blocs/cubits.
 
 **API contract & networking**
@@ -387,4 +393,4 @@ other violation requires amending `CLAUDE.md` first.*
 5. **Compliance review.** Every `plan.md` MUST pass the Constitution Check before Phase 0 and after
    Phase 1. Every PR MUST be reviewed against the Definition of Done (Principle XIV).
 
-**Version**: 1.9.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-10-26
+**Version**: 1.12.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-10-26

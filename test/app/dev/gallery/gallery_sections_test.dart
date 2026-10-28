@@ -1,6 +1,6 @@
 /// The per-section smoke harness for the dev gallery (spec 002, T070).
 ///
-/// For each of the 16 sections, in `en` and `ar` at text scale 1.0 and 1.3,
+/// For each of the 17 sections, in `en` and `ar` at text scale 1.0 and 1.3,
 /// it pumps ONLY that section in a scroll view at 360 x 640, inside a
 /// `GalleryFrame`, and checks that nothing threw and nothing overflowed.
 ///
@@ -28,11 +28,11 @@ import '../../../helpers/component_harness.dart';
 import '../../../helpers/pump_app.dart';
 
 void main() {
-  test('lists the 16 sections with unique titles', () {
+  test('lists the 17 sections with unique titles', () {
     final titles = [for (final s in gallerySections) s.title];
 
-    expect(titles, hasLength(16));
-    expect(titles.toSet(), hasLength(16));
+    expect(titles, hasLength(17));
+    expect(titles.toSet(), hasLength(17));
   });
 
   for (final section in gallerySections) {

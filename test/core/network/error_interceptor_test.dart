@@ -1,0 +1,176 @@
+import 'package:apply_uni_app/core/config/env.dart';
+import 'package:apply_uni_app/core/config/flavor.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
+import 'package:apply_uni_app/core/error/error_reporter.dart';
+import 'package:apply_uni_app/core/error/exceptions.dart';
+import 'package:apply_uni_app/core/logging/redactor.dart';
+import 'package:apply_uni_app/core/network/api_client.dart';
+import 'package:apply_uni_app/core/network/api_endpoints.dart';
+import 'package:apply_uni_app/core/network/api_response_parser.dart';
+import 'package:apply_uni_app/core/network/dio_api_client.dart';
+import 'package:apply_uni_app/core/network/dio_factory.dart';
+import 'package:apply_uni_app/core/network/session_expired_notifier.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../../helpers/fake_http_client_adapter.dart';
+import '../../helpers/mocks.dart';
+
+const _stored = 'stored.token.sig';
+
+Object? _identity(Object? json) => json;
+
+/// The ErrorInterceptor's expiry signal, through the real interceptor chain
+/// (contracts/network-changes.md §1, one test per row).
+void main() {
+  late MockSecureStorageService storage;
+  late SessionExpiredNotifier sessionExpired;
+  late FakeHttpClientAdapter adapter;
+  late ApiClient client;
+  late List<void> emissions;
+
+  /// What secure storage answers, in turn: the first read is the auth
+  /// interceptor's (the token sent), the later ones the error interceptor's.
+  void tokenReads(List<String?> answers) {
+    var call = 0;
+    when(storage.readToken).thenAnswer(
+      (_) async => answers[call < answers.length ? call++ : answers.length - 1],
+    );
+  }
+
+  setUp(() {
+    final connectivity = MockConnectivityService();
+    storage = MockSecureStorageService();
+    sessionExpired = SessionExpiredNotifier();
+    adapter = FakeHttpClientAdapter();
+    emissions = [];
+    sessionExpired.stream.listen(emissions.add);
+    when(
+      connectivity.currentStatus,
+    ).thenAnswer((_) async => ConnectivityStatus.online);
+    tokenReads([_stored]);
+
+    final dio = createApiDio(
+      env: Env.fromMap(const {
+        'FLAVOR': 'dev',
+        'API_BASE_URL': 'https://api.example.com',
+      }, expected: Flavor.dev),
+      connectivity: connectivity,
+      secureStorage: storage,
+      sessionExpired: sessionExpired,
+      parser: const ApiResponseParser(),
+      logger: MockAppLogger(),
+      redactor: const Redactor(),
+    )..httpClientAdapter = adapter;
+    client = DioApiClient(
+      dio,
+      const ApiResponseParser(),
+      reporter: const NoopErrorReporter(),
+    );
+  });
+
+  tearDown(() => sessionExpired.dispose());
+
+  Future<Object?> getMine() =>
+      client.get(ApiEndpoints.applicationMine, parse: _identity);
+
+  Future<void> expect401(Future<Object?> request) async {
+    await expectLater(request, throwsA(isA<UnauthorizedException>()));
+    await pumpEventQueue();
+  }
+
+  test('a 401 for the stored token signals the expiry', () async {
+    adapter.enqueue(const FakeResponse(statusCode: 401));
+    await expect401(getMine());
+    expect(emissions, hasLength(1));
+  });
+
+  test('✎ a 401 with no token sent (a guest) signals nothing', () async {
+    tokenReads([null]);
+    adapter.enqueue(const FakeResponse(statusCode: 401));
+    await expect401(getMine());
+    expect(adapter.requests.single.headers, isNot(contains('Authorization')));
+    expect(emissions, isEmpty);
+  });
+
+  test('✎ a 401 for an older token (a late reply after signing in again) '
+      'signals nothing', () async {
+    tokenReads(['old.token.sig', _stored]);
+    adapter.enqueue(const FakeResponse(statusCode: 401));
+    await expect401(getMine());
+    expect(emissions, isEmpty);
+  });
+
+  test('✎ a 401 that arrives after sign-out (storage empty) signals '
+      'nothing', () async {
+    tokenReads([_stored, null]);
+    adapter.enqueue(const FakeResponse(statusCode: 401));
+    await expect401(getMine());
+    expect(emissions, isEmpty);
+  });
+
+  test('a storage error while comparing means no signal', () async {
+    var call = 0;
+    when(storage.readToken).thenAnswer((_) async {
+      if (call++ == 0) return _stored;
+      throw PlatformException(code: 'unreadable');
+    });
+    adapter.enqueue(const FakeResponse(statusCode: 401));
+    await expect401(getMine());
+    expect(emissions, isEmpty);
+  });
+
+  test('a 401 from a public path signals nothing', () async {
+    adapter.enqueue(const FakeResponse(statusCode: 401));
+    await expect401(
+      client.post(ApiEndpoints.authLogin, body: const {}, parse: _identity),
+    );
+    expect(emissions, isEmpty);
+  });
+
+  test('a 400 for wrong credentials on login signals nothing', () async {
+    adapter.enqueue(
+      FakeResponse.json(const {
+        'success': false,
+        'message': 'Invalid email or password.',
+        'data': null,
+      }, statusCode: 400),
+    );
+    await expectLater(
+      client.post(ApiEndpoints.authLogin, body: const {}, parse: _identity),
+      throwsA(isA<ServerException>()),
+    );
+    await pumpEventQueue();
+    expect(emissions, isEmpty);
+  });
+
+  test('5 parallel 401s → one expiry event (SC-003)', () async {
+    adapter.onPath(
+      ApiEndpoints.applicationMine,
+      const FakeResponse(statusCode: 401),
+    );
+    final results = await Future.wait([
+      for (var i = 0; i < 5; i++)
+        getMine().then<Object?>((_) => null, onError: (Object e) => e),
+    ]);
+    await pumpEventQueue();
+
+    expect(results, everyElement(isA<UnauthorizedException>()));
+    expect(emissions, hasLength(1));
+  });
+
+  test('a 401 is not resent (FR-021), and the token stays out of the '
+      'exception', () async {
+    adapter.enqueue(const FakeResponse(statusCode: 401));
+    final error = await getMine().then<Object?>(
+      (_) => null,
+      onError: (Object e) => e,
+    );
+    await pumpEventQueue();
+
+    expect(adapter.requests, hasLength(1));
+    expect(error, isA<UnauthorizedException>());
+    expect('$error', isNot(contains(_stored)));
+  });
+}

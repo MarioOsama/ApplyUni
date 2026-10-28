@@ -17,15 +17,21 @@ import 'package:go_router/go_router.dart';
 ///   whole shell is checked in Arabic, not just one subtree;
 /// - a link to each tab's test sub-screen, opened inside that tab's branch;
 /// - a link to the component gallery;
-/// - a link to the sample flow, which covers the tab bar.
+/// - a link to the sample flow, which covers the tab bar;
+/// - "Simulate session expiry", which ends the session as a 401 on the
+///   current token would (spec 003, US5).
 ///
 /// Dev builds only: nothing prod compiles imports `lib/app/dev/`. The
 /// section and link labels are English because the page is never
 /// user-facing (R15); only the title, shown on the entry button too, is
 /// localized.
 class DevToolsPage extends StatelessWidget {
-  /// Creates the Dev tools page.
-  const DevToolsPage({super.key});
+  /// Creates the Dev tools page. [onSimulateSessionExpiry] comes from
+  /// bootstrap's `DevServices`.
+  const DevToolsPage({required this.onSimulateSessionExpiry, super.key});
+
+  /// Signals that the session expired.
+  final VoidCallback onSimulateSessionExpiry;
 
   @override
   Widget build(BuildContext context) {
@@ -86,6 +92,21 @@ class DevToolsPage extends StatelessWidget {
                   // back here; the flow's close pops and needs a page
                   // below it.
                   onTap: () => context.pushNamed(AppRoutes.devFlow),
+                ),
+              ],
+            ),
+            SizedBox(height: AppSpacing.sectionGap),
+            Text('Session', style: headingStyle),
+            SizedBox(height: AppSpacing.s12),
+            AppListCard(
+              rows: [
+                AppListRow(
+                  title: 'Simulate session expiry',
+                  subtitle: 'As a 401 on the current token; signed in only',
+                  leading: const AppRowLeading.icon(AppIcons.logOut),
+                  // An action, not a link: no chevron.
+                  trailing: AppRowTrailing.none,
+                  onTap: onSimulateSessionExpiry,
                 ),
               ],
             ),

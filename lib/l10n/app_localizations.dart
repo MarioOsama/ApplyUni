@@ -367,6 +367,630 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dev tools'**
   String get devToolsLabel;
+
+  /// Label above the email field on the Sign in and Create account screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get authEmailLabel;
+
+  /// Example shown inside the empty email field on Sign in and Create account. It is an email address, so keep it in Latin script in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'you@example.com'**
+  String get authEmailHint;
+
+  /// Label above the password field on the Sign in and Create account screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get authPasswordLabel;
+
+  /// Accessibility label read by screen readers for the eye icon at the end of a password field while the password is hidden. Tapping it shows the password.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get authShowPassword;
+
+  /// Accessibility label read by screen readers for the eye icon at the end of a password field while the password is shown. Tapping it hides the password again.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get authHidePassword;
+
+  /// Link on the Sign in and Create account screens that opens the app without an account. A guest can browse universities but must sign in to save or apply.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue as guest'**
+  String get authContinueAsGuest;
+
+  /// Short word in the middle of a horizontal line on the Sign in screen, between the Sign in button and the Create an account button.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get authOrDivider;
+
+  /// Step count at the top of the How it works and Create account screens, for example "2 / 3". step is the current step and total the number of steps; keep {step} and {total} unchanged, they are shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{step} / {total}'**
+  String stepCounter(int step, int total);
+
+  /// Error under the first name or last name field on Create account when it is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name.'**
+  String get errorNameEmpty;
+
+  /// Error under the first name or last name field on Create account when the name is longer than 50 characters. Keep the number 50; it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at most 50 characters.'**
+  String get errorNameTooLong;
+
+  /// Error under the email field on Sign in or Create account when it is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email.'**
+  String get errorEmailEmpty;
+
+  /// Error under the email field on Sign in or Create account when what was typed is not an email address.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address.'**
+  String get errorEmailInvalid;
+
+  /// Error under the email field when the address is longer than 254 characters. Keep the number 254; it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at most 254 characters.'**
+  String get errorEmailTooLong;
+
+  /// Error under the phone number field on Create account when it is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your phone number.'**
+  String get errorPhoneEmpty;
+
+  /// Error under the phone number field on Create account when the number is not a valid phone number for the chosen country code (for example +20).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid number for this country code.'**
+  String get errorPhoneInvalid;
+
+  /// Error under the phone number field on Create account when the number, with its country code, has more than 15 digits. Keep the number 15; it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at most 15 digits, including the country code.'**
+  String get errorPhoneTooLong;
+
+  /// Error under the password field on Sign in when it is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password.'**
+  String get errorPasswordEmpty;
+
+  /// Error under the password field on Create account when the password has fewer than 6 characters (an empty password included). Keep the number 6; it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 6 characters.'**
+  String get errorPasswordTooShort;
+
+  /// Error under the password field on Create account when the password has more than 100 characters. Keep the number 100; it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at most 100 characters.'**
+  String get errorPasswordTooLong;
+
+  /// Error under a field on Create account when the server rejected what was typed there without a reason the app can show.
+  ///
+  /// In en, this message translates to:
+  /// **'Check this and try again.'**
+  String get errorFieldRejected;
+
+  /// Large title at the top of the Sign in screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get signInTitle;
+
+  /// Line under the title of the Sign in screen. The shortlist is the list of universities and programmes the student saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your shortlist and applications are waiting.'**
+  String get signInSubtitle;
+
+  /// Main button on the Sign in screen that sends the email and password.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signInButton;
+
+  /// Link under the password field on the Sign in screen that opens password recovery.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get signInForgotPassword;
+
+  /// Button on the Sign in screen, under the "or" line, that opens the Create account screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an account'**
+  String get signInCreateAccountLink;
+
+  /// Error above the Sign in button when the email and password don't match an account. It must not say which of the two is wrong, or whether the email has an account.
+  ///
+  /// In en, this message translates to:
+  /// **'The email or password is incorrect.'**
+  String get signInInvalidCredentials;
+
+  /// Error above the Sign in button when the server refuses more sign-in attempts for now.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Please try again later.'**
+  String get signInTooManyAttempts;
+
+  /// Label of the disabled Sign in button after 5 wrong passwords in a row, counting down to when the student can try again. seconds is the number of seconds left (30 at most); keep {seconds} unchanged, it is shown with Western digits (0-9) in every language. "s" is the short form of seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in {seconds} s'**
+  String signInWaitCountdown(int seconds);
+
+  /// Bold first sentence of the note at the top of the Sign in screen when the student was signed out because their session ended. Followed by the sentence in signInExpiredBannerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has expired.'**
+  String get signInExpiredBannerTitle;
+
+  /// Second sentence of the session-expired note at the top of the Sign in screen, after the bold "Your session has expired."
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign in again.'**
+  String get signInExpiredBannerBody;
+
+  /// Note at the top of the Sign in screen when the account was created but the app couldn't sign the student in by itself. The email is already filled in.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account was created. Sign in to continue.'**
+  String get signInAccountCreatedBanner;
+
+  /// Large title at the top of the Create account screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your account'**
+  String get signUpTitle;
+
+  /// Line under the title of the Create account screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Free. Your shortlist and documents stay in one place.'**
+  String get signUpSubtitle;
+
+  /// Label above the first name field on the Create account screen.
+  ///
+  /// In en, this message translates to:
+  /// **'First name'**
+  String get signUpFirstNameLabel;
+
+  /// Label above the last name (family name) field on the Create account screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Last name'**
+  String get signUpLastNameLabel;
+
+  /// Label above the phone number field (country code and number) on the Create account screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get signUpPhoneLabel;
+
+  /// Example number shown inside the empty phone number field, after the country code (+20, Egypt, by default). Keep the Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'10 1234 5678'**
+  String get signUpPhoneHint;
+
+  /// Password checklist item: the length rule.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 6 characters'**
+  String get passwordRuleLength;
+
+  /// Password checklist item. Only English capitals count.
+  ///
+  /// In en, this message translates to:
+  /// **'A capital letter (A–Z)'**
+  String get passwordRuleUpperCase;
+
+  /// Password checklist item. Only English small letters count.
+  ///
+  /// In en, this message translates to:
+  /// **'A small letter (a–z)'**
+  String get passwordRuleLowerCase;
+
+  /// Password checklist item. Only the digits 0-9 count.
+  ///
+  /// In en, this message translates to:
+  /// **'A number (0–9)'**
+  String get passwordRuleDigit;
+
+  /// Password checklist item: any character that isn't an English letter or 0-9.
+  ///
+  /// In en, this message translates to:
+  /// **'A symbol, such as _ or !'**
+  String get passwordRuleSymbol;
+
+  /// Read by screen readers after a met checklist item, such as "A number (0–9), done".
+  ///
+  /// In en, this message translates to:
+  /// **'done'**
+  String get checklistItemMet;
+
+  /// Read by screen readers after an unmet checklist item, such as "A number (0–9), not yet".
+  ///
+  /// In en, this message translates to:
+  /// **'not yet'**
+  String get checklistItemNotMet;
+
+  /// Password field error when the password is long enough but misses a checklist item.
+  ///
+  /// In en, this message translates to:
+  /// **'Add what’s missing from the list below.'**
+  String get errorPasswordWeak;
+
+  /// Main button on the Create account screen that creates the account.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get signUpButton;
+
+  /// Consent line under the Create account button. terms is the tappable signUpConsentTerms link and privacy the tappable signUpConsentPrivacy link; keep {terms} and {privacy} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'By creating an account you agree to our {terms} and {privacy}.'**
+  String signUpConsent(String terms, String privacy);
+
+  /// Tappable link inside the consent line on Create account that opens the terms of use in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms'**
+  String get signUpConsentTerms;
+
+  /// Tappable link inside the consent line on Create account that opens the privacy policy in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get signUpConsentPrivacy;
+
+  /// Short question on Create account before the "Continue as guest" link.
+  ///
+  /// In en, this message translates to:
+  /// **'Not ready?'**
+  String get signUpNotReady;
+
+  /// Question at the bottom of Create account before the "Sign in" link.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account?'**
+  String get signUpHaveAccount;
+
+  /// Link at the bottom of Create account, after "Already have an account?", that opens the Sign in screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signUpSignInLink;
+
+  /// Error under the email field on Create account when an account with this email already exists.
+  ///
+  /// In en, this message translates to:
+  /// **'This email already has an account.'**
+  String get signUpEmailTaken;
+
+  /// Link under the "This email already has an account" error that opens the Sign in screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in instead'**
+  String get signUpEmailTakenAction;
+
+  /// Error above the Create account button when the server refused to create the account and gave no reason the app can show next to a field.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t create your account. Please try again.'**
+  String get signUpGeneralError;
+
+  /// Short message shown when the Terms or Privacy Policy page can't be opened, for example because the phone has no browser.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t open the page. Please try again.'**
+  String get linkOpenFailed;
+
+  /// Title of the sheet that lists every country to choose the phone number's country code.
+  ///
+  /// In en, this message translates to:
+  /// **'Country code'**
+  String get countrySheetTitle;
+
+  /// Hint inside the search field of the country code sheet. The student can type a country name or a code such as 20.
+  ///
+  /// In en, this message translates to:
+  /// **'Search country or code'**
+  String get countrySheetSearchHint;
+
+  /// Heading above the currently chosen country at the top of the country code sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected'**
+  String get countrySheetSelected;
+
+  /// Heading above the full list of countries in the country code sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'All countries'**
+  String get countrySheetAll;
+
+  /// Title of the country code sheet's empty state when no country matches the search; countrySheetNoResults is its body.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches'**
+  String get countrySheetNoResultsTitle;
+
+  /// Shown in the country code sheet when no country matches what was typed in the search field.
+  ///
+  /// In en, this message translates to:
+  /// **'No countries match your search.'**
+  String get countrySheetNoResults;
+
+  /// Large title on the screen shown right after the account is created. firstName is the first name the student typed; keep {firstName} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re in, {firstName}'**
+  String accountCreatedTitle(String firstName);
+
+  /// Text under the title of the Account created screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is ready. Save programmes, compare them and apply with one form.'**
+  String get accountCreatedBody;
+
+  /// Line on the Account created screen saying which email the student is signed in with. email is the address; keep {email} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as {email}'**
+  String accountCreatedSignedInAs(String email);
+
+  /// Title of the first benefit on the Account created screen: saving universities and programmes.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to your shortlist'**
+  String get accountCreatedSaveTitle;
+
+  /// Line under "Save to your shortlist" on the Account created screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced across your devices'**
+  String get accountCreatedSaveBody;
+
+  /// Title of the second benefit on the Account created screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply to several universities'**
+  String get accountCreatedApplyTitle;
+
+  /// Line under "Apply to several universities" on the Account created screen.
+  ///
+  /// In en, this message translates to:
+  /// **'One form for all of them'**
+  String get accountCreatedApplyBody;
+
+  /// Title of the third benefit on the Account created screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Track every application'**
+  String get accountCreatedTrackTitle;
+
+  /// Line under "Track every application" on the Account created screen.
+  ///
+  /// In en, this message translates to:
+  /// **'We’ll tell you when anything changes'**
+  String get accountCreatedTrackBody;
+
+  /// Button on the Account created screen that opens the app's main screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Start exploring'**
+  String get accountCreatedStart;
+
+  /// Small label with a map pin on the picture of the Welcome screen, the first screen of the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Kuala Lumpur · Malaysia'**
+  String get welcomeLocation;
+
+  /// Large title of the Welcome screen, the first screen of the app. Keep the number 2,565 with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'2,565 programmes in Malaysia. We’ll help you pick one.'**
+  String get welcomeTitle;
+
+  /// Text under the title of the Welcome screen. Keep the number 28 with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'28 universities, one application form, and a counsellor who follows up for you.'**
+  String get welcomeBody;
+
+  /// Main button on the Welcome screen that opens the How it works screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Start exploring'**
+  String get welcomeStart;
+
+  /// Second button on the Welcome screen that opens the Sign in screen.
+  ///
+  /// In en, this message translates to:
+  /// **'I already have an account'**
+  String get welcomeHaveAccount;
+
+  /// Large title of the How it works screen, the second of three first-launch screens.
+  ///
+  /// In en, this message translates to:
+  /// **'How it works'**
+  String get howItWorksTitle;
+
+  /// Text under the title of the How it works screen, introducing the four numbered steps below it.
+  ///
+  /// In en, this message translates to:
+  /// **'Four steps. You do the first three; we take it from there.'**
+  String get howItWorksSubtitle;
+
+  /// Title of step 1 of 4 on the How it works screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover programmes & fields'**
+  String get howItWorksStep1Title;
+
+  /// Line under the title of step 1 on the How it works screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse by field and level'**
+  String get howItWorksStep1Body;
+
+  /// Title of step 2 of 4 on the How it works screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose programme & university'**
+  String get howItWorksStep2Title;
+
+  /// Line under the title of step 2 on the How it works screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortlist, then apply to one or several'**
+  String get howItWorksStep2Body;
+
+  /// Title of step 3 of 4 on the How it works screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents & application'**
+  String get howItWorksStep3Title;
+
+  /// Line under the title of step 3 on the How it works screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Your details, passport and supporting files'**
+  String get howItWorksStep3Body;
+
+  /// Title of step 4 of 4 on the How it works screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit your application'**
+  String get howItWorksStep4Title;
+
+  /// Line under the title of step 4 on the How it works screen.
+  ///
+  /// In en, this message translates to:
+  /// **'You authorise; we submit and follow up'**
+  String get howItWorksStep4Body;
+
+  /// Note under the four steps on the How it works screen. "Applications" is the name of the app's Applications tab.
+  ///
+  /// In en, this message translates to:
+  /// **'After you submit, follow each university in Applications. A counsellor confirms what’s needed.'**
+  String get howItWorksFootnote;
+
+  /// Button on the How it works screen that opens the Create account screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get howItWorksContinue;
+
+  /// Line under the title of the temporary Profile tab, which for now only shows the student's name, email and Sign out.
+  ///
+  /// In en, this message translates to:
+  /// **'Full account settings are coming soon.'**
+  String get profileComingSoon;
+
+  /// Small label on the temporary Profile tab, above the email the student is signed in with.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as'**
+  String get profileSignedInAs;
+
+  /// Row on the temporary Profile tab that signs the student out after they confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get profileSignOut;
+
+  /// Title of the sheet that asks the student to confirm signing out.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out?'**
+  String get signOutSheetTitle;
+
+  /// Text of the sign-out confirmation sheet, under its title.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ll need your email and password to sign in again. Your applications stay safe in your account.'**
+  String get signOutSheetBody;
+
+  /// Main button of the sign-out confirmation sheet that signs the student out.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOutConfirm;
+
+  /// Second button of the sign-out confirmation sheet that closes it and keeps the student signed in.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get signOutCancel;
+
+  /// Title shown in the Saved, Applications and Profile tabs to someone using the app without an account.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re browsing as a guest'**
+  String get guestPromptTitle;
+
+  /// Text in the Saved tab for someone using the app without an account, under the guest title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in or create an account to save universities and programmes.'**
+  String get guestPromptSavedBody;
+
+  /// Text in the Applications tab for someone using the app without an account, under the guest title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in or create an account to apply and follow your applications.'**
+  String get guestPromptApplicationsBody;
+
+  /// Text in the Profile tab for someone using the app without an account, under the guest title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in or create an account to see your profile.'**
+  String get guestPromptProfileBody;
+
+  /// Main button in the guest prompt of the Saved, Applications and Profile tabs. It opens the Sign in screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get guestPromptSignIn;
+
+  /// Second button in the guest prompt of the Saved, Applications and Profile tabs. It opens the Create account screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get guestPromptCreateAccount;
+
+  /// Title of the password recovery screen, opened from "Forgot password?" on Sign in.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset your password'**
+  String get forgotPasswordTitle;
+
+  /// Text on the temporary password recovery screen, until that feature is built in a later release.
+  ///
+  /// In en, this message translates to:
+  /// **'Resetting your password from the app is coming soon.'**
+  String get forgotPasswordPlaceholderBody;
 }
 
 class _AppLocalizationsDelegate

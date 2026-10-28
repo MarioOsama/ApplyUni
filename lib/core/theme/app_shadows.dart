@@ -6,8 +6,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 /// `tokens.json`, spec 002 data-model §5).
 ///
 /// The design is flat: cards and rows use [AppColors.line] borders, not
-/// shadows. These two values are the only elevation it defines, and no
-/// other shadow may be added (FR-007). They are getters because the shadow
+/// shadows. The foundations define two values, and no other shadow may be
+/// added (002 FR-007), except [welcomeMark], which Maro approved for spec
+/// 003 (plan, Complexity Tracking). They are getters because the shadow
 /// reads ScreenUtil, which is only initialised at runtime, and
 /// `Color.withValues` is not const.
 abstract final class AppShadows {
@@ -22,6 +23,17 @@ abstract final class AppShadows {
       color: AppColors.navy.withValues(alpha: 0.12),
       offset: Offset(0, 1.w),
       blurRadius: 3.w,
+    ),
+  ];
+
+  /// The shadow under the white circle around Welcome's mark (spec 003,
+  /// A.1: `0 12px 32px`, navy at 10%). Approved by Maro on 2026-10-27 as
+  /// the one exception to 002's two elevation tokens.
+  static List<BoxShadow> get welcomeMark => [
+    BoxShadow(
+      color: AppColors.navy.withValues(alpha: 0.10),
+      offset: Offset(0, 12.w),
+      blurRadius: 32.w,
     ),
   ];
 

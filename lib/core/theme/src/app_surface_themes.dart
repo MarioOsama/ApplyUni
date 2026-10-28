@@ -86,6 +86,7 @@ DialogThemeData _dialogTheme(AppTextStyles text) => DialogThemeData(
 BottomSheetThemeData _bottomSheetTheme() => BottomSheetThemeData(
   backgroundColor: AppColors.white,
   modalBackgroundColor: AppColors.white,
+  modalBarrierColor: AppColors.scrim,
   elevation: 0,
   modalElevation: 0,
   shadowColor: Colors.transparent,

@@ -182,6 +182,37 @@ void main() {
     });
   });
 
+  group('auth screens (spec 003, T071)', () {
+    test('text on its own fill', () {
+      const c = AppColorsExtension.light;
+      final pairs = <String, double>{
+        // Titles, step and benefit titles.
+        'textPrimary on White': _ratio(c.textPrimary, AppColors.white),
+        // Subtitles, the location chip, Account created's note.
+        'Navy on White': _ratio(AppColors.navy, AppColors.white),
+        // Step and benefit bodies, the consent line.
+        'textSecondary on White': _ratio(c.textSecondary, AppColors.white),
+        // The consent line's error.
+        'error on White': _ratio(c.error, AppColors.white),
+        // How it works' first step number, 15 px bold: not large text.
+        'step 1: White on Raspberry Deep': _ratio(
+          AppColors.white,
+          AppColors.raspberryDeep,
+        ),
+        // The other step numbers.
+        'steps 2 to 4: Navy on Ghost': _ratio(AppColors.navy, AppColors.ghost),
+      };
+      expect(pairs, hasLength(6));
+      for (final MapEntry(:key, :value) in pairs.entries) {
+        expect(value, greaterThanOrEqualTo(_normal), reason: key);
+      }
+    });
+
+    test('white on Raspberry is under 4.5, so no auth text uses it', () {
+      expect(_ratio(AppColors.white, AppColors.raspberry), lessThan(_normal));
+    });
+  });
+
   group('white text on the primary gradient', () {
     test('the stops are Raspberry Deep then Raspberry', () {
       expect(AppGradients.primary.colors, [

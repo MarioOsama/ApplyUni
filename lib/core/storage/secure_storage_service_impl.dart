@@ -24,6 +24,20 @@ class SecureStorageServiceImpl implements SecureStorageService {
   /// Key under which the signed-in user's id is stored.
   static const String userIdKey = 'user_id';
 
+  /// Key under which the signed-in student's details are stored as JSON.
+  static const String sessionDetailsKey = 'session_details';
+
+  /// Key under which the expired student's marker is stored.
+  static const String expiredStudentMarkerKey = 'expired_student_marker';
+
+  // The keys that make up a session. The marker is kept apart: it must
+  // survive an expiry (clear) and go only on an explicit sign-out (clearAll).
+  static const List<String> _sessionKeys = [
+    tokenKey,
+    userIdKey,
+    sessionDetailsKey,
+  ];
+
   // `encryptedSharedPreferences` is deprecated in v10 (research R2); the v10
   // default Keystore ciphers are used instead. `resetOnError` wipes values
   // the keystore can no longer decrypt, so the session is simply absent.
@@ -64,12 +78,36 @@ class SecureStorageServiceImpl implements SecureStorageService {
   Future<void> writeUserId(String userId) => _write(userIdKey, userId);
 
   @override
-  Future<void> clear() async {
-    // Only our own keys: `deleteAll` would also wipe values other code may
-    // store later. Both deletes are attempted so a failure on one doesn't
-    // leave the other behind.
+  Future<String?> readSessionDetails() => _read(sessionDetailsKey);
+
+  @override
+  Future<void> writeSessionDetails(String json) =>
+      _write(sessionDetailsKey, json);
+
+  @override
+  Future<String?> readExpiredStudentMarker() => _read(expiredStudentMarkerKey);
+
+  @override
+  Future<void> writeExpiredStudentMarker(String marker) =>
+      _write(expiredStudentMarkerKey, marker);
+
+  @override
+  Future<void> deleteExpiredStudentMarker() =>
+      _delete(const [expiredStudentMarkerKey]);
+
+  @override
+  Future<void> clear() => _delete(_sessionKeys);
+
+  @override
+  Future<void> clearAll() =>
+      _delete(const [..._sessionKeys, expiredStudentMarkerKey]);
+
+  // Only our own keys: `deleteAll` would also wipe values other code may
+  // store later. Every delete is attempted so a failure on one doesn't leave
+  // the others behind.
+  Future<void> _delete(List<String> keys) async {
     PlatformException? failure;
-    for (final key in const [tokenKey, userIdKey]) {
+    for (final key in keys) {
       try {
         await _storage.delete(key: key);
       } on PlatformException catch (e) {

@@ -22,18 +22,25 @@ import 'package:flutter/material.dart';
 /// Split out of `app_list_row.dart` to keep that file within the size
 /// limit; only the row uses it.
 class ListRowSlot extends StatelessWidget {
-  /// Draws [option] before the title.
-  const ListRowSlot.leading(AppRowLeading option, {super.key})
-    : _leading = option,
-      _trailing = null;
+  /// Draws [option] before the title; [accent] turns an icon Raspberry
+  /// Deep.
+  const ListRowSlot.leading(
+    AppRowLeading option, {
+    bool accent = false,
+    super.key,
+  }) : _leading = option,
+       _trailing = null,
+       _accent = accent;
 
   /// Draws [option] at the end of the row.
   const ListRowSlot.trailing(AppRowTrailing option, {super.key})
     : _leading = null,
-      _trailing = option;
+      _trailing = option,
+      _accent = false;
 
   final AppRowLeading? _leading;
   final AppRowTrailing? _trailing;
+  final bool _accent;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +62,15 @@ class ListRowSlot extends StatelessWidget {
       AppRowIconLeading(:final icon) => Icon(
         icon,
         size: AppIconSizes.rowLarge,
-        color: AppColors.navy,
+        color: _accent ? AppColors.raspberryDeep : AppColors.navy,
+      ),
+      // As A.11 draws it; the bubble is decorative by itself.
+      AppRowBubbleLeading(:final icon) => IconBubble(
+        icon: icon,
+        size: AppSizes.iconBubble,
+        iconSize: AppIconSizes.rowLarge,
+        background: AppColors.blush,
+        iconColor: AppColors.raspberryDeep,
       ),
       // The bubble excludes itself from semantics, so the checked state is
       // set outside it; it merges into the row's node.

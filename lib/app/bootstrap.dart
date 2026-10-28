@@ -5,17 +5,29 @@ import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/font_licenses.dart';
 import 'package:apply_uni_app/app/orientation.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
+import 'package:apply_uni_app/app/router/auth_guard.dart';
+import 'package:apply_uni_app/app/router/auth_refresh.dart';
 import 'package:apply_uni_app/app/router/dev_routes.dart';
+import 'package:apply_uni_app/app/router/onboarding_status.dart';
+import 'package:apply_uni_app/app/session_at_launch.dart';
 import 'package:apply_uni_app/core/config/env.dart';
+import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/logging/redactor.dart';
 import 'package:apply_uni_app/core/logging/sentry_scrubber.dart';
+import 'package:apply_uni_app/core/network/session_expired_notifier.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
+import 'package:apply_uni_app/core/usecase/usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/launch_state.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/mark_onboarding_seen_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/restore_session_usecase.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 /// Starts the app: the single launch sequence shared by every flavor's
@@ -28,7 +40,10 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 /// entry. Only `main_dev.dart` passes it, since only it may import
 /// `lib/app/dev/` (research R11); prod passes nothing, so the compiler
 /// drops the dev pages from prod builds.
-Future<void> bootstrap(Env Function() loadEnv, {DevRoutes? dev}) async {
+Future<void> bootstrap(
+  Env Function() loadEnv, {
+  DevRoutes Function(DevServices services)? dev,
+}) async {
   // 1. Platform channels (preferences, secure storage) need the binding.
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -99,7 +114,11 @@ void _configureSentry(SentryFlutterOptions options, Env env) {
 
 /// Runs the launch from DI onwards: inside Sentry's `appRunner` when crash
 /// reporting is on, directly otherwise.
-Future<void> _start(Env env, AppLogger logger, DevRoutes? dev) async {
+Future<void> _start(
+  Env env,
+  AppLogger logger,
+  DevRoutes Function(DevServices services)? dev,
+) async {
   // 6. Dependencies.
   await configureDependencies(env);
 
@@ -113,29 +132,82 @@ Future<void> _start(Env env, AppLogger logger, DevRoutes? dev) async {
   final localeCubit = sl<LocaleCubit>();
   await localeCubit.init(PlatformDispatcher.instance.locales);
 
-  // 9. The single launch-decision point (FR-007). No guards yet, so launch
-  //    always lands on the Explore tab (`/` redirects there). Spec 003
-  //    passes `guards: [AuthGuard(...)]` here, so launch lands on login or
-  //    Explore.
-  final router = AppRouter.create(
+  // 9. The session, restored before runApp so the first frame is already
+  //    the right screen: a saved session never flashes Sign in (FR-017).
+  //    The use case never fails; a Left would start signed out.
+  final launch = await sl<RestoreSessionUseCase>()(const NoParams());
+  final session = SessionAtLaunch.from(
+    launch.getOrElse((_) => const SignedOutAtLaunch(onboardingSeen: false)),
+  );
+  final onboarding = OnboardingStatus(
+    seen: session.onboardingSeen,
+    save: () => sl<MarkOnboardingSeenUseCase>()(const NoParams()),
+  );
+  final authBloc = sl<AuthBloc>(param1: session.authState);
+
+  // 10. The single launch-decision point (FR-007): the auth guard sends the
+  //     launch location to Sign in or Explore, and re-runs on every session
+  //     change.
+  final router = createSessionRouter(
     flavor: env.flavor,
     errorReporter: reporter,
-    dev: dev,
+    authBloc: authBloc,
+    onboarding: onboarding,
+    // The dev pages get their services here, after DI, so none of them
+    // reads the service locator.
+    dev: dev?.call(
+      DevServices(
+        simulateSessionExpiry: sl<SessionExpiredNotifier>().notifyExpired,
+      ),
+    ),
   );
 
-  // 10. Bundled-font licences (FR-011). Only a collector is registered: the
+  // 11. Bundled-font licences (FR-011). Only a collector is registered: the
   //     files are read when the licence page opens, not at launch.
   registerFontLicenses();
 
-  // 11. Start the UI.
-  runApp(App(env: env, router: router, localeCubit: localeCubit));
+  // 12. Start the UI.
+  runApp(
+    App(
+      env: env,
+      router: router,
+      localeCubit: localeCubit,
+      authBloc: authBloc,
+    ),
+  );
 
-  // 12. Only once the app has actually drawn does the launch count.
-  final preferences = sl<PreferencesService>();
+  // 13. Only once the app has actually drawn does the launch count.
   WidgetsBinding.instance.addPostFrameCallback(
-    (_) => unawaited(_markFirstLaunchDone(preferences, logger)),
+    (_) => unawaited(_markFirstLaunchDone(sl<PreferencesService>(), logger)),
   );
 }
+
+/// Builds the app's router with the session guard (contracts/auth-routing.md):
+/// the [AuthGuard] reads [authBloc] and [onboarding], and every new session
+/// state re-runs it. Reaching Sign in or Create account marks [onboarding]
+/// as seen.
+///
+/// Public so the boot tests build the same router as the app.
+GoRouter createSessionRouter({
+  required Flavor flavor,
+  required ErrorReporter errorReporter,
+  required AuthBloc authBloc,
+  required OnboardingStatus onboarding,
+  DevRoutes? dev,
+}) => AppRouter.create(
+  flavor: flavor,
+  errorReporter: errorReporter,
+  guards: [
+    AuthGuard(
+      authState: () => authBloc.state,
+      onboarding: onboarding,
+      isDevFlavor: flavor == Flavor.dev,
+    ),
+  ],
+  refreshListenable: AuthRefresh(authBloc),
+  onboarding: onboarding,
+  dev: dev,
+);
 
 /// Routes uncaught errors to [logger] and [reporter].
 ///

@@ -40,12 +40,20 @@ void main() {
     expect(text, contains('Lucide Contributors'));
   });
 
-  test('adds exactly the Cairo and Lucide entries', () async {
+  test('lists the CLDR licence from its Unicode License v3 file', () async {
+    registerFontLicenses();
+
+    final text = await licenseTextFor('CLDR');
+    expect(text, contains('UNICODE LICENSE V3'));
+    expect(text, contains('Unicode, Inc.'));
+  });
+
+  test('adds exactly the Cairo, Lucide and CLDR entries', () async {
     registerFontLicenses();
 
     final packages = await LicenseRegistry.licenses
         .expand((entry) => entry.packages)
         .toList();
-    expect(packages, ['Cairo', 'Lucide']);
+    expect(packages, ['Cairo', 'Lucide', 'CLDR']);
   });
 }

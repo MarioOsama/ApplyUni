@@ -1,9 +1,13 @@
 import 'package:apply_uni_app/core/theme/app_theme.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+
+import '../features/auth/auth_bloc_setup.dart';
 
 /// Pumps widgets inside the same shell the app uses: ScreenUtil, the light
 /// theme and the generated localizations.
@@ -73,12 +77,21 @@ extension PumpRouterApp on WidgetTester {
   /// The caller owns [router] and disposes it, for example with
   /// `addTearDown(router.dispose)`. [locale], [size], [textScale] and
   /// [settle] work as in [PumpApp.pumpApp].
+  ///
+  /// [wrap] puts widgets above the app, as `App` puts its global blocs
+  /// above the router (pages such as Sign in read `AuthBloc` there).
+  ///
+  /// An `AuthBloc` in [authState] is always provided above [wrap], as `App`
+  /// always provides one: the Profile tab reads it. A bloc that [wrap]
+  /// provides is nearer, so it wins.
   Future<void> pumpRouterApp(
     GoRouter router, {
     Locale locale = const Locale('en'),
     Size size = const Size(402, 874),
     double textScale = 1.0,
     bool settle = true,
+    Widget Function(Widget app)? wrap,
+    AuthState authState = const AuthState.unauthenticated(),
   }) async {
     view
       ..physicalSize = size
@@ -86,27 +99,32 @@ extension PumpRouterApp on WidgetTester {
     addTearDown(view.resetPhysicalSize);
     addTearDown(view.resetDevicePixelRatio);
 
-    await pumpWidget(
-      ScreenUtilInit(
-        designSize: const Size(402, 874),
-        minTextAdapt: true,
-        splitScreenMode: true,
-        builder: (_, _) => MaterialApp.router(
-          theme: AppTheme.light(locale),
-          themeMode: ThemeMode.light,
-          locale: locale,
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.linear(textScale)),
-            // Safe: MaterialApp.router always passes the router's widget as
-            // the child.
-            child: child!,
-          ),
-          routerConfig: router,
+    final app = ScreenUtilInit(
+      designSize: const Size(402, 874),
+      minTextAdapt: true,
+      splitScreenMode: true,
+      builder: (_, _) => MaterialApp.router(
+        theme: AppTheme.light(locale),
+        themeMode: ThemeMode.light,
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          // Safe: MaterialApp.router always passes the router's widget as
+          // the child.
+          child: child!,
         ),
+        routerConfig: router,
+      ),
+    );
+    await pumpWidget(
+      BlocProvider<AuthBloc>(
+        // Built in the test body, so it lives in the test's fake-async zone.
+        create: (_) => testAuthBloc(authState),
+        child: wrap == null ? app : wrap(app),
       ),
     );
     if (settle) {

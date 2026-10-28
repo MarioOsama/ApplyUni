@@ -22,11 +22,17 @@ abstract interface class ApiClient {
   });
 
   /// Sends a `POST` to [path] with a JSON [body].
+  ///
+  /// [headers] are added to the request. The auth interceptor still owns
+  /// `Authorization`: a stored token replaces a caller's value, and only
+  /// with no stored token is the caller's value sent (sign-out relies on
+  /// this, spec 003).
   Future<T> post<T>(
     String path, {
     required T Function(Object? json) parse,
     Object? body,
     Map<String, Object?>? query,
+    Map<String, String>? headers,
     bool unwrap = true,
   });
 

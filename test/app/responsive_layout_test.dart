@@ -12,11 +12,13 @@ import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/not_found/presentation/pages/not_found_page.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../features/auth/auth_samples.dart';
 import '../helpers/mocks.dart';
 import '../helpers/pump_app.dart';
 
@@ -74,6 +76,7 @@ Future<void> Function(WidgetTester, _Layout) _openTab(
   AppTab tab, {
   Flavor flavor = Flavor.prod,
   DevRoutes? dev,
+  AuthState authState = const AuthState.unauthenticated(),
 }) => (tester, layout) async {
   // One router per test: rootNavigatorKey is a static GlobalKey.
   final router = AppRouter.create(
@@ -87,6 +90,7 @@ Future<void> Function(WidgetTester, _Layout) _openTab(
     size: layout.size,
     textScale: layout.textScale,
     locale: layout.locale,
+    authState: authState,
   );
   if (tab != AppTab.explore) {
     router.go(tab.path);
@@ -175,11 +179,15 @@ void _expectAllTextContrast(WidgetTester tester) {
 
 final List<_PageCase> _pages = [
   // Prod, the shipping config. isRelease defaults to kReleaseMode, which is
-  // false under flutter test, so Profile shows the test error button.
+  // false under flutter test, so Profile shows the test error button. Signed
+  // in, so Profile is the sign-out page (A.11), which has the button.
   for (final tab in AppTab.values)
     _PageCase(
       '${tab.name} tab prod (debug)',
-      _openTab(tab),
+      _openTab(
+        tab,
+        authState: const AuthState.authenticated(student: sampleStudent),
+      ),
       () => [
         _banner(),
         find.byType(AppTabBar),

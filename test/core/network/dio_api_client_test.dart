@@ -171,6 +171,21 @@ void main() {
     },
   );
 
+  test('post headers reach the adapter next to the defaults', () async {
+    adapter.enqueue(FakeResponse.json(const {'success': true, 'data': null}));
+
+    await client.post(
+      ApiEndpoints.applicationMine,
+      body: const {'any': 'body'},
+      headers: const {'X-Spec': '003'},
+      parse: identity,
+    );
+
+    final sent = adapter.requests.single.headers;
+    expect(sent['X-Spec'], '003');
+    expect(sent['Authorization'], 'Bearer token');
+  });
+
   test('6. 400 validation fixture → ValidationException', () async {
     adapter.enqueue(fakeFromFixture('validation_problem_missing_query'));
 

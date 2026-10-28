@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:apply_uni_app/core/theme/app_colors.dart';
+import 'package:apply_uni_app/core/theme/app_icon_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_radii.dart';
 import 'package:apply_uni_app/core/theme/app_sizes.dart';
+import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_strokes.dart';
 import 'package:flutter/painting.dart';
 
@@ -14,6 +16,17 @@ import 'package:flutter/painting.dart';
 /// scaled to a 360-wide phone is under 48 (R4, FR-041).
 double get fieldMinHeight =>
     math.max(AppSizes.fieldHeight, AppSizes.minTapTarget);
+
+/// The field box's end padding when it holds a suffix (the password eye).
+///
+/// A suffix is an [AppSizes.minTapTarget] box around an [AppIconSizes.row]
+/// glyph. Shrinking the padding by the target's overhang keeps the glyph
+/// [AppSpacing.s16] from the border, where the export draws it, while the
+/// target reaches into the padding. Floored at zero on narrow phones.
+double get fieldSuffixEndInset => math.max(
+  0,
+  AppSpacing.s16 - (AppSizes.minTapTarget - AppIconSizes.row) / 2,
+);
 
 /// The resting field box (C:TextField default): white, a lineStrong
 /// hairline and r14.

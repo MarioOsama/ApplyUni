@@ -1,0 +1,23 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoic3R1ZGVudCIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL25hbWVpZGVudGlmaWVyIjoiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAxIiwianRpIjoiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAxIiwiaHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93cy8yMDA4LzA2L2lkZW50aXR5L2NsYWltcy9yb2xlIjoiQ2xpZW50IiwiZXhwIjo0MTAyNTMxMjAwLCJpc3MiOiJzeXN0ZW0uYWJlZXJlZHVjYXRpb24uY29tIiwiYXVkIjoic3lzdGVtLmFiZWVyZWR1Y2F0aW9uLmNvbSJ9.<sig>",
+      "expiration": "2100-01-02T00:00:00Z",
+      "user": {
+        "id": "00000000-0000-0000-0000-000000000001",
+        "role": "Client",
+        "firstName": "Test",
+        "lastName": "Student",
+        "phoneNumber": "01000000000",
+        "email": "student@example.com",
+        "referralCode": null
+      }
+    }
+  }
+}

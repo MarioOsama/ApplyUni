@@ -253,6 +253,51 @@ void main() {
     );
   });
 
+  test('spec 003 auth bodies in an event leave no personal value', () {
+    // SC-008: the sign-up and sign-in bodies, wherever an event could carry
+    // them (request data, a custom context, a breadcrumb).
+    const signUp = <String, Object?>{
+      'email': 'layla+003@example.com',
+      'userName': 'layla+003@example.com',
+      'firstName': 'Layla',
+      'lastName': 'Al-Sayed',
+      'password': 'Pa55-word',
+      'phoneNumber': '+201012345678',
+      'userType': 2,
+    };
+    const signIn = <String, Object?>{
+      'email': 'layla+003@example.com',
+      'password': 'Pa55-word',
+      'deviceToken': null,
+    };
+    final event = SentryEvent(
+      message: SentryMessage('Auth/create failed: ${jsonEncode(signUp)}'),
+      request: SentryRequest(
+        url: 'https://api.example.com/api/Auth/create',
+        method: 'POST',
+        data: signUp,
+      ),
+      contexts: Contexts()..['auth'] = signIn,
+      breadcrumbs: [Breadcrumb(message: 'login', data: signIn)],
+    );
+    const secrets = [
+      'layla+003@example.com',
+      'Layla',
+      'Al-Sayed',
+      'Pa55-word',
+      '201012345678',
+    ];
+    for (final secret in secrets) {
+      expect(encode(event), contains(secret), reason: secret);
+    }
+
+    final json = encode(scrubber.beforeSend(event, Hint())!);
+
+    for (final secret in secrets) {
+      expect(json, isNot(contains(secret)), reason: secret);
+    }
+  });
+
   group('SentryScrubber.beforeBreadcrumb', () {
     test('keeps a null breadcrumb null', () {
       expect(scrubber.beforeBreadcrumb(null, Hint()), isNull);

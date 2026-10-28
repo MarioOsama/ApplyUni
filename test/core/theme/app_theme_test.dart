@@ -17,8 +17,10 @@ const _ar = Locale('ar');
 
 /// The English line height of every style that has one, written out from
 /// data-model §2 rather than read from AppTextRole, so the test can't agree
-/// with a wrong table. These 15 are exactly the styles Arabic boosts
-/// (FR-005, research R2); every other style uses the font's natural height.
+/// with a wrong table. These 16 are exactly the styles Arabic boosts
+/// (FR-005, research R2): spec 002's data-model §2 lists 15, and spec
+/// 003's data-model §11 adds `authTitle`.
+/// Every other style uses the font's natural height.
 const _designLineHeights = <AppTextRole, double>{
   AppTextRole.display: 1.15,
   AppTextRole.hero: 1.15,
@@ -35,6 +37,7 @@ const _designLineHeights = <AppTextRole, double>{
   AppTextRole.fieldTileLabel: 1.3,
   AppTextRole.feeNote: 1.5,
   AppTextRole.navSubtitle: 1.5,
+  AppTextRole.authTitle: 1.3,
 };
 
 /// What Arabic adds to each of those line heights (research R2).
@@ -91,6 +94,16 @@ void main() {
       expect(theme.brightness, Brightness.light);
       expect(theme.colorScheme.brightness, Brightness.light);
       expect(theme.useMaterial3, isTrue);
+    });
+
+    testWidgets('dims the page behind a sheet with ink at 45% (A.12, '
+        'A.13)', (tester) async {
+      await tester.pumpApp(const SizedBox.shrink());
+
+      final sheets = AppTheme.light(_en).bottomSheetTheme;
+
+      expect(sheets.modalBarrierColor, AppColors.scrim);
+      expect(AppColors.scrim, AppColors.ink.withValues(alpha: 0.45));
     });
 
     testWidgets('maps every ColorScheme role to its token', (tester) async {
@@ -178,8 +191,8 @@ void main() {
       ar = arStyles!;
     }
 
-    test('the expected set is the 15 styles data-model §2 lists', () {
-      expect(_designLineHeights, hasLength(15));
+    test('the expected set is data-model §2 plus authTitle', () {
+      expect(_designLineHeights, hasLength(16));
     });
 
     testWidgets('adds exactly 0.15 to every style with a line height', (
@@ -348,6 +361,14 @@ void main() {
       expect(AppRadii.pillBorder, const BorderRadius.all(AppRadii.pill));
       expect(AppShadows.segmentThumb, hasLength(1));
       expect(AppShadows.heroScrim.colors, hasLength(2));
+      // Spec 003's one approved exception (A.1).
+      expect(AppShadows.welcomeMark, [
+        BoxShadow(
+          color: AppColors.navy.withValues(alpha: 0.10),
+          offset: const Offset(0, 12),
+          blurRadius: 32,
+        ),
+      ]);
     });
   });
 }
