@@ -1,3 +1,4 @@
+import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/how_it_works_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/how_it_works_steps.dart';
@@ -59,6 +60,33 @@ void main() {
         }
         expect(find.text(l10n.howItWorksFootnote), findsOneWidget);
         expect(continueButton(l10n), findsOneWidget);
+      });
+
+      testWidgets('step 1 is white on Raspberry Deep, the others Navy on '
+          'Ghost: the pairs contrast_test.dart audits (T071)', (tester) async {
+        await tester.pumpApp(page(), locale: lang);
+
+        for (final (number, fg, bg) in [
+          ('1', AppColors.white, AppColors.raspberryDeep),
+          ('2', AppColors.navy, AppColors.ghost),
+          ('3', AppColors.navy, AppColors.ghost),
+          ('4', AppColors.navy, AppColors.ghost),
+        ]) {
+          final digit = find.descendant(
+            of: find.byType(HowItWorksSteps),
+            matching: find.text(number),
+          );
+          expect(tester.widget<Text>(digit).style?.color, fg, reason: number);
+          final circle = tester.widget<Container>(
+            find.ancestor(of: digit, matching: find.byType(Container)).first,
+          );
+          expect(
+            // The circle is drawn by its decoration, so it has one.
+            (circle.decoration! as BoxDecoration).color,
+            bg,
+            reason: number,
+          );
+        }
       });
 
       testWidgets('at the design size, Continue sits at the bottom with '

@@ -10,8 +10,12 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 
 /// How it works' card of the four steps of applying (A.2), each with its
-/// number in a circle: Raspberry for the first, which the student starts
-/// with, Ghost for the others.
+/// number in a circle: Raspberry Deep for the first, which the student
+/// starts with, Ghost for the others.
+///
+/// The export draws the first circle Raspberry, but white 15 px text on it
+/// is 4.12:1, under AA's 4.5; Raspberry Deep passes, as for 002's white
+/// text (spec 003, T071).
 ///
 /// The rows are read, not tapped, like Account created's card.
 class HowItWorksSteps extends StatelessWidget {
@@ -84,7 +88,7 @@ class _StepRow extends StatelessWidget {
                 height: AppSizes.stepNumber,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: first ? AppColors.raspberry : AppColors.ghost,
+                  color: first ? AppColors.raspberryDeep : AppColors.ghost,
                   shape: BoxShape.circle,
                 ),
                 child: Text(

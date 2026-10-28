@@ -3,6 +3,7 @@ import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/app_country_code_sheet.dart';
 import 'package:apply_uni_app/core/widgets/app_empty_state.dart';
 import 'package:apply_uni_app/core/widgets/src/country_row.dart';
+import 'package:apply_uni_app/core/widgets/src/country_search_field.dart';
 import 'package:apply_uni_app/core/widgets/src/interactive_surface.dart';
 import 'package:apply_uni_app/core/widgets/src/nav_leading_button.dart';
 import 'package:apply_uni_app/l10n/app_localizations_ar.dart';
@@ -26,12 +27,14 @@ List<AppCountryItem<String>> _search(String query) => [
       item,
 ];
 
+const String _hint = 'Search country or code';
+
 AppCountryCodeSheet<String> _sheet({
   List<AppCountryItem<String>> items = _items,
   String selected = 'EG',
 }) => AppCountryCodeSheet<String>(
   title: 'Country code',
-  searchHint: 'Search country or code',
+  searchHint: _hint,
   selectedLabel: 'Selected',
   allLabel: 'All countries',
   noResultsTitle: 'No matches',
@@ -90,6 +93,45 @@ void main() {
     expect(_rows, findsNWidgets(_items.length + 1));
   });
 
+  testWidgets('the search box is the hit area for touch and screen '
+      'readers: a tap in its padding focuses the input, and its semantics '
+      'node is the whole box, 48 or more at 360 × 640 × 1.3 (T071)', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    for (final locale in ComponentLayout.locales) {
+      await pumpComponent(
+        tester,
+        (_) => _sheet(),
+        locale: locale,
+        size: ComponentLayout.smallSize,
+        textScale: ComponentLayout.largeTextScale,
+      );
+      final box = find.byType(CountrySearchField);
+      final rect = tester.getRect(box);
+      final node = tester.getSemantics(find.bySemanticsLabel(_hint));
+      expect(node.rect.width, moreOrLessEquals(rect.width, epsilon: 0.01));
+      expect(node.rect.height, moreOrLessEquals(rect.height, epsilon: 0.01));
+      expect(node.rect.height, greaterThanOrEqualTo(48));
+
+      final input = tester.getRect(find.byType(EditableText));
+      // Below the input, inside the box.
+      final tap = Offset(input.center.dx, (input.bottom + rect.bottom) / 2);
+      expect(rect.contains(tap) && !input.contains(tap), isTrue);
+      await tester.tapAt(tap);
+      await tester.pump();
+      expect(
+        tester
+            .widget<EditableText>(find.byType(EditableText))
+            .focusNode
+            .hasFocus,
+        isTrue,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+    semantics.dispose();
+  });
+
   testWidgets('no match shows the empty state', (tester) async {
     await pumpComponent(tester, (_) => _sheet(), gutter: false);
 
@@ -122,7 +164,7 @@ void main() {
           onPressed: () => showAppCountryCodeSheet<String>(
             context,
             title: 'Country code',
-            searchHint: 'Search country or code',
+            searchHint: _hint,
             selectedLabel: 'Selected',
             allLabel: 'All countries',
             noResultsTitle: 'No matches',
@@ -147,7 +189,7 @@ void main() {
           onPressed: () async => picked = await showAppCountryCodeSheet(
             context,
             title: 'Country code',
-            searchHint: 'Search country or code',
+            searchHint: _hint,
             selectedLabel: 'Selected',
             allLabel: 'All countries',
             noResultsTitle: 'No matches',
