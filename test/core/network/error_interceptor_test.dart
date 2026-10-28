@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../features/auth/auth_fixtures.dart';
 import '../../helpers/fake_http_client_adapter.dart';
 import '../../helpers/mocks.dart';
 
@@ -172,5 +173,81 @@ void main() {
     expect(adapter.requests, hasLength(1));
     expect(error, isA<UnauthorizedException>());
     expect('$error', isNot(contains(_stored)));
+  });
+
+  group('spec 004 replies, pinned with the fixtures (network-changes §2)', () {
+    Future<Object?> changePassword() => client.post(
+      ApiEndpoints.authChangePassword,
+      body: const {
+        'currentPassword': 'x',
+        'newPassword': 'y',
+        'confirmPassword': 'y',
+      },
+      parse: _identity,
+    );
+
+    test('a wrong current password (400) is a ServerException and never an '
+        'expiry (FR-031)', () async {
+      adapter.enqueue(authFakeResponse('change_wrong_current_400'));
+
+      await expectLater(
+        changePassword(),
+        throwsA(
+          isA<ServerException>().having((e) => e.statusCode, 'status', 400),
+        ),
+      );
+      await pumpEventQueue();
+
+      expect(
+        adapter.requests.single.headers['Authorization'],
+        'Bearer $_stored',
+      );
+      expect(emissions, isEmpty);
+      expect(sessionExpired.isExpired, isFalse);
+    });
+
+    test(
+      'a 401 for the stored token signals the expiry once (FR-026)',
+      () async {
+        adapter.enqueue(authFakeResponse('change_no_token_401'));
+
+        await expect401(changePassword());
+
+        expect(
+          adapter.requests.single.headers['Authorization'],
+          'Bearer $_stored',
+        );
+        expect(emissions, hasLength(1));
+      },
+    );
+
+    for (final path in [
+      ApiEndpoints.authForgotPassword,
+      ApiEndpoints.authVerifyOtp,
+      ApiEndpoints.authResetPassword,
+    ]) {
+      group(path, () {
+        test('a 400 signals nothing', () async {
+          adapter.enqueue(authFakeResponse('verify_invalid_code_400'));
+
+          await expectLater(
+            client.post(path, body: const {}, parse: _identity),
+            throwsA(isA<ServerException>()),
+          );
+          await pumpEventQueue();
+
+          expect(emissions, isEmpty);
+        });
+
+        test('a 401 signals nothing (public endpoint)', () async {
+          adapter.enqueue(const FakeResponse(statusCode: 401));
+
+          await expect401(client.post(path, body: const {}, parse: _identity));
+
+          expect(adapter.requests.single.headers['Authorization'], isNull);
+          expect(emissions, isEmpty);
+        });
+      });
+    }
   });
 }

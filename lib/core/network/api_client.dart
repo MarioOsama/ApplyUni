@@ -27,12 +27,17 @@ abstract interface class ApiClient {
   /// `Authorization`: a stored token replaces a caller's value, and only
   /// with no stored token is the caller's value sent (sign-out relies on
   /// this, spec 003).
+  ///
+  /// [receiveTimeout] replaces the default 30 s wait for the reply. Only a
+  /// call whose spec records why may pass one (CLAUDE.md §5); `null` keeps
+  /// the default.
   Future<T> post<T>(
     String path, {
     required T Function(Object? json) parse,
     Object? body,
     Map<String, Object?>? query,
     Map<String, String>? headers,
+    Duration? receiveTimeout,
     bool unwrap = true,
   });
 

@@ -178,6 +178,79 @@ void main() {
     });
   });
 
+  group('change-password attempts (spec 004)', () {
+    const failuresKey = PreferencesServiceImpl.changePasswordFailuresKey;
+    const waitKey = PreferencesServiceImpl.changePasswordWaitUntilKey;
+
+    test(
+      'keys are change_password_failures and change_password_wait_until',
+      () {
+        expect(failuresKey, 'change_password_failures');
+        expect(waitKey, 'change_password_wait_until');
+      },
+    );
+
+    test('failures default to 0, and to 0 for a wrong type', () async {
+      expect(await (await serviceWith({})).readChangePasswordFailures(), 0);
+      expect(
+        await (await serviceWith({
+          failuresKey: '3',
+        })).readChangePasswordFailures(),
+        0,
+      );
+    });
+
+    test('writeChangePasswordFailures stores the count', () async {
+      final service = await serviceWith({});
+
+      await service.writeChangePasswordFailures(4);
+
+      expect(await service.readChangePasswordFailures(), 4);
+    });
+
+    test('wait end defaults to null, and to null for a wrong type', () async {
+      expect(
+        await (await serviceWith({})).readChangePasswordWaitUntil(),
+        isNull,
+      );
+      expect(
+        await (await serviceWith({
+          waitKey: true,
+        })).readChangePasswordWaitUntil(),
+        isNull,
+      );
+    });
+
+    test(
+      'writeChangePasswordWaitUntil stores the end, and null removes it',
+      () async {
+        final service = await serviceWith({});
+
+        await service.writeChangePasswordWaitUntil(1700000000000);
+        expect(await service.readChangePasswordWaitUntil(), 1700000000000);
+
+        await service.writeChangePasswordWaitUntil(null);
+        expect(await service.readChangePasswordWaitUntil(), isNull);
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.containsKey(waitKey), isFalse);
+      },
+    );
+
+    test('is separate from the sign-in count', () async {
+      final service = await serviceWith({
+        PreferencesServiceImpl.signInFailuresKey: 2,
+        PreferencesServiceImpl.signInWaitUntilKey: 1700000000000,
+      });
+
+      await service.writeChangePasswordFailures(4);
+      await service.writeChangePasswordWaitUntil(null);
+
+      expect(await service.readSignInFailures(), 2);
+      expect(await service.readSignInWaitUntil(), 1700000000000);
+      expect(await service.readChangePasswordFailures(), 4);
+    });
+  });
+
   group('write errors', () {
     late _MockSharedPreferences prefs;
     late PreferencesServiceImpl service;
@@ -232,6 +305,9 @@ void main() {
         () => service.writeSignInFailures(1),
         () => service.writeSignInWaitUntil(1),
         () => service.writeSignInWaitUntil(null),
+        () => service.writeChangePasswordFailures(1),
+        () => service.writeChangePasswordWaitUntil(1),
+        () => service.writeChangePasswordWaitUntil(null),
       ]) {
         await expectLater(write(), throwsA(isA<CacheException>()));
       }

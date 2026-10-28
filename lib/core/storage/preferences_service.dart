@@ -1,5 +1,6 @@
 /// Non-sensitive app preferences: the chosen language, the first-launch and
-/// onboarding flags, guest mode, and the device's sign-in attempt count.
+/// onboarding flags, guest mode, and the device's sign-in and
+/// change-password attempt counts.
 ///
 /// Secrets never go here (CLAUDE.md §7); they belong in
 /// `SecureStorageService`. Abstracted so repositories and bootstrap can be
@@ -63,4 +64,25 @@ abstract class PreferencesService {
   ///
   /// Throws `CacheException` if the write fails.
   Future<void> writeSignInWaitUntil(int? epochMs);
+
+  /// Reads the number of wrong current passwords in a row on Change
+  /// password, or `0` when nothing was saved or the stored value isn't an
+  /// int (spec 004, FR-024a).
+  Future<int> readChangePasswordFailures();
+
+  /// Saves [value] as the number of wrong current passwords in a row.
+  ///
+  /// Throws `CacheException` if the write fails.
+  Future<void> writeChangePasswordFailures(int value);
+
+  /// Reads when the change-password wait ends, in milliseconds since the
+  /// epoch, or `null` when there is no wait or the stored value isn't an
+  /// int.
+  Future<int?> readChangePasswordWaitUntil();
+
+  /// Saves [epochMs] as the end of the change-password wait; `null` removes
+  /// it.
+  ///
+  /// Throws `CacheException` if the write fails.
+  Future<void> writeChangePasswordWaitUntil(int? epochMs);
 }

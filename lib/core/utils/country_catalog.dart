@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:apply_uni_app/core/utils/arabic_folding.dart';
 import 'package:apply_uni_app/core/utils/country_option.dart';
+import 'package:apply_uni_app/core/utils/digits.dart';
 import 'package:apply_uni_app/core/utils/phone_rules.dart';
 import 'package:flutter/services.dart';
 
@@ -117,19 +118,11 @@ class CountryCatalog {
     if (value.isEmpty) return null;
     final out = StringBuffer();
     for (final rune in value.runes) {
-      final digit = _digitValue(rune);
+      final digit = digitValue(rune);
       if (digit == null) return null;
       out.write(digit);
     }
     return out.toString();
-  }
-
-  static int? _digitValue(int rune) {
-    const zeros = [0x30, 0x0660, 0x06F0]; // Western, Arabic-Indic, Persian.
-    for (final zero in zeros) {
-      if (rune >= zero && rune <= zero + 9) return rune - zero;
-    }
-    return null;
   }
 
   // The accented Latin letters CLDR's English names use (Åland, Côte

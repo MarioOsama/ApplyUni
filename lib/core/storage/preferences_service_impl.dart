@@ -27,6 +27,14 @@ class PreferencesServiceImpl implements PreferencesService {
   /// Key under which the end of the sign-in wait (epoch ms) is stored.
   static const String signInWaitUntilKey = 'sign_in_wait_until';
 
+  /// Key under which the count of wrong current passwords on Change
+  /// password is stored (spec 004).
+  static const String changePasswordFailuresKey = 'change_password_failures';
+
+  /// Key under which the end of the change-password wait (epoch ms) is
+  /// stored (spec 004).
+  static const String changePasswordWaitUntilKey = 'change_password_wait_until';
+
   final SharedPreferences _prefs;
 
   // Values are read with `get` and type-checked because the typed getters
@@ -94,6 +102,29 @@ class PreferencesServiceImpl implements PreferencesService {
     () => epochMs == null
         ? _prefs.remove(signInWaitUntilKey)
         : _prefs.setInt(signInWaitUntilKey, epochMs),
+  );
+
+  @override
+  Future<int> readChangePasswordFailures() async {
+    final value = _prefs.get(changePasswordFailuresKey);
+    return value is int ? value : 0;
+  }
+
+  @override
+  Future<void> writeChangePasswordFailures(int value) =>
+      _write(() => _prefs.setInt(changePasswordFailuresKey, value));
+
+  @override
+  Future<int?> readChangePasswordWaitUntil() async {
+    final value = _prefs.get(changePasswordWaitUntilKey);
+    return value is int ? value : null;
+  }
+
+  @override
+  Future<void> writeChangePasswordWaitUntil(int? epochMs) => _write(
+    () => epochMs == null
+        ? _prefs.remove(changePasswordWaitUntilKey)
+        : _prefs.setInt(changePasswordWaitUntilKey, epochMs),
   );
 
   // The plugin reports some failures by returning `false` rather than

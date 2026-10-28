@@ -59,6 +59,7 @@ class DioApiClient implements ApiClient {
     Object? body,
     Map<String, Object?>? query,
     Map<String, String>? headers,
+    Duration? receiveTimeout,
     bool unwrap = true,
   }) => _send(
     'POST',
@@ -68,6 +69,7 @@ class DioApiClient implements ApiClient {
     headers: headers,
     parse: parse,
     unwrap: unwrap,
+    receiveTimeout: receiveTimeout,
   );
 
   @override
@@ -137,6 +139,7 @@ class DioApiClient implements ApiClient {
     Map<String, Object?>? query,
     Map<String, String>? headers,
     Duration? sendTimeout,
+    Duration? receiveTimeout,
     CancelToken? cancelToken,
     ProgressCallback? onSendProgress,
   }) async {
@@ -150,6 +153,7 @@ class DioApiClient implements ApiClient {
         options: Options(
           method: method,
           sendTimeout: sendTimeout,
+          receiveTimeout: receiveTimeout,
           headers: headers,
         ),
         cancelToken: cancelToken,

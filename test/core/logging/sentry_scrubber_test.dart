@@ -298,6 +298,57 @@ void main() {
     }
   });
 
+  test('spec 004 recovery bodies in an event leave no personal value', () {
+    // SC-008: the reset and change-password bodies, wherever an event could
+    // carry them (request data, a custom context, a breadcrumb, the message).
+    const reset = <String, Object?>{
+      'email': 'layla+004@example.com',
+      'otp': '481516',
+      'newPassword': 'N3w-Pa55word',
+      'confirmPassword': 'N3w-Pa55word',
+    };
+    const change = <String, Object?>{
+      'currentPassword': 'Old-Pa55word',
+      'newPassword': 'N3w-Pa55word',
+      'confirmPassword': 'N3w-Pa55word',
+    };
+    final event = SentryEvent(
+      message: SentryMessage(
+        'Auth/reset-password failed: ${jsonEncode(reset)}',
+      ),
+      request: SentryRequest(
+        url: 'https://api.example.com/api/Auth/reset-password',
+        method: 'POST',
+        data: reset,
+      ),
+      contexts: Contexts()..['auth'] = change,
+      breadcrumbs: [
+        Breadcrumb(
+          message: 'verify-otp',
+          data: const {
+            'email': 'layla+004@example.com',
+            'otp': '481516',
+          },
+        ),
+      ],
+    );
+    const secrets = [
+      'layla+004@example.com',
+      '481516',
+      'N3w-Pa55word',
+      'Old-Pa55word',
+    ];
+    for (final secret in secrets) {
+      expect(encode(event), contains(secret), reason: secret);
+    }
+
+    final json = encode(scrubber.beforeSend(event, Hint())!);
+
+    for (final secret in secrets) {
+      expect(json, isNot(contains(secret)), reason: secret);
+    }
+  });
+
   group('SentryScrubber.beforeBreadcrumb', () {
     test('keeps a null breadcrumb null', () {
       expect(scrubber.beforeBreadcrumb(null, Hint()), isNull);

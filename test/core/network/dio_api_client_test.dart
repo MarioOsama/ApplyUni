@@ -186,6 +186,56 @@ void main() {
     expect(sent['Authorization'], 'Bearer token');
   });
 
+  group('post receiveTimeout (spec 004, network-changes §1)', () {
+    test('a given value reaches the request options', () async {
+      adapter.enqueue(FakeResponse.json(const {'success': true, 'data': true}));
+
+      await client.post(
+        ApiEndpoints.authForgotPassword,
+        body: const {'email': 'student@example.com'},
+        receiveTimeout: const Duration(seconds: 90),
+        parse: identity,
+      );
+
+      final sent = adapter.requests.single;
+      expect(sent.receiveTimeout, const Duration(seconds: 90));
+      // Only the reply wait changes.
+      expect(sent.connectTimeout, const Duration(seconds: 15));
+      expect(sent.sendTimeout, const Duration(seconds: 30));
+    });
+
+    test('without one, the 30 s default is kept', () async {
+      adapter.enqueue(FakeResponse.json(const {'success': true, 'data': true}));
+
+      await client.post(
+        ApiEndpoints.authVerifyOtp,
+        body: const {'any': 'body'},
+        parse: identity,
+      );
+
+      expect(
+        adapter.requests.single.receiveTimeout,
+        const Duration(seconds: 30),
+      );
+    });
+
+    test('a timeout still throws TimeoutException', () async {
+      adapter.enqueue(
+        const FakeResponse(throwType: DioExceptionType.receiveTimeout),
+      );
+
+      await expectLater(
+        client.post(
+          ApiEndpoints.authForgotPassword,
+          body: const {'any': 'body'},
+          receiveTimeout: const Duration(seconds: 90),
+          parse: identity,
+        ),
+        throwsA(isA<TimeoutException>()),
+      );
+    });
+  });
+
   test('6. 400 validation fixture → ValidationException', () async {
     adapter.enqueue(fakeFromFixture('validation_problem_missing_query'));
 
