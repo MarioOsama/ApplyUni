@@ -23,6 +23,8 @@ as a spec in [`specs/`](specs/) (GitHub spec-kit). Read CLAUDE.md §2 before you
 - [Design tokens check](#design-tokens-check)
 - [Fonts and icons](#fonts-and-icons)
 - [Component gallery](#component-gallery)
+- [Sign-in, sign-up and guest mode](#sign-in-sign-up-and-guest-mode)
+- [Country list](#country-list)
 - [CI](#ci)
 - [Folder structure](#folder-structure)
 - [Where to plug in](#where-to-plug-in)
@@ -280,6 +282,53 @@ developers and designers, and exists in the **dev** flavor only.
 - Labels in the gallery and Dev tools are English only, on purpose. They are not in the ARB
   files.
 
+## Sign-in, sign-up and guest mode
+
+Spec 003 ([`specs/003-auth-session/`](specs/003-auth-session/)) adds the session. The routes,
+the guard rules and the session API that later specs use are in
+[`contracts/auth-routing.md`](specs/003-auth-session/contracts/auth-routing.md).
+
+- **First launch**: Welcome (A.1) → How it works (A.2) → Create account (A.3, step 3 of 3).
+  "I already have an account" opens Sign in. Reaching Sign in or Create account stores the
+  "onboarding seen" flag, so later launches with no session open Sign in.
+- **Create account** sends `POST /api/Auth/create` with `userType: 2` (student) and then signs in
+  with the same details. Account created (A.4) welcomes the student, then Explore opens.
+- **Sign in** sends `POST /api/Auth/login`. The token and the student's details go to secure
+  storage only. A saved session reopens Explore at launch with no request.
+- **Sign out** is on the Profile tab (A.11, A.12). It sends `POST /api/Auth/logout` and clears
+  the device even when the request fails or the phone is offline. Language and onboarding stay.
+- **Session expiry**: a `401` to a request that sent the stored token clears the session and
+  opens Sign in with "Your session has expired." (A.10). The same student signing back in returns
+  to the screen they were on; another student lands on Explore.
+- **Guest mode**: "Continue as guest" on Sign in opens Explore without an account. Saved,
+  Applications and Profile ask the guest to sign in or create an account, and return them to
+  that tab afterwards. Guest mode survives a relaunch until the guest signs in.
+  - Blocker: `GET /api/Universities` answers `401` without a session (checked 2026-10-26), so a
+    guest can't load Explore's data until the backend makes it public (CLAUDE.md §15).
+- Personal data (emails, names, phone numbers, passwords, the token) never reaches the logs or
+  Sentry. `test/features/auth/no_pii_in_logs_test.dart` runs the flows with request logging on
+  and checks every log line.
+
+## Country list
+
+Create account's country-code sheet (A.13) reads `assets/data/countries.json`: the English and
+Arabic name of each country the phone parser (`phone_numbers_parser`) knows. Dial codes are not
+stored; they come from the parser at run time.
+
+`tool/generate_countries.dart` builds the asset from Unicode CLDR (`cldr-localenames-full`,
+`main/en/territories.json` and `main/ar/territories.json`). The tool never downloads anything:
+fetch the two CLDR files by hand into a folder outside the repo, then run it.
+
+```bash
+fvm dart run tool/generate_countries.dart --en <path>/en/territories.json --ar <path>/ar/territories.json
+fvm dart run tool/generate_countries.dart --check   # the asset matches the parser's countries
+```
+
+It exits with 0 when the asset was written or passed the check, 1 when the check fails or CLDR
+lacks a name the parser needs, and 2 for wrong arguments or an unreadable file. CLDR data is under
+the Unicode License v3 (`assets/licenses/cldr-unicode-3.0.txt`). Run the check after you update
+`phone_numbers_parser`.
+
 ## CI
 
 The workflow is `.github/workflows/ci.yml`. It runs on every pull request and on every push to
@@ -310,7 +359,7 @@ lib/
   app/
     app.dart                      # MaterialApp.router, theme, l10n, ScreenUtilInit, global blocs
     bootstrap.dart                # launch: env check, Sentry, DI, error hooks, start language
-    di/injection.dart             # get_it setup (`sl`); calls each register*Dependencies function
+    di/                           # injection.dart (get_it setup, `sl`) and one <feature>_dependencies.dart per feature
     router/                       # AppRouter, route names and paths, RouteGuard, tab shell, placeholders
     dev/                          # dev flavor only: component gallery, Dev tools (imported by main_dev.dart only)
     font_licenses.dart            # registers the Cairo and Lucide licences
@@ -326,7 +375,7 @@ lib/
     logging/                      # AppLogger, Redactor, Sentry scrubber
     connectivity/                 # ConnectivityCubit and service (offline state)
     extensions/                   # context.l10n
-    utils/                        # (later)
+    utils/                        # bidi isolation, Arabic folding, the country catalog and phone rules
   features/<feature>/
     data/                         # (later) datasources/, models/ (DTOs), repositories/ (*RepositoryImpl)
     domain/                       # (later) entities/, repositories/ (contracts), usecases/
@@ -335,14 +384,15 @@ lib/
 test/                             # mirrors lib/
   helpers/                        # pumpApp, shared mocks, fake HTTP adapter, fixture loader
   fixtures/api/                   # real captured API responses (JSON), one folder per area
-assets/                           # fonts/ (cairo, lucide), images/brand/, licenses/
-tool/                             # check_coverage.dart (coverage gate), check_design_tokens.dart
+assets/                           # fonts/ (cairo, lucide), images/brand/, data/ (countries.json), licenses/
+tool/                             # check_coverage.dart (coverage gate), check_design_tokens.dart, generate_countries.dart
 env/                              # example.json (committed); dev.json, prod.json (local only)
 specs/                            # one folder per spec (spec.md, plan.md, tasks.md, contracts/)
 docs/design/                      # Claude Design exports, one folder per feature
 ```
 
-Today `lib/features/` holds `home` and `not_found`. Both are presentation only.
+Today `lib/features/` holds `auth` (data, domain and presentation, spec 003), and `home` and
+`not_found`, which are presentation only.
 
 ## Where to plug in
 
@@ -380,10 +430,12 @@ the next successful login. The stream is broadcast and does not buffer, so a lis
 subscribes late misses the event (check `isExpired`). The notifier never touches storage.
 Clearing the session is the auth feature's job.
 
-### `registerXDependencies` (`lib/app/di/injection.dart`)
+### `registerXDependencies` (`lib/app/di/<feature>_dependencies.dart`)
 
-Each feature exposes one registration function and adds a call to it in
-`configureDependencies`, after the core and network registrations. The locator is `sl`.
+Each feature has one registration function in `lib/app/di/<feature>_dependencies.dart` (for
+example `auth_dependencies.dart`), and `configureDependencies` in `injection.dart` calls it after
+the core and network registrations. The app layer composes the features; a feature never
+registers itself (CLAUDE.md v1.11). The locator is `sl`.
 
 ```dart
 // Example for a future feature; the class names are illustrative.

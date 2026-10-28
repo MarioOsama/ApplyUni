@@ -369,7 +369,7 @@ fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-fr
 | --- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------ |
 | 001 | Project foundation                                         | —                                                                                  | 🟡     |
 | 002 | Design system & app shell                                  | —                                                                                  | 🟡     |
-| 003 | Auth & session (login, student register, guest, logout)    | `Auth/login`, `Auth/create`, `Auth/logout`                                         | ⬜     |
+| 003 | Auth & session (login, student register, guest, logout)    | `Auth/login`, `Auth/create`, `Auth/logout`                                         | 🟡     |
 | 004 | Password recovery & change password                        | `Auth/forgot-password`, `verify-otp`, `reset-password`, `change-password`          | ⬜     |
 | 005 | University discovery & saved (favourites)                  | `Universities?category=` (favourites storage `[NEEDS CLARIFICATION]`)              | ⬜     |
 | 006 | Apply to universities                                      | `Application/apply`, `Dropdowns/Countries`                                         | ⬜     |
@@ -381,7 +381,8 @@ fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-fr
 
 Status: ⬜ not started · 🟡 implemented, in review or waiting on an open check · ✅ done (Definition of
 done met). 001 waits on its iOS simulator run (T075). 002 waits on Maro's gallery sign-off and
-the real-device checks (T102, T103).
+the real-device checks (T102, T103). 003 waits on its device checks (T076; no iOS simulator
+on Windows), Maro's design review of A.10–A.13 (T077) and the `Universities` guest blocker below.
 
 Blocker for 003's guest mode: `GET Universities` answers `401` without a session (checked
 2026-10-26). The backend team will make it public; until then guests can't load Explore.
@@ -393,6 +394,8 @@ The backend team is building the endpoint; 011 can't ship without it.
 
 ## Changelog
 
+- 2026-10-27 — status only, no rule change (stays v1.12): §15 row 003 → 🟡, with what it waits
+  on. Spec 003, T074.
 - 2026-10-26 — v1.12: §8: a component with no Claude Design frame may also be built from a frame
   drawn from the design tokens when Maro approves it. The approval is recorded in the spec's plan
   (Complexity Tracking) and Maro reviews the frame. First used by spec 003 (A.10–A.13). Approved
