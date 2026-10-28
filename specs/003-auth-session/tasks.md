@@ -1513,27 +1513,70 @@ export is used, which looks soft on 2x and 3x screens.
 
 ## Phase 11: Polish & cross-cutting concerns
 
-- [ ] T071 [P] Audit test `test/audit/auth_screens_audit_test.dart`. It runs every auth page and
+- [X] T071 [P] Audit test `test/audit/auth_screens_audit_test.dart`. It runs every auth page and
   both sheets in `en` and `ar` at 360 × 640 and 440 × 956, text scale 1.0 and 1.3, with the
   keyboard open and closed. Check:
   - no overflow;
   - tap targets and semantics labels;
   - contrast through 002's audit helpers.
   Extend 002's audit lists rather than duplicating them.
-- [ ] T072 [P] Log check `test/features/auth/no_pii_in_logs_test.dart`. Run the sign-in,
+  - Done. The 17 auth screens and sheets are an `AuditScreen` list in
+    `test/audit/auth_audit_screens.dart`, opened through the real routes. 002's
+    `small_screen_sweep_test.dart` (1.3, keyboard closed, bold too) and
+    `tap_target_guideline_test.dart` (design size) now list them, with the count test at
+    17 + 4 + 1 + 1 + 17. `auth_screens_audit_test.dart` adds the other cases: 1.0 with the
+    keyboard closed and open, 1.3 with it open, and tap targets at 360 × 640 × 1.3, scrolled
+    through. `contrast_test.dart` has an auth group of six pairs.
+  - The audit found two real problems, both fixed:
+    - the country sheet's search field (A.13, `core/widgets/src/country_search_field.dart`) had
+      a semantics node only as tall as its text line, 46.6 at 360 × 640 × 1.3. It now has the
+      field frame's structure: the whole box is the node and the hit area, and a tap in its
+      padding focuses the input. A sheet test checks both, and fails on the old field;
+    - How it works' step 1 was white on Raspberry, 4.12:1, under AA's 4.5 for 15 px bold text.
+      It is now on Raspberry Deep (5.88:1), as 002 does for white text. This departs from A.2;
+      Maro accepted it on 2026-10-27.
+  - At 360 × 640 × 1.3 the auth audit runs only the labelled-target guideline and the strict
+    size scan (`auditTapTargets(sizeGuideline: false)`). A text field's semantics node sits in
+    the field's own horizontal scroll view, so when the page scrolls a field half out of sight,
+    flutter_test's size guideline measures the visible strip (for example 28.2 tall) as the
+    target. The strict scan measures every field whole at another offset, and 002's audit runs
+    the size guideline at the design size, where it passes. Maro accepted this and the search
+    field change to 002's code on 2026-10-27.
+- [X] T072 [P] Log check `test/features/auth/no_pii_in_logs_test.dart`. Run the sign-in,
   create-account, sign-out and expiry flows with an `AppLogger` that records every line. Assert
   that no recorded line contains the test email, the names, `+20…`, the password or the token
   (SC-008, FR-037).
-- [ ] T073 Run `dart run tool/check_coverage.dart`. Domain + data ≥ 80 % and blocs ≥ 80 %; add
+  - Done. Five flows over the real stack, with request logging on (debug, `ENABLE_LOGGING`) and
+    the app's own `AppLogger` writing to a recorder: sign in, a wrong password, create account,
+    sign out, and an expiry (a 401 to a request that sent the stored token) followed by signing
+    back in. The student's values are distinctive, so a match can only be a leak; the check is
+    case-insensitive and also looks for the phone without its country code and for each part of
+    the token. Each flow also checks that its requests were logged, so the test can't pass on
+    an empty log. `AuthApiHarness` and `registerAuthApp` take an optional logger for this.
+  - Mutation check: logging the raw request body made the four flows that send the password
+    fail.
+- [X] T073 Run `dart run tool/check_coverage.dart`. Domain + data ≥ 80 % and blocs ≥ 80 %; add
   tests where short.
-- [ ] T074 Update the docs:
+  - Done: domain + data 98.8 % (968/979), blocs 100 % (246/246). No tests needed.
+- [X] T074 Update the docs:
   - `README.md`: the auth flow, guest mode, and `tool/generate_countries.dart`;
   - `docs/design/auth/README.md`: note which screen file implements each frame;
   - `CLAUDE.md` §15: row 003 → 🟡, with what it waits on (device checks, Maro's design review of
     A.10–A.13, the `Universities` guest blocker), plus a changelog line;
   - sync `.specify/memory/constitution.md`.
   Don't change CLAUDE.md's rules.
-- [ ] T075 Run quickstart §1 and §2 in full and fix what fails.
+  - Done. README: a "Sign-in, sign-up and guest mode" section, a "Country list" section for the
+    tool, and the folder notes (`app/di/`, `core/utils/`, `assets/data/`, `features/auth`; the
+    `registerXDependencies` section now says `app/di/<feature>_dependencies.dart`, as v1.11
+    does). The design README maps A.1–A.5 and A.10–A.14 to their files. CLAUDE.md §15: 003 is
+    🟡, waiting on T076, T077 and the `Universities` blocker, with a status-only changelog line
+    (no rule change, so the version stays v1.12). The constitution needed no change: it tracks
+    no status ("status is tracked only in CLAUDE.md §15"), and its rules match v1.12.
+- [X] T075 Run quickstart §1 and §2 in full and fix what fails.
+  - Done, 2026-10-27. §1: `pub get`, `build_runner` (0 outputs written), `gen-l10n` (no change),
+    `analyze` (no issues), the token check (0 violations) and `generate_countries.dart --check`
+    (OK) all pass. §2: `flutter test --coverage`: 3113 pass, 8 skipped (the goldens, Linux only),
+    and the coverage gate passes.
 - [ ] T076 Device checks (quickstart §3 and §4) on the `ApplyUni_API_35` emulator and an iOS
   simulator, in EN and AR, then close the emulator. Sign in with the test accounts:
   `student@example.com` (from `env/capture.json`) or `student+003@example.com` (same password).
@@ -1549,10 +1592,53 @@ export is used, which looks soft on 2x and 3x screens.
     - SC-011: taps from first launch to Explore as a guest. Pass: 3 or fewer (Welcome → "I
       already have an account" → "Continue as guest").
   - Record the results in this task, with screenshots for the PR.
+  - Partly done, 2026-10-27, Android emulator `ApplyUni_API_35` (dev flavor, profile build), EN
+    and AR. Signed in with the existing test account; no data created.
+    - SC-011: 2 taps (Welcome → "I already have an account" → "Continue as guest"). **Passed.**
+    - SC-002: cold starts with a saved session of 1.39, 1.38 and 1.29 s (`am start -W`,
+      TotalTime); the shell was on screen 0.4 s after the first frame, with no Sign in flash.
+      **Passed.**
+    - How it works' step 1 on Raspberry Deep, EN and AR. The country sheet: a tap 9 px above
+      the search box's bottom edge focuses it and opens the keyboard; its accessibility node is
+      the whole box (140 px, about 53 dp); "egy" finds Egypt.
+    - Expiry from Dev tools → root Sign in with the expired banner → the same account → back on
+      Dev tools (FR-028). Sign out from Profile → sheet → confirm → root Sign in, no banner;
+      back leaves the app.
+    - Seen on the way, dev flavor only: after that return to Dev tools, back closes the app,
+      because Dev tools is then the only screen. Maro chose to leave it (2026-10-27): a known
+      limitation of the dev tools, never in prod.
+    - The app's data was cleared and the emulator closed.
+    - Screenshots stay out of the repo (Maro, 2026-10-27); they go into the PR description.
+  - Covered by the earlier phases' device checks (Android emulator), not repeated:
+    - US1 #1, creating an account: phase 4, with `student+004@example.com`, approved by Maro.
+      That check wasn't timed, so SC-001 has no measurement;
+    - step 3, the guest prompts, their Sign in and the guest relaunch: phase 9;
+    - step 4, five wrong passwords → the countdown, which survives a relaunch: phase 3;
+    - step 7, Terms and Privacy: Maro, phase 4;
+    - step 9, sign-out offline within 1 s (0.8 s): phase 8;
+    - Sign in at 360 × 640 × 1.3 with the keyboard: phase 3;
+    - the device log with no personal data: phases 3 and 4 (debug builds). A profile build
+      doesn't attach the logging interceptor, so this run couldn't check it. T072 checks the
+      log of every flow automatically.
+  - Checked by Maro, 2026-10-28, on the same emulator and build (phase 11's changes, app data
+    cleared first). **All passed:**
+    - step 5, airplane mode on Create account;
+    - step 6, searching "مصر" and "20" in the country sheet;
+    - §4, 360 × 640 × 1.3 with the keyboard open on the auth screens (SC-007).
+    - Afterwards the screen size, text scale and airplane mode were reset, the app's data
+      cleared and the emulator closed.
+  - Open:
+    - SC-001, first launch to the shell through Create account under 2 minutes: not timed.
+      Timing it would create another account on production; Maro declined that and marked
+      SC-001 complete on 2026-10-27, on phase 4's device check of the same flow;
+    - **iOS: not checked.** No iOS simulator runs on Windows; it needs a Mac.
+
 - [ ] T077 Maro's design review (SC-010): every auth screen against `docs/design/auth/`, EN and
   AR, including the Claude Code frames A.10–A.13 and the strings in
   `specs/003-auth-session/strings-for-review.md` (T005). Fix what he flags. Only he checks this
   task.
+  - 2026-10-28: Maro looked at A.10–A.13 on the emulator along with T076's checks and reported
+    "All passed". The task stays open until he ticks it.
 - [ ] T078 Open the PR into `dev` once 002 has merged (stacked branch). The description has the
   spec link, the changes, EN and AR screenshots and test notes, a link to
   `strings-for-review.md`, and the known limitations:
@@ -1649,8 +1735,9 @@ T068 Welcome | T069 How it works
   - `chore(deps):` after T001;
   - `feat(core):` after T006–T011;
   - `feat(auth):` after each story checkpoint;
-  - `test(auth):` after T071–T072;
-  - `docs(auth):` after T074.
+  - phase 11 (Maro, 2026-10-27): `fix(auth):` for the search field and step 1's colour,
+    `test(auth):` for T071–T072, `docs(auth):` for T074's READMEs and CLAUDE.md, and
+    `docs(003):` for the specs.
 - **No server requests** during implementation. Every reply the app reads is captured
   (contracts/auth-api.md). Creating accounts on production needs Maro's approval each time; the
   device checks use the two existing test accounts.
