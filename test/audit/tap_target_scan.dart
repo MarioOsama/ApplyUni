@@ -150,9 +150,17 @@ ScrollPosition? mainVerticalScroll(WidgetTester tester) {
 
 /// Runs both guidelines and the coverage scan at every scroll offset of the
 /// screen on show, and returns how many tappable nodes it measured.
+///
+/// Without [sizeGuideline] the 48 × 48 size is left to the strict scan
+/// alone (spec 003, T071). A text field's semantics node sits inside the
+/// field's own horizontal scroll view, so when the page scrolls a field
+/// half out of sight the guideline doesn't see it touch the page's edge and
+/// measures only the visible strip. The strict scan measures it whole at
+/// another offset.
 Future<int> auditTapTargets(
   WidgetTester tester, {
   required bool expectControls,
+  bool sizeGuideline = true,
 }) async {
   final scan = TapScan();
   final scroll = mainVerticalScroll(tester);
@@ -176,7 +184,7 @@ Future<int> auditTapTargets(
     // Collected rather than thrown, so a guideline failure at one offset
     // doesn't stop the strict scan from covering the rest of the screen.
     for (final guideline in [
-      androidTapTargetGuideline,
+      if (sizeGuideline) androidTapTargetGuideline,
       labeledTapTargetGuideline,
     ]) {
       try {

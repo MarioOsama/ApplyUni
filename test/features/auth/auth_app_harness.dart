@@ -34,8 +34,8 @@ import 'auth_api_harness.dart';
 /// scripted server and fake device storage.
 ///
 /// Call [registerAuthApp] from `setUp`; it removes everything again when
-/// the test ends.
-Future<void> registerAuthApp(AuthApiHarness api) async {
+/// the test ends. The app logs to [logger] when given, else to a mock.
+Future<void> registerAuthApp(AuthApiHarness api, {AppLogger? logger}) async {
   final storage = api.secureStorage;
   when(() => storage.writeToken(any())).thenAnswer((_) async {});
   when(() => storage.writeUserId(any())).thenAnswer((_) async {});
@@ -57,7 +57,7 @@ Future<void> registerAuthApp(AuthApiHarness api) async {
     )
     ..registerLazySingleton<ConnectivityService>(() => api.connectivity)
     ..registerLazySingleton<SessionExpiredNotifier>(() => api.sessionExpired)
-    ..registerLazySingleton<AppLogger>(MockAppLogger.new);
+    ..registerLazySingleton<AppLogger>(() => logger ?? MockAppLogger());
   registerConnectivityDependencies(sl);
   registerAuthDependencies(sl);
 

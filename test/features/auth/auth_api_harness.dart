@@ -2,6 +2,7 @@ import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
+import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/logging/redactor.dart';
 import 'package:apply_uni_app/core/network/api_client.dart';
 import 'package:apply_uni_app/core/network/api_response_parser.dart';
@@ -19,23 +20,24 @@ import '../../helpers/mocks.dart';
 /// Storage holds no token, as before a sign-in or after a sign-out. Call
 /// [dispose] in `tearDown`.
 class AuthApiHarness {
-  /// Builds the stack.
-  AuthApiHarness() {
+  /// Builds the stack. With a [logger], request logging is on and writes to
+  /// it, as in a debug build with `ENABLE_LOGGING` (T072).
+  AuthApiHarness({AppLogger? logger}) {
     when(
       connectivity.currentStatus,
     ).thenAnswer((_) async => ConnectivityStatus.online);
     when(secureStorage.readToken).thenAnswer((_) async => null);
     final dio = createApiDio(
-      env: Env.fromMap(const {
+      env: Env.fromMap({
         'FLAVOR': 'dev',
         'API_BASE_URL': 'https://api.example.com',
-        'ENABLE_LOGGING': false,
+        'ENABLE_LOGGING': logger != null,
       }, expected: Flavor.dev),
       connectivity: connectivity,
       secureStorage: secureStorage,
       sessionExpired: sessionExpired,
       parser: const ApiResponseParser(),
-      logger: MockAppLogger(),
+      logger: logger ?? MockAppLogger(),
       redactor: const Redactor(),
     )..httpClientAdapter = adapter;
     client = DioApiClient(

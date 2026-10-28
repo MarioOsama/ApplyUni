@@ -1,8 +1,9 @@
 /// The tap-target and label audit (spec 002, T089; FR-041, FR-044, SC-004).
 ///
-/// Every gallery section, the four tab roots, a tab's sub-screen and the
-/// flow are checked in `en` and `ar` with flutter_test's
-/// `androidTapTargetGuideline` (48 x 48) and `labeledTapTargetGuideline`.
+/// Every gallery section, the four tab roots, a tab's sub-screen, the flow
+/// and the auth screens and sheets (spec 003, T071) are checked in `en`
+/// and `ar` with flutter_test's `androidTapTargetGuideline` (48 x 48) and
+/// `labeledTapTargetGuideline`.
 ///
 /// The guideline alone would pass vacuously on a tall screen. In
 /// `MinimumTapTargetGuideline._traverse` (flutter_test `accessibility.dart`)
@@ -26,6 +27,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/component_harness.dart';
 import 'audit_screens.dart';
+import 'auth_audit_screens.dart';
 import 'tap_target_scan.dart';
 
 /// The gallery sections that show no control, so nothing in them is
@@ -40,7 +42,10 @@ const Set<String> _sectionsWithoutControls = {
 };
 
 void main() {
-  setUp(registerAuditServices);
+  setUp(() {
+    registerAuditServices();
+    registerAuthAuditServices();
+  });
   tearDown(unregisterAuditServices);
 
   final screens = [
@@ -48,11 +53,14 @@ void main() {
     ...tabRootScreens,
     subScreens.first,
     flowScreen,
+    ...authScreens,
   ];
 
-  test('covers the 17 gallery sections, 4 tabs, a sub-screen and the flow', () {
+  test('covers the 17 gallery sections, 4 tabs, a sub-screen, the flow and '
+      'the 17 auth screens', () {
     expect(gallerySectionScreens, hasLength(17));
-    expect(screens, hasLength(17 + 4 + 1 + 1));
+    expect(authScreens, hasLength(17));
+    expect(screens, hasLength(17 + 4 + 1 + 1 + 17));
   });
 
   for (final screen in screens) {
