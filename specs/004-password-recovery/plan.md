@@ -141,7 +141,7 @@ clock, and page tests in EN/AR at 360 × 640 × 1.3 with the keyboard open.
 | Designs linked; undesigned parts raised | ⚠️ | ⚠️ | A.6–A.9 and A.15 come from Claude Design. Five parts have no frame (spec Design Sources); Claude Code draws them from the tokens for Maro to approve (§8 v1.12, Complexity Tracking) |
 | Loading / error / offline for each submit | ✅ | ✅ | FR-033 |
 | Tokens and components only | ✅ | ✅ | Two new shared components; token scan in CI |
-| ARB, RTL, `intl` | ✅ | ✅ | The countdown uses locale digits; the code and emails are LTR isolates (R11) |
+| ARB, RTL, `intl` | ✅ | ✅ | The countdown uses Western digits in both languages, as the rest of the app does; the countdown, the code and emails are LTR isolates (R11) |
 | 48 × 48, semantics, text scale 1.3 | ✅ | ✅ | `AppOtpField` boxes are at least 48; one semantics node |
 
 **Testing & delivery**

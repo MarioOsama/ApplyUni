@@ -79,7 +79,7 @@ component test standard (002 tasks.md, "CTS").
 **Purpose**: every 004 string, and the 20 captured fixtures checked in with a test that keeps
 them masked. Nothing in the app uses them yet. No package changes (plan, Technical Context).
 
-- [ ] T001 Add every 004 string to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb`, with a
+- [X] T001 Add every 004 string to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb`, with a
   `@key` description each (002's style), then run `flutter gen-l10n`.
   - **Copy comes from the designs**: `docs/design/auth/Auth Screens.dc.html` and the PNGs in
     `docs/design/auth/forget-pass/{en,ar}/` (A.6–A.9, A.15). When the export has no text for a
@@ -121,7 +121,21 @@ them masked. Nothing in the app uses them yet. No package changes (plan, Technic
     still uses them until T023. If A.6's title is the same text, T023 keeps `forgotPasswordTitle`
     and drops `resetEmailTitle`.
   - `test/l10n/arb_parity_test.dart` (003) must pass: same keys and placeholders in EN and AR.
-- [ ] T002 [P] Check in the 20 captured fixtures (contracts/recovery-api.md §3; the files and the
+  - Done 2026-10-28: 42 keys added to both files, with the copy taken from the A.6–A.9 exports
+    in `Auth Screens.dc.html` and from the A.15 PNGs. Changes from the list above:
+    - `forgotPasswordTitle` is reused for A.6, since the text matches in EN and AR, so there is
+      no `resetEmailTitle`;
+    - there is no `resetNewPasswordBody`: A.8's only line under its title is "At least 6
+      characters.", which the checklist replaces;
+    - two keys were added: `confirmNewPasswordLabel` (A.15 says "Confirm new password", while
+      A.8 says "Confirm password") and `resetResendAvailable` (the screen-reader announcement
+      when resend opens).
+    `strings-for-review.md` lists the new copy, where the app departs from the exports
+    (Western digits in Arabic, the dropped "At least 6 characters" line, the back label), the
+    reused keys. It had one open question for T027, Western or Eastern Arabic digits in the
+    countdown; Maro chose Western, as in the rest of the app (2026-10-28). The ARB parity test
+    passes.
+- [X] T002 [P] Check in the 20 captured fixtures (contracts/recovery-api.md §3; the files and the
   README's spec 004 section are already written in `test/fixtures/api/auth/`).
   - Add loaders for them to `test/features/auth/auth_fixtures.dart`, next to 003's.
   - Add `test/features/auth/data/recovery_fixtures_test.dart`. Each of the 20 files parses as
@@ -130,6 +144,12 @@ them masked. Nothing in the app uses them yet. No package changes (plan, Technic
     only, no word-bounded 6-digit number (`\b\d{6}\b`), after allowing the masked id
     `00000000-0000-0000-0000-000000000001` and the masked trace ids (contracts/recovery-api.md §3,
     masking). Never put the real captured codes in the test.
+  - Done 2026-10-28. `recoveryFixtureNames` (20 names) is in `auth_fixtures.dart`. The test
+    also checks that this list matches the `forgot_`, `verify_`, `reset_` and `change_` files on
+    disk, so a new capture can't go unchecked, and it has one guard test for the 6-digit pattern
+    itself. 42 tests pass.
+  - Mutation check: putting a 6-digit code and a real email into
+    `verify_invalid_code_400.json` made the test fail. The file was then restored from git.
 
 **Checkpoint**: `flutter gen-l10n` and `flutter analyze` are clean; the fixture test passes.
 
@@ -437,11 +457,11 @@ on a device, a pasted code opens the next step (needs US3's page for that last h
   `FakeTicker` and a jumped clock; ten resend taps → one request; resubmitting the same email
   inside the countdown sends nothing, a different email sends and restarts it.
 - [ ] T027 [P] [US2] `features/auth/presentation/widgets/resend_line.dart`: "Resend in {time}"
-  with m:ss formatted by `intl` in the active locale (Eastern Arabic digits in AR, in an LTR
-  isolate, research R11), not tappable while counting, then "Resend code" as an `AppTextLink`;
+  with m:ss in **Western digits in both languages**, as every number in the app (002's
+  decision; Maro, 2026-10-28), in an LTR isolate (research R11), not tappable while counting, then "Resend code" as an `AppTextLink`;
   disabled while a request runs. Semantics say it's unavailable during the countdown, and the
   change to available is announced (FR-037). Test:
-  `test/features/auth/presentation/widgets/resend_line_test.dart` (EN `0:42`, AR `٠:٤٢`, states,
+  `test/features/auth/presentation/widgets/resend_line_test.dart` (EN and AR both `0:42`, states,
   semantics).
 - [ ] T028 [P] [US2] `features/auth/presentation/widgets/recovery_step_guard.dart`: wraps a step
   page. When the bloc lacks what the step needs (code step: no `requestedEmail`; new-password

@@ -280,8 +280,10 @@ does. Repositories log exception types only.
 - The resend line is "Resend in {time}", where `{time}` is m:ss. The design draws it that way,
   and FR-009 says so; Maro's brief suggested "{seconds}s", but the spec and design win (CLAUDE.md
   §2).
-- `{time}` is formatted with `intl` in the active locale: Arabic shows Eastern Arabic digits, as
-  the AR A.7 frame does ("٠:٤٢"), wrapped in a left-to-right isolate.
+- `{time}` uses **Western digits in both languages** ("0:42"), wrapped in a left-to-right
+  isolate. That is 002's decision, which every number in the app follows, including Sign in's
+  countdown (Maro, 2026-10-28, at implement). The AR A.7 frame draws "٠:٤٢"; the app departs
+  from it, as 003 did for its Arabic digits.
 - The code boxes and every email stay left-to-right in Western digits, as the frames show.
 - Change password's wait reuses 003's "Try again in {seconds} s" pattern with an ICU plural.
 

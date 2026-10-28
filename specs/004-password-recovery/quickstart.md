@@ -75,8 +75,8 @@ Each check below that sends an email or changes a password needs Maro's OK first
 6. **Forgot current password (FR-027)**: from A.15, the email is locked and there is no Sign in
    link. Finish the reset: Profile with the snackbar, signed in with the new password.
 7. **Layout**: each screen at text scale 1.3 on a 360 × 640 emulator with the keyboard open, in
-   EN and AR. The code boxes and emails stay left to right, and the countdown uses Arabic digits
-   in AR.
+   EN and AR. The code boxes, the emails and the countdown stay left to right, and the
+   countdown uses Western digits in AR too ("0:42").
 8. **Logs**: run the flows with logging on; search the output for the email, the code and the
    passwords. None may appear (SC-008).
 
