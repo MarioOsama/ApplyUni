@@ -59,3 +59,35 @@ Values were masked at capture time, before the samples were saved:
 The one change made for the fixtures: in `login_success_200.json`, `data.expiration` is
 `2100-01-02T00:00:00Z`, the same instant as the token's `exp` (research R4 found the two match).
 The tests then don't depend on the capture date, and the `exp` fallback test reads a real value.
+
+## Password recovery and change password (spec 004)
+
+Captured on 2026-10-28 with the recovery account Maro created for spec 004 (`RecoveryEmail` in
+`env/capture.json`). Every request that created the account, sent an email or changed a password
+was approved by him, except one change to the same password (`change_same_as_current`), which
+changed nothing and has no fixture. Source: `specs/004-password-recovery/api-samples-2026-10-28.json`, masked
+the same way as above, with no code, password or token in it. None is provisional
+(`specs/004-password-recovery/contracts/recovery-api.md`).
+
+| File | Source step | Request | Case |
+|---|---|---|---|
+| `forgot_success_200.json` | `forgot_success_first` | `POST /api/Auth/forgot-password`, registered email | 200 wrapper, `data: true`, neutral message |
+| `forgot_unknown_email_200.json` | `forgot_unknown_email` | the same, email with no account | the same 200 reply |
+| `forgot_too_soon_400.json` | `forgot_repeat_immediate` | the same email again at once | 400 wrapper "Please wait 60 seconds before requesting a new code." |
+| `forgot_validation_400.json` | `forgot_validation` | body `{}` | 400 problem details, `Email` |
+| `verify_success_200.json` | `verify_success` | `POST /api/Auth/verify-otp`, the emailed code | 200 wrapper "Code verified" |
+| `verify_invalid_code_400.json` | `verify_wrong_code` | a wrong code | 400 wrapper "Invalid or expired code" |
+| `verify_expired_code_400.json` | `verify_after_reset` | a code already used by a reset | 400 wrapper "Code has expired. Please request a new code." |
+| `verify_too_many_attempts_400.json` | `verify_wrong_4_of_5` | the check after five or six wrong codes | 400 wrapper "Too many attempts. Please request a new code." |
+| `verify_validation_400.json` | `verify_validation` | body `{}` | 400 problem details, `Email`, `Otp` |
+| `reset_success_200.json` | `reset_success` | `POST /api/Auth/reset-password`, the code just checked | 200 wrapper "Password has been reset successfully" |
+| `reset_invalid_code_400.json` | `reset_unknown_email` | email with no account | 400 wrapper "Invalid or expired code" |
+| `reset_expired_code_400.json` | `reset_second_success` | a code killed by the lockout | 400 wrapper "Code has expired…" |
+| `reset_weak_password_400.json` | `reset_weak_password` | new password "abc" | 400 wrapper, Identity rule messages joined with ` \| ` |
+| `reset_validation_400.json` | `reset_validation` | body `{}` | 400 problem details, 4 keys |
+| `change_success_200.json` | `change_success` | `POST /api/Auth/change-password` | 200 wrapper "Password changed successfully" |
+| `change_wrong_current_400.json` | `change_wrong_current` | wrong current password | 400 wrapper "Incorrect password." (not a 401) |
+| `change_weak_password_400.json` | `change_weak_password` | new password "abc" | 400 wrapper, joined rule messages |
+| `change_confirm_mismatch_400.json` | `change_confirm_mismatch` | confirmation differs | 400 problem details, `ConfirmPassword` |
+| `change_validation_400.json` | `change_validation` | body `{}` with a token | 400 problem details, 3 keys |
+| `change_no_token_401.json` | `change_no_token` | body `{}` without a token | 401, no body |
