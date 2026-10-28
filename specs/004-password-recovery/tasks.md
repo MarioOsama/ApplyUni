@@ -368,7 +368,7 @@ opens A.6 with that email; "Send code" sends one request and asks for the code s
 same result for `forgot_success_200.json` and `forgot_unknown_email_200.json` (SC-002). On a
 device it needs US2 for the code screen.
 
-- [ ] T021 [US1] `PasswordRecoveryBloc` in `features/auth/presentation/bloc/`
+- [X] T021 [US1] `PasswordRecoveryBloc` in `features/auth/presentation/bloc/`
   (`password_recovery_bloc.dart`, `password_recovery_event.dart`, `password_recovery_state.dart`,
   freezed), data-model §7:
   - the full state shape now (`mode`, `step`, `email`, `requestedEmail`, `code`, `acceptedCode`,
@@ -389,7 +389,28 @@ device it needs US2 for the code screen.
   Tests: `test/features/auth/presentation/bloc/password_recovery_bloc_email_test.dart`
   (`bloc_test`, `FakeTicker`, a fake clock): each transition above, ten submits → one call,
   `FlowExited` clears everything, and `toString` holds no personal data.
-- [ ] T022 [US1] `ForgotPasswordEmailPage` (A.6) in
+  - Done 2026-10-28, with these changes:
+    - The state's `code` and `confirmation` need T024 and T030, which Maro had pulled forward
+      into this phase (2026-10-28).
+    - Only `RequestResetCodeUseCase` is a dependency for now. T026 and T032 add the verify and
+      reset use cases with their handlers, since an unused field fails the analyzer.
+    - The state also holds `resendRemaining`, the time left as of the last tick. A page can't
+      read the clock, and a tick must change the state to rebuild it.
+    - Two events were added to data-model §7's list:
+      - `FieldLeft(field)` feeds `touched`, as Sign in's `fieldLeft`;
+      - `BackRequested` is the "back" rows of the transition table. T026 and T032 handle it.
+    - `Ticked` is public, documented as internal, like 003's `AuthEvent.sessionExpired`: the
+      bloc and its events are separate libraries.
+    - The countdown starts here: `Ticker.every(1 s)` → `Ticked` → `resendRemaining`, read from
+      the clock, stopping at 0. T026 adds its own tests on the code step.
+    - `EmailChanged` during a request is kept, so the field and the state can't disagree. The
+      request keeps the email it sent.
+    - `close()` can't emit, so it only cancels the ticker; the state goes with the bloc.
+    - It is registered with `registerFactoryParam` (mode, starting email), as `AuthBloc` is.
+    - Test helpers: `MockRequestResetCodeUseCase` and `MockPasswordRecoveryBloc` in
+      `test/helpers/mocks.dart`, and `test/features/auth/recovery_test_setup.dart`
+      (`FakeRecovery`, `registerFakeRecovery`).
+- [X] T022 [US1] `ForgotPasswordEmailPage` (A.6) in
   `features/auth/presentation/pages/forgot_password_email_page.dart`, public mode. Page-private
   parts go in `features/auth/presentation/widgets/`.
   - `AppStepHeader` 1 / 3, title and body from the design, `AppTextField` for the email
@@ -405,7 +426,18 @@ device it needs US2 for the code screen.
   Tests: `test/features/auth/presentation/pages/forgot_password_email_page_test.dart`, the full
   PTS, plus: the prefilled email; the hint visible on the first loading frame; a registered and
   an unknown email give the same widgets and text (SC-002).
-- [ ] T023 [US1] Routes and Sign in (recovery-routing §1–3):
+  - Done 2026-10-28, with these changes:
+    - The error shows as Sign in's does: one line above the button, announced as it appears.
+      `AppBanner.error` needs a title, and 004 has no title string. The line, the button and
+      the sending hint are `widgets/recovery_submit.dart`.
+    - The message for each error is `widgets/recovery_error_message.dart`, for every step.
+    - Offline shows the `OfflineBanner` and the `errorNetwork` line, as on Sign in.
+    - The 254-character limit is `EmailInput`'s `tooLong` rule, as on Sign in, because
+      `AppTextField` has no `maxLength`.
+    - The page keeps the bloc from `initState`, since the focus listener also runs while the
+      page is torn down, and it sends nothing to a closed bloc.
+    - The SC-002 test runs both captured replies through the real API stack and repository.
+- [X] T023 [US1] Routes and Sign in (recovery-routing §1–3):
   - `lib/app/router/recovery_routes.dart` (new; `auth_routes.dart` already has 228 lines): the
     public `ShellRoute` whose builder creates one `PasswordRecoveryBloc` (the route's only
     `getIt` call) and a `ConnectivityCubit`, started with `RecoveryMode.public` and
@@ -432,6 +464,20 @@ device it needs US2 for the code screen.
     contract first (for example, a flow-scoped bloc owned by `AuthRoutes`, like the handoff, and
     closed on `FlowExited`). A.8 → A.9 stays a `go`: a pushed A.9 would leave Continue facing the
     pushed-screen problem 003 solved with `AuthScreenExit`.
+  - Done 2026-10-28. The bloc-survival test passed first, so the routing contract stands. Notes:
+    - `RecoveryRoutes.publicFlow(handoff:, steps:)` takes the later steps' routes, relative to
+      `/forgot-password`. The app passes none until T029, T033 and T034 add them; the test
+      passes stand-ins.
+    - Sign in passes its `from` on to `/forgot-password` (recovery-routing §3). Leaving from a
+      link goes to Sign in with that `from`.
+    - Until T029, "Send code" pushes `/forgot-password/code`, which has no page yet.
+    - The tests read the location from `router.state`: go_router keeps a pushed route out of
+      the configuration's own `uri`.
+    - `app_router_test.dart` maps `/forgot-password` to `ForgotPasswordEmailPage` and
+      registers a fake recovery bloc. `strings-for-review.md` records the removed key.
+    - The audits that opened the placeholder (`test/audit/auth_audit_screens.dart`: the
+      small-screen sweep, the tap-target audit and 003's auth screens audit) now open A.6 as
+      "A.6 Reset email" and register the fake recovery bloc.
 
 **Checkpoint**: A.6 works end to end in tests; the placeholder is gone.
 
@@ -446,9 +492,11 @@ email. A cold link to the code step lands on step 1.
 **Independent Test**: with US1, page and bloc tests drive the code step from each verify fixture;
 on a device, a pasted code opens the next step (needs US3's page for that last hop).
 
-- [ ] T024 [P] [US2] `features/auth/presentation/bloc/otp_input.dart`: `OtpInput` folds
+- [X] T024 [P] [US2] `features/auth/presentation/bloc/otp_input.dart`: `OtpInput` folds
   Arabic-Indic and Persian digits with `westernDigits`, then requires **exactly 6 of `0`–`9`**;
   errors `empty`, `incomplete`. Test: `test/features/auth/presentation/bloc/otp_input_test.dart`.
+  - Done 2026-10-28 in phase 3, since T021's state needs it (Maro). `normalized` gives the
+    folded code, as `EmailInput.normalized` does.
 - [ ] T025 [P] [US2] `AppOtpField` in `lib/core/widgets/app_otp_field.dart`, exported from
   `widgets.dart` (contracts/shared-components.md):
   - one invisible but focusable `TextField` (`keyboardType: number`,
@@ -481,7 +529,9 @@ on a device, a pasted code opens the next step (needs US3's page for that last h
     `ResendTooSoon(n)` only moves `resendAt` to `now + n s`, with no message (FR-034);
   - `_Ticked` every second from `Ticker.every(1 s)` recomputes what's left **from the clock**
     (`resendAt − now`), so time in the background counts (spec edge case);
-  - back to the email step keeps `email` and `resendAt` (FR-010).
+  - back to the email step keeps `email` and `resendAt` (FR-010). This is `BackRequested`
+    (T021): step back to `email`, so A.6's "Send code" opens the code step again. A.6 navigates
+    only on a move from `email` to `code`; without this, a second "Send code" does nothing.
   Tests: `test/features/auth/presentation/bloc/password_recovery_bloc_code_test.dart`: each
   outcome; resend blocked during the countdown and while a request runs; the countdown with
   `FakeTicker` and a jumped clock; ten resend taps → one request; resubmitting the same email
@@ -501,14 +551,18 @@ on a device, a pasted code opens the next step (needs US3's page for that last h
 - [ ] T029 [US2] `VerifyOtpPage` (A.7) in `features/auth/presentation/pages/verify_otp_page.dart`
   and its route `/forgot-password/code` in the public shell, `lib/app/router/recovery_routes.dart`
   (depends on T025–T028). Move `/forgot-password/code` from `pendingRecoverySteps` into `pages`
-  in `test/app/router/app_router_test.dart` (T019's note):
+  in `test/app/router/app_router_test.dart` (T019's note). Build the step into
+  `RecoveryRoutes.publicFlow` and swap its stand-in in `recovery_routes_test.dart` for the page
+  (T023's note):
   - `AppStepHeader` 2 / 3, `resetCodeSentTo` with the email isolated LTR, `AppOtpField`
     (autofocus, locked while checking, `resetCodeChecking` loading state), the spam hint,
     `ResendLine`, the error `AppBanner` (`resetCodeWrong` / `resetCodeExpired` /
     `resetCodeTooMany` / `signInTooManyAttempts` / network messages), and a short
     `resetNewCodeSent` confirmation after a resend;
   - after an error the boxes clear and focus returns to the first box;
-  - on `CodeAccepted`, `push('…/new-password')`; back pops to A.6 (blocked while checking);
+  - on `CodeAccepted`, `push('…/new-password')`; back pops to A.6 (blocked while checking).
+    **Every** way of leaving A.7 back to A.6 sends `BackRequested`: the back control, system back
+    and the swipe (through `PopScope`'s pop callback). Test each one, then "Send code" again;
   - wrapped in `RecoveryStepGuard`.
   Tests: `test/features/auth/presentation/pages/verify_otp_page_test.dart`, the full PTS, plus:
   paste "481-516" and "٤٨١٥١٦" fill the boxes and check once; each error message; the countdown
@@ -528,9 +582,12 @@ the app. If the sign-in after the reset fails, Sign in opens with the email and 
 **Independent Test**: `password_recovery_flow_test.dart` (T035) runs Sign in → A.6 → A.7 → A.8 →
 A.9 → Explore on the fixtures. Together with US1 and US2 this is the MVP.
 
-- [ ] T030 [P] [US3] `features/auth/presentation/bloc/confirmed_password_input.dart`:
+- [X] T030 [P] [US3] `features/auth/presentation/bloc/confirmed_password_input.dart`:
   `ConfirmedPasswordInput(password)` equals `password`; errors `empty`, `mismatch`. Test:
   `test/features/auth/presentation/bloc/confirmed_password_input_test.dart`.
+  - Done 2026-10-28 in phase 3, since T021's state needs it (Maro).
+    - `against(password)` re-checks the confirmation when the new password changes.
+    - Equality includes the password, since `FormzInput` compares only the value.
 - [ ] T031 [P] [US3] `AuthBloc` and Sign in (data-model §6, research R3):
   - `features/auth/presentation/bloc/auth_state.dart`: `UnauthReason.passwordReset`;
   - `auth_event.dart` / `auth_bloc.dart`: `AuthEvent.passwordResetButSignInFailed(String email)`
@@ -567,7 +624,8 @@ A.9 → Explore on the fixtures. Together with US1 and US2 this is the MVP.
 - [ ] T033 [US3] `ResetPasswordPage` (A.8) in
   `features/auth/presentation/pages/reset_password_page.dart` and its route
   `/forgot-password/new-password` (move it from `pendingRecoverySteps` into `pages` in
-  `test/app/router/app_router_test.dart`, T019's note):
+  `test/app/router/app_router_test.dart`, T019's note; build it into `RecoveryRoutes` and swap
+  its stand-in in `recovery_routes_test.dart`, T023's note):
   - `AppStepHeader` 3 / 3, `AppPasswordField` for the new password (show/hide, autofill
     `newPassword`, next) with 003's `AppChecklist` under it, the confirmation (autofill
     `newPassword`, done → submit) with "Passwords match" and a tick once it matches, and
@@ -588,7 +646,9 @@ A.9 → Explore on the fixtures. Together with US1 and US2 this is the MVP.
 - [ ] T034 [US3] `PasswordResetSuccessPage` (A.9) in
   `features/auth/presentation/pages/password_reset_success_page.dart` and its route
   `/forgot-password/done` (move it from `pendingRecoverySteps` into `pages` in
-  `test/app/router/app_router_test.dart`, which then has none left): the title, "You're signed in with your new password", "Signed in as
+  `test/app/router/app_router_test.dart`, which then has none left; build it into
+  `RecoveryRoutes`, and drop `steps:` and the last stand-in from `recovery_routes_test.dart`):
+  the title, "You're signed in with your new password", "Signed in as
   {email}" (isolated LTR), and Continue. Continue **and system back** take the session from the
   state, add `FlowExited`, then send `AuthEvent.signedIn(session)`; guard rule 3 opens `from`
   or Explore and the reset screens leave the history (FR-018). Wrapped in `RecoveryStepGuard`. Tests:

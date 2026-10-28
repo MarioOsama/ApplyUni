@@ -49,7 +49,7 @@ so they were written in the exports' tone, starting from research R12's drafts.
 | Show/hide on the password fields | `authShowPassword`, `authHidePassword` | |
 | Rule checklist | `passwordRule*`, `checklistItemMet`, `checklistItemNotMet`, `errorPassword*` | |
 
-`forgotPasswordPlaceholderBody` stays until T023 removes the placeholder page.
+`forgotPasswordPlaceholderBody` was removed with the placeholder page (T023, 2026-10-28).
 
 ## Countdown digits (decided)
 

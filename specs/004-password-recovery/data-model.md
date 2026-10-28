@@ -179,13 +179,16 @@ One instance per run of the flow, provided by the flow's `ShellRoute` (contracts
 | `status` | `FormzSubmissionStatus` | |
 | `error` | `RecoveryError?` | `offline`, `timeout`, `server`, `unknown`, `codeInvalid`, `codeExpired`, `codeAttemptsExceeded`, `passwordRejected`, `tooManyAttempts` (a `Failure.server(statusCode: 429)`, FR-034) |
 | `notice` | `RecoveryNotice?` | `newCodeSent` (after a resend) |
-| `resendAt` | `DateTime?` | when resend opens; `resendRemaining` is derived from the clock |
+| `resendAt` | `DateTime?` | when resend opens |
+| `resendRemaining` | `Duration?` | the time left until `resendAt`, read from the clock on each tick; null when no countdown runs (added at implement, T021) |
 | `session` | `Session?` | from `PasswordResetAndSignedIn`; handed to `AuthBloc` by Continue |
 | `touched` | `Set<RecoveryField>` | field messages show after leaving a field (as 003) |
 
-**Events**: `EmailChanged`, `EmailSubmitted`, `CodeChanged` (fires `CodeSubmitted` on the 6th
-digit), `CodeSubmitted`, `ResendRequested`, `NewPasswordChanged`, `ConfirmationChanged`,
-`NewPasswordSubmitted`, `ContinueRequested`, `FlowExited`, plus the internal `_Ticked`.
+**Events**: `EmailChanged`, `FieldLeft(field)` (feeds `touched`), `EmailSubmitted`,
+`CodeChanged` (fires `CodeSubmitted` on the 6th digit), `CodeSubmitted`, `ResendRequested`,
+`NewPasswordChanged`, `ConfirmationChanged`, `NewPasswordSubmitted`, `BackRequested` (the "back"
+rows below), `ContinueRequested`, `FlowExited`, plus `Ticked`, which only the bloc adds.
+`FieldLeft`, `BackRequested` and the public `Ticked` were settled at implement (T021).
 
 **Transitions**
 
