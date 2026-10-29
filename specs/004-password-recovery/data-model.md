@@ -190,6 +190,7 @@ One instance per run of the flow, provided by the flow's `ShellRoute` (contracts
 | `session` | `Session?` | from `PasswordResetAndSignedIn`; handed to `AuthBloc` by Continue |
 | `exit` | `RecoveryExit?` | a one-off way out the page acts on: `signInFailed` (reset, but the sign-in failed) or `continued` (Continue on A.9). The page reads the email or the session before it adds `FlowExited`, which resets the state (added at implement, T032; the sign-up precedent) |
 | `touched` | `Set<RecoveryField>` | field messages show after leaving a field (as 003) |
+| `emailFixed` | `bool` | own-account mode with the account's email: A.6 can't change it. An account without an email (`Student.empty`) types one, and its reset ends on `exit: signInFailed` instead of keeping the session (Maro, 2026-10-29, at implement, T042) |
 
 **Events**: `EmailChanged`, `FieldLeft(field)` (feeds `touched`), `EmailSubmitted`,
 `CodeChanged` (fires `CodeSubmitted` on the 6th digit), `CodeSubmitted`, `ResendRequested`,
@@ -243,10 +244,23 @@ send one request (SC-003). While a request runs, the pages ignore back.
 | `touched` | `Set<ChangePasswordField>` |
 
 - `init()` picks up a running wait.
-- `submit()` validates, checks connectivity, then calls the use case.
-- `WrongCurrentPassword` clears `current` and re-reads the wait.
-- `PasswordChanged` → `status: success`; the page pops with `true`, and Profile shows the
-  snackbar.
+- `submit()` validates, checks connectivity, then calls the use case. It sends nothing while a
+  request runs (an in-flight flag set before the first await), during the wait, or after
+  success.
+- Editing a field clears a past `error`, except during the wait, when the countdown explains the
+  disabled button.
+- `WrongCurrentPassword` clears `current` (and its `touched`, so "Enter your password" doesn't
+  cover the error) and re-reads the wait. The new password and the confirmation stay.
+- `Failure.validation` with only a `NewPassword` field → `passwordRejected`; any other
+  validation failure → `server` (as A.8, implement T038).
+- `Failure.unauthorized` → `status: failure` with no `error`: spec 003's expiry flow is already
+  leaving the screen.
+- The countdown reads the clock on every tick of the injected `Ticker`; at zero it clears
+  `waitRemaining`, `error` and `status`.
+- `PasswordChanged` → `status: success`; the page calls `TextInput.finishAutofillContext()`,
+  the route pops with `true`, and Profile shows the snackbar. Opened from a link with nothing
+  below, the route shows the snackbar itself and goes to `/profile` (implement, T040).
+- `toString` shows only `status`, `error` and `waitRemaining` (FR-032).
 
 ## 9. Form inputs (`presentation/bloc/`)
 

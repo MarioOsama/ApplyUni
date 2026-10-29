@@ -407,7 +407,7 @@ password: the field message shows and the student stays signed in.
   empty, the new password meets spec 003's rules, the confirmation matches, and the new password is
   different from the current one.
 - **FR-023**: On success the student MUST stay signed in on this phone, return to Profile, and see
-  a localized "Password updated" message that is announced to screen readers. There is no success
+  a localized "Password updated" message that screen readers read out. There is no success
   screen.
 - **FR-024**: A wrong current password MUST show a localized message under the current password
   field and clear that field, keep the other values, and MUST NOT sign the student out.
@@ -422,7 +422,10 @@ password: the field message shows and the student stays signed in.
 - **FR-026**: When the server rejects the session itself during a change, spec 003's
   session-expired flow (FR-019 of spec 003) MUST apply.
 - **FR-027**: "Forgot your current password?" MUST open the reset flow for the signed-in student's
-  own email, shown and not editable (Maro, 2026-10-28). On this path:
+  own email, shown and not editable (Maro, 2026-10-28). When the account has no email on record,
+  the student types one; after that reset the app MUST NOT keep the session: the student is
+  signed out as in the sign-in failure below, and Sign in opens with the typed email and FR-019's
+  message (Maro, 2026-10-29). On this path:
   - back on step 1 MUST return to Change password, and "Remembered it? Sign in" MUST NOT be shown;
   - after a successful reset the app MUST sign in again with the new password and replace the
     current session (FR-018), then return to Profile with the "Password updated" message instead

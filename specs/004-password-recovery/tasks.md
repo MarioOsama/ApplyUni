@@ -811,19 +811,33 @@ a restart.
 
 ### Change password (needs only Foundational)
 
-- [ ] T036 [P] [US4] `features/auth/presentation/bloc/changed_password_input.dart`:
+- [X] T036 [P] [US4] `features/auth/presentation/bloc/changed_password_input.dart`:
   `ChangedPasswordInput(current)` with `NewPasswordInput`'s rules **and** ≠ `current`; errors
   `tooShort`, `weak`, `tooLong`, `sameAsCurrent` (FR-022). Test:
   `test/features/auth/presentation/bloc/changed_password_input_test.dart`.
-- [ ] T037 [P] [US4] `AppSnackbar` in `lib/core/widgets/app_snackbar.dart`, exported from
+  - Done 2026-10-29. `against(current)` re-checks the same value when the current password
+    changes; `meets(rule)` drives the checklist. Ten tests. `NewPasswordFields.password` is now a
+    `String`, so A.8 and A.15 share it.
+- [X] T037 [P] [US4] `AppSnackbar` in `lib/core/widgets/app_snackbar.dart`, exported from
   `widgets.dart` (contracts/shared-components.md): `showAppSnackbar(context, message:, tone:,
   icon:)` through the **root** `ScaffoldMessenger` (it survives the pop to Profile), floating
-  above the tab bar, 4 s, the Success token with its contrast pair, 002's card radius and shadow,
-  directional margins, wrapping at 1.3, and `SemanticsService.announce` (FR-023). Token-drawn:
+  above the tab bar, 4 s, the Success token with its contrast pair, 002's card radius (no shadow:
+  002 FR-007; Maro, 2026-10-29), directional margins, wrapping at 1.3, and read out by screen
+  readers (FR-023). Token-drawn:
   Maro approves the frame in T050. Add it to the gallery
   (`lib/app/dev/gallery/sections/banners_section.dart`). Test:
   `test/core/widgets/app_snackbar_test.dart` (CTS, announce, shown after a pop).
-- [ ] T038 [US4] `ChangePasswordCubit` and `ChangePasswordState` (freezed) in
+  - Done 2026-10-29, with these changes (the frame is still for Maro, T050):
+    - **No shadow** (`elevation: 0`): 002 has no card shadow token and forbids new shadows
+      (002 FR-007). Maro confirmed it, 2026-10-29.
+    - 4 s is the snack bar's default; a token for it was a redundant argument to the lint.
+    - Announced on iOS only: on Android the snack bar's own live region reads it, so it isn't
+      read twice. FR-023 now says "read out by screen readers" (Maro, 2026-10-29).
+    - A public `appSnackBar(...)` builds it without showing it, for the gallery (two specimens,
+      drawn at rest and ignoring touches so the gallery still scrolls).
+    - Nine tests: look, custom icon, layouts (long text at 1.3), semantics, announce per
+      platform, gone after 4 s, a second replaces the first, survives a pop.
+- [X] T038 [US4] `ChangePasswordCubit` and `ChangePasswordState` (freezed) in
   `features/auth/presentation/bloc/` (data-model §8), registered as a factory:
   - `init()` reads the attempts and starts the countdown if a wait is running (`Ticker` and the
     clock);
@@ -839,7 +853,14 @@ a restart.
   Tests: `test/features/auth/presentation/bloc/change_password_cubit_test.dart`: each path; the
   wait survives a new cubit (same prefs); ten submits → one request; `toString` holds no
   password.
-- [ ] T039 [US4] `ChangePasswordPage` (A.15) in
+  - Done 2026-10-29, with these changes:
+    - A wrong current password also drops `current` from `touched`, so "Enter your password"
+      doesn't replace the error.
+    - A validation failure on any field but `NewPassword` → `server` (as A.8).
+    - `Failure.unauthorized` → `status: failure` with no error.
+    - The countdown reads the injected clock on every tick; at zero it clears the error.
+    - 31 tests; the cubit is at 100 %.
+- [X] T039 [US4] `ChangePasswordPage` (A.15) in
   `features/auth/presentation/pages/change_password_page.dart`: back app bar, "You'll stay
   signed in on this device.", three `AppPasswordField`s (current: autofill `password`; new:
   `newPassword` with `AppChecklist`; confirmation with "Passwords match"), "Forgot your current
@@ -850,23 +871,37 @@ a restart.
   Tests: `test/features/auth/presentation/pages/change_password_page_test.dart`, the full PTS,
   plus: `sameAsCurrent` blocks sending; a wrong current clears only that field; the countdown;
   the server's text never shown.
-- [ ] T040 [US4] `lib/app/router/account_routes.dart` (new, keeps `auth_routes.dart` under ~300
+  - Done 2026-10-29, with these changes:
+    - The header shows "Profile" at its end: `AppStepHeader`/`AuthTopBar.back` gained an
+      optional `endLabel` (Maro chose it at implement; shown in the gallery's Nav bars).
+    - The page calls `onDone`; the **route** pops with `true` (T040).
+    - Errors other than a wrong current password and a refused new one are in a banner above the
+      button (`widgets/change_password_submit.dart`); the button is a live region during the wait.
+    - PTS 1 (confirmation and button visible together with the keyboard up) passed without the
+      field-wins rule.
+    - 38 tests, with the captured fixtures through the real API stack (200, wrong current 400,
+      401).
+- [X] T040 [US4] `lib/app/router/account_routes.dart` (new, keeps `auth_routes.dart` under ~300
   lines): `/profile/change-password` on the root navigator (covers the tab bar), building the
   cubit and a `ConnectivityCubit`; registered in `lib/app/router/app_router.dart`. Tests:
   `test/app/router/account_routes_test.dart`: a signed-in student opens it; a guest is sent to
   Sign in with `from` (003's account-only rule, FR-020); a signed-out student gets Sign in with
   the screen remembered.
-- [ ] T041 [US4] The Profile row: `features/auth/presentation/pages/profile_sign_out_page.dart`
+  - Done 2026-10-29. With nothing below (a cold link), success shows the snackbar and goes to
+    `/profile`, and back goes to `/profile`. Seven tests, own-account ones included (T042).
+- [X] T041 [US4] The Profile row: `features/auth/presentation/pages/profile_sign_out_page.dart`
   gains an `AppListRow` "Change password" above sign-out (token-drawn, T050) with an
   `onChangePassword` callback; `lib/app/router/tab_root_page.dart` pushes
   `/profile/change-password` and, when it returns `true`, calls `showAppSnackbar` with
   `passwordUpdatedSnackbar`. Tests: extend `profile_sign_out_page_test.dart`; re-run
   `guest_tab_prompt_test.dart`, `guest_flow_test.dart` and `sign_out_flow_test.dart` (a guest
   never sees the row).
+  - Done 2026-10-29. The row has `AppIcons.lock` and a chevron (token-drawn, T050). The three
+    flow tests pass unchanged.
 
 ### Own-account reset (FR-027; needs US1–US3's pages)
 
-- [ ] T042 [US4] Own-account mode (recovery-routing §1–3):
+- [X] T042 [US4] Own-account mode (recovery-routing §1–3):
   - `account_routes.dart`: a second `ShellRoute` with `/profile/change-password/reset`,
     `…/reset/code` and `…/reset/new-password`, reusing `ForgotPasswordEmailPage`,
     `VerifyOtpPage` and `ResetPasswordPage`; its bloc starts with `RecoveryMode.ownAccount` and
@@ -885,7 +920,18 @@ a restart.
   Tests: extend the three page tests with an own-account group; a guard test in
   `test/app/router/auth_guard_test.dart` that an unauthenticated state on
   `…/reset/new-password` opens Sign in without `from`.
-- [ ] T043 [US4] Flow test `test/features/auth/change_password_flow_test.dart` on
+  - Done 2026-10-29, with these changes:
+    - `ForgotPasswordEmailPage.onSignIn` is optional; null hides the Sign in line.
+    - A.6's back adds `FlowExited`, then pops (or goes to Change password from a cold link).
+    - A.8's sign-in failure also calls `go('/sign-in')` (no `from`), so the result doesn't depend
+      on whether the guard or the page runs first.
+    - A cold link to a later step lands on A.6 (FR-028).
+    - The guard test covers all four change-password paths.
+    - A student whose stored email is empty (`Student.empty`) types one on A.6; after that reset
+      the session isn't kept: signed out, then Sign in with that email and the note (Maro,
+      2026-10-29; FR-027 amended). The state's `emailFixed` decides it. Tests: the bloc's email
+      and reset tests, the A.6 page test and the flow test (T043).
+- [X] T043 [US4] Flow test `test/features/auth/change_password_flow_test.dart` on
   `AuthApiHarness`:
   - Profile → Change password → success → Profile with the snackbar, still signed in, and the
     next request still carries the token (research R5);
@@ -896,6 +942,10 @@ a restart.
     request carries the **new** token from the reset's sign-in; sign-in failure → the Sign in page
     on screen with the email and the banner, no `from`, secure storage empty, the change count
     cleared, and the logout request sent with the old token after the device was cleared (U1).
+  - Done 2026-10-29. Six tests on the real secure-storage service and prefs (the sixth: an
+    account without an email, T042), with the
+    harness's token read from that storage. The 401 case checks the expired banner and that no
+    token is left (003 keeps its expired marker, so storage isn't empty there).
 
 **Checkpoint**: all four stories work in tests.
 

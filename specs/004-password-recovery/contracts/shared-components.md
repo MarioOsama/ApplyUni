@@ -68,12 +68,20 @@ void showAppSnackbar(BuildContext context, {
 })
 ```
 
-- It uses the root `ScaffoldMessenger`, so it survives the pop back to Profile.
-- It floats above the tab bar and lasts 4 s.
-- The success tone uses the Success token with its contrast pair; the radius and shadow are
-  002's card tokens.
-- The message is announced with `SemanticsService.announce` (FR-023).
-- The text supports wrapping at text scale 1.3; the margins are directional.
+- It uses the root `ScaffoldMessenger`, so it survives the pop back to Profile. A second one
+  replaces the first.
+- It floats above the tab bar and lasts 4 s, the snack bar's default (no token: passing it
+  would be a redundant argument).
+- The success tone is white text and a white `circleCheck` on the Success token (4.58:1). The
+  radius is 002's card radius. There is **no shadow** (`elevation: 0`): 002 has no card shadow
+  token and forbids new shadows (002 FR-007) (implement, T037; Maro, 2026-10-29; the frame is
+  still his in T050).
+- The message is announced with `SemanticsService.announce` on iOS. On Android the snack bar's
+  own live region reads it, so it isn't announced twice. FR-023 says "read out by screen
+  readers" (implement, T037; Maro, 2026-10-29).
+- The text supports wrapping at text scale 1.3; the margins and padding are directional.
+- `appSnackBar(context, …, animation:)` builds the same snack bar without showing it, so the
+  gallery can draw it at rest (Banners section).
 
 ## Reused without change
 
@@ -83,6 +91,10 @@ void showAppSnackbar(BuildContext context, {
 
 ## Changed
 
+- `AppStepHeader` and `AuthTopBar.back` take an optional `endLabel`: text at the end side, in
+  the step count's style (`navAction`, Text Secondary), with no progress line, wrapping when
+  long. It can't be combined with a step. A.15 passes the "Profile" tab name (Maro, 2026-10-29,
+  at implement). The gallery's Nav bars section shows it.
 - `AppBanner.error`: `title` is now optional (Maro, 2026-10-28, at implement). A.6 and A.7 show
   their errors in an untitled error banner; 004 has no title strings. The gallery shows both.
 - `AppIcons.keyRound` (Lucide `key-round`, `0xe4a7`), A.9's bubble icon; in the tokens test
@@ -92,9 +104,16 @@ void showAppSnackbar(BuildContext context, {
 
 - `AuthTitle`: `subtitle` is now optional. A.8 shows its title alone, with the checklist below
   (Maro, 2026-10-28, at implement).
-- `NewPasswordFields` (A.8, and A.15 in US4): the new password (`AppPasswordField`, autofill
-  `newPassword`, next) with 003's `AppChecklist` while it is focused, filled or wrong; the
+- `NewPasswordFields` (A.8, and A.15 in US4) takes the new password as a `String`, so A.8's
+  `NewPasswordInput` and A.15's `ChangedPasswordInput` both fit (implement, T039): the new
+  password (`AppPasswordField`, autofill `newPassword`, next) with 003's `AppChecklist` while it is focused, filled or wrong; the
   confirmation (`AppPasswordField`, unchanged, eye kept; done → submit) with one met
   `AppChecklist` item "Passwords match" once it matches (Maro, 2026-10-28, at implement).
 - `SuccessBubble`: the 72 raspberry circle with a white icon, shared by Account created (A.4,
   check) and Password updated (A.9, key).
+- `ChangePasswordSubmit` (A.15): the error banner and "Update password". A wrong current
+  password and a refused new one show under their fields; the banner carries the rest, as on
+  the reset steps. During the wait the button is disabled, counts down, and is a live region.
+- `ForgotPasswordEmailPage.onSignIn` is optional: null hides "Remembered it? Sign in", as for
+  the student's own account. The email field is disabled while the state's `emailFixed` is set
+  (own account with an email).

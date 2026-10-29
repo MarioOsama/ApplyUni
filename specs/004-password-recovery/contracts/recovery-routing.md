@@ -42,6 +42,10 @@ routes and puts the public ones in the public table (research R7).
   email and empties the slot, so a later visit or a cold link starts empty. The holder lives in
   memory only, and a test checks that `extra` is `null` on every recovery navigation.
 - The own-account shell starts it with `RecoveryMode.ownAccount` and `AuthBloc.state.student.email`.
+  Its routes live in `app/router/account_routes.dart`, next to Change password (implement, T042).
+  When the stored account email is empty (`Student.empty`), A.6 lets the student type one, and
+  that reset ends like A.8's sign-in failure below: signed out, Sign in with the typed email and
+  the note (Maro, 2026-10-29; FR-027).
 - Step pages check the bloc when they build. They `go` to the first step of their shell, in a
   post-frame callback (go_router throws on navigation during build), when:
   - the code page has no `requestedEmail`;
@@ -59,16 +63,17 @@ routes and puts the public ones in the public table (research R7).
 | Sign in | "Forgot password?" | `push(withFrom('/forgot-password', from))` |
 | A.6 | Send code → success | `push('…/code')` (keeps `from`) |
 | A.6 public | back / "Remembered it? Sign in" | `pop()`; if nothing is below, `go('/sign-in')` |
-| A.6 own-account | back | `pop()` back to Change password; no Sign in link |
+| A.6 own-account | back | `FlowExited`, then `pop()` back to Change password, or `go('/profile/change-password')` when nothing is below; no Sign in link |
 | A.7 | code accepted | `push('…/new-password')` |
 | A.7 / A.8 | back | `pop()` (blocked while a request runs). The back control only pops; the page's `PopScope` pop callback adds `BackRequested`, and only while the bloc is still on the page's step, so one way back sends one event (implement, T033) |
 | A.8 public | reset and sign-in done | `go('/forgot-password/done?from=…')`, so back can't return to the steps |
 | A.8 own-account | reset and sign-in done | no `AuthBloc` event: the repository already saved the new session for the same student, and `AuthBloc` ignores `signedIn` while signed in. `FlowExited`; `go('/profile')`; snackbar "Password updated" |
 | A.8 public | reset done, sign-in failed | `FlowExited`; `AuthEvent.passwordResetButSignInFailed(email)`; once `AuthBloc` is `Unauthenticated(passwordReset)`, the page calls `go(withFrom('/sign-in', from))` itself, because guard rule 7 leaves an unauthenticated student on a public route. `from` is kept so the remembered screen survives a later sign-in. When Sign in is below the flow, that `go` keeps its page (go_router keys pages by path); `SignInNoticeRefresh` makes its form again with the note and the email (implement, T035; Maro, 2026-10-29) |
-| A.8 own-account | reset done, sign-in failed | `FlowExited`; `AuthEvent.passwordResetButSignInFailed(email)`; guard rule 11 (account-only path) opens Sign in, with no `from` into the reset flow (§1) |
+| A.8 own-account | reset done, sign-in failed | `FlowExited`; `AuthEvent.passwordResetButSignInFailed(email)`, which signs the student out; guard rule 11 (account-only path) opens Sign in, with no `from` into the reset flow (§1). The page's `onSignIn` also calls `go('/sign-in')`, with no `from`, so the result is the same whichever runs first (implement, T042) |
 | A.9 | Continue or system back | `FlowExited`; `AuthEvent.signedIn(session)`; guard rule 3 opens `from` or Explore. A.9's route is a direct child of the shell, not of `/forgot-password`, so A.8's `go` leaves A.9 alone in the stack and the bloc lives on |
 | Profile (A.11) | "Change password" row | `push('/profile/change-password')` |
-| A.15 | success | `pop(true)`; Profile shows the snackbar |
+| A.15 | success | `pop(true)` from the route; Profile shows the snackbar. With nothing below (a cold link), the route shows the snackbar and `go('/profile')` (implement, T040) |
+| A.15 | back | `pop()`; with nothing below, `go('/profile')` |
 | A.15 | "Forgot your current password?" | `push('/profile/change-password/reset')` |
 
 ## 4. What travels in locations
