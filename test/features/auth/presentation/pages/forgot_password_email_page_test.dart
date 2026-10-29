@@ -68,9 +68,13 @@ void main() {
   ///
   /// The bloc is made here, inside the test's fake-async zone, as Sign in's
   /// test does with its session bloc.
-  Widget page({String? email, RequestResetCodeUseCase? useCase}) {
+  Widget page({
+    String? email,
+    RequestResetCodeUseCase? useCase,
+    RecoveryMode mode = RecoveryMode.public,
+  }) {
     bloc = PasswordRecoveryBloc(
-      mode: RecoveryMode.public,
+      mode: mode,
       email: email,
       requestCode: useCase ?? requestCode,
       verifyCode: MockVerifyResetCodeUseCase(),
@@ -88,7 +92,8 @@ void main() {
       child: ForgotPasswordEmailPage(
         onCodeRequested: () => codeRequests++,
         onBack: () => backs++,
-        onSignIn: () => signIns++,
+        // The own-account route passes none (FR-027).
+        onSignIn: mode == RecoveryMode.public ? () => signIns++ : null,
       ),
     );
   }
@@ -381,5 +386,64 @@ void main() {
     final unknown = await screenAfter('forgot_unknown_email_200');
     expect(unknown, registered);
     expect(bloc.state.step, RecoveryStep.code);
+  });
+
+  group('own account (FR-027, T042)', () {
+    const own = 'student@example.com';
+
+    for (final lang in authLocales) {
+      final l10n = lang.languageCode == 'ar'
+          ? AppLocalizationsAr()
+          : AppLocalizationsEn();
+
+      testWidgets('${lang.languageCode}: the account email, shown but not '
+          'editable, no "Remembered it? Sign in"; Send code sends it', (
+        tester,
+      ) async {
+        await pumpAuthPage(
+          tester,
+          page(email: own, mode: RecoveryMode.ownAccount),
+          locale: lang,
+        );
+        expect(tester.takeException(), isNull);
+        expect(textOf(tester, input(l10n)), own);
+        expect(tester.widget<TextField>(input(l10n)).enabled, isFalse);
+        expect(find.text(l10n.resetRememberedIt), findsNothing);
+        expect(find.text(l10n.resetSignInLink), findsNothing);
+
+        await tester.tap(submitButton(l10n));
+        await tester.pumpAndSettle();
+        verify(
+          () => requestCode(const RequestCodeParams(email: own)),
+        ).called(1);
+        expect(codeRequests, 1);
+      });
+    }
+
+    testWidgets('back calls the route', (tester) async {
+      await pumpAuthPage(
+        tester,
+        page(email: own, mode: RecoveryMode.ownAccount),
+      );
+      await tester.tap(find.bySemanticsLabel(AppLocalizationsEn().actionBack));
+      await tester.pump();
+      expect((backs, signIns), (1, 0));
+    });
+
+    testWidgets('an account without an email types one, and Send code sends '
+        'it (Maro, 2026-10-29)', (tester) async {
+      final l10n = AppLocalizationsEn();
+      await pumpAuthPage(
+        tester,
+        page(email: '', mode: RecoveryMode.ownAccount),
+      );
+      expect(tester.widget<TextField>(input(l10n)).enabled, isTrue);
+      expect(find.text(l10n.resetRememberedIt), findsNothing);
+
+      await tester.enterText(input(l10n), own);
+      await tester.tap(submitButton(l10n));
+      await tester.pumpAndSettle();
+      verify(() => requestCode(const RequestCodeParams(email: own))).called(1);
+    });
   });
 }

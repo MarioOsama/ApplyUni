@@ -84,9 +84,10 @@ void main() {
     WidgetTester tester,
     Locale locale, {
     VerifyResetCodeUseCase? check,
+    RecoveryMode mode = RecoveryMode.public,
   }) async {
     bloc = PasswordRecoveryBloc(
-      mode: RecoveryMode.public,
+      mode: mode,
       email: email,
       requestCode: requestCode,
       verifyCode: check ?? verifyCode,
@@ -415,5 +416,37 @@ void main() {
         );
       });
     }
+  });
+
+  group('own account (FR-027, T042)', () {
+    for (final lang in authLocales) {
+      final l10n = _l10n(lang);
+      testWidgets('${lang.languageCode}: the same step for the account '
+          'email; a pasted code is checked and A.8 opens', (tester) async {
+        await pumpPage(tester, lang, mode: RecoveryMode.ownAccount);
+        expect(tester.takeException(), isNull);
+        expect(find.text(l10n.stepCounter(2, 3)), findsOneWidget);
+        expect(
+          find.textContaining(email, findRichText: true),
+          findsOneWidget,
+        );
+
+        await paste(tester, '481516');
+        await tester.pumpAndSettle();
+        verify(
+          () => verifyCode(
+            const VerifyCodeParams(email: email, code: '481516'),
+          ),
+        ).called(1);
+        expect(accepted, 1);
+      });
+    }
+
+    testWidgets('back calls the route, which pops to A.6', (tester) async {
+      await pumpPage(tester, authLocales.first, mode: RecoveryMode.ownAccount);
+      await tester.tap(find.bySemanticsLabel(AppLocalizationsEn().actionBack));
+      await tester.pump();
+      expect(backs, 1);
+    });
   });
 }

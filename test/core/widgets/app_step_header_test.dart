@@ -126,4 +126,65 @@ void main() {
       },
     );
   });
+
+  group('end label (004, A.15)', () {
+    const long =
+        'Profile and account settings, with a label far longer than any '
+        'screen is wide';
+
+    testWidgets('shows the label in the count style, with no line', (
+      tester,
+    ) async {
+      await pumpComponent(
+        tester,
+        (_) => AppStepHeader(onBack: () {}, endLabel: 'Profile'),
+      );
+      expect(find.text('Profile'), findsOneWidget);
+      expect(_fill, findsNothing);
+      final style = tester.widget<Text>(find.text('Profile')).style;
+      final count = await _countStyle(tester);
+      expect(style?.color, count?.color);
+      expect(style?.fontSize, count?.fontSize);
+      expect(style?.fontWeight, count?.fontWeight);
+    });
+
+    test('a step and an end label together are refused', () {
+      expect(
+        () => AppStepHeader(step: 1, total: 3, endLabel: 'Profile'),
+        throwsAssertionError,
+      );
+    });
+
+    testWidgets('CTS: at the end side, wrapping, read as written', (tester) {
+      return forEachLayout(
+        tester,
+        (_) => AppStepHeader(onBack: () {}, endLabel: long),
+        (layout) {
+          expectNoOverflow(tester);
+          expectMinTapTarget(tester, _back);
+          expect(find.bySemanticsLabel(long), findsOneWidget);
+          final rtl = layout.locale.languageCode == 'ar';
+          final box = tester.getRect(_header);
+          final label = tester.getRect(find.text(long));
+          // It ends at the end side, after the back control.
+          if (rtl) {
+            expect(label.left, lessThan(tester.getRect(_back).left));
+          } else {
+            expect(label.right, greaterThan(tester.getRect(_back).right));
+          }
+          expect(label.left, greaterThanOrEqualTo(box.left));
+          expect(label.right, lessThanOrEqualTo(box.right));
+        },
+      );
+    });
+  });
+}
+
+/// The step count's style, from a header with a step.
+Future<TextStyle?> _countStyle(WidgetTester tester) async {
+  await pumpComponent(
+    tester,
+    (_) => AppStepHeader(onBack: () {}, step: 1, total: 3),
+  );
+  return tester.widget<Text>(find.text('1 / 3')).style;
 }

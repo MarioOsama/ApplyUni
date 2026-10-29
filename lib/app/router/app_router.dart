@@ -1,4 +1,5 @@
 import 'package:apply_uni_app/app/di/injection.dart';
+import 'package:apply_uni_app/app/router/account_routes.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/auth_routes.dart';
@@ -118,6 +119,9 @@ abstract final class AppRouter {
         // The auth screens: top level, on the root navigator, outside the
         // shell (contracts/auth-routing.md).
         ...AuthRoutes.routes(dev, onboarding: onboarding),
+        // The account screens (spec 004): top level too, so they cover the
+        // tab bar; account-only by default.
+        ...AccountRoutes.routes(),
         // Top level, on the root navigator, so they cover the tab bar.
         ...?dev?.routes,
       ],

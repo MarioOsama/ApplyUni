@@ -18,8 +18,7 @@ class BannersSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // `error` requires a title and `offline` has none, so those two show
-    // only the form they support.
+    // `offline` has no title, so it shows only the form it supports.
     return GallerySection(
       title: sectionTitle,
       children: [
@@ -61,6 +60,30 @@ class BannersSection extends StatelessWidget {
           child: AppBanner.info(
             title: GallerySamples.mixedScriptName,
             body: GallerySamples.longArabicLabel,
+          ),
+        ),
+        // The snack bar is drawn at rest, not shown through a messenger.
+        // IgnorePointer: its swipe-to-dismiss would catch the list's drags.
+        GallerySpecimen(
+          label: 'AppSnackbar, success (004, token-drawn: for review)',
+          tag: GalleryTag.derived,
+          child: IgnorePointer(
+            child: appSnackBar(
+              context,
+              message: 'Password updated',
+              animation: const AlwaysStoppedAnimation<double>(1),
+            ),
+          ),
+        ),
+        GallerySpecimen(
+          label: 'AppSnackbar, long Arabic message',
+          tag: GalleryTag.derived,
+          child: IgnorePointer(
+            child: appSnackBar(
+              context,
+              message: GallerySamples.longArabicLabel,
+              animation: const AlwaysStoppedAnimation<double>(1),
+            ),
           ),
         ),
         GallerySpecimen(

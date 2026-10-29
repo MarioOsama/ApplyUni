@@ -18,7 +18,8 @@ sealed class AuthEvent with _$AuthEvent {
       AuthCreatedButSignInFailed;
 
   /// The password of the account with [email] was reset, but signing in
-  /// with it failed (spec 004 FR-019, FR-027).
+  /// with it failed, or the app doesn't keep that sign-in (spec 004
+  /// FR-019, FR-027).
   const factory AuthEvent.passwordResetButSignInFailed(String email) =
       AuthPasswordResetButSignInFailed;
 

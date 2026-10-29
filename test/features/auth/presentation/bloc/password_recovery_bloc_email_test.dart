@@ -97,10 +97,23 @@ void main() {
       }
     });
 
-    test('keeps the own-account mode', () {
+    test("keeps the own-account mode, with the account's email fixed", () {
       final bloc = build(mode: RecoveryMode.ownAccount, email: normalized);
       addTearDown(bloc.close);
       expect(bloc.state.mode, RecoveryMode.ownAccount);
+      expect(bloc.state.emailFixed, isTrue);
+    });
+
+    test('an own account without an email, and the public flow, leave the '
+        'email free', () {
+      for (final bloc in [
+        build(mode: RecoveryMode.ownAccount, email: ''),
+        build(mode: RecoveryMode.ownAccount),
+        build(email: normalized),
+      ]) {
+        addTearDown(bloc.close);
+        expect(bloc.state.emailFixed, isFalse);
+      }
     });
   });
 
@@ -126,6 +139,18 @@ void main() {
       build: () => build(mode: RecoveryMode.ownAccount, email: normalized),
       act: (bloc) => bloc.add(const PasswordRecoveryEvent.emailChanged('x')),
       expect: () => <PasswordRecoveryState>[],
+    );
+
+    blocTest<PasswordRecoveryBloc, PasswordRecoveryState>(
+      'an own account without an email types one (Maro, 2026-10-29)',
+      build: () => build(mode: RecoveryMode.ownAccount, email: ''),
+      act: (bloc) => bloc.add(const PasswordRecoveryEvent.emailChanged('a@b')),
+      expect: () => [
+        const PasswordRecoveryState(
+          mode: RecoveryMode.ownAccount,
+          email: EmailInput.dirty('a@b'),
+        ),
+      ],
     );
 
     test('an edit while a request runs is kept; the request keeps the email '

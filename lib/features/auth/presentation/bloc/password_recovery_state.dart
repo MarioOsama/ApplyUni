@@ -14,7 +14,8 @@ enum RecoveryMode {
   public,
 
   /// Opened from Change password for the signed-in student (FR-027): the
-  /// email is fixed and the flow ends on Profile.
+  /// account's email is fixed (see `emailFixed`) and the flow ends on
+  /// Profile.
   ownAccount,
 }
 
@@ -86,7 +87,10 @@ enum RecoveryNotice {
 /// which drops everything.
 enum RecoveryExit {
   /// The password was reset but signing in with it failed: Sign in opens
-  /// with `requestedEmail` and a note (FR-019).
+  /// with `requestedEmail` and a note (FR-019). Also the end of an
+  /// own-account reset for an email the student typed, which may not be
+  /// the signed-in account's: the session is ended and the student signs
+  /// in again (Maro, 2026-10-29).
   signInFailed,
 
   /// Continue on A.9: the page hands `session` to `AuthBloc` (FR-018).
@@ -105,6 +109,9 @@ abstract class PasswordRecoveryState with _$PasswordRecoveryState {
   /// null when no countdown runs. [session] is set when the reset signed the
   /// student in, in memory only, for A.9 to hand to `AuthBloc`. [exit] is
   /// set once, when the flow ends in a way the page must act on.
+  /// [emailFixed] is set for the signed-in student's own account when it
+  /// has an email: the student can't change it. An account without one
+  /// (`Student.empty`) types it instead (Maro, 2026-10-29).
   const factory PasswordRecoveryState({
     @Default(RecoveryMode.public) RecoveryMode mode,
     @Default(RecoveryStep.email) RecoveryStep step,
@@ -122,6 +129,7 @@ abstract class PasswordRecoveryState with _$PasswordRecoveryState {
     Session? session,
     RecoveryExit? exit,
     @Default(<RecoveryField>{}) Set<RecoveryField> touched,
+    @Default(false) bool emailFixed,
   }) = _PasswordRecoveryState;
 
   const PasswordRecoveryState._();

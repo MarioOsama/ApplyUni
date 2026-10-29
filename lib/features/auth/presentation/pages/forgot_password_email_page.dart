@@ -21,12 +21,16 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// the email has an account, a sent code leads to the code step with the
 /// same words (FR-003, SC-002). Navigation is passed in by the route, as
 /// on Sign in.
+///
+/// For the signed-in student's own account (from Change password, FR-027)
+/// the email is the account's: shown, but not editable. An account without
+/// an email types one.
 class ForgotPasswordEmailPage extends StatefulWidget {
   /// Creates the page.
   const ForgotPasswordEmailPage({
     required this.onCodeRequested,
     required this.onBack,
-    required this.onSignIn,
+    this.onSignIn,
     super.key,
   });
 
@@ -37,8 +41,9 @@ class ForgotPasswordEmailPage extends StatefulWidget {
   /// Leaves the flow from the back control.
   final VoidCallback onBack;
 
-  /// "Remembered it? Sign in".
-  final VoidCallback onSignIn;
+  /// "Remembered it? Sign in"; null hides the line, as for the student's
+  /// own account, who is signed in.
+  final VoidCallback? onSignIn;
 
   /// The steps of the reset flow, for the header's "1 / 3".
   static const int steps = 3;
@@ -118,6 +123,7 @@ class _ForgotPasswordEmailPageState extends State<ForgotPasswordEmailPage>
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final onSignIn = widget.onSignIn;
     return BlocConsumer<PasswordRecoveryBloc, PasswordRecoveryState>(
       // Only the move from this step to the next: the page stays below the
       // code step and must not push it again.
@@ -160,6 +166,8 @@ class _ForgotPasswordEmailPageState extends State<ForgotPasswordEmailPage>
                     hint: l10n.authEmailHint,
                     controller: _email,
                     focusNode: _emailFocus,
+                    // The account's own email can't be changed (FR-027).
+                    enabled: !state.emailFixed,
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.done,
                     autofillHints: const [AutofillHints.email],
@@ -182,11 +190,12 @@ class _ForgotPasswordEmailPageState extends State<ForgotPasswordEmailPage>
                   ),
                   // At the bottom of the screen when the form fits (A.6).
                   const Spacer(),
-                  AuthSwitchLine(
-                    prompt: l10n.resetRememberedIt,
-                    linkLabel: l10n.resetSignInLink,
-                    onTap: () => _unlessBusy(widget.onSignIn),
-                  ),
+                  if (onSignIn != null)
+                    AuthSwitchLine(
+                      prompt: l10n.resetRememberedIt,
+                      linkLabel: l10n.resetSignInLink,
+                      onTap: () => _unlessBusy(onSignIn),
+                    ),
                 ],
               ),
             ),

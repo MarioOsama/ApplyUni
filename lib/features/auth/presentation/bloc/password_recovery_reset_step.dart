@@ -81,6 +81,17 @@ extension _ResetStep on PasswordRecoveryBloc {
       );
       if (isClosed) return;
       switch (result) {
+        case Right(value: PasswordResetAndSignedIn())
+            when state.mode == RecoveryMode.ownAccount && !state.emailFixed:
+          // A typed email may be another account's: the app doesn't keep a
+          // session that may not be the signed-in student's, and the
+          // student signs in again (Maro, 2026-10-29).
+          emit(
+            state.copyWith(
+              status: FormzSubmissionStatus.success,
+              exit: RecoveryExit.signInFailed,
+            ),
+          );
         case Right(value: PasswordResetAndSignedIn(:final session)):
           // AuthBloc hears of it only from A.9's Continue, or the guard
           // would leave the flow before A.9 shows (research R3).

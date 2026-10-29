@@ -34,6 +34,7 @@ export 'package:apply_uni_app/core/widgets/app_scaffold.dart';
 export 'package:apply_uni_app/core/widgets/app_shell_scaffold.dart';
 export 'package:apply_uni_app/core/widgets/app_shimmer.dart';
 export 'package:apply_uni_app/core/widgets/app_skeleton_card.dart';
+export 'package:apply_uni_app/core/widgets/app_snackbar.dart';
 export 'package:apply_uni_app/core/widgets/app_stat_tile.dart';
 export 'package:apply_uni_app/core/widgets/app_status_chip.dart';
 export 'package:apply_uni_app/core/widgets/app_step_header.dart';

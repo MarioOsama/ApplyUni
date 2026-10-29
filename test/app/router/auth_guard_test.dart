@@ -52,9 +52,15 @@ const _known = {
   '/sign-in',
   '/sign-up',
   '/account-created',
+  '/profile/change-password',
+  '/profile/change-password/reset',
+  '/profile/change-password/reset/code',
+  '/profile/change-password/reset/new-password',
   // No `/dev`: the prod table has none, and rule 1 lets the dev flavor's
   // through before any lookup.
 };
+
+const _changeFrom = '/sign-in?from=%2Fprofile%2Fchange-password';
 
 bool _matches(String path) => _known.contains(Uri.parse(path).path);
 
@@ -298,6 +304,34 @@ void main() {
     _Row('6 no route', _guest, '/nowhere', '/sign-in'),
     // Rule 1 still comes first for a guest.
     _Row('1 guest', _guest, '/dev', null, dev: true),
+
+    // Spec 004: Change password is account-only; its own-account reset is
+    // too, but never a return location (recovery-routing §1, T042).
+    _Row('11 004', _signedOut, '/profile/change-password', _changeFrom),
+    _Row('6 004', _guest, '/profile/change-password', _changeFrom),
+    _Row('6 004 reset', _guest, '/profile/change-password/reset', '/sign-in'),
+    _Row(
+      '11 004 reset',
+      _signedOut,
+      '/profile/change-password/reset/code',
+      '/sign-in',
+    ),
+    _Row(
+      '11 004 reset, sign-in failed',
+      AuthState.unauthenticated(
+        reason: UnauthReason.passwordReset,
+        prefillEmail: 'student@example.com',
+      ),
+      '/profile/change-password/reset/new-password',
+      '/sign-in',
+    ),
+    _Row('004 signed in', _signedIn, '/profile/change-password', null),
+    _Row(
+      '004 signed in, reset',
+      _signedIn,
+      '/profile/change-password/reset/new-password',
+      null,
+    ),
   ];
 
   for (final row in rows) {

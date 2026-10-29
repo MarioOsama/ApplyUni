@@ -63,6 +63,10 @@ class PasswordRecoveryBloc
            email: email == null || email.isEmpty
                ? const EmailInput.pure()
                : EmailInput.dirty(email),
+           emailFixed:
+               mode == RecoveryMode.ownAccount &&
+               email != null &&
+               email.isNotEmpty,
          ),
        ) {
     on<EmailChanged>(_onEmailChanged);
@@ -104,7 +108,7 @@ class PasswordRecoveryBloc
     // The signed-in student's own email can't be changed (FR-027). An edit
     // while a request runs is kept: the request already holds the email it
     // sent, and the field must not disagree with the state.
-    if (state.mode == RecoveryMode.ownAccount) return;
+    if (state.emailFixed) return;
     emit(
       state.copyWith(email: EmailInput.dirty(event.email), error: null),
     );

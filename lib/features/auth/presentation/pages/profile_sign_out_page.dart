@@ -12,7 +12,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// The Profile tab while signed in, until spec 010 builds the real one
-/// (A.11, research R16): who is signed in, and a "Sign out" row.
+/// (A.11, research R16): who is signed in, a "Change password" row (spec
+/// 004, drawn from the tokens) and a "Sign out" row.
 ///
 /// "Sign out" asks first (A.12, FR-023); confirming sends
 /// `AuthEvent.signOutRequested`, and the guard then leaves the shell.
@@ -27,6 +28,7 @@ class ProfileSignOutPage extends StatelessWidget {
     required this.student,
     required this.flavor,
     required this.errorReporter,
+    required this.onChangePassword,
     this.isRelease = kReleaseMode,
     super.key,
   });
@@ -40,6 +42,9 @@ class ProfileSignOutPage extends StatelessWidget {
 
   /// Where [TestErrorButton] sends its fake errors.
   final ErrorReporter errorReporter;
+
+  /// Opens Change password (A.15).
+  final VoidCallback onChangePassword;
 
   /// Whether this is a release build.
   final bool isRelease;
@@ -87,6 +92,12 @@ class ProfileSignOutPage extends StatelessWidget {
             ],
             AppListCard(
               rows: [
+                AppListRow(
+                  title: l10n.profileChangePassword,
+                  leading: const AppRowLeading.icon(AppIcons.lock),
+                  trailing: AppRowTrailing.chevron,
+                  onTap: onChangePassword,
+                ),
                 AppListRow(
                   title: l10n.profileSignOut,
                   leading: const AppRowLeading.icon(AppIcons.logOut),

@@ -1,12 +1,18 @@
+import 'dart:async';
+
+import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/guest_tab_prompt.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
+import 'package:apply_uni_app/core/extensions/context_l10n.dart';
+import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_page.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 /// The root page of a tab, until the tab's own spec replaces it
 /// (contracts/auth-routing.md):
@@ -14,7 +20,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// - Explore: the [TabPlaceholderPage], for everyone (FR-040);
 /// - Saved, Applications and Profile, for a guest: the [GuestTabPrompt]
 ///   (FR-041);
-/// - Profile, signed in: [ProfileSignOutPage] until spec 010;
+/// - Profile, signed in: [ProfileSignOutPage] until spec 010; its
+///   "Change password" row pushes A.15 and shows "Password updated" when
+///   it comes back with a change (spec 004);
 /// - otherwise the placeholder.
 ///
 /// Signing out doesn't rebuild the tab: the guard is already leaving the
@@ -48,16 +56,27 @@ class TabRootPage extends StatelessWidget {
     if (tab == AppTab.explore) return placeholder;
     return BlocBuilder<AuthBloc, AuthState>(
       buildWhen: (_, next) => next is! Unauthenticated,
-      builder: (_, state) => switch (state) {
+      builder: (context, state) => switch (state) {
         Guest() => GuestTabPrompt(tab: tab),
         Authenticated(:final student) when tab == AppTab.profile =>
           ProfileSignOutPage(
             student: student,
             flavor: flavor,
             errorReporter: errorReporter,
+            onChangePassword: () => unawaited(_changePassword(context)),
           ),
         _ => placeholder,
       },
     );
+  }
+
+  Future<void> _changePassword(BuildContext context) async {
+    final message = context.l10n.passwordUpdatedSnackbar;
+    final changed = await GoRouter.of(
+      context,
+    ).push<bool>(AppRoutes.changePasswordPath);
+    if ((changed ?? false) && context.mounted) {
+      showAppSnackbar(context, message: message);
+    }
   }
 }

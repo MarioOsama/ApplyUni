@@ -235,7 +235,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage>
                     // password needs (Maro, 2026-10-29).
                     AuthTitle(title: l10n.resetNewPasswordTitle),
                     NewPasswordFields(
-                      password: state.newPassword,
+                      password: state.newPassword.value,
                       passwordsMatch: state.passwordsMatch,
                       passwordController: _password,
                       confirmationController: _confirmation,

@@ -33,8 +33,8 @@ class NewPasswordFields extends StatelessWidget {
     super.key,
   });
 
-  /// The new password, for the checklist.
-  final NewPasswordInput password;
+  /// The new password as typed, for the checklist.
+  final String password;
 
   /// Whether the confirmation is typed and equals the password.
   final bool passwordsMatch;
@@ -106,7 +106,7 @@ class NewPasswordFields extends StatelessWidget {
               builder: (context, _) {
                 final entering =
                     passwordFocus.hasFocus ||
-                    password.value.isNotEmpty ||
+                    password.isNotEmpty ||
                     passwordError != null;
                 if (!entering) return const SizedBox.shrink();
                 return AppChecklist(
@@ -114,7 +114,7 @@ class NewPasswordFields extends StatelessWidget {
                     for (final rule in PasswordRule.values)
                       AppChecklistItem(
                         label: ruleLabel(rule, l10n),
-                        met: password.meets(rule),
+                        met: rule.isMetBy(password),
                       ),
                   ],
                 );

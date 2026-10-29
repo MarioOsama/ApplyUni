@@ -83,6 +83,8 @@ void main() {
     WidgetTester tester,
     Locale locale, {
     ResetPasswordUseCase? reset,
+    RecoveryMode mode = RecoveryMode.public,
+    AuthState authState = const AuthState.unauthenticated(),
   }) async {
     final requestCode = MockRequestResetCodeUseCase();
     final verifyCode = MockVerifyResetCodeUseCase();
@@ -93,7 +95,7 @@ void main() {
       () => verifyCode(const VerifyCodeParams(email: email, code: code)),
     ).thenAnswer((_) async => const Right(CodeAccepted()));
     bloc = PasswordRecoveryBloc(
-      mode: RecoveryMode.public,
+      mode: mode,
       email: email,
       requestCode: requestCode,
       verifyCode: verifyCode,
@@ -108,7 +110,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(bloc.state.step, RecoveryStep.newPassword);
-    auth = testAuthBloc(const AuthState.unauthenticated());
+    auth = testAuthBloc(authState);
     addTearDown(auth.close);
     await pumpAuthPage(
       tester,
@@ -497,5 +499,55 @@ void main() {
         }
       });
     }
+  });
+
+  group('own account (FR-027, T042)', () {
+    const signedIn = AuthState.authenticated(student: sampleStudent);
+
+    for (final lang in authLocales) {
+      final l10n = _l10n(lang);
+      testWidgets('${lang.languageCode}: reset and signed in: the route is '
+          'told, and AuthBloc is not (the same student)', (tester) async {
+        await pumpPage(
+          tester,
+          lang,
+          mode: RecoveryMode.ownAccount,
+          authState: signedIn,
+        );
+        expect(tester.takeException(), isNull);
+        await fill(tester, password, password);
+        await save(tester, l10n);
+
+        expect((done, signIns), (1, 0));
+        expect(auth.state, signedIn);
+      });
+    }
+
+    testWidgets('reset but the sign-in failed: AuthBloc signs out with the '
+        'note and the email, then the route opens Sign in once', (
+      tester,
+    ) async {
+      when(() => resetPassword(any())).thenAnswer(
+        (_) async => const Right(PasswordResetButSignInFailed(email)),
+      );
+      await pumpPage(
+        tester,
+        authLocales.first,
+        mode: RecoveryMode.ownAccount,
+        authState: signedIn,
+      );
+      await fill(tester, password, password);
+      await save(tester, AppLocalizationsEn());
+
+      expect(
+        auth.state,
+        const AuthState.unauthenticated(
+          reason: UnauthReason.passwordReset,
+          prefillEmail: email,
+        ),
+      );
+      expect((done, signIns), (0, 1));
+      expect(bloc.state.requestedEmail, isNull);
+    });
   });
 }

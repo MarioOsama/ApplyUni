@@ -24,6 +24,7 @@ import 'package:apply_uni_app/features/auth/domain/usecases/sign_out_usecase.dar
 import 'package:apply_uni_app/features/auth/domain/usecases/verify_reset_code_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/watch_session_expiry_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/change_password_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_up_cubit.dart';
@@ -148,6 +149,15 @@ void registerAuthDependencies(GetIt sl) {
         signIn: sl(),
         getAttempts: sl(),
         getConnectivity: sl(),
+        now: sl<DateTime Function()>(),
+      ),
+    )
+    ..registerFactory<ChangePasswordCubit>(
+      () => ChangePasswordCubit(
+        changePassword: sl(),
+        getAttempts: sl(),
+        getConnectivity: sl(),
+        ticker: sl(),
         now: sl<DateTime Function()>(),
       ),
     )

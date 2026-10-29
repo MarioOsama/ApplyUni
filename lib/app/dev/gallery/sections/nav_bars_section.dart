@@ -164,6 +164,19 @@ class NavBarsSection extends StatelessWidget {
           label: 'step header, 3 / 3 (Create account)',
           child: _Bar(AppStepHeader(onBack: () {}, step: 3, total: 3)),
         ),
+        GallerySpecimen(
+          label: 'step header, end label (Change password, 004)',
+          child: _Bar(AppStepHeader(onBack: () {}, endLabel: 'Profile')),
+        ),
+        GallerySpecimen(
+          label: 'step header, long end label',
+          child: _Bar(
+            AppStepHeader(
+              onBack: () {},
+              endLabel: GallerySamples.longArabicLabel,
+            ),
+          ),
+        ),
       ],
     );
   }

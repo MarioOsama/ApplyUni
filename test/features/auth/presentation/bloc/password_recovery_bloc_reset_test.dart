@@ -261,6 +261,42 @@ void main() {
       verify: (bloc) => expect(bloc.state.requestedEmail, email),
     );
 
+    blocTest<PasswordRecoveryBloc, PasswordRecoveryState>(
+      "own account, the account's email: done, with the session",
+      build: build,
+      seed: () =>
+          filled.copyWith(mode: RecoveryMode.ownAccount, emailFixed: true),
+      act: (bloc) =>
+          bloc.add(const PasswordRecoveryEvent.newPasswordSubmitted()),
+      verify: (bloc) {
+        expect(bloc.state.step, RecoveryStep.done);
+        expect(bloc.state.session, sampleSession);
+        expect(bloc.state.exit, isNull);
+      },
+    );
+
+    blocTest<PasswordRecoveryBloc, PasswordRecoveryState>(
+      'own account, a typed email: the exit for Sign in, the session not '
+      'kept (Maro, 2026-10-29)',
+      build: build,
+      seed: () => filled.copyWith(mode: RecoveryMode.ownAccount),
+      act: (bloc) =>
+          bloc.add(const PasswordRecoveryEvent.newPasswordSubmitted()),
+      expect: () => [
+        submitted.copyWith(mode: RecoveryMode.ownAccount),
+        saving.copyWith(mode: RecoveryMode.ownAccount),
+        submitted.copyWith(
+          mode: RecoveryMode.ownAccount,
+          status: FormzSubmissionStatus.success,
+          exit: RecoveryExit.signInFailed,
+        ),
+      ],
+      verify: (bloc) {
+        expect(bloc.state.session, isNull);
+        expect(bloc.state.requestedEmail, email);
+      },
+    );
+
     for (final (reason, error) in [
       (const CodeInvalid(), RecoveryError.codeInvalid),
       (const CodeExpired(), RecoveryError.codeExpired),
