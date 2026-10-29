@@ -18,6 +18,8 @@ import 'package:go_router/go_router.dart';
 /// - a link to each tab's test sub-screen, opened inside that tab's branch;
 /// - a link to the component gallery;
 /// - a link to the sample flow, which covers the tab bar;
+/// - a link to the Recovery screens, spec 004's pages in every state
+///   without a real email;
 /// - "Simulate session expiry", which ends the session as a 401 on the
 ///   current token would (spec 003, US5).
 ///
@@ -92,6 +94,13 @@ class DevToolsPage extends StatelessWidget {
                   // back here; the flow's close pops and needs a page
                   // below it.
                   onTap: () => context.pushNamed(AppRoutes.devFlow),
+                ),
+                AppListRow(
+                  title: 'Recovery screens',
+                  subtitle: 'Reset and Sign in states, no email sent',
+                  leading: const AppRowLeading.icon(AppIcons.keyRound),
+                  trailing: AppRowTrailing.chevron,
+                  onTap: () => context.pushNamed(AppRoutes.devRecovery),
                 ),
               ],
             ),

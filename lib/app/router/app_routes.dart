@@ -181,6 +181,12 @@ abstract final class AppRoutes {
   /// Path of the dev-only sample flow screen, on the root navigator.
   static const String devFlowPath = '/dev/flow';
 
+  /// Name of the dev-only Recovery screens (spec 004, T049).
+  static const String devRecovery = 'devRecovery';
+
+  /// Path of the dev-only Recovery screens, on the root navigator.
+  static const String devRecoveryPath = '/dev/recovery';
+
   /// Name stem of the dev-only sample sub-screen nested in each tab.
   ///
   /// go_router rejects two routes with the same name, and this sub-screen
