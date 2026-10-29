@@ -164,7 +164,7 @@
   "resetCodeChecking": "جارٍ التحقق من الرمز…",
   "resetCodeWrong": "الرمز غير صحيح. تحقّق منه أو اطلب رمزًا جديدًا.",
   "resetCodeExpired": "انتهت صلاحية هذا الرمز. اطلب رمزًا جديدًا.",
-  "resetCodeTooMany": "محاولات خاطئة كثيرة. اطلب رمزًا جديدًا.",
+  "resetCodeTooMany": "محاولات خاطئة كثيرة. أعد المحاولة لاحقًا.",
   "otpFieldLabel": "الرمز",
   "otpDigitOf": "الرقم {position} من {total}",
   "resetNewPasswordTitle": "اختر كلمة مرور جديدة",

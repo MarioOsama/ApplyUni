@@ -730,9 +730,9 @@
   "@resetCodeExpired": {
     "description": "Error on the code screen when the code is no longer valid."
   },
-  "resetCodeTooMany": "Too many wrong codes. Request a new code.",
+  "resetCodeTooMany": "Too many wrong codes. Try again later.",
   "@resetCodeTooMany": {
-    "description": "Error on the code screen after too many wrong codes: that code no longer works, and the student must request a new one."
+    "description": "Error on the code screen after too many wrong codes: that code no longer works. The resend link still offers a new one once its countdown ends."
   },
   "otpFieldLabel": "Code",
   "@otpFieldLabel": {

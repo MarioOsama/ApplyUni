@@ -560,7 +560,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resetCodeExpired => 'This code has expired. Request a new one.';
 
   @override
-  String get resetCodeTooMany => 'Too many wrong codes. Request a new code.';
+  String get resetCodeTooMany => 'Too many wrong codes. Try again later.';
 
   @override
   String get otpFieldLabel => 'Code';

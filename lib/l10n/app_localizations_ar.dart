@@ -555,7 +555,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get resetCodeExpired => 'انتهت صلاحية هذا الرمز. اطلب رمزًا جديدًا.';
 
   @override
-  String get resetCodeTooMany => 'محاولات خاطئة كثيرة. اطلب رمزًا جديدًا.';
+  String get resetCodeTooMany => 'محاولات خاطئة كثيرة. أعد المحاولة لاحقًا.';
 
   @override
   String get otpFieldLabel => 'الرمز';

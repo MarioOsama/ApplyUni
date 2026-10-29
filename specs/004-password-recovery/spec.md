@@ -43,8 +43,8 @@ the requirements below.)
 - Q (analyze): The server refuses a new code within 60 s ("Please wait N seconds…") and locks a
   code after about five wrong tries ("Too many attempts. Please request a new code."). Which
   messages does the app show? → A: A code asked for too soon opens the code screen with the
-  server's countdown and no message; a locked code shows "Too many wrong codes. Request a new
-  code."; any other limit shows "Too many attempts. Please try again later." (FR-034, amended).
+  server's countdown and no message; a locked code shows "Too many wrong codes. Try again
+  later."; any other limit shows "Too many attempts. Please try again later." (FR-034, amended).
 - Q (analyze): After a reset from Change password, if the sign-in with the new password fails,
   how does the old session end? → A: Spec 003's sign-out, unchanged: the device is cleared
   first, then the logout request goes out without waiting (FR-027).
@@ -296,7 +296,7 @@ password: the field message shows and the student stays signed in.
   countdown where it was. With a different email, a new code is sent and the countdown restarts.
 - **Too many requests or attempts** (FR-034): a code requested too soon after the last one opens
   the code screen with the server's countdown; too many wrong codes (on the check or the reset)
-  show "Too many wrong codes. Request a new code." on the code screen; any other limit shows
+  show "Too many wrong codes. Try again later." on the code screen; any other limit shows
   "Too many attempts. Please try again later." and the values stay.
 - **A newer code was sent**: whether the older code still works is the server's choice; the app
   doesn't keep or compare codes.
@@ -457,8 +457,8 @@ password: the field message shows and the student stays signed in.
 - **FR-034**: When the server limits requests or attempts (Maro, 2026-10-28, amended at analyze):
   - when the server refuses a new code because the last one was sent too recently, the code
     screen MUST open with the countdown the server gives, and no message;
-  - after too many wrong codes, the code screen MUST say "Too many wrong codes. Request a new
-    code." and offer resend as the way forward;
+  - after too many wrong codes, the code screen MUST say "Too many wrong codes. Try again
+    later." and offer resend as the way forward (copy by Maro, 2026-10-29, T050);
   - for any other limit the server applies (a "too many requests" reply to any step), the app MUST
     show a localized "Too many attempts. Please try again later." message, with the values kept.
   The app MUST NOT add a wrong-code limit of its own.

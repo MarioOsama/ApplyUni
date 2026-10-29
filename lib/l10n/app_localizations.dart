@@ -1082,10 +1082,10 @@ abstract class AppLocalizations {
   /// **'This code has expired. Request a new one.'**
   String get resetCodeExpired;
 
-  /// Error on the code screen after too many wrong codes: that code no longer works, and the student must request a new one.
+  /// Error on the code screen after too many wrong codes: that code no longer works. The resend link still offers a new one once its countdown ends.
   ///
   /// In en, this message translates to:
-  /// **'Too many wrong codes. Request a new code.'**
+  /// **'Too many wrong codes. Try again later.'**
   String get resetCodeTooMany;
 
   /// Read by screen readers for the row of six code boxes on the code screen.

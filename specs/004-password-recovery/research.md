@@ -295,7 +295,7 @@ does. Repositories log exception types only.
 |---|---|---|
 | Wrong code | "That code didn't work. Check it, or request a new one." (the design's) | banner on A.7 |
 | Expired code | "This code has expired. Request a new one." | banner on A.7 |
-| Too many wrong codes | "Too many wrong codes. Request a new code." | banner on A.7 (FR-034, amended at analyze) |
+| Too many wrong codes | "Too many wrong codes. Try again later." (Maro, 2026-10-29, T050) | banner on A.7 (FR-034, amended at analyze) |
 | Resend too soon | none: the code screen opens with the countdown the server gives | — (FR-034) |
 | Any other limit (a 429) | "Too many attempts. Please try again later." (reuses 003's `signInTooManyAttempts`, same text) | the step's banner, or Change password's banner (FR-034) |
 | Wrong current password | "Your current password is incorrect." | under the current-password field |
