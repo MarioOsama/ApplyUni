@@ -652,7 +652,7 @@ A.9 → Explore on the fixtures. Together with US1 and US2 this is the MVP.
   - Done 2026-10-28 in phase 3, since T021's state needs it (Maro).
     - `against(password)` re-checks the confirmation when the new password changes.
     - Equality includes the password, since `FormzInput` compares only the value.
-- [ ] T031 [P] [US3] `AuthBloc` and Sign in (data-model §6, research R3):
+- [X] T031 [P] [US3] `AuthBloc` and Sign in (data-model §6, research R3):
   - `features/auth/presentation/bloc/auth_state.dart`: `UnauthReason.passwordReset`;
   - `auth_event.dart` / `auth_bloc.dart`: `AuthEvent.passwordResetButSignInFailed(String email)`
     (data-model §6; Maro, 2026-10-28, analyze):
@@ -670,7 +670,18 @@ A.9 → Explore on the fixtures. Together with US1 and US2 this is the MVP.
     `signInPasswordUpdatedBanner`.
   Tests: a new `test/features/auth/presentation/bloc/auth_bloc_password_reset_test.dart`; extend
   `sign_in_cubit_test.dart` and `sign_in_page_test.dart` for the banner.
-- [ ] T032 [US3] New-password and done handlers in `PasswordRecoveryBloc` (depends on T026,
+  - Done 2026-10-29, with these changes:
+    - The banner is `AppBanner.tint` with the `badgeCheck` icon, as the account-created one.
+      `signInNoticeShown` clears `passwordReset` too; `app_router_test.dart`'s banner-once loop
+      covers it.
+    - Found by T035: when Sign in is below the flow (signed out, Sign in → "Forgot password?"),
+      `go('/sign-in')` kept that page, because go_router keys a page by its path, so its form
+      never got the note, the email or the cleared wait. `lib/app/router/sign_in_notice_refresh.dart`
+      makes Sign in's form again when a notice (`passwordReset` or `accountCreated`) arrives
+      while it is open, and the route now reads the notice when the form cubit is made (Maro,
+      2026-10-29). Test: `test/app/router/sign_in_notice_refresh_test.dart`; turning the
+      refresh off fails T035's signed-out case.
+- [X] T032 [US3] New-password and done handlers in `PasswordRecoveryBloc` (depends on T026,
   T030), data-model §7:
   - `NewPasswordChanged` / `ConfirmationChanged` (`NewPasswordInput`: spec 003's rules, **6–100
     characters, an English capital letter, an English small letter, a number and a symbol**,
@@ -685,7 +696,17 @@ A.9 → Explore on the fixtures. Together with US1 and US2 this is the MVP.
   - `ContinueRequested` → a one-off effect the page turns into `AuthEvent.signedIn(session)`.
   `AuthBloc` is **not** told before Continue, or guard rule 3 would skip A.9 (research R3).
   Tests: `test/features/auth/presentation/bloc/password_recovery_bloc_reset_test.dart`.
-- [ ] T033 [US3] `ResetPasswordPage` (A.8) in
+  - Done 2026-10-29, with these changes:
+    - The one-off effects are `RecoveryExit { signInFailed, continued }` in the state, as sign-up
+      does. The pages read the email or the session before adding `FlowExited`, which resets
+      the state.
+    - The handlers are in `password_recovery_reset_step.dart` (a `part`), to keep the bloc file
+      short.
+    - A refused code clears the code, both passwords and `acceptedCode`, and keeps `resendAt`;
+      back from A.8 does the same. A validation failure on anything but `NewPassword` →
+      `server`. Continue counts once, and only on `done` with a session.
+    - `passwordsMatch` draws the "Passwords match" line.
+- [X] T033 [US3] `ResetPasswordPage` (A.8) in
   `features/auth/presentation/pages/reset_password_page.dart` and its route
   `/forgot-password/new-password` (move it from `pendingRecoverySteps` into `pages` in
   `test/app/router/app_router_test.dart`, T019's note; build it into `RecoveryRoutes` and swap
@@ -707,7 +728,25 @@ A.9 → Explore on the fixtures. Together with US1 and US2 this is the MVP.
   plus: the checklist ticks; mismatch and rejected-password messages (the server's text never
   shown); an expired code returns to A.7 with empty boxes and cleared passwords; a cold link
   lands on A.6.
-- [ ] T034 [US3] `PasswordResetSuccessPage` (A.9) in
+  - Done 2026-10-29, with these changes:
+    - Maro: the confirmation keeps its eye, and "Passwords match" is one met `AppChecklist` item
+      under it (`AppPasswordField` unchanged). No subtitle: `AuthTitle.subtitle` is optional.
+    - The two fields and their checklist are `widgets/new_password_fields.dart`, for A.15 to
+      reuse.
+    - The back control only pops; the pop callback tells the bloc, and only while it is on the
+      new-password step, so one way back sends one `BackRequested`. A.7's pop callback got the
+      same check.
+    - On the sign-in failure the page waits for `AuthBloc` to reach
+      `Unauthenticated(passwordReset)` before going to Sign in, as sign-up does, and goes to
+      `withFrom('/sign-in', from)`, not `go('/sign-in')`, so the remembered screen survives.
+    - PTS 1 (Maro, 2026-10-29): at 360 × 640 × 1.3 with the keyboard up, the checklist and the
+      confirmation leave the button too far below the new password, so the field wins
+      (`revealAboveKeyboard`), as on A.2. "Next" reaches the confirmation, which shares the
+      screen with the button.
+    - The page test also runs the reset fixtures through the real API stack and repository:
+      success + login → A.9; success + wrong password → Sign in; invalid and expired code →
+      A.7; weak password → under the field; validation → the banner.
+- [X] T034 [US3] `PasswordResetSuccessPage` (A.9) in
   `features/auth/presentation/pages/password_reset_success_page.dart` and its route
   `/forgot-password/done` (move it from `pendingRecoverySteps` into `pages` in
   `test/app/router/app_router_test.dart`, which then has none left; build it into
@@ -718,7 +757,15 @@ A.9 → Explore on the fixtures. Together with US1 and US2 this is the MVP.
   or Explore and the reset screens leave the history (FR-018). Wrapped in `RecoveryStepGuard`. Tests:
   `test/features/auth/presentation/pages/password_reset_success_page_test.dart` (PTS items 1 and
   3; Continue and back both sign in; a cold link lands on A.6).
-- [ ] T035 [US3] Flow test `test/features/auth/password_recovery_flow_test.dart` on
+  - Done 2026-10-29, with these changes:
+    - New icon `AppIcons.keyRound` (Lucide `key-round`, `0xe4a7`), in the tokens test.
+    - The 72 bubble is `widgets/success_bubble.dart`, shared with Account created (A.4).
+    - A.9's route is a direct child of the recovery `ShellRoute`, so A.8's `go` leaves A.9 alone
+      in the stack and the bloc lives on.
+    - The email is read once, when the page opens: Continue drops the state while the guard is
+      still leaving.
+    - `recovery_routes_test.dart` has no stand-ins left: it goes A.6 → A.9 on the real pages.
+- [X] T035 [US3] Flow test `test/features/auth/password_recovery_flow_test.dart` on
   `AuthApiHarness` with the fixtures, through the real routes:
   - signed out: Sign in (email typed) → "Forgot password?" → A.6 prefilled → A.7 (paste) → A.8 →
     A.9 → Continue → Explore; with `from`, the remembered screen instead;
@@ -729,9 +776,25 @@ A.9 → Explore on the fixtures. Together with US1 and US2 this is the MVP.
     only the `AuthBloc` state);
   - SC-007: after leaving the flow at each step, `PreferencesService` and secure storage hold no
     email or code (only the session after a success).
+  - Done 2026-10-29. Nine tests on the real prefs and the real secure-storage service over an
+    in-memory store: signed out → Explore; a signed-out Sign in that remembers Saved → Saved;
+    a guest from the Saved prompt → Saved; five wrong passwords, then a reset; reset but the
+    sign-in failed, signed out and as a guest, each after five wrong passwords; leaving at
+    A.6, A.7 and A.8. It found the Sign in bug fixed under T031.
 
 **Checkpoint**: the MVP: a student who forgot their password gets back in. Stop and validate with
 quickstart §2's reset rows before US4.
+
+- Done 2026-10-29. Quickstart §2 is green: tests, coverage (domain + data 98.8 %, blocs
+  100 %) and tokens. With Maro's OK, quickstart §3 step 1 ran on `ApplyUni_API_35` (dev
+  profile build, EN) against the dev server: Sign in → "Forgot password?" → A.6 filled in →
+  Send code ("can take up to a minute" at once; the reply took under 17 s) → A.7 → the emailed
+  code → A.8 (checklist, "Passwords match", the button above the keyboard) → A.9 "Signed in
+  as …" → Continue → Explore. About 2 minutes without the wait for the email (SC-001). SC-005:
+  after signing out, the old password was refused and the new one signed in. No email, code
+  or password in logcat. `env/capture.json`'s `RecoveryPassword` holds the new password. Not
+  seen: the countdown starting at 1:00 (the first screenshot read 0:46), and the system's offer
+  to save the password (no password manager set up on the emulator).
 
 ---
 

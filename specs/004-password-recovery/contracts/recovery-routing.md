@@ -61,12 +61,12 @@ routes and puts the public ones in the public table (research R7).
 | A.6 public | back / "Remembered it? Sign in" | `pop()`; if nothing is below, `go('/sign-in')` |
 | A.6 own-account | back | `pop()` back to Change password; no Sign in link |
 | A.7 | code accepted | `push('…/new-password')` |
-| A.7 / A.8 | back | `pop()` (blocked while a request runs) |
+| A.7 / A.8 | back | `pop()` (blocked while a request runs). The back control only pops; the page's `PopScope` pop callback adds `BackRequested`, and only while the bloc is still on the page's step, so one way back sends one event (implement, T033) |
 | A.8 public | reset and sign-in done | `go('/forgot-password/done?from=…')`, so back can't return to the steps |
 | A.8 own-account | reset and sign-in done | no `AuthBloc` event: the repository already saved the new session for the same student, and `AuthBloc` ignores `signedIn` while signed in. `FlowExited`; `go('/profile')`; snackbar "Password updated" |
-| A.8 public | reset done, sign-in failed | `FlowExited`; `AuthEvent.passwordResetButSignInFailed(email)`; then the page calls `go('/sign-in')` itself, because guard rule 7 leaves an unauthenticated student on a public route |
+| A.8 public | reset done, sign-in failed | `FlowExited`; `AuthEvent.passwordResetButSignInFailed(email)`; once `AuthBloc` is `Unauthenticated(passwordReset)`, the page calls `go(withFrom('/sign-in', from))` itself, because guard rule 7 leaves an unauthenticated student on a public route. `from` is kept so the remembered screen survives a later sign-in. When Sign in is below the flow, that `go` keeps its page (go_router keys pages by path); `SignInNoticeRefresh` makes its form again with the note and the email (implement, T035; Maro, 2026-10-29) |
 | A.8 own-account | reset done, sign-in failed | `FlowExited`; `AuthEvent.passwordResetButSignInFailed(email)`; guard rule 11 (account-only path) opens Sign in, with no `from` into the reset flow (§1) |
-| A.9 | Continue or system back | `AuthEvent.signedIn(session)`; guard rule 3 opens `from` or Explore |
+| A.9 | Continue or system back | `FlowExited`; `AuthEvent.signedIn(session)`; guard rule 3 opens `from` or Explore. A.9's route is a direct child of the shell, not of `/forgot-password`, so A.8's `go` leaves A.9 alone in the stack and the bloc lives on |
 | Profile (A.11) | "Change password" row | `push('/profile/change-password')` |
 | A.15 | success | `pop(true)`; Profile shows the snackbar |
 | A.15 | "Forgot your current password?" | `push('/profile/change-password/reset')` |

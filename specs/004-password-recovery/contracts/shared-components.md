@@ -85,3 +85,16 @@ void showAppSnackbar(BuildContext context, {
 
 - `AppBanner.error`: `title` is now optional (Maro, 2026-10-28, at implement). A.6 and A.7 show
   their errors in an untitled error banner; 004 has no title strings. The gallery shows both.
+- `AppIcons.keyRound` (Lucide `key-round`, `0xe4a7`), A.9's bubble icon; in the tokens test
+  (implement, T034).
+
+## Feature widgets added (`features/auth/presentation/widgets/`)
+
+- `AuthTitle`: `subtitle` is now optional. A.8 shows its title alone, with the checklist below
+  (Maro, 2026-10-28, at implement).
+- `NewPasswordFields` (A.8, and A.15 in US4): the new password (`AppPasswordField`, autofill
+  `newPassword`, next) with 003's `AppChecklist` while it is focused, filled or wrong; the
+  confirmation (`AppPasswordField`, unchanged, eye kept; done → submit) with one met
+  `AppChecklist` item "Passwords match" once it matches (Maro, 2026-10-28, at implement).
+- `SuccessBubble`: the 72 raspberry circle with a white icon, shared by Account created (A.4,
+  check) and Password updated (A.9, key).

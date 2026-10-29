@@ -156,6 +156,12 @@ Sign in maps `passwordReset` to a new `SignInBanner.passwordUpdated` with the em
 next to `accountCreated`. The existing `AuthEvent.signedIn(session)` is reused from A.9's
 Continue (public path).
 
+When Sign in is open below the flow (signed out, Sign in → "Forgot password?"), going to
+`/sign-in` keeps that page, since go_router keys a page by its path. `SignInNoticeRefresh`
+(`lib/app/router/`) makes Sign in's form again when a notice (`passwordReset` or
+`accountCreated`) arrives while it is open, and the route reads the notice when the form cubit
+is made, not when the route is built (found by T035; Maro, 2026-10-29).
+
 The own-account reset sends no `AuthBloc` event on success. The repository's sign-in has already
 saved the new session, and the student is the same. `AuthBloc` ignores `signedIn` while signed
 in, so sending it would do nothing, and changing that would alter 003's contract.
@@ -182,6 +188,7 @@ One instance per run of the flow, provided by the flow's `ShellRoute` (contracts
 | `resendAt` | `DateTime?` | when resend opens |
 | `resendRemaining` | `Duration?` | the time left until `resendAt`, read from the clock on each tick; null when no countdown runs (added at implement, T021) |
 | `session` | `Session?` | from `PasswordResetAndSignedIn`; handed to `AuthBloc` by Continue |
+| `exit` | `RecoveryExit?` | a one-off way out the page acts on: `signInFailed` (reset, but the sign-in failed) or `continued` (Continue on A.9). The page reads the email or the session before it adds `FlowExited`, which resets the state (added at implement, T032; the sign-up precedent) |
 | `touched` | `Set<RecoveryField>` | field messages show after leaving a field (as 003) |
 
 **Events**: `EmailChanged`, `FieldLeft(field)` (feeds `touched`), `EmailSubmitted`,
@@ -189,6 +196,9 @@ One instance per run of the flow, provided by the flow's `ShellRoute` (contracts
 `NewPasswordChanged`, `ConfirmationChanged`, `NewPasswordSubmitted`, `BackRequested` (the "back"
 rows below), `ContinueRequested`, `FlowExited`, plus `Ticked`, which only the bloc adds.
 `FieldLeft`, `BackRequested` and the public `Ticked` were settled at implement (T021).
+
+Getters: `newPasswordError` and `confirmationError` (shown once touched), and `passwordsMatch`
+(a non-empty confirmation equal to the new password), which draws A.8's "Passwords match" line.
 
 **Transitions**
 
@@ -210,10 +220,11 @@ rows below), `ContinueRequested`, `FlowExited`, plus `Ticked`, which only the bl
 | code | back | → email, `email`, `requestedEmail` and `resendAt` kept; code, `error` and `notice` cleared (FR-010) |
 | newPassword | `NewPasswordSubmitted`, invalid | touched; nothing sent |
 | newPassword | `PasswordResetAndSignedIn(session)` | → done (public), with `session`; own-account: the page goes to Profile with the snackbar (no `AuthBloc` event, §6) |
-| newPassword | `ResetCodeRejected(x)` | → code with x's error; passwords and `acceptedCode` cleared (FR-014) |
-| newPassword | `PasswordResetButSignInFailed(email)` | the page sends `AuthEvent.passwordResetButSignInFailed(email)`; on the public path it also goes to Sign in itself (recovery-routing §3) |
-| newPassword | back | → code, code cleared, `acceptedCode` cleared, `resendAt` kept (FR-016) |
-| done | `ContinueRequested` | the page sends `AuthEvent.signedIn(session)` |
+| newPassword | `ResetCodeRejected(x)` | → code with x's error; code, passwords and `acceptedCode` cleared, `resendAt` kept (FR-014) |
+| newPassword | `Failure.validation` on `NewPassword` only | `error: passwordRejected`, shown under the field (FR-015); any other validation failure → `server` |
+| newPassword | `PasswordResetButSignInFailed(email)` | `exit: signInFailed`; the page adds `FlowExited`, sends `AuthEvent.passwordResetButSignInFailed(email)`, waits for `AuthBloc` to reach `Unauthenticated(passwordReset)` and goes to Sign in itself, keeping `from` (recovery-routing §3) |
+| newPassword | back (ignored while a request runs) | → code; code, passwords and `acceptedCode` cleared, `resendAt` kept (FR-016) |
+| done | `ContinueRequested` (once, with a session) | `exit: continued`; the page adds `FlowExited` and sends `AuthEvent.signedIn(session)` |
 | any | `FlowExited` / `close()` | email, code, passwords and session cleared; ticker cancelled |
 
 Every request is guarded by an in-flight flag set before the first `await`, so ten rapid taps
