@@ -8,6 +8,7 @@ import 'package:apply_uni_app/app/router/ends_onboarding.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/app/router/recovery_email_handoff.dart';
 import 'package:apply_uni_app/app/router/recovery_routes.dart';
+import 'package:apply_uni_app/app/router/sign_in_notice_refresh.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
@@ -105,6 +106,8 @@ abstract final class AuthRoutes {
   ///
   /// The banner and the email prefill come from the session state, never
   /// from the URL, which must not carry an email (contracts/auth-routing.md).
+  /// They are read when the form is made, which [SignInNoticeRefresh] does
+  /// again when a notice arrives while Sign in is open below a flow.
   static Widget _signIn(
     BuildContext context,
     GoRouterState state,
@@ -112,63 +115,78 @@ abstract final class AuthRoutes {
     RecoveryEmailHandoff recoveryEmail,
   ) {
     final authBloc = context.read<AuthBloc>();
-    final session = authBloc.state;
-    final expired =
+    final expiredQuery =
         state.uri.queryParameters[AppRoutes.reasonQuery] ==
-            AppRoutes.reasonExpired ||
-        (session is Unauthenticated && session.reason == UnauthReason.expired);
-    final (banner, prefillEmail) = switch (session) {
-      Unauthenticated(
-        reason: UnauthReason.accountCreated,
-        :final prefillEmail,
-      ) =>
-        (SignInBanner.accountCreated, prefillEmail),
-      _ => (expired ? SignInBanner.expired : null, null),
-    };
+        AppRoutes.reasonExpired;
     final from = state.uri.queryParameters[AppRoutes.fromQuery];
     final router = GoRouter.of(context);
-    return MultiBlocProvider(
-      providers: [
-        // The getIt call sites of this route (CLAUDE.md §4).
-        BlocProvider<SignInCubit>(
-          create: (_) {
-            final cubit = sl<SignInCubit>();
-            // Its first step is synchronous, so the page sees the prefill.
-            unawaited(cubit.init(banner: banner, prefillEmail: prefillEmail));
-            // The cubit has the notice now; a later Sign in opens without it.
-            if (banner != null) {
-              authBloc.add(const AuthEvent.signInNoticeShown());
-            }
-            return cubit;
-          },
-        ),
-        BlocProvider<ConnectivityCubit>(create: (_) => sl<ConnectivityCubit>()),
-      ],
-      child: AuthScreenExit(
-        child: SignInPage(
-          isRoot: !router.canPop(),
-          onBack: router.pop,
-          // The typed email goes through the hand-off, never the location
-          // (spec 004 contracts/recovery-routing.md §2).
-          onForgotPassword: (email) {
-            recoveryEmail.put(email);
-            unawaited(
-              router.push(
-                AppRoutes.withFrom(AppRoutes.forgotPasswordPath, from),
-              ),
-            );
-          },
-          // Replaced, not pushed, so going back and forth doesn't stack up;
-          // the return location goes along.
-          onCreateAccount: () => router.pushReplacement(
-            AppRoutes.withFrom(AppRoutes.signUpPath, from),
+    return SignInNoticeRefresh(
+      child: MultiBlocProvider(
+        providers: [
+          // The getIt call sites of this route (CLAUDE.md §4).
+          BlocProvider<SignInCubit>(
+            create: (_) {
+              final (banner, prefillEmail) = _noticeOf(
+                authBloc.state,
+                expiredQuery: expiredQuery,
+              );
+              final cubit = sl<SignInCubit>();
+              // Its first step is synchronous, so the page sees the prefill.
+              unawaited(cubit.init(banner: banner, prefillEmail: prefillEmail));
+              // The cubit has the notice now; a later Sign in opens without it.
+              if (banner != null) {
+                authBloc.add(const AuthEvent.signInNoticeShown());
+              }
+              return cubit;
+            },
           ),
-          onContinueAsGuest: () => _continueAsGuest(authBloc, router),
-          devEntry: dev?.entry,
+          BlocProvider<ConnectivityCubit>(
+            create: (_) => sl<ConnectivityCubit>(),
+          ),
+        ],
+        child: AuthScreenExit(
+          child: SignInPage(
+            isRoot: !router.canPop(),
+            onBack: router.pop,
+            // The typed email goes through the hand-off, never the location
+            // (spec 004 contracts/recovery-routing.md §2).
+            onForgotPassword: (email) {
+              recoveryEmail.put(email);
+              unawaited(
+                router.push(
+                  AppRoutes.withFrom(AppRoutes.forgotPasswordPath, from),
+                ),
+              );
+            },
+            // Replaced, not pushed, so going back and forth doesn't stack up;
+            // the return location goes along.
+            onCreateAccount: () => router.pushReplacement(
+              AppRoutes.withFrom(AppRoutes.signUpPath, from),
+            ),
+            onContinueAsGuest: () => _continueAsGuest(authBloc, router),
+            devEntry: dev?.entry,
+          ),
         ),
       ),
     );
   }
+
+  /// Sign in's banner and email prefill for [session]. The session-expired
+  /// banner also shows for an [expiredQuery] location.
+  static (SignInBanner?, String?) _noticeOf(
+    AuthState session, {
+    required bool expiredQuery,
+  }) => switch (session) {
+    Unauthenticated(reason: UnauthReason.accountCreated, :final prefillEmail) =>
+      (SignInBanner.accountCreated, prefillEmail),
+    Unauthenticated(reason: UnauthReason.passwordReset, :final prefillEmail) =>
+      (SignInBanner.passwordUpdated, prefillEmail),
+    Unauthenticated(reason: UnauthReason.expired) => (
+      SignInBanner.expired,
+      null,
+    ),
+    _ => (expiredQuery ? SignInBanner.expired : null, null),
+  };
 
   /// Create account, with its form cubit and a connectivity watcher for
   /// the offline banner, both scoped to the route.

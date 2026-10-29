@@ -149,9 +149,14 @@ extension _CodeStep on PasswordRecoveryBloc {
     // The pages ignore back while a request runs; so does the bloc, so a
     // reply can't land on a step the student has left (FR-033).
     if (_requesting || state.isBusy) return;
-    // Only the code step for now: the new-password step's back comes with
-    // its page (T032). Any other step ignores it, so every way of leaving
-    // A.7 may send it.
+    // A.8 → A.7 (FR-016): the boxes empty and the accepted code goes, so
+    // the next code is checked again; the countdown carries on.
+    if (state.step == RecoveryStep.newPassword) {
+      emit(_passwordsCleared().copyWith(step: RecoveryStep.code, error: null));
+      return;
+    }
+    // Any other step ignores it, so every way of leaving A.7 or A.8 may
+    // send it.
     if (state.step != RecoveryStep.code) return;
     // FR-010: the email and the countdown stay, so the same email doesn't
     // ask again; the code step's messages don't follow to A.6.

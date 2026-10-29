@@ -136,9 +136,13 @@ class _VerifyOtpPageState extends State<VerifyOtpPage>
         final checking = state.isBusy && !_resending;
         return PopScope(
           canPop: !state.isBusy,
-          // System back and the swipe pop without the back control.
+          // System back and the swipe pop without the back control. Only
+          // from this step: a page removed as the flow ends must not move
+          // the bloc.
           onPopInvokedWithResult: (didPop, _) {
-            if (didPop && !_bloc.isClosed) {
+            if (didPop &&
+                !_bloc.isClosed &&
+                _bloc.state.step == RecoveryStep.code) {
               _bloc.add(const PasswordRecoveryEvent.backRequested());
             }
           },

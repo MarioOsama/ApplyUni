@@ -44,6 +44,9 @@ enum SignInBanner {
 
   /// The account was created but its sign-in failed (research R3).
   accountCreated,
+
+  /// The password was reset but its sign-in failed (spec 004 FR-019).
+  passwordUpdated,
 }
 
 /// The Sign in form (data-model §8).

@@ -184,6 +184,9 @@ abstract final class AppIcons {
   /// Lucide `map-pin` (U+E114): Welcome's location chip (spec 003, A.1).
   static const IconData mapPin = IconData(0xe114, fontFamily: _family);
 
+  /// Lucide `key-round` (U+E4A7): Password updated (spec 004, A.9).
+  static const IconData keyRound = IconData(0xe4a7, fontFamily: _family);
+
   /// Every icon above, in data-model §6 order, for the gallery's icon grid.
   ///
   /// A `const` list, so the gallery never builds an [IconData] at runtime.
@@ -239,6 +242,7 @@ abstract final class AppIcons {
     eye,
     eyeOff,
     mapPin,
+    keyRound,
   ];
 
   /// The Lucide name of each entry in [all], at the same index.
@@ -294,5 +298,6 @@ abstract final class AppIcons {
     'eye',
     'eye-off',
     'map-pin',
+    'key-round',
   ];
 }

@@ -234,6 +234,8 @@ const Map<String, (int, bool)> _specIcons = {
   'eye-off': (0xe0bf, false),
   // Spec 003, Welcome's location chip (A.1).
   'map-pin': (0xe114, false),
+  // Spec 004, Password updated (A.9).
+  'key-round': (0xe4a7, false),
 };
 
 // The type.button size (data-model §2, T type.button).

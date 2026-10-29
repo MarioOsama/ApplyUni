@@ -74,6 +74,7 @@ void main() {
       email: email,
       requestCode: useCase ?? requestCode,
       verifyCode: MockVerifyResetCodeUseCase(),
+      resetPassword: MockResetPasswordUseCase(),
       getConnectivity: getConnectivity,
       ticker: FakeTicker(),
       now: () => DateTime.utc(2026, 10, 28, 12),

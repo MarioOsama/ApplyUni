@@ -54,6 +54,7 @@ void main() {
     email: email,
     requestCode: requestCode,
     verifyCode: MockVerifyResetCodeUseCase(),
+    resetPassword: MockResetPasswordUseCase(),
     getConnectivity: getConnectivity,
     ticker: ticker,
     now: () => now,

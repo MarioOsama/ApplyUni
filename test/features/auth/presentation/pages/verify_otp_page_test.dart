@@ -90,6 +90,7 @@ void main() {
       email: email,
       requestCode: requestCode,
       verifyCode: check ?? verifyCode,
+      resetPassword: MockResetPasswordUseCase(),
       getConnectivity: getConnectivity,
       ticker: ticker,
       now: () => now,

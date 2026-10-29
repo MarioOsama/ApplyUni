@@ -6,14 +6,15 @@ import 'package:apply_uni_app/core/theme/app_typography.dart';
 import 'package:flutter/material.dart';
 
 /// The title of an auth form and the line under it: "Welcome back" on
-/// Sign in (A.5), "Create your account" on Create account (A.3).
+/// Sign in (A.5), "Create your account" on Create account (A.3). A title
+/// may stand alone, as "Choose a new password" does (A.8).
 ///
 /// The title is a heading for screen readers.
 class AuthTitle extends StatelessWidget {
-  /// Creates the title [title] over [subtitle].
+  /// Creates the title [title], over [subtitle] when given.
   const AuthTitle({
     required this.title,
-    required this.subtitle,
+    this.subtitle,
     this.emphasis,
     super.key,
   });
@@ -21,8 +22,8 @@ class AuthTitle extends StatelessWidget {
   /// The screen's title.
   final String title;
 
-  /// The line under it.
-  final String subtitle;
+  /// The line under it, or null for none.
+  final String? subtitle;
 
   /// A part of [subtitle] shown bold, such as the email on the code step
   /// (A.7); its first occurrence is used.
@@ -32,6 +33,7 @@ class AuthTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = context.appText;
     final colors = context.appColors;
+    final subtitle = this.subtitle;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: AppSpacing.s4,
@@ -43,12 +45,13 @@ class AuthTitle extends StatelessWidget {
             style: text.authTitle.copyWith(color: colors.textPrimary),
           ),
         ),
-        _subtitle(text.body.copyWith(color: AppColors.navy)),
+        if (subtitle != null)
+          _subtitle(subtitle, text.body.copyWith(color: AppColors.navy)),
       ],
     );
   }
 
-  Widget _subtitle(TextStyle style) {
+  Widget _subtitle(String subtitle, TextStyle style) {
     final emphasis = this.emphasis;
     final at = emphasis == null || emphasis.isEmpty
         ? -1

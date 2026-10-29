@@ -41,6 +41,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthSignedIn>(_onSignedIn, transformer: _sequential());
     on<AuthAccountCreated>(_onAccountCreated, transformer: _sequential());
     on<AuthCreatedButSignInFailed>(_onCreatedButSignInFailed);
+    on<AuthPasswordResetButSignInFailed>(
+      _onPasswordResetButSignInFailed,
+      transformer: _sequential(),
+    );
     on<AuthWelcomeAcknowledged>(_onWelcomeAcknowledged);
     on<AuthSignInNoticeShown>(_onSignInNoticeShown);
     on<AuthGuestRequested>(_onGuestRequested, transformer: _sequential());
@@ -115,6 +119,24 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
   }
 
+  // Signed in (the own-account reset, FR-027): the old session ends as a
+  // sign-out does, the device cleared first. A guest or a signed-out
+  // student has no session to end; the reset already left guest mode.
+  // Either way Sign in opens with the email and the note (FR-019).
+  Future<void> _onPasswordResetButSignInFailed(
+    AuthPasswordResetButSignInFailed event,
+    Emitter<AuthState> emit,
+  ) async {
+    final next = AuthState.unauthenticated(
+      reason: UnauthReason.passwordReset,
+      prefillEmail: event.email,
+    );
+    if (state.isSignedIn) {
+      return _endSession(emit, () => _signOut(const NoParams()), next);
+    }
+    if (!_ending) emit(next);
+  }
+
   void _onWelcomeAcknowledged(
     AuthWelcomeAcknowledged event,
     Emitter<AuthState> emit,
@@ -131,7 +153,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) {
     if (state case Unauthenticated(
-      reason: UnauthReason.expired || UnauthReason.accountCreated,
+      reason: UnauthReason.expired ||
+          UnauthReason.accountCreated ||
+          UnauthReason.passwordReset,
     )) {
       emit(const AuthState.unauthenticated());
     }

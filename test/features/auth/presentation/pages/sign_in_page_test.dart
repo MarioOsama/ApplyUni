@@ -451,6 +451,33 @@ void main() {
         );
       });
 
+      testWidgets('after "reset but not signed in", the note and the email '
+          'are there (004 FR-019)', (tester) async {
+        await pumpAuthPage(
+          tester,
+          page(
+            banner: SignInBanner.passwordUpdated,
+            prefill: 'student@example.com',
+          ),
+          locale: lang,
+        );
+
+        expect(
+          find.descendant(
+            of: find.byType(AppBanner),
+            matching: find.textContaining(
+              l10n.signInPasswordUpdatedBanner,
+              findRichText: true,
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          textOf(tester, input(l10n.authEmailLabel)),
+          'student@example.com',
+        );
+      });
+
       testWidgets('the links open Forgot password, with the email typed so '
           'far, and Create account', (tester) async {
         await pumpAuthPage(tester, page(), locale: lang);

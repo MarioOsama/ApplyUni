@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$PasswordRecoveryState {
 
- RecoveryMode get mode; RecoveryStep get step; EmailInput get email; String? get requestedEmail; OtpInput get code; String? get acceptedCode; NewPasswordInput get newPassword; ConfirmedPasswordInput get confirmation; FormzSubmissionStatus get status; RecoveryError? get error; RecoveryNotice? get notice; DateTime? get resendAt; Duration? get resendRemaining; Session? get session; Set<RecoveryField> get touched;
+ RecoveryMode get mode; RecoveryStep get step; EmailInput get email; String? get requestedEmail; OtpInput get code; String? get acceptedCode; NewPasswordInput get newPassword; ConfirmedPasswordInput get confirmation; FormzSubmissionStatus get status; RecoveryError? get error; RecoveryNotice? get notice; DateTime? get resendAt; Duration? get resendRemaining; Session? get session; RecoveryExit? get exit; Set<RecoveryField> get touched;
 /// Create a copy of PasswordRecoveryState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,12 +25,12 @@ $PasswordRecoveryStateCopyWith<PasswordRecoveryState> get copyWith => _$Password
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PasswordRecoveryState&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.step, step) || other.step == step)&&(identical(other.email, email) || other.email == email)&&(identical(other.requestedEmail, requestedEmail) || other.requestedEmail == requestedEmail)&&(identical(other.code, code) || other.code == code)&&(identical(other.acceptedCode, acceptedCode) || other.acceptedCode == acceptedCode)&&(identical(other.newPassword, newPassword) || other.newPassword == newPassword)&&(identical(other.confirmation, confirmation) || other.confirmation == confirmation)&&(identical(other.status, status) || other.status == status)&&(identical(other.error, error) || other.error == error)&&(identical(other.notice, notice) || other.notice == notice)&&(identical(other.resendAt, resendAt) || other.resendAt == resendAt)&&(identical(other.resendRemaining, resendRemaining) || other.resendRemaining == resendRemaining)&&(identical(other.session, session) || other.session == session)&&const DeepCollectionEquality().equals(other.touched, touched));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PasswordRecoveryState&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.step, step) || other.step == step)&&(identical(other.email, email) || other.email == email)&&(identical(other.requestedEmail, requestedEmail) || other.requestedEmail == requestedEmail)&&(identical(other.code, code) || other.code == code)&&(identical(other.acceptedCode, acceptedCode) || other.acceptedCode == acceptedCode)&&(identical(other.newPassword, newPassword) || other.newPassword == newPassword)&&(identical(other.confirmation, confirmation) || other.confirmation == confirmation)&&(identical(other.status, status) || other.status == status)&&(identical(other.error, error) || other.error == error)&&(identical(other.notice, notice) || other.notice == notice)&&(identical(other.resendAt, resendAt) || other.resendAt == resendAt)&&(identical(other.resendRemaining, resendRemaining) || other.resendRemaining == resendRemaining)&&(identical(other.session, session) || other.session == session)&&(identical(other.exit, exit) || other.exit == exit)&&const DeepCollectionEquality().equals(other.touched, touched));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,mode,step,email,requestedEmail,code,acceptedCode,newPassword,confirmation,status,error,notice,resendAt,resendRemaining,session,const DeepCollectionEquality().hash(touched));
+int get hashCode => Object.hash(runtimeType,mode,step,email,requestedEmail,code,acceptedCode,newPassword,confirmation,status,error,notice,resendAt,resendRemaining,session,exit,const DeepCollectionEquality().hash(touched));
 
 
 
@@ -41,7 +41,7 @@ abstract mixin class $PasswordRecoveryStateCopyWith<$Res>  {
   factory $PasswordRecoveryStateCopyWith(PasswordRecoveryState value, $Res Function(PasswordRecoveryState) _then) = _$PasswordRecoveryStateCopyWithImpl;
 @useResult
 $Res call({
- RecoveryMode mode, RecoveryStep step, EmailInput email, String? requestedEmail, OtpInput code, String? acceptedCode, NewPasswordInput newPassword, ConfirmedPasswordInput confirmation, FormzSubmissionStatus status, RecoveryError? error, RecoveryNotice? notice, DateTime? resendAt, Duration? resendRemaining, Session? session, Set<RecoveryField> touched
+ RecoveryMode mode, RecoveryStep step, EmailInput email, String? requestedEmail, OtpInput code, String? acceptedCode, NewPasswordInput newPassword, ConfirmedPasswordInput confirmation, FormzSubmissionStatus status, RecoveryError? error, RecoveryNotice? notice, DateTime? resendAt, Duration? resendRemaining, Session? session, RecoveryExit? exit, Set<RecoveryField> touched
 });
 
 
@@ -58,7 +58,7 @@ class _$PasswordRecoveryStateCopyWithImpl<$Res>
 
 /// Create a copy of PasswordRecoveryState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? mode = null,Object? step = null,Object? email = null,Object? requestedEmail = freezed,Object? code = null,Object? acceptedCode = freezed,Object? newPassword = null,Object? confirmation = null,Object? status = null,Object? error = freezed,Object? notice = freezed,Object? resendAt = freezed,Object? resendRemaining = freezed,Object? session = freezed,Object? touched = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? mode = null,Object? step = null,Object? email = null,Object? requestedEmail = freezed,Object? code = null,Object? acceptedCode = freezed,Object? newPassword = null,Object? confirmation = null,Object? status = null,Object? error = freezed,Object? notice = freezed,Object? resendAt = freezed,Object? resendRemaining = freezed,Object? session = freezed,Object? exit = freezed,Object? touched = null,}) {
   return _then(_self.copyWith(
 mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
 as RecoveryMode,step: null == step ? _self.step : step // ignore: cast_nullable_to_non_nullable
@@ -74,7 +74,8 @@ as RecoveryError?,notice: freezed == notice ? _self.notice : notice // ignore: c
 as RecoveryNotice?,resendAt: freezed == resendAt ? _self.resendAt : resendAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,resendRemaining: freezed == resendRemaining ? _self.resendRemaining : resendRemaining // ignore: cast_nullable_to_non_nullable
 as Duration?,session: freezed == session ? _self.session : session // ignore: cast_nullable_to_non_nullable
-as Session?,touched: null == touched ? _self.touched : touched // ignore: cast_nullable_to_non_nullable
+as Session?,exit: freezed == exit ? _self.exit : exit // ignore: cast_nullable_to_non_nullable
+as RecoveryExit?,touched: null == touched ? _self.touched : touched // ignore: cast_nullable_to_non_nullable
 as Set<RecoveryField>,
   ));
 }
@@ -160,10 +161,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( RecoveryMode mode,  RecoveryStep step,  EmailInput email,  String? requestedEmail,  OtpInput code,  String? acceptedCode,  NewPasswordInput newPassword,  ConfirmedPasswordInput confirmation,  FormzSubmissionStatus status,  RecoveryError? error,  RecoveryNotice? notice,  DateTime? resendAt,  Duration? resendRemaining,  Session? session,  Set<RecoveryField> touched)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( RecoveryMode mode,  RecoveryStep step,  EmailInput email,  String? requestedEmail,  OtpInput code,  String? acceptedCode,  NewPasswordInput newPassword,  ConfirmedPasswordInput confirmation,  FormzSubmissionStatus status,  RecoveryError? error,  RecoveryNotice? notice,  DateTime? resendAt,  Duration? resendRemaining,  Session? session,  RecoveryExit? exit,  Set<RecoveryField> touched)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PasswordRecoveryState() when $default != null:
-return $default(_that.mode,_that.step,_that.email,_that.requestedEmail,_that.code,_that.acceptedCode,_that.newPassword,_that.confirmation,_that.status,_that.error,_that.notice,_that.resendAt,_that.resendRemaining,_that.session,_that.touched);case _:
+return $default(_that.mode,_that.step,_that.email,_that.requestedEmail,_that.code,_that.acceptedCode,_that.newPassword,_that.confirmation,_that.status,_that.error,_that.notice,_that.resendAt,_that.resendRemaining,_that.session,_that.exit,_that.touched);case _:
   return orElse();
 
 }
@@ -181,10 +182,10 @@ return $default(_that.mode,_that.step,_that.email,_that.requestedEmail,_that.cod
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( RecoveryMode mode,  RecoveryStep step,  EmailInput email,  String? requestedEmail,  OtpInput code,  String? acceptedCode,  NewPasswordInput newPassword,  ConfirmedPasswordInput confirmation,  FormzSubmissionStatus status,  RecoveryError? error,  RecoveryNotice? notice,  DateTime? resendAt,  Duration? resendRemaining,  Session? session,  Set<RecoveryField> touched)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( RecoveryMode mode,  RecoveryStep step,  EmailInput email,  String? requestedEmail,  OtpInput code,  String? acceptedCode,  NewPasswordInput newPassword,  ConfirmedPasswordInput confirmation,  FormzSubmissionStatus status,  RecoveryError? error,  RecoveryNotice? notice,  DateTime? resendAt,  Duration? resendRemaining,  Session? session,  RecoveryExit? exit,  Set<RecoveryField> touched)  $default,) {final _that = this;
 switch (_that) {
 case _PasswordRecoveryState():
-return $default(_that.mode,_that.step,_that.email,_that.requestedEmail,_that.code,_that.acceptedCode,_that.newPassword,_that.confirmation,_that.status,_that.error,_that.notice,_that.resendAt,_that.resendRemaining,_that.session,_that.touched);case _:
+return $default(_that.mode,_that.step,_that.email,_that.requestedEmail,_that.code,_that.acceptedCode,_that.newPassword,_that.confirmation,_that.status,_that.error,_that.notice,_that.resendAt,_that.resendRemaining,_that.session,_that.exit,_that.touched);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -201,10 +202,10 @@ return $default(_that.mode,_that.step,_that.email,_that.requestedEmail,_that.cod
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( RecoveryMode mode,  RecoveryStep step,  EmailInput email,  String? requestedEmail,  OtpInput code,  String? acceptedCode,  NewPasswordInput newPassword,  ConfirmedPasswordInput confirmation,  FormzSubmissionStatus status,  RecoveryError? error,  RecoveryNotice? notice,  DateTime? resendAt,  Duration? resendRemaining,  Session? session,  Set<RecoveryField> touched)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( RecoveryMode mode,  RecoveryStep step,  EmailInput email,  String? requestedEmail,  OtpInput code,  String? acceptedCode,  NewPasswordInput newPassword,  ConfirmedPasswordInput confirmation,  FormzSubmissionStatus status,  RecoveryError? error,  RecoveryNotice? notice,  DateTime? resendAt,  Duration? resendRemaining,  Session? session,  RecoveryExit? exit,  Set<RecoveryField> touched)?  $default,) {final _that = this;
 switch (_that) {
 case _PasswordRecoveryState() when $default != null:
-return $default(_that.mode,_that.step,_that.email,_that.requestedEmail,_that.code,_that.acceptedCode,_that.newPassword,_that.confirmation,_that.status,_that.error,_that.notice,_that.resendAt,_that.resendRemaining,_that.session,_that.touched);case _:
+return $default(_that.mode,_that.step,_that.email,_that.requestedEmail,_that.code,_that.acceptedCode,_that.newPassword,_that.confirmation,_that.status,_that.error,_that.notice,_that.resendAt,_that.resendRemaining,_that.session,_that.exit,_that.touched);case _:
   return null;
 
 }
@@ -216,7 +217,7 @@ return $default(_that.mode,_that.step,_that.email,_that.requestedEmail,_that.cod
 
 
 class _PasswordRecoveryState extends PasswordRecoveryState {
-  const _PasswordRecoveryState({this.mode = RecoveryMode.public, this.step = RecoveryStep.email, this.email = const EmailInput.pure(), this.requestedEmail, this.code = const OtpInput.pure(), this.acceptedCode, this.newPassword = const NewPasswordInput.pure(), this.confirmation = const ConfirmedPasswordInput.pure(), this.status = FormzSubmissionStatus.initial, this.error, this.notice, this.resendAt, this.resendRemaining, this.session, final  Set<RecoveryField> touched = const <RecoveryField>{}}): _touched = touched,super._();
+  const _PasswordRecoveryState({this.mode = RecoveryMode.public, this.step = RecoveryStep.email, this.email = const EmailInput.pure(), this.requestedEmail, this.code = const OtpInput.pure(), this.acceptedCode, this.newPassword = const NewPasswordInput.pure(), this.confirmation = const ConfirmedPasswordInput.pure(), this.status = FormzSubmissionStatus.initial, this.error, this.notice, this.resendAt, this.resendRemaining, this.session, this.exit, final  Set<RecoveryField> touched = const <RecoveryField>{}}): _touched = touched,super._();
   
 
 @override@JsonKey() final  RecoveryMode mode;
@@ -233,6 +234,7 @@ class _PasswordRecoveryState extends PasswordRecoveryState {
 @override final  DateTime? resendAt;
 @override final  Duration? resendRemaining;
 @override final  Session? session;
+@override final  RecoveryExit? exit;
  final  Set<RecoveryField> _touched;
 @override@JsonKey() Set<RecoveryField> get touched {
   if (_touched is EqualUnmodifiableSetView) return _touched;
@@ -251,12 +253,12 @@ _$PasswordRecoveryStateCopyWith<_PasswordRecoveryState> get copyWith => __$Passw
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PasswordRecoveryState&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.step, step) || other.step == step)&&(identical(other.email, email) || other.email == email)&&(identical(other.requestedEmail, requestedEmail) || other.requestedEmail == requestedEmail)&&(identical(other.code, code) || other.code == code)&&(identical(other.acceptedCode, acceptedCode) || other.acceptedCode == acceptedCode)&&(identical(other.newPassword, newPassword) || other.newPassword == newPassword)&&(identical(other.confirmation, confirmation) || other.confirmation == confirmation)&&(identical(other.status, status) || other.status == status)&&(identical(other.error, error) || other.error == error)&&(identical(other.notice, notice) || other.notice == notice)&&(identical(other.resendAt, resendAt) || other.resendAt == resendAt)&&(identical(other.resendRemaining, resendRemaining) || other.resendRemaining == resendRemaining)&&(identical(other.session, session) || other.session == session)&&const DeepCollectionEquality().equals(other._touched, _touched));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PasswordRecoveryState&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.step, step) || other.step == step)&&(identical(other.email, email) || other.email == email)&&(identical(other.requestedEmail, requestedEmail) || other.requestedEmail == requestedEmail)&&(identical(other.code, code) || other.code == code)&&(identical(other.acceptedCode, acceptedCode) || other.acceptedCode == acceptedCode)&&(identical(other.newPassword, newPassword) || other.newPassword == newPassword)&&(identical(other.confirmation, confirmation) || other.confirmation == confirmation)&&(identical(other.status, status) || other.status == status)&&(identical(other.error, error) || other.error == error)&&(identical(other.notice, notice) || other.notice == notice)&&(identical(other.resendAt, resendAt) || other.resendAt == resendAt)&&(identical(other.resendRemaining, resendRemaining) || other.resendRemaining == resendRemaining)&&(identical(other.session, session) || other.session == session)&&(identical(other.exit, exit) || other.exit == exit)&&const DeepCollectionEquality().equals(other._touched, _touched));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,mode,step,email,requestedEmail,code,acceptedCode,newPassword,confirmation,status,error,notice,resendAt,resendRemaining,session,const DeepCollectionEquality().hash(_touched));
+int get hashCode => Object.hash(runtimeType,mode,step,email,requestedEmail,code,acceptedCode,newPassword,confirmation,status,error,notice,resendAt,resendRemaining,session,exit,const DeepCollectionEquality().hash(_touched));
 
 
 
@@ -267,7 +269,7 @@ abstract mixin class _$PasswordRecoveryStateCopyWith<$Res> implements $PasswordR
   factory _$PasswordRecoveryStateCopyWith(_PasswordRecoveryState value, $Res Function(_PasswordRecoveryState) _then) = __$PasswordRecoveryStateCopyWithImpl;
 @override @useResult
 $Res call({
- RecoveryMode mode, RecoveryStep step, EmailInput email, String? requestedEmail, OtpInput code, String? acceptedCode, NewPasswordInput newPassword, ConfirmedPasswordInput confirmation, FormzSubmissionStatus status, RecoveryError? error, RecoveryNotice? notice, DateTime? resendAt, Duration? resendRemaining, Session? session, Set<RecoveryField> touched
+ RecoveryMode mode, RecoveryStep step, EmailInput email, String? requestedEmail, OtpInput code, String? acceptedCode, NewPasswordInput newPassword, ConfirmedPasswordInput confirmation, FormzSubmissionStatus status, RecoveryError? error, RecoveryNotice? notice, DateTime? resendAt, Duration? resendRemaining, Session? session, RecoveryExit? exit, Set<RecoveryField> touched
 });
 
 
@@ -284,7 +286,7 @@ class __$PasswordRecoveryStateCopyWithImpl<$Res>
 
 /// Create a copy of PasswordRecoveryState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? mode = null,Object? step = null,Object? email = null,Object? requestedEmail = freezed,Object? code = null,Object? acceptedCode = freezed,Object? newPassword = null,Object? confirmation = null,Object? status = null,Object? error = freezed,Object? notice = freezed,Object? resendAt = freezed,Object? resendRemaining = freezed,Object? session = freezed,Object? touched = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? mode = null,Object? step = null,Object? email = null,Object? requestedEmail = freezed,Object? code = null,Object? acceptedCode = freezed,Object? newPassword = null,Object? confirmation = null,Object? status = null,Object? error = freezed,Object? notice = freezed,Object? resendAt = freezed,Object? resendRemaining = freezed,Object? session = freezed,Object? exit = freezed,Object? touched = null,}) {
   return _then(_PasswordRecoveryState(
 mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
 as RecoveryMode,step: null == step ? _self.step : step // ignore: cast_nullable_to_non_nullable
@@ -300,7 +302,8 @@ as RecoveryError?,notice: freezed == notice ? _self.notice : notice // ignore: c
 as RecoveryNotice?,resendAt: freezed == resendAt ? _self.resendAt : resendAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,resendRemaining: freezed == resendRemaining ? _self.resendRemaining : resendRemaining // ignore: cast_nullable_to_non_nullable
 as Duration?,session: freezed == session ? _self.session : session // ignore: cast_nullable_to_non_nullable
-as Session?,touched: null == touched ? _self._touched : touched // ignore: cast_nullable_to_non_nullable
+as Session?,exit: freezed == exit ? _self.exit : exit // ignore: cast_nullable_to_non_nullable
+as RecoveryExit?,touched: null == touched ? _self._touched : touched // ignore: cast_nullable_to_non_nullable
 as Set<RecoveryField>,
   ));
 }

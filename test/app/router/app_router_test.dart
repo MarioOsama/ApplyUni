@@ -473,20 +473,17 @@ void main() {
           ForgotPasswordEmailPage,
           AppRoutes.forgotPasswordPath,
         ),
-      };
-      // Spec 004 made these public ahead of their pages; each returns to
-      // `pages` with its page: T033 (new password) and T034 (done). Maro,
-      // 2026-10-28.
-      const pendingRecoverySteps = {
-        AppRoutes.forgotPasswordNewPath,
-        AppRoutes.forgotPasswordDonePath,
+        AppRoutes.forgotPasswordNewPath: (
+          ForgotPasswordEmailPage,
+          AppRoutes.forgotPasswordPath,
+        ),
+        AppRoutes.forgotPasswordDonePath: (
+          ForgotPasswordEmailPage,
+          AppRoutes.forgotPasswordPath,
+        ),
       };
       test('every auth route has a page here', () {
-        expect(
-          pages.keys.toSet(),
-          AppRoutes.authPaths.difference(pendingRecoverySteps),
-        );
-        expect(AppRoutes.authPaths, containsAll(pendingRecoverySteps));
+        expect(pages.keys.toSet(), AppRoutes.authPaths);
       });
       for (final MapEntry(key: path, value: (page, landsOn)) in pages.entries) {
         testWidgets('signed out, $path opens $page on the root navigator', (
@@ -593,6 +590,13 @@ void main() {
           'account-created',
           const AuthState.unauthenticated(
             reason: UnauthReason.accountCreated,
+            prefillEmail: 'student+003@example.com',
+          ),
+        ),
+        (
+          'password-updated (004)',
+          const AuthState.unauthenticated(
+            reason: UnauthReason.passwordReset,
             prefillEmail: 'student+003@example.com',
           ),
         ),

@@ -2,6 +2,7 @@ import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/password_recovery_params.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/request_code_outcome.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/reset_password_outcome.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/verify_code_outcome.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,12 +12,14 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/fake_ticker.dart';
 import '../../helpers/mocks.dart';
+import 'auth_samples.dart';
 
 /// Mocked use cases behind real [PasswordRecoveryBloc]s, for page and route
 /// tests of the reset flow.
 ///
 /// By default a code request answers `CodeSent`, a code check
-/// `CodeAccepted`, and the device is online; restub any in a test. Every
+/// `CodeAccepted`, a reset `PasswordResetAndSignedIn(sampleSession)`, and
+/// the device is online; restub any in a test. Every
 /// bloc made is kept in [blocs], so a route test can check the steps share
 /// one.
 final class FakeRecovery {
@@ -27,12 +30,22 @@ final class FakeRecovery {
     registerFallbackValue(
       const VerifyCodeParams(email: 'x@example.com', code: '000000'),
     );
+    registerFallbackValue(
+      const ResetPasswordParams(
+        email: 'x@example.com',
+        code: '000000',
+        newPassword: 'x',
+      ),
+    );
     when(
       () => requestCode(any()),
     ).thenAnswer((_) async => const Right(CodeSent()));
     when(
       () => verifyCode(any()),
     ).thenAnswer((_) async => const Right(CodeAccepted()));
+    when(
+      () => resetPassword(any()),
+    ).thenAnswer((_) async => Right(PasswordResetAndSignedIn(sampleSession)));
     when(
       () => connectivity(any()),
     ).thenAnswer((_) async => const Right(ConnectivityStatus.online));
@@ -43,6 +56,9 @@ final class FakeRecovery {
 
   /// The code check.
   final MockVerifyResetCodeUseCase verifyCode = MockVerifyResetCodeUseCase();
+
+  /// The reset.
+  final MockResetPasswordUseCase resetPassword = MockResetPasswordUseCase();
 
   /// The connectivity check.
   final MockGetConnectivityStatusUseCase connectivity =
@@ -65,6 +81,7 @@ final class FakeRecovery {
       email: email,
       requestCode: requestCode,
       verifyCode: verifyCode,
+      resetPassword: resetPassword,
       getConnectivity: connectivity,
       ticker: ticker,
       now: now ?? DateTime.now,

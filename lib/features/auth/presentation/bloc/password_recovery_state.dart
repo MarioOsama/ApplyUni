@@ -81,6 +81,18 @@ enum RecoveryNotice {
   newCodeSent,
 }
 
+/// How a run of the flow ends, for the page to act on once (T032). The
+/// page reads what it needs from the state before it adds `FlowExited`,
+/// which drops everything.
+enum RecoveryExit {
+  /// The password was reset but signing in with it failed: Sign in opens
+  /// with `requestedEmail` and a note (FR-019).
+  signInFailed,
+
+  /// Continue on A.9: the page hands `session` to `AuthBloc` (FR-018).
+  continued,
+}
+
 /// The reset flow's state, one per run of the flow (data-model §7).
 @Freezed(toStringOverride: false)
 abstract class PasswordRecoveryState with _$PasswordRecoveryState {
@@ -91,7 +103,8 @@ abstract class PasswordRecoveryState with _$PasswordRecoveryState {
   /// [resendAt] is when a new code may be requested, and [resendRemaining]
   /// the time left until then, read from the clock on every tick; both stay
   /// null when no countdown runs. [session] is set when the reset signed the
-  /// student in, in memory only, for A.9 to hand to `AuthBloc`.
+  /// student in, in memory only, for A.9 to hand to `AuthBloc`. [exit] is
+  /// set once, when the flow ends in a way the page must act on.
   const factory PasswordRecoveryState({
     @Default(RecoveryMode.public) RecoveryMode mode,
     @Default(RecoveryStep.email) RecoveryStep step,
@@ -107,6 +120,7 @@ abstract class PasswordRecoveryState with _$PasswordRecoveryState {
     DateTime? resendAt,
     Duration? resendRemaining,
     Session? session,
+    RecoveryExit? exit,
     @Default(<RecoveryField>{}) Set<RecoveryField> touched,
   }) = _PasswordRecoveryState;
 
@@ -120,10 +134,25 @@ abstract class PasswordRecoveryState with _$PasswordRecoveryState {
   EmailInputError? get emailError =>
       touched.contains(RecoveryField.email) ? email.error : null;
 
+  /// The new password's error, once the student has left the field or
+  /// submitted.
+  NewPasswordInputError? get newPasswordError =>
+      touched.contains(RecoveryField.newPassword) ? newPassword.error : null;
+
+  /// The confirmation's error, once the student has left the field or
+  /// submitted.
+  ConfirmedPasswordInputError? get confirmationError =>
+      touched.contains(RecoveryField.confirmation) ? confirmation.error : null;
+
+  /// Whether both passwords are typed and the same, for "Passwords match".
+  bool get passwordsMatch =>
+      confirmation.value.isNotEmpty && confirmation.isValid;
+
   // The email, the code, the passwords and the session are personal data
   // or secrets (FR-032).
   @override
   String toString() =>
       'PasswordRecoveryState(mode: $mode, step: $step, status: $status, '
-      'error: $error, notice: $notice, resendRemaining: $resendRemaining)';
+      'error: $error, notice: $notice, resendRemaining: $resendRemaining, '
+      'exit: $exit)';
 }

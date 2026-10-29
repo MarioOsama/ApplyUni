@@ -56,6 +56,7 @@ void main() {
     mode: RecoveryMode.public,
     requestCode: requestCode,
     verifyCode: verifyCode,
+    resetPassword: MockResetPasswordUseCase(),
     getConnectivity: getConnectivity,
     ticker: ticker,
     now: () => now,
