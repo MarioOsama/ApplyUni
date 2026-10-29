@@ -1,7 +1,8 @@
 # Auth API fixtures
 
 Real responses from the Abeer System API for spec 003 (sign-in, create account, sign-out),
-used by the auth DTO, data source and repository tests (contracts/auth-api.md).
+used by the auth DTO, data source and repository tests (contracts/auth-api.md), and for spec 004
+(password recovery and change password), below.
 
 Each file has the shape of `test/fixtures/api/core/`:
 
@@ -91,3 +92,12 @@ the same way as above, with no code, password or token in it. None is provisiona
 | `change_confirm_mismatch_400.json` | `change_confirm_mismatch` | confirmation differs | 400 problem details, `ConfirmPassword` |
 | `change_validation_400.json` | `change_validation` | body `{}` with a token | 400 problem details, 3 keys |
 | `change_no_token_401.json` | `change_no_token` | body `{}` without a token | 401, no body |
+
+Every file above is parsed by `test/features/auth/data/datasources/auth_remote_data_source_test.dart`
+and mapped by `auth_repository_recovery_test.dart` or `auth_repository_change_test.dart` (checked
+2026-10-29). The pages, the flow tests and the log check read them too, through
+`AuthApiHarness`.
+
+Not captured, so not here (plan, "replies not captured"): reset-password after too many wrong
+codes, and a code past its 10 minutes. The repository reads both by their text, and anything it
+doesn't recognise as the wrong-code message.

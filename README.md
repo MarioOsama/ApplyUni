@@ -24,6 +24,7 @@ as a spec in [`specs/`](specs/) (GitHub spec-kit). Read CLAUDE.md §2 before you
 - [Fonts and icons](#fonts-and-icons)
 - [Component gallery](#component-gallery)
 - [Sign-in, sign-up and guest mode](#sign-in-sign-up-and-guest-mode)
+- [Password recovery and change password](#password-recovery-and-change-password)
 - [Country list](#country-list)
 - [CI](#ci)
 - [Folder structure](#folder-structure)
@@ -308,6 +309,37 @@ the guard rules and the session API that later specs use are in
 - Personal data (emails, names, phone numbers, passwords, the token) never reaches the logs or
   Sentry. `test/features/auth/no_pii_in_logs_test.dart` runs the flows with request logging on
   and checks every log line.
+
+## Password recovery and change password
+
+Spec 004 ([`specs/004-password-recovery/`](specs/004-password-recovery/)) adds both. The routes
+and what travels in them are in
+[`contracts/recovery-routing.md`](specs/004-password-recovery/contracts/recovery-routing.md),
+and the server's behaviour, from real captures, in
+[`contracts/recovery-api.md`](specs/004-password-recovery/contracts/recovery-api.md).
+
+- **Forgot password**: "Forgot password?" on Sign in opens the reset (A.6), with the email
+  typed on Sign in. "Send code" sends `POST /api/Auth/forgot-password`. The same message shows
+  whether or not the email has an account.
+  - The server sends the email before it replies, so the reply can take up to a minute (52 s
+    seen). This endpoint alone waits up to **90 s** for its reply
+    (`AuthRemoteDataSource.forgotPasswordReceiveTimeout`, CLAUDE.md v1.13 §5), and the screen
+    says "This can take up to a minute."
+- **Code** (A.7): six digits, pasted or filled in by the system. `POST /api/Auth/verify-otp`
+  checks it. A new code can be asked for after 60 s (the server's limit). From the captures
+  (research R1): the email says a code expires in 10 minutes (not waited out), and after five or six
+  wrong checks a code is dead and a new one is needed.
+- **New password** (A.8): `POST /api/Auth/reset-password`, then a sign-in with the new password.
+  Password updated (A.9) shows the student signed in; Continue opens the screen they came from,
+  or Explore. If that sign-in fails, Sign in opens with the email and a "password updated" note.
+- **Change password** (A.15): Profile → "Change password", signed in only. `POST
+  /api/Auth/change-password`; the student stays signed in, and Profile shows "Password
+  updated". Five wrong current passwords in a row disable the button for 30 s, even across a
+  restart. "Forgot your current password?" runs the reset for the account's own email.
+- The email, the code and the passwords live in memory only, never in a route, `extra`,
+  storage or a log line. Leaving the flow drops them.
+- The dev flavor's **Dev tools → Recovery screens** (`/dev/recovery`) opens A.6–A.9 and Sign
+  in's note in every state on in-memory stubs, without sending an email.
 
 ## Country list
 
