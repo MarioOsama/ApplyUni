@@ -96,7 +96,7 @@ them masked. Nothing in the app uses them yet. No package changes (plan, Technic
       sent it a code."), `resetCodeSpamHint`, `resetResendIn` (`{time}` String, m:ss),
       `resetResendCode`, `resetNewCodeSent`, `resetCodeChecking`, `resetCodeWrong` ("That code
       didn't work. Check it, or request a new one."), `resetCodeExpired`, `resetCodeTooMany`
-      ("Too many wrong codes. Request a new code.", FR-034),
+      ("Too many wrong codes. Try again later.", FR-034; copy by Maro at T050),
       `otpFieldLabel` ("Code"), `otpDigitOf` (`{position}`, `{total}`: "digit 2 of 6"),
       `resetResendUnavailable` (semantics while the countdown runs);
     - A.8: `resetNewPasswordTitle`, `resetNewPasswordBody`, `newPasswordLabel`,
@@ -541,8 +541,8 @@ on a device, a pasted code opens the next step (needs US3's page for that last h
   - `CodeChanged` adds `CodeSubmitted` on the 6th digit; `CodeSubmitted` checks connectivity,
     then `in progress` (the page locks the boxes); `CodeAccepted` → step `newPassword`,
     `acceptedCode` set; `CodeInvalid` / `CodeExpired` / `CodeAttemptsExceeded` → the matching
-    `error`, code cleared (`codeAttemptsExceeded` shows "Too many wrong codes. Request a new
-    code." and resend is the way forward, FR-034). Offline keeps the code and sets
+    `error`, code cleared (`codeAttemptsExceeded` shows "Too many wrong codes. Try again
+    later." and resend is the way forward, FR-034). Offline keeps the code and sets
     `error: offline` ("Try again" checks the same code); `Failure.server(statusCode: 429)` keeps
     the code and sets `error: tooManyAttempts`;
   - `ResendRequested`: ignored while `resendAt` is in the future or a request runs; otherwise the
@@ -1041,7 +1041,7 @@ a restart.
     - The app language switch is on the page, for AR. A row shows the snackbar.
     - Test: 23 tests. Every entry opens in its state in EN and AR and leaves again; the auth
       stack isn't in get_it; the app's `AuthBloc` is unchanged after A.9's Continue.
-- [ ] T050 **Maro's review** (SC-010; only he checks this task), on the `ApplyUni_API_35`
+- [X] T050 **Maro's review** (SC-010; only he checks this task), on the `ApplyUni_API_35`
   emulator in EN and AR, before the device checks:
   - the five token-drawn parts (plan Complexity Tracking, CLAUDE.md v1.12 §8): the "Password
     updated" snackbar, the Change password row, A.7's checking state, the resend link and the
@@ -1050,8 +1050,12 @@ a restart.
   - every 004 screen against `docs/design/auth/forget-pass/`.
   No real email is needed. Open A.6 and A.15 from Sign in and Profile, without sending anything,
   and the rest through T049's "Recovery screens". Fix what he flags.
-  - How the review runs was accepted by Maro on 2026-10-28 (at `/speckit-tasks`). The review
-    itself is still to do.
+  - How the review runs was accepted by Maro on 2026-10-28 (at `/speckit-tasks`).
+  - Done 2026-10-29: Maro approved the screens, the five token-drawn parts and the copy on the
+    emulator, with one change in `strings-for-review.md`: `resetCodeTooMany` now says "Too many
+    wrong codes. Try again later." / "محاولات خاطئة كثيرة. أعد المحاولة لاحقًا." (his Arabic, with
+    the app's spelling of المحاولة and لاحقًا, which he confirmed). Resend stays the way forward
+    (FR-034's wording amended, its rule unchanged).
 - [ ] T051 Device checks (quickstart §3) on `ApplyUni_API_35`, EN and AR, with the recovery
   account in `env/capture.json` (`RecoveryEmail` / `RecoveryPassword`; never printed, logged or
   committed).
@@ -1069,6 +1073,54 @@ a restart.
   - iOS: no simulator on Windows. Record it as not checked, as 003 did.
   - Afterwards, reset the screen size, text scale and airplane mode, clear the app's data, and
     close the emulator.
+  - **Android done 2026-10-29; left open for iOS and SC-006's stopwatch.** Every request below
+    was announced to Maro and run only after his OK. The run was dev profile, then debug for
+    step 8, on `ApplyUni_API_35`. Values were typed from `env/capture.json` by script and never
+    printed. Codes Maro pasted went into a scratch file that was deleted after typing.
+    - Step 1 (EN): Phase 5's run stands for SC-001 (reset under 3 minutes) and SC-005 (old
+      password refused, new one works), as Maro agreed for T051. In AR it ran inside step 2.
+    - Step 2 (AR): code request #1 opened A.7, counting down from 0:58. Wrong codes 1–5 showed
+      "الرمز غير صحيح…". The 6th showed T050's new copy, "محاولات خاطئة كثيرة. أعد المحاولة
+      لاحقًا.", with resend available (R1: five or six). Resend (email 2): "تم طلب رمز جديد…"
+      and the countdown restarted. The new code was accepted. Reset (change 1): A.9 "تم تحديث
+      كلمة المرور", then Continue to Explore. A fresh sign-in with the new password works.
+    - Step 3 (AR): `t051-no-account@example.com` opened the same A.7 with the same "إذا كان لدى
+      … حساب" copy and the countdown (SC-002).
+    - Step 4 (AR, airplane mode): on A.7 the code was kept, with the offline banner, message and
+      "إعادة المحاولة". On A.6 the email was kept with the offline message. A first tap during the
+      countdown reopened A.7 with no request, as FR-010 says. On A.15 all three fields and the
+      checklist were kept with the offline message. Nothing was sent. A.8 offline was not
+      checked on the device: it needs a real code. Widget tests cover it.
+    - Step 5 (EN): a wrong current password showed "Your current password is incorrect." The
+      field was cleared, the student stayed signed in, and nothing changed. The real change
+      (change 2) showed Profile's "Password updated" snackbar and kept the session. After a
+      kill and reopen the app was still signed in. Signing in with the new password works.
+      **SC-006 was not timed by stopwatch.** The run was scripted, and the reply came in 3 s or
+      less. Maro will time a real change himself later (his choice, 2026-10-29).
+    - Step 6 (EN, FR-027): from A.15, A.6 showed the email locked, with no Sign in link. Code
+      request #3 (email 3) was sent, the code accepted, and the reset done (change 3). The app
+      returned to Profile with the snackbar, signed in. A fresh sign-in with the new password
+      works.
+    - Step 7 (360 × 640 dp, text scale 1.3, keyboard open, EN and AR): A.7 (idle and too many
+      attempts), A.8, A.9, A.6 own-account and Sign in's banner were checked through Recovery
+      screens. A.15 was checked on the real page. Nothing overflows. The focused field and the
+      main button stay visible (A.8 by scrolling). Code boxes, emails and the countdown stay
+      left to right, with Western digits in AR.
+    - Step 8 (SC-008): the profile build's logcat (91,201 lines, every flow above) had 0 hits for
+      the email, the current password and both pasted codes. That build attaches no request
+      logger, so Maro chose a debug re-run that sends no email and changes nothing: one
+      wrong-current change, a sign-in, and a code request plus a wrong code for the
+      `example.com` address. Its logcat logged `forgot-password`, `verify-otp`,
+      `change-password` and `login`, with 8 `[REDACTED]`. It had 0 hits for the email (whole,
+      lower case, local part), the password, the throwaway passwords, the three codes and the
+      `example.com` address. Both dumps were deleted after the count. The app's only other lines
+      were "Starting the dev flavor" and "The logout request failed: UnknownException", which is
+      003's known 302 (003 research R5) and carries no personal data.
+    - Final state: `env/capture.json` `RecoveryPassword` holds the password set by change 3,
+      checked by a fresh sign-in. No other recovery values are left in the file. The screen
+      size, density, text scale and airplane mode are reset, the app's data cleared, and the
+      emulator closed.
+    - iOS: no simulator on Windows. Not checked, as in 003.
 - [ ] T052 `CLAUDE.md` §15: row 004 → 🟡 at the PR, with what it waits on (T050, T051, iOS),
   and a status-only changelog line (the version stays v1.13). → ✅ only once the Definition of
   done (§14) is met. `.specify/memory/constitution.md` tracks no status; confirm it needs no
