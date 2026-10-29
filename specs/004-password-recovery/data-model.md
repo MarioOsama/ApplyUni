@@ -201,10 +201,13 @@ rows below), `ContinueRequested`, `FlowExited`, plus `Ticked`, which only the bl
 | email | `ResendTooSoon(n)` | → code; `resendAt = now + n s` |
 | code | 6th digit | `CodeSubmitted` → in progress (boxes locked) |
 | code | `CodeAccepted` | → newPassword; `acceptedCode` set |
+| code | `CodeChanged` | the code set; `error` and `notice` cleared; ignored while a request runs |
+| code | `CodeSubmitted`, offline | `error: offline`; nothing sent; code kept |
 | code | `CodeInvalid` / `CodeExpired` / `CodeAttemptsExceeded` | the matching error; code cleared |
+| code | a `Failure` (timeout, server, a 429 → `tooManyAttempts`, unknown) | the matching error; code kept, so the page's Retry sends `CodeSubmitted` again (Maro, at implement) |
 | code | `ResendRequested` while `resendAt` in the future, or in progress | ignored |
-| code | `ResendRequested` | same as a code request; `notice: newCodeSent`; code cleared |
-| code | back | → email, `email` kept, `resendAt` kept (FR-010) |
+| code | `ResendRequested` | a code request to `requestedEmail` (not the field); `notice: newCodeSent`; code cleared |
+| code | back | → email, `email`, `requestedEmail` and `resendAt` kept; code, `error` and `notice` cleared (FR-010) |
 | newPassword | `NewPasswordSubmitted`, invalid | touched; nothing sent |
 | newPassword | `PasswordResetAndSignedIn(session)` | → done (public), with `session`; own-account: the page goes to Profile with the snackbar (no `AuthBloc` event, §6) |
 | newPassword | `ResetCodeRejected(x)` | → code with x's error; passwords and `acceptedCode` cleared (FR-014) |

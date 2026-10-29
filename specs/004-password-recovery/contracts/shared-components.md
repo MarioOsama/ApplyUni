@@ -21,11 +21,12 @@ AppOtpField({
 
 **Structure**
 
-- One `TextField` holds the value: it is invisible, but focusable and selectable.
-- It sits under a `Row` of `length` boxes painted from `FieldFrame`'s tokens:
-  - the box with the caret has the focused border, as A.7 draws it;
-  - filled boxes show their digit in the heading style.
-- Tapping a box focuses the field.
+- One `TextField` holds the value. It lies **on top of** a `Row` of `length` boxes, transparent,
+  on one line that never scrolls, so a tap or a long press (Paste) on any box reaches it and a
+  drag over the boxes still scrolls the page.
+- The boxes are painted from `FieldFrame`'s tokens (resting hairline 1, focused 1.5, error 2):
+  - the box being typed has the focused border and the caret, as A.7 draws it;
+  - filled boxes show their digit in the `otpDigit` text style (26 / 800).
 
 **Input**
 
@@ -35,19 +36,26 @@ AppOtpField({
 - A formatter keeps digits only, folds Arabic-Indic and Persian digits to `0`–`9`, and cuts the
   text to `length`. The folding uses `core/utils/digits.dart`, which this spec extracts from 003's
   private `CountryCatalog._digitValue`; the catalog then calls it too, so there is one copy.
-- Pasting "481 516", "481-516" or "٤٨١٥١٦" fills all six boxes. A paste that yields more than
-  six digits keeps the first six.
+- Pasting "481 516", "481-516" or "٤٨١٥١٦" fills all six boxes. A paste or autofill
+  **replaces** what was typed, and only when it holds exactly six digits; anything else fills
+  nothing (spec US2 scenario 3; Maro, 2026-10-28, at implement, over "keeps the first six").
+  Several characters arriving at once count as a paste, so typing stays one digit at a time.
+- If what arrives doesn't hold six digits itself, the field's whole new text is used when it
+  holds exactly six: an autofill that sets the field to "481516" after "481" was typed only adds
+  "516" (Maro, 2026-10-29). So a paste that completes a partly typed code fills it too.
 
 **Direction and size**
 
 - The boxes are always laid out left to right (`Directionality(textDirection: ltr)`), in
   Western digits, in both languages (FR-005).
-- Box width is `(width − gaps) / length`, clamped to the token range, so six boxes fit at
-  360 × 640 × 1.3 without overflow. Each box is at least 48 × 48.
+- Boxes have a fixed width, `max(48, AppSizes.otpBoxWidth)`, and are `otpBoxHeight` tall. The
+  gaps are flexible, up to s8, so they narrow before anything overflows at 360 × 640 × 1.3.
+  No `LayoutBuilder`: the auth screens size their form with `IntrinsicHeight`.
 
 **Semantics**
 
-- One node: label "Code", value "digit {n} of 6" for the next box, and the digits typed so far.
+- One text-field node: label "Code", the digits typed so far as its value, and "digit {n} of 6"
+  for the next box as its hint. It keeps the field's own actions (tap, paste).
 - The painted boxes are excluded, so screen readers see a single field.
 
 ## `AppSnackbar` (no frame yet: token frame for Maro to approve)
@@ -70,5 +78,10 @@ void showAppSnackbar(BuildContext context, {
 ## Reused without change
 
 `AppStepHeader` (back + "n / 3" + progress), `AppTextField`, `AppPasswordField`, `AppChecklist`
-(A.14), `AppBanner` (A.7's error and the Sign in notices), `AppButton` (primary, loading),
+(A.14), `AppButton` (primary, loading),
 `AppTextLink`, `AppListRow` (the Profile row), `OfflineBanner`, `AppScaffold`.
+
+## Changed
+
+- `AppBanner.error`: `title` is now optional (Maro, 2026-10-28, at implement). A.6 and A.7 show
+  their errors in an untitled error banner; 004 has no title strings. The gallery shows both.

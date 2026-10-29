@@ -224,7 +224,7 @@ lib/
 │       │         change_password_page.dart, profile_sign_out_page.dart (+ row, snackbar)
 │       │         (forgot_password_placeholder_page.dart removed)
 │       └── widgets/resend_line.dart, recovery_step_guard.dart, recovery_submit.dart,
-│                   recovery_error_message.dart, …   # page-private parts
+│                   recovery_error_message.dart, code_step_messages.dart, …   # page-private parts
 └── l10n/app_en.arb, app_ar.arb             # recovery + change strings; placeholder keys removed
 
 test/

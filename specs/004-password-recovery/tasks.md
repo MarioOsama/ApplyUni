@@ -427,9 +427,10 @@ device it needs US2 for the code screen.
   PTS, plus: the prefilled email; the hint visible on the first loading frame; a registered and
   an unknown email give the same widgets and text (SC-002).
   - Done 2026-10-28, with these changes:
-    - The error shows as Sign in's does: one line above the button, announced as it appears.
-      `AppBanner.error` needs a title, and 004 has no title string. The line, the button and
-      the sending hint are `widgets/recovery_submit.dart`.
+    - The error shows in `AppBanner.error` without a title, above the button, announced as
+      it appears. Phase 3 first used Sign in's error line; in phase 4 Maro chose the banner for
+      A.6 and A.7 alike and made the banner's title optional (2026-10-28). The banner, the
+      button and the sending hint are `widgets/recovery_submit.dart`.
     - The message for each error is `widgets/recovery_error_message.dart`, for every step.
     - Offline shows the `OfflineBanner` and the `errorNetwork` line, as on Sign in.
     - The 254-character limit is `EmailInput`'s `tooLong` rule, as on Sign in, because
@@ -497,14 +498,15 @@ on a device, a pasted code opens the next step (needs US3's page for that last h
   errors `empty`, `incomplete`. Test: `test/features/auth/presentation/bloc/otp_input_test.dart`.
   - Done 2026-10-28 in phase 3, since T021's state needs it (Maro). `normalized` gives the
     folded code, as `EmailInput.normalized` does.
-- [ ] T025 [P] [US2] `AppOtpField` in `lib/core/widgets/app_otp_field.dart`, exported from
+- [X] T025 [P] [US2] `AppOtpField` in `lib/core/widgets/app_otp_field.dart`, exported from
   `widgets.dart` (contracts/shared-components.md):
   - one invisible but focusable `TextField` (`keyboardType: number`,
     `autofillHints: [AutofillHints.oneTimeCode]`, `textInputAction: done`) under a `Row` of
     `length` boxes painted from `FieldFrame`'s tokens; the caret's box has the focused border,
     and `hasError` gives every box the error border;
   - a formatter keeps digits only, folds them with `westernDigits`, and cuts to `length`:
-    "481 516", "481-516" and "٤٨١٥١٦" fill all six; more than six digits keeps the first six;
+    "481 516", "481-516" and "٤٨١٥١٦" fill all six; a paste replaces what was typed, and
+    one without exactly six digits fills nothing (spec US2 scenario 3, Maro at implement);
   - `onCompleted` fires once when the value reaches `length`; `enabled: false` locks it;
   - always left to right (`Directionality.ltr`), Western digits; box width
     `(width − gaps) / length` clamped to the token range, each box at least 48 × 48;
@@ -515,7 +517,26 @@ on a device, a pasted code opens the next step (needs US3's page for that last h
   Tests: `test/core/widgets/app_otp_field_test.dart` (CTS): typing, delete, each paste above,
   autofill text arriving at once, `onCompleted` once, LTR inside an RTL app, no overflow at
   360 × 640 × 1.3, ≥ 48 boxes, the single semantics node.
-- [ ] T026 [US2] Code-step handlers in `PasswordRecoveryBloc` (depends on T021, T024),
+  - Done 2026-10-28, with these changes:
+    - Paste: the spec's rule, not "keeps the first six" (Maro). `OtpInputFormatter`
+      (`core/widgets/src/otp_input_formatter.dart`) treats several characters arriving at once
+      as a paste; it replaces the code only with exactly six digits. Failing that, it keeps
+      the whole new text when that holds exactly six digits, so an autofill after a few typed
+      digits works (Maro, 2026-10-29, after review).
+    - The text field lies on top of the boxes, transparent, so a tap or long press (Paste) on
+      any box reaches it. It is one line that never scrolls, so a drag over the boxes scrolls
+      the page (a multi-line field swallowed it; the gallery scroll test caught that).
+    - Layout: no `LayoutBuilder`, because the auth screens size their form with
+      `IntrinsicHeight`. The boxes are `max(48, otpBoxWidth)` wide and the gaps are flexible up
+      to s8, so they narrow on a 360-wide phone. Tested inside `IntrinsicHeight`.
+    - New tokens, from the A.7 frame: `AppSizes.otpBoxWidth` 48, `otpBoxHeight` 60,
+      `otpCaretHeight` 26, `AppStrokes.caret` 2, and the text role `otpDigit` (26 / 800).
+    - Borders follow `FieldFrame`'s tokens, as the contract says: resting hairline 1, focused
+      1.5, error 2. The frame draws 1.5 resting and 2 focused.
+    - Semantics: one text-field node, label "Code", the digits as its value and
+      "digit {n} of 6" as its hint, keeping the field's own actions.
+    - Gallery: four specimens in the fields section (live, partly filled, error, disabled).
+- [X] T026 [US2] Code-step handlers in `PasswordRecoveryBloc` (depends on T021, T024),
   data-model §7:
   - `CodeChanged` adds `CodeSubmitted` on the 6th digit; `CodeSubmitted` checks connectivity,
     then `in progress` (the page locks the boxes); `CodeAccepted` → step `newPassword`,
@@ -536,19 +557,37 @@ on a device, a pasted code opens the next step (needs US3's page for that last h
   outcome; resend blocked during the countdown and while a request runs; the countdown with
   `FakeTicker` and a jumped clock; ten resend taps → one request; resubmitting the same email
   inside the countdown sends nothing, a different email sends and restarts it.
-- [ ] T027 [P] [US2] `features/auth/presentation/widgets/resend_line.dart`: "Resend in {time}"
+  - Done 2026-10-28, with these changes:
+    - The handlers are in `bloc/password_recovery_code_step.dart`, a part file, so the bloc's
+      file stays under 300 lines. The bloc now takes `VerifyResetCodeUseCase`.
+    - Typing clears the last error and notice. The edit is ignored while a check runs.
+    - Resend sends the email the live code went to (`requestedEmail`), not A.6's field.
+    - A failure that decided nothing about the code (offline, timeout, server, a 429) keeps it
+      for Retry; a refusal clears it.
+    - `BackRequested` acts only on the code step and only when no request runs. It keeps the
+      email, `requestedEmail` and the countdown, and clears the code and the code step's
+      messages, so A.6 shows none of them. The new-password step's back stays for T032.
+- [X] T027 [P] [US2] `features/auth/presentation/widgets/resend_line.dart`: "Resend in {time}"
   with m:ss in **Western digits in both languages**, as every number in the app (002's
   decision; Maro, 2026-10-28), in an LTR isolate (research R11), not tappable while counting, then "Resend code" as an `AppTextLink`;
   disabled while a request runs. Semantics say it's unavailable during the countdown, and the
   change to available is announced (FR-037). Test:
   `test/features/auth/presentation/widgets/resend_line_test.dart` (EN and AR both `0:42`, states,
   semantics).
-- [ ] T028 [P] [US2] `features/auth/presentation/widgets/recovery_step_guard.dart`: wraps a step
+  - Done 2026-10-28. Seconds round up, so a code just sent reads 1:00, never 0:59. While
+    counting, screen readers hear `resetResendUnavailable` with the countdown as its value;
+    the link is one merged node, a live region with `resetResendAvailable` as its hint. While
+    a request runs the link is faded and ignores taps (`AppTextLink` has no disabled state).
+- [X] T028 [P] [US2] `features/auth/presentation/widgets/recovery_step_guard.dart`: wraps a step
   page. When the bloc lacks what the step needs (code step: no `requestedEmail`; new-password
   step: no `acceptedCode`; done step: no `session`), it calls `go` to its shell's first step **in
   a post-frame callback** (go_router throws during build) and shows nothing meanwhile (FR-028).
   Test: `test/features/auth/presentation/widgets/recovery_step_guard_test.dart`.
-- [ ] T029 [US2] `VerifyOtpPage` (A.7) in `features/auth/presentation/pages/verify_otp_page.dart`
+  - Done 2026-10-28. The route passes `onMissing` (the `go`), as the pages get their
+    navigation. The guard checks **once**, when the step opens: later the flow itself clears
+    what a step needed (a refused code on A.8, `FlowExited` on A.9) and moves the student, and
+    checking again would send them to step 1 instead.
+- [X] T029 [US2] `VerifyOtpPage` (A.7) in `features/auth/presentation/pages/verify_otp_page.dart`
   and its route `/forgot-password/code` in the public shell, `lib/app/router/recovery_routes.dart`
   (depends on T025–T028). Move `/forgot-password/code` from `pendingRecoverySteps` into `pages`
   in `test/app/router/app_router_test.dart` (T019's note). Build the step into
@@ -568,6 +607,31 @@ on a device, a pasted code opens the next step (needs US3's page for that last h
   paste "481-516" and "٤٨١٥١٦" fill the boxes and check once; each error message; the countdown
   text; back keeps the email on A.6; a cold `/forgot-password/code` lands on A.6. Extend
   `recovery_routes_test.dart` for the new route.
+  - Done 2026-10-28, with these changes:
+    - The error banner is `AppBanner.error` without a title (Maro: the banner's title is now
+      optional, and A.6 uses it too). After offline, a timeout, a server error or a 429 the
+      code stays and a "Retry" link (`actionRetry`) checks it again (Maro). The banner, Retry
+      and the new-code note are `widgets/code_step_messages.dart`.
+    - The new-code confirmation is a tint banner until `AppSnackbar` (T037).
+    - "Checking the code…" replaces the spam hint while a check runs, with a spinner.
+    - The email in the line under the title is bold, as A.7 draws it: `AuthTitle` takes an
+      optional `emphasis`.
+    - Focus goes back to the boxes when any request ends, since locking them takes it away.
+    - Back sends `BackRequested` from the back control and from `PopScope`'s pop callback,
+      which also covers system back and the swipe; the bloc ignores the second one. The route
+      test checks the back control, system back and a navigator pop, then "Send code" again.
+    - PTS 4 has no "next" or submit key here: the sixth digit checks the code.
+    - `app_router_test.dart` maps the code path to where a cold link lands (A.6);
+      `recovery_routes_test.dart` opens it through the flow.
+    - Until T033, a right code pushes `/forgot-password/new-password`, which has no page yet.
+    - Confirmed by Maro on 2026-10-29: every box red after a refused code; `FieldFrame`'s
+      strokes (1 / 1.5 / 2) over the frame's; the new tokens; the tint banner for a new code
+      until T037; "Checking the code…" with a spinner; the bold email; typing clears the error
+      and the notice; Retry only with a kept code; the guard checks once; the new-password
+      step's back waits for T032.
+    - The checkpoint's fixture test: `verify_otp_page_test.dart` runs each of the five
+      `verify_*` fixtures through the real API stack and repository, and checks the banner,
+      the boxes and Retry for each.
 
 **Checkpoint**: A.6 → A.7 works in tests, with every verify fixture.
 
