@@ -953,7 +953,7 @@ a restart.
 
 ## Phase 7: Polish & cross-cutting concerns
 
-- [ ] T044 [P] Audit: add A.6, A.7, A.8, A.9 and A.15 (and A.6–A.8 in own-account mode) to
+- [X] T044 [P] Audit: add A.6, A.7, A.8, A.9 and A.15 (and A.6–A.8 in own-account mode) to
   `test/audit/auth_audit_screens.dart`, opened through the real routes. `RecoveryStepGuard` sends
   a direct link to A.7–A.9 back to step 1, so each audit entry for a later step **drives the flow
   to it** on `AuthApiHarness` with the fixtures (A.6 → A.7 → A.8 → A.9), as T035 does. Update
@@ -961,21 +961,54 @@ a restart.
   and the total `17 + 4 + 1 + 1 + 17`), and add the new colour pairs (snackbar, resend link) to
   `contrast_test.dart`. Fix what the audit finds; record any accepted exception here with
   Maro's OK.
-- [ ] T045 [P] Extend `test/features/auth/no_pii_in_logs_test.dart` with the reset flow
+  - Done 2026-10-29, with these changes:
+    - Eight entries, so `authScreens` has 25: A.7, A.8 and A.9; A.15, and A.15 with every
+      field message; A.6, A.7 and A.8 for the student's own account, pushed over Change
+      password. The counts in `auth_screens_audit_test.dart` and
+      `tap_target_guideline_test.dart` follow.
+    - **The flow is driven on the audit's mocked use cases** (`registerFakeRecovery`, which
+      already served A.6, plus `registerFakeChangePassword`), not on `AuthApiHarness`. Their
+      defaults send a code, accept it and reset the password, which is all an entry needs to
+      reach its step; the real API stack is covered by T035 and T043. Maro confirmed it,
+      2026-10-29.
+    - `contrast_test.dart`: a spec 004 group with the snackbar (white on Success), the resend
+      link (Raspberry Deep on White), the countdown, minute line and header end label
+      (textSecondary on White), and a code digit on White and on the error fill. All pass AA.
+    - The audit found nothing to fix, and there is no exception: 1053 audit tests pass.
+- [X] T045 [P] Extend `test/features/auth/no_pii_in_logs_test.dart` with the reset flow
   (including a wrong code and a resend) and the change flow (including a wrong current password),
   with request logging on. No recorded line may contain the email, the code, any password or the
   token (SC-008, FR-032). Mutation check: logging a raw request body must make it fail.
-- [ ] T046 Run `dart run tool/check_coverage.dart`: domain + data ≥ 80 % and blocs ≥ 80 %
+  - Done 2026-10-29. Two flows on the real stack, with the clock and `FakeTicker` the test's:
+    Sign in → A.6 → a wrong code → the resend (two code requests) → the right code → A.8 → A.9
+    → Explore; and Profile → Change password → a wrong current password → success. The check
+    now also looks for both codes and the new password. Extended in place (475 lines; longer
+    test files are common here; Maro confirmed it, 2026-10-29).
+    - Mutation check: logging the raw request body made both new flows fail, and 003's four;
+      reverted. No `Redactor` change was needed.
+- [X] T046 Run `dart run tool/check_coverage.dart`: domain + data ≥ 80 % and blocs ≥ 80 %
   (`lib/core/utils/` counts in domain + data). Add tests where short.
-- [ ] T047 Docs:
+  - Done 2026-10-29: domain + data 98.9 % (1203/1216), blocs 100 % (444/444). No tests needed.
+- [X] T047 Docs:
   - `README.md`: password recovery and change password in the auth section, and the 90 s
     forgot-password timeout;
   - `docs/design/auth/forget-pass/README.md`: which file implements each frame (A.6–A.9, A.15)
     and the five token-drawn parts;
   - `test/fixtures/api/auth/README.md`: check the spec 004 section against the final fixture
     tests.
-- [ ] T048 Run quickstart §1 and §2 in full and fix what fails.
-- [ ] T049 [P] A dev-only "Recovery screens" entry in Dev tools, so T050 can show every state
+  - Done 2026-10-29. Also `docs/design/auth/README.md`, whose line about the Forgot password
+    placeholder was stale; it now points to `forget-pass/README.md`. Every spec 004 fixture is
+    parsed by the data source test and mapped by a repository test, and the README says so.
+- [X] T048 Run quickstart §1 and §2 in full and fix what fails.
+  - Done 2026-10-29 on Flutter 3.35.5. §1: `pub get`, `build_runner` and `gen-l10n` leave no
+    change. §2: format and analyze clean, design tokens 0 violations, `flutter test --coverage`
+    4011 passed and 8 skipped (the goldens, which run on Linux only), coverage as T046. Nothing
+    failed. Each row of §2's "must cover" table has its tests (checked by name: the paste of
+    "481-516" and "٤٨١٥١٦", `CodeSentUnconfirmed`, the same email inside the countdown, ten taps
+    → one request in each bloc and the cubit, a change 400 that never signals expiry,
+    `isValidReturnPath`, the change count cleared by sign-out and expiry). Every string added by
+    spec 004 is either design copy or in `strings-for-review.md`.
+- [X] T049 [P] A dev-only "Recovery screens" entry in Dev tools, so T050 can show every state
   without a real email. 003's "Simulate session expiry" is the precedent; the dev flavor has no
   fixture mode, so this is the only way to reach A.7–A.9 and Sign in's banner without sending.
   - `lib/app/dev/recovery_preview_page.dart`, added to `lib/app/dev/dev_tools_page.dart`. Only
@@ -995,6 +1028,19 @@ a restart.
   - Test: `test/app/dev/recovery_preview_page_test.dart`. Each entry opens, and the stub
     repository is the only one used.
   - Approach accepted by Maro, 2026-10-28 (at `/speckit-tasks`).
+  - Done 2026-10-29, with these changes:
+    - Files: `recovery_preview_page.dart`, and `lib/app/dev/recovery/` for the entries, the host,
+      the kit and the stubs (one file each, all under 300 lines). Route `/dev/recovery`; a
+      "Recovery screens" row in Dev tools. The token scan keeps prod from importing it.
+    - Each entry has its own `AuthBloc`, `SignInCubit`, `ConnectivityCubit` and
+      `PasswordRecoveryBloc`, built from the real use cases over the stub `AuthRepository`,
+      preferences and connectivity. Nothing comes from get_it. Steps forward swap the page in
+      place; back, A.9's Continue and Sign in's links leave the entry.
+    - **"Checking" ends after 10 s** with a refused code. A.7 ignores back while a check runs,
+      so a check that never ended would trap the reviewer. Maro confirmed it, 2026-10-29.
+    - The app language switch is on the page, for AR. A row shows the snackbar.
+    - Test: 23 tests. Every entry opens in its state in EN and AR and leaves again; the auth
+      stack isn't in get_it; the app's `AuthBloc` is unchanged after A.9's Continue.
 - [ ] T050 **Maro's review** (SC-010; only he checks this task), on the `ApplyUni_API_35`
   emulator in EN and AR, before the device checks:
   - the five token-drawn parts (plan Complexity Tracking, CLAUDE.md v1.12 §8): the "Password
