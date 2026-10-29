@@ -213,6 +213,37 @@ void main() {
     });
   });
 
+  group('password recovery and change (spec 004, T044)', () {
+    test('text on its own fill', () {
+      const c = AppColorsExtension.light;
+      final pairs = <String, double>{
+        // The "Password updated" snackbar: white text and icon.
+        'snackbar: White on success': _ratio(AppColors.white, c.success),
+        // "Resend code", an AppTextLink.
+        'resend link: Raspberry Deep on White': _ratio(
+          AppColors.raspberryDeep,
+          AppColors.white,
+        ),
+        // "Resend code in 0:42", the "can take up to a minute" line, and the
+        // header's end label ("Profile" on Change password).
+        'textSecondary on White': _ratio(c.textSecondary, AppColors.white),
+        // A code box's digit, as typed and after a wrong code.
+        'code digit: textPrimary on White': _ratio(
+          c.textPrimary,
+          AppColors.white,
+        ),
+        'code digit: textPrimary on errorSurface': _ratio(
+          c.textPrimary,
+          c.errorSurface,
+        ),
+      };
+      expect(pairs, hasLength(5));
+      for (final MapEntry(:key, :value) in pairs.entries) {
+        expect(value, greaterThanOrEqualTo(_normal), reason: key);
+      }
+    });
+  });
+
   group('white text on the primary gradient', () {
     test('the stops are Raspberry Deep then Raspberry', () {
       expect(AppGradients.primary.colors, [

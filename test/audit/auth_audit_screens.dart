@@ -16,23 +16,34 @@ import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/change_password_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/forgot_password_email_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/password_reset_success_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/reset_password_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/verify_otp_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../features/auth/auth_samples.dart';
+import '../features/auth/change_password_test_setup.dart';
 import '../features/auth/recovery_test_setup.dart';
 import '../features/auth/sign_in_test_setup.dart';
 import '../features/auth/sign_up_test_setup.dart';
 import '../helpers/pump_app.dart';
 import 'audit_screens.dart';
 
-/// Registers the Sign in and Create account cubits and the reset flow's
-/// bloc that their routes read.
+/// Registers the Sign in, Create account and Change password cubits and
+/// the reset flow's bloc that their routes read.
+///
+/// The reset flow runs on mocked use cases that send a code, accept it and
+/// reset the password, so an entry for a later step drives the flow to it:
+/// the step guard sends a direct link back to step 1 (spec 004, T044).
 void registerAuthAuditServices() {
   registerFakeSignIn(sl);
   registerFakeSignUp(sl);
   registerFakeRecovery(sl);
+  registerFakeChangePassword(sl);
 }
 
 const AuthState _signedOut = AuthState.unauthenticated();
@@ -80,8 +91,41 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-/// Every auth screen and both sheets: A.1–A.5 and A.10–A.14, the Forgot
-/// password placeholder and the three guest prompts.
+Finder _fieldsOf(Type page) =>
+    find.descendant(of: find.byType(page), matching: find.byType(EditableText));
+
+/// A.6 → A.7: an email, when the field is empty, then "Send code".
+Future<void> _toCode(WidgetTester tester, AppLocalizations l10n) async {
+  final email = _fieldsOf(ForgotPasswordEmailPage);
+  if (tester.widget<EditableText>(email).controller.text.isEmpty) {
+    await tester.enterText(email, sampleStudent.email);
+    await tester.pumpAndSettle();
+  }
+  await _tap(tester, find.text(l10n.resetSendCode));
+  expect(find.byType(VerifyOtpPage), findsOneWidget);
+}
+
+/// A.6 → A.7 → A.8: the code, typed in full, is checked at once.
+Future<void> _toNewPassword(WidgetTester tester, AppLocalizations l10n) async {
+  await _toCode(tester, l10n);
+  await tester.enterText(_fieldsOf(VerifyOtpPage), '481516');
+  await tester.pumpAndSettle();
+  expect(find.byType(ResetPasswordPage), findsOneWidget);
+}
+
+/// A.6 → A.7 → A.8 → A.9.
+Future<void> _toDone(WidgetTester tester, AppLocalizations l10n) async {
+  await _toNewPassword(tester, l10n);
+  final fields = _fieldsOf(ResetPasswordPage);
+  await tester.enterText(fields.at(0), 'New-pa55 word!');
+  await tester.enterText(fields.at(1), 'New-pa55 word!');
+  await _tap(tester, find.text(l10n.resetSaveAndSignIn));
+  expect(find.byType(PasswordResetSuccessPage), findsOneWidget);
+}
+
+/// Every auth screen and both sheets: A.1–A.5 and A.10–A.14, the three
+/// guest prompts, and spec 004's A.6–A.9 and A.15, with A.6–A.8 also for
+/// the signed-in student's own account.
 final List<AuditScreen> authScreens = [
   _route('A.1 Welcome', AppRoutes.welcomePath),
   _route('A.2 How it works', AppRoutes.howItWorksPath),
@@ -149,6 +193,49 @@ final List<AuditScreen> authScreens = [
     ),
   ),
   _route('A.6 Reset email', AppRoutes.forgotPasswordPath),
+  _route('A.7 Reset code', AppRoutes.forgotPasswordPath, then: _toCode),
+  _route(
+    'A.8 New password',
+    AppRoutes.forgotPasswordPath,
+    then: _toNewPassword,
+  ),
+  _route('A.9 Password updated', AppRoutes.forgotPasswordPath, then: _toDone),
+  _route(
+    'A.15 Change password',
+    AppRoutes.changePasswordPath,
+    session: _signedIn,
+    below: AppTab.profile.path,
+  ),
+  _route(
+    'A.15 Change password, every field message',
+    AppRoutes.changePasswordPath,
+    session: _signedIn,
+    below: AppTab.profile.path,
+    then: (tester, l10n) async {
+      await _tap(tester, find.text(l10n.changePasswordButton));
+      expect(find.byType(ChangePasswordPage), findsOneWidget);
+    },
+  ),
+  _route(
+    'A.6 Reset email, own account',
+    AppRoutes.changePasswordResetPath,
+    session: _signedIn,
+    below: AppRoutes.changePasswordPath,
+  ),
+  _route(
+    'A.7 Reset code, own account',
+    AppRoutes.changePasswordResetPath,
+    session: _signedIn,
+    below: AppRoutes.changePasswordPath,
+    then: _toCode,
+  ),
+  _route(
+    'A.8 New password, own account',
+    AppRoutes.changePasswordResetPath,
+    session: _signedIn,
+    below: AppRoutes.changePasswordPath,
+    then: _toNewPassword,
+  ),
   _route('A.11 Profile sign-out', AppTab.profile.path, session: _signedIn),
   _route(
     'A.12 sign-out sheet',
