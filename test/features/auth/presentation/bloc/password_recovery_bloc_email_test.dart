@@ -53,6 +53,7 @@ void main() {
     mode: mode,
     email: email,
     requestCode: requestCode,
+    verifyCode: MockVerifyResetCodeUseCase(),
     getConnectivity: getConnectivity,
     ticker: ticker,
     now: () => now,

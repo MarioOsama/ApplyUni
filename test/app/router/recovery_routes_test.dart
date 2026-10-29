@@ -13,17 +13,20 @@ import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/password_recovery_params.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/email_input.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/forgot_password_email_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/verify_otp_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations_en.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mocktail/mocktail.dart';
 
 import '../../features/auth/auth_bloc_setup.dart';
 import '../../features/auth/auth_samples.dart';
@@ -35,8 +38,8 @@ import '../../helpers/pump_app.dart';
 /// Records the flow bloc each stand-in step reads.
 final List<PasswordRecoveryBloc> _seen = [];
 
-/// A later step until its page exists (T029, T033, T034): it only reads
-/// the flow's bloc, as the real page will.
+/// A later step until its page exists (T033, T034): it only reads the
+/// flow's bloc, as the real page will.
 class _StandInStep extends StatelessWidget {
   const _StandInStep(this.name);
 
@@ -52,7 +55,6 @@ class _StandInStep extends StatelessWidget {
 /// The later steps' routes, relative to `/forgot-password`.
 List<RouteBase> _standInSteps() => [
   for (final path in [
-    AppRoutes.forgotPasswordCodePath,
     AppRoutes.forgotPasswordNewPath,
     AppRoutes.forgotPasswordDonePath,
   ])
@@ -127,18 +129,33 @@ void main() {
       expectNothingPersonal(router);
       final bloc = recovery.blocs.single;
       expect(bloc.state.email.value, typed);
-      bloc.add(const PasswordRecoveryEvent.emailChanged('changed@example.com'));
-      await tester.pump();
+      bloc
+        ..add(const PasswordRecoveryEvent.emailChanged('changed@example.com'))
+        ..add(const PasswordRecoveryEvent.emailSubmitted());
+      await tester.pumpAndSettle();
 
-      for (final path in [
-        AppRoutes.forgotPasswordCodePath,
-        AppRoutes.forgotPasswordNewPath,
-      ]) {
-        unawaited(router.push(AppRoutes.withFrom(path, from)));
-        await tester.pumpAndSettle();
-        expect(find.text(path), findsOneWidget);
-        expectNothingPersonal(router);
-      }
+      // A sent code opens A.7, over the same bloc.
+      expect(find.byType(VerifyOtpPage), findsOneWidget);
+      expect(location(router), '/forgot-password/code?from=%2Fsaved');
+      expect(
+        identical(
+          tester
+              .element(find.byType(VerifyOtpPage))
+              .read<PasswordRecoveryBloc>(),
+          bloc,
+        ),
+        isTrue,
+      );
+      expectNothingPersonal(router);
+
+      unawaited(
+        router.push(
+          AppRoutes.withFrom(AppRoutes.forgotPasswordNewPath, from),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(AppRoutes.forgotPasswordNewPath), findsOneWidget);
+      expectNothingPersonal(router);
       // A.8 → A.9 is a go, so back can't return to the steps.
       router.go(AppRoutes.withFrom(AppRoutes.forgotPasswordDonePath, from));
       await tester.pumpAndSettle();
@@ -296,21 +313,105 @@ void main() {
       expect(bloc.state.email, const EmailInput.pure());
     });
 
-    testWidgets('a sent code pushes the code step, keeping from', (
-      tester,
-    ) async {
+    /// Opens A.6 with `from=/saved`, types [typed] and sends a code.
+    Future<GoRouter> openCodeStep(WidgetTester tester) async {
       final router = createRouter(const AuthState.unauthenticated());
       await tester.pumpRouterApp(router, wrap: withSession);
       router.go(AppRoutes.withFrom(AppRoutes.forgotPasswordPath, '/saved'));
       await tester.pumpAndSettle();
       await tester.enterText(emailInput(), typed);
-
       await tester.tap(find.text(en.resetSendCode));
       await tester.pumpAndSettle();
+      return router;
+    }
 
-      // No page there until T029; the location is what this checks.
+    testWidgets('a sent code opens A.7, keeping from', (tester) async {
+      final router = await openCodeStep(tester);
+
+      expect(find.byType(VerifyOtpPage), findsOneWidget);
       expect(location(router), '/forgot-password/code?from=%2Fsaved');
       expectNothingPersonal(router);
     });
+
+    testWidgets('a cold link to the code step lands on A.6, keeping from '
+        '(FR-028)', (tester) async {
+      final router = createRouter(const AuthState.unauthenticated());
+      await tester.pumpRouterApp(router, wrap: withSession);
+
+      router.go(
+        AppRoutes.withFrom(AppRoutes.forgotPasswordCodePath, '/saved'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(VerifyOtpPage), findsNothing);
+      expect(find.byType(ForgotPasswordEmailPage), findsOneWidget);
+      expect(location(router), '/forgot-password?from=%2Fsaved');
+    });
+
+    testWidgets('a right code pushes the new-password step, keeping from', (
+      tester,
+    ) async {
+      final router = await openCodeStep(tester);
+
+      // Pasted: six digits at once.
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AppOtpField),
+          matching: find.byType(TextField),
+        ),
+        '481516',
+      );
+      await tester.pumpAndSettle();
+
+      verify(
+        () => recovery.verifyCode(
+          const VerifyCodeParams(email: 'student@example.com', code: '481516'),
+        ),
+      ).called(1);
+      // No page there until T033; the location is what this checks.
+      expect(
+        location(router),
+        '/forgot-password/new-password?from=%2Fsaved',
+      );
+      expectNothingPersonal(router);
+    });
+
+    // Every way back tells the bloc, so "Send code" opens A.7 again (T029).
+    for (final (name, goBack)
+        in <(String, Future<void> Function(WidgetTester))>[
+          (
+            'the back control',
+            (tester) => tester.tap(find.bySemanticsLabel(en.actionBack).last),
+          ),
+          ('system back', (tester) => tester.binding.handlePopRoute()),
+          (
+            // Where the iOS swipe ends: the navigator pops the route.
+            'a navigator pop (the swipe)',
+            (tester) async =>
+                tester.state<NavigatorState>(find.byType(Navigator).last).pop(),
+          ),
+        ]) {
+      testWidgets('$name goes back to A.6 with the email kept, and Send code '
+          'opens A.7 again', (tester) async {
+        final router = await openCodeStep(tester);
+        expect(find.byType(VerifyOtpPage), findsOneWidget);
+
+        await goBack(tester);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(VerifyOtpPage), findsNothing);
+        expect(find.byType(ForgotPasswordEmailPage), findsOneWidget);
+        expect(fieldText(tester), typed);
+        expect(recovery.blocs.single.state.step, RecoveryStep.email);
+
+        await tester.tap(find.text(en.resetSendCode));
+        await tester.pumpAndSettle();
+        expect(find.byType(VerifyOtpPage), findsOneWidget);
+        expect(location(router), '/forgot-password/code?from=%2Fsaved');
+        // The countdown still runs, so the same email asked nothing new
+        // (FR-010).
+        verify(() => recovery.requestCode(any())).called(1);
+      });
+    }
   });
 }

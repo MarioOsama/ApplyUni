@@ -2,6 +2,7 @@ import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/password_recovery_params.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/request_code_outcome.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/verify_code_outcome.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
@@ -14,17 +15,24 @@ import '../../helpers/mocks.dart';
 /// Mocked use cases behind real [PasswordRecoveryBloc]s, for page and route
 /// tests of the reset flow.
 ///
-/// By default a code request answers `CodeSent` and the device is online;
-/// restub either in a test. Every bloc made is kept in [blocs], so a route
-/// test can check the steps share one.
+/// By default a code request answers `CodeSent`, a code check
+/// `CodeAccepted`, and the device is online; restub any in a test. Every
+/// bloc made is kept in [blocs], so a route test can check the steps share
+/// one.
 final class FakeRecovery {
   /// Creates the mocks with their default answers.
   FakeRecovery() {
     registerFallbackValue(const NoParams());
     registerFallbackValue(const RequestCodeParams(email: 'x@example.com'));
+    registerFallbackValue(
+      const VerifyCodeParams(email: 'x@example.com', code: '000000'),
+    );
     when(
       () => requestCode(any()),
     ).thenAnswer((_) async => const Right(CodeSent()));
+    when(
+      () => verifyCode(any()),
+    ).thenAnswer((_) async => const Right(CodeAccepted()));
     when(
       () => connectivity(any()),
     ).thenAnswer((_) async => const Right(ConnectivityStatus.online));
@@ -32,6 +40,9 @@ final class FakeRecovery {
 
   /// The code request.
   final MockRequestResetCodeUseCase requestCode = MockRequestResetCodeUseCase();
+
+  /// The code check.
+  final MockVerifyResetCodeUseCase verifyCode = MockVerifyResetCodeUseCase();
 
   /// The connectivity check.
   final MockGetConnectivityStatusUseCase connectivity =
@@ -53,6 +64,7 @@ final class FakeRecovery {
       mode: mode,
       email: email,
       requestCode: requestCode,
+      verifyCode: verifyCode,
       getConnectivity: connectivity,
       ticker: ticker,
       now: now ?? DateTime.now,

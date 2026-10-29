@@ -6,6 +6,8 @@ import 'package:apply_uni_app/app/router/recovery_email_handoff.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/forgot_password_email_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/verify_otp_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/widgets/recovery_step_guard.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -20,10 +22,11 @@ import 'package:go_router/go_router.dart';
 /// [RecoveryEmailHandoff].
 abstract final class RecoveryRoutes {
   /// The public flow, reached from Sign in without a session: A.6 at
-  /// `/forgot-password`, with [steps] nested under it.
+  /// `/forgot-password`, A.7 at `/forgot-password/code`, and [steps]
+  /// nested under A.6 beside it.
   ///
   /// [steps] are the later steps' routes, their paths relative to
-  /// `/forgot-password`. Until A.7–A.9 are built (T029, T033, T034) there
+  /// `/forgot-password`. Until A.8 and A.9 are built (T033, T034) there
   /// are none, and tests pass stand-ins.
   static RouteBase publicFlow({
     required RecoveryEmailHandoff handoff,
@@ -48,7 +51,14 @@ abstract final class RecoveryRoutes {
         name: AppRoutes.forgotPassword,
         path: AppRoutes.forgotPasswordPath,
         builder: _emailStep,
-        routes: steps,
+        routes: [
+          GoRoute(
+            name: AppRoutes.forgotPasswordCode,
+            path: _relative(AppRoutes.forgotPasswordCodePath),
+            builder: _codeStep,
+          ),
+          ...steps,
+        ],
       ),
     ],
   );
@@ -77,4 +87,29 @@ abstract final class RecoveryRoutes {
       onSignIn: leave,
     );
   }
+
+  /// A.7. Without a code sent in this run (a cold link), it goes to A.6
+  /// (FR-028).
+  static Widget _codeStep(BuildContext context, GoRouterState state) {
+    final from = state.uri.queryParameters[AppRoutes.fromQuery];
+    final router = GoRouter.of(context);
+    return RecoveryStepGuard(
+      step: RecoveryStep.code,
+      onMissing: () =>
+          router.go(AppRoutes.withFrom(AppRoutes.forgotPasswordPath, from)),
+      child: VerifyOtpPage(
+        onCodeAccepted: () => unawaited(
+          router.push(
+            AppRoutes.withFrom(AppRoutes.forgotPasswordNewPath, from),
+          ),
+        ),
+        // A.6 is below: the page tells the bloc before this pops.
+        onBack: router.pop,
+      ),
+    );
+  }
+
+  /// [path] relative to `/forgot-password`, as a nested route's path.
+  static String _relative(String path) =>
+      path.substring('${AppRoutes.forgotPasswordPath}/'.length);
 }

@@ -457,18 +457,27 @@ void main() {
         expect(find.byType(ShellPage), findsNothing);
       });
 
-      final pages = <String, Type>{
-        AppRoutes.welcomePath: WelcomePage,
-        AppRoutes.howItWorksPath: HowItWorksPage,
-        AppRoutes.signUpPath: SignUpPage,
-        AppRoutes.signInPath: SignInPage,
-        AppRoutes.forgotPasswordPath: ForgotPasswordEmailPage,
+      // Each path, the page it opens and where it lands. A cold link to a
+      // later reset step lands on its first step (FR-028);
+      // recovery_routes_test.dart opens the step through the flow.
+      final pages = <String, (Type, String)>{
+        AppRoutes.welcomePath: (WelcomePage, AppRoutes.welcomePath),
+        AppRoutes.howItWorksPath: (HowItWorksPage, AppRoutes.howItWorksPath),
+        AppRoutes.signUpPath: (SignUpPage, AppRoutes.signUpPath),
+        AppRoutes.signInPath: (SignInPage, AppRoutes.signInPath),
+        AppRoutes.forgotPasswordPath: (
+          ForgotPasswordEmailPage,
+          AppRoutes.forgotPasswordPath,
+        ),
+        AppRoutes.forgotPasswordCodePath: (
+          ForgotPasswordEmailPage,
+          AppRoutes.forgotPasswordPath,
+        ),
       };
       // Spec 004 made these public ahead of their pages; each returns to
-      // `pages` with its page: T029 (code), T033 (new password) and T034
-      // (done). Maro, 2026-10-28.
+      // `pages` with its page: T033 (new password) and T034 (done). Maro,
+      // 2026-10-28.
       const pendingRecoverySteps = {
-        AppRoutes.forgotPasswordCodePath,
         AppRoutes.forgotPasswordNewPath,
         AppRoutes.forgotPasswordDonePath,
       };
@@ -479,7 +488,7 @@ void main() {
         );
         expect(AppRoutes.authPaths, containsAll(pendingRecoverySteps));
       });
-      for (final MapEntry(key: path, value: page) in pages.entries) {
+      for (final MapEntry(key: path, value: (page, landsOn)) in pages.entries) {
         testWidgets('signed out, $path opens $page on the root navigator', (
           tester,
         ) async {
@@ -489,7 +498,7 @@ void main() {
           router.go(path);
           await tester.pumpAndSettle();
 
-          expect(location(router), path);
+          expect(location(router), landsOn);
           expect(find.byType(page), findsOneWidget);
           expect(find.byType(AppTabBar), findsNothing);
         });

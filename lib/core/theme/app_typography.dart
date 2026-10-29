@@ -207,7 +207,10 @@ enum AppTextRole {
     AppFontWeights.extraBold,
     lineHeight: 1.3,
     boostedInArabic: true,
-  );
+  ),
+
+  /// 26 / 800: a digit in a code box (A.7). Spec 004; not in the 002 scale.
+  otpDigit(26, AppFontWeights.extraBold);
 
   const AppTextRole(
     this.designSize,

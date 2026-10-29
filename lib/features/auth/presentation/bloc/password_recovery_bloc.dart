@@ -7,7 +7,9 @@ import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/core/utils/ticker.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/password_recovery_params.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/request_code_outcome.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/verify_code_outcome.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/request_reset_code_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/verify_reset_code_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/email_input.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/otp_input.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_event.dart';
@@ -18,6 +20,8 @@ import 'package:fpdart/fpdart.dart';
 
 export 'password_recovery_event.dart';
 export 'password_recovery_state.dart';
+
+part 'password_recovery_code_step.dart';
 
 /// The reset flow, from the email to the new password (data-model §7).
 ///
@@ -36,11 +40,13 @@ class PasswordRecoveryBloc
   PasswordRecoveryBloc({
     required RecoveryMode mode,
     required RequestResetCodeUseCase requestCode,
+    required VerifyResetCodeUseCase verifyCode,
     required GetConnectivityStatusUseCase getConnectivity,
     required Ticker ticker,
     required DateTime Function() now,
     String? email,
   }) : _requestCode = requestCode,
+       _verifyCode = verifyCode,
        _getConnectivity = getConnectivity,
        _ticker = ticker,
        _now = now,
@@ -55,6 +61,10 @@ class PasswordRecoveryBloc
     on<EmailChanged>(_onEmailChanged);
     on<FieldLeft>(_onFieldLeft);
     on<EmailSubmitted>(_onEmailSubmitted);
+    on<CodeChanged>(_onCodeChanged);
+    on<CodeSubmitted>(_onCodeSubmitted);
+    on<ResendRequested>(_onResendRequested);
+    on<BackRequested>(_onBackRequested);
     on<FlowExited>(_onFlowExited);
     on<Ticked>(_onTicked);
   }
@@ -64,6 +74,7 @@ class PasswordRecoveryBloc
   static const Duration resendWait = Duration(seconds: 60);
 
   final RequestResetCodeUseCase _requestCode;
+  final VerifyResetCodeUseCase _verifyCode;
   final GetConnectivityStatusUseCase _getConnectivity;
   final Ticker _ticker;
   final DateTime Function() _now;

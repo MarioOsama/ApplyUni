@@ -40,10 +40,16 @@ class BannersSection extends StatelessWidget {
           child: AppBanner.tint(body: _body),
         ),
         const GallerySpecimen(
-          label: 'error (the title is required)',
+          label: 'error, with a title',
           child: AppBanner.error(
             title: 'Could not apply',
             body: 'Check your connection and try again.',
+          ),
+        ),
+        const GallerySpecimen(
+          label: 'error, without a title (A.7)',
+          child: AppBanner.error(
+            body: 'That code didn’t work. Check it, or request a new one.',
           ),
         ),
         const GallerySpecimen(

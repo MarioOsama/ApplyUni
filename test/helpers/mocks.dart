@@ -20,6 +20,7 @@ import 'package:apply_uni_app/features/auth/domain/usecases/create_account_useca
 import 'package:apply_uni_app/features/auth/domain/usecases/get_sign_in_attempts_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/request_reset_code_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/sign_in_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/verify_reset_code_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_bloc.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -115,6 +116,10 @@ class MockConnectivityCubit extends MockCubit<ConnectivityState>
 /// Mock of [RequestResetCodeUseCase] for the reset flow's bloc.
 class MockRequestResetCodeUseCase extends Mock
     implements RequestResetCodeUseCase {}
+
+/// Mock of [VerifyResetCodeUseCase] for the reset flow's bloc.
+class MockVerifyResetCodeUseCase extends Mock
+    implements VerifyResetCodeUseCase {}
 
 /// Mock of [PasswordRecoveryBloc] for the reset flow's pages.
 ///

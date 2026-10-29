@@ -39,6 +39,9 @@ class _FieldsSectionState extends State<FieldsSection> {
       TextEditingController(text: text),
   ];
 
+  // The live code field's value: it is controlled by its owner.
+  String _code = '';
+
   @override
   void dispose() {
     for (final c in _controllers) {
@@ -204,6 +207,50 @@ class _FieldsSectionState extends State<FieldsSection> {
             countryCode: '+44',
             controller: c[7],
             enabled: false,
+          ),
+        ),
+        GallerySpecimen(
+          label: 'AppOtpField: live (A.7; type, paste "481-516", delete)',
+          child: AppOtpField(
+            length: 6,
+            value: _code,
+            onChanged: (code) => setState(() => _code = code),
+            semanticLabel: 'Code',
+            autofocus: false,
+          ),
+        ),
+        GallerySpecimen(
+          label: 'AppOtpField: partly filled',
+          child: AppOtpField(
+            length: 6,
+            value: '481',
+            onChanged: (_) {},
+            semanticLabel: 'Code',
+            autofocus: false,
+          ),
+        ),
+        GallerySpecimen(
+          label: 'AppOtpField: error',
+          tag: GalleryTag.derived,
+          child: AppOtpField(
+            length: 6,
+            value: '',
+            onChanged: (_) {},
+            hasError: true,
+            semanticLabel: 'Code',
+            autofocus: false,
+          ),
+        ),
+        GallerySpecimen(
+          label: 'AppOtpField: disabled (checking)',
+          tag: GalleryTag.derived,
+          child: AppOtpField(
+            length: 6,
+            value: '481516',
+            onChanged: (_) {},
+            enabled: false,
+            semanticLabel: 'Code',
+            autofocus: false,
           ),
         ),
       ],

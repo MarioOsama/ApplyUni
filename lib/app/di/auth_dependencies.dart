@@ -165,6 +165,7 @@ void registerAuthDependencies(GetIt sl) {
         mode: mode,
         email: email,
         requestCode: sl(),
+        verifyCode: sl(),
         getConnectivity: sl(),
         ticker: sl(),
         now: sl<DateTime Function()>(),

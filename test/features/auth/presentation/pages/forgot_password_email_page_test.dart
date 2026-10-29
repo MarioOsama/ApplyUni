@@ -73,6 +73,7 @@ void main() {
       mode: RecoveryMode.public,
       email: email,
       requestCode: useCase ?? requestCode,
+      verifyCode: MockVerifyResetCodeUseCase(),
       getConnectivity: getConnectivity,
       ticker: FakeTicker(),
       now: () => DateTime.utc(2026, 10, 28, 12),
@@ -205,9 +206,8 @@ void main() {
         expect(find.text(l10n.resetSendingHint), findsNothing);
       });
 
-      testWidgets('PTS 2: an error keeps the email and shows one message', (
-        tester,
-      ) async {
+      testWidgets('PTS 2: an error keeps the email and shows one message, '
+          'in the error banner', (tester) async {
         when(
           () => requestCode(any()),
         ).thenAnswer((_) async => const Left(Failure.server(statusCode: 500)));
@@ -217,7 +217,13 @@ void main() {
         await tester.tap(submitButton(l10n));
         await tester.pumpAndSettle();
 
-        expect(find.text(l10n.errorServer), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(AppBanner),
+            matching: find.text(l10n.errorServer),
+          ),
+          findsOneWidget,
+        );
         expect(textOf(tester, input(l10n)), 'Student@Example.com');
         expect(codeRequests, 0);
       });
