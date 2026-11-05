@@ -1639,11 +1639,13 @@ export is used, which looks soft on 2x and 3x screens.
   task.
   - 2026-10-28: Maro looked at A.10–A.13 on the emulator along with T076's checks and reported
     "All passed". The task stays open until he ticks it.
-- [ ] T078 Open the PR into `dev` once 002 has merged (stacked branch). The description has the
+- [X] T078 Open the PR into `dev` once 002 has merged (stacked branch). The description has the
   spec link, the changes, EN and AR screenshots and test notes, a link to
   `strings-for-review.md`, and the known limitations:
   logout can't revoke tokens (research R5), and guests can't load Explore until the backend makes
   `Universities` public. **No Claude signature line** (Maro's rule). Only when Maro asks.
+  - Done: PR #4 (https://github.com/MarioOsama/ApplyUni/pull/4), merged into `dev` on
+    2026-10-28. Ticked on 2026-11-05 from the 004 branch.
 
 ---
 
