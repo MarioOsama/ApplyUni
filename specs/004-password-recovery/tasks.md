@@ -1130,7 +1130,7 @@ a restart.
     without a session on the new dev server but still `401` on prod, and the dev server has
     `POST Auth/remove-account`. Changelog line added, still v1.13. `constitution.md` says status
     lives only in `CLAUDE.md` §15, so it needs no change.
-- [ ] T053 Open the PR into `dev` **only when Maro asks**. 004 is stacked on `003-auth-session`;
+- [X] T053 Open the PR into `dev` **only when Maro asks**. 004 is stacked on `003-auth-session`;
   rebase onto `dev` once 003 merges. The description has:
   - the spec link, the changes, EN and AR screenshots, and test notes;
   - links to `strings-for-review.md` and `backend-note.md`;
@@ -1141,6 +1141,10 @@ a restart.
     and reset's too-many reply weren't captured (plan, "replies not captured");
   - no PROVISIONAL DTO, so no release blocker from this spec.
   **No Claude signature line** (Maro's rule).
+  - Done 2026-11-05, at Maro's request: PR #5 (https://github.com/MarioOsama/ApplyUni/pull/5)
+    into `dev`, rebased onto `dev` after 003 merged. Screenshots are on `pr-assets` under
+    `004-password-recovery/`. The branch also carries the Linux workstation setup, http for the
+    dev server (Env), and 003's T078 tick, each in its own commit and listed in the PR.
 
 ---
 
