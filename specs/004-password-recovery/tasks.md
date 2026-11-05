@@ -1121,10 +1121,15 @@ a restart.
       size, density, text scale and airplane mode are reset, the app's data cleared, and the
       emulator closed.
     - iOS: no simulator on Windows. Not checked, as in 003.
-- [ ] T052 `CLAUDE.md` §15: row 004 → 🟡 at the PR, with what it waits on (T050, T051, iOS),
+- [X] T052 `CLAUDE.md` §15: row 004 → 🟡 at the PR, with what it waits on (T050, T051, iOS),
   and a status-only changelog line (the version stays v1.13). → ✅ only once the Definition of
   done (§14) is met. `.specify/memory/constitution.md` tracks no status; confirm it needs no
   change.
+  - Done 2026-11-05, as Maro chose: row 004 → 🟡, waiting on T051's iOS run and his SC-006
+    stopwatch (T050 is done). He also had the two blocker lines updated: `Universities` answers
+    without a session on the new dev server but still `401` on prod, and the dev server has
+    `POST Auth/remove-account`. Changelog line added, still v1.13. `constitution.md` says status
+    lives only in `CLAUDE.md` §15, so it needs no change.
 - [ ] T053 Open the PR into `dev` **only when Maro asks**. 004 is stacked on `003-auth-session`;
   rebase onto `dev` once 003 merges. The description has:
   - the spec link, the changes, EN and AR screenshots, and test notes;
