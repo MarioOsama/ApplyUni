@@ -98,6 +98,7 @@ const _tintKey = Key('tint');
 const _tintTitledKey = Key('tintTitled');
 const _errorKey = Key('error');
 const _offlineKey = Key('offline');
+const _errorUntitledKey = Key('errorUntitled');
 
 const _px = 0.01;
 
@@ -129,6 +130,7 @@ Widget _allTones(BuildContext context, Map<String, _Sample> samples) {
           icon: AppIcons.badgeCheck,
         ),
         AppBanner.error(key: _errorKey, title: s.errorTitle, body: s.errorBody),
+        AppBanner.error(key: _errorUntitledKey, body: s.errorBody),
         AppBanner.offline(key: _offlineKey, body: s.offline),
       ],
     ),
@@ -422,6 +424,41 @@ void main() {
       expect(
         titleTop,
         moreOrLessEquals(AppStrokes.outline + AppSpacing.s14, epsilon: _px),
+      );
+    });
+  });
+
+  testWidgets('error without a title (A.7): the body alone, beside the icon', (
+    tester,
+  ) async {
+    await forEachLayout(tester, (context) => _allTones(context, _short), (
+      layout,
+    ) {
+      final context = tester.element(find.byKey(_errorUntitledKey));
+      final s = _sample(context, _short);
+      final colors = context.appColors;
+
+      expect(
+        decorationOf(tester, _errorUntitledKey).color,
+        colors.errorSurface,
+      );
+      expect(inBanner(_errorUntitledKey, find.byType(Text)), findsOneWidget);
+      final bodyFinder = inBanner(_errorUntitledKey, find.text(s.errorBody));
+      expect(
+        tester.widget<Text>(bodyFinder).style,
+        context.appText.bodySmall.copyWith(color: AppColors.navy),
+      );
+      expectIcon(
+        tester,
+        layout,
+        _errorUntitledKey,
+        glyph: AppIcons.circleAlert,
+        size: AppIconSizes.rowLarge,
+        color: colors.error,
+        startInset: AppStrokes.outline + AppSpacing.s16,
+        topInset: AppStrokes.outline + AppSpacing.s14 + AppSpacing.s2,
+        gap: AppSpacing.s12,
+        text: bodyFinder,
       );
     });
   });

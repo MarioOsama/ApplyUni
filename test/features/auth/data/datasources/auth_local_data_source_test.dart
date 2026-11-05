@@ -252,5 +252,48 @@ void main() {
       when(preferences.readSignInWaitUntil).thenAnswer((_) async => null);
       expect(await local.readSignInWaitUntil(), isNull);
     });
+
+    test('change-password failures pass through (spec 004)', () async {
+      when(
+        preferences.readChangePasswordFailures,
+      ).thenAnswer((_) async => 3);
+      when(
+        () => preferences.writeChangePasswordFailures(any()),
+      ).thenAnswer((_) async {});
+
+      expect(await local.readChangePasswordFailures(), 3);
+      await local.writeChangePasswordFailures(4);
+      verify(() => preferences.writeChangePasswordFailures(4)).called(1);
+      verifyNever(() => preferences.writeSignInFailures(any()));
+    });
+
+    test('the change-password wait end is stored as epoch ms, null removes '
+        'it', () async {
+      final until = DateTime.utc(2026, 10, 28, 12, 0, 30);
+      when(
+        preferences.readChangePasswordWaitUntil,
+      ).thenAnswer((_) async => until.millisecondsSinceEpoch);
+      when(
+        () => preferences.writeChangePasswordWaitUntil(any()),
+      ).thenAnswer((_) async {});
+
+      expect(await local.readChangePasswordWaitUntil(), until);
+      await local.writeChangePasswordWaitUntil(until);
+      await local.writeChangePasswordWaitUntil(null);
+
+      verify(
+        () => preferences.writeChangePasswordWaitUntil(
+          until.millisecondsSinceEpoch,
+        ),
+      ).called(1);
+      verify(() => preferences.writeChangePasswordWaitUntil(null)).called(1);
+    });
+
+    test('no stored change-password wait → null', () async {
+      when(
+        preferences.readChangePasswordWaitUntil,
+      ).thenAnswer((_) async => null);
+      expect(await local.readChangePasswordWaitUntil(), isNull);
+    });
   });
 }

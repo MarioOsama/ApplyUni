@@ -3,7 +3,6 @@ import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_colors_extension.dart';
 import 'package:apply_uni_app/core/theme/app_icon_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
-import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
@@ -11,6 +10,7 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/account_created_benefits.dart';
+import 'package:apply_uni_app/features/auth/presentation/widgets/success_bubble.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -65,7 +65,7 @@ class AccountCreatedPage extends StatelessWidget {
             children: [
               const Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: _SuccessBubble(),
+                child: SuccessBubble(icon: AppIcons.check),
               ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -103,31 +103,6 @@ class AccountCreatedPage extends StatelessWidget {
               const AccountCreatedBenefits(),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The 72 Raspberry circle with a white check. Decorative: the title says
-/// the same.
-class _SuccessBubble extends StatelessWidget {
-  const _SuccessBubble();
-
-  @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: Container(
-        width: AppSizes.successBubble,
-        height: AppSizes.successBubble,
-        decoration: const BoxDecoration(
-          color: AppColors.raspberry,
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          AppIcons.check,
-          size: AppIconSizes.empty,
-          color: AppColors.white,
         ),
       ),
     );

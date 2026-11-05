@@ -53,10 +53,11 @@ class AppBanner extends StatelessWidget {
        _tone = _BannerTone.tint;
 
   /// The Blush card with a Raspberry border and an alert icon: a bold
-  /// [title] on its own line above [body].
+  /// [title] on its own line above [body], or [body] alone when there is
+  /// no title, as A.7 draws it (spec 004).
   const AppBanner.error({
-    required String this.title,
     required this.body,
+    this.title,
     super.key,
   }) : icon = AppIcons.circleAlert,
        _tone = _BannerTone.error;

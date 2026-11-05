@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:apply_uni_app/app/di/injection.dart';
@@ -11,13 +12,20 @@ import 'package:apply_uni_app/core/network/api_endpoints.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
 import 'package:apply_uni_app/core/storage/secure_storage_service_impl.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
+import 'package:apply_uni_app/core/utils/ticker.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/session.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/account_created_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/change_password_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/forgot_password_email_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/password_reset_success_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/reset_password_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/verify_otp_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations_en.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -27,6 +35,7 @@ import 'package:logger/logger.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/fake_http_client_adapter.dart';
+import '../../helpers/fake_ticker.dart';
 import 'auth_api_harness.dart';
 import 'auth_app_harness.dart';
 import 'auth_fixtures.dart';
@@ -42,6 +51,11 @@ const String _typedPhone = '10 1234 5678';
 const String _phone = '+201012345678';
 const String _localPhone = '01012345678';
 const String _password = ' Uniq-Pa55word ';
+// Spec 004: the codes and the new password. Digits no log line holds by
+// chance (no timestamp or status code has them).
+const String _code = '739146';
+const String _wrongCode = '264819';
+const String _newPassword = ' Uniq-N3w-Pa55 ';
 
 /// Every line the app's logger wrote, as the console would show it.
 class _Recorder extends LogOutput {
@@ -64,6 +78,9 @@ List<String> get _personalData => [
   // The national number, without the country code or the trunk 0.
   _phone.substring(3),
   _password.trim(),
+  _code,
+  _wrongCode,
+  _newPassword.trim(),
   fixtureToken,
   for (final part in fixtureToken.split('.'))
     if (part.length >= 8) part.substring(0, 8),
@@ -110,14 +127,29 @@ FakeResponse _reply(String name) {
 /// The four auth flows that send or keep personal data, over the real
 /// stack with request logging on, write no personal data to the log
 /// (T072, SC-008, FR-037). The logger is the app's own `AppLogger`, so this
-/// checks its redaction and every message the flows log.
+/// checks its redaction and every message the flows log. Spec 004 adds the
+/// reset and the change, whose codes and passwords must not leak either
+/// (T045, SC-008, FR-032).
 void main() {
   final l10n = AppLocalizationsEn();
+  final start = DateTime.utc(2026, 10, 29, 12);
   late AuthApiHarness api;
   late _Recorder recorder;
+  late DateTime now;
+  late FakeTicker ticker;
 
   setUp(() async {
     recorder = _Recorder();
+    now = start;
+    ticker = FakeTicker();
+    // Registered first, so the auth stack uses them: the resend countdown
+    // is moved by hand (auth_dependencies).
+    sl
+      ..registerLazySingleton<DateTime Function()>(
+        () =>
+            () => now,
+      )
+      ..registerLazySingleton<Ticker>(() => ticker);
     final logger = AppLogger(
       redactor: const Redactor(),
       // Every level, as in a debug build (the default under test).
@@ -317,8 +349,121 @@ void main() {
     _expectNoPersonalData(recorder.lines);
   });
 
+  Future<void> tapText(WidgetTester tester, String text) async {
+    final target = find.text(text);
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
+
+  Finder fieldsOf(Type page) => find.descendant(
+    of: find.byType(page),
+    matching: find.byType(EditableText),
+  );
+
+  testWidgets('password recovery, with a wrong code and a resend', (
+    tester,
+  ) async {
+    api.adapter
+      ..onPath(ApiEndpoints.authForgotPassword, _reply('forgot_success_200'))
+      ..onPath(ApiEndpoints.authVerifyOtp, _reply('verify_invalid_code_400'))
+      ..onPath(ApiEndpoints.authResetPassword, _reply('reset_success_200'))
+      ..onPath(ApiEndpoints.authLogin, _reply('login_success_200'));
+    final router = await bootAuthApp(tester);
+
+    await tester.enterText(find.byType(EditableText).first, _typedEmail);
+    await tapText(tester, l10n.signInForgotPassword);
+    expect(find.byType(ForgotPasswordEmailPage), findsOneWidget);
+    await tapText(tester, l10n.resetSendCode);
+    expect(find.byType(VerifyOtpPage), findsOneWidget);
+
+    await tester.enterText(fieldsOf(VerifyOtpPage), _wrongCode);
+    await tester.pumpAndSettle();
+    expect(find.byType(VerifyOtpPage), findsOneWidget);
+
+    // The minute is over: "Resend code" sends a new one.
+    now = start.add(const Duration(seconds: 61));
+    unawaited(ticker.tick());
+    await tester.pump(Duration.zero);
+    await tester.pumpAndSettle();
+    await tapText(tester, l10n.resetResendCode);
+
+    api.adapter.onPath(
+      ApiEndpoints.authVerifyOtp,
+      _reply('verify_success_200'),
+    );
+    await tester.enterText(fieldsOf(VerifyOtpPage), _code);
+    await tester.pumpAndSettle();
+    expect(find.byType(ResetPasswordPage), findsOneWidget);
+    final passwords = fieldsOf(ResetPasswordPage);
+    await tester.enterText(passwords.at(0), _newPassword);
+    await tester.enterText(passwords.at(1), _newPassword);
+    await tapText(tester, l10n.resetSaveAndSignIn);
+    expect(find.byType(PasswordResetSuccessPage), findsOneWidget);
+    await tapText(tester, l10n.passwordUpdatedContinue);
+
+    expect(routerLocation(router), AppRoutes.explorePath);
+    // Two code requests: the first and the resend.
+    expect(
+      api.adapter.requests.where(
+        (r) => r.path == ApiEndpoints.authForgotPassword,
+      ),
+      hasLength(2),
+    );
+    expectLogged([
+      ApiEndpoints.authForgotPassword,
+      ApiEndpoints.authVerifyOtp,
+      ApiEndpoints.authResetPassword,
+      ApiEndpoints.authLogin,
+    ]);
+    _expectNoPersonalData(recorder.lines);
+  });
+
+  testWidgets('change password, with a wrong current password', (
+    tester,
+  ) async {
+    api.adapter.onPath(
+      ApiEndpoints.authChangePassword,
+      _reply('change_wrong_current_400'),
+    );
+    final router = await bootSignedIn(tester);
+    router.go(AppTab.profile.path);
+    await tester.pumpAndSettle();
+    await tapText(tester, isolate(l10n.profileChangePassword));
+    expect(find.byType(ChangePasswordPage), findsOneWidget);
+
+    Future<void> change() async {
+      final fields = fieldsOf(ChangePasswordPage);
+      await tester.enterText(fields.at(0), _password);
+      await tester.enterText(fields.at(1), _newPassword);
+      await tester.enterText(fields.at(2), _newPassword);
+      await tapText(tester, l10n.changePasswordButton);
+    }
+
+    await change();
+    expect(find.text(l10n.errorCurrentPasswordWrong), findsOneWidget);
+
+    api.adapter.onPath(
+      ApiEndpoints.authChangePassword,
+      _reply('change_success_200'),
+    );
+    await change();
+
+    expect(find.byType(ProfileSignOutPage), findsOneWidget);
+    expect(routerLocation(router), AppTab.profile.path);
+    expectLogged([ApiEndpoints.authChangePassword]);
+    _expectNoPersonalData(recorder.lines);
+  });
+
   test('the check fails on a line with personal data', () {
-    for (final value in [_email.toUpperCase(), _firstName, _phone]) {
+    for (final value in [
+      _email.toUpperCase(),
+      _firstName,
+      _phone,
+      _code,
+      _newPassword.trim(),
+    ]) {
       expect(
         () => _expectNoPersonalData(['--> POST body: {"x": "$value"}']),
         throwsA(isA<TestFailure>()),

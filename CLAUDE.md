@@ -204,7 +204,9 @@ test/                               # mirrors lib/
   - Integer enums (`UserType`, `ClientStatus 1–22`, `RequestStatus`, `PaymentMethod`, …) are
     mapped to Dart enums only once their meanings are confirmed. Unknown values map to an
     `unknown` case — never crash.
-- Timeouts: connect 15s, receive 30s; uploads use a longer send timeout.
+- Timeouts: connect 15s, receive 30s; uploads use a longer send timeout. A named endpoint may
+  use a longer receive timeout when its spec's plan records why (Complexity Tracking) and Maro
+  approves it.
 - Interceptors: auth header, logging (debug only, redacted, never logs multipart bodies), error
   mapping, connectivity check.
 - Document uploads (`POST /api/Data/upload`, multipart: `File`, `Name`, `CreatedDate`,
@@ -370,7 +372,7 @@ fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-fr
 | 001 | Project foundation                                         | —                                                                                  | 🟡     |
 | 002 | Design system & app shell                                  | —                                                                                  | 🟡     |
 | 003 | Auth & session (login, student register, guest, logout)    | `Auth/login`, `Auth/create`, `Auth/logout`                                         | 🟡     |
-| 004 | Password recovery & change password                        | `Auth/forgot-password`, `verify-otp`, `reset-password`, `change-password`          | ⬜     |
+| 004 | Password recovery & change password                        | `Auth/forgot-password`, `verify-otp`, `reset-password`, `change-password`          | 🟡     |
 | 005 | University discovery & saved (favourites)                  | `Universities?category=` (favourites storage `[NEEDS CLARIFICATION]`)              | ⬜     |
 | 006 | Apply to universities                                      | `Application/apply`, `Dropdowns/Countries`                                         | ⬜     |
 | 007 | My applications & status tracking                          | `Application/mine`, `Dropdowns/ClientStatuses`, `RequestStatuses`                  | ⬜     |
@@ -383,17 +385,29 @@ Status: ⬜ not started · 🟡 implemented, in review or waiting on an open che
 done met). 001 waits on its iOS simulator run (T075). 002 waits on Maro's gallery sign-off and
 the real-device checks (T102, T103). 003 waits on its device checks (T076; no iOS simulator
 on Windows), Maro's design review of A.10–A.13 (T077) and the `Universities` guest blocker below.
+004 waits on its iOS simulator run (T051; no iOS simulator on Windows or Linux) and Maro's
+stopwatch timing of a real password change (SC-006).
 
-Blocker for 003's guest mode: `GET Universities` answers `401` without a session (checked
-2026-10-26). The backend team will make it public; until then guests can't load Explore.
+Blocker for 003's guest mode: `GET Universities` answers `401` without a session on prod
+(checked 2026-11-05). The dev server answers it without a session since 2026-11-05, so guests
+can load Explore in dev builds only. The backend team will make it public on prod too.
 
 Blocker for 010/011: Apple requires in-app account deletion for any app that allows sign-up.
-The backend team is building the endpoint; 011 can't ship without it.
+The backend team is building the endpoint; 011 can't ship without it. Since 2026-11-05 the dev
+server has `POST Auth/remove-account` (not on prod yet); spec 010 confirms whether it is that
+endpoint.
 
 ---
 
 ## Changelog
 
+- 2026-11-05 — status only, no rule change (stays v1.13): §15 row 004 → 🟡, with what it waits
+  on; the `Universities` and account-deletion blocker lines note what the new dev server
+  answers. Spec 004, T052, approved by Maro.
+- 2026-10-28 — v1.13: §5: a named endpoint may use a longer receive timeout when its plan
+  records why and Maro approves it. First used by spec 004: `Auth/forgot-password` waits 90 s,
+  because the server sends the email before it replies (52 s seen). Approved by Maro during
+  spec 004's plan.
 - 2026-10-27 — status only, no rule change (stays v1.12): §15 row 003 → 🟡, with what it waits
   on. Spec 003, T074.
 - 2026-10-26 — v1.12: §8: a component with no Claude Design frame may also be built from a frame

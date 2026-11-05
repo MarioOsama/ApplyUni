@@ -502,6 +502,143 @@ class AppLocalizationsAr extends AppLocalizations {
   String get forgotPasswordTitle => 'إعادة تعيين كلمة المرور';
 
   @override
-  String get forgotPasswordPlaceholderBody =>
-      'إعادة تعيين كلمة المرور من التطبيق قادمة قريبًا.';
+  String get resetEmailBody => 'أدخل بريد حسابك وسنرسل إليك رمزًا من 6 أرقام.';
+
+  @override
+  String get resetSendCode => 'إرسال الرمز';
+
+  @override
+  String get resetSendingHint => 'قد يستغرق الإرسال حتى دقيقة.';
+
+  @override
+  String get resetRememberedIt => 'تذكّرتها؟';
+
+  @override
+  String get resetSignInLink => 'تسجيل الدخول';
+
+  @override
+  String get resetCodeTitle => 'أدخل الرمز';
+
+  @override
+  String resetCodeSentTo(String email) {
+    return 'إذا كان لدى $email حساب، فقد أرسلنا إليه رمزًا.';
+  }
+
+  @override
+  String get resetCodeSpamHint => 'لم يصلك؟ تحقّق من البريد غير المرغوب.';
+
+  @override
+  String resetResendIn(String time) {
+    return 'إعادة الإرسال بعد $time';
+  }
+
+  @override
+  String get resetResendCode => 'إعادة إرسال الرمز';
+
+  @override
+  String get resetResendUnavailable => 'إعادة إرسال الرمز، غير متاح بعد';
+
+  @override
+  String get resetResendAvailable => 'يمكنك طلب رمز جديد الآن.';
+
+  @override
+  String get resetNewCodeSent => 'تم طلب رمز جديد. تحقّق من بريدك.';
+
+  @override
+  String get resetCodeChecking => 'جارٍ التحقق من الرمز…';
+
+  @override
+  String get resetCodeWrong =>
+      'الرمز غير صحيح. تحقّق منه أو اطلب رمزًا جديدًا.';
+
+  @override
+  String get resetCodeExpired => 'انتهت صلاحية هذا الرمز. اطلب رمزًا جديدًا.';
+
+  @override
+  String get resetCodeTooMany => 'محاولات خاطئة كثيرة. أعد المحاولة لاحقًا.';
+
+  @override
+  String get otpFieldLabel => 'الرمز';
+
+  @override
+  String otpDigitOf(int position, int total) {
+    return 'الرقم $position من $total';
+  }
+
+  @override
+  String get resetNewPasswordTitle => 'اختر كلمة مرور جديدة';
+
+  @override
+  String get newPasswordLabel => 'كلمة المرور الجديدة';
+
+  @override
+  String get confirmPasswordLabel => 'تأكيد كلمة المرور';
+
+  @override
+  String get confirmNewPasswordLabel => 'تأكيد كلمة المرور الجديدة';
+
+  @override
+  String get passwordsMatch => 'كلمتا المرور متطابقتان';
+
+  @override
+  String get errorPasswordsDontMatch => 'كلمتا المرور غير متطابقتين.';
+
+  @override
+  String get errorConfirmEmpty => 'أدخل كلمة المرور الجديدة مرة أخرى.';
+
+  @override
+  String get resetSaveAndSignIn => 'حفظ وتسجيل الدخول';
+
+  @override
+  String get passwordUpdatedTitle => 'تم تحديث كلمة المرور';
+
+  @override
+  String get passwordUpdatedBody =>
+      'سجّلت الدخول بكلمة المرور الجديدة. استخدمها عند الدخول من أي جهاز آخر.';
+
+  @override
+  String passwordUpdatedSignedInAs(String email) {
+    return 'مسجّل الدخول باسم $email';
+  }
+
+  @override
+  String get passwordUpdatedContinue => 'متابعة';
+
+  @override
+  String get signInPasswordUpdatedBanner =>
+      'تم تحديث كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.';
+
+  @override
+  String get profileChangePassword => 'تغيير كلمة المرور';
+
+  @override
+  String get changePasswordTitle => 'تغيير كلمة المرور';
+
+  @override
+  String get changePasswordStaySignedIn =>
+      'ستبقى مسجّلًا الدخول على هذا الجهاز.';
+
+  @override
+  String get currentPasswordLabel => 'كلمة المرور الحالية';
+
+  @override
+  String get changePasswordForgotCurrent => 'نسيت كلمة المرور الحالية؟';
+
+  @override
+  String get changePasswordButton => 'تحديث كلمة المرور';
+
+  @override
+  String changePasswordWaitCountdown(int seconds) {
+    return 'حاول مجددًا بعد $seconds ث';
+  }
+
+  @override
+  String get errorCurrentPasswordWrong => 'كلمة المرور الحالية غير صحيحة.';
+
+  @override
+  String get errorPasswordSameAsCurrent =>
+      'اختر كلمة مرور مختلفة عن كلمة المرور الحالية.';
+
+  @override
+  String get passwordUpdatedSnackbar => 'تم تحديث كلمة المرور';
 }

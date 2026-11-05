@@ -16,9 +16,16 @@ import 'package:apply_uni_app/core/utils/load_countries_usecase.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_preferences_repository.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/change_password_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/create_account_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/get_change_password_attempts_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_sign_in_attempts_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/request_reset_code_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/reset_password_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/sign_in_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/verify_reset_code_usecase.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/change_password_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_bloc.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -109,3 +116,34 @@ class MockGetConnectivityStatusUseCase extends Mock
 /// tests use this mock.
 class MockConnectivityCubit extends MockCubit<ConnectivityState>
     implements ConnectivityCubit {}
+
+/// Mock of [RequestResetCodeUseCase] for the reset flow's bloc.
+class MockRequestResetCodeUseCase extends Mock
+    implements RequestResetCodeUseCase {}
+
+/// Mock of [ResetPasswordUseCase] for the reset flow's bloc.
+class MockResetPasswordUseCase extends Mock implements ResetPasswordUseCase {}
+
+/// Mock of [VerifyResetCodeUseCase] for the reset flow's bloc.
+class MockVerifyResetCodeUseCase extends Mock
+    implements VerifyResetCodeUseCase {}
+
+/// Mock of [PasswordRecoveryBloc] for the reset flow's pages.
+///
+/// Give it a state with `whenListen(bloc, stream, initialState: ...)`.
+class MockPasswordRecoveryBloc
+    extends MockBloc<PasswordRecoveryEvent, PasswordRecoveryState>
+    implements PasswordRecoveryBloc {}
+
+/// Mock of [ChangePasswordUseCase] for Change password's cubit.
+class MockChangePasswordUseCase extends Mock implements ChangePasswordUseCase {}
+
+/// Mock of [GetChangePasswordAttemptsUseCase] for Change password's cubit.
+class MockGetChangePasswordAttemptsUseCase extends Mock
+    implements GetChangePasswordAttemptsUseCase {}
+
+/// Mock of [ChangePasswordCubit] for Change password's page.
+///
+/// Give it a state with `whenListen(cubit, stream, initialState: ...)`.
+class MockChangePasswordCubit extends MockCubit<ChangePasswordState>
+    implements ChangePasswordCubit {}

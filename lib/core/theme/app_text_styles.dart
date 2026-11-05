@@ -166,6 +166,9 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
   /// 30 / 800 / 1.3: the auth screens' title.
   TextStyle get authTitle => this[AppTextRole.authTitle];
 
+  /// 26 / 800: a digit in a code box (A.7).
+  TextStyle get otpDigit => this[AppTextRole.otpDigit];
+
   /// Maps the named styles onto Material's slots (data-model §2).
   ///
   /// `displaySmall` has no design style and stays unset. `navTitle`, the

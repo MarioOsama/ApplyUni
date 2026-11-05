@@ -31,7 +31,7 @@ void main() {
   tearDown(unregisterAuditServices);
 
   test('covers every auth screen and both sheets', () {
-    expect(authScreens, hasLength(17));
+    expect(authScreens, hasLength(25));
   });
 
   for (final screen in authScreens) {

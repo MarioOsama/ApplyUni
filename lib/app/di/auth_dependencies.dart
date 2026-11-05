@@ -1,40 +1,53 @@
 import 'package:apply_uni_app/core/utils/country_catalog.dart';
 import 'package:apply_uni_app/core/utils/load_countries_usecase.dart';
+import 'package:apply_uni_app/core/utils/ticker.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:apply_uni_app/features/auth/data/repositories/auth_preferences_repository_impl.dart';
 import 'package:apply_uni_app/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_preferences_repository.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/change_password_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/check_returning_student_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/continue_as_guest_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/create_account_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/expire_session_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/get_change_password_attempts_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_sign_in_attempts_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_signed_in_student_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/mark_onboarding_seen_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/request_reset_code_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/reset_password_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/restore_session_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/sign_in_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/sign_out_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/verify_reset_code_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/watch_session_expiry_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/change_password_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_up_cubit.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 
-/// Registers the auth feature (spec 003) in [sl] (CLAUDE.md §4: the app
-/// layer composes the features).
+/// Registers the auth feature (specs 003 and 004) in [sl] (CLAUDE.md §4:
+/// the app layer composes the features).
 ///
 /// Needs the core and network services (`ApiClient`, the storage services,
 /// `SessionExpiredNotifier`, `AppLogger`). Data sources, repositories and
 /// use cases are lazy singletons. `AuthBloc` is a factory that takes its
 /// initial state as a parameter, since bootstrap decides it at launch:
-/// `sl<AuthBloc>(param1: initialState)`.
+/// `sl<AuthBloc>(param1: initialState)`. `PasswordRecoveryBloc` likewise
+/// takes the flow's mode and starting email.
 void registerAuthDependencies(GetIt sl) {
   // The app's clock, unless something registered one before.
   if (!sl.isRegistered<DateTime Function()>()) {
     sl.registerLazySingleton<DateTime Function()>(() => DateTime.now);
+  }
+  // The countdowns' ticker (spec 004), unless a test registered a fake.
+  if (!sl.isRegistered<Ticker>()) {
+    sl.registerLazySingleton<Ticker>(PeriodicTicker.new);
   }
   // The country list's loader, unless a test registered one before.
   if (!sl.isRegistered<Future<CountryCatalog> Function()>()) {
@@ -75,7 +88,7 @@ void registerAuthDependencies(GetIt sl) {
     ..registerLazySingleton<CreateAccountUseCase>(
       () => CreateAccountUseCase(sl(), sl()),
     )
-    ..registerLazySingleton<SignOutUseCase>(() => SignOutUseCase(sl()))
+    ..registerLazySingleton<SignOutUseCase>(() => SignOutUseCase(sl(), sl()))
     ..registerLazySingleton<RestoreSessionUseCase>(
       () => RestoreSessionUseCase(sl()),
     )
@@ -83,7 +96,7 @@ void registerAuthDependencies(GetIt sl) {
       () => WatchSessionExpiryUseCase(sl()),
     )
     ..registerLazySingleton<ExpireSessionUseCase>(
-      () => ExpireSessionUseCase(sl()),
+      () => ExpireSessionUseCase(sl(), sl()),
     )
     ..registerLazySingleton<CheckReturningStudentUseCase>(
       () => CheckReturningStudentUseCase(sl()),
@@ -99,6 +112,23 @@ void registerAuthDependencies(GetIt sl) {
     )
     ..registerLazySingleton<GetSignedInStudentUseCase>(
       () => GetSignedInStudentUseCase(sl()),
+    )
+    // Password recovery and change password (spec 004). The bloc and the
+    // cubit are registered by their stories.
+    ..registerLazySingleton<RequestResetCodeUseCase>(
+      () => RequestResetCodeUseCase(sl()),
+    )
+    ..registerLazySingleton<VerifyResetCodeUseCase>(
+      () => VerifyResetCodeUseCase(sl()),
+    )
+    ..registerLazySingleton<ResetPasswordUseCase>(
+      () => ResetPasswordUseCase(sl(), sl()),
+    )
+    ..registerLazySingleton<ChangePasswordUseCase>(
+      () => ChangePasswordUseCase(sl(), sl(), now: sl<DateTime Function()>()),
+    )
+    ..registerLazySingleton<GetChangePasswordAttemptsUseCase>(
+      () => GetChangePasswordAttemptsUseCase(sl()),
     )
     ..registerLazySingleton<LoadCountriesUseCase>(
       () => LoadCountriesUseCase(sl<Future<CountryCatalog> Function()>()),
@@ -122,11 +152,34 @@ void registerAuthDependencies(GetIt sl) {
         now: sl<DateTime Function()>(),
       ),
     )
+    ..registerFactory<ChangePasswordCubit>(
+      () => ChangePasswordCubit(
+        changePassword: sl(),
+        getAttempts: sl(),
+        getConnectivity: sl(),
+        ticker: sl(),
+        now: sl<DateTime Function()>(),
+      ),
+    )
     ..registerFactory<SignUpCubit>(
       () => SignUpCubit(
         createAccount: sl(),
         getConnectivity: sl(),
         loadCountries: sl(),
+      ),
+    )
+    // The flow's mode and the email it starts with:
+    // `sl<PasswordRecoveryBloc>(param1: mode, param2: email)`.
+    ..registerFactoryParam<PasswordRecoveryBloc, RecoveryMode, String?>(
+      (mode, email) => PasswordRecoveryBloc(
+        mode: mode,
+        email: email,
+        requestCode: sl(),
+        verifyCode: sl(),
+        resetPassword: sl(),
+        getConnectivity: sl(),
+        ticker: sl(),
+        now: sl<DateTime Function()>(),
       ),
     );
 }

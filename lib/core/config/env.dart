@@ -62,7 +62,17 @@ class Env extends Equatable {
     if (url == null || !url.isAbsolute || url.host.isEmpty) {
       fail(_apiBaseUrlKey, 'must be an absolute URL');
     }
-    if (url.scheme != 'https') fail(_apiBaseUrlKey, 'must use https');
+    // The dev server only serves plain http (Maro, 2026-11-05). Prod must
+    // never send credentials or tokens unencrypted, so it stays https only.
+    final allowedSchemes = flavor == Flavor.dev
+        ? const {'https', 'http'}
+        : const {'https'};
+    if (!allowedSchemes.contains(url.scheme)) {
+      fail(
+        _apiBaseUrlKey,
+        flavor == Flavor.dev ? 'must use https or http' : 'must use https',
+      );
+    }
     // Rejected rather than trimmed: endpoint paths start with '/', and a
     // silently fixed value would hide a broken env file.
     if (urlValue.endsWith('/')) {
@@ -123,7 +133,8 @@ class Env extends Equatable {
   /// The flavor of the running build; always matches the entry point.
   final Flavor flavor;
 
-  /// Base URL of the API: absolute, `https`, with no trailing slash.
+  /// Base URL of the API: absolute, with no trailing slash. Always `https`
+  /// in prod; dev also accepts `http`, because the dev server has no TLS.
   final Uri apiBaseUrl;
 
   /// Sentry DSN, or `null` when none was given. Ignored in dev.

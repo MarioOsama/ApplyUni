@@ -74,7 +74,7 @@ void main() {
       child: SignInPage(
         isRoot: true,
         onBack: () {},
-        onForgotPassword: () {},
+        onForgotPassword: (_) {},
         onCreateAccount: () {},
         onContinueAsGuest: () => guests++,
       ),

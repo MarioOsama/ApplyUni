@@ -25,11 +25,12 @@ MockAuthRepository quietAuthRepository() {
   return repository;
 }
 
-/// Preferences whose guest-mode writes succeed.
+/// Preferences whose guest-mode and change-password count writes succeed.
 MockAuthPreferencesRepository quietAuthPreferences() {
   final preferences = MockAuthPreferencesRepository();
   when(preferences.continueAsGuest).thenAnswer((_) async {});
   when(preferences.leaveGuestMode).thenAnswer((_) async {});
+  when(preferences.clearChangeAttempts).thenAnswer((_) async {});
   return preferences;
 }
 
@@ -41,14 +42,13 @@ AuthBloc testAuthBloc(
   AuthPreferencesRepository? preferences,
 }) {
   final auth = repository ?? quietAuthRepository();
+  final prefs = preferences ?? quietAuthPreferences();
   return AuthBloc(
     initial: initial,
     watchSessionExpiry: WatchSessionExpiryUseCase(auth),
-    expireSession: ExpireSessionUseCase(auth),
+    expireSession: ExpireSessionUseCase(auth, prefs),
     checkReturningStudent: CheckReturningStudentUseCase(auth),
-    signOut: SignOutUseCase(auth),
-    continueAsGuest: ContinueAsGuestUseCase(
-      preferences ?? quietAuthPreferences(),
-    ),
+    signOut: SignOutUseCase(auth, prefs),
+    continueAsGuest: ContinueAsGuestUseCase(prefs),
   );
 }

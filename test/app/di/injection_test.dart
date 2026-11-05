@@ -25,24 +25,32 @@ import 'package:apply_uni_app/core/network/interceptors/logging_interceptor.dart
 import 'package:apply_uni_app/core/network/session_expired_notifier.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
 import 'package:apply_uni_app/core/storage/secure_storage_service.dart';
+import 'package:apply_uni_app/core/utils/ticker.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:apply_uni_app/features/auth/data/repositories/auth_preferences_repository_impl.dart';
 import 'package:apply_uni_app/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_preferences_repository.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/change_password_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/check_returning_student_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/continue_as_guest_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/create_account_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/expire_session_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/get_change_password_attempts_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_sign_in_attempts_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_signed_in_student_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/mark_onboarding_seen_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/request_reset_code_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/reset_password_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/restore_session_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/sign_in_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/sign_out_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/verify_reset_code_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/watch_session_expiry_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/email_input.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,6 +58,7 @@ import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/fake_ticker.dart';
 import '../../helpers/mocks.dart';
 
 void main() {
@@ -301,10 +310,31 @@ void main() {
         () => locator<MarkOnboardingSeenUseCase>(),
         () => locator<GetSignInAttemptsUseCase>(),
         () => locator<GetSignedInStudentUseCase>(),
+        () => locator<RequestResetCodeUseCase>(),
+        () => locator<VerifyResetCodeUseCase>(),
+        () => locator<ResetPasswordUseCase>(),
+        () => locator<ChangePasswordUseCase>(),
+        () => locator<GetChangePasswordAttemptsUseCase>(),
       ];
       for (final resolve in resolvers) {
         expect(identical(resolve(), resolve()), isTrue);
       }
+    });
+
+    test('the ticker is a PeriodicTicker singleton (spec 004)', () {
+      expect(locator<Ticker>(), isA<PeriodicTicker>());
+      expect(identical(locator<Ticker>(), locator<Ticker>()), isTrue);
+    });
+
+    test('an existing ticker is kept, so tests can use a fake', () {
+      final other = GetIt.asNewInstance();
+      addTearDown(other.reset);
+      final ticker = FakeTicker();
+      other.registerSingleton<Ticker>(ticker);
+
+      registerAuthDependencies(other);
+
+      expect(identical(other<Ticker>(), ticker), isTrue);
     });
 
     test('the clock is DateTime.now', () {
@@ -348,5 +378,33 @@ void main() {
       expect(identical(first, second), isFalse);
       expect(first.state, const SignInState());
     });
+
+    test(
+      'PasswordRecoveryBloc is a factory that starts in the given mode, '
+      'with the given email',
+      () async {
+        final first = locator<PasswordRecoveryBloc>(
+          param1: RecoveryMode.public,
+          param2: 'student@example.com',
+        );
+        final second = locator<PasswordRecoveryBloc>(
+          param1: RecoveryMode.ownAccount,
+        );
+        addTearDown(first.close);
+        addTearDown(second.close);
+
+        expect(identical(first, second), isFalse);
+        expect(
+          first.state,
+          const PasswordRecoveryState(
+            email: EmailInput.dirty('student@example.com'),
+          ),
+        );
+        expect(
+          second.state,
+          const PasswordRecoveryState(mode: RecoveryMode.ownAccount),
+        );
+      },
+    );
   });
 }

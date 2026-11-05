@@ -3,6 +3,7 @@ import 'package:apply_uni_app/app/dev/dev_tab_sub_page.dart';
 import 'package:apply_uni_app/app/dev/dev_tools_page.dart';
 import 'package:apply_uni_app/app/dev/gallery/gallery_cubit.dart';
 import 'package:apply_uni_app/app/dev/gallery/gallery_page.dart';
+import 'package:apply_uni_app/app/dev/recovery_preview_page.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/dev_routes.dart';
@@ -18,9 +19,10 @@ import 'package:go_router/go_router.dart';
 /// It lives in `lib/app/dev/` so that only the dev entry point references
 /// the dev pages, and prod builds drop them.
 ///
-/// - `routes`: `/dev` ([DevToolsPage]), `/dev/gallery` ([GalleryPage]) and
-///   `/dev/flow` ([DevFlowPage]),
-///   on the root navigator so they cover the tab bar.
+/// - `routes`: `/dev` ([DevToolsPage]), `/dev/gallery` ([GalleryPage]),
+///   `/dev/flow` ([DevFlowPage]) and `/dev/recovery`
+///   ([RecoveryPreviewPage]), on the root navigator so they cover the tab
+///   bar.
 /// - `tabSubRoutes`: one `dev-sub` route per tab ([DevTabSubPage]), named
 ///   with `AppRoutes.devTabSubOf` because go_router rejects duplicate
 ///   names.
@@ -52,6 +54,12 @@ DevRoutes createDevRoutes(DevServices services) => DevRoutes(
       path: AppRoutes.devFlowPath,
       parentNavigatorKey: AppRouter.rootNavigatorKey,
       builder: (_, _) => const DevFlowPage(),
+    ),
+    GoRoute(
+      name: AppRoutes.devRecovery,
+      path: AppRoutes.devRecoveryPath,
+      parentNavigatorKey: AppRouter.rootNavigatorKey,
+      builder: (_, _) => const RecoveryPreviewPage(),
     ),
   ],
   tabSubRoutes: (tab) => [

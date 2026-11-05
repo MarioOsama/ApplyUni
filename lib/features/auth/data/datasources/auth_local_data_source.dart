@@ -109,6 +109,26 @@ class AuthLocalDataSource {
   /// Saves when the sign-in wait ends; `null` removes it.
   Future<void> writeSignInWaitUntil(DateTime? until) =>
       _preferences.writeSignInWaitUntil(until?.millisecondsSinceEpoch);
+
+  /// Wrong current passwords in a row on Change password (spec 004).
+  Future<int> readChangePasswordFailures() =>
+      _preferences.readChangePasswordFailures();
+
+  /// Saves the wrong current passwords in a row.
+  Future<void> writeChangePasswordFailures(int value) =>
+      _preferences.writeChangePasswordFailures(value);
+
+  /// When the change-password wait ends, or `null`.
+  Future<DateTime?> readChangePasswordWaitUntil() async {
+    final epochMs = await _preferences.readChangePasswordWaitUntil();
+    return epochMs == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(epochMs, isUtc: true);
+  }
+
+  /// Saves when the change-password wait ends; `null` removes it.
+  Future<void> writeChangePasswordWaitUntil(DateTime? until) =>
+      _preferences.writeChangePasswordWaitUntil(until?.millisecondsSinceEpoch);
 }
 
 /// The decoded `session_details`.

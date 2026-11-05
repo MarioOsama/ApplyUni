@@ -28,8 +28,12 @@ AppLocalizations _l10n(Locale locale) =>
 /// The temporary Profile page (T059, A.11) and its sign-out sheet (A.12).
 void main() {
   late MockAuthRepository repository;
+  late int changePasswords;
 
-  setUp(() => repository = quietAuthRepository());
+  setUp(() {
+    repository = quietAuthRepository();
+    changePasswords = 0;
+  });
 
   /// The page for [student], over a signed-in bloc and an online
   /// connectivity cubit, as the shell provides them. Made in the test body,
@@ -59,6 +63,7 @@ void main() {
         student: student,
         flavor: flavor,
         errorReporter: MockErrorReporter(),
+        onChangePassword: () => changePasswords++,
         isRelease: isRelease,
       ),
     );
@@ -66,6 +71,11 @@ void main() {
 
   Finder signOutRow(AppLocalizations l10n) => find.ancestor(
     of: find.text(isolate(l10n.profileSignOut)),
+    matching: find.byType(AppListRow),
+  );
+
+  Finder changePasswordRow(AppLocalizations l10n) => find.ancestor(
+    of: find.text(isolate(l10n.profileChangePassword)),
     matching: find.byType(AppListRow),
   );
 
@@ -148,6 +158,25 @@ void main() {
         );
       });
 
+      testWidgets('Change password (004): a plain row with a chevron, above '
+          'Sign out, that calls the route', (tester) async {
+        await pumpAuthPage(tester, page(), locale: lang);
+        final row = tester.widget<AppListRow>(changePasswordRow(l10n));
+        expect(row.accent, isFalse);
+        expect((row.leading as AppRowIconLeading).icon, AppIcons.lock);
+        expect(row.trailing, AppRowTrailing.chevron);
+        expect(
+          tester.getTopLeft(changePasswordRow(l10n)).dy,
+          lessThan(tester.getTopLeft(signOutRow(l10n)).dy),
+        );
+        expectVisible(tester, changePasswordRow(l10n));
+
+        await tester.tap(changePasswordRow(l10n));
+        await tester.pump();
+        expect(changePasswords, 1);
+        expect(find.byType(AppConfirmSheet), findsNothing);
+      });
+
       testWidgets('PTS 3: labelled controls, 48 × 48 targets', (
         tester,
       ) async {
@@ -222,7 +251,8 @@ void main() {
     ) async {
       await pumpAuthPage(tester, page(student: Student.empty));
 
-      expect(find.byType(AppListRow), findsOneWidget);
+      // Change password and Sign out only.
+      expect(find.byType(AppListRow), findsNWidgets(2));
       expect(
         tester
             .widgetList<AppListRow>(find.byType(AppListRow))

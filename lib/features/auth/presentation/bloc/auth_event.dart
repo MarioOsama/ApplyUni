@@ -17,6 +17,12 @@ sealed class AuthEvent with _$AuthEvent {
   const factory AuthEvent.createdButSignInFailed(String email) =
       AuthCreatedButSignInFailed;
 
+  /// The password of the account with [email] was reset, but signing in
+  /// with it failed, or the app doesn't keep that sign-in (spec 004
+  /// FR-019, FR-027).
+  const factory AuthEvent.passwordResetButSignInFailed(String email) =
+      AuthPasswordResetButSignInFailed;
+
   /// The student moved on from Account created.
   const factory AuthEvent.welcomeAcknowledged() = AuthWelcomeAcknowledged;
 
@@ -43,6 +49,8 @@ sealed class AuthEvent with _$AuthEvent {
     AuthSignedIn() => 'AuthEvent.signedIn(…)',
     AuthAccountCreated() => 'AuthEvent.accountCreated(…)',
     AuthCreatedButSignInFailed() => 'AuthEvent.createdButSignInFailed(…)',
+    AuthPasswordResetButSignInFailed() =>
+      'AuthEvent.passwordResetButSignInFailed(…)',
     AuthWelcomeAcknowledged() => 'AuthEvent.welcomeAcknowledged()',
     AuthSignInNoticeShown() => 'AuthEvent.signInNoticeShown()',
     AuthGuestRequested() => 'AuthEvent.guestRequested()',

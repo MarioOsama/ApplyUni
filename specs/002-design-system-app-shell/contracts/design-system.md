@@ -72,7 +72,7 @@ Parameters marked `?` are optional. Every constructor also takes `key`.
 | `AppPhoneField` | as `AppTextField` plus `countryCode`, `onCountryCodeTap?` |
 | `AppChip` | `.md` / `.sm` (`label`, `selected`, `onSelected?`); `.tag` / `.tagNeutral` (`label`) |
 | `AppStatusChip` | (`label`, `tone: AppStatusTone.rose \| apricot \| neutral \| closed`) |
-| `AppBanner` | `.info` / `.tint` (`body`, `title?`, `icon?`); `.error` (`title`, `body`); `.offline` (`body`) |
+| `AppBanner` | `.info` / `.tint` (`body`, `title?`, `icon?`); `.error` (`body`, `title?`; title optional since spec 004); `.offline` (`body`) |
 | `AppListRow` | (`title`, `subtitle?`, `subtitleName?`, `leading: AppRowLeading`, `trailing: AppRowTrailing`, `divider = false`, `onTap?`). `AppRowLeading.logo(ImageProvider?) \| icon(IconData) \| checkbox(bool) \| none`. `AppRowTrailing.chevron \| check \| price(String) \| heart \| badge(String) \| added(String) \| none` |
 | `AppCard` | (`child`, `padding?`, `large = false`, `onTap?`) |
 | `AppListCard` | (`rows: List<AppListRow>`). Dividers are added automatically |

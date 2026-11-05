@@ -26,7 +26,8 @@ final _services = DevServices(simulateSessionExpiry: () {});
 
 void main() {
   group('createDevRoutes', () {
-    test('puts /dev, /dev/gallery and /dev/flow on the root navigator', () {
+    test('puts /dev, /dev/gallery, /dev/flow and /dev/recovery on the root '
+        'navigator', () {
       final routes = _goRoutes(createDevRoutes(_services).routes);
 
       expect(
@@ -35,6 +36,7 @@ void main() {
           (AppRoutes.devTools, AppRoutes.devToolsPath),
           (AppRoutes.devGallery, AppRoutes.devGalleryPath),
           (AppRoutes.devFlow, AppRoutes.devFlowPath),
+          (AppRoutes.devRecovery, AppRoutes.devRecoveryPath),
         ],
       );
       for (final route in routes) {

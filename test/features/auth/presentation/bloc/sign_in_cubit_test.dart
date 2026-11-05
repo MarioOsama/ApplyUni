@@ -94,6 +94,21 @@ void main() {
     );
 
     blocTest<SignInCubit, SignInState>(
+      'after a reset whose sign-in failed: the note and the email (004)',
+      build: build,
+      act: (cubit) => cubit.init(
+        banner: SignInBanner.passwordUpdated,
+        prefillEmail: 'student@example.com',
+      ),
+      expect: () => [
+        const SignInState(
+          banner: SignInBanner.passwordUpdated,
+          email: EmailInput.dirty('student@example.com'),
+        ),
+      ],
+    );
+
+    blocTest<SignInCubit, SignInState>(
       'with nothing to show, changes nothing',
       build: build,
       act: (cubit) => cubit.init(),

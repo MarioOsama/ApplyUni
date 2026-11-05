@@ -92,6 +92,11 @@ to `AuthBloc`:
 "Continue as guest" tapped by someone who is **already a guest** (a Sign in opened from a prompt
 or a link) can't change the state, so the route opens Explore directly (FR-030).
 
+Spec 004 adds `SignInNoticeRefresh` (`app/router/sign_in_notice_refresh.dart`) around Sign in:
+when a reset flow pushed over Sign in ends on it with a new notice, the page is kept (go_router
+keys pages by path), so the wrapper makes the form again to read the email and the note. See
+004's `contracts/recovery-routing.md` §3.
+
 ### Onboarding (T067–T070, as built)
 
 - **Rule 9** is the guard's `Unauthenticated` → guest-allowed branch. When onboarding wasn't seen

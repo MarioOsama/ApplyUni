@@ -148,6 +148,9 @@ const Map<String, double> _specSizes = {
   'stepDot': 6,
   'stepDotCurrent': 20,
   'stepNumber': 32,
+  'otpBoxWidth': 48,
+  'otpBoxHeight': 60,
+  'otpCaretHeight': 26,
 };
 
 // data-model §5 icon sizes (9 tokens).
@@ -163,7 +166,7 @@ const Map<String, double> _specIconSizes = {
   'empty': 36,
 };
 
-// data-model §5 strokes (6 tokens).
+// data-model §5 strokes (6 tokens), plus spec 004's caret.
 const Map<String, double> _specStrokes = {
   'hairline': 1,
   'outline': 1.5,
@@ -171,6 +174,7 @@ const Map<String, double> _specStrokes = {
   'error': 2,
   'checkbox': 2,
   'dotRing': 2,
+  'caret': 2,
 };
 
 // data-model §6 (45 icons), in table order, plus the ones later specs add:
@@ -230,6 +234,8 @@ const Map<String, (int, bool)> _specIcons = {
   'eye-off': (0xe0bf, false),
   // Spec 003, Welcome's location chip (A.1).
   'map-pin': (0xe114, false),
+  // Spec 004, Password updated (A.9).
+  'key-round': (0xe4a7, false),
 };
 
 // The type.button size (data-model §2, T type.button).
@@ -368,6 +374,9 @@ final Map<String, double Function()> _sizes = {
   'stepDot': () => AppSizes.stepDot,
   'stepDotCurrent': () => AppSizes.stepDotCurrent,
   'stepNumber': () => AppSizes.stepNumber,
+  'otpBoxWidth': () => AppSizes.otpBoxWidth,
+  'otpBoxHeight': () => AppSizes.otpBoxHeight,
+  'otpCaretHeight': () => AppSizes.otpCaretHeight,
 };
 
 final Map<String, double Function()> _iconSizes = {
@@ -389,6 +398,7 @@ final Map<String, double Function()> _strokes = {
   'error': () => AppStrokes.error,
   'checkbox': () => AppStrokes.checkbox,
   'dotRing': () => AppStrokes.dotRing,
+  'caret': () => AppStrokes.caret,
 };
 
 /// A small phone: narrower and much shorter than the design frame.

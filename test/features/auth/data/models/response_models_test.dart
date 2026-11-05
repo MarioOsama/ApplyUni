@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/network/api_response_parser.dart';
+import 'package:apply_uni_app/features/auth/data/models/acknowledged_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/create_account_response_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/login_response_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/login_user_model.dart';
@@ -145,4 +146,62 @@ void main() {
       expect(model.toString(), isNot(contains('example.com')));
     });
   });
+
+  group('AcknowledgedModel (spec 004 data-model §4)', () {
+    // Every success reply of the four recovery endpoints.
+    final successes = [
+      for (final name in recoveryFixtureNames)
+        if (authFixture(name)['status'] == 200) name,
+    ];
+
+    test('there are five success fixtures', () {
+      expect(successes, hasLength(5));
+    });
+
+    for (final name in successes) {
+      test('accepts the data of $name', () {
+        expect(
+          parseAnyFixture(name, AcknowledgedModel.fromData),
+          isA<AcknowledgedModel>(),
+        );
+      });
+    }
+
+    for (final data in <Object?>[false, null, <String, Object?>{}, 'true', 1]) {
+      test('rejects ${jsonEncode(data)} with a ParseException', () {
+        expect(
+          () => AcknowledgedModel.fromData(data),
+          throwsA(isA<ParseException>()),
+        );
+      });
+    }
+
+    test('a changed reply fails through the parser too', () {
+      final response = Response<Object?>(
+        requestOptions: RequestOptions(),
+        statusCode: 200,
+        data: jsonEncode(const {'success': true, 'message': '', 'data': false}),
+      );
+
+      expect(
+        () => const ApiResponseParser().parseSuccess(
+          response,
+          AcknowledgedModel.fromData,
+          unwrap: true,
+        ),
+        throwsA(isA<ParseException>()),
+      );
+    });
+  });
+}
+
+/// Parses a fixture body as [parseFixture] does, for a `data` that isn't a
+/// JSON object.
+T parseAnyFixture<T>(String name, T Function(Object? data) parse) {
+  final response = Response<Object?>(
+    requestOptions: RequestOptions(),
+    statusCode: authFixture(name)['status']! as int,
+    data: jsonEncode(authFixtureBody(name)),
+  );
+  return const ApiResponseParser().parseSuccess(response, parse, unwrap: true);
 }

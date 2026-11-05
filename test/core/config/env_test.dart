@@ -128,10 +128,40 @@ void main() {
         );
       });
 
-      test('http URL throws', () {
+      test('http URL is accepted for dev', () {
+        final env = Env.fromMap(
+          _map(apiBaseUrl: 'http://93.127.138.18:2222'),
+          expected: Flavor.dev,
+        );
+        expect(env.apiBaseUrl, Uri.parse('http://93.127.138.18:2222'));
+      });
+
+      test('http URL throws for prod', () {
         expect(
           () => Env.fromMap(
-            _map(apiBaseUrl: 'http://system.abeereducation.com'),
+            _map(
+              flavor: 'prod',
+              apiBaseUrl: 'http://system.abeereducation.com',
+            ),
+            expected: Flavor.prod,
+          ),
+          throwsA(
+            allOf(
+              _stateErrorFor('API_BASE_URL', Flavor.prod),
+              isA<StateError>().having(
+                (e) => e.message,
+                'message',
+                contains('must use https.'),
+              ),
+            ),
+          ),
+        );
+      });
+
+      test('a scheme other than http or https throws for dev', () {
+        expect(
+          () => Env.fromMap(
+            _map(apiBaseUrl: 'ftp://93.127.138.18:2222'),
             expected: Flavor.dev,
           ),
           throwsA(_stateErrorFor('API_BASE_URL', Flavor.dev)),

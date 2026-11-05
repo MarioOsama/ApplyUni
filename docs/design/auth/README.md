@@ -24,8 +24,8 @@ Design exports: review them, or redraw them in Claude Design.
 
 ## Where each frame is built (spec 003)
 
-Paths are under `lib/`. A.6–A.9 are spec 004's; until then "Forgot password?" opens a placeholder,
-`features/auth/presentation/pages/forgot_password_placeholder_page.dart`.
+Paths are under `lib/`. A.6–A.9 and A.15 are spec 004's: see
+[`forget-pass/README.md`](forget-pass/README.md).
 
 | # | Screen file | Main parts |
 |---|---|---|

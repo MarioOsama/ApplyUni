@@ -2,17 +2,31 @@ import 'dart:convert';
 
 import 'package:apply_uni_app/core/network/api_client.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
+import 'package:apply_uni_app/features/auth/data/models/acknowledged_model.dart';
+import 'package:apply_uni_app/features/auth/data/models/change_password_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/create_account_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/create_account_response_model.dart';
+import 'package:apply_uni_app/features/auth/data/models/forgot_password_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/login_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/login_response_model.dart';
+import 'package:apply_uni_app/features/auth/data/models/reset_password_request_model.dart';
+import 'package:apply_uni_app/features/auth/data/models/verify_otp_request_model.dart';
 
-/// The auth endpoints of the Abeer System API (contracts/auth-api.md).
+/// The auth endpoints of the Abeer System API (contracts/auth-api.md, and
+/// spec 004 contracts/recovery-api.md).
 ///
 /// Every method throws 001's typed `AppException`s and nothing else.
 class AuthRemoteDataSource {
   /// Creates the data source over [_client].
   const AuthRemoteDataSource(this._client);
+
+  /// How long a reset-code request waits for its reply.
+  ///
+  /// The server sends the email before it answers, and one request took
+  /// 52 s, so the default 30 s would end most sends on a timeout. The one
+  /// exception to CLAUDE.md §5's limit, approved by Maro (spec 004 plan,
+  /// Complexity Tracking; research R4).
+  static const Duration forgotPasswordReceiveTimeout = Duration(seconds: 90);
 
   final ApiClient _client;
 
@@ -46,6 +60,42 @@ class AuthRemoteDataSource {
     unwrap: false,
     parse: (_) {},
   );
+
+  /// Asks for a reset code to be emailed (spec 004). Public: no token.
+  ///
+  /// Waits up to [forgotPasswordReceiveTimeout] for the reply; past that it
+  /// throws `TimeoutException`, which the repository treats as sent.
+  Future<void> forgotPassword(ForgotPasswordRequestModel request) =>
+      _client.post<void>(
+        ApiEndpoints.authForgotPassword,
+        body: request.toJson(),
+        receiveTimeout: forgotPasswordReceiveTimeout,
+        parse: AcknowledgedModel.fromData,
+      );
+
+  /// Checks a reset code (spec 004). Public: no token.
+  Future<void> verifyOtp(VerifyOtpRequestModel request) => _client.post<void>(
+    ApiEndpoints.authVerifyOtp,
+    body: request.toJson(),
+    parse: AcknowledgedModel.fromData,
+  );
+
+  /// Resets the password with a code (spec 004). Public: no token.
+  Future<void> resetPassword(ResetPasswordRequestModel request) =>
+      _client.post<void>(
+        ApiEndpoints.authResetPassword,
+        body: request.toJson(),
+        parse: AcknowledgedModel.fromData,
+      );
+
+  /// Changes the signed-in student's password (spec 004). Carries the
+  /// session's token, so a 401 is an expiry.
+  Future<void> changePassword(ChangePasswordRequestModel request) =>
+      _client.post<void>(
+        ApiEndpoints.authChangePassword,
+        body: request.toJson(),
+        parse: AcknowledgedModel.fromData,
+      );
 
   // The parser hands over `Object?`. Anything but a JSON object throws here,
   // and the client turns that into a ParseException.

@@ -212,4 +212,16 @@ abstract final class AppSizes {
   /// The numbered circle of a How it works step: 32 at the design size
   /// (A.2).
   static double get stepNumber => 32.w;
+
+  /// Width of a code box on the code step: 48 at the design size (A.7,
+  /// spec 004). `AppOtpField` floors it at [minTapTarget] and narrows the
+  /// gaps instead when six boxes don't fit.
+  static double get otpBoxWidth => 48.w;
+
+  /// Height of a code box: 60 at the design size (A.7).
+  static double get otpBoxHeight => 60.w;
+
+  /// Height of the caret in the code box being typed: 26 at the design
+  /// size (A.7).
+  static double get otpCaretHeight => 26.w;
 }

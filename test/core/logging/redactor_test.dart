@@ -5,6 +5,8 @@ import 'package:apply_uni_app/core/logging/redactor.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../features/auth/auth_fixtures.dart';
+
 void main() {
   const redacted = '[REDACTED]';
   const jwt =
@@ -113,6 +115,74 @@ void main() {
         expectClean(redactor.redactText(jsonEncode(reply)), secrets);
       },
     );
+  });
+
+  group('spec 004 recovery bodies (SC-008, research R10)', () {
+    // The four bodies the app sends to forgot-password, verify-otp,
+    // reset-password and change-password, with distinctive sample values.
+    const email = 'layla+004@example.com';
+    const code = '481516';
+    const newPassword = 'N3w-Pa55word';
+    const currentPassword = 'Old-Pa55word';
+    const planted = [email, code, newPassword, currentPassword];
+    const bodies = <String, Map<String, Object?>>{
+      'forgot-password': {'email': email},
+      'verify-otp': {'email': email, 'otp': code},
+      'reset-password': {
+        'email': email,
+        'otp': code,
+        'newPassword': newPassword,
+        'confirmPassword': newPassword,
+      },
+      'change-password': {
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+        'confirmPassword': newPassword,
+      },
+    };
+
+    void expectClean(Object? redactedValue) {
+      final json = jsonEncode(redactedValue);
+      for (final secret in planted) {
+        expect(json, isNot(contains(secret)), reason: secret);
+      }
+    }
+
+    for (final MapEntry(key: name, value: body) in bodies.entries) {
+      test('the $name body keeps no email, code or password', () {
+        final result = redactor.redact(body)! as Map<Object?, Object?>;
+
+        expectClean(result);
+        // Every key is still there, so a log still shows the shape.
+        expect(result.keys, unorderedEquals(body.keys));
+        expect(result.values, everyElement(redacted));
+      });
+
+      test('the $name body as text keeps no email, code or password', () {
+        expectClean(redactor.redactText(jsonEncode(body)));
+      });
+    }
+
+    test('every captured reply stays free of the planted values', () {
+      for (final name in recoveryFixtureNames) {
+        final body = authFixtureBody(name);
+        expectClean(redactor.redact(body));
+        expectClean(redactor.redactText(jsonEncode(body)));
+      }
+    });
+
+    test('a reply that echoed the email would have it removed', () {
+      // The captured replies never name the email; this guards against a
+      // server change that starts to.
+      const reply = <String, Object?>{
+        'success': true,
+        'message': 'A verification code has been sent to $email.',
+        'data': true,
+      };
+
+      expectClean(redactor.redact(reply));
+      expectClean(redactor.redactText(jsonEncode(reply)));
+    });
   });
 
   group('Redactor.redact (keys)', () {

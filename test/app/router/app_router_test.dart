@@ -22,7 +22,7 @@ import 'package:apply_uni_app/core/widgets/app_tab_bar.dart';
 import 'package:apply_uni_app/core/widgets/offline_banner.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/account_created_page.dart';
-import 'package:apply_uni_app/features/auth/presentation/pages/forgot_password_placeholder_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/forgot_password_email_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/how_it_works_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_up_page.dart';
@@ -39,6 +39,7 @@ import 'package:url_launcher_platform_interface/url_launcher_platform_interface.
 
 import '../../features/auth/auth_bloc_setup.dart';
 import '../../features/auth/auth_samples.dart';
+import '../../features/auth/recovery_test_setup.dart';
 import '../../features/auth/sign_in_test_setup.dart';
 import '../../features/auth/sign_up_test_setup.dart';
 import '../../helpers/fake_url_launcher.dart';
@@ -415,6 +416,7 @@ void main() {
       setUp(() {
         registerFakeSignIn(sl);
         registerFakeSignUp(sl);
+        registerFakeRecovery(sl);
       });
 
       // App provides AuthBloc above the router; Sign in reads it.
@@ -455,17 +457,35 @@ void main() {
         expect(find.byType(ShellPage), findsNothing);
       });
 
-      final pages = <String, Type>{
-        AppRoutes.welcomePath: WelcomePage,
-        AppRoutes.howItWorksPath: HowItWorksPage,
-        AppRoutes.signUpPath: SignUpPage,
-        AppRoutes.signInPath: SignInPage,
-        AppRoutes.forgotPasswordPath: ForgotPasswordPlaceholderPage,
+      // Each path, the page it opens and where it lands. A cold link to a
+      // later reset step lands on its first step (FR-028);
+      // recovery_routes_test.dart opens the step through the flow.
+      final pages = <String, (Type, String)>{
+        AppRoutes.welcomePath: (WelcomePage, AppRoutes.welcomePath),
+        AppRoutes.howItWorksPath: (HowItWorksPage, AppRoutes.howItWorksPath),
+        AppRoutes.signUpPath: (SignUpPage, AppRoutes.signUpPath),
+        AppRoutes.signInPath: (SignInPage, AppRoutes.signInPath),
+        AppRoutes.forgotPasswordPath: (
+          ForgotPasswordEmailPage,
+          AppRoutes.forgotPasswordPath,
+        ),
+        AppRoutes.forgotPasswordCodePath: (
+          ForgotPasswordEmailPage,
+          AppRoutes.forgotPasswordPath,
+        ),
+        AppRoutes.forgotPasswordNewPath: (
+          ForgotPasswordEmailPage,
+          AppRoutes.forgotPasswordPath,
+        ),
+        AppRoutes.forgotPasswordDonePath: (
+          ForgotPasswordEmailPage,
+          AppRoutes.forgotPasswordPath,
+        ),
       };
       test('every auth route has a page here', () {
         expect(pages.keys.toSet(), AppRoutes.authPaths);
       });
-      for (final MapEntry(key: path, value: page) in pages.entries) {
+      for (final MapEntry(key: path, value: (page, landsOn)) in pages.entries) {
         testWidgets('signed out, $path opens $page on the root navigator', (
           tester,
         ) async {
@@ -475,7 +495,7 @@ void main() {
           router.go(path);
           await tester.pumpAndSettle();
 
-          expect(location(router), path);
+          expect(location(router), landsOn);
           expect(find.byType(page), findsOneWidget);
           expect(find.byType(AppTabBar), findsNothing);
         });
@@ -570,6 +590,13 @@ void main() {
           'account-created',
           const AuthState.unauthenticated(
             reason: UnauthReason.accountCreated,
+            prefillEmail: 'student+003@example.com',
+          ),
+        ),
+        (
+          'password-updated (004)',
+          const AuthState.unauthenticated(
+            reason: UnauthReason.passwordReset,
             prefillEmail: 'student+003@example.com',
           ),
         ),

@@ -137,7 +137,9 @@ Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
   - Integer enums (`UserType`, `ClientStatus 1–22`, `RequestStatus`, `PaymentMethod`, …) are
     mapped to Dart enums only once their meanings are confirmed. Unknown values map to an
     `unknown` case — never crash.
-- Timeouts: connect 15s, receive 30s; uploads use a longer send timeout.
+- Timeouts: connect 15s, receive 30s; uploads use a longer send timeout. A named endpoint may
+  use a longer receive timeout when its spec's plan records why (Complexity Tracking) and Maro
+  approves it.
 - Interceptors: auth header, logging (debug only, redacted, never logs multipart bodies), error
   mapping, connectivity check.
 - Document uploads (`POST /api/Data/upload`, multipart: `File`, `Name`, `CreatedDate`, `SheetId`):
@@ -393,4 +395,4 @@ other violation requires amending `CLAUDE.md` first.*
 5. **Compliance review.** Every `plan.md` MUST pass the Constitution Check before Phase 0 and after
    Phase 1. Every PR MUST be reviewed against the Definition of Done (Principle XIV).
 
-**Version**: 1.12.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-10-26
+**Version**: 1.13.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-10-28

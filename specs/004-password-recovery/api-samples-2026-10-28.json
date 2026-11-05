@@ -1,0 +1,780 @@
+{
+ "capturedAt": "2026-10-28T13:20:00+0300 to 13:44",
+ "baseUrl": "https://system.abeereducation.com",
+ "auth": "two test accounts from env/capture.json: the spec 003 account (sign-in and a wrong current password only, its password never changed) and the recovery account Maro created for this spec (RecoveryEmail). Every request that created an account, sent an email or changed a password was approved by Maro on 2026-10-28, except change_same_as_current: a change to the password the account already had, sent by the script though it wasn't on the approved list. It returned 200 and left the password unchanged; Maro was told. Emails, codes, passwords, tokens, ids, names and phone numbers are masked; no password is recorded",
+ "finalState": "RecoveryPassword in env/capture.json holds the recovery account's current password (checked by login_final); the spec 003 account's password is unchanged",
+ "results": [
+  {
+   "step": "forgot_validation",
+   "at": "2026-10-28T13:22:04+03:00",
+   "endpoint": "POST /api/Auth/forgot-password",
+   "request": "{}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/problem+json; charset=utf-8"
+   },
+   "body": {
+    "errors": {
+     "Email": [
+      "The Email field is required."
+     ]
+    },
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+    "title": "One or more validation errors occurred.",
+    "status": 400,
+    "traceId": "00-<32 hex>-<16 hex>-00"
+   },
+   "note": ""
+  },
+  {
+   "step": "verify_validation",
+   "at": "2026-10-28T13:22:05+03:00",
+   "endpoint": "POST /api/Auth/verify-otp",
+   "request": "{}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/problem+json; charset=utf-8"
+   },
+   "body": {
+    "errors": {
+     "Otp": [
+      "The Otp field is required."
+     ],
+     "Email": [
+      "The Email field is required."
+     ]
+    },
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+    "title": "One or more validation errors occurred.",
+    "status": 400,
+    "traceId": "00-<32 hex>-<16 hex>-00"
+   },
+   "note": ""
+  },
+  {
+   "step": "reset_validation",
+   "at": "2026-10-28T13:22:07+03:00",
+   "endpoint": "POST /api/Auth/reset-password",
+   "request": "{}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/problem+json; charset=utf-8"
+   },
+   "body": {
+    "errors": {
+     "Otp": [
+      "The Otp field is required."
+     ],
+     "Email": [
+      "The Email field is required."
+     ],
+     "NewPassword": [
+      "The NewPassword field is required."
+     ],
+     "ConfirmPassword": [
+      "The ConfirmPassword field is required."
+     ]
+    },
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+    "title": "One or more validation errors occurred.",
+    "status": 400,
+    "traceId": "00-<32 hex>-<16 hex>-00"
+   },
+   "note": ""
+  },
+  {
+   "step": "change_no_token",
+   "at": "2026-10-28T13:22:08+03:00",
+   "endpoint": "POST /api/Auth/change-password",
+   "request": "{}",
+   "status": 401,
+   "headers": {
+    "content-type": null
+   },
+   "body": null,
+   "note": ""
+  },
+  {
+   "step": "verify_unknown_email",
+   "at": "2026-10-28T13:22:09+03:00",
+   "endpoint": "POST /api/Auth/verify-otp",
+   "request": "{\"email\": \"student@example.com\", \"otp\": \"000000\"}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Invalid or expired code",
+    "data": null
+   },
+   "note": "email with no account, made-up code"
+  },
+  {
+   "step": "reset_unknown_email",
+   "at": "2026-10-28T13:22:10+03:00",
+   "endpoint": "POST /api/Auth/reset-password",
+   "request": "{\"email\": \"student@example.com\", \"otp\": \"000000\", \"newPassword\": \"Aa1!aaa\", \"confirmPassword\": \"Aa1!aaa\"}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Invalid or expired code",
+    "data": null
+   },
+   "note": "email with no account, made-up code"
+  },
+  {
+   "step": "login",
+   "at": "2026-10-28T13:22:11+03:00",
+   "endpoint": "POST /api/Auth/login",
+   "request": "{\"email\": \"student@example.com\", \"password\": \"<password>\", \"deviceToken\": null}",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "token": "<jwt>",
+     "expiration": "<captured>",
+     "user": {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "role": "Client",
+      "firstName": "Test",
+      "lastName": "Student",
+      "phoneNumber": "01000000000",
+      "email": "student@example.com",
+      "referralCode": null
+     }
+    }
+   },
+   "note": "sign in to get a token"
+  },
+  {
+   "step": "change_validation",
+   "at": "2026-10-28T13:22:13+03:00",
+   "endpoint": "POST /api/Auth/change-password",
+   "request": "{}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/problem+json; charset=utf-8"
+   },
+   "body": {
+    "errors": {
+     "NewPassword": [
+      "The NewPassword field is required."
+     ],
+     "ConfirmPassword": [
+      "The ConfirmPassword field is required."
+     ],
+     "CurrentPassword": [
+      "The CurrentPassword field is required."
+     ]
+    },
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+    "title": "One or more validation errors occurred.",
+    "status": 400,
+    "traceId": "00-<32 hex>-<16 hex>-00"
+   },
+   "note": "empty body with a valid token"
+  },
+  {
+   "step": "change_wrong_current",
+   "at": "2026-10-28T13:22:14+03:00",
+   "endpoint": "POST /api/Auth/change-password",
+   "request": "{\"currentPassword\": \"<wrong password>\", \"newPassword\": \"<password>\", \"confirmPassword\": \"<password>\"}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Incorrect password.",
+    "data": null
+   },
+   "note": "wrong current password; new password is the unchanged real one"
+  },
+  {
+   "step": "create_recovery_account",
+   "at": "2026-10-28T13:27:13+03:00",
+   "endpoint": "POST /api/Auth/create",
+   "request": "{\"email\": \"student@example.com\", \"userName\": \"student@example.com\", \"firstName\": \"Test\", \"lastName\": \"Student\", \"password\": \"<password>\", \"phoneNumber\": \"01000000000\", \"userType\": 2}",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "id": "00000000-0000-0000-0000-000000000001",
+     "userName": "student@example.com",
+     "email": "student@example.com"
+    }
+   },
+   "note": "Maro approved 2026-10-28: the recovery test account"
+  },
+  {
+   "step": "forgot_success_first",
+   "at": "2026-10-28T13:27:16+03:00",
+   "endpoint": "POST /api/Auth/forgot-password",
+   "request": "{\"email\": \"student@example.com\"}",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "If an account exists for this email, a verification code has been sent.",
+    "data": true
+   },
+   "note": "Maro approved 2026-10-28: sends a code to the test inbox"
+  },
+  {
+   "step": "forgot_repeat_immediate",
+   "at": "2026-10-28T13:27:17+03:00",
+   "endpoint": "POST /api/Auth/forgot-password",
+   "request": "{\"email\": \"student@example.com\"}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Please wait 60 seconds before requesting a new code.",
+    "data": null
+   },
+   "note": "Maro approved 2026-10-28: sends a code to the test inbox"
+  },
+  {
+   "step": "verify_wrong_code",
+   "at": "2026-10-28T13:30:47+03:00",
+   "endpoint": "POST /api/Auth/verify-otp",
+   "request": "{\"email\": \"student@example.com\", \"otp\": \"000000\"}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Invalid or expired code",
+    "data": null
+   },
+   "note": "a wrong code for an account with a live code"
+  },
+  {
+   "step": "verify_success",
+   "at": "2026-10-28T13:30:55+03:00",
+   "endpoint": "POST /api/Auth/verify-otp",
+   "request": "{\"email\": \"student@example.com\", \"otp\": \"123456\"}",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Code verified",
+    "data": true
+   },
+   "note": "the emailed code"
+  },
+  {
+   "step": "verify_same_code_again",
+   "at": "2026-10-28T13:30:56+03:00",
+   "endpoint": "POST /api/Auth/verify-otp",
+   "request": "{\"email\": \"student@example.com\", \"otp\": \"123456\"}",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Code verified",
+    "data": true
+   },
+   "note": "the same code again: does checking use it up?"
+  },
+  {
+   "step": "reset_success",
+   "at": "2026-10-28T13:30:58+03:00",
+   "endpoint": "POST /api/Auth/reset-password",
+   "request": "{\"email\": \"student@example.com\", \"otp\": \"123456\", \"newPassword\": \"<new password>\", \"confirmPassword\": \"<new password>\"}",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Password has been reset successfully",
+    "data": true
+   },
+   "note": "Maro approved 2026-10-28: the code verify-otp accepted"
+  },
+  {
+   "step": "login_new_password",
+   "at": "2026-10-28T13:30:59+03:00",
+   "endpoint": "POST /api/Auth/login",
+   "request": "{\"email\": \"student@example.com\", \"password\": \"<new password>\", \"deviceToken\": null}",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "token": "<jwt>",
+     "expiration": "<captured>",
+     "user": {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "role": "Client",
+      "firstName": "Test",
+      "lastName": "Student",
+      "phoneNumber": "01000000000",
+      "email": "student@example.com",
+      "referralCode": null
+     }
+    }
+   },
+   "note": "sign in with the new password"
+  },
+  {
+   "step": "login_old_password",
+   "at": "2026-10-28T13:31:00+03:00",
+   "endpoint": "POST /api/Auth/login",
+   "request": "{\"email\": \"student@example.com\", \"password\": \"<password>\", \"deviceToken\": null}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Invalid Email or Password",
+    "data": null
+   },
+   "note": "sign in with the old password"
+  },
+  {
+   "step": "forgot_unknown_email",
+   "at": "2026-10-28T13:34:18+03:00",
+   "endpoint": "POST /api/Auth/forgot-password",
+   "request": "{\"email\": \"student@example.com\"}",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "If an account exists for this email, a verification code has been sent.",
+    "data": true
+   },
+   "note": "Maro approved 2026-10-28: an email with no account"
+  },
+  {
+   "step": "verify_after_reset",
+   "at": "2026-10-28T13:34:21+03:00",
+   "endpoint": "POST /api/Auth/verify-otp",
+   "request": "{\"email\": \"student@example.com\", \"otp\": \"123456\"}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Code has expired. Please request a new code.",
+    "data": null
+   },
+   "note": "the code already used by a successful reset"
+  },
+  {
+   "step": "login_before_second_reset",
+   "at": "2026-10-28T13:34:48+03:00",
+   "endpoint": "POST /api/Auth/login",
+   "request": "{\"email\": \"student@example.com\", \"password\": \"<password>\", \"deviceToken\": null}",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "token": "<jwt>",
+     "expiration": "<captured>",
+     "user": {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "role": "Client",
+      "firstName": "Test",
+      "lastName": "Student",
+      "phoneNumber": "01000000000",
+      "email": "student@example.com",
+      "referralCode": null
+     }
+    }
+   },
+   "note": "keeps a token from before the next reset"
+  },
+  {
+   "step": "forgot_code_b",
+   "at": "2026-10-28T13:34:50+03:00",
+   "endpoint": "POST /api/Auth/forgot-password",
+   "request": "{\"email\": \"student@example.com\"}",
+   "status": null,
+   "headers": {},
+   "body": null,
+   "note": "Maro approved 2026-10-28. No reply within the 30 s receive timeout, but code B reached the inbox at 13:34 (Maro)."
+  },
+  {
+   "step": "forgot_code_c",
+   "at": "2026-10-28T13:38:26+03:00",
+   "endpoint": "POST /api/Auth/forgot-password",
+   "request": "{\"email\": \"student@example.com\"}",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "If an account exists for this email, a verification code has been sent.",
+    "data": true
+   },
+   "note": "Maro approved 2026-10-28: code C",
+   "seconds": 52.0
+  },
+  {
+   "step": "verify_older_code",
+   "at": "2026-10-28T13:41:36+03:00",
+   "endpoint": "POST /api/Auth/verify-otp",
+   "request": "{\"email\": \"student@example.com\", \"otp\": \"123456\"}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Invalid or expired code",
+    "data": null
+   },
+   "note": "code B, after code C was sent",
+   "seconds": 9.4
+  },
+  {
+   "step": "verify_wrong_timed_out",
+   "at": "2026-10-28T13:41:30+03:00",
+   "endpoint": "POST /api/Auth/verify-otp",
+   "request": "{\"email\": \"student@example.com\", \"otp\": \"000000\"}",
+   "status": null,
+   "headers": {
+    "content-type": null
+   },
+   "body": null,
+   "note": "attempt-limit probe, first run: no reply within 30 s; the server may have counted it"
+  },
+  {
+   "step": "verify_wrong_1_of_5",
+   "at": "2026-10-28T13:42:49+03:00",
+   "endpoint": "POST /api/Auth/verify-otp",
+   "request": "{\"email\": \"student@example.com\", \"otp\": \"000000\"}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Invalid or expired code",
+    "data": null
+   },
+   "note": "attempt-limit probe",
+   "seconds": 12.1
+  },
+  {
+   "step": "verify_wrong_2_of_5",
+   "at": "2026-10-28T13:42:51+03:00",
+   "endpoint": "POST /api/Auth/verify-otp",
+   "request": "{\"email\": \"student@example.com\", \"otp\": \"111111\"}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Invalid or expired code",
+    "data": null
+   },
+   "note": "attempt-limit probe",
+   "seconds": 2.4
+  },
+  {
+   "step": "verify_wrong_3_of_5",
+   "at": "2026-10-28T13:42:55+03:00",
+   "endpoint": "POST /api/Auth/verify-otp",
+   "request": "{\"email\": \"student@example.com\", \"otp\": \"222222\"}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Invalid or expired code",
+    "data": null
+   },
+   "note": "attempt-limit probe",
+   "seconds": 3.6
+  },
+  {
+   "step": "verify_wrong_4_of_5",
+   "at": "2026-10-28T13:42:58+03:00",
+   "endpoint": "POST /api/Auth/verify-otp",
+   "request": "{\"email\": \"student@example.com\", \"otp\": \"333333\"}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Too many attempts. Please request a new code.",
+    "data": null
+   },
+   "note": "attempt-limit probe",
+   "seconds": 3.3
+  },
+  {
+   "step": "verify_wrong_5_of_5",
+   "at": "2026-10-28T13:43:04+03:00",
+   "endpoint": "POST /api/Auth/verify-otp",
+   "request": "{\"email\": \"student@example.com\", \"otp\": \"444444\"}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Code has expired. Please request a new code.",
+    "data": null
+   },
+   "note": "attempt-limit probe",
+   "seconds": 5.9
+  },
+  {
+   "step": "verify_after_5_wrong",
+   "at": "2026-10-28T13:43:08+03:00",
+   "endpoint": "POST /api/Auth/verify-otp",
+   "request": "{\"email\": \"student@example.com\", \"otp\": \"654321\"}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Code has expired. Please request a new code.",
+    "data": null
+   },
+   "note": "code C after 5 wrong codes: is it locked?",
+   "seconds": 3.8
+  },
+  {
+   "step": "reset_weak_password",
+   "at": "2026-10-28T13:43:12+03:00",
+   "endpoint": "POST /api/Auth/reset-password",
+   "request": "{\"email\": \"student@example.com\", \"otp\": \"654321\", \"newPassword\": \"abc\", \"confirmPassword\": \"abc\"}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Passwords must be at least 6 characters. | Passwords must have at least one non alphanumeric character. | Passwords must have at least one digit ('0'-'9'). | Passwords must have at least one uppercase ('A'-'Z').",
+    "data": null
+   },
+   "note": "a new password that breaks the rules",
+   "seconds": 3.7
+  },
+  {
+   "step": "reset_second_success",
+   "at": "2026-10-28T13:43:16+03:00",
+   "endpoint": "POST /api/Auth/reset-password",
+   "request": "{\"email\": \"student@example.com\", \"otp\": \"654321\", \"newPassword\": \"<new password>\", \"confirmPassword\": \"<new password>\"}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Code has expired. Please request a new code.",
+    "data": null
+   },
+   "note": "Maro approved 2026-10-28: code C",
+   "seconds": 4.5
+  },
+  {
+   "step": "change_old_token_after_reset",
+   "at": "2026-10-28T13:43:18+03:00",
+   "endpoint": "POST /api/Auth/change-password",
+   "request": "{\"currentPassword\": \"<wrong password>\", \"newPassword\": \"<password>\", \"confirmPassword\": \"<password>\"}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Incorrect password.",
+    "data": null
+   },
+   "note": "token from before the reset; 401 = reset ended it",
+   "seconds": 1.7
+  },
+  {
+   "step": "login_for_change",
+   "at": "2026-10-28T13:43:21+03:00",
+   "endpoint": "POST /api/Auth/login",
+   "request": "{\"email\": \"student@example.com\", \"password\": \"<password>\", \"deviceToken\": null}",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "token": "<jwt>",
+     "expiration": "<captured>",
+     "user": {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "role": "Client",
+      "firstName": "Test",
+      "lastName": "Student",
+      "phoneNumber": "01000000000",
+      "email": "student@example.com",
+      "referralCode": null
+     }
+    }
+   },
+   "note": "",
+   "seconds": 2.9
+  },
+  {
+   "step": "change_weak_password",
+   "at": "2026-10-28T13:43:29+03:00",
+   "endpoint": "POST /api/Auth/change-password",
+   "request": "{\"currentPassword\": \"<password>\", \"newPassword\": \"abc\", \"confirmPassword\": \"abc\"}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Passwords must be at least 6 characters. | Passwords must have at least one non alphanumeric character. | Passwords must have at least one digit ('0'-'9'). | Passwords must have at least one uppercase ('A'-'Z').",
+    "data": null
+   },
+   "note": "a new password that breaks the rules",
+   "seconds": 8.8
+  },
+  {
+   "step": "change_confirm_mismatch",
+   "at": "2026-10-28T13:43:30+03:00",
+   "endpoint": "POST /api/Auth/change-password",
+   "request": "{\"currentPassword\": \"<password>\", \"newPassword\": \"<new password 2>\", \"confirmPassword\": \"<new password 2>x\"}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/problem+json; charset=utf-8"
+   },
+   "body": {
+    "errors": {
+     "ConfirmPassword": [
+      "The new password and confirmation password do not match."
+     ]
+    },
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+    "title": "One or more validation errors occurred.",
+    "status": 400,
+    "traceId": "00-<32 hex>-<16 hex>-00"
+   },
+   "note": "confirm doesn't match",
+   "seconds": 0.7
+  },
+  {
+   "step": "change_same_as_current",
+   "at": "2026-10-28T13:43:34+03:00",
+   "endpoint": "POST /api/Auth/change-password",
+   "request": "{\"currentPassword\": \"<password>\", \"newPassword\": \"<password>\", \"confirmPassword\": \"<password>\"}",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Password changed successfully",
+    "data": true
+   },
+   "note": "NOT on Maro's approved list: sent by the script by mistake. The new password equals the current one, so nothing changed",
+   "seconds": 3.9
+  },
+  {
+   "step": "change_success",
+   "at": "2026-10-28T13:43:37+03:00",
+   "endpoint": "POST /api/Auth/change-password",
+   "request": "{\"currentPassword\": \"<password>\", \"newPassword\": \"<new password 3>\", \"confirmPassword\": \"<new password 3>\"}",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Password changed successfully",
+    "data": true
+   },
+   "note": "Maro approved 2026-10-28",
+   "seconds": 3.1
+  },
+  {
+   "step": "change_same_token_after_change",
+   "at": "2026-10-28T13:43:40+03:00",
+   "endpoint": "POST /api/Auth/change-password",
+   "request": "{\"currentPassword\": \"<wrong password>\", \"newPassword\": \"<new password 3>\", \"confirmPassword\": \"<new password 3>\"}",
+   "status": 400,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Incorrect password.",
+    "data": null
+   },
+   "note": "same token after a successful change; 401 = change ended it",
+   "seconds": 2.9
+  },
+  {
+   "step": "login_final",
+   "at": "2026-10-28T13:43:42+03:00",
+   "endpoint": "POST /api/Auth/login",
+   "request": "{\"email\": \"student@example.com\", \"password\": \"<new password 3>\", \"deviceToken\": null}",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "token": "<jwt>",
+     "expiration": "<captured>",
+     "user": {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "role": "Client",
+      "firstName": "Test",
+      "lastName": "Student",
+      "phoneNumber": "01000000000",
+      "email": "student@example.com",
+      "referralCode": null
+     }
+    }
+   },
+   "note": "the final password in env/capture.json",
+   "seconds": 2.0
+  }
+ ]
+}

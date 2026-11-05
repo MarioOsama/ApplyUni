@@ -1,6 +1,11 @@
 import 'package:apply_uni_app/core/logging/redactor.dart';
+import 'package:apply_uni_app/features/auth/data/models/change_password_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/create_account_request_model.dart';
+import 'package:apply_uni_app/features/auth/data/models/forgot_password_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/login_request_model.dart';
+import 'package:apply_uni_app/features/auth/data/models/reset_password_request_model.dart';
+import 'package:apply_uni_app/features/auth/data/models/verify_otp_request_model.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/password_recovery_params.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../auth_samples.dart';
@@ -76,5 +81,74 @@ void main() {
         expect(text, isNot(contains(value)), reason: value);
       }
     }
+  });
+
+  group('spec 004 request models (contracts/recovery-api.md §1)', () {
+    const email = 'student@example.com';
+    const code = '000000';
+    // Spaces at both ends: passwords are sent exactly as typed.
+    const newPassword = ' N3w Pa55 ';
+    const currentPassword = ' Old Pa55 ';
+
+    void expectNothingPrinted(Object model) {
+      final text = model.toString();
+      for (final value in ['example.com', code, 'Pa55']) {
+        expect(text, isNot(contains(value)), reason: value);
+      }
+    }
+
+    test("ForgotPasswordRequestModel: exactly Swagger's keys", () {
+      final model = ForgotPasswordRequestModel.fromParams(
+        const RequestCodeParams(email: email),
+      );
+
+      expect(model.toJson(), {'email': email});
+      expectNothingPrinted(model);
+    });
+
+    test("VerifyOtpRequestModel: exactly Swagger's keys", () {
+      final model = VerifyOtpRequestModel.fromParams(
+        const VerifyCodeParams(email: email, code: code),
+      );
+
+      expect(model.toJson(), {'email': email, 'otp': code});
+      expectNothingPrinted(model);
+    });
+
+    test("ResetPasswordRequestModel: exactly Swagger's keys; the "
+        'confirmation is the new password, untrimmed', () {
+      final model = ResetPasswordRequestModel.fromParams(
+        const ResetPasswordParams(
+          email: email,
+          code: code,
+          newPassword: newPassword,
+        ),
+      );
+
+      expect(model.toJson(), {
+        'email': email,
+        'otp': code,
+        'newPassword': newPassword,
+        'confirmPassword': newPassword,
+      });
+      expectNothingPrinted(model);
+    });
+
+    test("ChangePasswordRequestModel: exactly Swagger's keys; the "
+        'confirmation is the new password, untrimmed', () {
+      final model = ChangePasswordRequestModel.fromParams(
+        const ChangePasswordParams(
+          currentPassword: currentPassword,
+          newPassword: newPassword,
+        ),
+      );
+
+      expect(model.toJson(), {
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+        'confirmPassword': newPassword,
+      });
+      expectNothingPrinted(model);
+    });
   });
 }

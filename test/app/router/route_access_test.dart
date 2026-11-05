@@ -16,6 +16,31 @@ void main() {
       }
     });
 
+    test('every password-reset step is public, for signed-out students and '
+        'guests (spec 004)', () {
+      for (final path in [
+        AppRoutes.forgotPasswordPath,
+        AppRoutes.forgotPasswordCodePath,
+        AppRoutes.forgotPasswordNewPath,
+        AppRoutes.forgotPasswordDonePath,
+        '${AppRoutes.forgotPasswordCodePath}?from=%2Fsaved',
+      ]) {
+        expect(accessOf(path), RouteAccess.public, reason: path);
+      }
+    });
+
+    test('Change password and its own-account reset are account-only '
+        '(spec 004)', () {
+      for (final path in [
+        AppRoutes.changePasswordPath,
+        AppRoutes.changePasswordResetPath,
+        AppRoutes.changePasswordResetCodePath,
+        AppRoutes.changePasswordResetNewPath,
+      ]) {
+        expect(accessOf(path), RouteAccess.accountOnly, reason: path);
+      }
+    });
+
     test('the tab roots and / are guest-allowed', () {
       for (final path in [
         AppRoutes.homePath,
@@ -58,6 +83,11 @@ void main() {
       '/dev',
       '/sign-in',
       '/account-created',
+      '/profile/change-password',
+      '/profile/change-password/reset',
+      '/profile/change-password/reset/code',
+      '/profile/change-password/reset/new-password',
+      '/forgot-password/code',
     };
     bool matches(String path) => known.contains(Uri.parse(path).path);
 
@@ -97,11 +127,36 @@ void main() {
         '/welcome',
         '/welcome/how-it-works',
         '/forgot-password',
+        '/forgot-password/code',
+        '/forgot-password/new-password',
+        '/forgot-password/done',
         '/account-created',
         '/account-created?from=%2Fsaved',
       ]) {
         expect(isValidReturnPath(from, matches), isFalse, reason: from);
       }
+    });
+
+    test('the own-account reset and everything under it is dropped '
+        '(spec 004 recovery-routing §1)', () {
+      for (final from in [
+        '/profile/change-password/reset',
+        '/profile/change-password/reset/code',
+        '/profile/change-password/reset/new-password',
+        '/profile/change-password/reset/new-password?x=1',
+      ]) {
+        expect(isValidReturnPath(from, matches), isFalse, reason: from);
+      }
+    });
+
+    test('Change password itself stays a valid return path', () {
+      expect(isValidReturnPath('/profile/change-password', matches), isTrue);
+      // Only the reset path and its children are excluded, not a path that
+      // merely starts with the same letters.
+      expect(
+        isValidReturnPath('/profile/change-password/resetx', (_) => true),
+        isTrue,
+      );
     });
 
     test('a malformed URI is dropped', () {

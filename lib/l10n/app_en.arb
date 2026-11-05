@@ -654,10 +654,202 @@
   },
   "forgotPasswordTitle": "Reset your password",
   "@forgotPasswordTitle": {
-    "description": "Title of the password recovery screen, opened from \"Forgot password?\" on Sign in."
+    "description": "Large title of the Reset email screen (step 1 of 3 of password recovery), opened from \"Forgot password?\" on Sign in."
   },
-  "forgotPasswordPlaceholderBody": "Resetting your password from the app is coming soon.",
-  "@forgotPasswordPlaceholderBody": {
-    "description": "Text on the temporary password recovery screen, until that feature is built in a later release."
+  "resetEmailBody": "Enter your account email and we’ll send you a 6-digit code.",
+  "@resetEmailBody": {
+    "description": "Line under the title of the Reset email screen (step 1 of 3 of password recovery). Keep the Western digit 6 in every language."
+  },
+  "resetSendCode": "Send code",
+  "@resetSendCode": {
+    "description": "Main button on the Reset email screen. It asks the server to email a 6-digit code."
+  },
+  "resetSendingHint": "Sending can take up to a minute.",
+  "@resetSendingHint": {
+    "description": "Line under the Send code button while a code is being requested. It shows for every email, as soon as the request starts."
+  },
+  "resetRememberedIt": "Remembered it?",
+  "@resetRememberedIt": {
+    "description": "Text at the bottom of the Reset email screen, before the resetSignInLink link. \"it\" is the password."
+  },
+  "resetSignInLink": "Sign in",
+  "@resetSignInLink": {
+    "description": "Link after resetRememberedIt at the bottom of the Reset email screen. It goes back to the Sign in screen."
+  },
+  "resetCodeTitle": "Enter the code",
+  "@resetCodeTitle": {
+    "description": "Large title of the code screen (step 2 of 3 of password recovery)."
+  },
+  "resetCodeSentTo": "If {email} has an account, we’ve sent it a code.",
+  "@resetCodeSentTo": {
+    "description": "Line under the title of the code screen. email is the address the student typed; keep {email} unchanged. The sentence must not say whether the email has an account.",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "resetCodeSpamHint": "Didn’t get it? Check your spam folder.",
+  "@resetCodeSpamHint": {
+    "description": "Hint under the code boxes on the code screen."
+  },
+  "resetResendIn": "Resend in {time}",
+  "@resetResendIn": {
+    "description": "Countdown under the code boxes until a new code can be requested. time is minutes and seconds, such as 0:42, formatted by the app with Western digits (0-9) in every language; keep {time} unchanged.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "resetResendCode": "Resend code",
+  "@resetResendCode": {
+    "description": "Link under the code boxes, once the countdown ends. It asks for a new code for the same email."
+  },
+  "resetResendUnavailable": "Resend code, not available yet",
+  "@resetResendUnavailable": {
+    "description": "Read by screen readers on the countdown line while a new code can't be requested yet."
+  },
+  "resetResendAvailable": "You can request a new code now.",
+  "@resetResendAvailable": {
+    "description": "Announced by screen readers when the countdown ends and a new code can be requested."
+  },
+  "resetNewCodeSent": "New code requested. Check your email.",
+  "@resetNewCodeSent": {
+    "description": "Short confirmation on the code screen after Resend code. It must not say whether the email has an account."
+  },
+  "resetCodeChecking": "Checking the code…",
+  "@resetCodeChecking": {
+    "description": "Shown on the code screen while the code just entered is being checked."
+  },
+  "resetCodeWrong": "That code didn’t work. Check it, or request a new one.",
+  "@resetCodeWrong": {
+    "description": "Error on the code screen when the code entered is wrong."
+  },
+  "resetCodeExpired": "This code has expired. Request a new one.",
+  "@resetCodeExpired": {
+    "description": "Error on the code screen when the code is no longer valid."
+  },
+  "resetCodeTooMany": "Too many wrong codes. Try again later.",
+  "@resetCodeTooMany": {
+    "description": "Error on the code screen after too many wrong codes: that code no longer works. The resend link still offers a new one once its countdown ends."
+  },
+  "otpFieldLabel": "Code",
+  "@otpFieldLabel": {
+    "description": "Read by screen readers for the row of six code boxes on the code screen."
+  },
+  "otpDigitOf": "digit {position} of {total}",
+  "@otpDigitOf": {
+    "description": "Read by screen readers after otpFieldLabel: which box is next, such as \"digit 2 of 6\". Keep {position} and {total} unchanged.",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "resetNewPasswordTitle": "Choose a new password",
+  "@resetNewPasswordTitle": {
+    "description": "Large title of the new password screen (step 3 of 3 of password recovery)."
+  },
+  "newPasswordLabel": "New password",
+  "@newPasswordLabel": {
+    "description": "Label above the new password field, on the new password screen and on Change password."
+  },
+  "confirmPasswordLabel": "Confirm password",
+  "@confirmPasswordLabel": {
+    "description": "Label above the field where the new password is typed again, on the new password screen of password recovery."
+  },
+  "confirmNewPasswordLabel": "Confirm new password",
+  "@confirmNewPasswordLabel": {
+    "description": "Label above the field where the new password is typed again, on the Change password screen."
+  },
+  "passwordsMatch": "Passwords match",
+  "@passwordsMatch": {
+    "description": "Shown with a tick under the confirmation field once it matches the new password."
+  },
+  "errorPasswordsDontMatch": "Passwords don’t match.",
+  "@errorPasswordsDontMatch": {
+    "description": "Error under the confirmation field when it differs from the new password."
+  },
+  "errorConfirmEmpty": "Enter the new password again.",
+  "@errorConfirmEmpty": {
+    "description": "Error under the empty confirmation field when the form is submitted."
+  },
+  "resetSaveAndSignIn": "Save and sign in",
+  "@resetSaveAndSignIn": {
+    "description": "Main button on the new password screen. It sets the new password and signs the student in."
+  },
+  "passwordUpdatedTitle": "Password updated",
+  "@passwordUpdatedTitle": {
+    "description": "Large title of the screen shown after the password was reset and the student is signed in."
+  },
+  "passwordUpdatedBody": "You’re signed in with your new password. Use it next time you sign in on another device.",
+  "@passwordUpdatedBody": {
+    "description": "Text under the title of the Password updated screen."
+  },
+  "passwordUpdatedSignedInAs": "Signed in as {email}",
+  "@passwordUpdatedSignedInAs": {
+    "description": "Line on the Password updated screen saying which email the student is signed in with. email is the address; keep {email} unchanged.",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "passwordUpdatedContinue": "Continue",
+  "@passwordUpdatedContinue": {
+    "description": "Button on the Password updated screen that opens the app."
+  },
+  "signInPasswordUpdatedBanner": "Password updated. Sign in with your new password.",
+  "@signInPasswordUpdatedBanner": {
+    "description": "Note at the top of the Sign in screen when the password was reset but the app couldn't sign the student in by itself. The email is already filled in."
+  },
+  "profileChangePassword": "Change password",
+  "@profileChangePassword": {
+    "description": "Row on the Profile tab that opens the Change password screen."
+  },
+  "changePasswordTitle": "Change password",
+  "@changePasswordTitle": {
+    "description": "Large title of the Change password screen."
+  },
+  "changePasswordStaySignedIn": "You’ll stay signed in on this device.",
+  "@changePasswordStaySignedIn": {
+    "description": "Line under the title of the Change password screen."
+  },
+  "currentPasswordLabel": "Current password",
+  "@currentPasswordLabel": {
+    "description": "Label above the current password field on the Change password screen."
+  },
+  "changePasswordForgotCurrent": "Forgot your current password?",
+  "@changePasswordForgotCurrent": {
+    "description": "Link under the Update password button. It opens password recovery for the signed-in student's own email."
+  },
+  "changePasswordButton": "Update password",
+  "@changePasswordButton": {
+    "description": "Main button on the Change password screen."
+  },
+  "changePasswordWaitCountdown": "Try again in {seconds} s",
+  "@changePasswordWaitCountdown": {
+    "description": "Label of the disabled Update password button after 5 wrong current passwords in a row, counting down to when the student can try again. seconds is the number of seconds left (30 at most); keep {seconds} unchanged, it is shown with Western digits (0-9) in every language. \"s\" is the short form of seconds.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "errorCurrentPasswordWrong": "Your current password is incorrect.",
+  "@errorCurrentPasswordWrong": {
+    "description": "Error under the current password field on Change password when the server says it is wrong."
+  },
+  "errorPasswordSameAsCurrent": "Choose a password different from your current one.",
+  "@errorPasswordSameAsCurrent": {
+    "description": "Error under the new password field on Change password when it is the same as the current password."
+  },
+  "passwordUpdatedSnackbar": "Password updated",
+  "@passwordUpdatedSnackbar": {
+    "description": "Short message shown on the Profile tab after the password was changed, or reset from Change password."
   }
 }

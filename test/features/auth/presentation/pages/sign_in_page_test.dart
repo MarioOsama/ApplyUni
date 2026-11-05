@@ -43,6 +43,7 @@ void main() {
   late MockConnectivityCubit connectivity;
   late int backs;
   late int forgots;
+  String? forgotEmail;
   late int creates;
 
   setUpAll(() => registerFallbackValue(AppLanguage.en));
@@ -63,6 +64,7 @@ void main() {
       initialState: const ConnectivityState(),
     );
     backs = forgots = creates = 0;
+    forgotEmail = null;
   });
 
   /// Sign in as its route builds it, over the fake use cases.
@@ -94,7 +96,10 @@ void main() {
       child: SignInPage(
         isRoot: isRoot,
         onBack: () => backs++,
-        onForgotPassword: () => forgots++,
+        onForgotPassword: (email) {
+          forgots++;
+          forgotEmail = email;
+        },
         onCreateAccount: () => creates++,
         onContinueAsGuest: () {},
       ),
@@ -446,12 +451,41 @@ void main() {
         );
       });
 
-      testWidgets('the links open Forgot password and Create account', (
-        tester,
-      ) async {
+      testWidgets('after "reset but not signed in", the note and the email '
+          'are there (004 FR-019)', (tester) async {
+        await pumpAuthPage(
+          tester,
+          page(
+            banner: SignInBanner.passwordUpdated,
+            prefill: 'student@example.com',
+          ),
+          locale: lang,
+        );
+
+        expect(
+          find.descendant(
+            of: find.byType(AppBanner),
+            matching: find.textContaining(
+              l10n.signInPasswordUpdatedBanner,
+              findRichText: true,
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          textOf(tester, input(l10n.authEmailLabel)),
+          'student@example.com',
+        );
+      });
+
+      testWidgets('the links open Forgot password, with the email typed so '
+          'far, and Create account', (tester) async {
         await pumpAuthPage(tester, page(), locale: lang);
+        await tester.enterText(input(l10n.authEmailLabel), 'Student@Ex');
 
         await tester.tap(find.text(l10n.signInForgotPassword));
+        // As typed: the reset flow trims and lower-cases it when it sends.
+        expect(forgotEmail, 'Student@Ex');
         await tester.ensureVisible(find.text(l10n.signInCreateAccountLink));
         await tester.tap(find.text(l10n.signInCreateAccountLink));
         expect((forgots, creates), (1, 1));

@@ -24,6 +24,7 @@ as a spec in [`specs/`](specs/) (GitHub spec-kit). Read CLAUDE.md §2 before you
 - [Fonts and icons](#fonts-and-icons)
 - [Component gallery](#component-gallery)
 - [Sign-in, sign-up and guest mode](#sign-in-sign-up-and-guest-mode)
+- [Password recovery and change password](#password-recovery-and-change-password)
 - [Country list](#country-list)
 - [CI](#ci)
 - [Folder structure](#folder-structure)
@@ -57,7 +58,7 @@ Then set `"FLAVOR": "prod"` in `env/prod.json`. Ask the project owner for the re
 | Key              | Required             | Rule                                                                                                                                                              |
 | ---------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `FLAVOR`         | yes                  | `dev` or `prod`. Must match the entry point (`main_dev.dart` or `main_prod.dart`).                                                                               |
-| `API_BASE_URL`   | yes                  | Absolute `https` URL with no trailing slash.                                                                                                                      |
+| `API_BASE_URL`   | yes                  | Absolute URL with no trailing slash. `https` in prod; dev also accepts `http`, because the dev server has no TLS.                                                 |
 | `SENTRY_DSN`     | no                   | Used in prod only. Empty means crash reporting is off, with a warning at startup. If set, it must look like `https://<key>@<host>/<project id>`, or launch stops. |
 | `ENABLE_LOGGING` | no (default `false`) | Logs network requests (redacted). Works in debug builds only.                                                                                                    |
 
@@ -176,14 +177,21 @@ baselines are made on Linux only. The tests are tagged `golden` (see `dart_test.
 themselves on Windows and macOS. They live in `test/core/widgets/goldens/` (buttons, fields,
 cards and the tab bar, in English and Arabic), and the images are saved next to them.
 
+On Linux, the goldens run with the rest of the suite, the same way CI runs them. To create or
+update baselines on Linux:
+
+```bash
+fvm flutter test --tags golden --update-goldens
+```
+
 On Windows or macOS, run everything except the goldens:
 
 ```bash
 fvm flutter test --exclude-tags golden
 ```
 
-To create or update baselines, run the tests in the Linux Flutter image. Never write baselines
-on Windows or macOS.
+To create or update baselines from Windows or macOS, run the tests in the Linux Flutter image.
+Never write baselines on Windows or macOS directly.
 
 ```bash
 # Git Bash: MSYS_NO_PATHCONV=1 stops MSYS from rewriting "-w /app", and $(pwd -W) gives Docker
@@ -198,7 +206,7 @@ docker run --rm -v "${PWD}:/app" -w /app ghcr.io/cirruslabs/flutter:3.35.5 `
   sh -c "flutter pub get && flutter test --tags golden --update-goldens"
 ```
 
-- Afterwards, run `fvm flutter pub get` on your machine. The container rewrites
+- After a Docker run, run `fvm flutter pub get` on your machine. The container rewrites
   `.dart_tool/package_config.json` with Linux paths.
 - Commit the changed `*.png` files, and review the image diffs in the PR.
 - CI runs the goldens on Ubuntu as part of `flutter test`.
@@ -308,6 +316,37 @@ the guard rules and the session API that later specs use are in
 - Personal data (emails, names, phone numbers, passwords, the token) never reaches the logs or
   Sentry. `test/features/auth/no_pii_in_logs_test.dart` runs the flows with request logging on
   and checks every log line.
+
+## Password recovery and change password
+
+Spec 004 ([`specs/004-password-recovery/`](specs/004-password-recovery/)) adds both. The routes
+and what travels in them are in
+[`contracts/recovery-routing.md`](specs/004-password-recovery/contracts/recovery-routing.md),
+and the server's behaviour, from real captures, in
+[`contracts/recovery-api.md`](specs/004-password-recovery/contracts/recovery-api.md).
+
+- **Forgot password**: "Forgot password?" on Sign in opens the reset (A.6), with the email
+  typed on Sign in. "Send code" sends `POST /api/Auth/forgot-password`. The same message shows
+  whether or not the email has an account.
+  - The server sends the email before it replies, so the reply can take up to a minute (52 s
+    seen). This endpoint alone waits up to **90 s** for its reply
+    (`AuthRemoteDataSource.forgotPasswordReceiveTimeout`, CLAUDE.md v1.13 §5), and the screen
+    says "This can take up to a minute."
+- **Code** (A.7): six digits, pasted or filled in by the system. `POST /api/Auth/verify-otp`
+  checks it. A new code can be asked for after 60 s (the server's limit). From the captures
+  (research R1): the email says a code expires in 10 minutes (not waited out), and after five or six
+  wrong checks a code is dead and a new one is needed.
+- **New password** (A.8): `POST /api/Auth/reset-password`, then a sign-in with the new password.
+  Password updated (A.9) shows the student signed in; Continue opens the screen they came from,
+  or Explore. If that sign-in fails, Sign in opens with the email and a "password updated" note.
+- **Change password** (A.15): Profile → "Change password", signed in only. `POST
+  /api/Auth/change-password`; the student stays signed in, and Profile shows "Password
+  updated". Five wrong current passwords in a row disable the button for 30 s, even across a
+  restart. "Forgot your current password?" runs the reset for the account's own email.
+- The email, the code and the passwords live in memory only, never in a route, `extra`,
+  storage or a log line. Leaving the flow drops them.
+- The dev flavor's **Dev tools → Recovery screens** (`/dev/recovery`) opens A.6–A.9 and Sign
+  in's note in every state on in-memory stubs, without sending an email.
 
 ## Country list
 
@@ -505,7 +544,8 @@ Other messages of the same kind:
   point. Use `env/prod.json` with `lib/main_prod.dart`, and `env/dev.json` with
   `lib/main_dev.dart`.
 - `API_BASE_URL must not end with a slash`: remove the trailing `/`.
-- `API_BASE_URL must use https` or `must be an absolute URL`: fix the value in the env file.
+- `API_BASE_URL must use https` (prod), `must use https or http` (dev) or `must be an absolute URL`:
+  fix the value in the env file.
 - `SENTRY_DSN must be a Sentry DSN (https://<key>@<host>/<id>)`: fix the value, or leave it
   empty. This check runs in dev too.
 

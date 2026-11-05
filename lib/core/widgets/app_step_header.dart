@@ -12,7 +12,8 @@ import 'package:flutter/material.dart';
 
 /// The top of the onboarding and auth screens (A.2, A.3, A.5): a back
 /// control and, on the numbered steps, an "n / m" count over a progress
-/// line.
+/// line, or a plain [endLabel] naming where back leads (A.15's "Profile",
+/// spec 004).
 ///
 /// It sits directly under the status bar; the page keeps it clear of the
 /// top inset, as `AppScaffold` does when there is no nav bar. The back
@@ -21,12 +22,22 @@ import 'package:flutter/material.dart';
 /// The line is the design's single navy fill on a Line track, not
 /// `AppProgressSegments`, which is the multi-colour application tracker.
 class AppStepHeader extends StatelessWidget {
-  /// Creates the header. Give both [step] and [total], or neither.
-  const AppStepHeader({this.onBack, this.step, this.total, super.key})
-    : assert(
-        (step == null) == (total == null),
-        'Give both step and total, or neither.',
-      );
+  /// Creates the header. Give both [step] and [total], or neither, and
+  /// not with an [endLabel].
+  const AppStepHeader({
+    this.onBack,
+    this.step,
+    this.total,
+    this.endLabel,
+    super.key,
+  }) : assert(
+         (step == null) == (total == null),
+         'Give both step and total, or neither.',
+       ),
+       assert(
+         endLabel == null || step == null,
+         'A header shows a step count or an end label, not both.',
+       );
 
   /// Goes back. Null disables the control.
   final VoidCallback? onBack;
@@ -37,9 +48,17 @@ class AppStepHeader extends StatelessWidget {
   /// The number of steps; null hides the count and the line.
   final int? total;
 
+  /// Text at the end side, in the count's style, with no line under it;
+  /// null shows nothing there. It wraps rather than being cut off.
+  final String? endLabel;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final endLabel = this.endLabel;
+    final endStyle = context.appText.navAction.copyWith(
+      color: context.appColors.textSecondary,
+    );
     // Records, so each branch reads both values without `!`.
     final progress = switch ((step, total)) {
       (final int step, final int total) when total > 0 => (
@@ -61,7 +80,20 @@ class AppStepHeader extends StatelessWidget {
           child: Row(
             children: [
               _BackButton(label: l10n.actionBack, onTap: onBack),
-              const Spacer(),
+              if (endLabel != null) ...[
+                SizedBox(width: AppSpacing.s12),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsetsDirectional.only(end: AppSpacing.s6),
+                    child: Text(
+                      endLabel,
+                      textAlign: TextAlign.end,
+                      style: endStyle,
+                    ),
+                  ),
+                ),
+              ] else
+                const Spacer(),
               if (progress case (final step, final total))
                 Padding(
                   padding: EdgeInsetsDirectional.only(end: AppSpacing.s6),
@@ -71,9 +103,7 @@ class AppStepHeader extends StatelessWidget {
                     excludeSemantics: true,
                     child: Text(
                       l10n.stepCounter(step, total),
-                      style: context.appText.navAction.copyWith(
-                        color: context.appColors.textSecondary,
-                      ),
+                      style: endStyle,
                     ),
                   ),
                 ),

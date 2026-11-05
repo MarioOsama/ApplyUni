@@ -16,6 +16,10 @@ enum UnauthReason {
 
   /// The account was created but its sign-in failed (research R3).
   accountCreated,
+
+  /// The password was reset but the sign-in with it failed (spec 004
+  /// FR-019).
+  passwordReset,
 }
 
 /// The app's session, held by the global `AuthBloc` (data-model §7).
@@ -24,7 +28,8 @@ enum UnauthReason {
 @Freezed(toStringOverride: false)
 sealed class AuthState with _$AuthState {
   /// No session. [prefillEmail] is set only with
-  /// [UnauthReason.accountCreated], and lives in memory only.
+  /// [UnauthReason.accountCreated] and [UnauthReason.passwordReset], and
+  /// lives in memory only.
   const factory AuthState.unauthenticated({
     @Default(UnauthReason.none) UnauthReason reason,
     String? prefillEmail,
