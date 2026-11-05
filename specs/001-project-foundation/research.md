@@ -231,7 +231,8 @@ output dir is the arb dir) with `format: true`, and it is committed like other g
 `SENTRY_DSN` and `ENABLE_LOGGING`.
 
 - Validation is fail-fast (FR-004): `FLAVOR` must match the entry point (`main_dev` expects
-  `dev`), and `API_BASE_URL` must be an absolute `https` URL.
+  `dev`), and `API_BASE_URL` must be an absolute `https` URL. Amended 2026-11-05: dev also accepts
+  `http`, because the dev server has no TLS (Maro); prod stays `https` only.
 - `SENTRY_DSN` is optional. It's ignored for dev. For prod, an empty value means crash reporting
   is off, and a `warning` is logged at startup ("prod build without SENTRY_DSN: crash reporting
   disabled"). This lets development continue before the Sentry project exists (Maro,
@@ -240,7 +241,9 @@ output dir is the arb dir) with `format: true`, and it is committed like other g
   `runApp`.
 - `env/*.json` is gitignored except `env/example.json`.
 
-**Server**: both flavors use `https://system.abeereducation.com` for now (clarification).
+**Server**: both flavors used `https://system.abeereducation.com` at first (clarification). Since
+2026-11-05 dev uses its own server, over `http` only: dev builds send the test account's
+credentials, tokens and codes unencrypted, so use only test accounts on dev (Maro accepted this).
 
 ---
 

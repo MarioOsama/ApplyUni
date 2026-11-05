@@ -58,7 +58,7 @@ Then set `"FLAVOR": "prod"` in `env/prod.json`. Ask the project owner for the re
 | Key              | Required             | Rule                                                                                                                                                              |
 | ---------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `FLAVOR`         | yes                  | `dev` or `prod`. Must match the entry point (`main_dev.dart` or `main_prod.dart`).                                                                               |
-| `API_BASE_URL`   | yes                  | Absolute `https` URL with no trailing slash.                                                                                                                      |
+| `API_BASE_URL`   | yes                  | Absolute URL with no trailing slash. `https` in prod; dev also accepts `http`, because the dev server has no TLS.                                                 |
 | `SENTRY_DSN`     | no                   | Used in prod only. Empty means crash reporting is off, with a warning at startup. If set, it must look like `https://<key>@<host>/<project id>`, or launch stops. |
 | `ENABLE_LOGGING` | no (default `false`) | Logs network requests (redacted). Works in debug builds only.                                                                                                    |
 
@@ -544,7 +544,8 @@ Other messages of the same kind:
   point. Use `env/prod.json` with `lib/main_prod.dart`, and `env/dev.json` with
   `lib/main_dev.dart`.
 - `API_BASE_URL must not end with a slash`: remove the trailing `/`.
-- `API_BASE_URL must use https` or `must be an absolute URL`: fix the value in the env file.
+- `API_BASE_URL must use https` (prod), `must use https or http` (dev) or `must be an absolute URL`:
+  fix the value in the env file.
 - `SENTRY_DSN must be a Sentry DSN (https://<key>@<host>/<id>)`: fix the value, or leave it
   empty. This check runs in dev too.
 

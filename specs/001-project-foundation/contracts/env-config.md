@@ -26,7 +26,7 @@ Build-time configuration is passed with `--dart-define-from-file=env/<flavor>.js
 | Key | Required | Rule |
 |---|---|---|
 | `FLAVOR` | yes | `dev` or `prod`. Must match the entry point |
-| `API_BASE_URL` | yes | Absolute `https` URL with no trailing slash |
+| `API_BASE_URL` | yes | Absolute URL with no trailing slash. `https` for prod; dev also accepts `http` (amended 2026-11-05: the dev server has no TLS) |
 | `SENTRY_DSN` | no | Not used in dev, but its shape is still checked when set. Empty for prod means crash reporting is off, with a startup warning. When set, it must have the DSN shape `https://<key>@<host>/<project id>` (`http` is also accepted), or the launch stops (Sentry would otherwise throw before any error hook exists). Becomes mandatory for store builds in spec 011 |
 | `ENABLE_LOGGING` | no (default `false`) | Network logging. Debug builds only (ignored in profile and release) |
 
@@ -41,7 +41,7 @@ On a violation, the app throws a `StateError` before `runApp`, naming the key an
 | Android flavor / iOS scheme | `dev` | `prod` |
 | App name (Latin script in every language) | ApplyUni Dev | ApplyUni |
 | Identifier | `com.abeereducation.applyuni.dev` | `com.abeereducation.applyuni` |
-| Server (for now) | `https://system.abeereducation.com` | `https://system.abeereducation.com` |
+| Server | the dev server (`http`, since 2026-11-05) | `https://system.abeereducation.com` |
 | Crash reporting | off | on when `SENTRY_DSN` is set |
 | Language switch on home | shown | hidden |
 | "Send test error" (debug builds only) | hidden | shown |

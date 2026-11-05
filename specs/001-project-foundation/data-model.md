@@ -8,7 +8,7 @@ later specs build on. Each type is pure Dart, immutable, and either Equatable or
 | Field | Type | Rule |
 |---|---|---|
 | flavor | `Flavor` enum: `dev`, `prod` | Must match the entry point (`main_dev` → dev) |
-| apiBaseUrl | `Uri` | Absolute and `https`, no trailing slash. Both flavors currently use `https://system.abeereducation.com` |
+| apiBaseUrl | `Uri` | Absolute, no trailing slash. `https` for prod; dev also accepts `http`, because the dev server has no TLS (amended 2026-11-05). Prod uses `https://system.abeereducation.com` |
 | sentryDsn | `String?` | Optional. Ignored in dev. Empty in prod means reporting is off and a warning is logged (spec 011 makes it mandatory for store builds) |
 | enableLogging | `bool` | Turns on network request logging. Effective only in debug builds |
 
