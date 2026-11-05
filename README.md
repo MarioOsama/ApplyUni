@@ -177,14 +177,21 @@ baselines are made on Linux only. The tests are tagged `golden` (see `dart_test.
 themselves on Windows and macOS. They live in `test/core/widgets/goldens/` (buttons, fields,
 cards and the tab bar, in English and Arabic), and the images are saved next to them.
 
+On Linux, the goldens run with the rest of the suite, the same way CI runs them. To create or
+update baselines on Linux:
+
+```bash
+fvm flutter test --tags golden --update-goldens
+```
+
 On Windows or macOS, run everything except the goldens:
 
 ```bash
 fvm flutter test --exclude-tags golden
 ```
 
-To create or update baselines, run the tests in the Linux Flutter image. Never write baselines
-on Windows or macOS.
+To create or update baselines from Windows or macOS, run the tests in the Linux Flutter image.
+Never write baselines on Windows or macOS directly.
 
 ```bash
 # Git Bash: MSYS_NO_PATHCONV=1 stops MSYS from rewriting "-w /app", and $(pwd -W) gives Docker
@@ -199,7 +206,7 @@ docker run --rm -v "${PWD}:/app" -w /app ghcr.io/cirruslabs/flutter:3.35.5 `
   sh -c "flutter pub get && flutter test --tags golden --update-goldens"
 ```
 
-- Afterwards, run `fvm flutter pub get` on your machine. The container rewrites
+- After a Docker run, run `fvm flutter pub get` on your machine. The container rewrites
   `.dart_tool/package_config.json` with Linux paths.
 - Commit the changed `*.png` files, and review the image diffs in the PR.
 - CI runs the goldens on Ubuntu as part of `flutter test`.
