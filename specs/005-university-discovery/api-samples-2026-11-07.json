@@ -1,0 +1,112 @@
+{
+  "captured": "2026-11-07T16:25:24+02:00",
+  "server": "dev (API_BASE_URL in env/dev.json)",
+  "token": "none",
+  "requests": [
+    {
+      "fixture": "universities_all_200.json",
+      "request": "GET /api/Universities",
+      "status": 200
+    },
+    {
+      "fixture": "departments_list_200.json",
+      "request": "GET /api/departments",
+      "status": 200
+    },
+    {
+      "fixture": "degrees_list_200.json",
+      "request": "GET /api/degrees",
+      "status": 200
+    },
+    {
+      "fixture": "programs_page1_200.json",
+      "request": "GET /api/programs?page=1",
+      "status": 200
+    },
+    {
+      "fixture": "programs_by_degree_200.json",
+      "request": "GET /api/programs?degree=6&page=1",
+      "status": 200
+    },
+    {
+      "fixture": "programs_by_degree_empty_200.json",
+      "request": "GET /api/programs?degree=4&page=1",
+      "status": 200
+    },
+    {
+      "fixture": "programs_by_university_200.json",
+      "request": "GET /api/programs?universityId=1&page=1",
+      "status": 200
+    },
+    {
+      "fixture": "programs_by_university_degree_200.json",
+      "request": "GET /api/programs?universityId=1&degree=6&page=1",
+      "status": 200
+    },
+    {
+      "fixture": "programs_by_university_degree_empty_200.json",
+      "request": "GET /api/programs?universityId=1&degree=10&page=1",
+      "status": 200
+    },
+    {
+      "fixture": "programs_by_department_degree_200.json",
+      "request": "GET /api/programs?department=1&degree=6&page=1",
+      "status": 200
+    },
+    {
+      "fixture": "programs_by_department_degree_last_page_200.json",
+      "request": "GET /api/programs?department=1&degree=6&page=2",
+      "status": 200
+    },
+    {
+      "fixture": "programs_by_department_200.json",
+      "request": "GET /api/programs?department=1&page=1",
+      "status": 200
+    },
+    {
+      "fixture": "programs_unknown_university_200.json",
+      "request": "GET /api/programs?universityId=999999&page=1",
+      "status": 200
+    },
+    {
+      "fixture": "programs_page_beyond_last_200.json",
+      "request": "GET /api/programs?universityId=1&page=999",
+      "status": 200
+    },
+    {
+      "fixture": "program_by_id_200.json",
+      "request": "GET /api/programs/23",
+      "status": 200
+    },
+    {
+      "fixture": "program_by_id_scholarship_200.json",
+      "request": "GET /api/programs/264",
+      "status": 200
+    },
+    {
+      "fixture": "program_by_id_odd_fee_200.json",
+      "request": "GET /api/programs/1764",
+      "status": 200
+    },
+    {
+      "fixture": "program_by_id_sparse_200.json",
+      "request": "GET /api/programs/284",
+      "status": 200
+    },
+    {
+      "fixture": "program_by_id_relative_image_200.json",
+      "request": "GET /api/programs/1902",
+      "status": 200
+    },
+    {
+      "fixture": "program_by_id_study_mode_200.json",
+      "request": "GET /api/programs/1273",
+      "status": 200
+    },
+    {
+      "fixture": "program_not_found_400.json",
+      "request": "GET /api/programs/999999",
+      "status": 400
+    }
+  ]
+}
