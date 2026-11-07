@@ -1,0 +1,268 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "items": [
+        {
+          "id": 1132,
+          "name": "Diploma in Accounting",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2.5",
+          "studyMode": null,
+          "intake": "February,July, September, November",
+          "feePerYear": "3600",
+          "feePerYearUsd": 3600.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 6,
+            "name": "جامعة MSU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 1134,
+          "name": "Diploma in Islamic Finance",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2.5",
+          "studyMode": null,
+          "intake": "February,July, September, November",
+          "feePerYear": "3840",
+          "feePerYearUsd": 3840.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 6,
+            "name": "جامعة MSU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 1135,
+          "name": "Diploma in Islamic Banking",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2.5",
+          "studyMode": null,
+          "intake": "February,July, September, November",
+          "feePerYear": "4145",
+          "feePerYearUsd": 4145.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 6,
+            "name": "جامعة MSU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 1199,
+          "name": "Diploma in Accounting- DDWP UTM Space",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "March, September ",
+          "feePerYear": "2560",
+          "feePerYearUsd": 2560.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 17,
+            "name": "جامعة UTM"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 1200,
+          "name": "Diploma in Quantity Surveying – DDWQ UTM Space",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "March, September ",
+          "feePerYear": "2560",
+          "feePerYearUsd": 2560.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 17,
+            "name": "جامعة UTM"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 2011,
+          "name": "Diploma in Accounting",
+          "imageUrl": null,
+          "description": null,
+          "duration": null,
+          "studyMode": null,
+          "intake": "January May August",
+          "feePerYear": "2622",
+          "feePerYearUsd": 2622.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 21,
+            "name": "INTI International University"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 2015,
+          "name": "Diploma in E-Commerce",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2",
+          "studyMode": null,
+          "intake": "January April August",
+          "feePerYear": "4706",
+          "feePerYearUsd": 4706.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 21,
+            "name": "INTI International University"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 2016,
+          "name": "Diploma in Finance",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2",
+          "studyMode": null,
+          "intake": "January April August",
+          "feePerYear": "4600",
+          "feePerYearUsd": 4600.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 21,
+            "name": "INTI International University"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 2017,
+          "name": "Diploma In Financial Informatics",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2",
+          "studyMode": null,
+          "intake": "January April August",
+          "feePerYear": "5767",
+          "feePerYearUsd": 5767.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 21,
+            "name": "INTI International University"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 2067,
+          "name": "Diploma of Accountancy",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 years (Full time)",
+          "studyMode": null,
+          "intake": "March, September",
+          "feePerYear": "6059",
+          "feePerYearUsd": 6059.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 22,
+            "name": "Swinburne Sarawak’s campus"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        }
+      ],
+      "page": 2,
+      "perPage": 15,
+      "total": 25,
+      "lastPage": 2
+    }
+  }
+}

@@ -1,0 +1,393 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "items": [
+        {
+          "id": 29,
+          "name": "Diploma in Accounting",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 Years.",
+          "studyMode": null,
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800",
+          "feePerYearUsd": 5800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 54,
+          "name": "BA (Hons) in Accounting and Finance",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "March , July , September , November.",
+          "feePerYear": "7000",
+          "feePerYearUsd": 7000.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 5,
+            "name": "Bachelor"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 55,
+          "name": "BA (Hons) in Accounting and Finance with a specialism in Forensic Accounting",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "March , July , September , November.",
+          "feePerYear": "7000$",
+          "feePerYearUsd": 7000.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 5,
+            "name": "Bachelor"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 56,
+          "name": "BA (Hons) in Accounting and Finance with a specialism in Forex and Investments",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "March , July , September , November.",
+          "feePerYear": "7000$",
+          "feePerYearUsd": 7000.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 5,
+            "name": "Bachelor"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 57,
+          "name": "BA (Hons) in Accounting and Finance with a specialism in Accounting Technology",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "March , July , September , November.",
+          "feePerYear": "7000$",
+          "feePerYearUsd": 7000.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 5,
+            "name": "Bachelor"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 58,
+          "name": "Bachelor in Banking and Finance (Hons)",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "March , July , September , November.",
+          "feePerYear": "7000$",
+          "feePerYearUsd": 7000.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 5,
+            "name": "Bachelor"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 59,
+          "name": "Bachelor in Banking and Finance (Hons) with a specialism in Investment Analytics",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "March , July , September , November.",
+          "feePerYear": "7000$",
+          "feePerYearUsd": 7000.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 5,
+            "name": "Bachelor"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 60,
+          "name": "Bachelor in Banking and Finance (Hons) with a specialism in Financial Technology",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "March , July , September , November.",
+          "feePerYear": "7000$",
+          "feePerYearUsd": 7000.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 5,
+            "name": "Bachelor"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 61,
+          "name": "Bachelor of Science (Honours) in Actuarial Studies",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "March , July , September , November.",
+          "feePerYear": "7000$",
+          "feePerYearUsd": 7000.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 5,
+            "name": "Bachelor"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 62,
+          "name": "Bachelor of Science (Honours) in Actuarial Studies with a specialism in Data Analytics",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "March , July , September , November.",
+          "feePerYear": "7000$",
+          "feePerYearUsd": 7000.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 5,
+            "name": "Bachelor"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 63,
+          "name": "Bachelor of Science (Honours) in Actuarial Studies with a specialism in Financial Technology",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "March , July , September , November.",
+          "feePerYear": "7000$",
+          "feePerYearUsd": 7000.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 5,
+            "name": "Bachelor"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 80,
+          "name": "PhD in Finance",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "Throughout the year",
+          "feePerYear": "3500",
+          "feePerYearUsd": 3500.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 8,
+            "name": "Phd"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 111,
+          "name": "Master of Accounting",
+          "imageUrl": null,
+          "description": null,
+          "duration": "1",
+          "studyMode": null,
+          "intake": "Mar, July , Sep",
+          "feePerYear": "8500",
+          "feePerYearUsd": 8500.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 7,
+            "name": "Masters"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 112,
+          "name": "Master of Accounting in Forensic Analysis",
+          "imageUrl": null,
+          "description": null,
+          "duration": "1",
+          "studyMode": null,
+          "intake": "Mar, July , Sep",
+          "feePerYear": "8500",
+          "feePerYearUsd": 8500.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 7,
+            "name": "Masters"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 113,
+          "name": "Master of Finance",
+          "imageUrl": null,
+          "description": null,
+          "duration": "1",
+          "studyMode": null,
+          "intake": "Mar, July , Sep",
+          "feePerYear": "8500",
+          "feePerYearUsd": 8500.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 7,
+            "name": "Masters"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        }
+      ],
+      "page": 1,
+      "perPage": 15,
+      "total": 108,
+      "lastPage": 8
+    }
+  }
+}

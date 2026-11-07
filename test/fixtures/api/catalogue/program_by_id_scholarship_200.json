@@ -1,0 +1,35 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "id": 264,
+      "name": "Diploma in Digital Business",
+      "imageUrl": null,
+      "description": null,
+      "duration": "2",
+      "studyMode": null,
+      "intake": "March July October ",
+      "feePerYear": "2600",
+      "feePerYearUsd": 2600.0,
+      "scholarshipPercentage": null,
+      "scholarshipFeePerYear": "10% discount, $2,350 after discount per year.",
+      "university": {
+        "id": 7,
+        "name": "جامعة MMU"
+      },
+      "degree": {
+        "id": 6,
+        "name": "Diploma"
+      },
+      "department": {
+        "id": 5,
+        "name": "BUSINESS, MANAGEMENT, MARKETING"
+      }
+    }
+  }
+}
