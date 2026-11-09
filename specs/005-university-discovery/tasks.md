@@ -1585,7 +1585,7 @@ change language from Profile; sign in from Applications → Applications signed 
 **Independent Test**: fresh install → Sign in → "Continue as guest" → real universities; kill and
 reopen → still a guest; sign in, sign out → Sign in (spec US9).
 
-- [ ] T066 [US9] Extend `test/features/auth/guest_flow_test.dart` (003) so its Explore is the real
+- [X] T066 [US9] Extend `test/features/auth/guest_flow_test.dart` (003) so its Explore is the real
   `ExplorePage` on the fake HTTP adapter with the catalogue fixtures:
   - "Continue as guest" shows universities from `universities_all_200.json`;
   - a restart with the guest session opens Explore with the catalogue;
@@ -1593,6 +1593,37 @@ reopen → still a guest; sign in, sign out → Sign in (spec US9).
   - signing out lands on Sign in, not guest browsing.
 
   No production change is expected. If one is needed, record it here.
+  - Done 2026-11-09, with no production change. Changes from the task text:
+    - The setup swaps the auth harness's fake Explore for `registerCatalogueDependencies` over
+      the fake adapter, which answers `Universities`, `departments`, `degrees` and `programs`
+      with their captured replies.
+    - US9 #1 also names Create account, so a new test covers Sign in → Create account →
+      "Continue as guest".
+    - The first test no longer expects no requests at all. It expects only catalogue requests,
+      none with a token.
+    - 003's rejected-request test now uses Explore's own `Universities` request. It is
+      answered 401 (prod today): no `Authorization` header, no session expiry, still a guest
+      on Explore, Explore's error state with "Try again", and neither `errorUnauthorized` nor
+      A.10 shown (spec edge case). Every catalogue screen gives its error state its own body,
+      so a failed first load never shows the session-expired text.
+    - Found, not changed (a production change): `CatalogueBanners` shows a failed refresh over
+      loaded content with `failureMessage`, so a guest's 401 on a pull to refresh would read
+      `errorUnauthorized` ("Your session has expired…") in the error banner. Maro chose a
+      Phase 13 task for it (2026-11-09): T080.
+  - Tests: `guest_flow_test.dart` (6, was 5): Continue as guest from Sign in and from Create
+    account shows "See all 28" from `universities_all_200.json`; a relaunch as a guest opens
+    Explore with the catalogue; signing in from Profile ends guest mode; signing out lands on
+    Sign in, not Explore, and the next launch is signed out; the 401 edge case above.
+  - Emulator (2026-11-09, English, no account): after `pm clear`, Welcome → "I already have
+    an account" → "Continue as guest" opens Explore with the dev server's catalogue
+    (2,565 programmes, "See all 28"). After a force-stop and reopen, the app is still a guest on
+    Explore, and Profile is G.7. Then, at Maro's choice, a new throwaway dev-server account
+    (credentials generated for the check, typed by a script that prints nothing, deleted after;
+    masked dumps only): Profile's "Create an account" → Account created → Profile is the
+    sign-out page and Explore still shows the catalogue (guest mode ended). Sign out → Sign in,
+    not guest browsing, and Sign in again after a force-stop and reopen.
+  - Gates (2026-11-09, end of Phase 11): 4,870 tests and 8 goldens pass; analyze (strict),
+    format and tokens are clean; coverage is 97.7% (domain + data) and 99.4% (blocs).
 
 **Checkpoint**: US9 verified.
 
@@ -1641,6 +1672,14 @@ reopen → still a guest; sign in, sign out → Sign in (spec US9).
   error is reported as before. Test in the bootstrap error-hook tests: an image failure reports
   nothing; any other Flutter error still reports once. Then drop the open-by-id flow test's
   local filter if the test binding no longer needs it.
+- [ ] T080 A guest never sees the session-expired text in a refresh banner (found in T066; Maro,
+  2026-11-09, "Add a Phase 13 task"): `CatalogueBanners` maps a failed refresh over loaded
+  content with `failureMessage`, so an `UnauthorizedFailure` reads `errorUnauthorized` ("Your
+  session has expired…"). Show the generic error text for it instead (spec Edge Cases: a guest's
+  401 shows the error, "Try again" or the banner, never the session-expired message). A signed-in
+  student's 401 still expires the session as before (003). Test in the banner's widget test: a
+  401 refresh failure shows the generic text, not `errorUnauthorized`; the other failures keep
+  their messages.
 - [ ] T070 Run `dart run tool/check_coverage.dart`: domain + data ≥ 80 % and blocs ≥ 80 %
   (`features/catalogue/{domain,data}` and `lib/core/utils/` in domain + data; catalogue blocs and
   cubits in blocs). Add tests where short.
@@ -1712,7 +1751,7 @@ reopen → still a guest; sign in, sign out → Sign in (spec US9).
   T065.
 - **US9 (11)**: needs US1. T066.
 - **US10 (12)**: needs US3 (the level) and T007. T067.
-- **Polish (13)**: needs all stories. T068, T069 and T074 in parallel, then T079 → T070 → T071 →
+- **Polish (13)**: needs all stories. T068, T069 and T074 in parallel, then T079 → T080 → T070 → T071 →
   T072 → T073 → T075 → T076 → T077 → T078.
 
 ### Story dependencies, in short

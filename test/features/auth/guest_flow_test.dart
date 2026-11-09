@@ -1,10 +1,10 @@
+import 'package:apply_uni_app/app/di/catalogue_dependencies.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/guest_profile_page.dart';
 import 'package:apply_uni_app/app/router/guest_tab_prompt.dart';
 import 'package:apply_uni_app/app/session_at_launch.dart';
-import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
@@ -19,6 +19,7 @@ import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/welcome_page.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations_en.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -27,15 +28,26 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../helpers/fake_explore.dart';
 import '../../helpers/fake_http_client_adapter.dart';
+import '../catalogue/catalogue_fixtures.dart';
 import 'auth_api_harness.dart';
 import 'auth_app_harness.dart';
 import 'auth_fixtures.dart';
 
-/// Browsing as a guest end to end (US8, T066): the real router, guard,
-/// `AuthBloc`, pages, use cases, repositories, API stack, preferences and
-/// secure-storage service, over an in-memory key store and a scripted
-/// server.
+/// The catalogue requests Explore sends.
+const List<String> _cataloguePaths = [
+  ApiEndpoints.universities,
+  '/api/departments',
+  '/api/degrees',
+  '/api/programs',
+];
+
+/// Browsing as a guest end to end (003 US8, T066; 005 US9, T066): the real
+/// router, guard, `AuthBloc`, pages, use cases, repositories, API stack,
+/// preferences and secure-storage service, over an in-memory key store and
+/// a scripted server. Explore is the real catalogue (spec 005) over its
+/// captured replies.
 void main() {
   final en = AppLocalizationsEn();
   late AuthApiHarness api;
@@ -53,7 +65,35 @@ void main() {
     final preferences = sl<PreferencesService>();
     await preferences.markOnboardingSeen();
     await preferences.markFirstLaunchDone();
+    // The real Explore in place of the auth harness's fake, answered with
+    // the captured catalogue.
+    await unregisterFakeExplore();
+    registerCatalogueDependencies(sl);
+    api.adapter
+      ..onPath(
+        ApiEndpoints.universities,
+        catalogueResponse('universities_all_200'),
+      )
+      ..onPath('/api/departments', catalogueResponse('departments_list_200'))
+      ..onPath('/api/degrees', catalogueResponse('degrees_list_200'))
+      ..onPath('/api/programs', catalogueResponse('programs_page1_200'));
   });
+
+  /// Explore shows the catalogue from `universities_all_200.json`, asked
+  /// for with no token, as a guest has none.
+  void expectCatalogue() {
+    expect(find.byType(ExplorePage), findsOneWidget);
+    expect(find.text(en.exploreSeeAll(28)), findsOneWidget);
+    final requests = api.adapter.requests;
+    expect(
+      requests.map((r) => r.uri.path),
+      contains(ApiEndpoints.universities),
+    );
+    for (final request in requests) {
+      expect(_cataloguePaths, contains(request.uri.path));
+      expect(request.headers['Authorization'], isNull);
+    }
+  }
 
   AuthState authState(WidgetTester tester) =>
       tester.element(find.byType(AppTabBar)).read<AuthBloc>().state;
@@ -88,9 +128,9 @@ void main() {
     );
   }
 
-  testWidgets('Sign in → Continue as guest → Explore, with nothing to go '
-      'back to; the other tabs prompt, and nothing is stored (US8 #1, #2, '
-      '#7)', (tester) async {
+  testWidgets('Sign in → Continue as guest → Explore with the real '
+      'catalogue, with nothing to go back to; the other tabs prompt, and '
+      'nothing is stored (003 US8 #1, #2, #7; 005 US9 #1)', (tester) async {
     final router = await launch(tester);
     expect(routerLocation(router), AppRoutes.signInPath);
 
@@ -101,6 +141,7 @@ void main() {
     expect(find.byType(SignInPage), findsNothing);
     expect(authState(tester), const AuthState.guest());
     expect(await sl<PreferencesService>().isGuestMode(), isTrue);
+    expectCatalogue();
 
     for (final tab in [AppTab.saved, AppTab.applications]) {
       await openTab(tester, tab);
@@ -112,10 +153,31 @@ void main() {
     expect(find.byType(ProfileSignOutPage), findsNothing);
     expect(find.text(isolate(en.profileSignOut)), findsNothing);
     expect(await const FlutterSecureStorage().readAll(), isEmpty);
-    expect(api.adapter.requests, isEmpty);
+    // Back on Explore, the catalogue is still there; only it was asked
+    // for, with no token: no auth request.
+    await openTab(tester, AppTab.explore);
+    expectCatalogue();
   });
 
-  testWidgets('a guest relaunches straight onto Explore (US8 #5, SC-011)', (
+  testWidgets('Sign in → Create account → Continue as guest → Explore with '
+      'the real catalogue, with nothing to go back to (005 US9 #1)', (
+    tester,
+  ) async {
+    final router = await launch(tester);
+    await tapButton(tester, en.signInCreateAccountLink);
+    expect(routerLocation(router), AppRoutes.signUpPath);
+
+    await tapButton(tester, en.authContinueAsGuest);
+
+    expect(routerLocation(router), AppRoutes.explorePath);
+    expect(router.canPop(), isFalse);
+    expect(authState(tester), const AuthState.guest());
+    expect(await sl<PreferencesService>().isGuestMode(), isTrue);
+    expectCatalogue();
+  });
+
+  testWidgets('a guest relaunches straight onto Explore, which loads the '
+      'catalogue (003 US8 #5, SC-011; 005 US9 #2)', (
     tester,
   ) async {
     await sl<PreferencesService>().setGuestMode(value: true);
@@ -132,6 +194,7 @@ void main() {
     expect(routerLocation(router), AppRoutes.explorePath);
     expect(router.canPop(), isFalse);
     expect(authState(tester), const AuthState.guest());
+    expectCatalogue();
   });
 
   testWidgets('a guest on a Sign in opened from a prompt → Continue as '
@@ -151,7 +214,8 @@ void main() {
   });
 
   testWidgets("a prompt's Sign in → signed in on that tab; a later "
-      'sign-out relaunches on Sign in, not as a guest (US8 #3, #6)', (
+      'sign-out lands and relaunches on Sign in, not as a guest (003 US8 #3, '
+      '#6; 005 US9 #3, #4)', (
     tester,
   ) async {
     api.adapter
@@ -162,6 +226,7 @@ void main() {
       );
     await sl<PreferencesService>().setGuestMode(value: true);
     final router = await launch(tester);
+    expectCatalogue();
     await openTab(tester, AppTab.profile);
 
     await tapButton(tester, en.guestPromptSignIn);
@@ -181,6 +246,9 @@ void main() {
     await tester.pumpAndSettle();
     await tapButton(tester, en.signOutConfirm);
     expect(routerLocation(router), AppRoutes.signInPath);
+    expect(find.byType(SignInPage), findsOneWidget);
+    expect(find.byType(ExplorePage), findsNothing);
+    expect(await sl<PreferencesService>().isGuestMode(), isFalse);
 
     expect(
       await relaunch(),
@@ -190,8 +258,10 @@ void main() {
     );
   });
 
-  testWidgets("a guest's rejected request (no token) ends no session and "
-      'shows no message (spec edge case)', (tester) async {
+  testWidgets("a guest's rejected request (no token) ends no session: "
+      "Explore's error state with Try again, never the session-expired "
+      'message (003 and 005 spec edge case)', (tester) async {
+    // Prod's universities list, which still needs a session (CLAUDE.md §15).
     api.adapter.onPath(
       ApiEndpoints.universities,
       const FakeResponse(
@@ -207,20 +277,24 @@ void main() {
     await sl<PreferencesService>().setGuestMode(value: true);
     final router = await launch(tester);
 
-    // On the real event loop: dio's adapter work doesn't run on the test's
-    // fake clock.
-    final error = await tester.runAsync(
-      () => api.client
-          .get<Object?>(ApiEndpoints.universities, parse: (json) => json)
-          .then<Object?>((_) => null, onError: (Object e) => e),
+    final rejected = api.adapter.requests.where(
+      (r) => r.uri.path == ApiEndpoints.universities,
     );
-    expect(error, isA<UnauthorizedException>());
-    await tester.pumpAndSettle();
-
-    expect(api.adapter.requests.single.headers['Authorization'], isNull);
+    expect(rejected, isNotEmpty);
+    for (final request in rejected) {
+      expect(request.headers['Authorization'], isNull);
+    }
     expect(expiries, isEmpty, reason: 'the real interceptor kept the latch');
     expect(authState(tester), const AuthState.guest());
     expect(routerLocation(router), AppRoutes.explorePath);
+    expect(find.byType(AppErrorState), findsOneWidget);
+    expect(find.text(en.exploreLoadErrorTitle), findsOneWidget);
+    expect(
+      find.widgetWithText(AppButton, en.catalogueTryAgain),
+      findsOneWidget,
+    );
+    expect(find.text(en.errorUnauthorized), findsNothing);
+    expect(find.text(en.signInExpiredBannerTitle), findsNothing);
     expect(find.byType(AppBanner), findsNothing);
   });
 }
