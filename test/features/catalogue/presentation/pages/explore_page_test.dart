@@ -9,6 +9,7 @@ import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/university.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
@@ -27,6 +28,7 @@ import 'package:mocktail/mocktail.dart';
 import '../../../../helpers/component_harness.dart';
 import '../../../../helpers/mocks.dart';
 import '../../../../helpers/pump_app.dart';
+import '../../../auth/auth_samples.dart';
 import '../../catalogue_mocks.dart';
 import '../../catalogue_samples.dart';
 
@@ -65,6 +67,7 @@ void main() {
     Size size = ComponentLayout.designSize,
     double textScale = 1,
     bool settle = true,
+    AuthState authState = const AuthState.unauthenticated(),
   }) async {
     whenListen(
       cubit,
@@ -114,6 +117,7 @@ void main() {
             ),
           ],
         ),
+        GoRoute(path: AppRoutes.notificationsPath, builder: location),
       ],
     );
     addTearDown(router.dispose);
@@ -123,6 +127,7 @@ void main() {
       size: size,
       textScale: textScale,
       settle: settle,
+      authState: authState,
     );
   }
 
@@ -385,6 +390,35 @@ void main() {
   });
 
   group('navigation', () {
+    for (final authState in [
+      const AuthState.guest(),
+      const AuthState.authenticated(student: sampleStudent),
+    ]) {
+      final who = authState.isSignedIn ? 'signed in' : 'a guest';
+      testWidgets('the bell pushes Notifications for $who, with no unread '
+          'badge (US8, FR-031)', (tester) async {
+        final l10n = lookupAppLocalizations(const Locale('en'));
+        await pumpExplore(tester, _success(), authState: authState);
+
+        expect(
+          find.bySemanticsLabel(l10n.notificationsUnreadLabel),
+          findsNothing,
+        );
+        final bar = tester.widget<AppAppBar>(find.byType(AppAppBar));
+        expect(bar.hasUnread, isFalse);
+        expect(bar.unreadCount, isNull);
+
+        await tester.tap(find.bySemanticsLabel(l10n.notificationsLabel));
+        await tester.pumpAndSettle();
+        expect(find.text('at ${AppRoutes.notificationsPath}'), findsOneWidget);
+        expect(router.canPop(), isTrue, reason: 'pushed over Explore');
+
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(find.byType(ExplorePage), findsOneWidget);
+      });
+    }
+
     testWidgets('a card opens its university, at the chosen level', (
       tester,
     ) async {

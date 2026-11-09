@@ -1485,7 +1485,7 @@ or N.1 (signed in).
 **Independent Test**: as a guest, open Saved, Applications, Profile and the bell: each frame;
 change language from Profile; sign in from Applications → Applications signed in (spec US8).
 
-- [ ] T062 [US8] Rebuild `lib/app/router/guest_tab_prompt.dart` to G.4 (Saved) and G.5
+- [X] T062 [US8] Rebuild `lib/app/router/guest_tab_prompt.dart` to G.4 (Saved) and G.5
   (Applications):
   - the frame's illustration bubble, title, body, Sign in (primary) and Create an account
     (outline);
@@ -1502,7 +1502,40 @@ change language from Profile; sign in from Applications → Applications signed 
   `guestPrompt*Body` keys. Update `test/app/router/guest_tab_prompt_test.dart` and add
   `test/app/router/guest_profile_page_test.dart` (PTS for each; the language switches at once and
   the student stays a guest; from-paths).
-- [ ] T063 [US8] `lib/app/router/notifications_placeholder_page.dart`:
+  - Done 2026-11-09. Changes from the task text:
+    - G.4 and G.5 put the tab's line under the title on the bar ("Your shortlist", "Your
+      applications"), as drawn. `TabMessagePage` takes that `subtitle` and an `atTop` flag: the
+      guest frames place the message at the top of the body, a section gap under the bar, as the
+      catalogue's full-screen states do (the frames' 64 / 28 insets become the section gap and the
+      screen margin, as U.10's did). The "coming soon" placeholder stays centred.
+    - `GuestTabPrompt` asserts Saved or Applications; Profile is `GuestProfilePage`.
+    - G.7's card is `GuestAccountCard` (`app/router/guest_account_card.dart`): A.11's identity
+      row (`AppListRow` with the avatar bubble) over the two buttons, inside an `AppCard`. On the
+      emulator the row's own white square covered the card's rounded top corners; the card's
+      content is now clipped to its inner corners.
+    - The Language row needed a new trailing: `AppRowTrailing.value(String)`, the current value in
+      slate, then the chevron (contracts/shared-components.md §4, gallery "Rows & cards";
+      Maro approved, 2026-11-09).
+      English is shown left to right in Arabic (`ltr`), in the row and the sheet.
+    - Picking the language already in use, or dismissing the sheet, changes nothing.
+    - `guestPromptCreateAccount` ("Create account") went with the `guestPrompt*Body` keys:
+      nothing used it once G.4–G.7 say "Create an account" (strings-for-review.md said so).
+      `guestPromptTitle` stays, as G.7's line under "Profile".
+    - The test harness's `pumpRouterApp` now also provides a `LocaleCubit` in the test's
+      language, as `App` does, so 003's audits and tests can open a guest's Profile. 003's guest
+      flow test expects G.7 on Profile.
+    - 003's auth-routing.md records the rebuild.
+  - Tests: `guest_tab_prompt_test.dart` (14: each frame in EN and AR, PTS 1, 3 and 4 at
+    360 × 640 × 1.3 offline, from-paths and back, a guest's Profile is G.7, signed-in tabs);
+    `guest_profile_page_test.dart` (8: the frame in EN and AR, PTS with the sheet, G.8's items,
+    العربية switches the app at once and saves it while the student stays a guest on Profile, and
+    back to English, no change on the current language or a dismissal, from-paths);
+    `app_row_value_trailing_test.dart` (2).
+  - Emulator (2026-11-09, Medium_Phone_API_37.0, as a guest): G.4, G.5 and G.7 in EN and AR
+    match the frames, each tab highlighted. G.8 opens from the Language row with the current
+    language checked; العربية switches the whole app at once to RTL, still a guest on Profile.
+    At font scale 1.3 G.7 (AR and EN), G.8 (AR) and G.4 (EN) fit with nothing cut.
+- [X] T063 [US8] `lib/app/router/notifications_placeholder_page.dart`:
   - G.6 for a guest (`AppEmptyState` with Sign in / Create an account, `from=/notifications`);
   - N.1 for a signed-in student (no list, no dot);
   - `AppAppBar.back`, on the root navigator.
@@ -1510,12 +1543,36 @@ change language from Profile; sign in from Applications → Applications signed 
   Replace the `/notifications` pending page from T027. Test
   `test/app/router/notifications_placeholder_page_test.dart` (PTS for both; Sign in returns to
   `/notifications` signed in, showing N.1).
-- [ ] T064 [US8] Wire the bell: `ExploreHeader.onBell` pushes `AppRoutes.notificationsPath`
+  - Done 2026-11-09. Changes from the task text:
+    - The bar is `AppAppBar.modal`, not `.back`: G.6 and N.1 centre "Notifications" on the bar,
+      as P.1 and P.6 do (Maro approved, 2026-11-09). Its back pops, or opens Explore when the page is the first one.
+    - N.1's "Back to Explore" uses `go`, so it works after a cold start too.
+    - No offline banner: the page loads nothing, and the root route has no `ConnectivityCubit`.
+    - `CataloguePendingPage` is removed: `/notifications` was its last route.
+  - Tests: `notifications_placeholder_page_test.dart` (14: G.6 and N.1 in EN and AR, PTS 1, 3
+    and 4 at 360 × 640 × 1.3 for both, Sign in / Create an account pushed with
+    `from=/notifications` and back, "Back to Explore", the bar's back over Explore and as the first
+    page, and on the app's router a guest signs in from G.6 and comes back to `/notifications`
+    showing N.1). `catalogue_routes_test.dart` expects the page on `/notifications`.
+  - Emulator (2026-11-09, Arabic, the Phase 7 dev test account, typed by a script that prints
+    nothing): G.6 from the bell; Sign in from it with the test account → N.1 at once.
+    "Back to Explore" opens Explore. G.6 in English at font scale 1.3; Sign in → back returns to
+    G.6 as a guest, and the bar's back to Explore. The account was signed out after. Signing in
+    from Applications was checked by the flow test (T065), not on the emulator.
+- [X] T064 [US8] Wire the bell: `ExploreHeader.onBell` pushes `AppRoutes.notificationsPath`
   (`explore_page.dart`). Extend the Explore page test: the bell pushes Notifications for guests
   and signed-in students; no badge.
-- [ ] T065 [US8] Flow test `test/app/router/guest_tabs_flow_test.dart`: a guest opens each tab
+  - Done 2026-11-09, as written (`pushOnce`, so a double tap opens one page).
+  - Tests: `explore_page_test.dart` (2 new: the bell pushes `/notifications` over Explore for a
+    guest and for a signed-in student, no unread label, `hasUnread` false, back returns).
+  - Emulator: the bell opens G.6 as a guest and N.1 signed in; its label has no "unread".
+- [X] T065 [US8] Flow test `test/app/router/guest_tabs_flow_test.dart`: a guest opens each tab
   (G.4, G.5, G.7 with the tab highlighted) and the bell (G.6); signs in from Applications and
   lands on Applications signed in; never sees A.10 or a sign-out (US8 #5, #7).
+  - Done 2026-11-09, on the app's real router with the real Sign in page over stub use cases.
+    The bell's page is pushed, so the test reads the top screen's location there.
+  - Gates (2026-11-09, end of Phase 10): 4,869 tests and 8 goldens pass; analyze (strict),
+    format and tokens are clean; coverage is 97.7% (domain + data) and 99.4% (blocs).
 
 **Checkpoint**: US8 testable (quickstart §3.8).
 

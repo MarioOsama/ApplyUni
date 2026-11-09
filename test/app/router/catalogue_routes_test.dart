@@ -5,7 +5,7 @@ import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/auth_guard.dart';
 import 'package:apply_uni_app/app/router/auth_refresh.dart';
-import 'package:apply_uni_app/app/router/catalogue_routes.dart';
+import 'package:apply_uni_app/app/router/notifications_placeholder_page.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
@@ -364,7 +364,7 @@ void main() {
               UniversityProgrammesPage,
             _ when location == AppRoutes.programmeLocation(42) =>
               ProgrammeDetailsPage,
-            _ => CataloguePendingPage,
+            _ => NotificationsPlaceholderPage,
           }),
           findsOneWidget,
         );

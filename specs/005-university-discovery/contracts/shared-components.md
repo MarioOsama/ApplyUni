@@ -99,7 +99,7 @@ enum AccountPromptChoice { signIn, createAccount }
 - Focus starts on the title. The sheet traps focus and is dismissible by screen reader
   ("Close").
 
-## 4. Reused from 002–004 (eleven changes)
+## 4. Reused from 002–004 (twelve changes)
 
 | Need | Component |
 |---|---|
@@ -112,6 +112,7 @@ enum AccountPromptChoice { signIn, createAccount }
 | P.1 university header | `AppUniversityHeader` (new, see below) |
 | P.1 counsellor note | `AppBanner.tint` (badge-check icon, bold lead-in) |
 | P.6 | `AppAppBar.modal` ("Apply", centred as drawn), `AppEmptyState` (no actions), `AppListCard` + `AppListRow`, `AppButton.primary` |
+| G.6, N.1 | `AppAppBar.modal` ("Notifications", centred as drawn), `AppEmptyState` |
 | Other headers | `AppAppBar.back` |
 | P.1 Apply bar | `AppActionBar` (heart hidden) |
 | Images | `AppImage` (placeholder on null or error) |
@@ -193,6 +194,11 @@ white band the height of the top inset fades in (`AppMotion.stateChange`) and th
 turn dark; back up, it fades out and the hero's light icons return. Found on the emulator: the
 content ran under the light icons (the "Diploma" tag under the clock). No frame draws the
 scrolled state; approved by Maro (2026-11-09).
+
+**Change (implement, T062, Maro 2026-11-09):** `AppRowTrailing.value(String)`: a setting's current
+value in slate (14 / 400, `bodyNote`), then the chevron, 14 apart, as G.7's Language row draws
+"English ›". The value is shown as passed and is read with the row. Gallery: "Rows & cards" lists
+it with the other trailings. The other trailings don't change.
 
 **Catalogue widget (T053):** U.7's `UniversityDescription` became `ReadMoreText` with a
 `previewLines` of 3 (U.7) or 4 (P.1's "About this programme"). It stays in the catalogue feature.

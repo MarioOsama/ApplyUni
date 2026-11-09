@@ -91,6 +91,10 @@ sealed class AppRowTrailing {
   /// A success-green note, such as "Added".
   const factory AppRowTrailing.added(String label) = AppRowAddedTrailing;
 
+  /// The setting's current value in slate, then the chevron: the row opens
+  /// a choice, such as G.7's Language row ("English ›").
+  const factory AppRowTrailing.value(String value) = AppRowValueTrailing;
+
   /// A slate chevron pointing to the end edge: the row opens a page.
   static const AppRowTrailing chevron = AppRowChevronTrailing();
 
@@ -109,6 +113,15 @@ sealed class AppRowTrailing {
 final class AppRowChevronTrailing extends AppRowTrailing {
   /// See [AppRowTrailing.chevron].
   const AppRowChevronTrailing();
+}
+
+/// [AppRowTrailing.value].
+final class AppRowValueTrailing extends AppRowTrailing {
+  /// See [AppRowTrailing.value].
+  const AppRowValueTrailing(this.value);
+
+  /// The current value, shown as passed.
+  final String value;
 }
 
 /// [AppRowTrailing.check].

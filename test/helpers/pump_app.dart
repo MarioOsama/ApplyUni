@@ -1,6 +1,10 @@
+import 'package:apply_uni_app/core/l10n/app_language.dart';
+import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
+import 'package:apply_uni_app/core/l10n/locale_state.dart';
 import 'package:apply_uni_app/core/theme/app_theme.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -8,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/auth/auth_bloc_setup.dart';
+import 'mocks.dart';
 
 /// Pumps widgets inside the same shell the app uses: ScreenUtil, the light
 /// theme and the generated localizations.
@@ -81,9 +86,10 @@ extension PumpRouterApp on WidgetTester {
   /// [wrap] puts widgets above the app, as `App` puts its global blocs
   /// above the router (pages such as Sign in read `AuthBloc` there).
   ///
-  /// An `AuthBloc` in [authState] is always provided above [wrap], as `App`
-  /// always provides one: the Profile tab reads it. A bloc that [wrap]
-  /// provides is nearer, so it wins.
+  /// An `AuthBloc` in [authState] and a `LocaleCubit` in [locale]'s
+  /// language are always provided above [wrap], as `App` always provides
+  /// them: the Profile tab reads both. A bloc that [wrap] provides is
+  /// nearer, so it wins.
   Future<void> pumpRouterApp(
     GoRouter router, {
     Locale locale = const Locale('en'),
@@ -120,10 +126,26 @@ extension PumpRouterApp on WidgetTester {
         routerConfig: router,
       ),
     );
+    // The app's language as `App` provides it (a guest's Profile reads
+    // it): fixed at [locale], so a pick changes nothing here.
+    final language = MockLocaleCubit();
+    whenListen(
+      language,
+      const Stream<LocaleState>.empty(),
+      initialState: LocaleState(
+        language: AppLanguage.tryParse(locale.languageCode) ?? AppLanguage.en,
+      ),
+    );
     await pumpWidget(
-      BlocProvider<AuthBloc>(
-        // Built in the test body, so it lives in the test's fake-async zone.
-        create: (_) => testAuthBloc(authState),
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<AuthBloc>(
+            // Built in the test body, so it lives in the test's fake-async
+            // zone.
+            create: (_) => testAuthBloc(authState),
+          ),
+          BlocProvider<LocaleCubit>.value(value: language),
+        ],
         child: wrap == null ? app : wrap(app),
       ),
     );

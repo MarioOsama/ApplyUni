@@ -630,27 +630,11 @@
   },
   "guestPromptTitle": "You’re browsing as a guest",
   "@guestPromptTitle": {
-    "description": "Title shown in the Saved, Applications and Profile tabs to someone using the app without an account."
-  },
-  "guestPromptSavedBody": "Sign in or create an account to save universities and programmes.",
-  "@guestPromptSavedBody": {
-    "description": "Text in the Saved tab for someone using the app without an account, under the guest title."
-  },
-  "guestPromptApplicationsBody": "Sign in or create an account to apply and follow your applications.",
-  "@guestPromptApplicationsBody": {
-    "description": "Text in the Applications tab for someone using the app without an account, under the guest title."
-  },
-  "guestPromptProfileBody": "Sign in or create an account to see your profile.",
-  "@guestPromptProfileBody": {
-    "description": "Text in the Profile tab for someone using the app without an account, under the guest title."
+    "description": "Line under the Profile tab's title for someone using the app without an account (G.7): they are a guest."
   },
   "guestPromptSignIn": "Sign in",
   "@guestPromptSignIn": {
-    "description": "Main button in the guest prompt of the Saved, Applications and Profile tabs. It opens the Sign in screen."
-  },
-  "guestPromptCreateAccount": "Create account",
-  "@guestPromptCreateAccount": {
-    "description": "Second button in the guest prompt of the Saved, Applications and Profile tabs. It opens the Create account screen."
+    "description": "Main button wherever a guest is asked for an account: the 'Sign in to apply' sheet (G.3), the guest Saved, Applications, Profile and Notifications screens (G.4–G.7). It opens the Sign in screen."
   },
   "forgotPasswordTitle": "Reset your password",
   "@forgotPasswordTitle": {

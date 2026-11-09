@@ -944,41 +944,17 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get signOutCancel;
 
-  /// Title shown in the Saved, Applications and Profile tabs to someone using the app without an account.
+  /// Line under the Profile tab's title for someone using the app without an account (G.7): they are a guest.
   ///
   /// In en, this message translates to:
   /// **'You’re browsing as a guest'**
   String get guestPromptTitle;
 
-  /// Text in the Saved tab for someone using the app without an account, under the guest title.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in or create an account to save universities and programmes.'**
-  String get guestPromptSavedBody;
-
-  /// Text in the Applications tab for someone using the app without an account, under the guest title.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in or create an account to apply and follow your applications.'**
-  String get guestPromptApplicationsBody;
-
-  /// Text in the Profile tab for someone using the app without an account, under the guest title.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in or create an account to see your profile.'**
-  String get guestPromptProfileBody;
-
-  /// Main button in the guest prompt of the Saved, Applications and Profile tabs. It opens the Sign in screen.
+  /// Main button wherever a guest is asked for an account: the 'Sign in to apply' sheet (G.3), the guest Saved, Applications, Profile and Notifications screens (G.4–G.7). It opens the Sign in screen.
   ///
   /// In en, this message translates to:
   /// **'Sign in'**
   String get guestPromptSignIn;
-
-  /// Second button in the guest prompt of the Saved, Applications and Profile tabs. It opens the Create account screen.
-  ///
-  /// In en, this message translates to:
-  /// **'Create account'**
-  String get guestPromptCreateAccount;
 
   /// Large title of the Reset email screen (step 1 of 3 of password recovery), opened from "Forgot password?" on Sign in.
   ///

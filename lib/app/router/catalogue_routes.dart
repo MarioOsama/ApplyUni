@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
+import 'package:apply_uni_app/app/router/notifications_placeholder_page.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/field_results_cubit.dart';
@@ -191,8 +192,7 @@ abstract final class CatalogueRoutes {
       name: AppRoutes.notifications,
       path: AppRoutes.notificationsPath,
       parentNavigatorKey: AppRouter.rootNavigatorKey,
-      builder: (_, _) =>
-          const CataloguePendingPage(route: AppRoutes.notifications),
+      builder: (_, _) => const NotificationsPlaceholderPage(),
     ),
   ];
 
@@ -218,21 +218,4 @@ abstract final class CatalogueRoutes {
     final value = raw == null ? null : int.tryParse(raw);
     return value != null && value > 0 ? value : null;
   }
-}
-
-/// What a catalogue route shows until its story writes the page: nothing,
-/// plus the route's name, so the router tests can check it. Only the
-/// notifications route still uses it.
-///
-/// Each story replaces its route's builder; once all have, this goes.
-@visibleForTesting
-class CataloguePendingPage extends StatelessWidget {
-  /// Creates the placeholder for the route named [route].
-  const CataloguePendingPage({required this.route, super.key});
-
-  /// The route's name (`AppRoutes.notifications`).
-  final String route;
-
-  @override
-  Widget build(BuildContext context) => const SizedBox.expand();
 }

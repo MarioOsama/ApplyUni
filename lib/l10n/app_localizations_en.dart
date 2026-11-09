@@ -485,22 +485,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guestPromptTitle => 'You’re browsing as a guest';
 
   @override
-  String get guestPromptSavedBody =>
-      'Sign in or create an account to save universities and programmes.';
-
-  @override
-  String get guestPromptApplicationsBody =>
-      'Sign in or create an account to apply and follow your applications.';
-
-  @override
-  String get guestPromptProfileBody =>
-      'Sign in or create an account to see your profile.';
-
-  @override
   String get guestPromptSignIn => 'Sign in';
-
-  @override
-  String get guestPromptCreateAccount => 'Create account';
 
   @override
   String get forgotPasswordTitle => 'Reset your password';

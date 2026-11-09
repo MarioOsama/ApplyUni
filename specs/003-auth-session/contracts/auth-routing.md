@@ -152,10 +152,17 @@ Profile body for guests: `AppEmptyState` with the tab's icon, `guestPrompt{Tab}B
 in" / "Create account" buttons that push with `from=<tab path>`. 005, 007 and 010 keep using it
 when they replace the placeholders.
 
+Changed by spec 005 T062 (US8): `GuestTabPrompt` is rebuilt to G.4 (Saved) and G.5 (Applications),
+with each tab's own title and body and "Create an account" (`accountPromptCreateAccount`); the
+`guestPrompt{Tab}Body` keys and `guestPromptCreateAccount` are gone. A guest's Profile is
+`GuestProfilePage` (G.7), with the same two buttons and the Language row. The `from` handling is
+unchanged.
+
 ## Profile tab (until spec 010)
 
 Signed in: `ProfileSignOutPage` (A.11, `features/auth/presentation/pages/`), with 002's
-`TestErrorButton` (prod debug builds only) moved onto it. Guest: `GuestTabPrompt(profile)`.
+`TestErrorButton` (prod debug builds only) moved onto it. Guest: `GuestTabPrompt(profile)`
+(`GuestProfilePage`, G.7, since spec 005 T062).
 "Sign out" → `showAppConfirmSheet` (A.12) → `true` → `signOutRequested`.
 
 As built (T059, T063): every tab's root is `TabRootPage` (`app/router/tab_root_page.dart`).

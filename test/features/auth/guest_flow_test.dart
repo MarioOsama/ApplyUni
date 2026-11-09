@@ -1,6 +1,7 @@
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/guest_profile_page.dart';
 import 'package:apply_uni_app/app/router/guest_tab_prompt.dart';
 import 'package:apply_uni_app/app/session_at_launch.dart';
 import 'package:apply_uni_app/core/error/exceptions.dart';
@@ -101,10 +102,13 @@ void main() {
     expect(authState(tester), const AuthState.guest());
     expect(await sl<PreferencesService>().isGuestMode(), isTrue);
 
-    for (final tab in [AppTab.saved, AppTab.applications, AppTab.profile]) {
+    for (final tab in [AppTab.saved, AppTab.applications]) {
       await openTab(tester, tab);
       expect(find.byType(GuestTabPrompt), findsOneWidget, reason: tab.name);
     }
+    // Profile is G.7 since spec 005 (T062).
+    await openTab(tester, AppTab.profile);
+    expect(find.byType(GuestProfilePage), findsOneWidget);
     expect(find.byType(ProfileSignOutPage), findsNothing);
     expect(find.text(isolate(en.profileSignOut)), findsNothing);
     expect(await const FlutterSecureStorage().readAll(), isEmpty);

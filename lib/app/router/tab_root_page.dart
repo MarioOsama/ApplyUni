@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/guest_profile_page.dart';
 import 'package:apply_uni_app/app/router/guest_tab_prompt.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
@@ -18,7 +19,8 @@ import 'package:go_router/go_router.dart';
 /// spec replaces it (contracts/auth-routing.md). Explore's root is the
 /// catalogue's `ExplorePage` since spec 005 (`CatalogueRoutes.explorePage`).
 ///
-/// - For a guest: the [GuestTabPrompt] (FR-041);
+/// - For a guest: the [GuestTabPrompt] on Saved and Applications (G.4,
+///   G.5), and the [GuestProfilePage] on Profile (G.7; spec 005 US8);
 /// - Profile, signed in: [ProfileSignOutPage] until spec 010; its
 ///   "Change password" row pushes A.15 and shows "Password updated" when
 ///   it comes back with a change (spec 004);
@@ -58,6 +60,7 @@ class TabRootPage extends StatelessWidget {
     return BlocBuilder<AuthBloc, AuthState>(
       buildWhen: (_, next) => next is! Unauthenticated,
       builder: (context, state) => switch (state) {
+        Guest() when tab == AppTab.profile => const GuestProfilePage(),
         Guest() => GuestTabPrompt(tab: tab),
         Authenticated(:final student) when tab == AppTab.profile =>
           ProfileSignOutPage(

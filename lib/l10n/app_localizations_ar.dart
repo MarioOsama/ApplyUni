@@ -481,22 +481,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get guestPromptTitle => 'أنت تتصفّح كضيف';
 
   @override
-  String get guestPromptSavedBody =>
-      'سجّل الدخول أو أنشئ حسابًا لحفظ الجامعات والبرامج.';
-
-  @override
-  String get guestPromptApplicationsBody =>
-      'سجّل الدخول أو أنشئ حسابًا لتقديم طلباتك ومتابعتها.';
-
-  @override
-  String get guestPromptProfileBody =>
-      'سجّل الدخول أو أنشئ حسابًا لعرض ملفك الشخصي.';
-
-  @override
   String get guestPromptSignIn => 'تسجيل الدخول';
-
-  @override
-  String get guestPromptCreateAccount => 'إنشاء حساب';
 
   @override
   String get forgotPasswordTitle => 'إعادة تعيين كلمة المرور';

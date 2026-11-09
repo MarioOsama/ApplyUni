@@ -225,7 +225,9 @@ lib/
 │       ├── route_access.dart                   # rules: /explore/** guest except /apply; /notifications
 │       ├── require_account.dart                # shows AppAccountPromptSheet; AccountPrompt
 │       ├── account_prompt.dart                 # new: AccountPrompt value
-│       ├── guest_tab_prompt.dart               # rebuilt to G.4, G.5, G.7 (+ language row)
+│       ├── guest_tab_prompt.dart               # rebuilt to G.4, G.5 (T062)
+│       ├── guest_profile_page.dart             # new: G.7 + language row → G.8 (T062)
+│       ├── guest_account_card.dart             # new: G.7's sign-in card (T062)
 │       ├── notifications_placeholder_page.dart # new: G.6 / N.1 until spec 010
 │       └── tab_root_page.dart                  # Explore root → ExplorePage (keeps the dev entry)
 ├── core/

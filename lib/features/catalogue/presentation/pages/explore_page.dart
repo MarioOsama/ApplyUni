@@ -60,6 +60,8 @@ class _ExplorePageState extends State<ExplorePage> with PushOnce {
             slivers: [
               SliverToBoxAdapter(
                 child: ExploreHeader(
+                  // G.6 for a guest, N.1 signed in, over the tabs (US8).
+                  onBell: () => pushOnce(AppRoutes.notificationsPath),
                   search: AppSearchField(
                     hint: l10n.universitySearchHint,
                     // The entry opens the list with its field focused
