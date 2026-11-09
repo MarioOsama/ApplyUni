@@ -22,6 +22,7 @@ import 'package:intl/intl.dart' show Intl;
 import 'package:mocktail/mocktail.dart';
 
 import '../../features/auth/auth_bloc_setup.dart';
+import '../../helpers/fake_explore.dart';
 import '../../helpers/mocks.dart';
 
 /// The real dev app, for the Dev tools tests: the [App] widget, a real
@@ -64,12 +65,14 @@ class DevAppHarness {
       initialState: const ConnectivityState(),
     );
     sl.registerFactory<ConnectivityCubit>(() => connectivityCubit);
+    registerFakeExplore();
   }
 
   /// Undoes [setUp] and resets what [App] sets globally.
   Future<void> tearDown() async {
     Intl.defaultLocale = null;
     await sl.unregister<ConnectivityCubit>();
+    await unregisterFakeExplore();
   }
 
   /// Pumps the dev app in [language] on a [size] screen at [textScale],

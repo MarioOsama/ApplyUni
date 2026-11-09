@@ -56,11 +56,11 @@ void main() {
     ...authScreens,
   ];
 
-  test('covers the 17 gallery sections, 4 tabs, a sub-screen, the flow and '
+  test('covers the 20 gallery sections, 4 tabs, a sub-screen, the flow and '
       'the 25 auth screens', () {
-    expect(gallerySectionScreens, hasLength(17));
+    expect(gallerySectionScreens, hasLength(20));
     expect(authScreens, hasLength(25));
-    expect(screens, hasLength(17 + 4 + 1 + 1 + 25));
+    expect(screens, hasLength(20 + 4 + 1 + 1 + 25));
   });
 
   for (final screen in screens) {

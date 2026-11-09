@@ -9,6 +9,7 @@ import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
 import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -142,12 +143,16 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(locationOf(router), tab.path);
-        expect(
-          tester
-              .widget<TabPlaceholderPage>(find.byType(TabPlaceholderPage))
-              .tab,
-          tab,
-        );
+        if (tab == AppTab.explore) {
+          expect(find.byType(ExplorePage), findsOneWidget);
+        } else {
+          expect(
+            tester
+                .widget<TabPlaceholderPage>(find.byType(TabPlaceholderPage))
+                .tab,
+            tab,
+          );
+        }
       });
     }
 

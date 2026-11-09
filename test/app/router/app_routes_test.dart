@@ -147,9 +147,92 @@ void main() {
         AppRoutes.changePasswordResetPath,
         AppRoutes.changePasswordResetCodePath,
         AppRoutes.changePasswordResetNewPath,
+        AppRoutes.exploreFieldPath,
+        AppRoutes.universitiesPath,
+        AppRoutes.universityPath,
+        AppRoutes.universityProgrammesPath,
+        AppRoutes.programmePath,
+        AppRoutes.applyPath,
+        AppRoutes.notificationsPath,
       ];
       expect(paths.toSet(), hasLength(paths.length));
       expect(paths, everyElement(startsWith('/')));
+    });
+  });
+
+  group('catalogue routes (spec 005, catalogue-routing §1)', () {
+    test('sit at their contract paths', () {
+      expect(AppRoutes.exploreFieldPath, '/explore/field/:fieldId');
+      expect(AppRoutes.universitiesPath, '/explore/universities');
+      expect(AppRoutes.universityPath, '/explore/university/:universityId');
+      expect(
+        AppRoutes.universityProgrammesPath,
+        '/explore/university/:universityId/programmes',
+      );
+      expect(AppRoutes.programmePath, '/explore/programme/:programmeId');
+      expect(AppRoutes.applyPath, '/explore/programme/:programmeId/apply');
+      expect(AppRoutes.notificationsPath, '/notifications');
+    });
+
+    test('have unique names', () {
+      final names = [
+        AppRoutes.exploreField,
+        AppRoutes.universities,
+        AppRoutes.university,
+        AppRoutes.universityProgrammes,
+        AppRoutes.programme,
+        AppRoutes.apply,
+        AppRoutes.notifications,
+        AppRoutes.explore,
+      ];
+      expect(names.toSet(), hasLength(names.length));
+    });
+
+    test('the query keys', () {
+      expect(AppRoutes.levelQuery, 'level');
+      expect(AppRoutes.focusQuery, 'focus');
+      expect(AppRoutes.universityQuery, 'university');
+    });
+
+    test('the location helpers carry the level when set', () {
+      expect(
+        AppRoutes.fieldLocation(3, levelId: 6),
+        '/explore/field/3?level=6',
+      );
+      expect(
+        AppRoutes.universitiesLocation(focus: true, levelId: 6),
+        '/explore/universities?focus=1&level=6',
+      );
+      expect(
+        AppRoutes.universityLocation(7, levelId: 6),
+        '/explore/university/7?level=6',
+      );
+      expect(
+        AppRoutes.universityProgrammesLocation(7, levelId: 6),
+        '/explore/university/7/programmes?level=6',
+      );
+      expect(
+        AppRoutes.programmeLocation(42, levelId: 6),
+        '/explore/programme/42?level=6',
+      );
+    });
+
+    test('a null level and no focus leave no query', () {
+      expect(AppRoutes.fieldLocation(3), '/explore/field/3');
+      expect(AppRoutes.universitiesLocation(), '/explore/universities');
+      expect(AppRoutes.universityLocation(7), '/explore/university/7');
+      expect(
+        AppRoutes.universityProgrammesLocation(7),
+        '/explore/university/7/programmes',
+      );
+      expect(AppRoutes.programmeLocation(42), '/explore/programme/42');
+    });
+
+    test('the Apply location carries the university', () {
+      expect(
+        AppRoutes.applyLocation(42, 7),
+        '/explore/programme/42/apply?university=7',
+      );
     });
   });
 }

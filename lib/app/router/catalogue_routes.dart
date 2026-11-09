@@ -1,0 +1,202 @@
+import 'dart:async';
+
+import 'package:apply_uni_app/app/di/injection.dart';
+import 'package:apply_uni_app/app/router/app_router.dart';
+import 'package:apply_uni_app/app/router/app_routes.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/bloc/field_results_cubit.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/bloc/universities_bloc.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/pages/field_results_page.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/pages/universities_page.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+/// The catalogue's routes (spec 005, contracts/catalogue-routing.md §1).
+///
+/// The field results stay in the Explore branch, so the tab bar shows; every
+/// other catalogue screen covers it on the root navigator, as the frames
+/// draw. Their access comes from `accessOf`: guests may open all of them
+/// but Apply (§2).
+abstract final class CatalogueRoutes {
+  /// Explore (U.1), the Explore branch's root, with its [ExploreCubit].
+  ///
+  /// The cubit is created here, the getIt call site (CLAUDE.md §4), and
+  /// starts loading at once. The branch keeps the page alive while other
+  /// tabs show, so the cubit lives as long as the shell. [devEntry] builds
+  /// the dev build's "Dev tools" entry; prod passes null.
+  static Widget explorePage({WidgetBuilder? devEntry}) =>
+      BlocProvider<ExploreCubit>(
+        create: (_) {
+          final cubit = sl<ExploreCubit>();
+          unawaited(cubit.load());
+          return cubit;
+        },
+        child: ExplorePage(devEntry: devEntry),
+      );
+
+  /// The sub-routes of the Explore branch's root route (`/explore`).
+  static List<RouteBase> exploreChildren() => [
+    GoRoute(
+      name: AppRoutes.exploreField,
+      path: _relativeToExplore(AppRoutes.exploreFieldPath),
+      // In the Explore branch, under the shell's ConnectivityCubit. The
+      // cubit loads at once; a path id that isn't a positive integer reads
+      // as no field, which gives way to Explore (§1, Ids).
+      builder: (_, state) => BlocProvider<FieldResultsCubit>(
+        create: (_) {
+          final cubit = sl<FieldResultsCubit>();
+          unawaited(
+            cubit.load(_id(state, AppRoutes.fieldIdParam) ?? 0, _level(state)),
+          );
+          return cubit;
+        },
+        child: const FieldResultsPage(),
+      ),
+    ),
+    GoRoute(
+      name: AppRoutes.universities,
+      path: _relativeToExplore(AppRoutes.universitiesPath),
+      parentNavigatorKey: AppRouter.rootNavigatorKey,
+      // On the root navigator, outside the shell: it needs its own
+      // ConnectivityCubit for the offline banner, as the auth routes do.
+      builder: (_, state) => MultiBlocProvider(
+        providers: [
+          BlocProvider<UniversitiesBloc>(
+            create: (_) =>
+                sl<UniversitiesBloc>()..add(const UniversitiesEvent.started()),
+          ),
+          BlocProvider<ConnectivityCubit>(
+            create: (_) => sl<ConnectivityCubit>(),
+          ),
+        ],
+        child: UniversitiesPage(
+          levelId: _level(state),
+          focus: state.uri.queryParameters[AppRoutes.focusQuery] == '1',
+        ),
+      ),
+    ),
+    GoRoute(
+      name: AppRoutes.university,
+      path: _relativeToExplore(AppRoutes.universityPath),
+      parentNavigatorKey: AppRouter.rootNavigatorKey,
+      builder: (_, state) => CataloguePendingPage(
+        route: AppRoutes.university,
+        id: _id(state, AppRoutes.universityIdParam),
+        levelId: _level(state),
+      ),
+      routes: [
+        GoRoute(
+          name: AppRoutes.universityProgrammes,
+          path: _relativeTo(
+            AppRoutes.universityPath,
+            AppRoutes.universityProgrammesPath,
+          ),
+          parentNavigatorKey: AppRouter.rootNavigatorKey,
+          builder: (_, state) => CataloguePendingPage(
+            route: AppRoutes.universityProgrammes,
+            id: _id(state, AppRoutes.universityIdParam),
+            levelId: _level(state),
+          ),
+        ),
+      ],
+    ),
+    GoRoute(
+      name: AppRoutes.programme,
+      path: _relativeToExplore(AppRoutes.programmePath),
+      parentNavigatorKey: AppRouter.rootNavigatorKey,
+      builder: (_, state) => CataloguePendingPage(
+        route: AppRoutes.programme,
+        id: _id(state, AppRoutes.programmeIdParam),
+        levelId: _level(state),
+      ),
+      routes: [
+        GoRoute(
+          name: AppRoutes.apply,
+          path: _relativeTo(AppRoutes.programmePath, AppRoutes.applyPath),
+          parentNavigatorKey: AppRouter.rootNavigatorKey,
+          builder: (_, state) => CataloguePendingPage(
+            route: AppRoutes.apply,
+            id: _id(state, AppRoutes.programmeIdParam),
+            universityId: _positiveInt(
+              state.uri.queryParameters[AppRoutes.universityQuery],
+            ),
+          ),
+        ),
+      ],
+    ),
+  ];
+
+  /// The top-level routes: notifications, on the root navigator (G.6 for a
+  /// guest, N.1 signed in; spec 010 replaces its page).
+  static List<RouteBase> rootRoutes() => [
+    GoRoute(
+      name: AppRoutes.notifications,
+      path: AppRoutes.notificationsPath,
+      parentNavigatorKey: AppRouter.rootNavigatorKey,
+      builder: (_, _) =>
+          const CataloguePendingPage(route: AppRoutes.notifications),
+    ),
+  ];
+
+  static String _relativeToExplore(String path) =>
+      _relativeTo(AppRoutes.explorePath, path);
+
+  static String _relativeTo(String parent, String path) {
+    assert(path.startsWith('$parent/'), '$path is not under $parent');
+    return path.substring(parent.length + 1);
+  }
+
+  // A path id that isn't a positive integer is null: the page then shows
+  // its not-found state instead of the app's not-found page (§1, Ids).
+  static int? _id(GoRouterState state, String param) =>
+      _positiveInt(state.pathParameters[param]);
+
+  // An unknown or hidden level reads as no level; the page decides that
+  // against the levels it knows, so only the shape is checked here.
+  static int? _level(GoRouterState state) =>
+      _positiveInt(state.uri.queryParameters[AppRoutes.levelQuery]);
+
+  static int? _positiveInt(String? raw) {
+    final value = raw == null ? null : int.tryParse(raw);
+    return value != null && value > 0 ? value : null;
+  }
+}
+
+/// What a catalogue route shows until its story writes the page: nothing,
+/// plus the values the route read, so the router tests can check them.
+///
+/// Each story replaces its route's builder; once all have, this goes.
+@visibleForTesting
+class CataloguePendingPage extends StatelessWidget {
+  /// Creates the placeholder for the route named [route].
+  const CataloguePendingPage({
+    required this.route,
+    this.id,
+    this.levelId,
+    this.universityId,
+    this.focus = false,
+    super.key,
+  });
+
+  /// The route's name (`AppRoutes.university`, …).
+  final String route;
+
+  /// The field, university or programme id from the path; null when the
+  /// path's value isn't a positive integer.
+  final int? id;
+
+  /// The `level` query, when it is a positive integer.
+  final int? levelId;
+
+  /// The Apply location's `university` query.
+  final int? universityId;
+
+  /// Whether the universities list was asked to focus its search.
+  final bool focus;
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.expand();
+}

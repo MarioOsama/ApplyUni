@@ -58,6 +58,12 @@ Rules:
 - **`?university=`** on Apply carries the university id for spec 007 (FR-022). P.6 checks it
   against the loaded programme; if they differ, the programme's own university wins.
 - **Duplicate taps**: a page-level `pushOnce` ignores a second push while one is opening.
+  **Amended 2026-11-08 (T045):** the lock is released when the pushed screen pops, or when the
+  route returns to where the push started after leaving it, because a `go` (a tab re-tap, U.6's
+  "Browse by field", an unknown field) drops the screen without completing its push. Before this,
+  Explore stayed locked after U.6's "Browse by field" (found in Phase 5; there is now a test for
+  it). `pushOnceForResult` hands Explore U.2's pop result. A `go` that drops U.2 returns nothing,
+  so Explore keeps its level.
 - **No outside links in 005** (Maro, 2026-11-07): no link scheme or app links are configured.
   Locations are opened with `go` from inside the app: the guest return path, spec 010's
   notifications later, and in dev builds an "Open location" field on Dev tools

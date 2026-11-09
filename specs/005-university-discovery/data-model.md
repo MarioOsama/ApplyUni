@@ -199,7 +199,7 @@ All states are `freezed`. Each `toString` hides search text (FR-040).
 | `ApplyPlaceholderCubit` | P.6 | `status`, `programme`, `university?` (reads the cache through `GetProgrammeUseCase`) |
 
 `status` values everywhere: `loading`, `success`, `empty` (where the screen has one: U.11, U.3,
-P.3), `failure(Failure)`, `offline`, and `notFound` for U.7, P.1 and P.6.
+P.3), `failure(Failure)`, `offline`, and `notFound` for U.2 (an unknown field), U.7, P.1 and P.6.
 
 **U.2 / U.3 with no level chosen** (Explore's default):
 - U.2 says "{n} universities offer this field" and "+ {n} more programmes";
@@ -211,6 +211,14 @@ P.3), `failure(Failure)`, `offline`, and `notFound` for U.7, P.1 and P.6.
 
 These strings have no frame (plan Complexity Tracking). Pull to refresh keeps
 `success` content visible and shows the indicator (US1 #7).
+
+**Amended 2026-11-08 (T043):** `FieldResultsCubit` also holds `levels` (the visible levels, for
+U.2's chips). It reads them and the field's name from Explore's overview, through
+`GetExploreOverviewUseCase` and the session cache, so the header shows while the results load. An
+unknown field uses `notFound` (no separate `unknownField` status), and U.2 replaces itself with
+Explore. `levelId` is set from the route before anything loads, so leaving at once still returns
+the level Explore sent. A level chosen while results load replaces them, and an older reply is
+dropped. `expanded` is kept for the same level and cleared when the level changes.
 
 ## 6. Storage
 

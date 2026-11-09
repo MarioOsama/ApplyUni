@@ -36,7 +36,8 @@ class AppAppBar extends StatelessWidget {
   /// "EN · ع") and the bell, above [title] and an optional [subtitle].
   ///
   /// The bell shows an unread dot when [hasUnread]. A null [onBell] shows
-  /// the bell disabled; a null [onLanguage] disables the toggle.
+  /// the bell disabled; a null [onLanguage] disables the toggle. [bottom]
+  /// goes under the title, inside the white header (U.1's search field).
   const AppAppBar.root({
     required String this.title,
     required String this.languageLabel,
@@ -44,6 +45,7 @@ class AppAppBar extends StatelessWidget {
     this.subtitle,
     this.onLanguage,
     this.onBell,
+    this.bottom,
     super.key,
   }) : unreadCount = null,
        onBack = null,
@@ -54,6 +56,7 @@ class AppAppBar extends StatelessWidget {
        photo = null,
        onShare = null,
        onSave = null,
+       bottomFullWidth = false,
        _variant = _AppAppBarVariant.root;
 
   /// A tab root's header: [title] and an optional [subtitle], with a bell
@@ -78,14 +81,21 @@ class AppAppBar extends StatelessWidget {
        photo = null,
        onShare = null,
        onSave = null,
+       bottom = null,
+       bottomFullWidth = false,
        _variant = _AppAppBarVariant.large;
 
   /// A list sub-screen's header: a back control, [title], and an optional
-  /// short [trailing] text such as a result count ("28").
+  /// short [trailing] text such as a result count ("28"). [bottom] goes
+  /// under that row, inside the white header (U.4's search field, U.2's
+  /// level chips). With [bottomFullWidth] it spans the screen edge to edge
+  /// and insets itself, as a sideways-scrolling chip row must (U.2).
   const AppAppBar.back({
     required String this.title,
     this.onBack,
     this.trailing,
+    this.bottom,
+    this.bottomFullWidth = false,
     super.key,
   }) : subtitle = null,
        languageLabel = null,
@@ -121,6 +131,8 @@ class AppAppBar extends StatelessWidget {
        photo = null,
        onShare = null,
        onSave = null,
+       bottom = null,
+       bottomFullWidth = false,
        _variant = _AppAppBarVariant.modal;
 
   /// A photo header: [photo] under the design's scrim, a floating back
@@ -144,6 +156,8 @@ class AppAppBar extends StatelessWidget {
        close = false,
        actionLabel = null,
        onAction = null,
+       bottom = null,
+       bottomFullWidth = false,
        _variant = _AppAppBarVariant.hero;
 
   /// The screen's title; null only on [AppAppBar.hero].
@@ -193,6 +207,16 @@ class AppAppBar extends StatelessWidget {
   /// Called by the hero's save button; null hides the button.
   final VoidCallback? onSave;
 
+  /// What [AppAppBar.root] and [AppAppBar.back] show at the bottom of the
+  /// white header, above its hairline: a search field or a chip row, laid
+  /// out at the header's full content width. Null for none; the bar is
+  /// then exactly as before.
+  final Widget? bottom;
+
+  /// Whether [AppAppBar.back]'s [bottom] spans the full screen width,
+  /// insetting itself, instead of the header's content width.
+  final bool bottomFullWidth;
+
   final _AppAppBarVariant _variant;
 
   @override
@@ -207,6 +231,7 @@ class AppAppBar extends StatelessWidget {
         onLanguage: onLanguage,
         onBell: onBell,
         hasUnread: hasUnread,
+        bottom: bottom,
       ),
       _AppAppBarVariant.large => AppBarLarge(
         title: title!,
@@ -218,6 +243,8 @@ class AppAppBar extends StatelessWidget {
         title: title!,
         onBack: onBack,
         trailing: trailing,
+        bottom: bottom,
+        bottomFullWidth: bottomFullWidth,
       ),
       _AppAppBarVariant.modal => AppBarModal(
         title: title!,

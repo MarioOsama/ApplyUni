@@ -28,6 +28,29 @@ abstract final class ApiEndpoints {
   /// `GET`: lists universities, optionally by `category`.
   static const String universities = '/api/Universities';
 
+  /// `GET`: the catalogue's departments, a list of `{id, name}`.
+  ///
+  /// The dev server only (CLAUDE.md §15): prod doesn't serve it yet. Not
+  /// public, so a signed-in student's token is still sent (spec 005).
+  static const String departments = '/api/departments';
+
+  /// `GET`: the catalogue's study levels, a list of `{id, name, nameAr}`.
+  ///
+  /// The dev server only (CLAUDE.md §15). Not public.
+  static const String degrees = '/api/degrees';
+
+  /// `GET`: one page of 15 programmes, filtered by `universityId`, `degree`
+  /// and `department`, with `page`.
+  ///
+  /// The dev server only (CLAUDE.md §15). Not public.
+  static const String programs = '/api/programs';
+
+  /// `GET`: one programme by [id]. An id the catalogue doesn't have answers
+  /// 400 "Program not found." (spec 005, research R10).
+  ///
+  /// The dev server only (CLAUDE.md §15). Not public.
+  static String program(int id) => '$programs/$id';
+
   /// `POST`: applies to universities.
   static const String applicationApply = '/api/Application/apply';
 

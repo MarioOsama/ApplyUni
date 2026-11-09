@@ -7,6 +7,7 @@
 /// `widgets_barrel_test.dart` fails if a public file here is left out.
 library;
 
+export 'package:apply_uni_app/core/widgets/app_account_prompt_sheet.dart';
 export 'package:apply_uni_app/core/widgets/app_action_bar.dart';
 export 'package:apply_uni_app/core/widgets/app_app_bar.dart';
 export 'package:apply_uni_app/core/widgets/app_banner.dart';
@@ -29,8 +30,10 @@ export 'package:apply_uni_app/core/widgets/app_offline_state.dart';
 export 'package:apply_uni_app/core/widgets/app_otp_field.dart';
 export 'package:apply_uni_app/core/widgets/app_password_field.dart';
 export 'package:apply_uni_app/core/widgets/app_phone_field.dart';
+export 'package:apply_uni_app/core/widgets/app_picker_sheet.dart';
 export 'package:apply_uni_app/core/widgets/app_progress_segments.dart';
 export 'package:apply_uni_app/core/widgets/app_scaffold.dart';
+export 'package:apply_uni_app/core/widgets/app_search_field.dart';
 export 'package:apply_uni_app/core/widgets/app_shell_scaffold.dart';
 export 'package:apply_uni_app/core/widgets/app_shimmer.dart';
 export 'package:apply_uni_app/core/widgets/app_skeleton_card.dart';

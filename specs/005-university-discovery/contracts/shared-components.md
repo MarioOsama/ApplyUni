@@ -22,15 +22,22 @@ const AppSearchField({
   TextEditingController? controller,
   FocusNode? focusNode,
   bool autofocus = false,
-  String? clearLabel,                   // semantics of the × button; required in live mode
-  TextDirection? textDirection,         // search text stays as typed; LTR isolate in labels only
+  String? clearLabel,                   // semantics of the × button; null → no × (the country sheet)
+  TextDirection? textDirection,         // search text stays as typed; first-strong isolate() in labels (Maro, 2026-11-08)
+  bool outlined = true,                 // the frames' Line border, navy with focus; the country sheet passes false
 });
 ```
 
 - **Entry mode** (`onTap`, no `onChanged`): looks the same, isn't editable, and the whole field is
   one button with the hint as its label.
-- **Live mode**: a leading search icon, the × button when there is text (48 × 48 target), and
-  clearing calls `onChanged('')`.
+- **Live mode**: a leading search icon, the × button (`circle-x`) when there is text and a
+  `clearLabel` is given (48 × 48 target), and clearing calls `onChanged('')`.
+- **Look** (U.1, U.4–U.6): 52 tall, r14, Ghost fill; with `outlined`, a Line hairline at rest and a
+  1.5 navy border with a navy search glyph while focused. The country sheet keeps its borderless
+  box (`outlined: false`, no `clearLabel`). Changed at implement, T009 (2026-11-07). In live mode
+  the text field's decoration has loose constraints, so the theme's field height doesn't stack
+  inside the box: live mode is 52 tall with its text centred, like entry mode (found on the
+  emulator, T035).
 - No debounce inside: the bloc debounces (R11).
 
 ## 2. `AppPickerSheet<T>`
@@ -41,14 +48,22 @@ Source: G.8 is Claude-drawn. The level sheet follows it, a token-drawn frame Mar
 2026-11-07 (plan Complexity Tracking).
 
 ```dart
-Future<T?> showAppPickerSheet<T>(
+Future<T?> showAppPickerSheet<T extends Object>(
   BuildContext context, {
   required String title,
   required List<AppPickerItem<T>> items,   // label, value, optional sub-label
   required T? selected,
-  required String closeLabel,              // semantics of the close control
+  required String closeLabel,              // announces the dimmed page (dismiss)
+  String? message,                         // G.8's line under the title
 });
 ```
+
+- **`T` is never nullable** (changed at implement, T010, 2026-11-07): null is the dismissal, so a
+  row returning null ("All levels") would look like nothing was picked. U.7 gives "All levels" a
+  value of its own.
+- G.8 draws no close button; `closeLabel` labels the dimmed page, as `AppConfirmSheet` does.
+- Unselected rows show no marker (G.8 draws an empty ring): `AppListRow` has the selected check
+  only, which T010 asks for.
 
 - It uses A.12's sheet (the handle, radii and shadow tokens of `AppConfirmSheet`). Rows are
   `AppListRow`s with a check on the selected one.
@@ -71,23 +86,25 @@ Future<AccountPromptChoice?> showAppAccountPromptSheet(
   required String signInLabel,
   required String createAccountLabel,
   required String stayLabel,       // "Stay as a guest"
+  required String closeLabel,      // announces the dimmed page (dismiss)
 });
 
 enum AccountPromptChoice { signIn, createAccount }
 ```
 
-- Sign in is the primary `AppButton`, Create an account the outline one, and Stay as a guest a
-  text link. It returns the choice, or `null` for Stay, a swipe or a tap outside.
+- Sign in is the primary `AppButton`, Create an account the outline one, and Stay as a guest
+  `AppButton.text` (navy, as G.3 draws it; `AppTextLink` is Raspberry. Changed at implement,
+  T011, 2026-11-07). The bubble uses Lucide `log-in`. It returns the choice, or `null` for Stay, a swipe or a tap outside.
 - `requireAccount` (app/router) does the navigation; the component only asks.
 - Focus starts on the title. The sheet traps focus and is dismissible by screen reader
   ("Close").
 
-## 4. Reused unchanged (from 002–004)
+## 4. Reused from 002–004 (four changes)
 
 | Need | Component |
 |---|---|
 | U.1 header | `AppAppBar.root` with `AppLanguagePill` and the bell (`nav_bell_button`, no badge) |
-| Level chips | `AppChip.md` (U.1, U.2, P.2); `AppChip.tag` for P.1's level and field tags |
+| Level chips | `AppChip.md` (U.1, P.2), `AppChip.sm` (U.2, see below); `AppChip.tag` for P.1's level and field tags |
 | Field tiles | `AppFieldTile` |
 | University carousel, featured card, rows | `AppUniversityCard.full` / `.compact`, `AppListRow`, `AppListCard` |
 | U.7 tiles | `AppStatTile` |
@@ -97,6 +114,32 @@ enum AccountPromptChoice { signIn, createAccount }
 | Images | `AppImage` (placeholder on null or error) |
 | Loading | `AppShimmer`, `AppSkeletonCard` |
 | Empty, error, offline | `AppEmptyState` (U.3, U.6, U.10, U.11, P.3, G.4–G.6, N.1), `AppErrorState` (U.9, U.12, U.15, P.8), `AppOfflineState` + `OfflineBanner` (U.9, U.13, U.16, P.9; no "Open Saved") |
+
+**Change (implement, Maro 2026-11-07):** `AppErrorState` and `AppOfflineState` take an optional
+`retryLabel`, because the catalogue's frames say "Try again" (`catalogueTryAgain`) where the shared
+states say "Retry" (`actionRetry`). Null keeps "Retry", so 002–004 don't change. The catalogue's
+error states show the screen's own body (`fieldLoadErrorBody`, …); `failureMessage` is used only
+when a screen has none (Maro, 2026-11-07).
+
+**Change (implement, T033, Maro 2026-11-07):** `AppAppBar.root` and `AppAppBar.back` take an
+optional `bottom` widget, drawn under the bar's row inside the white header: U.1 and U.4 put the
+search field there (16 under the root title; 12 under the back row, inset 4 more, as U.4's
+`margin: 0 4px`). The other variants take none. Null keeps 002–004's bars unchanged. Gallery:
+"root, bottom slot" and "back, bottom slot".
+
+**Change (implement, T032/T035, 2026-11-07):** `AppUniversityCard` leaves out what the catalogue
+doesn't send (FR-003). `.full` takes a nullable `country` (the line under the name; U.4 passes
+the location, else the country) and 0–3 `stats`: the columns stay three wide from the start edge,
+so a missing stat leaves its end cell empty, and with none the stat row goes. `.compact` takes a
+nullable `fee`: no fee line when null. Gallery: "full, no country, one stat", "full, no stats",
+and a compact card with no fee.
+
+**Change (implement, T045, Maro 2026-11-08):** U.2's level chips are `AppChip.sm` (36 tall, the U.2
+export), not `.md`; U.1 and P.2 keep `.md`. Their hit area is still 48. `AppAppBar.back` takes
+`bottomFullWidth` (default false). When it is true, the bottom widget spans the header edge to edge
+and is not inset with the back row, so U.2's chip row scrolls under the screen edges. The header
+padding is 0 at the sides, the back row is inset 16, and the gap is 12, as in the U.2 export. The
+other variants and the default don't change. Gallery: "back, full-width bottom (chips)".
 
 If a frame needs a variant these components don't have (for example `AppEmptyState` with a
 third action), the variant is added to the component with a gallery entry, not copied into the

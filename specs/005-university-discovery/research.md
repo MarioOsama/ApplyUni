@@ -424,6 +424,9 @@ error). No disk cache and no new package.
   durations, intakes, programme names and search text inside Arabic strings. `isolate()` (first
   strong) wraps university names, as `AppUniversityCard` already does: they are mixed-script
   ("جامعة APU") and keep their own direction.
+- **Amended 2026-11-08 (Maro, T037)**: the search text uses `isolate()` (first strong), not
+  the LTR isolate. A student may type in either script, so an Arabic query reads right to left
+  in "{n} results for “{text}”" and in U.6's title.
 
 ## R17. Shared components (CLAUDE.md §8)
 

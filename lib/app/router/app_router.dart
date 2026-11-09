@@ -3,6 +3,7 @@ import 'package:apply_uni_app/app/router/account_routes.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/auth_routes.dart';
+import 'package:apply_uni_app/app/router/catalogue_routes.dart';
 import 'package:apply_uni_app/app/router/dev_routes.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/app/router/route_guard.dart';
@@ -102,15 +103,23 @@ abstract final class AppRouter {
                   GoRoute(
                     name: tab.routeName,
                     path: tab.path,
-                    builder: (_, _) => TabRootPage(
-                      tab: tab,
-                      flavor: flavor,
-                      errorReporter: errorReporter,
-                      devEntry: dev?.entry,
-                    ),
-                    // Nested, so the dev sub-screen opens inside the branch
-                    // with the tab bar visible.
-                    routes: dev?.tabSubRoutes(tab) ?? const [],
+                    builder: (_, _) => tab == AppTab.explore
+                        // Explore is the catalogue (spec 005, U.1).
+                        ? CatalogueRoutes.explorePage(devEntry: dev?.entry)
+                        : TabRootPage(
+                            tab: tab,
+                            flavor: flavor,
+                            errorReporter: errorReporter,
+                            devEntry: dev?.entry,
+                          ),
+                    // Nested, so the dev sub-screen and the field results
+                    // open inside the branch with the tab bar visible; the
+                    // other catalogue screens cover it (spec 005).
+                    routes: [
+                      ...?dev?.tabSubRoutes(tab),
+                      if (tab == AppTab.explore)
+                        ...CatalogueRoutes.exploreChildren(),
+                    ],
                   ),
                 ],
               ),
@@ -122,6 +131,8 @@ abstract final class AppRouter {
         // The account screens (spec 004): top level too, so they cover the
         // tab bar; account-only by default.
         ...AccountRoutes.routes(),
+        // Notifications (spec 005, G.6 / N.1): top level, guest-allowed.
+        ...CatalogueRoutes.rootRoutes(),
         // Top level, on the root navigator, so they cover the tab bar.
         ...?dev?.routes,
       ],

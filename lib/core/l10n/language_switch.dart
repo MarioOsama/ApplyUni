@@ -6,9 +6,13 @@ import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// What the language pill shows and does on Welcome, and on Sign in and
-/// Create account when they are the first screen (A.1, A.10, FR-032).
-abstract final class AuthLanguageSwitch {
+/// What a language pill shows and does: on Welcome, on Sign in and Create
+/// account when they are the first screen (003 A.1, A.10, FR-032), and on
+/// Explore (005 US10).
+///
+/// It lives in `core/` so features other than auth can use it without
+/// importing auth's presentation (CLAUDE.md §4).
+abstract final class LanguageSwitch {
   /// The language the pill switches to, in its own name ("العربية" while
   /// the app is in English).
   static String label(BuildContext context) =>

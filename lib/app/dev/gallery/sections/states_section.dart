@@ -1,4 +1,5 @@
 import 'package:apply_uni_app/app/dev/gallery/gallery_section.dart';
+import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
@@ -59,6 +60,25 @@ class StatesSection extends StatelessWidget {
             title: 'You are offline',
             body: 'Check your connection and try again.',
             onRetry: () {},
+          ),
+        ),
+        // The catalogue's frames say "Try again" (spec 005, retryLabel).
+        GallerySpecimen(
+          label: 'AppErrorState, retryLabel',
+          child: AppErrorState(
+            title: 'Something went wrong',
+            body: 'We could not load this. Please try again.',
+            onRetry: () {},
+            retryLabel: context.l10n.catalogueTryAgain,
+          ),
+        ),
+        GallerySpecimen(
+          label: 'AppOfflineState, retryLabel',
+          child: AppOfflineState(
+            title: 'Connect to see this',
+            body: 'This university needs a connection.',
+            onRetry: () {},
+            retryLabel: context.l10n.catalogueTryAgain,
           ),
         ),
         const GallerySpecimen(

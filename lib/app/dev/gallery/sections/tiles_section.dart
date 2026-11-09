@@ -55,6 +55,25 @@ class TilesSection extends StatelessWidget {
             onTap: () {},
           ),
         ),
+        // Spec 005: a value the catalogue doesn't send is left out
+        // (FR-003), and the stat grid keeps its three columns.
+        GallerySpecimen(
+          label: 'full, no country, one stat',
+          child: AppUniversityCard.full(
+            name: GallerySamples.universityName,
+            stats: [_stats.last],
+            onTap: () {},
+          ),
+        ),
+        GallerySpecimen(
+          label: 'full, no stats',
+          child: AppUniversityCard.full(
+            name: GallerySamples.universityName,
+            country: GallerySamples.cityCountry,
+            stats: const [],
+            onTap: () {},
+          ),
+        ),
         GallerySpecimen(
           label: 'AppUniversityCard.compact',
           child: Wrap(
@@ -78,6 +97,10 @@ class TilesSection extends StatelessWidget {
               AppUniversityCard.compact(
                 name: GallerySamples.longEnglishLabel,
                 fee: GallerySamples.fee,
+                onTap: () {},
+              ),
+              AppUniversityCard.compact(
+                name: GallerySamples.universityName,
                 onTap: () {},
               ),
             ],

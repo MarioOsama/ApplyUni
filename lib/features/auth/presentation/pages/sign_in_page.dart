@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
+import 'package:apply_uni_app/core/l10n/language_switch.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/utils/reveal_above_keyboard.dart';
@@ -9,7 +10,6 @@ import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/email_input.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_fill_scroll.dart';
-import 'package:apply_uni_app/features/auth/presentation/widgets/auth_language_switch.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_or_divider.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_title.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_top_bar.dart';
@@ -169,8 +169,8 @@ class _SignInPageState extends State<SignInPage> with WidgetsBindingObserver {
           background: AppColors.white,
           navBar: widget.isRoot
               ? AuthTopBar.language(
-                  languageLabel: AuthLanguageSwitch.label(context),
-                  onLanguage: () => AuthLanguageSwitch.toggle(context),
+                  languageLabel: LanguageSwitch.label(context),
+                  onLanguage: () => LanguageSwitch.toggle(context),
                 )
               : AuthTopBar.back(onBack: widget.onBack),
           top: const OfflineBanner(),

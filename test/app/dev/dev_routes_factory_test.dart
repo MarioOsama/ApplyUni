@@ -8,7 +8,9 @@ import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
 import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -104,9 +106,26 @@ void main() {
 
             expectNoOverflow(tester, reason: tab.name);
             final entry = find.descendant(
-              of: find.byType(TabPlaceholderPage),
+              of: find.byType(
+                tab == AppTab.explore ? ExplorePage : TabPlaceholderPage,
+              ),
               matching: find.widgetWithText(AppButton, label),
             );
+            // Explore ends with every field and the universities: the
+            // entry is at the end of its scroll.
+            if (tab == AppTab.explore) {
+              await tester.scrollUntilVisible(
+                entry,
+                500,
+                scrollable: find
+                    .descendant(
+                      of: find.byType(ExplorePage),
+                      matching: find.byType(Scrollable),
+                    )
+                    .first,
+              );
+              expectNoOverflow(tester, reason: tab.name);
+            }
             expect(entry, findsOneWidget, reason: tab.name);
             expect(tester.widget<AppButton>(entry).icon, AppIcons.cog);
           }

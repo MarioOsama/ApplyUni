@@ -15,12 +15,14 @@ import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/widgets/app_app_bar.dart';
 import 'package:apply_uni_app/core/widgets/app_scaffold.dart';
 import 'package:apply_uni_app/core/widgets/app_tab_bar.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../helpers/fake_explore.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/pump_app.dart';
 
@@ -99,9 +101,13 @@ void main() {
       initialState: const ConnectivityState(),
     );
     sl.registerFactory<ConnectivityCubit>(() => connectivityCubit);
+    registerFakeExplore();
   });
 
-  tearDown(() => sl.unregister<ConnectivityCubit>());
+  tearDown(() async {
+    await sl.unregister<ConnectivityCubit>();
+    await unregisterFakeExplore();
+  });
 
   // One router per test: rootNavigatorKey is a static GlobalKey, so two
   // live routers would mount it twice.
@@ -122,10 +128,20 @@ void main() {
   int selectedIndex(WidgetTester tester) =>
       tester.widget<AppTabBar>(find.byType(AppTabBar)).currentIndex;
 
-  /// The onstage tab placeholder's tab, which fails if there isn't exactly
-  /// one.
-  AppTab shownTab(WidgetTester tester) =>
-      tester.widget<TabPlaceholderPage>(find.byType(TabPlaceholderPage)).tab;
+  /// The onstage tab root's tab, which fails if there isn't exactly one.
+  /// Explore's root is the catalogue page since spec 005; the other tabs
+  /// still show their placeholder.
+  AppTab shownTab(WidgetTester tester) {
+    final explore = find.byType(ExplorePage);
+    final placeholder = find.byType(TabPlaceholderPage);
+    expect(
+      explore.evaluate().length + placeholder.evaluate().length,
+      1,
+      reason: 'exactly one tab root onstage',
+    );
+    if (explore.evaluate().isNotEmpty) return AppTab.explore;
+    return tester.widget<TabPlaceholderPage>(placeholder).tab;
+  }
 
   Future<void> tapTab(WidgetTester tester, AppTab tab) async {
     await tester.tap(_tabItem(tab));
@@ -153,6 +169,7 @@ void main() {
     expect(selectedIndex(tester), tab.index);
     expect(find.text(_subText(tab)), findsOneWidget);
     expect(find.byType(TabPlaceholderPage), findsNothing);
+    expect(find.byType(ExplorePage), findsNothing);
   }
 
   group('shell navigation', () {
@@ -363,7 +380,9 @@ void main() {
       for (final tab in AppTab.values) {
         expect(
           find.byWidgetPredicate(
-            (w) => w is TabPlaceholderPage && w.tab == tab,
+            (w) => tab == AppTab.explore
+                ? w is ExplorePage
+                : w is TabPlaceholderPage && w.tab == tab,
             skipOffstage: false,
           ),
           findsOneWidget,

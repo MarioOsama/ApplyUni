@@ -97,7 +97,7 @@ use cases only).
 **Purpose**: every 005 string, and the 21 captured fixtures checked in with a loader. Nothing in
 the app uses them yet.
 
-- [ ] T001 Add every 005 string to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb`, with a `@key`
+- [X] T001 Add every 005 string to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb`, with a `@key`
   description each (002's style, saying which `{placeholders}` keep Western digits), then run
   `flutter gen-l10n`.
   - **Copy comes from the designs**: `docs/design/universities/Universities Screens.dc.html`,
@@ -151,7 +151,19 @@ the app uses them yet.
     `errorTimeout`, `errorServer`, `errorUnknown`, `errorUnauthorized`, and 002's offline banner
     text. Remove 003's `guestPrompt*Body` keys only in T062, when G.4–G.7 replace them.
   - `test/l10n/arb_parity_test.dart` (003) must pass: same keys and placeholders in EN and AR.
-- [ ] T002 [P] Fixture loader `test/features/catalogue/catalogue_fixtures.dart`:
+  - Done 2026-11-07: 107 keys added to both files, with the copy taken from the four `.dc.html`
+    exports. `strings-for-review.md` lists the 30 keys with no frame copy or with copy changed from
+    the frame, the reused keys, and the final names where they differ from the groups above.
+    Changes from the list above:
+    - the account sheet's Apply message is in G.3, so it is frame copy, not a review item;
+    - G.3–G.7 use a new `accountPromptCreateAccount` ("Create an account", as the frames say)
+      instead of 003's `guestPromptCreateAccount` ("Create account"); T062 removes the old key if
+      nothing else uses it;
+    - the semantics labels for the bell, the language pill, the level sheet's close and the
+      placeholders reuse `notificationsLabel`, `switchLanguageLabel`, `actionClose` and
+      `loadingLabel`. The expand link's own text is its label.
+    Parity test, `flutter analyze` and the full suite pass.
+- [X] T002 [P] Fixture loader `test/features/catalogue/catalogue_fixtures.dart`:
   - `catalogueFixtureNames`, the 21 names in `test/fixtures/api/catalogue/README.md`;
   - `catalogueFixture(name)` returning the parsed `{status, headers, body}`, built on
     `test/helpers/fixture.dart`;
@@ -160,6 +172,10 @@ the app uses them yet.
 
   Test `test/features/catalogue/catalogue_fixtures_test.dart`: every name loads, every file in
   the folder (except `README.md`) is listed, and every listed file has a README row.
+  - Done 2026-11-07. `catalogueFixtureNames` (21 names), `catalogueFixture`,
+    `catalogueFixtureBody` and `catalogueResponse` (with an optional `delay`, for the in-flight
+    tests) are in `catalogue_fixtures.dart`. The test also checks that the names are unique and
+    that each file's status matches its name's suffix. 5 tests pass.
 
 **Checkpoint**: strings generated; fixtures loadable.
 
@@ -171,18 +187,21 @@ the app uses them yet.
 
 ### Core (`lib/core/`)
 
-- [ ] T003 [P] `lib/core/network/api_endpoints.dart`: add `departments = '/api/departments'`,
+- [X] T003 [P] `lib/core/network/api_endpoints.dart`: add `departments = '/api/departments'`,
   `degrees = '/api/degrees'`, `programs = '/api/programs'` and `static String program(int id) =>
   '/api/programs/$id'`, each with a doc comment saying it exists on the dev server only (CLAUDE.md
   §15). **None joins `publicEndpoints`** (API §1). Test in
   `test/core/network/api_endpoints_test.dart`: the four are not public, and `isPublic` is false
   for `/api/programs/42`.
-- [ ] T004 [P] `lib/core/config/app_links.dart`: add `catalogueStorage =
+  - Done 2026-11-07. The four constants, each with a dev-only doc comment; none joins
+    `publicEndpoints`. 11 tests in the file pass (a catalogue group added).
+- [X] T004 [P] `lib/core/config/app_links.dart`: add `catalogueStorage =
   Uri.parse('https://abeereducation.com/storage/')` with a doc comment (R15: where catalogue
   images live, both flavors). Test in `test/core/config/app_links_test.dart`: https, a trailing
   `/`, and `resolve('programs_images/x.jpg')` gives
   `https://abeereducation.com/storage/programs_images/x.jpg`.
-- [ ] T005 [P] `lib/core/utils/bounded_pool.dart` (R6): `class BoundedPool { BoundedPool(int
+  - Done 2026-11-07. 3 tests.
+- [X] T005 [P] `lib/core/utils/bounded_pool.dart` (R6): `class BoundedPool { BoundedPool(int
   limit); Future<T> run<T>(Future<T> Function() job); }`, a queue plus a running count, with no
   package. Also `Future<List<T>> runAll<T>(Iterable<Future<T> Function()> jobs)`, which keeps the
   input order and fails with the first error (later jobs still finish, their results dropped). Test in
@@ -192,7 +211,8 @@ the app uses them yet.
   - `runAll` order and error;
   - a job that throws synchronously;
   - `limit` < 1 asserts.
-- [ ] T006 [P] `lib/core/utils/event_transformers.dart` (R9, R11), with no package:
+  - Done 2026-11-07. `runAll` is `Future.wait(eagerError: true)` over `run`. 6 tests.
+- [X] T006 [P] `lib/core/utils/event_transformers.dart` (R9, R11), with no package:
   - `sequential<E>()`: move `AuthBloc._sequential` here and make `auth_bloc.dart` use it;
   - `debounce<E>(Duration)`: only the last event in a quiet window is handled; a newer one
     cancels the older handler's result, like restartable;
@@ -200,12 +220,19 @@ the app uses them yet.
 
   Test in `test/core/utils/event_transformers_test.dart` with `fakeAsync`; 003's `AuthBloc` tests
   stay green.
-- [ ] T007 [P] Move `features/auth/presentation/widgets/auth_language_switch.dart` to
+  - Done 2026-11-07. Change: the tests run in real time with a 30 ms window, not `fakeAsync`.
+    `fake_async` isn't a direct dependency (`flutter_test` doesn't export it), and 005 adds no
+    package. `debounce` is a hand-written debounced stream plus a switch-map. `AuthBloc` uses the
+    shared `sequential()`, and 003's `AuthBloc` tests stay green. 6 tests.
+- [X] T007 [P] Move `features/auth/presentation/widgets/auth_language_switch.dart` to
   `lib/core/l10n/language_switch.dart`, renamed `LanguageSwitch` (same `label(context)` and
   `toggle(context)`), so the catalogue can use it without importing auth (RT §5). Update every
   import (Welcome, Sign in, Create account, the dev language switch) and move its test to
   `test/core/l10n/language_switch_test.dart`.
-- [ ] T008 [P] `lib/core/theme/app_icons.dart`: add the Lucide codepoints from
+  - Done 2026-11-07. Changes: there was no `auth_language_switch` test to move, so
+    `test/core/l10n/language_switch_test.dart` is new (2 tests). The dev language switch never used
+    the widget, so only Welcome, Sign in and Create account changed.
+- [X] T008 [P] `lib/core/theme/app_icons.dart`: add the Lucide codepoints from
   `lucide-static@0.469.0` for R5's field icons:
   - landmark, building-2, palette, briefcase, cog, cpu, stethoscope, scale, graduation-cap,
     flask-conical, plane, megaphone, brain, trophy, chart-line and book-open;
@@ -213,7 +240,13 @@ the app uses them yet.
 
   Extend the existing icon test so each new constant has a glyph in the bundled font (the way 002
   checks its icons).
-- [ ] T009 [P] `AppSearchField` (SC-C §1) in `lib/core/widgets/app_search_field.dart`. Then make
+  - Done 2026-11-07. Added scale, flask-conical, plane, megaphone, brain, trophy, chart-line and
+    book-open; the other eight field icons, chevron-down and check were already there. Changes: also
+    circle-x (the search field's clear) and log-in (the account sheet's bubble), with codepoints
+    read from the bundled font. The glyph check is a new test,
+    `test/core/theme/app_icons_glyph_test.dart`, which reads the font's cmap (2 tests);
+    `tokens_test.dart`'s icon list is updated.
+- [X] T009 [P] `AppSearchField` (SC-C §1) in `lib/core/widgets/app_search_field.dart`. Then make
   `lib/core/widgets/src/country_search_field.dart` a thin use of it, so the country sheet looks
   the same, and export it from `widgets.dart`.
   - Add a gallery section in `lib/app/dev/gallery/sections/search_field_section.dart` (entry,
@@ -224,7 +257,11 @@ the app uses them yet.
     - × appears only with text, is 48 × 48 and clears with `onChanged('')`;
     - `autofocus` raises the keyboard.
   - 002's country sheet tests must stay green.
-- [ ] T010 [P] `AppPickerSheet<T>` + `showAppPickerSheet` (SC-C §2) in
+  - Done 2026-11-07. Changes (SC-C §1 updated): an `outlined` parameter, which the country sheet
+    sets to false to keep its borderless look; `clearLabel` is optional, and the × shows only when
+    it is given; the look follows U.5 (52 tall, r14, Ghost, Line hairline; 1.5 navy when focused).
+    Gallery section added. 6 tests; 002's country sheet tests stay green.
+- [X] T010 [P] `AppPickerSheet<T>` + `showAppPickerSheet` (SC-C §2) in
   `lib/core/widgets/app_picker_sheet.dart`, on A.12's sheet (`AppConfirmSheet`'s handle, radii and
   shadow tokens), with rows from `AppListRow` and a check on the selected one. Export it; add a
   gallery section `picker_sheet_section.dart` (language, levels).
@@ -234,7 +271,10 @@ the app uses them yet.
     - the selected row reads "selected";
     - 8 rows scroll at 360 × 640 × 1.3 without overflow;
     - AR mirrors.
-- [ ] T011 [P] `AppAccountPromptSheet` + `showAppAccountPromptSheet` + `AccountPromptChoice`
+  - Done 2026-11-07. Changes (SC-C §2 updated): `T extends Object`, so a `null` pop always means
+    dismissed (the levels specimen uses an `'all'` value for All levels); an optional `message`
+    under the title; a `closeLabel` for the barrier; no ring on unselected rows. 7 tests.
+- [X] T011 [P] `AppAccountPromptSheet` + `showAppAccountPromptSheet` + `AccountPromptChoice`
   (SC-C §3) in `lib/core/widgets/app_account_prompt_sheet.dart`:
   - Sign in is the primary `AppButton`, Create an account the outline one, and Stay as a guest an
     `AppTextLink`;
@@ -243,15 +283,20 @@ the app uses them yet.
   Test `test/core/widgets/app_account_prompt_sheet_test.dart`: each choice returns its value;
   Stay, a swipe or a tap outside returns `null`; focus starts on the title; there is no overflow
   with a long programme and university name in EN and AR at 1.3.
-- [ ] T012 [P] Pin guests and the new endpoints in
+  - Done 2026-11-07. Changes (SC-C §3 updated): Stay as a guest is `AppButton.text`, not
+    `AppTextLink`, so it gets a 48 tap target in the button stack; a `closeLabel` for the barrier;
+    G.3's log-in icon bubble. 5 tests.
+- [X] T012 [P] Pin guests and the new endpoints in
   `test/core/network/interceptors/error_interceptor_test.dart`:
   - a 401 from `/api/departments`, `/api/programs` and `/api/programs/1` with **no** stored
     token never signals expiry;
   - with the stored token sent, a 401 does signal expiry (API §1).
+  - Done 2026-11-07. Change: the test is `test/core/network/error_interceptor_test.dart` (there is
+    no `interceptors/` folder). 23 tests in the file.
 
 ### Domain (`features/catalogue/domain/`, DM §1–3)
 
-- [ ] T013 Entities in `features/catalogue/domain/entities/`, pure Dart with `Equatable` and the
+- [X] T013 Entities in `features/catalogue/domain/entities/`, pure Dart with `Equatable` and the
   fields and rules of DM §1:
   - `university.dart`, `university_ref.dart`, `level.dart` (+ `LevelRef`), `field.dart`;
   - `programme.dart`, `programme_duration.dart` (sealed `DurationYears(num years)` |
@@ -269,7 +314,10 @@ the app uses them yet.
 
   Test `test/features/catalogue/domain/entities/entities_test.dart`: equality, `hasMore` (last
   page, empty page past the last), the counts, the name fallback.
-- [ ] T014 [P] `features/catalogue/domain/services/field_grouping.dart` (R5).
+  - Done 2026-11-07. Changes: `Level` has no `studyRank` (the order lives in `LevelOrdering`). The
+    use-case params are in `catalogue_params.dart`: `RefreshParams`, `UniversityDetailsParams`,
+    `FieldResultsParams`, `UniversityProgrammesParams`, `ProgrammeParams`. 9 tests.
+- [X] T014 [P] `features/catalogue/domain/services/field_grouping.dart` (R5).
   `FieldGrouping.group(List<({int id, String name})>)` returns `List<Field>`:
   - key = name trimmed, inner spaces collapsed, lower-case;
   - `id` = the smallest department id in the group;
@@ -286,13 +334,16 @@ the app uses them yet.
   - engineering has 6 ids;
   - stray spaces merge;
   - any member id resolves to its group.
-- [ ] T015 [P] `features/catalogue/domain/services/level_ordering.dart` (R7):
+  - Done 2026-11-07. 7 tests.
+- [X] T015 [P] `features/catalogue/domain/services/level_ordering.dart` (R7):
   `LevelOrdering.visible(List<Level>, Map<int, int> totals)` gives the levels with a total above 0
   in study order. Certificate, Foundation, Diploma, Bachelor, Masters, Phd and Doctor match by
   English name, case-insensitive; others follow in catalogue order. Test with
   `degrees_list_200.json`: International Schools (total 0) is hidden; an unknown "Pre-U" comes
   last; case is ignored.
-- [ ] T016 [P] `features/catalogue/domain/services/programme_duration_parser.dart` (DM §1,
+  - Done 2026-11-07. Also `LevelOrdering.ordered` (every level in study order, used by `getLevels`).
+    4 tests.
+- [X] T016 [P] `features/catalogue/domain/services/programme_duration_parser.dart` (DM §1,
   Maro 2026-11-07). `ProgrammeDurationParser.parse(String?)` returns `ProgrammeDuration?`:
   - a bare number in Western or Arabic-Indic digits, with an optional `.`, where 0 < value ≤ 10
     → `DurationYears`. Read digits with the pure digit table: 004's `digitValue` lives in
@@ -303,13 +354,16 @@ the app uses them yet.
 
   Test: "3", "1.5", " 2.5 ", "١", "٤", "5200" → null, "0" → null, "3 years" → text, "Full time:
   1 year | Part time: 2 years" → text, null and "" → null.
-- [ ] T017 [P] `features/catalogue/domain/services/university_search.dart` (R11):
+  - Done 2026-11-07. Digits are read with `westernDigits` from `core/utils/digits.dart` (Western,
+    Arabic-Indic and Persian). 15 tests.
+- [X] T017 [P] `features/catalogue/domain/services/university_search.dart` (R11):
   `UniversitySearch.split(List<University>, String query)` → `({List<University> matches,
   List<University> others})`, catalogue order kept. The match is `foldArabic` (002) plus
   lower-case plus `contains` after trimming; an empty query puts everything in `matches` and
   nothing in `others`. Test: "apu" matches "جامعة APU"; "  APU " too; "جامعه" matches "جامعة";
   أ/إ/آ/ا and ى/ي fold; "oxford" gives no matches and every university in `others`.
-- [ ] T018 Repository contract `features/catalogue/domain/repositories/catalogue_repository.dart`
+  - Done 2026-11-07. 6 tests.
+- [X] T018 Repository contract `features/catalogue/domain/repositories/catalogue_repository.dart`
   (DM §2, every method `Future<Either<Failure, T>>`). Use cases in
   `features/catalogue/domain/usecases/`, one public `call()` each:
   - `get_explore_overview_usecase.dart`, `get_universities_usecase.dart`;
@@ -323,10 +377,13 @@ the app uses them yet.
   arguments and returns what the repository returns. The details use case covers: level offered;
   level not offered → every level with `startLevelId` null; no level; university not found;
   a failure on either request.
+  - Done 2026-11-07. Change: `GetUniversityDetailsUseCase` returns `UniversityDetails?`, null when
+    the university isn't listed, so the cubit can show U.10 without another sealed type. 13 tests (6
+    + 7).
 
 ### Data (`features/catalogue/data/`, DM §4, API §2–4)
 
-- [ ] T019 DTOs in `features/catalogue/data/models/`, `freezed` + `json_serializable`, each with
+- [X] T019 DTOs in `features/catalogue/data/models/`, `freezed` + `json_serializable`, each with
   `toEntity()`:
   - `id_name_model.dart`, `university_model.dart` (`annualFeeFromUsd`: `num?`,
     `studentsCount`/`programsCount`: `int?`), `department_model.dart`, `degree_model.dart`
@@ -347,14 +404,20 @@ the app uses them yet.
     `lastPage` 171; the past-the-last page has no items;
   - programme 264's scholarship text, 1902's resolved image, 1273's study mode, 284 all null;
   - `scholarshipPercentage` of 30, "30", "30%" (→ null) and `{}` (→ null).
-- [ ] T020 [P] `features/catalogue/data/catalogue_image_url.dart` (R15).
+  - Done 2026-11-07. Changes: a shared `model_values.dart` (`trimmedOrNull`, `amountText`).
+    `DepartmentModel.toEntity()` returns the `(id, name)` record `FieldGrouping` takes, because a
+    department isn't a domain entity. A university's `description` stays null: the reply has no such
+    field. 44 tests: the 20 parsing fixtures, the spot values, and `scholarshipPercentage` 30, "30",
+    "12.5", "30%" (null) and `{}` (null).
+- [X] T020 [P] `features/catalogue/data/catalogue_image_url.dart` (R15).
   `CatalogueImageUrl.resolve(String?)` returns `Uri?`:
   - null, empty or blank → null;
   - `http://` or `https://` → as sent;
   - otherwise `AppLinks.catalogueStorage.resolve(raw without leading '/')`.
 
   Test the four cases plus `/programs_images/x.jpg` and a URL with spaces.
-- [ ] T021 `features/catalogue/data/datasources/catalogue_remote_data_source.dart` (API §4) on
+  - Done 2026-11-07. A path is `Uri.encodeFull`-ed, so a space becomes `%20`. 5 tests.
+- [X] T021 `features/catalogue/data/datasources/catalogue_remote_data_source.dart` (API §4) on
   `ApiClient.get` with `parse:`. It has `getUniversities`, `getDepartments`, `getDegrees`,
   `getProgrammes({universityId, degreeId, departmentId, page = 1})` (query keys `universityId`,
   `degree`, `department`, `page`; nulls omitted) and `getProgramme(id)`. It throws 003's typed
@@ -364,7 +427,9 @@ the app uses them yet.
   - each fixture parses;
   - the 400 throws `ServerException(400, …)`;
   - no `Authorization` header when no token is stored.
-- [ ] T022 `features/catalogue/data/catalogue_memory_cache.dart` (R3):
+  - Done 2026-11-07. The test runs on 003's `AuthApiHarness` (the real stack over the fake adapter,
+    no stored token), imported from the auth tests. 26 tests.
+- [X] T022 `features/catalogue/data/catalogue_memory_cache.dart` (R3):
   `Future<T> getOrLoad<T>(Object key, Future<T> Function() load, {bool refresh = false})`.
   - It stores the **future**, so concurrent callers share one load.
   - A failed future is removed, so the next call reloads.
@@ -373,7 +438,9 @@ the app uses them yet.
 
   Test: two callers start one load; a failure isn't cached; `refresh` reloads; different keys
   are separate.
-- [ ] T023 `features/catalogue/data/repositories/field_results_loader.dart` (R6):
+  - Done 2026-11-07. A failure removes the entry only while it is still the same future, so a
+    refresh started meanwhile keeps its own. 7 tests.
+- [X] T023 `features/catalogue/data/repositories/field_results_loader.dart` (R6):
   `FieldResultsLoader(dataSource, pool)` with `load(Field, int? levelId, List<University>
   listed)`:
   1. page 1 of every `departmentIds` (with `degree` when a level is set) through the shared
@@ -392,7 +459,10 @@ the app uses them yet.
   - groups are in list order with an unlisted university (id 37) last;
   - one failing page fails the whole load;
   - a field whose ids have no programmes gives zero groups.
-- [ ] T024 `features/catalogue/data/repositories/catalogue_repository_impl.dart` (DM §2, API §3),
+  - Done 2026-11-07. Each id's pages 2… are chained after its page 1 outside the pool job (never
+    awaited inside one), so a pool of 1 finishes, and an id's later pages start as soon as its own
+    page 1 arrives. 7 tests, including the pool of 1 with a timeout.
+- [X] T024 `features/catalogue/data/repositories/catalogue_repository_impl.dart` (DM §2, API §3),
   using the data source, the cache (T022), `FieldGrouping`, `LevelOrdering` and the loader.
   - `getExploreOverview` loads universities, departments, degrees and `programs?page=1`
     (total), then `programs?degree=&page=1` per level, all through the pool with universities
@@ -411,17 +481,23 @@ the app uses them yet.
     listed → not found);
   - cache hits make no second call; `refresh: true` does;
   - overview chips hide degree 4.
+  - Done 2026-11-07. Cached separately: universities, fields, levels, the total, each level's total,
+    field results per (field, level), and programmes per id. The overview is put together from them,
+    so `getLevels` and `getFields` share them. `getProgramme` also waits for the (cached)
+    universities, and a failure there fails the lookup. A non-`AppException` maps to
+    `UnknownFailure`. 34 tests.
 
 ### Routes, DI, shared presentation
 
-- [ ] T025 `lib/app/di/catalogue_dependencies.dart` with `registerCatalogueDependencies(GetIt sl)`:
+- [X] T025 `lib/app/di/catalogue_dependencies.dart` with `registerCatalogueDependencies(GetIt sl)`:
   - lazy singletons for the data source, `BoundedPool(4)`, `CatalogueMemoryCache`, the repository
     and the six use cases;
   - factories for each bloc and cubit, added by the story that writes it.
 
   Call it from `lib/app/di/injection.dart`. Test in `test/app/di/catalogue_dependencies_test.dart`
   (as 003's DI test): everything resolves, and the cache is one instance.
-- [ ] T026 Routes table and access (RT §1–2).
+  - Done 2026-11-07. `catalogueRequestLimit = 4`. 3 tests.
+- [X] T026 Routes table and access (RT §1–2).
   - In `lib/app/router/app_routes.dart`, add the names and paths of RT §1 and the location
     helpers: `fieldLocation(fieldId, {levelId})`, `universitiesLocation({focus, levelId})`,
     `universityLocation(id, {levelId})`, `universityProgrammesLocation(id, {levelId})`,
@@ -433,7 +509,11 @@ the app uses them yet.
     - `test/app/router/route_access_test.dart`: RT §4 cases 4 and 5; 003/004's existing cases
       stay green (auth paths public, `/profile/change-password` account-only, an unknown path
       account-only).
-- [ ] T027 `lib/app/router/catalogue_routes.dart` (RT §1, R12): `CatalogueRoutes.exploreChildren()`
+  - Done 2026-11-07. Also the path parameter names (`fieldIdParam`, `universityIdParam`,
+    `programmeIdParam`). Change: the dev tab sub-screen `/explore/dev-sub` becomes guest-allowed
+    under rule 4 (dev builds only), so its old account-only case moved to the guest-allowed list. 17
+    + 17 tests.
+- [X] T027 `lib/app/router/catalogue_routes.dart` (RT §1, R12): `CatalogueRoutes.exploreChildren()`
   returns the sub-routes plugged into the Explore branch's root `GoRoute.routes` in
   `lib/app/router/app_router.dart`, next to the dev tab sub-routes.
   - `field/:fieldId` uses the branch navigator.
@@ -452,7 +532,12 @@ the app uses them yet.
   - a guest may open every route except Apply (Apply goes to Sign in with `from`);
   - `/explore/university/abc` reaches the university builder with a null id, not
     `NotFoundPage`.
-- [ ] T028 [P] `features/catalogue/presentation/widgets/catalogue_text.dart` (R16): pure
+  - Done 2026-11-07. Changes: the placeholder is a public `CataloguePendingPage` marked
+    `@visibleForTesting`, not a private `_PendingPage`. It holds the values its route parsed, so the
+    tests can check them. `/notifications` comes from `CatalogueRoutes.rootRoutes()`. A link to P.2
+    with `?level=` builds U.7 under it with the same query (go_router), so U.7 starts on that level
+    too. 19 tests.
+- [X] T028 [P] `features/catalogue/presentation/widgets/catalogue_text.dart` (R16): pure
   helpers on `AppLocalizations` and `Locale`.
   - `formatCount(int)` → "2,565" in both languages.
   - `durationText(l10n, ProgrammeDuration)`: `DurationYears` → `l10n.durationYears(n)` with a
@@ -462,7 +547,9 @@ the app uses them yet.
   - `scholarshipText(l10n, Scholarship)` → the text, else "{n}% scholarship".
 
   Test `test/features/catalogue/presentation/widgets/catalogue_text_test.dart` in EN and AR.
-- [ ] T029 [P] `features/catalogue/presentation/widgets/catalogue_status_view.dart`: maps a
+  - Done 2026-11-07. A `CatalogueText` class. Scholarship text is first-strong isolated, since it
+    can be in either script. 10 tests.
+- [X] T029 [P] `features/catalogue/presentation/widgets/catalogue_status_view.dart`: maps a
   screen's status to the shared states, with no "Open Saved" (FR-036):
   - loading → the caller's skeleton built from `AppShimmer` / `AppSkeletonCard`;
   - offline → `AppOfflineState` with `catalogueOffline*` copy and "Try again";
@@ -475,6 +562,14 @@ the app uses them yet.
 
   Tests: each status renders its widget; "Try again" calls back once; not found's actions
   navigate (a mock `GoRouter`); EN/AR at 1.3.
+  - Done 2026-11-07. Changes (Maro, 2026-11-07; SC-C §4 updated): the error body is the screen's own
+    (`fieldLoadErrorBody`, …), and `failureMessage` is used only when a screen has none; the title
+    is `catalogueErrorTitle` unless the screen has its own. "Try again" comes through a new optional
+    `retryLabel` on `AppErrorState` and `AppOfflineState` (2 new tests there). The view has named
+    constructors (`.loading`, `.offline`, `.failure`) instead of taking a status type, because the
+    screen states arrive with the stories. A shared `CatalogueStateLayout` places the states: at the
+    top, inside the margins, scrolling at 1.3. `NotFoundView` shows building-2 for a university and
+    graduation-cap for a programme. 4 + 4 tests.
 
 **Checkpoint**: domain and data complete and tested; routes exist with pending pages; no screen
 yet.
@@ -490,7 +585,7 @@ yet.
 opens U.4 with its count; airplane mode + pull shows U.9; "Try again" brings them back
 (spec US1).
 
-- [ ] T030 [US1] `features/catalogue/presentation/bloc/explore_cubit.dart` + `explore_state.dart`
+- [X] T030 [US1] `features/catalogue/presentation/bloc/explore_cubit.dart` + `explore_state.dart`
   (DM §5). The state is `status`, `overview` and `levelId` (always null until T041).
   - `load()` reads connectivity through 003's `GetConnectivityStatusUseCase`. Offline →
     `offline`; otherwise `GetExploreOverviewUseCase`; a `NetworkFailure` → `offline`; any other
@@ -504,17 +599,35 @@ opens U.4 with its count; airplane mode + pull shows U.9; "Try again" brings the
   Test `test/features/catalogue/presentation/bloc/explore_cubit_test.dart`: online success,
   offline, network failure → offline, server failure → failure, refresh success, refresh failure
   keeps content, double load.
-- [ ] T031 [P] [US1] `features/catalogue/presentation/widgets/explore_header.dart`: the APPLYUNI
+  - Done 2026-11-07. `ExploreState` adds `failure` and `refreshFailure`; the statuses are a shared
+    `CatalogueStatus` enum (`catalogue_status.dart`) that T034 uses too. One `_busy` flag guards
+    both methods, so a `refresh()` during `load()` is ignored as well. `refresh()` returns its
+    future for `RefreshIndicator`; when there is no content yet it reloads in place (no skeleton).
+    Offline reads as `Failure.network()` with no request sent. The factory's DI test now needs 003's
+    `registerConnectivityDependencies`. 16 tests.
+- [X] T031 [P] [US1] `features/catalogue/presentation/widgets/explore_header.dart`: the APPLYUNI
   logo, `AppLanguagePill` and the bell (`nav_bell_button`, **no badge**: FR-031). It takes
   `onLanguage` and `onBell` callbacks, wired in T067 and T064. Test: labels, 48 × 48 targets,
   mirrored in AR.
-- [ ] T032 [P] [US1] `features/catalogue/presentation/widgets/universities_carousel.dart`: the
+  - Done 2026-11-07. Changes (Maro, 2026-11-07): `ExploreHeader` is a thin wrapper over 002's
+    `AppAppBar.root`, which already draws the logo, the pill and the bell (no dot here); it also
+    holds U.1's title, sub-line and the search field, through a new optional `bottom` slot on
+    `AppAppBar.root` and `.back` (SC-C §4; 5 tests, 2 gallery entries). The pill's text is a new key,
+    `exploreLanguageToggle` ("EN · ع" in both files; ARB parity's same-on-purpose list and the
+    strings-for-review list updated). 5 tests.
+- [X] T032 [P] [US1] `features/catalogue/presentation/widgets/universities_carousel.dart`: the
   "Universities" heading, "See all {count}", and a horizontal list of the first universities in
   catalogue order. The first is `AppUniversityCard.full` (photo, logo, name, location, the three
   stats, each left out when null); the rest are `.compact` with "from {fee} / year" or no fee
   line. Names go through `isolate()`. Test: missing photo/logo → placeholder; null stats left
   out; tap callbacks carry the id; AR scrolls from the start edge.
-- [ ] T033 [US1] `features/catalogue/presentation/pages/explore_page.dart` (U.1 without chips and
+  - Done 2026-11-07. Changes (Maro, 2026-11-07): every card is `AppUniversityCard.compact`, as the
+    frame draws them, so the "null stats" case moved to the featured card on U.4 (T035). It shows
+    the first 10 (`maxCards`); "See all" counts them all and is `AppTextLink` (15/700, where the
+    frame has 14/600). Maro kept both, end of Phase 3. `AppUniversityCard` gained its missing-data variants: no fee line, no
+    country line, 0–3 stats (SC-C §4; 5 tests, 3 gallery entries). Images go through a small
+    `CatalogueImages.of(Uri?)`. 7 tests.
+- [X] T033 [US1] `features/catalogue/presentation/pages/explore_page.dart` (U.1 without chips and
   fields yet; T042 adds them):
   - `AppAppBar.root` area with `ExploreHeader`, "Find your programme" and its sub-line;
   - the search entry (`AppSearchField`, entry mode; wired in T037);
@@ -532,12 +645,30 @@ opens U.4 with its count; airplane mode + pull shows U.9; "Try again" brings the
   success, offline, error, refresh, dev entry only when given). Update
   `test/app/router/tab_placeholder_page_test.dart` / `shell_navigation_test.dart` for Explore's
   new root.
-- [ ] T034 [US1] `features/catalogue/presentation/bloc/universities_bloc.dart` + events + state
+  - Done 2026-11-07. The header and search scroll with the content, as the frame's page does. The
+    search entry and the header's pill and bell are no-ops until T037, T067 and T064. A new
+    `PushOnce` mixin stops a double tap from stacking a screen twice (catalogue-routing §1,
+    "Duplicate taps"). The pull error line shows `failureMessage(refreshFailure)`; the banner line
+    is a shared `CatalogueBanners`, which U.4 uses too. `CatalogueStatusView` offline takes the
+    screen's own `title`, and an `embedded` flag for a page that already scrolls;
+    `CatalogueStateLayout` now always scrolls, so a short state still takes the pull (4 tests).
+    `TabRootPage` asserts it never builds Explore. Tests that land on Explore use a new
+    `test/helpers/fake_explore.dart` (a loaded mock cubit, no server); 13 router, shell, audit and
+    harness files register it, 7 now expect `ExplorePage` at `/explore`, and
+    `guest_tab_prompt_test` checks `TabRootPage`'s assert instead of an Explore placeholder
+    (`tab_placeholder_page_test` still tests the placeholder for every tab, so it didn't change).
+    The tap-target audit also steps horizontal scrollers, so the carousel's later cards are
+    measured. 23 tests.
+- [X] T034 [US1] `features/catalogue/presentation/bloc/universities_bloc.dart` + events + state
   (DM §5), with `Started` and `Refreshed` for now (search events come in T036). State: `status`,
   `all`, `query` (''), `matches` (= `all`), `others` ([]); `empty` when the list is empty. Test
   `test/features/catalogue/presentation/bloc/universities_bloc_test.dart`: success, empty,
   offline, failure, refresh.
-- [ ] T035 [US1] `features/catalogue/presentation/pages/universities_page.dart` (U.4, U.8, U.9,
+  - Done 2026-11-07. `Started` is `droppable()` (a second one while loading is dropped) and
+    `Refreshed` is `sequential()`, with one `_busy` flag between them. `Refreshed` carries an
+    optional `Completer` that completes when the reload ends, for `RefreshIndicator`. A refresh
+    that comes back empty shows U.11. The state's `toString` hides the query (FR-040). 16 tests.
+- [X] T035 [US1] `features/catalogue/presentation/pages/universities_page.dart` (U.4, U.8, U.9,
   U.11):
   - `AppAppBar.back` with "Universities" and the count at the end;
   - the search field (live mode, wired in T037);
@@ -550,6 +681,28 @@ opens U.4 with its count; airplane mode + pull shows U.9; "Try again" brings the
   Replace the `universities` pending page in `catalogue_routes.dart` (it provides
   `UniversitiesBloc`). A row tap pushes `universityLocation(id, levelId:)` with the received
   level. Test `test/features/catalogue/presentation/pages/universities_page_test.dart` (PTS).
+  - Done 2026-11-07. The header stays put and the list scrolls under it, as U.4 draws. The header
+    count shows once loaded (0 on U.11). The featured card's line is the location, or the country
+    when there is none (24 of 28 send "Malaysia" as the location); a row's line is
+    "{location} · from {fee} / year", either part left out when null. Counts use
+    `CatalogueText.formatCount` ("13,000"). Error and offline follow U.9:
+    `universitiesLoadErrorTitle` with `exploreLoadErrorBody` (Maro kept it, end of Phase 3). U.11's Refresh runs the same reload
+    as a pull, with its indicator. `?focus=1` sets `autofocus`; the search field is a no-op until
+    T037. Back goes to Explore when there is nothing to pop. The route is on the root navigator,
+    outside the shell, so it provides its own `ConnectivityCubit`, as the auth routes do. The
+    list body is `UniversitiesListView`. `catalogue_routes_test` checks the page and its
+    `Started`. 23 tests (Explore's page test has 23 too, each with an airplane-mode case: the
+    banner over U.9, as the frame draws it).
+  - Emulator check, 2026-11-07 (dev flavor, guest, dev server): Explore loads the real
+    universities with their photos and logos; "See all 28" opens U.4 with "28 universities in
+    Malaysia" and the featured card showing only the stats IMU has; a pull in airplane mode keeps
+    the list under the banner; a cold start offline shows U.9 under the banner; "Try again" back
+    online loads them; U.4 mirrors in Arabic. It found one bug in 005's `AppSearchField`: in live
+    mode the theme's 52 field height stacked inside the box, so the field was 54 tall with its text
+    at the top. The decoration now has loose constraints (SC-C §1; 1 test, which fails without the
+    fix).
+  - For T036/T037: `success` with no `matches` falls through to U.11 today. Once the query exists,
+    that case must show U.6 (no results), not "No universities yet".
 
 **Checkpoint**: US1 independently testable (quickstart §3.1, first half).
 
@@ -563,7 +716,7 @@ field opens U.4 focused.
 **Independent Test**: "apu" → one result and the rest; "oxford" → U.6 → "Clear search" → all; an
 Arabic name in the EN app matches (spec US2).
 
-- [ ] T036 [US2] Extend `UniversitiesBloc` (R11):
+- [X] T036 [US2] Extend `UniversitiesBloc` (R11):
   - `QueryChanged(text)` with `debounce(250 ms)` (T006): filters with `UniversitySearch.split`
     on `all` and leaves `status` alone;
   - `Cleared` resets the query;
@@ -572,7 +725,20 @@ Arabic name in the EN app matches (spec US2).
 
   Extend the bloc test: debounce (three fast events → one result, the last); latest wins;
   matches and others; no match; clear; refresh keeps the query; `toString` lacks the text.
-- [ ] T037 [US2] Wire search in `universities_page.dart`:
+  - Done 2026-11-08. `QueryChanged` and `Cleared` are in `universities_event.dart`, with
+    `searchDebounce` = 250 ms on the bloc. Changes from the task text:
+    - `Cleared` applies at once, with no debounce.
+    - A text still waiting in the debounce when `Cleared` (or a newer text) arrives is dropped.
+      `onEvent` notes the latest search event, and `_onQueryChanged` applies its text only if
+      it is that event. Without this, "Clear search" tapped within 250 ms of typing would be
+      undone. The test fails without the guard.
+    - The event's `toString` hides the text too (`queryChanged(hidden|empty)`). The state's
+      already did (T035).
+    - A text typed while the list loads is applied when the list arrives (`_withList` splits
+      with `state.query`).
+    28 bloc tests; the new ones also cover an Arabic folded query (`[apu, arabic]`: the APU
+    sample's name is "جامعة APU").
+- [X] T037 [US2] Wire search in `universities_page.dart`:
   - live `AppSearchField`, with `autofocus` when `focus=1`;
   - "{n} result(s) for '{text}'" (text LTR-isolated);
   - matches first, then the "Other universities" heading and the rest (U.5);
@@ -586,6 +752,27 @@ Arabic name in the EN app matches (spec US2).
   Extend the page test: U.5, U.6, clear both ways, focus on open, state kept after push/pop.
   Add `test/features/catalogue/search_flow_test.dart` driving Explore → U.4 → type → open → back
   on the fake HTTP adapter.
+  - Done 2026-11-08. Maro's decisions (2026-11-08):
+    - U.6's second button, "Browse by field", goes back to Explore (`context.go(explorePath)`),
+      where the field tiles are. It reuses `exploreBrowseByField`, so there are no new strings.
+    - U.5 is laid out like U.4: the first match as the featured card, the other matches as
+      rows, then "Other universities" with the rest as rows.
+    - The typed text in "{n} results for “{text}”" and in U.6's title is wrapped in `isolate()`
+      (first-strong), not an LTR isolate, so an Arabic query reads right-to-left.
+  - Other changes from the task text:
+    - An emptied field (backspace or the ×) dispatches `Cleared`; the × calls `onChanged('')`.
+    - The page seeds its controller from the bloc's query.
+    - `UniversitiesListView` takes `others` and `searchLine`.
+  - Tests: 37 in the Universities page test (adds long-text U.5/U.6 at 360×640 @1.3 in en and
+    ar), 24 in Explore's. `search_flow_test` (3 tests) runs the real catalogue DI over the
+    fixtures and also checks Universities is requested once (the session cache Explore filled).
+  - Emulator check, 2026-11-08 (dev flavor, guest, dev server, Arabic):
+    - Explore's entry opens U.4 focused with the keyboard up.
+    - "apu" shows one result, the featured APU card and "جامعات أخرى".
+    - Opening it and coming back keeps "apu" and the results.
+    - "oxford" shows U.6 with «oxford» kept in its own direction.
+    - "Clear search" brings back all 28 with the field empty; "Browse by field" lands on
+      Explore.
 
 **Checkpoint**: US1 + US2 testable (quickstart §3.3).
 
@@ -600,26 +787,58 @@ card, "+ {n} more" expanding in place; U.3 no results; the level carries back to
 programmes; a level with none → U.3; "Show all…" → every level; back → Explore keeps the level
 (spec US3).
 
-- [ ] T038 [P] [US3] `features/catalogue/presentation/widgets/field_icons.dart` (R5):
+- [X] T038 [P] [US3] `features/catalogue/presentation/widgets/field_icons.dart` (R5):
   `IconData fieldIcon(String key)` with the keyword table, first match wins, `bookOpen`
   otherwise. Test one key per row, plus "Buissness administration" → briefcase and an unknown
   key → book-open.
-- [ ] T039 [P] [US3] `features/catalogue/presentation/widgets/level_chip_row.dart`: a horizontal
+  - Done 2026-11-08. A keyword matches only at the start of a word, never inside one (`bio`
+    matches "Biomedical" but not "symbiotic"). The rows are ordered so the
+    specific fields win: `non-` first (book-open), then finance before business (so "banking,
+    finance" isn't a briefcase), architecture, computing and tourism before business and
+    engineering, medicine before science. 19 tests, including the full map of all 40 captured
+    field keys (the `departments` fixture, grouped as the app groups it).
+- [X] T039 [P] [US3] `features/catalogue/presentation/widgets/level_chip_row.dart`: a horizontal
   `AppChip.md` row of the visible levels with localized names. Tapping the chosen chip clears
   it (`onChanged(null)`); one chip at most is chosen. Test: selection, clearing, AR order from the
   start edge, semantics "selected".
-- [ ] T040 [P] [US3] `features/catalogue/presentation/widgets/field_grid.dart`: "Browse by field"
+  - Done 2026-11-08. `LevelChipRow` takes `inHeader`: true draws `AppChip.sm`, the U.2 export's
+    36-tall chips (their hit area is still 48), and false keeps `.md` for U.1. Chips are keyed
+    `level-{id}`, with names from `CatalogueText.levelName`. 5 tests.
+- [X] T040 [P] [US3] `features/catalogue/presentation/widgets/field_grid.dart`: "Browse by field"
   with `exploreProgrammeCount` at the end and a two-column grid of `AppFieldTile` (icon from
   `fieldIcon`, `displayName` unchanged in both languages). Test: 40 tiles with long names at 1.3
   in EN and AR without overflow; a tap carries the field id.
-- [ ] T041 [US3] `ExploreCubit.selectLevel(int?)` and `applyReturnedLevel(int?)` (from U.2's pop
+  - Done 2026-11-08. The count is `programmeCount` with the number formatted by `NumberFormat('en')`.
+    Field names are wrapped in `isolate()`, so an English name reads correctly in Arabic. Rows use
+    `IntrinsicHeight`, so the two tiles in a row match heights at 1.3. 4 tests (40 tiles at three
+    sizes in en and ar).
+- [X] T041 [US3] `ExploreCubit.selectLevel(int?)` and `applyReturnedLevel(int?)` (from U.2's pop
   result); the count is `programmesPerLevel[levelId]` or `totalProgrammes` (FR-012). An unknown
   or hidden id → null. Extend the cubit test.
-- [ ] T042 [US3] Add the chips and field grid to `explore_page.dart` (U.1 complete). A field tap
+  - Done 2026-11-08. `selectLevel` emits only when the visible level changes. `applyReturnedLevel`
+    is `selectLevel`. A pull to refresh that no longer lists the chosen level drops it to null.
+    22 cubit tests (6 new).
+- [X] T042 [US3] Add the chips and field grid to `explore_page.dart` (U.1 complete). A field tap
   pushes `fieldLocation(field.id, levelId:)` and awaits `int?`, then calls `applyReturnedLevel`.
   Extend the page test: chips in study order with Arabic names in AR; the count follows the
   level; the pop result applies.
-- [ ] T043 [US3] `features/catalogue/presentation/bloc/field_results_cubit.dart` + state (DM §5):
+  - Done 2026-11-08. Maro's decision (2026-11-08): Explore shows all 40 field tiles, then the
+    universities carousel (as the spec), not a short grid with "See all".
+  - Other changes from the task text:
+    - The field tap uses the new `pushOnceForResult`.
+    - **Phase 4 bug fixed:** `PushOnce` stayed locked when a `go` dropped the pushed screen,
+      because go_router completes a push only on a pop. After U.6's "Browse by field", Explore's
+      search entry no longer opened anything. The lock is now also released when the route
+      returns to where the push started after leaving it. The location is read from
+      `router.state.uri`, because the delegate's stays on the base route during pushes.
+      `search_flow_test` has a test that fails without the fix. The same fix makes a tab re-tap
+      from U.2 safe: no result comes back, so Explore keeps its level.
+    - The dev entry is now below the fold on Explore, so `dev_routes_factory_test` and
+      `responsive_layout_test` scroll to it.
+  - Tests: 31 in Explore's page test (7 new: section order, Arabic chips, a chip tap, the count
+    follows the level, a pop with 5 and with none, a `go` with no result and then reopening, a
+    double tap).
+- [X] T043 [US3] `features/catalogue/presentation/bloc/field_results_cubit.dart` + state (DM §5):
   - `load(fieldId, levelId)` → `GetFieldResultsUseCase`; `Right(null)` → `status: unknownField`;
     zero groups → `empty`;
   - `selectLevel`;
@@ -629,7 +848,20 @@ programmes; a level with none → U.3; "Show all…" → every level; back → E
 
   Test: success, empty with and without a level, unknown field, level change, expand,
   offline, failure, refresh.
-- [ ] T044 [P] [US3] `features/catalogue/presentation/widgets/programme_row.dart` (name;
+  - Done 2026-11-08. Changes from the task text:
+    - The state also holds `levels`. The cubit reads them and the field's name from the overview
+      (`GetExploreOverviewUseCase`, the session cache) before the results, so the header shows at
+      once.
+    - An unknown field uses `notFound`, not `unknownField`.
+    - `load` sets `levelId` from the route before anything loads.
+    - A generation counter drops replies for an older load or level, so the last level chosen
+      wins.
+    - `selectLevel` to the shown level is a no-op, which keeps `expanded`.
+    - `refresh` keeps the results and open cards when it fails (`refreshFailure`).
+    - Registered as a factory in `catalogue_dependencies.dart`.
+  - Data-model §5 amended. 25 tests, including the race (checked by mutation) and leaving while
+    loading.
+- [X] T044 [P] [US3] `features/catalogue/presentation/widgets/programme_row.dart` (name;
   "{duration} · {intakes}", either left out when missing; fee at the end, LTR) and
   `features/catalogue/presentation/widgets/field_university_card.dart`:
   - header: logo, name, location and a chevron; with `listed == null`, name only, no chevron,
@@ -640,7 +872,16 @@ programmes; a level with none → U.3; "Show all…" → every level; back → E
 
   Tests: the unlisted header; a card with 1, 2 and 7 programmes; expanded; long names at 1.3 in
   EN and AR.
-- [ ] T045 [US3] `features/catalogue/presentation/pages/field_results_page.dart` (U.2, U.3, U.8
+  - Done 2026-11-08. Changes from the task text:
+    - `ProgrammeRow` is a static builder (`ProgrammeRow.of`) returning an `AppListRow`, not a
+      widget, because `AppListCard` takes only `AppListRow`s.
+    - The whole detail line is one LTR isolate, with the intakes in their own isolate inside it.
+      The fee uses `AppRowTrailing.price`.
+    - An unlisted university keeps the placeholder logo, so its header lines up with the others
+      (Maro, 2026-11-08).
+  - 12 tests in `field_university_card_test.dart`. They also cover a duration or intakes alone,
+    and a programme with nothing optional.
+- [X] T045 [US3] `features/catalogue/presentation/pages/field_results_page.dart` (U.2, U.3, U.8
   skeleton, U.12, U.13):
   - `AppAppBar.back` with the field name and the level chip row;
   - the count line ("{n} universities offer a {level} in this field", or the no-level form);
@@ -658,6 +899,46 @@ programmes; a level with none → U.3; "Show all…" → every level; back → E
   `test/features/catalogue/presentation/pages/field_results_page_test.dart` (PTS, plus: U.3 both
   forms; expanded cards kept after push/pop; the pop result on system back, the app bar and
   "Keep…"). Router test: RT §4 case 10 in `catalogue_routes_test.dart`.
+  - Done 2026-11-08. Maro's decision (2026-11-08): `PopScope(canPop: false)` as planned, which
+    turns off the iOS edge swipe on U.2 (accepted).
+  - Changes from the task text:
+    - `AppAppBar.back` gains `bottomFullWidth`, so the chips span the header edge to edge with
+      the U.2 export's padding. U.2's chips are `AppChip.sm`. Both approved by Maro
+      (2026-11-08). There is a gallery specimen, and shared-components §4 is amended.
+    - The list is `FieldResultsList`, with a `PageStorageKey`.
+    - The audit scanner (`test/audit/tap_target_scan.dart`) now matches a horizontal scroller by
+      whether its clip lies inside the viewport vertically. Before, a scroller partly above the
+      top of the screen wasn't matched.
+  - Tests:
+    - 24 page tests: PTS 1–4, both U.3 forms, expanded cards and scroll kept after a push and
+      pop, the pop result on system back, the app bar, "Keep…" and back while loading.
+    - 24 router tests: case 10 (system back, the app bar and "Keep" → `applyReturnedLevel(5)`; a
+      tab re-tap returns nothing and the field opens again), plus `/explore/field/abc` →
+      `load(0, null)`.
+  - Gates: 4,579 tests and 8 goldens pass; analyze, format and tokens are clean; coverage is
+    97.2% (domain + data) and 100% (blocs).
+  - Emulator check, 2026-11-08 (dev flavor, guest, dev server, Arabic):
+    - Accounting with no level: 24 universities.
+    - Diploma then Bachelor tapped while loading: Bachelor's 23 are shown.
+    - The app bar's back gives Explore Bachelor (1,125); system back gives Diploma.
+    - Biomedical at Certificate shows U.3. "Keep" gives Explore Certificate; "Show all" gives
+      14 universities across every level.
+    - "+ 10 more" expands INTI's card, and it stays expanded after opening a programme (still
+      the black placeholder until T054, Phase 7) and coming back.
+    - A tab re-tap from U.2 leaves Explore on its level, and a field opens again.
+    - U.6's "Browse by field", then the search entry, opens U.4.
+  - English pass, 2026-11-08 (fresh guest; the Explore language pill is US10, Phase 12, so the
+    app data was cleared to start in the device's English):
+    - Diploma shows 386 programmes; Accounting shows "18 universities offer a Diploma in this
+      field" with "+ 2 more Diploma programmes".
+    - A card expanded and the list scrolled are both unchanged after opening a university and
+      coming back.
+    - Explore to a programme takes 3 taps (SC-003: 4 or fewer).
+    - Engineering with no level wasn't timed reliably:
+      - The first cold load landed between 4.8 and 6.8 s (UI dumps take 2 s each).
+      - A screenshot poll on a second cold session settled at 1.65 s, but it may have caught a
+        still placeholder.
+      - The emulator then exited. R6's 3–3.5 s is left for quickstart §3.2's device check.
 
 **Checkpoint**: US1–US3 testable (quickstart §3.2).
 

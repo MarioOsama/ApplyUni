@@ -1,3 +1,4 @@
+import 'package:apply_uni_app/app/dev/gallery/sections/account_prompt_section.dart';
 import 'package:apply_uni_app/app/dev/gallery/sections/banners_section.dart';
 import 'package:apply_uni_app/app/dev/gallery/sections/bars_section.dart';
 import 'package:apply_uni_app/app/dev/gallery/sections/buttons_section.dart';
@@ -10,7 +11,9 @@ import 'package:apply_uni_app/app/dev/gallery/sections/foundations_scales_sectio
 import 'package:apply_uni_app/app/dev/gallery/sections/foundations_type_section.dart';
 import 'package:apply_uni_app/app/dev/gallery/sections/nav_bars_section.dart';
 import 'package:apply_uni_app/app/dev/gallery/sections/notifications_section.dart';
+import 'package:apply_uni_app/app/dev/gallery/sections/picker_sheet_section.dart';
 import 'package:apply_uni_app/app/dev/gallery/sections/rows_cards_section.dart';
+import 'package:apply_uni_app/app/dev/gallery/sections/search_field_section.dart';
 import 'package:apply_uni_app/app/dev/gallery/sections/sheets_section.dart';
 import 'package:apply_uni_app/app/dev/gallery/sections/states_section.dart';
 import 'package:apply_uni_app/app/dev/gallery/sections/tiles_section.dart';
@@ -46,6 +49,7 @@ final List<GalleryEntry> gallerySections = [
   ),
   (title: ButtonsSection.sectionTitle, build: ButtonsSection.new),
   (title: FieldsSection.sectionTitle, build: FieldsSection.new),
+  (title: SearchFieldSection.sectionTitle, build: SearchFieldSection.new),
   (title: ChipsBadgesSection.sectionTitle, build: ChipsBadgesSection.new),
   (title: BannersSection.sectionTitle, build: BannersSection.new),
   (title: RowsCardsSection.sectionTitle, build: RowsCardsSection.new),
@@ -56,5 +60,10 @@ final List<GalleryEntry> gallerySections = [
   (title: NavBarsSection.sectionTitle, build: NavBarsSection.new),
   (title: BarsSection.sectionTitle, build: BarsSection.new),
   (title: SheetsSection.sectionTitle, build: SheetsSection.new),
+  (title: PickerSheetSection.sectionTitle, build: PickerSheetSection.new),
+  (
+    title: AccountPromptSection.sectionTitle,
+    build: AccountPromptSection.new,
+  ),
   (title: DeviationsSection.sectionTitle, build: DeviationsSection.new),
 ];

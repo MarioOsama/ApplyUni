@@ -101,4 +101,28 @@ void main() {
       expect(ApiEndpoints.isPublic('%'), isFalse);
     });
   });
+
+  group('catalogue (spec 005)', () {
+    test('paths match the catalogue contract', () {
+      expect(ApiEndpoints.departments, '/api/departments');
+      expect(ApiEndpoints.degrees, '/api/degrees');
+      expect(ApiEndpoints.programs, '/api/programs');
+      expect(ApiEndpoints.program(42), '/api/programs/42');
+    });
+
+    test('none is public, so a signed-in token is still sent', () {
+      for (final path in [
+        ApiEndpoints.universities,
+        ApiEndpoints.departments,
+        ApiEndpoints.degrees,
+        ApiEndpoints.programs,
+        ApiEndpoints.program(42),
+      ]) {
+        expect(ApiEndpoints.publicEndpoints, isNot(contains(path)));
+        expect(ApiEndpoints.isPublic(path), isFalse, reason: path);
+      }
+      expect(ApiEndpoints.isPublic('/api/programs/42'), isFalse);
+      expect(ApiEndpoints.isPublic('/api/programs?page=1'), isFalse);
+    });
+  });
 }

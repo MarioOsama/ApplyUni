@@ -57,12 +57,41 @@ void main() {
       for (final path in [
         AppRoutes.accountCreatedPath,
         '/applications/42',
-        '/explore/dev-sub',
         '/nowhere',
         '',
       ]) {
         expect(accessOf(path), RouteAccess.accountOnly, reason: path);
       }
+    });
+
+    test('the catalogue is guest-allowed except Apply (catalogue-routing '
+        '§4 case 4)', () {
+      for (final path in [
+        '/explore/university/7',
+        '/explore/university/7/programmes',
+        '/explore/programme/42',
+        '/explore/field/3',
+        '/explore/universities',
+        '/explore/universities?focus=1&level=6',
+        '/notifications',
+        // The dev tab sub-screen sits under /explore/ too (dev builds only).
+        '/explore/dev-sub',
+      ]) {
+        expect(accessOf(path), RouteAccess.guestAllowed, reason: path);
+      }
+      for (final path in [
+        '/explore/programme/42/apply',
+        '/explore/programme/42/apply?university=7',
+        '/explore/programme/42/apply/',
+      ]) {
+        expect(accessOf(path), RouteAccess.accountOnly, reason: path);
+      }
+    });
+
+    test('a path merely starting with /explore is not the catalogue', () {
+      expect(accessOf('/explorer/apply'), RouteAccess.accountOnly);
+      expect(accessOf('/explorex'), RouteAccess.accountOnly);
+      expect(accessOf('/foo'), RouteAccess.accountOnly);
     });
 
     test('the query is ignored', () {
@@ -155,6 +184,17 @@ void main() {
       // merely starts with the same letters.
       expect(
         isValidReturnPath('/profile/change-password/resetx', (_) => true),
+        isTrue,
+      );
+    });
+
+    test('the Apply location is a valid return path (catalogue-routing §4 '
+        'case 5)', () {
+      expect(
+        isValidReturnPath(
+          '/explore/programme/42/apply?university=7',
+          (path) => Uri.parse(path).path == '/explore/programme/42/apply',
+        ),
         isTrue,
       );
     });

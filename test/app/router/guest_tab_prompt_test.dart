@@ -54,7 +54,9 @@ void main() {
     router = GoRouter(
       initialLocation: start.path,
       routes: [
-        for (final tab in AppTab.values)
+        // Explore's root is the catalogue page since spec 005, not a
+        // TabRootPage (which asserts on it below).
+        for (final tab in AppTab.values.where((t) => t != AppTab.explore))
           GoRoute(
             path: tab.path,
             builder: (_, _) => TabRootPage(
@@ -165,13 +167,17 @@ void main() {
     });
   }
 
-  testWidgets('Explore stays the placeholder for a guest (FR-040)', (
-    tester,
-  ) async {
-    await pumpTabs(tester, start: AppTab.explore);
-
-    expect(find.byType(TabPlaceholderPage), findsOneWidget);
-    expect(find.byType(GuestTabPrompt), findsNothing);
+  // Explore is the catalogue's page since spec 005 (open to guests, FR-040),
+  // so TabRootPage never builds it.
+  test('TabRootPage does not build Explore', () {
+    expect(
+      () => TabRootPage(
+        tab: AppTab.explore,
+        flavor: Flavor.dev,
+        errorReporter: MockErrorReporter(),
+      ),
+      throwsAssertionError,
+    );
   });
 
   testWidgets('signed in: the placeholders, and Profile is the sign-out '

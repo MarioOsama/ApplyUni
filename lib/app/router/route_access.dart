@@ -5,16 +5,15 @@ enum RouteAccess {
   /// The auth screens: open with or without a session.
   public,
 
-  /// Open to guests too: the tab roots, and the launch location that
-  /// redirects to Explore.
+  /// Open to guests too: the tab roots, the launch location that redirects
+  /// to Explore, notifications and the catalogue's screens except Apply.
   guestAllowed,
 
   /// Needs a signed-in student.
   accountOnly,
 }
 
-/// Paths guests may open. Later specs add their guest-allowed routes here
-/// (005's Explore sub-screens, for example).
+/// The paths guests may open outside the catalogue.
 const Set<String> _guestAllowedPaths = {
   // `/` only redirects to Explore. As account-only, a plain launch would go
   // to Sign in with `from=/` before Welcome could open (rules 9 and 11).
@@ -23,17 +22,40 @@ const Set<String> _guestAllowedPaths = {
   AppRoutes.savedPath,
   AppRoutes.applicationsPath,
   AppRoutes.profilePath,
+  AppRoutes.notificationsPath,
 };
 
+/// The catalogue's screens sit under this prefix (spec 005).
+const String _explorePrefix = '${AppRoutes.explorePath}/';
+
+/// The last segment of the Apply location, the catalogue's one
+/// account-only screen.
+const String _applySegment = 'apply';
+
 /// The access class of [path], or of a location's path when it carries a
-/// query.
+/// query (spec 005 contracts/catalogue-routing.md §2). The rules, in order:
 ///
-/// A path not in the table is account-only, so later specs are protected
-/// by default. Account created is account-only too: it needs a new account.
+/// 1. the auth screens are public;
+/// 2. `/`, the tab roots and `/notifications` are guest-allowed;
+/// 3. a catalogue path ending in `apply` is account-only;
+/// 4. any other catalogue path (under `/explore/`) is guest-allowed;
+/// 5. anything else is account-only, so later specs are protected by
+///    default. Account created is account-only too: it needs a new account.
 RouteAccess accessOf(String path) {
-  final bare = Uri.tryParse(path)?.path ?? path;
+  final uri = Uri.tryParse(path);
+  final bare = uri?.path ?? path;
   if (AppRoutes.authPaths.contains(bare)) return RouteAccess.public;
   if (_guestAllowedPaths.contains(bare)) return RouteAccess.guestAllowed;
+  if (bare.startsWith(_explorePrefix)) {
+    final segments = uri?.pathSegments ?? const <String>[];
+    final last = segments.lastWhere(
+      (segment) => segment.isNotEmpty,
+      orElse: () => '',
+    );
+    return last == _applySegment
+        ? RouteAccess.accountOnly
+        : RouteAccess.guestAllowed;
+  }
   return RouteAccess.accountOnly;
 }
 

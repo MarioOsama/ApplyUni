@@ -27,6 +27,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/fake_explore.dart';
 import '../helpers/mocks.dart';
 import '../helpers/pump_app.dart';
 
@@ -57,11 +58,13 @@ void registerAuditServices() {
     initialState: const ConnectivityState(status: ConnectivityStatus.offline),
   );
   sl.registerFactory<ConnectivityCubit>(() => cubit);
+  registerFakeExplore();
 }
 
 /// Undoes [registerAuditServices].
 Future<void> unregisterAuditServices() async {
   await sl.unregister<ConnectivityCubit>();
+  await unregisterFakeExplore();
 }
 
 /// Opens [location] through the real dev router, as the dev app does.

@@ -10,6 +10,7 @@ import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/widgets/app_tab_bar.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:apply_uni_app/features/not_found/presentation/pages/not_found_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
@@ -17,6 +18,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../helpers/fake_explore.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/pump_app.dart';
 
@@ -82,9 +84,13 @@ void main() {
       initialState: const ConnectivityState(),
     );
     sl.registerFactory<ConnectivityCubit>(() => connectivityCubit);
+    registerFakeExplore();
   });
 
-  tearDown(() => sl.unregister<ConnectivityCubit>());
+  tearDown(() async {
+    await sl.unregister<ConnectivityCubit>();
+    await unregisterFakeExplore();
+  });
 
   // One router per test: rootNavigatorKey is a static GlobalKey, so two
   // live routers would mount it twice.
@@ -151,19 +157,26 @@ void main() {
       }
     });
 
-    testWidgets('no tab placeholder shows a Dev tools entry', (tester) async {
+    testWidgets('no tab root shows a Dev tools entry', (tester) async {
       final router = await pumpRouter(tester, flavor: Flavor.prod);
 
       for (final tab in AppTab.values) {
         router.go(tab.path);
         await tester.pumpAndSettle();
 
-        expect(
-          tester
-              .widget<TabPlaceholderPage>(find.byType(TabPlaceholderPage))
-              .tab,
-          tab,
-        );
+        if (tab == AppTab.explore) {
+          expect(
+            tester.widget<ExplorePage>(find.byType(ExplorePage)).devEntry,
+            isNull,
+          );
+        } else {
+          expect(
+            tester
+                .widget<TabPlaceholderPage>(find.byType(TabPlaceholderPage))
+                .tab,
+            tab,
+          );
+        }
         expect(find.text(_en.devToolsLabel), findsNothing, reason: tab.name);
       }
     });

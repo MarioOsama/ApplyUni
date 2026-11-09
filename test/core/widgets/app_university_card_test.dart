@@ -820,13 +820,18 @@ void main() {
     );
   });
 
-  testWidgets('full asserts exactly three stats', (tester) async {
+  testWidgets('full asserts at most three stats', (tester) async {
     await pumpComponent(
       tester,
       (context) => const AppUniversityCard.full(
         name: 'APU',
         country: 'Malaysia',
-        stats: [(label: 'Fees from', value: '7000')],
+        stats: [
+          (label: 'Fees from', value: '7000'),
+          (label: 'Students', value: '423'),
+          (label: 'Programmes', value: '30'),
+          (label: 'Intakes', value: '3'),
+        ],
       ),
     );
     expect(tester.takeException(), isAssertionError);

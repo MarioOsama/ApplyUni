@@ -24,6 +24,7 @@ import 'package:intl/intl.dart' show Intl;
 import '../features/auth/auth_bloc_setup.dart';
 import '../features/auth/auth_samples.dart';
 import '../features/auth/sign_in_test_setup.dart';
+import '../helpers/fake_explore.dart';
 import '../helpers/mocks.dart';
 
 final _en = AppLocalizationsEn();
@@ -48,12 +49,14 @@ void main() {
       initialState: const ConnectivityState(),
     );
     sl.registerFactory<ConnectivityCubit>(() => connectivityCubit);
+    registerFakeExplore();
     registerFakeSignIn(sl);
   });
 
   tearDown(() async {
     Intl.defaultLocale = null;
     await sl.unregister<ConnectivityCubit>();
+    await unregisterFakeExplore();
   });
 
   Future<GoRouter> pumpApp(

@@ -641,4 +641,485 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get passwordUpdatedSnackbar => 'تم تحديث كلمة المرور';
+
+  @override
+  String get exploreTitle => 'ابحث عن برنامجك';
+
+  @override
+  String get exploreSubtitle => 'اختر مجالاً، ثم المرحلة.';
+
+  @override
+  String get exploreLanguageToggle => 'EN · ع';
+
+  @override
+  String get universitySearchHint => 'ابحث عن جامعة بالاسم';
+
+  @override
+  String get exploreBrowseByField => 'تصفح حسب المجال';
+
+  @override
+  String programmeCount(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText برنامج',
+      many: '$countText برنامجاً',
+      few: '$countText برامج',
+      two: 'برنامجان',
+      one: 'برنامج واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get universitiesTitle => 'الجامعات';
+
+  @override
+  String exploreSeeAll(int count) {
+    return 'عرض الكل $count';
+  }
+
+  @override
+  String universitiesCountIn(int count, String country) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count جامعة في $country',
+      many: '$count جامعة في $country',
+      few: '$count جامعات في $country',
+      two: 'جامعتان في $country',
+      one: 'جامعة واحدة في $country',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String universitiesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count جامعة',
+      many: '$count جامعة',
+      few: '$count جامعات',
+      two: 'جامعتان',
+      one: 'جامعة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String searchResultCount(int count, String query) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count نتيجة لـ «$query»',
+      many: '$count نتيجة لـ «$query»',
+      few: '$count نتائج لـ «$query»',
+      two: 'نتيجتان لـ «$query»',
+      one: 'نتيجة واحدة لـ «$query»',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get searchOtherUniversities => 'جامعات أخرى';
+
+  @override
+  String searchNoResultsTitle(String query) {
+    return 'لا توجد جامعة باسم «$query»';
+  }
+
+  @override
+  String get searchNoResultsBody =>
+      'تحقّق من الكتابة، أو جرّب الاسم بالعربية أو الإنجليزية. ويمكنك أيضاً التصفح حسب المجال.';
+
+  @override
+  String get searchClear => 'مسح البحث';
+
+  @override
+  String get universitiesEmptyTitle => 'لا توجد جامعات بعد';
+
+  @override
+  String get universitiesEmptyBody =>
+      'يجري تحديث الكتالوج. اسحب للأسفل للتحديث، أو عُد لاحقاً.';
+
+  @override
+  String get universitiesEmptyRefresh => 'تحديث';
+
+  @override
+  String universityFromFee(String fee) {
+    return 'تبدأ من $fee / سنة';
+  }
+
+  @override
+  String universityLogoLabel(String university) {
+    return 'شعار $university';
+  }
+
+  @override
+  String universityPhotoLabel(String university) {
+    return 'صورة $university';
+  }
+
+  @override
+  String get universityLabel => 'الجامعة';
+
+  @override
+  String get universityFeesFrom => 'الرسوم تبدأ من';
+
+  @override
+  String get universityStudents => 'الطلاب';
+
+  @override
+  String get programmesLabel => 'البرامج';
+
+  @override
+  String get catalogueReadMore => 'اقرأ المزيد';
+
+  @override
+  String get seeEveryProgramme => 'كل برامج هذه الجامعة';
+
+  @override
+  String levelSelectorLabel(String level) {
+    return 'مرحلة البرامج: $level';
+  }
+
+  @override
+  String get levelSheetTitle => 'المرحلة';
+
+  @override
+  String get levelAll => 'كل المراحل';
+
+  @override
+  String get universityNotFoundTitle => 'لم نجد هذه الجامعة';
+
+  @override
+  String get catalogueNotFoundBody =>
+      'ربما أُزيلت من الكتالوج، أو أن الرابط قديم.';
+
+  @override
+  String get catalogueBrowseUniversities => 'تصفح الجامعات';
+
+  @override
+  String get catalogueBackToExplore => 'العودة إلى الاستكشاف';
+
+  @override
+  String get catalogueTryAgain => 'حاول مجدداً';
+
+  @override
+  String get catalogueErrorTitle => 'حدث خطأ ما';
+
+  @override
+  String get exploreLoadErrorTitle => 'تعذّر تحميل البرامج';
+
+  @override
+  String get exploreLoadErrorBody =>
+      'تحقّق من اتصالك وحاول مجدداً. إن كنت متصلاً، فقد يكون الكتالوج مشغولاً.';
+
+  @override
+  String get universitiesLoadErrorTitle => 'تعذّر تحميل الجامعات';
+
+  @override
+  String get fieldLoadErrorBody =>
+      'تعذّر تحميل برامج هذا المجال. حاول مجدداً بعد قليل.';
+
+  @override
+  String get universityLoadErrorBody =>
+      'تعذّر تحميل هذه الجامعة. حاول مجدداً بعد قليل.';
+
+  @override
+  String get programmesLoadErrorBody =>
+      'تعذّر تحميل برامج هذه الجامعة. حاول مجدداً بعد قليل.';
+
+  @override
+  String get programmeLoadErrorBody =>
+      'تعذّر تحميل هذا البرنامج. حاول مجدداً بعد قليل.';
+
+  @override
+  String get catalogueOfflineTitle => 'اتصل بالإنترنت لعرض هذا';
+
+  @override
+  String get fieldOfflineBody => 'يحتاج عرض هذا المجال إلى اتصال.';
+
+  @override
+  String get universityOfflineBody => 'يحتاج عرض هذه الجامعة إلى اتصال.';
+
+  @override
+  String get programmesOfflineBody => 'يحتاج عرض هذه القائمة إلى اتصال.';
+
+  @override
+  String get programmeOfflineBody => 'يحتاج عرض هذا البرنامج إلى اتصال.';
+
+  @override
+  String get programmesLoadMoreFailed => 'تعذّر تحميل المزيد من البرامج.';
+
+  @override
+  String fieldOfferLevel(int count, String level) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تقدّم $level في هذا المجال',
+      one: 'تقدّم $level في هذا المجال',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fieldOfferAny(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تقدّم برامج في هذا المجال',
+      one: 'تقدّم برامج في هذا المجال',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fieldMoreAtLevel(int count, String level) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+ $count من برامج $level الأخرى',
+      many: '+ $count من برامج $level الأخرى',
+      few: '+ $count برامج $level أخرى',
+      two: '+ برنامجا $level آخران',
+      one: '+ برنامج $level آخر',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fieldMoreAny(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+ $count برنامج آخر',
+      many: '+ $count برنامجاً آخر',
+      few: '+ $count برامج أخرى',
+      two: '+ برنامجان آخران',
+      one: '+ برنامج آخر',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fieldNoResultsTitle(String level) {
+    return 'لا توجد برامج $level في هذا المجال';
+  }
+
+  @override
+  String get fieldNoResultsBody =>
+      'لا نتائج لهذا الاختيار بعد. لهذا المجال برامج في مراحل أخرى.';
+
+  @override
+  String fieldShowAll(String field) {
+    return 'عرض كل برامج $field';
+  }
+
+  @override
+  String fieldKeepLevel(String level) {
+    return 'إبقاء $level وتغيير المجال';
+  }
+
+  @override
+  String fieldEmptyTitle(String field) {
+    return 'لا توجد برامج في $field بعد';
+  }
+
+  @override
+  String get fieldEmptyBody => 'جرّب مجالاً آخر.';
+
+  @override
+  String get fieldChangeField => 'تغيير المجال';
+
+  @override
+  String programmesAtLevelCount(int count, String level) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count من برامج $level',
+      many: '$count من برامج $level',
+      few: '$count برامج $level',
+      two: 'برنامجا $level',
+      one: 'برنامج $level واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get programmesAtThisUniversity => 'في هذه الجامعة';
+
+  @override
+  String get programmesFeesNote =>
+      'تظهر الرسوم كما تنشرها الجامعة. يؤكّد لك المستشار العملة.';
+
+  @override
+  String programmesNoneAtLevelTitle(String level) {
+    return 'لا توجد برامج $level هنا بعد';
+  }
+
+  @override
+  String programmesNoneAtLevelBody(String level) {
+    return 'لا تعرض هذه الجامعة برامج $level حالياً. جرّب مرحلة أخرى.';
+  }
+
+  @override
+  String get programmesShowAll => 'عرض كل البرامج';
+
+  @override
+  String get programmeLabel => 'البرنامج';
+
+  @override
+  String get programmeNotFoundTitle => 'لم نجد هذا البرنامج';
+
+  @override
+  String get programmeTuitionPerYear => 'الرسوم السنوية';
+
+  @override
+  String get programmeFeeNote =>
+      'كما تنشرها الجامعة. يؤكّد لك المستشار العملة وتفصيل الرسوم.';
+
+  @override
+  String programmeScholarshipPercent(String percentage) {
+    return 'منحة $percentage%';
+  }
+
+  @override
+  String get programmeDuration => 'المدة';
+
+  @override
+  String get programmeStudyMode => 'نظام الدراسة';
+
+  @override
+  String get programmeIntakes => 'أشهر القبول';
+
+  @override
+  String durationYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سنة',
+      many: '$count سنة',
+      few: '$count سنوات',
+      two: 'سنتان',
+      one: 'سنة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String durationYearsDecimal(String years) {
+    return '$years سنة';
+  }
+
+  @override
+  String get programmeAbout => 'عن البرنامج';
+
+  @override
+  String get programmeCounsellorTitle => 'يؤكّد لك المستشار';
+
+  @override
+  String get programmeCounsellorBody =>
+      'شروط القبول ومتطلبات اللغة الإنجليزية والمنح خلال يومي عمل.';
+
+  @override
+  String get programmeApply => 'قدّم على هذا البرنامج';
+
+  @override
+  String get programmeApplyHint => 'مجاناً · 3 دقائق تقريباً';
+
+  @override
+  String programmeImageLabel(String programme) {
+    return 'صورة $programme';
+  }
+
+  @override
+  String get applyTitle => 'التقديم';
+
+  @override
+  String get applySoonTitle => 'التقديم متاح قريباً';
+
+  @override
+  String get applySoonBody =>
+      'نموذج التقديم قيد الإعداد. عندما يجهز ستبدأ من هنا، وهذا البرنامج مختار مسبقاً.';
+
+  @override
+  String get applyChoiceKept => 'اختيارك محفوظ';
+
+  @override
+  String get applyChoiceSelected => 'محدّد';
+
+  @override
+  String get applyBackToProgramme => 'العودة إلى البرنامج';
+
+  @override
+  String get applyPromptTitle => 'سجّل الدخول للتقديم';
+
+  @override
+  String applyPromptMessage(String programme, String university) {
+    return 'أنشئ حساباً مجانياً أو سجّل الدخول لإرسال طلبك. سنعيدك بعدها مباشرةً إلى $programme في $university.';
+  }
+
+  @override
+  String get accountPromptCreateAccount => 'إنشاء حساب';
+
+  @override
+  String get accountPromptStay => 'المتابعة كضيف';
+
+  @override
+  String get guestSavedEyebrow => 'قائمتك المختصرة';
+
+  @override
+  String get guestSavedTitle => 'سجّل الدخول لحفظ قائمتك';
+
+  @override
+  String get guestSavedBody =>
+      'احفظ البرامج والجامعات، ثم قارن حتى 3 منها جنباً إلى جنب. تبقى قائمتك مع حسابك على أي هاتف.';
+
+  @override
+  String get guestApplicationsEyebrow => 'طلباتك';
+
+  @override
+  String get guestApplicationsTitle => 'سجّل الدخول لرؤية طلباتك';
+
+  @override
+  String get guestApplicationsBody =>
+      'تابع كل طلب من الإرسال حتى التسجيل، وتصلك رسالة عندما تردّ الجامعة.';
+
+  @override
+  String get guestNotificationsTitle => 'سجّل الدخول لتصلك التحديثات';
+
+  @override
+  String get guestNotificationsBody =>
+      'سنخبرك عندما تردّ جامعة أو عندما نحتاج إلى مستند منك.';
+
+  @override
+  String get guestProfileCardTitle => 'سجّل الدخول أو أنشئ حساباً';
+
+  @override
+  String get guestProfileCardBody =>
+      'قدّم على البرامج واحفظ قائمتك وتابع طلباتك.';
+
+  @override
+  String get settingsTitle => 'الإعدادات';
+
+  @override
+  String get languageRowLabel => 'اللغة';
+
+  @override
+  String get languageSheetBody =>
+      'يتغيّر التطبيق فوراً. تبقى أسماء البرامج والمجالات بالإنجليزية إلى أن يوفّر الكتالوج ترجمتها.';
+
+  @override
+  String get notificationsSoonTitle => 'الإشعارات قادمة قريباً';
+
+  @override
+  String get notificationsSoonBody =>
+      'قريباً سترى هنا ردود الجامعات وملاحظات مستشارك.';
+
+  @override
+  String programmeFeePerYear(String fee) {
+    return '$fee / سنة';
+  }
 }

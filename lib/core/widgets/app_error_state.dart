@@ -15,6 +15,7 @@ class AppErrorState extends StatelessWidget {
     required this.title,
     required this.body,
     required this.onRetry,
+    this.retryLabel,
     this.secondaryLabel,
     this.onSecondary,
     super.key,
@@ -32,6 +33,10 @@ class AppErrorState extends StatelessWidget {
   /// Called by the Retry action.
   final VoidCallback onRetry;
 
+  /// The Retry action's label, when a screen's frames name it differently
+  /// (the catalogue's "Try again", spec 005); "Retry" when null.
+  final String? retryLabel;
+
   /// An optional second action's label, for example "Contact us".
   final String? secondaryLabel;
 
@@ -45,7 +50,7 @@ class AppErrorState extends StatelessWidget {
       title: title,
       body: body,
       tone: AppEmptyTone.neutral,
-      primaryLabel: context.l10n.actionRetry,
+      primaryLabel: retryLabel ?? context.l10n.actionRetry,
       onPrimary: onRetry,
       secondaryLabel: secondaryLabel,
       onSecondary: onSecondary,
