@@ -77,7 +77,7 @@ class AuthGuard implements RouteGuard {
   /// Where [location] leads for the current session, or `null` to stay.
   /// [matches] tells whether a return location has a route. [shown] is the
   /// screen on top when [location] is the one already shown; rule 8
-  /// returns there.
+  /// returns there, and rule 2 takes its return location from it.
   String? redirectFor(Uri location, RouteMatcher matches, {Uri? shown}) {
     final path = location.path;
     final access = accessOf(path);
@@ -104,11 +104,14 @@ class AuthGuard implements RouteGuard {
     switch (session) {
       case Authenticated(:final isNewAccount, :final returnAllowed):
         // Rule 2: keep Account created on screen until "Start exploring".
+        // The return comes from the screen on top: a Create account pushed
+        // over another screen carries its own `from` (spec 005 FR-027:
+        // Apply's, not the P.1 below it).
         if (isNewAccount) {
           if (path == AppRoutes.accountCreatedPath) return null;
           return AppRoutes.withFrom(
             AppRoutes.accountCreatedPath,
-            _returnTarget(location, matches),
+            _returnTarget(shown ?? location, matches),
           );
         }
         // Rule 3.

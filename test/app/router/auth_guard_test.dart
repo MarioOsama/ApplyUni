@@ -394,7 +394,7 @@ void main() {
       ),
       '/sign-in?reason=expired&from=%2Fapplications%2F42',
     );
-    // Only rule 8 reads it.
+    // Rules 8 and 2 read it; other rules ignore it.
     expect(
       AuthGuard(
         authState: () => _signedOut,
@@ -406,6 +406,36 @@ void main() {
         shown: Uri.parse('/applications/42'),
       ),
       '/sign-in',
+    );
+  });
+
+  test('rule 2 takes the return from the screen on top: a Create account '
+      "pushed over P.1 keeps its own from (Apply's, spec 005 FR-027)", () {
+    bool matches(String path) =>
+        _matches(path) || Uri.parse(path).path.startsWith('/explore/');
+    final guard = AuthGuard(
+      authState: () => _newAccount,
+      onboarding: OnboardingStatus(seen: true),
+      isDevFlavor: false,
+    );
+    expect(
+      guard.redirectFor(
+        Uri.parse('/explore/programme/42'),
+        matches,
+        shown: Uri.parse(
+          '/sign-up?from=%2Fexplore%2Fprogramme%2F42%2Fapply%3Funiversity%3D7',
+        ),
+      ),
+      '/account-created?from=%2Fexplore%2Fprogramme%2F42%2Fapply%3Funiversity%3D7',
+    );
+    // A screen on top that isn't an auth screen is itself the return.
+    expect(
+      guard.redirectFor(
+        Uri.parse('/explore'),
+        matches,
+        shown: Uri.parse('/applications/42'),
+      ),
+      '/account-created?from=%2Fapplications%2F42',
     );
   });
 
