@@ -10,7 +10,6 @@ import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/auth_guard.dart';
 import 'package:apply_uni_app/app/router/auth_refresh.dart';
-import 'package:apply_uni_app/app/router/catalogue_routes.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
@@ -26,6 +25,8 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/universities_page.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/pages/university_details_page.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/widgets/university_header.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
@@ -153,7 +154,9 @@ void main() {
 
     await tester.tap(find.text(isolate('جامعة APU')));
     await tester.pumpAndSettle();
-    expect(find.byType(CataloguePendingPage), findsOneWidget);
+    // U.7, its header straight from the cached list (FR-017).
+    expect(find.byType(UniversityDetailsPage), findsOneWidget);
+    expect(find.byType(UniversityHeader), findsOneWidget);
 
     router.pop();
     await tester.pumpAndSettle();

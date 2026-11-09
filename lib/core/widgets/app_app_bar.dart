@@ -1,3 +1,4 @@
+import 'package:apply_uni_app/core/widgets/app_logo_tile.dart';
 import 'package:apply_uni_app/core/widgets/src/app_bar_back.dart';
 import 'package:apply_uni_app/core/widgets/src/app_bar_hero.dart';
 import 'package:apply_uni_app/core/widgets/src/app_bar_large.dart';
@@ -57,6 +58,7 @@ class AppAppBar extends StatelessWidget {
        onShare = null,
        onSave = null,
        bottomFullWidth = false,
+       logo = null,
        _variant = _AppAppBarVariant.root;
 
   /// A tab root's header: [title] and an optional [subtitle], with a bell
@@ -83,6 +85,7 @@ class AppAppBar extends StatelessWidget {
        onSave = null,
        bottom = null,
        bottomFullWidth = false,
+       logo = null,
        _variant = _AppAppBarVariant.large;
 
   /// A list sub-screen's header: a back control, [title], and an optional
@@ -90,15 +93,20 @@ class AppAppBar extends StatelessWidget {
   /// under that row, inside the white header (U.4's search field, U.2's
   /// level chips). With [bottomFullWidth] it spans the screen edge to edge
   /// and insets itself, as a sideways-scrolling chip row must (U.2).
+  ///
+  /// [logo] and [subtitle] make it a university's sub-screen header (P.2):
+  /// the logo tile after back, then the title over the subtitle ("APU ·
+  /// 30 programmes"; Maro 2026-11-08).
   const AppAppBar.back({
     required String this.title,
     this.onBack,
     this.trailing,
+    this.subtitle,
+    this.logo,
     this.bottom,
     this.bottomFullWidth = false,
     super.key,
-  }) : subtitle = null,
-       languageLabel = null,
+  }) : languageLabel = null,
        onLanguage = null,
        onBell = null,
        hasUnread = false,
@@ -133,6 +141,7 @@ class AppAppBar extends StatelessWidget {
        onSave = null,
        bottom = null,
        bottomFullWidth = false,
+       logo = null,
        _variant = _AppAppBarVariant.modal;
 
   /// A photo header: [photo] under the design's scrim, a floating back
@@ -158,13 +167,18 @@ class AppAppBar extends StatelessWidget {
        onAction = null,
        bottom = null,
        bottomFullWidth = false,
+       logo = null,
        _variant = _AppAppBarVariant.hero;
 
   /// The screen's title; null only on [AppAppBar.hero].
   final String? title;
 
-  /// The line under a root or large title, or null for none.
+  /// The line under a root, large or back title, or null for none.
   final String? subtitle;
+
+  /// [AppAppBar.back]'s logo tile after the back control (P.2), or null
+  /// for none.
+  final AppLogoTile? logo;
 
   /// The language toggle's text on [AppAppBar.root], for example
   /// "EN · ع". It is announced as "Switch language".
@@ -243,6 +257,8 @@ class AppAppBar extends StatelessWidget {
         title: title!,
         onBack: onBack,
         trailing: trailing,
+        subtitle: subtitle,
+        logo: logo,
         bottom: bottom,
         bottomFullWidth: bottomFullWidth,
       ),

@@ -5,18 +5,22 @@ import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/theme/app_typography.dart';
+import 'package:apply_uni_app/core/widgets/app_logo_tile.dart';
 import 'package:apply_uni_app/core/widgets/src/nav_bar_frame.dart';
 import 'package:apply_uni_app/core/widgets/src/nav_leading_button.dart';
 import 'package:flutter/material.dart';
 
 /// The body of `AppAppBar.back` (S:NavBar `isBack`): a back control, the
-/// title, and an optional trailing count, for list sub-screens.
+/// title, and an optional trailing count, for list sub-screens; with a
+/// logo and subtitle, a university's sub-screen (P.2).
 class AppBarBack extends StatelessWidget {
   /// See `AppAppBar.back`.
   const AppBarBack({
     required this.title,
     this.onBack,
     this.trailing,
+    this.subtitle,
+    this.logo,
     this.bottom,
     this.bottomFullWidth = false,
     super.key,
@@ -31,6 +35,12 @@ class AppBarBack extends StatelessWidget {
   /// See `AppAppBar.trailing`.
   final String? trailing;
 
+  /// See `AppAppBar.subtitle`.
+  final String? subtitle;
+
+  /// See `AppAppBar.logo`.
+  final AppLogoTile? logo;
+
   /// See `AppAppBar.bottom`.
   final Widget? bottom;
 
@@ -42,6 +52,26 @@ class AppBarBack extends StatelessWidget {
     final text = context.appText;
     final colors = context.appColors;
     final trailing = this.trailing;
+    final subtitle = this.subtitle;
+    final logo = this.logo;
+    final heading = Semantics(
+      header: true,
+      // The export lets a long title wrap (no nowrap), so it is never cut
+      // off.
+      child: Text(
+        title,
+        // `heading` keeps its 1.3 line height (the export's 1.25 is 0.05
+        // off, accepted by Maro); only the weight differs.
+        style: text.heading.copyWith(
+          color: colors.textPrimary,
+          fontWeight: AppFontWeights.extraBold,
+        ),
+      ),
+    );
+    // P.2 spaces back, logo and title 10 apart; the plain bar keeps 6.
+    final gap = SizedBox(
+      width: logo == null ? AppSpacing.s6 : AppSpacing.s10,
+    );
     final row = Row(
       children: [
         NavLeadingButton(
@@ -49,22 +79,24 @@ class AppBarBack extends StatelessWidget {
           semanticLabel: context.l10n.actionBack,
           onTap: onBack,
         ),
-        SizedBox(width: AppSpacing.s6),
+        gap,
+        if (logo != null) ...[logo, gap],
         Expanded(
-          child: Semantics(
-            header: true,
-            // The export lets a long title wrap (no nowrap), so it is
-            // never cut off.
-            child: Text(
-              title,
-              // `heading` keeps its 1.3 line height (the export's 1.25 is
-              // 0.05 off, accepted by Maro); only the weight differs.
-              style: text.heading.copyWith(
-                color: colors.textPrimary,
-                fontWeight: AppFontWeights.extraBold,
-              ),
-            ),
-          ),
+          child: subtitle == null
+              ? heading
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    heading,
+                    Text(
+                      subtitle,
+                      style: text.caption.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
         ),
         if (trailing != null) ...[
           SizedBox(width: AppSpacing.s6),

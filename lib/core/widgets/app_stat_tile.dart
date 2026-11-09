@@ -8,6 +8,7 @@ import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/src/content_text.dart';
 import 'package:apply_uni_app/core/widgets/src/fill_width.dart';
+import 'package:apply_uni_app/core/widgets/src/word_fit.dart';
 import 'package:flutter/material.dart';
 
 enum _StatTileVariant { outline, detail, fee }
@@ -21,10 +22,13 @@ enum _StatTileVariant { outline, detail, fee }
 ///   optional note.
 ///
 /// Like the export's block element, it fills the width its parent allows
-/// (its content width when that width is unbounded). Labels stay on one
-/// line and end in an ellipsis; values and the note wrap, so nothing the
-/// student needs is cut off. It is not interactive, and a screen reader
-/// reads the label, value and note as one item.
+/// (its content width when that width is unbounded). Labels wrap at spaces
+/// onto a second line and end in an ellipsis only past that; a single word
+/// wider than the tile is drawn just small enough to fit whole, so a narrow
+/// tile at a large text size never cuts or splits it (Maro, 2026-11-09);
+/// values and the note wrap, so nothing the student needs is cut off. It
+/// is not interactive, and a screen reader reads the label, value and note
+/// as one item.
 class AppStatTile extends StatelessWidget {
   /// A white tile with a Line border: the label in slate above the value.
   const AppStatTile.outline({
@@ -131,7 +135,7 @@ class AppStatTile extends StatelessWidget {
     final text = context.appText;
     final colors = context.appColors;
     return [
-      // `min` with a loose Flexible: the label ellipsizes in a bounded width
+      // `min` with a loose Flexible: the label wraps in a bounded width
       // and the row hugs its content in an unbounded one, without throwing.
       Row(
         mainAxisSize: MainAxisSize.min,
@@ -174,19 +178,24 @@ class AppStatTile extends StatelessWidget {
   }
 }
 
-/// A one-line label that ends in an ellipsis when it doesn't fit.
+/// A label of two lines at most, wrapped at spaces and ending in an
+/// ellipsis past that. A word wider than the tile is drawn just small
+/// enough to fit whole rather than split ([WordFit]; Maro, 2026-11-09).
 class _Label extends StatelessWidget {
   const _Label(this.text, {required this.style});
+
+  static const int maxLines = 2;
 
   final String text;
   final TextStyle style;
 
   @override
-  Widget build(BuildContext context) => ContentText(
-    text,
-    style: style,
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
-    softWrap: false,
+  Widget build(BuildContext context) => WordFit(
+    child: ContentText(
+      text,
+      style: style,
+      maxLines: maxLines,
+      overflow: TextOverflow.ellipsis,
+    ),
   );
 }

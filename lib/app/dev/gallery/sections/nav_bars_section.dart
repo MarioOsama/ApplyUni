@@ -140,6 +140,18 @@ class NavBarsSection extends StatelessWidget {
             ),
           ),
         ),
+        // Spec 005: P.2's university header (Maro 2026-11-08).
+        GallerySpecimen(
+          label: 'back, logo and subtitle (P.2)',
+          child: _Bar(
+            AppAppBar.back(
+              title: 'Programmes',
+              subtitle: '${GallerySamples.mixedScriptName} · 30 programmes',
+              logo: const AppLogoTile.bar(image: null),
+              onBack: () {},
+            ),
+          ),
+        ),
         GallerySpecimen(
           label: 'back, long mixed-script title',
           child: _Bar(

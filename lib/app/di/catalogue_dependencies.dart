@@ -12,6 +12,8 @@ import 'package:apply_uni_app/features/catalogue/domain/usecases/get_university_
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/field_results_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/universities_bloc.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_details_cubit.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_programmes_bloc.dart';
 import 'package:get_it/get_it.dart';
 
 /// How many catalogue requests run at once (research R6: the dev server
@@ -67,6 +69,23 @@ void registerCatalogueDependencies(GetIt sl) {
       () => FieldResultsCubit(
         getOverview: sl(),
         getFieldResults: sl(),
+        getConnectivity: sl(),
+      ),
+    )
+    ..registerFactory<UniversityDetailsCubit>(
+      () => UniversityDetailsCubit(
+        getUniversities: sl(),
+        getDetails: sl(),
+        getProgrammes: sl(),
+        getOverview: sl(),
+        getConnectivity: sl(),
+      ),
+    )
+    ..registerFactory<UniversityProgrammesBloc>(
+      () => UniversityProgrammesBloc(
+        getUniversities: sl(),
+        getProgrammes: sl(),
+        getOverview: sl(),
         getConnectivity: sl(),
       ),
     );

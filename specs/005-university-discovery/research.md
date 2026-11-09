@@ -223,11 +223,17 @@ widget tree.
   request, `programs?universityId={id}&page=1`), as FR-016 says.
 - **Level selector**: opens `AppPickerSheet` (G.8-style; Maro, 2026-11-07) with "All levels" and
   the visible levels. A level with no programmes at this university shows the section's "none at
-  this level" line with "Show all levels".
+  this level" line with "Show all levels". *Amended (Maro, 2026-11-08):* the line reuses P.3's
+  strings, "No {level} programmes here yet" and "Show all programmes"; there are no new strings.
+  Offline or a failed load shows a line in the section ("This list needs a connection." /
+  "We couldn't load this university's programmes…") with "Try again", under a header that
+  stays. The levels for the sheet load beside the rest and never hold the screen up.
 - **Tiles**: "Fees from" is `annualFeeFromUsd` printed without a trailing `.0` (7000.0 → "7000"),
   "Students" is `studentsCount`, "Programmes" is `programsCount`. Each is left out when null
   (FR-003). There is no description today, so the block is built but hidden.
-- "See every programme at this university" pushes P.2 with the section's level.
+- "See every programme at this university" pushes P.2 with the section's level. *Amended (Maro,
+  2026-11-08):* it is drawn as P.10's row (graduation cap, the text, a chevron, between
+  hairlines), a shared feature widget (`EveryProgrammeLink`) that P.1 reuses.
 
 ## R9. A university's programmes (P.2, FR-019)
 
@@ -241,8 +247,17 @@ widget tree.
   no items).
 - A failed next page keeps the loaded items and shows a "Try again" row at the end. A failed first
   page shows P.8 or P.9.
-- The header (logo, name, count) comes from the cached list. Count = `total` of the current
-  level's query.
+- The header (logo, name, count) comes from the cached list. ~~Count = `total` of the current
+  level's query.~~ *Amended (Maro, 2026-11-08):* the count is the university's
+  `programmeCount`, as P.2 draws it ("{name} · 30 programmes"), and it doesn't change with the
+  level. The crawl found it matches the programmes for 27 of 28 universities; the other is
+  null with 0 programmes, so the header shows the name alone. The count line under the header
+  ("3 Diploma programmes at this university") is the level's `total`.
+- *Added (2026-11-08):* a fifth event, `Retried` ("Try again" on P.8 / P.9), and an internal
+  `LevelsLoaded`. `NextPageRequested(retry)`: after a failed next page only the "Try again" row
+  (`retry: true`) asks again, scrolling doesn't. `Started` falls back to every level when the
+  start level has none (US4 #4); `LevelChanged` never does (P.3). Each first-page load takes a
+  generation number and older replies, a late next page included, are dropped.
 
 ## R10. Programme details (P.1 / P.10, FR-020 – FR-022, FR-024)
 

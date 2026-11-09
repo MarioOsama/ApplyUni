@@ -17,9 +17,13 @@ import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/field_results_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/universities_bloc.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_details_cubit.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_programmes_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/field_results_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/universities_page.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/pages/university_details_page.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/pages/university_programmes_page.dart';
 import 'package:apply_uni_app/features/not_found/presentation/pages/not_found_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
@@ -47,6 +51,8 @@ void main() {
   late GoRouter router;
   late MockUniversitiesBloc universitiesBloc;
   late MockFieldResultsCubit fieldCubit;
+  late MockUniversityDetailsCubit detailsCubit;
+  late MockUniversityProgrammesBloc programmesBloc;
 
   // U.3 at Bachelor: no placeholders to keep the frames busy, and a
   // "Keep {level}" button to close with.
@@ -81,6 +87,26 @@ void main() {
     );
     when(() => fieldCubit.load(any(), any())).thenAnswer((_) async {});
     sl.registerFactory<FieldResultsCubit>(() => fieldCubit);
+    // U.10: a still state (U.14's shimmer never settles).
+    detailsCubit = MockUniversityDetailsCubit();
+    whenListen(
+      detailsCubit,
+      const Stream<UniversityDetailsState>.empty(),
+      initialState: const UniversityDetailsState(
+        status: CatalogueStatus.notFound,
+      ),
+    );
+    when(() => detailsCubit.load(any(), any())).thenAnswer((_) async {});
+    sl.registerFactory<UniversityDetailsCubit>(() => detailsCubit);
+    programmesBloc = MockUniversityProgrammesBloc();
+    whenListen(
+      programmesBloc,
+      const Stream<UniversityProgrammesState>.empty(),
+      initialState: const UniversityProgrammesState(
+        status: CatalogueStatus.notFound,
+      ),
+    );
+    sl.registerFactory<UniversityProgrammesBloc>(() => programmesBloc);
     registerFakeSignIn(sl);
   });
 
@@ -136,13 +162,14 @@ void main() {
     await pumpRouter(tester);
     await go(tester, '/explore/university/7');
 
-    expect(top(tester).route, AppRoutes.university);
-    expect(top(tester).id, 7);
+    expect(find.byType(UniversityDetailsPage), findsOneWidget);
+    verify(() => detailsCubit.load(7, null)).called(1);
+    expect(find.byType(AppTabBar), findsNothing);
 
     router.pop();
     await tester.pumpAndSettle();
     expect(uri(), AppRoutes.explorePath);
-    expect(find.byType(CataloguePendingPage), findsNothing);
+    expect(find.byType(UniversityDetailsPage), findsNothing);
     expect(find.byType(ExplorePage), findsOneWidget);
   });
 
@@ -150,18 +177,25 @@ void main() {
     await pumpRouter(tester);
     await go(tester, '/explore/university/7/programmes?level=6');
 
-    expect(top(tester).route, AppRoutes.universityProgrammes);
-    expect(top(tester).id, 7);
-    expect(top(tester).levelId, 6);
-    expect(pendingFor(AppRoutes.university), findsOneWidget);
+    expect(find.byType(UniversityProgrammesPage), findsOneWidget);
+    verify(
+      () => programmesBloc.add(
+        const UniversityProgrammesEvent.started(universityId: 7, levelId: 6),
+      ),
+    ).called(1);
+    expect(
+      find.byType(UniversityDetailsPage, skipOffstage: false),
+      findsOneWidget,
+    );
 
     router.pop();
     await tester.pumpAndSettle();
     // go_router builds the parent with the link's query, so U.7 below a
     // linked P.2 starts on the same level.
     expect(uri(), '/explore/university/7?level=6');
-    expect(top(tester).route, AppRoutes.university);
-    expect(top(tester).levelId, 6);
+    expect(find.byType(UniversityDetailsPage), findsOneWidget);
+    expect(find.byType(UniversityProgrammesPage), findsNothing);
+    verify(() => detailsCubit.load(7, 6)).called(1);
   });
 
   testWidgets('case 9: P.2 pushed from P.1 shows on top', (tester) async {
@@ -174,8 +208,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(top(tester).route, AppRoutes.universityProgrammes);
-    expect(top(tester).levelId, 6);
+    expect(find.byType(UniversityProgrammesPage), findsOneWidget);
+    verify(
+      () => programmesBloc.add(
+        const UniversityProgrammesEvent.started(universityId: 7, levelId: 6),
+      ),
+    ).called(1);
     expect(pendingFor(AppRoutes.programme), findsOneWidget);
 
     router.pop();
@@ -310,6 +348,10 @@ void main() {
             _ when location == AppRoutes.universitiesLocation() =>
               UniversitiesPage,
             _ when location == AppRoutes.fieldLocation(3) => FieldResultsPage,
+            _ when location == AppRoutes.universityLocation(7) =>
+              UniversityDetailsPage,
+            _ when location == AppRoutes.universityProgrammesLocation(7) =>
+              UniversityProgrammesPage,
             _ => CataloguePendingPage,
           }),
           findsOneWidget,
@@ -349,9 +391,30 @@ void main() {
       '/explore/university/abc',
       '/explore/university/0',
       '/explore/university/-3',
-      '/explore/university/abc/programmes',
-      '/explore/programme/1.5',
     ]) {
+      testWidgets(location, (tester) async {
+        await pumpRouter(tester);
+        await go(tester, location);
+
+        expect(find.byType(NotFoundPage), findsNothing);
+        expect(find.byType(UniversityDetailsPage), findsOneWidget);
+        verify(() => detailsCubit.load(null, null)).called(1);
+      });
+    }
+
+    testWidgets('/explore/university/abc/programmes', (tester) async {
+      await pumpRouter(tester);
+      await go(tester, '/explore/university/abc/programmes');
+
+      expect(find.byType(NotFoundPage), findsNothing);
+      verify(
+        () => programmesBloc.add(
+          const UniversityProgrammesEvent.started(universityId: null),
+        ),
+      ).called(1);
+    });
+
+    for (final location in ['/explore/programme/1.5']) {
       testWidgets(location, (tester) async {
         await pumpRouter(tester);
         await go(tester, location);
@@ -367,8 +430,7 @@ void main() {
       await pumpRouter(tester);
       await go(tester, '/explore/university/7?level=x');
 
-      expect(top(tester).id, 7);
-      expect(top(tester).levelId, isNull);
+      verify(() => detailsCubit.load(7, null)).called(1);
     });
   });
 }

@@ -412,8 +412,8 @@ void main() {
     expect(textIn(_detailKey, s.detailValue), findsOneWidget);
   });
 
-  testWidgets('long text: labels stay on one line with an ellipsis, values '
-      'and the note wrap, no overflow', (tester) async {
+  testWidgets('long text: labels wrap to two lines, then an ellipsis; '
+      'values and the note wrap, no overflow', (tester) async {
     await forEachLayout(
       tester,
       // Scrollable: four tiles of wrapped long text are taller than a small
@@ -430,9 +430,9 @@ void main() {
         };
         for (final MapEntry(key: key, value: finder) in labels.entries) {
           final text = tester.widget<Text>(finder);
-          expect(text.maxLines, 1, reason: '$key');
+          expect(text.maxLines, 2, reason: '$key');
           expect(text.overflow, TextOverflow.ellipsis, reason: '$key');
-          expect(_paragraph(tester, finder).didExceedMaxLines, isTrue);
+          expect(_lineCount(tester, finder), lessThanOrEqualTo(2));
         }
 
         final values = [
@@ -451,6 +451,82 @@ void main() {
         }
       },
     );
+  });
+
+  testWidgets('a label past two lines ends in an ellipsis', (tester) async {
+    const label =
+        'Average duration of the full-time undergraduate programme including '
+        'the foundation year and an optional placement year in industry';
+    await pumpComponent(
+      tester,
+      (context) => const SizedBox(
+        width: 160,
+        child: AppStatTile.outline(label: label, value: '4'),
+      ),
+    );
+    expectNoOverflow(tester);
+    final finder = find.text(label);
+    expect(_paragraph(tester, finder).didExceedMaxLines, isTrue);
+    expect(_lineCount(tester, finder), 2);
+  });
+
+  group('a narrow tile at 1.3 (U.7: three in a 360-wide row)', () {
+    Future<RenderParagraph> pumpThirds(
+      WidgetTester tester,
+      String label,
+    ) async {
+      await pumpComponent(
+        tester,
+        (context) => Row(
+          children: [
+            for (var i = 0; i < 3; i++) ...[
+              if (i > 0) SizedBox(width: AppSpacing.s8),
+              Expanded(
+                child: AppStatTile.outline(label: label, value: '97'),
+              ),
+            ],
+          ],
+        ),
+        size: const Size(360, 640),
+        textScale: 1.3,
+      );
+      expectNoOverflow(tester);
+      return tester.renderObject<RenderParagraph>(find.text(label).first);
+    }
+
+    testWidgets('one word too wide is drawn smaller, whole, on one line', (
+      tester,
+    ) async {
+      final paragraph = await pumpThirds(tester, 'Programmes');
+      final label = find.text('Programmes').first;
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(_lineCount(tester, label), 1, reason: 'not split');
+      // Drawn smaller: the painted width is under the laid-out width, and
+      // inside the tile's padding.
+      final drawn = tester.getRect(label);
+      expect(drawn.width, lessThan(paragraph.size.width));
+      final tile = tester.getRect(find.byType(AppStatTile).first);
+      expect(
+        drawn.left,
+        greaterThanOrEqualTo(tile.left + AppSpacing.s12 - _px),
+      );
+      expect(drawn.right, lessThanOrEqualTo(tile.right - AppSpacing.s12 + _px));
+    });
+
+    testWidgets('words that fit wrap at the space at full size', (
+      tester,
+    ) async {
+      const label = 'الرسوم تبدأ من';
+      final paragraph = await pumpThirds(tester, label);
+      final finder = find.text(label).first;
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(_lineCount(tester, finder), 2);
+      // Full size: drawn as laid out.
+      expect(
+        tester.getRect(finder).width,
+        moreOrLessEquals(paragraph.size.width, epsilon: _px),
+      );
+    });
   });
 
   testWidgets('fills the width its parent allows', (tester) async {

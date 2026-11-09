@@ -7,9 +7,13 @@ import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/field_results_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/universities_bloc.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_details_cubit.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_programmes_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/field_results_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/universities_page.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/pages/university_details_page.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/pages/university_programmes_page.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -82,10 +86,28 @@ abstract final class CatalogueRoutes {
       name: AppRoutes.university,
       path: _relativeToExplore(AppRoutes.universityPath),
       parentNavigatorKey: AppRouter.rootNavigatorKey,
-      builder: (_, state) => CataloguePendingPage(
-        route: AppRoutes.university,
-        id: _id(state, AppRoutes.universityIdParam),
-        levelId: _level(state),
+      // On the root navigator too, with its own ConnectivityCubit. The
+      // cubit loads at once; an id that isn't a positive integer reads as
+      // none, which shows U.10 (§1, Ids).
+      builder: (_, state) => MultiBlocProvider(
+        providers: [
+          BlocProvider<UniversityDetailsCubit>(
+            create: (_) {
+              final cubit = sl<UniversityDetailsCubit>();
+              unawaited(
+                cubit.load(
+                  _id(state, AppRoutes.universityIdParam),
+                  _level(state),
+                ),
+              );
+              return cubit;
+            },
+          ),
+          BlocProvider<ConnectivityCubit>(
+            create: (_) => sl<ConnectivityCubit>(),
+          ),
+        ],
+        child: const UniversityDetailsPage(),
       ),
       routes: [
         GoRoute(
@@ -95,10 +117,22 @@ abstract final class CatalogueRoutes {
             AppRoutes.universityProgrammesPath,
           ),
           parentNavigatorKey: AppRouter.rootNavigatorKey,
-          builder: (_, state) => CataloguePendingPage(
-            route: AppRoutes.universityProgrammes,
-            id: _id(state, AppRoutes.universityIdParam),
-            levelId: _level(state),
+          builder: (_, state) => MultiBlocProvider(
+            providers: [
+              BlocProvider<UniversityProgrammesBloc>(
+                create: (_) => sl<UniversityProgrammesBloc>()
+                  ..add(
+                    UniversityProgrammesEvent.started(
+                      universityId: _id(state, AppRoutes.universityIdParam),
+                      levelId: _level(state),
+                    ),
+                  ),
+              ),
+              BlocProvider<ConnectivityCubit>(
+                create: (_) => sl<ConnectivityCubit>(),
+              ),
+            ],
+            child: const UniversityProgrammesPage(),
           ),
         ),
       ],

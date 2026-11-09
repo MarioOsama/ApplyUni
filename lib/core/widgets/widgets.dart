@@ -17,6 +17,7 @@ export 'package:apply_uni_app/core/widgets/app_checklist.dart';
 export 'package:apply_uni_app/core/widgets/app_chip.dart';
 export 'package:apply_uni_app/core/widgets/app_confirm_sheet.dart';
 export 'package:apply_uni_app/core/widgets/app_country_code_sheet.dart';
+export 'package:apply_uni_app/core/widgets/app_dropdown_button.dart';
 export 'package:apply_uni_app/core/widgets/app_empty_state.dart';
 export 'package:apply_uni_app/core/widgets/app_error_state.dart';
 export 'package:apply_uni_app/core/widgets/app_field_tile.dart';
@@ -25,6 +26,7 @@ export 'package:apply_uni_app/core/widgets/app_language_pill.dart';
 export 'package:apply_uni_app/core/widgets/app_list_card.dart';
 // Also re-exports app_list_row_parts.dart (AppRowLeading, AppRowTrailing).
 export 'package:apply_uni_app/core/widgets/app_list_row.dart';
+export 'package:apply_uni_app/core/widgets/app_logo_tile.dart';
 export 'package:apply_uni_app/core/widgets/app_notification_row.dart';
 export 'package:apply_uni_app/core/widgets/app_offline_state.dart';
 export 'package:apply_uni_app/core/widgets/app_otp_field.dart';

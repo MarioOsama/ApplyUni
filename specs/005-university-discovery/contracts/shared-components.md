@@ -99,12 +99,12 @@ enum AccountPromptChoice { signIn, createAccount }
 - Focus starts on the title. The sheet traps focus and is dismissible by screen reader
   ("Close").
 
-## 4. Reused from 002–004 (four changes)
+## 4. Reused from 002–004 (seven changes)
 
 | Need | Component |
 |---|---|
 | U.1 header | `AppAppBar.root` with `AppLanguagePill` and the bell (`nav_bell_button`, no badge) |
-| Level chips | `AppChip.md` (U.1, P.2), `AppChip.sm` (U.2, see below); `AppChip.tag` for P.1's level and field tags |
+| Level chips | `AppChip.md` (U.1), `AppChip.sm` (U.2 and P.2, see below); `AppChip.tag` for P.1's level and field tags |
 | Field tiles | `AppFieldTile` |
 | University carousel, featured card, rows | `AppUniversityCard.full` / `.compact`, `AppListRow`, `AppListCard` |
 | U.7 tiles | `AppStatTile` |
@@ -135,11 +135,36 @@ nullable `fee`: no fee line when null. Gallery: "full, no country, one stat", "f
 and a compact card with no fee.
 
 **Change (implement, T045, Maro 2026-11-08):** U.2's level chips are `AppChip.sm` (36 tall, the U.2
-export), not `.md`; U.1 and P.2 keep `.md`. Their hit area is still 48. `AppAppBar.back` takes
+export), not `.md`; U.1 keeps `.md`. P.2's chips are `.sm` too, as its export draws them (36
+tall; T050, 2026-11-08). Their hit area is still 48. `AppAppBar.back` takes
 `bottomFullWidth` (default false). When it is true, the bottom widget spans the header edge to edge
 and is not inset with the back row, so U.2's chip row scrolls under the screen edges. The header
 padding is 0 at the sides, the back row is inset 16, and the gap is 12, as in the U.2 export. The
 other variants and the default don't change. Gallery: "back, full-width bottom (chips)".
+
+**Change (implement, T048/T050, Maro 2026-11-08):** `AppAppBar.back` takes an optional `subtitle`
+(the caption line under the title, slate) and an optional `logo`, drawn between back and the
+title with a 10 gap (6 without a logo). P.2 uses both: "Programmes" over "{name} · {n}
+programmes", with the university's logo. A new public `AppLogoTile` wraps the private logo tile
+in two sizes from new tokens: `.header` (`AppSizes.logoHeader` 56, `AppRadii.logoHeader` 14, U.7's
+header) and `.bar` (`AppSizes.logoBar` 36, `AppRadii.logoBar` 9, the back bar). The other
+variants take neither; null keeps 002–004's bars unchanged. Gallery: "back, logo and subtitle
+(P.2)" and "AppLogoTile.header and .bar". U.14's placeholders add four skeleton sizes to
+`AppSizes` (`skeletonBarHeading` 20, `skeletonBarSection` 18, `skeletonBarLine` 12,
+`skeletonPillWidth` 88).
+
+**Change (T048, Maro 2026-11-09):** a new `AppDropdownButton`, U.7's level
+selector: a pill at least `chipSm` (36) tall with a Line Strong hairline, the label in bold navy
+(ellipsized) and a chevron-down, on a 48 hit area, announced as a button with an optional
+`semanticLabel`. U.7 draws this pill and no shared component had it. Gallery: "Dropdown (U.7
+level selector)". Approved for `core/widgets` by Maro (2026-11-09).
+
+**Change (T048, Maro 2026-11-09):** `AppStatTile`'s label wraps at spaces onto a second line
+(then an ellipsis), instead of one ellipsized line: at text scale 1.3, U.7's third-wide tile cut
+"Programmes" to "Programm…" on the emulator. A single word wider than the tile is drawn just
+small enough to fit whole (never split part-way, which Flutter would do), through a new internal
+`WordFit` (`core/widgets/src/word_fit.dart`). It works under `IntrinsicHeight`, so tiles in a row
+stay the same height. Values and the note are unchanged.
 
 If a frame needs a variant these components don't have (for example `AppEmptyState` with a
 third action), the variant is added to the component with a gallery entry, not copied into the

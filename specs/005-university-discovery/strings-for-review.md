@@ -78,6 +78,8 @@ Strings changed from their frame:
 | Explore's university carousel cards | `universityFeeLine` (002, inside `AppUniversityCard`) | From {fee} / year |
 | G.7 "You're browsing as a guest" | `guestPromptTitle` (003) | You're browsing as a guest / أنت تتصفّح كضيف |
 | "Sign in" on G.3–G.7 | `guestPromptSignIn` (003) | Sign in / تسجيل الدخول |
+| U.7's Programmes section with none at the chosen level (Maro, 2026-11-08) | `programmesNoneAtLevelTitle`, `programmesShowAll` (P.3) | No {level} programmes here yet / Show all programmes |
+| U.7's section offline or failed, P.2's next page failed | `programmesOfflineBody`, `programmesLoadErrorBody`, `catalogueTryAgain` | unchanged |
 | Failure messages outside the catalogue's own states | `errorNetwork`, `errorTimeout`, `errorServer`, `errorUnknown`, `errorUnauthorized` | unchanged |
 
 Not reused, though the text is close:

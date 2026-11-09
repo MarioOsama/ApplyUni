@@ -193,8 +193,8 @@ All states are `freezed`. Each `toString` hides search text (FR-040).
 | `ExploreCubit` | U.1 | `status` (loading / offline / failure / success), `overview`, `levelId?`. `selectLevel(id?)` changes only `levelId`; the count comes from `programmesPerLevel` |
 | `UniversitiesBloc` | U.4–U.6 | events `Started`, `QueryChanged(text)` (debounced 250 ms), `Cleared`, `Refreshed`; state `status`, `all`, `query`, `matches`, `others` |
 | `FieldResultsCubit` | U.2 / U.3 | `status`, `field`, `levelId?`, `results`, `expanded: Set<int>` (university ids); `selectLevel`, `expand(universityId)`, `retry`, `refresh` |
-| `UniversityDetailsCubit` | U.7 | `status` (incl. `notFound`), `university`, `section` (status, `levelId?`, first 3, `total`); `selectLevel`, `retry`, `refresh` |
-| `UniversityProgrammesBloc` | P.2 / P.3 | events `Started`, `LevelChanged`, `NextPageRequested` (dropped while busy), `Refreshed`; state `status`, `university`, `levelId?`, `items`, `page`, `lastPage`, `total`, `nextPageStatus` |
+| `UniversityDetailsCubit` | U.7 | `status` (incl. `notFound`), `university`, `levels` (for the sheet), `section` (status incl. offline / failure with its `failure`, `levelId?`, first 3, `total`), `refreshFailure`; `selectLevel`, `retry`, `refresh` (amended 2026-11-08) |
+| `UniversityProgrammesBloc` | P.2 / P.3 | events `Started`, `LevelChanged`, `NextPageRequested({retry})` (dropped while busy), `Retried`, `Refreshed({done})`, internal `LevelsLoaded`; state `status`, `university`, `levels`, `levelId?`, `items`, `page`, `lastPage`, `total`, `nextPageStatus` (idle / loading / failure), `failure`, `refreshFailure`; `hasMore` (amended 2026-11-08, research R9) |
 | `ProgrammeDetailsCubit` | P.1 / P.5 | `status` (incl. `notFound`), `programme`, `university?`, `descriptionExpanded` |
 | `ApplyPlaceholderCubit` | P.6 | `status`, `programme`, `university?` (reads the cache through `GetProgrammeUseCase`) |
 

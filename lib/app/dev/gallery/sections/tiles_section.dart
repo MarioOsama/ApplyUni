@@ -122,6 +122,18 @@ class TilesSection extends StatelessWidget {
             onTap: () {},
           ),
         ),
+        // Spec 005 (Maro 2026-11-08): U.7's header logo and P.2's bar logo,
+        // both on the placeholder here.
+        GallerySpecimen(
+          label: 'AppLogoTile.header and .bar',
+          child: Row(
+            children: [
+              const AppLogoTile.header(image: null),
+              SizedBox(width: AppSpacing.s16),
+              const AppLogoTile.bar(image: null),
+            ],
+          ),
+        ),
         const GallerySpecimen(
           label: 'AppStatTile.outline',
           child: AppStatTile.outline(label: 'Duration', value: '3 years'),

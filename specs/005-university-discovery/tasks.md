@@ -952,7 +952,7 @@ first 3, "See every programme"; P.2 paged list with level chips; P.3; all states
 **Independent Test**: open APU → details with nothing empty; change the section's level; open a
 programme; P.2 with a level of none → P.3 (spec US4).
 
-- [ ] T046 [US4] `features/catalogue/presentation/bloc/university_details_cubit.dart` + state
+- [X] T046 [US4] `features/catalogue/presentation/bloc/university_details_cubit.dart` + state
   (DM §5).
   - `load(universityId?, levelId?)`: a null id → `notFound`.
   - It emits the header as soon as the cached university is known (FR-017: `status: success`
@@ -963,7 +963,27 @@ programme; P.2 with a level of none → P.3 (spec US4).
 
   Test: header first, then section; fallback start level; not found (null id, unknown id);
   level with none; offline and failure for the header and for the section separately.
-- [ ] T047 [P] [US4] `features/catalogue/presentation/widgets/university_header.dart` (logo,
+  - Done 2026-11-08.
+  - Changes from the task text:
+    - The cubit also takes `GetUniversityProgrammesUseCase`, `GetExploreOverviewUseCase` and
+      `GetConnectivityStatusUseCase`:
+      - the first section load goes through `GetUniversityDetailsUseCase`, which carries
+        FR-016's fallback to every level;
+      - a level picked afterwards is the student's, so `selectLevel` reads its page directly,
+        with no fallback (none at it → `section.status: empty`);
+      - the visible levels for the level sheet load beside the rest and never hold the screen
+        up.
+    - Until the section has loaded once, `retry` tries the level passed along again, with its
+      fallback.
+    - Generation counters drop stale replies, for example a level picked while another is
+      loading.
+    - Offline with the university known: the header stays and only the section is offline.
+      With nothing known, the whole screen is offline (U.16).
+  - Tests: 27 cubit tests (header first, then the section; the fallback level; not found for a
+    null id, an unknown id, and an id the details call no longer finds; a level with none;
+    offline and failure for the header and for the section separately; retry; refresh keeps
+    content on failure; stale replies dropped).
+- [X] T047 [P] [US4] `features/catalogue/presentation/widgets/university_header.dart` (logo,
   isolated name, location; shared with P.2's header in a compact size) and
   `features/catalogue/presentation/widgets/programmes_section.dart`:
   - "Programmes" with the level selector button (level name or "All levels", chevron-down),
@@ -975,7 +995,25 @@ programme; P.2 with a level of none → P.3 (spec US4).
 
   Tests: the sheet opens with the current level selected and applies the tap; 0, 1 and 3 rows;
   empty; loading.
-- [ ] T048 [US4] `features/catalogue/presentation/pages/university_details_page.dart` (U.7, U.10
+  - Done 2026-11-08. Maro's decisions (2026-11-08): the empty line reuses P.3's strings
+    (`programmesNoneAtLevelTitle`, `programmesShowAll`), and "See every programme" is drawn as
+    P.10's row, in a shared widget (`EveryProgrammeLink`).
+  - Changes from the task text:
+    - The level selector is a new shared `AppDropdownButton` (the outlined pill with a
+      chevron), with a gallery specimen. Maro approved it for core (2026-11-09).
+    - The pill sits at the end edge of the "Programmes" row, as drawn. The emulator check found
+      it centred in the free space; it is now `Align(centerEnd)`, with a test in en and ar.
+    - The section has its own offline and error lines with "Try again", under a header that
+      stays. No frame draws them; Maro approved them as drawn (2026-11-09, plan Complexity
+      Tracking).
+    - Rows are `ProgrammeRow`s, shared with P.2. Placeholders reuse `ProgrammeRowsSkeleton`.
+    - P.2's compact header doesn't reuse `UniversityHeader`. It is built from
+      `AppAppBar.back`'s new `subtitle` and `logo`, with the new `AppLogoTile` (`.header` 56,
+      `.bar` 36), as Maro chose (2026-11-08). shared-components is amended.
+  - Tests: 17 section tests (the sheet opens on the current level and applies the tap; 0, 1 and
+    3 rows; empty; loading; the offline and error lines; the pill on the end edge in en and
+    ar); 4 header and link tests; 5 `AppLogoTile` tests; 4 `AppDropdownButton` tests.
+- [X] T048 [US4] `features/catalogue/presentation/pages/university_details_page.dart` (U.7, U.10
   via `NotFoundView`, U.14, U.15, U.16):
   - `AppAppBar.hero` with the photo (placeholder when missing), heart and share hidden
     (FR-018);
@@ -989,7 +1027,34 @@ programme; P.2 with a level of none → P.3 (spec US4).
   pushes `universityProgrammesLocation(id, levelId: section level)`. Replace the `university`
   pending page. Test (PTS, plus: the header shows before the section; a description of 600
   characters expands at 1.3; every stat missing).
-- [ ] T049 [US4] `features/catalogue/presentation/bloc/university_programmes_bloc.dart` + events
+  - Done 2026-11-08.
+  - Changes from the task text:
+    - The view is split into `UniversityDetailsView`, `UniversityStatTiles`,
+      `UniversityDescription` and `UniversityDetailsSkeleton` (the ~300-line rule).
+    - The stat tiles that are present are packed from the start edge, each a third of the row,
+      rather than widening to share it. Approved by Maro (2026-11-09).
+    - `AppStatTile`'s label (shared) now wraps at spaces to two lines, then an ellipsis. A
+      single word wider than the tile is drawn just small enough to fit whole, through a new
+      internal `WordFit` that works under `IntrinsicHeight`. Maro chose this (2026-11-09) after
+      the emulator showed "Programm…" at 1.3, and a probe showed plain wrapping splits the word
+      ("Programm / es").
+    - A university with no programmes at any level hides the Programmes section (approved by
+      Maro, 2026-11-09).
+    - U.14's placeholders take four new tokens: `skeletonBarHeading`, `skeletonBarSection`,
+      `skeletonBarLine` and `skeletonPillWidth`.
+    - With the university unknown, offline, failure and not found use `AppAppBar.modal`
+      ("University") over the state.
+    - Back pops, or goes to Explore when there's nothing to pop (a deep link).
+  - Tests: 27 page tests: PTS 1–4, the header before the section, a 600-character description
+    expanding at 1.3, every stat missing, the taps carrying the section's level, pull to
+    refresh, the section offline under a header that stays, a double tap pushing once, and
+    back.
+    `app_stat_tile_test.dart` gains 3 tests (a label past two lines ends in an ellipsis; at 360
+    × 640 @1.3, "Programmes" in a third is drawn smaller, whole, on one line, and "الرسوم تبدأ من"
+    wraps at the space at full size). The new `word_fit_test.dart` has 3 (untouched when it
+    fits; scaled, whole; dry layout and intrinsic height match). Router tests: RT §4 cases 7–9 and the bad-id cases
+    in `catalogue_routes_test.dart` (24 pass). `search_flow_test.dart` now expects U.7.
+- [X] T049 [US4] `features/catalogue/presentation/bloc/university_programmes_bloc.dart` + events
   + state (R9, DM §5):
   - `Started(universityId, levelId)`, `LevelChanged`, `NextPageRequested` with `droppable()`,
     `Refreshed`;
@@ -1001,7 +1066,23 @@ programme; P.2 with a level of none → P.3 (spec US4).
 
   Test: 3 pages to the end; an empty page ends it; next page dropped while busy; a next-page
   failure, then retry; level change resets; refresh; not found.
-- [ ] T050 [US4] `features/catalogue/presentation/pages/university_programmes_page.dart` (P.2,
+  - Done 2026-11-08.
+  - Changes from the task text:
+    - Two more events:
+      - `Retried`, for P.8 and P.9's "Try again";
+      - `LevelsLoaded`, internal, so the visible levels land after their handler has ended
+        (a bloc can't emit from an unawaited future).
+    - `NextPageRequested(retry: true)` is the next-page "Try again". Scrolling never asks again
+      after a failure.
+    - The fallback to every level runs only on `Started`, like U.7.
+    - Generation counters drop a page that lands after the level has changed.
+    - The state's `reset`, `withFirstPage` and `withFailure` builders keep the bloc under 300
+      lines.
+  - Tests: 22 bloc tests (3 pages to the end; an empty page ends it; a next page dropped while
+    busy; a next-page failure, then retry; a level change resets; a stale page dropped; refresh,
+    including a failure that keeps content; not found for a null id and an unknown id; the
+    fallback). A mutation check confirmed the generation guard is tested.
+- [X] T050 [US4] `features/catalogue/presentation/pages/university_programmes_page.dart` (P.2,
   P.3, P.7, P.8, P.9):
   - `AppAppBar.back` with the compact university header (logo, name, programme count) and level
     chips;
@@ -1014,6 +1095,45 @@ programme; P.2 with a level of none → P.3 (spec US4).
   A row pushes `programmeLocation(id, levelId: current level)`. Replace the
   `universityProgrammes` pending page. Test (PTS, plus: scrolling loads page 2 once; the
   next-page error row; P.3).
+  - Done 2026-11-08. Maro's decision (2026-11-08): the header shows the university's own
+    `programmeCount`, which doesn't follow the chips. R9 is amended.
+  - Changes from the task text:
+    - P.2's chips are `AppChip.sm` (the `LevelChipRow` in the header), like U.2.
+    - The list is `UniversityProgrammesList`, with `UniversityProgrammesSkeleton` for P.7.
+    - The next-page trigger also listens to `ScrollMetricsNotification`. The programmes are
+      one card, so until the end is laid out the list only estimates its length, and a scroll
+      listener alone missed it.
+    - The next-page "Try again" row (line and outline button) has no frame; Maro approved it as
+      drawn (2026-11-09).
+  - Tests: 23 page tests: PTS 1–4; scrolling loads page 2 exactly once (with the real bloc); the
+    loader; the next-page error row and its retry; P.3 and "Show all programmes"; the count line
+    with and without a level; no catalogue count (the name alone); a list too short to scroll
+    asking itself; the last page asking for nothing; a chip changing and clearing the level; pull
+    to refresh; not found.
+  - Gates (2026-11-09, after the pill fix and the `AppStatTile` label change): 4,714 tests and 8
+    goldens pass; analyze (strict),
+    format and tokens are clean; coverage is 97.5% (domain + data) and 99.4% (blocs). The run
+    before the pill fix had one failure, in `search_flow_test.dart` ("back keeps the search"),
+    which still expected the pending page. It now expects U.7 and passes.
+  - Emulator check, 2026-11-08 (dev flavor, guest, dev server), English:
+    - U.7 APU: the hero, header and tiles (7000 / 423 / 97), the Diploma section with 3 rows,
+      then "See every programme".
+    - At font scale 1.3 nothing overflows, but the shared `AppStatTile` label is cut to
+      "Programm…".
+    - The level sheet shows All levels plus 7 levels.
+    - Doctor shows the empty line; "Show all programmes" goes back to All levels.
+    - P.2's header reads "جامعة APU · 97 programmes" with the chips, and it pages to the end
+      (the last PhD rows, then the fees note). The name shows in Arabic in English too, because
+      the server sends one name per university, as it is (`University.name`).
+    - Bachelor shows "49 Bachelor programmes", with the header still at 97.
+    - Doctor shows P.3, which matches the frame.
+  - Arabic pass, 2026-11-09:
+    - U.7 and its sheet mirror correctly.
+    - After the fix, the level pill sits at the end edge.
+    - The P.2 chips run from the right.
+    - Doctor shows P.3, which matches `ar/P3` (minus the counsellor button, which is out of
+      005).
+    - "Show all" and paging to the end work, and the fees note shows.
 
 **Checkpoint**: US4 testable through its routes (quickstart §3.4).
 

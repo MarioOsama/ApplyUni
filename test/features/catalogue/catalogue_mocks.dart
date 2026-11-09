@@ -3,9 +3,13 @@ import 'package:apply_uni_app/features/catalogue/domain/repositories/catalogue_r
 import 'package:apply_uni_app/features/catalogue/domain/usecases/get_explore_overview_usecase.dart';
 import 'package:apply_uni_app/features/catalogue/domain/usecases/get_field_results_usecase.dart';
 import 'package:apply_uni_app/features/catalogue/domain/usecases/get_universities_usecase.dart';
+import 'package:apply_uni_app/features/catalogue/domain/usecases/get_university_details_usecase.dart';
+import 'package:apply_uni_app/features/catalogue/domain/usecases/get_university_programmes_usecase.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/field_results_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/universities_bloc.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_details_cubit.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_programmes_bloc.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -41,3 +45,20 @@ class MockGetFieldResultsUseCase extends Mock
 /// A [FieldResultsCubit] whose states a page test sets.
 class MockFieldResultsCubit extends MockCubit<FieldResultsState>
     implements FieldResultsCubit {}
+
+/// A mocktail [GetUniversityDetailsUseCase].
+class MockGetUniversityDetailsUseCase extends Mock
+    implements GetUniversityDetailsUseCase {}
+
+/// A mocktail [GetUniversityProgrammesUseCase].
+class MockGetUniversityProgrammesUseCase extends Mock
+    implements GetUniversityProgrammesUseCase {}
+
+/// A [UniversityDetailsCubit] whose states a page test sets.
+class MockUniversityDetailsCubit extends MockCubit<UniversityDetailsState>
+    implements UniversityDetailsCubit {}
+
+/// A [UniversityProgrammesBloc] whose states a page test sets.
+class MockUniversityProgrammesBloc
+    extends MockBloc<UniversityProgrammesEvent, UniversityProgrammesState>
+    implements UniversityProgrammesBloc {}
