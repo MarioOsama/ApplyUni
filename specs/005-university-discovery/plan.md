@@ -259,7 +259,7 @@ lib/
 │   └── presentation/
 │       ├── bloc/explore_cubit.dart, universities_bloc.dart, field_results_cubit.dart,
 │       │        university_details_cubit.dart, university_programmes_bloc.dart,
-│       │        programme_details_cubit.dart, apply_placeholder_cubit.dart (+ states/events)
+│       │        programme_details_cubit.dart (P.1 and P.6) (+ states/events)
 │       ├── pages/explore_page.dart, universities_page.dart, field_results_page.dart,
 │       │         university_details_page.dart, university_programmes_page.dart,
 │       │         programme_details_page.dart, apply_placeholder_page.dart
@@ -307,7 +307,7 @@ catalogue's `ExplorePage`, built by the route. To keep files under ~300 lines (�
 7. **University and its programmes (US4, P1)**: `UniversityDetailsCubit`, the level sheet, U.7,
    U.10 and U.14–U.16; `UniversityProgrammesBloc`, P.2, P.3 and P.7–P.9.
 8. **Programme and Apply (US5, US6, P1–P2)**: `ProgrammeDetailsCubit`, P.1 / P.10, P.5, the
-   programme not-found state, `ApplyPlaceholderCubit` and P.6, and the Dev tools "Open location"
+   programme not-found state, P.6 (on its own `ProgrammeDetailsCubit`), and the Dev tools "Open location"
    field.
 9. **Guest (US7–US9, P2)**: `requireAccount` and its sheet, the access rules, router tests
    (catalogue-routing §4); G.4, G.5 and G.7 with G.8; `/notifications` with G.6 and N.1.
@@ -336,6 +336,7 @@ catalogue's `ExplorePage`, built by the route. To keep files under ~300 lines (�
 | **Copy with no frame**: the programme not-found strings (U.10 layout), the reworded offline copy, the scholarship line, "{n} years", the level sheet's "All levels", the account sheet's message, U.2's no-level lines ("{n} universities offer this field", "+ {n} more programmes"), U.3 for a field with no programmes ("No {field} programmes yet", "Change field"), semantics labels | The spec requires them; the frames don't carry them | Listed in `strings-for-review.md` at implement for Maro's review (FR-024, FR-036) |
 | **Token-drawn states with no frame** (T047, T050): U.7's Programmes section's own offline and error lines with "Try again", under a header that stays; P.2's next-page failure row (a centred line and an outline "Try again") | U.7 and P.2 load the section and the next page on their own, and no frame draws their failure | Maro, 2026-11-09 (implement): approved as drawn; reviewed with the frames (§8 v1.12) |
 | **U.7 rules with no frame** (T048): the stat tiles present are packed from the start edge, each a third of the row; a university with no programmes at any level shows no Programmes section | The frames draw only the full case | Maro, 2026-11-09 (implement) |
+| **P.1 / P.5 / P.6 with no frame or a different frame** (T052–T055): the scholarship line drawn as a Raspberry Deep line with a badge-percent icon in the fee card; a chevron on P.1's header for a listed university (opens U.7; none for an unlisted one); P.5's bar without its heart circle, as the real bar hides it; P.6's card as an `AppListRow` (40 logo, navy check) where the frame draws a 44 logo and a green check; P.6's loading as a one-row skeleton card under the "Apply" bar | P.10's scholarship badge can't be built from the data (R1); R10 makes the header open U.7; the heart is out of 005 (FR-018); a shared row instead of a one-off card; no P.6 loading frame | Maro, 2026-11-09 (implement): "Raspberry line + icon", "Add it, as drawn" (with the chevron), "Reuse AppListRow"; reviewed with the frames (§8 v1.12) |
 | **Departures from the frames**: the scholarship text line instead of P.10's badge and struck-through fee; Western digits instead of the AR frames' Arabic-Indic digits; heart, share, "Ask a counsellor" and "Open Saved" hidden | Data shape (R1), app-wide digit rule (002–004), later specs (006, 011) | Maro, 2026-11-05 / 2026-11-07; READMEs updated |
 
 No other violations.

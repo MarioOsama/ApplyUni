@@ -1,21 +1,27 @@
 import 'package:apply_uni_app/app/dev/dev_flow_page.dart';
 import 'package:apply_uni_app/app/dev/dev_language_switch.dart';
+import 'package:apply_uni_app/app/dev/dev_open_location.dart';
 import 'package:apply_uni_app/app/dev/dev_tab_sub_page.dart';
 import 'package:apply_uni_app/app/dev/dev_tools_page.dart';
 import 'package:apply_uni_app/app/dev/gallery/gallery_page.dart';
+import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
 import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_details_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/pages/university_details_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../features/catalogue/catalogue_mocks.dart';
 import '../../helpers/component_harness.dart';
 import 'dev_app_harness.dart';
 
@@ -228,6 +234,74 @@ void main() {
       expect(harness.simulatedExpiries, 1);
       await _tap(tester, _row('Simulate session expiry'));
       expect(harness.simulatedExpiries, 2);
+    });
+    group('"Open location" (spec 005 US6)', () {
+      Future<void> enter(WidgetTester tester, String text) async {
+        final field = find.descendant(
+          of: find.byType(DevOpenLocation),
+          matching: find.byType(TextField),
+        );
+        await tester.ensureVisible(field);
+        await tester.pumpAndSettle();
+        await tester.enterText(field, text);
+        await tester.tap(find.widgetWithText(AppButton, 'Go'));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('Go with /explore/university/7 replaces the stack with '
+          "that university's U.7", (tester) async {
+        final cubit = MockUniversityDetailsCubit();
+        whenListen(
+          cubit,
+          const Stream<UniversityDetailsState>.empty(),
+          // A still state: the loading shimmer never lets the test settle.
+          initialState: const UniversityDetailsState(
+            status: CatalogueStatus.notFound,
+          ),
+        );
+        when(() => cubit.load(any(), any())).thenAnswer((_) async {});
+        sl.registerFactory<UniversityDetailsCubit>(() => cubit);
+        addTearDown(() => sl.unregister<UniversityDetailsCubit>());
+
+        final router = await harness.pump(tester);
+        await _openDevTools(tester, router);
+        await enter(tester, ' /explore/university/7 ');
+
+        expect(find.byType(DevToolsPage), findsNothing);
+        expect(find.byType(UniversityDetailsPage), findsOneWidget);
+        expect(locationOf(router), '/explore/university/7');
+        verify(() => cubit.load(7, null)).called(1);
+      });
+
+      testWidgets('the field reads left to right in Arabic', (tester) async {
+        final router = await harness.pump(tester, language: AppLanguage.ar);
+        await _openDevTools(tester, router);
+        expect(
+          Directionality.of(
+            tester.element(
+              find.descendant(
+                of: find.byType(DevOpenLocation),
+                matching: find.byType(TextField),
+              ),
+            ),
+          ),
+          TextDirection.ltr,
+        );
+      });
+
+      for (final text in ['', 'explore/university/7']) {
+        testWidgets('Go with "$text" shows the error and stays', (
+          tester,
+        ) async {
+          final router = await harness.pump(tester);
+          await _openDevTools(tester, router);
+          await enter(tester, text);
+
+          expect(find.byType(DevToolsPage), findsOneWidget);
+          expect(find.text('A location starts with /'), findsOneWidget);
+          expect(locationOf(router), AppRoutes.devToolsPath);
+        });
+      }
     });
   });
 }

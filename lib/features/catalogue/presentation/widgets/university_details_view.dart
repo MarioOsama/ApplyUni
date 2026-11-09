@@ -5,7 +5,7 @@ import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_de
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/catalogue_banners.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/catalogue_images.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/programmes_section.dart';
-import 'package:apply_uni_app/features/catalogue/presentation/widgets/university_description.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/widgets/read_more_text.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/university_details_skeleton.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/university_header.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/university_stat_tiles.dart';
@@ -18,7 +18,8 @@ import 'package:flutter/material.dart';
 /// placeholder when missing) with back only, since saving and sharing
 /// aren't in 005 (FR-018). Under it: the offline or failed-pull banner,
 /// the header, the tiles, the description, and the programmes section.
-/// A pull reloads; what is on screen stays if that fails.
+/// A pull reloads; what is on screen stays if that fails. Once the hero
+/// has scrolled away, `AppHeroStatusBand` keeps the status bar readable.
 class UniversityDetailsView extends StatelessWidget {
   /// The loaded university [state].
   const UniversityDetailsView({
@@ -80,22 +81,24 @@ class UniversityDetailsView extends StatelessWidget {
         ],
       );
     }
-    return RefreshIndicator(
-      onRefresh: onRefresh,
-      child: ListView(
-        padding: EdgeInsets.zero,
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          AppAppBar.hero(
-            photo: CatalogueImages.of(university.photoUrl),
-            onBack: onBack,
-          ),
-          CatalogueBanners(refreshFailure: state.refreshFailure),
-          Padding(
-            padding: _contentPadding(context),
-            child: _content(state, university),
-          ),
-        ],
+    return AppHeroStatusBand(
+      child: RefreshIndicator(
+        onRefresh: onRefresh,
+        child: ListView(
+          padding: EdgeInsets.zero,
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            AppAppBar.hero(
+              photo: CatalogueImages.of(university.photoUrl),
+              onBack: onBack,
+            ),
+            CatalogueBanners(refreshFailure: state.refreshFailure),
+            Padding(
+              padding: _contentPadding(context),
+              child: _content(state, university),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -129,7 +132,10 @@ class UniversityDetailsView extends StatelessWidget {
         ],
         if (description != null && description.trim().isNotEmpty) ...[
           SizedBox(height: AppSpacing.s16),
-          UniversityDescription(text: description.trim()),
+          ReadMoreText(
+            text: description.trim(),
+            previewLines: ReadMoreText.universityLines,
+          ),
         ],
         if (!noProgrammes) ...[
           SizedBox(height: AppSpacing.s20),

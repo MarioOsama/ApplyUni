@@ -81,13 +81,16 @@ Nothing below creates or changes server data. Every request is a GET, plus 003's
    - Repeat through Create account (Maro's OK first: it creates an account on the dev server):
      the same ending.
    - Apply → Sign in → back: P.1 as a guest.
-7. **Opening by identifier (US6)**: kill the app, reopen it, and before opening anything else go
-   to Dev tools → "Open location" (a cold catalogue cache):
+7. **Opening by identifier (US6)**: as a guest (a signed-out user is sent to Sign in), go to
+   Dev tools (from Sign in) → "Open location". Explore has loaded by then, so for a cold
+   catalogue cache stop the app and launch it at the location instead:
+   `adb shell am start -n com.abeereducation.applyuni.dev/com.abeereducation.applyuni.MainActivity --es route /explore/university/7`.
    - `/explore/university/7` opens U.14, then U.7, and back goes to Explore.
    - `/explore/university/999999` shows U.10. `/explore/programme/999999` shows the programme
      not-found state.
    - With airplane mode on, any of these shows the offline state, not "not found".
-   - There is no outside link in 005 (spec Out of Scope).
+   - There is no outside link in 005 (spec Out of Scope): the `adb` command is a dev check
+     only, Flutter's own launch route, not a link scheme the app registers.
 8. **Guest tabs (US8)**: Saved, Applications and Profile show G.4, G.5 and G.7 with the tab
    highlighted. In G.7, Language → G.8 → العربية switches at once. The bell → G.6. Sign in from
    Applications lands on Applications. Signed in, the bell shows N.1 with no dot.

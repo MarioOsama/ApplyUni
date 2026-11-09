@@ -195,8 +195,8 @@ All states are `freezed`. Each `toString` hides search text (FR-040).
 | `FieldResultsCubit` | U.2 / U.3 | `status`, `field`, `levelId?`, `results`, `expanded: Set<int>` (university ids); `selectLevel`, `expand(universityId)`, `retry`, `refresh` |
 | `UniversityDetailsCubit` | U.7 | `status` (incl. `notFound`), `university`, `levels` (for the sheet), `section` (status incl. offline / failure with its `failure`, `levelId?`, first 3, `total`), `refreshFailure`; `selectLevel`, `retry`, `refresh` (amended 2026-11-08) |
 | `UniversityProgrammesBloc` | P.2 / P.3 | events `Started`, `LevelChanged`, `NextPageRequested({retry})` (dropped while busy), `Retried`, `Refreshed({done})`, internal `LevelsLoaded`; state `status`, `university`, `levels`, `levelId?`, `items`, `page`, `lastPage`, `total`, `nextPageStatus` (idle / loading / failure), `failure`, `refreshFailure`; `hasMore` (amended 2026-11-08, research R9) |
-| `ProgrammeDetailsCubit` | P.1 / P.5 | `status` (incl. `notFound`), `programme`, `university?`, `descriptionExpanded` |
-| `ApplyPlaceholderCubit` | P.6 | `status`, `programme`, `university?` (reads the cache through `GetProgrammeUseCase`) |
+| `ProgrammeDetailsCubit` | P.1 / P.5 and P.6 | `status` (incl. `notFound`), `programme`, `university?`, `levels` and `fields` (from the overview, to name the tags), `failure`, `refreshFailure`. "Read more" is widget state (`ReadMoreText`), as on U.7, not `descriptionExpanded` (T051) |
+| ~~`ApplyPlaceholderCubit`~~ | P.6 | Not built (T055): P.6 needs exactly P.1's state (the programme from the cache through `GetProgrammeUseCase`, its university, the level's name), so its route gets its own `ProgrammeDetailsCubit` |
 
 `status` values everywhere: `loading`, `success`, `empty` (where the screen has one: U.11, U.3,
 P.3), `failure(Failure)`, `offline`, and `notFound` for U.2 (an unknown field), U.7, P.1 and P.6.

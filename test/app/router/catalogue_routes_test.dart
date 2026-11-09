@@ -16,11 +16,14 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/field_results_cubit.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/bloc/programme_details_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/universities_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_details_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_programmes_bloc.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/pages/apply_placeholder_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/field_results_page.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/pages/programme_details_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/universities_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/university_details_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/university_programmes_page.dart';
@@ -53,6 +56,7 @@ void main() {
   late MockFieldResultsCubit fieldCubit;
   late MockUniversityDetailsCubit detailsCubit;
   late MockUniversityProgrammesBloc programmesBloc;
+  late MockProgrammeDetailsCubit programmeCubit;
 
   // U.3 at Bachelor: no placeholders to keep the frames busy, and a
   // "Keep {level}" button to close with.
@@ -107,6 +111,17 @@ void main() {
       ),
     );
     sl.registerFactory<UniversityProgrammesBloc>(() => programmesBloc);
+    // P.1: a still state (P.5's shimmer never settles).
+    programmeCubit = MockProgrammeDetailsCubit();
+    whenListen(
+      programmeCubit,
+      const Stream<ProgrammeDetailsState>.empty(),
+      initialState: const ProgrammeDetailsState(
+        status: CatalogueStatus.notFound,
+      ),
+    );
+    when(() => programmeCubit.load(any())).thenAnswer((_) async {});
+    sl.registerFactory<ProgrammeDetailsCubit>(() => programmeCubit);
     registerFakeSignIn(sl);
   });
 
@@ -145,16 +160,6 @@ void main() {
     router.go(location);
     await tester.pumpAndSettle();
   }
-
-  /// The visible pending page (offstage ones, under a covering page, are
-  /// skipped).
-  CataloguePendingPage top(WidgetTester tester) =>
-      tester.widget<CataloguePendingPage>(find.byType(CataloguePendingPage));
-
-  Finder pendingFor(String route) => find.byWidgetPredicate(
-    (widget) => widget is CataloguePendingPage && widget.route == route,
-    skipOffstage: false,
-  );
 
   testWidgets('case 7: go builds Explore › U.7, and back returns to Explore', (
     tester,
@@ -201,7 +206,8 @@ void main() {
   testWidgets('case 9: P.2 pushed from P.1 shows on top', (tester) async {
     await pumpRouter(tester);
     await go(tester, '/explore/programme/42');
-    expect(top(tester).route, AppRoutes.programme);
+    expect(find.byType(ProgrammeDetailsPage), findsOneWidget);
+    verify(() => programmeCubit.load(42)).called(1);
 
     unawaited(
       router.push(AppRoutes.universityProgrammesLocation(7, levelId: 6)),
@@ -214,11 +220,15 @@ void main() {
         const UniversityProgrammesEvent.started(universityId: 7, levelId: 6),
       ),
     ).called(1);
-    expect(pendingFor(AppRoutes.programme), findsOneWidget);
+    expect(
+      find.byType(ProgrammeDetailsPage, skipOffstage: false),
+      findsOneWidget,
+    );
 
     router.pop();
     await tester.pumpAndSettle();
-    expect(top(tester).route, AppRoutes.programme);
+    expect(find.byType(ProgrammeDetailsPage), findsOneWidget);
+    expect(find.byType(UniversityProgrammesPage), findsNothing);
   });
 
   testWidgets('the field results stay in the branch, with the tab bar', (
@@ -352,6 +362,8 @@ void main() {
               UniversityDetailsPage,
             _ when location == AppRoutes.universityProgrammesLocation(7) =>
               UniversityProgrammesPage,
+            _ when location == AppRoutes.programmeLocation(42) =>
+              ProgrammeDetailsPage,
             _ => CataloguePendingPage,
           }),
           findsOneWidget,
@@ -371,19 +383,50 @@ void main() {
     });
   });
 
-  testWidgets('signed in, Apply opens over P.1 with its university', (
-    tester,
-  ) async {
-    await pumpRouter(
-      tester,
-      initial: const AuthState.authenticated(student: sampleStudent),
-    );
-    await go(tester, AppRoutes.applyLocation(42, 7));
+  group('signed in, Apply (P.6)', () {
+    testWidgets('opens over P.1, both loading the programme', (tester) async {
+      await pumpRouter(
+        tester,
+        initial: const AuthState.authenticated(student: sampleStudent),
+      );
+      await go(tester, AppRoutes.applyLocation(42, 7));
 
-    expect(top(tester).route, AppRoutes.apply);
-    expect(top(tester).id, 42);
-    expect(top(tester).universityId, 7);
-    expect(pendingFor(AppRoutes.programme), findsOneWidget);
+      expect(uri(), AppRoutes.applyLocation(42, 7));
+      expect(find.byType(ApplyPlaceholderPage), findsOneWidget);
+      expect(
+        find.byType(ProgrammeDetailsPage, skipOffstage: false),
+        findsOneWidget,
+      );
+      verify(() => programmeCubit.load(42)).called(2);
+    });
+
+    testWidgets("a mismatched university: the programme's own is shown", (
+      tester,
+    ) async {
+      whenListen(
+        programmeCubit,
+        const Stream<ProgrammeDetailsState>.empty(),
+        initialState: ProgrammeDetailsState(
+          status: CatalogueStatus.success,
+          programme: CatalogueSamples.programme(id: 42),
+          university: CatalogueSamples.university(),
+        ),
+      );
+      await pumpRouter(
+        tester,
+        initial: const AuthState.authenticated(student: sampleStudent),
+      );
+      await go(tester, AppRoutes.applyLocation(42, 99));
+
+      expect(uri(), AppRoutes.applyLocation(42, 99));
+      final row = tester.widget<AppListRow>(
+        find.descendant(
+          of: find.byType(ApplyPlaceholderPage),
+          matching: find.byType(AppListRow),
+        ),
+      );
+      expect(row.subtitleName, 'جامعة APU');
+    });
   });
 
   group('ids that are not positive integers reach the page as null', () {
@@ -420,7 +463,8 @@ void main() {
         await go(tester, location);
 
         expect(find.byType(NotFoundPage), findsNothing);
-        expect(top(tester).id, isNull);
+        expect(find.byType(ProgrammeDetailsPage), findsOneWidget);
+        verify(() => programmeCubit.load(null)).called(1);
       });
     }
 

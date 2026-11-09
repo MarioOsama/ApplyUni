@@ -11,14 +11,15 @@ import '../../helpers/component_harness.dart';
 import 'app_app_bar_helpers.dart';
 
 void main() {
-  testWidgets('the header tile is 56 and the bar tile 36, on the '
-      'placeholder when the image is null', (tester) async {
+  testWidgets('the header tile is 56, the compact 48 and the bar 36, on '
+      'the placeholder when the image is null', (tester) async {
     await forEachLayout(
       tester,
       (_) => const Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           AppLogoTile.header(key: Key('header'), image: null),
+          AppLogoTile.compact(key: Key('compact'), image: null),
           AppLogoTile.bar(key: Key('bar'), image: null),
         ],
       ),
@@ -26,6 +27,10 @@ void main() {
         expect(
           tester.getSize(find.byKey(const Key('header'))),
           Size.square(AppSizes.logoHeader),
+        );
+        expect(
+          tester.getSize(find.byKey(const Key('compact'))),
+          Size.square(AppSizes.logoProgramme),
         );
         expect(
           tester.getSize(find.byKey(const Key('bar'))),

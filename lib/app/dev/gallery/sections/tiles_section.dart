@@ -122,15 +122,37 @@ class TilesSection extends StatelessWidget {
             onTap: () {},
           ),
         ),
-        // Spec 005 (Maro 2026-11-08): U.7's header logo and P.2's bar logo,
-        // both on the placeholder here.
+        // Spec 005: U.7's header logo and P.2's bar logo (Maro 2026-11-08),
+        // and P.1's header logo (2026-11-09), all on the placeholder here.
         GallerySpecimen(
-          label: 'AppLogoTile.header and .bar',
+          label: 'AppLogoTile.header, .compact and .bar',
           child: Row(
             children: [
               const AppLogoTile.header(image: null),
               SizedBox(width: AppSpacing.s16),
+              const AppLogoTile.compact(image: null),
+              SizedBox(width: AppSpacing.s16),
               const AppLogoTile.bar(image: null),
+            ],
+          ),
+        ),
+        // Spec 005 (Maro 2026-11-09): P.1's header, a listed university
+        // (chevron, opens U.7) over an unlisted one (name only).
+        GallerySpecimen(
+          label: 'AppUniversityHeader (listed, unlisted)',
+          child: Column(
+            children: [
+              AppUniversityHeader(
+                name: 'Asia Pacific University',
+                logo: null,
+                place: 'Kuala Lumpur, Malaysia',
+                onTap: () {},
+              ),
+              SizedBox(height: AppSpacing.s16),
+              const AppUniversityHeader(
+                name: 'Unlisted University',
+                logo: null,
+              ),
             ],
           ),
         ),
@@ -152,6 +174,16 @@ class TilesSection extends StatelessWidget {
             label: 'Tuition fee',
             value: GallerySamples.fee,
             note: 'per year',
+          ),
+        ),
+        // Spec 005 (Maro 2026-11-09): P.1's scholarship line.
+        const GallerySpecimen(
+          label: 'AppStatTile.fee, highlight (P.1 scholarship)',
+          child: AppStatTile.fee(
+            label: 'Tuition per year',
+            value: GallerySamples.fee,
+            highlight: r'10% discount, $2,350 after discount per year.',
+            note: 'As published by the university.',
           ),
         ),
         const GallerySpecimen(

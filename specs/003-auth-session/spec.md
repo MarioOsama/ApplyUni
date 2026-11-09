@@ -590,7 +590,8 @@ opens as a guest. Tap "Sign in" on a prompt and sign in: that tab opens with the
   guest.
 - **FR-043**: Later specs MUST be able to ask a guest to sign in at the moment of an action (e.g.
   saving a programme or applying) and return them to it afterwards, using the same remembered
-  destination as FR-027.
+  destination as FR-027. Changed by spec 005 FR-026: a guest sees the account sheet first; see
+  specs/005-university-discovery/contracts/catalogue-routing.md §3.
 
 **Sign-in attempts**
 

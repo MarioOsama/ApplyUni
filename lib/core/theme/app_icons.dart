@@ -218,6 +218,10 @@ abstract final class AppIcons {
   /// Lucide `key-round` (U+E4A7): Password updated (spec 004, A.9).
   static const IconData keyRound = IconData(0xe4a7, fontFamily: _family);
 
+  /// Lucide `badge-percent` (U+E47E): P.1's scholarship line (spec 005,
+  /// Maro 2026-11-09).
+  static const IconData badgePercent = IconData(0xe47e, fontFamily: _family);
+
   /// Every icon above, in data-model §6 order, for the gallery's icon grid.
   ///
   /// A `const` list, so the gallery never builds an [IconData] at runtime.
@@ -284,6 +288,7 @@ abstract final class AppIcons {
     eyeOff,
     mapPin,
     keyRound,
+    badgePercent,
   ];
 
   /// The Lucide name of each entry in [all], at the same index.
@@ -350,5 +355,6 @@ abstract final class AppIcons {
     'eye-off',
     'map-pin',
     'key-round',
+    'badge-percent',
   ];
 }

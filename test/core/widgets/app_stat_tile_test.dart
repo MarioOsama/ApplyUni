@@ -412,6 +412,64 @@ void main() {
     expect(textIn(_detailKey, s.detailValue), findsOneWidget);
   });
 
+  testWidgets('fee highlight: a badge-percent icon, then bold raspberryDeep '
+      'text that wraps, between the figure and the note; read with the rest', (
+    tester,
+  ) async {
+    const highlight =
+        r'10% discount, $2,350 after discount per year, for the first two '
+        'years of study only.';
+    final semantics = tester.ensureSemantics();
+    await forEachLayout(
+      tester,
+      (context) => const AppStatTile.fee(
+        key: _feeKey,
+        label: 'Tuition per year',
+        value: '2600',
+        highlight: highlight,
+        note: 'As published.',
+      ),
+      (layout) {
+        expectNoOverflow(tester);
+        final context = tester.element(find.byKey(_feeKey));
+        final text = tester.widget<Text>(textIn(_feeKey, highlight));
+        expect(
+          text.style,
+          context.appText.tag.copyWith(color: AppColors.raspberryDeep),
+        );
+        expect(text.maxLines, isNull);
+        final icon = tester.widget<Icon>(find.byIcon(AppIcons.badgePercent));
+        expect(icon.color, AppColors.raspberryDeep);
+        expect(icon.size, AppIconSizes.inlineTiny);
+        final figure = tester.getRect(textIn(_feeKey, ltr('2600')));
+        final line = tester.getRect(textIn(_feeKey, highlight));
+        final note = tester.getRect(textIn(_feeKey, 'As published.'));
+        expect(line.top, greaterThanOrEqualTo(figure.bottom));
+        expect(note.top, greaterThanOrEqualTo(line.bottom));
+        expect(
+          tester.getSemantics(find.byKey(_feeKey)).label,
+          contains(highlight),
+        );
+      },
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('outline and detail take no highlight', (tester) async {
+    expect(
+      const AppStatTile.outline(label: 'a', value: 'b').highlight,
+      isNull,
+    );
+    expect(
+      const AppStatTile.detail(
+        label: 'a',
+        value: 'b',
+        icon: AppIcons.clock,
+      ).highlight,
+      isNull,
+    );
+  });
+
   testWidgets('long text: labels wrap to two lines, then an ellipsis; '
       'values and the note wrap, no overflow', (tester) async {
     await forEachLayout(

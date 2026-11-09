@@ -128,6 +128,9 @@ In `test/app/router/`, with a real `GoRouter`, a fake `AuthBloc` stream and stub
 1. Guest on P.1 → Apply → G.3 → Sign in → (state: signed in) → the location is the Apply path,
    the top page is P.6 and the page under it is P.1 for the same programme.
 2. The same through Create account → Account created (`from` kept) → Continue → P.6 over P.1.
+   `from` is kept because guard rule 2 reads it from the screen on top, the pushed Create
+   account, rather than the router's location (P.1); changed in T060, see 003's
+   contracts/auth-routing.md.
 3. Guest on P.1 → Apply → Sign in → back → P.1, still a guest, no P.6.
 4. `accessOf`: `/explore/university/7`, `/explore/university/7/programmes`,
    `/explore/programme/42`, `/explore/field/3`, `/explore/universities` and `/notifications` are

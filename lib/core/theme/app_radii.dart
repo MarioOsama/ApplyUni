@@ -31,6 +31,10 @@ abstract final class AppRadii {
   /// A back bar's logo tile (P.2): 9 at the design size (spec 005).
   static Radius get logoBar => Radius.circular(9.r);
 
+  /// P.1's header logo tile: 12 at the design size (spec 005, Maro
+  /// 2026-11-09).
+  static Radius get logoProgramme => Radius.circular(12.r);
+
   /// 12 at the design size: the FieldTile bubble, the offline banner, stat
   /// cells and the tracker note (Foundations).
   static Radius get bubble => Radius.circular(12.r);

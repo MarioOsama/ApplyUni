@@ -59,4 +59,12 @@ void main() {
     }
     expect(FieldGrouping.byAnyDepartmentId(fields, 999999), isNull);
   });
+
+  test('one department name reads as its field would', () {
+    expect(
+      FieldGrouping.displayName('  ACCOUNTING,   BANKING, FINANCE '),
+      'Accounting, banking, finance',
+    );
+    expect(FieldGrouping.displayName('Computer Science'), 'Computer Science');
+  });
 }

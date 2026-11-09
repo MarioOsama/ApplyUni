@@ -87,7 +87,8 @@ to `AuthBloc`:
   applies rule 3 to it (`from` when valid and allowed, else Explore) and the stack is replaced. On
   a root Sign in the guard has already done it, and the `go` changes nothing;
 - a **new account** is left to rule 2, which moves to `/account-created?from=…`, a different
-  location, so the guard replaces the stack itself.
+  location, so the guard replaces the stack itself. Since spec 005 T060 rule 2 reads `from` from
+  the screen on top (the pushed Create account), not the router's location below it.
 
 "Continue as guest" tapped by someone who is **already a guest** (a Sign in opened from a prompt
 or a link) can't change the state, so the route opens Explore directly (FR-030).
@@ -124,6 +125,7 @@ Later features never import `features/auth/data` or `features/auth/presentation`
 // 1. app/router (the app layer composes features, so it may read AuthBloc):
 Future<bool> requireAccount(BuildContext context, {required String returnTo});
   // FR-043. Signed in → true, no navigation. Guest → push /sign-in?from=returnTo, false.
+  // Changed by spec 005 FR-026 (see "As built" below).
 GuestTabPrompt(tab)        // see below; the router picks it for guests
 
 // 2. features/auth/domain (a domain contract, which §4 allows):
@@ -136,6 +138,14 @@ watch use case then, rather than reading `AuthBloc`.
 As built (T064): `requireAccount` treats anyone not signed in like a guest. `returnTo` is the
 screen's location, query included; once signed in, `AuthScreenExit` sends the pushed Sign in
 through rule 3, so a `returnTo` the guard won't accept (no route, an auth route) opens Explore.
+
+Changed by spec 005 FR-026: a guest sees the account sheet first; see
+specs/005-university-discovery/contracts/catalogue-routing.md §3. The signature gains
+`required AccountPrompt prompt`.
+
+Changed by spec 005 T060 (FR-027): rule 2 takes the return location from the screen on top when
+the router's location is the one shown, as rule 8 does, so a Create account pushed over another
+screen keeps its own `from` (Apply's, not the P.1 below it).
 
 `GuestTabPrompt(tab)` (`app/router/guest_tab_prompt.dart`) is the Saved, Applications and
 Profile body for guests: `AppEmptyState` with the tab's icon, `guestPrompt{Tab}Body`, and "Sign

@@ -18,7 +18,7 @@ import 'package:apply_uni_app/features/catalogue/presentation/pages/university_d
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/every_programme_link.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/not_found_view.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/programme_rows_skeleton.dart';
-import 'package:apply_uni_app/features/catalogue/presentation/widgets/university_description.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/widgets/read_more_text.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/university_details_skeleton.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/university_header.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
@@ -243,7 +243,7 @@ void main() {
       }
       expect(find.byType(EveryProgrammeLink), findsOneWidget);
       // The catalogue sends no description today.
-      expect(find.byType(UniversityDescription), findsNothing);
+      expect(find.byType(ReadMoreText), findsNothing);
       // Saving and sharing aren't in 005 (FR-018).
       expect(find.bySemanticsLabel(_en.actionSave), findsNothing);
       expect(find.bySemanticsLabel(_en.actionShare), findsNothing);
@@ -285,12 +285,12 @@ void main() {
       Text body() => tester.widget<Text>(
         find
             .descendant(
-              of: find.byType(UniversityDescription),
+              of: find.byType(ReadMoreText),
               matching: find.byType(Text),
             )
             .first,
       );
-      expect(body().maxLines, UniversityDescription.previewLines);
+      expect(body().maxLines, ReadMoreText.universityLines);
       final link = find.widgetWithText(AppTextLink, _en.catalogueReadMore);
       await tester.ensureVisible(link);
       await tester.tap(link);
@@ -307,7 +307,7 @@ void main() {
           university: _apu(description: 'A short line.'),
         ),
       );
-      expect(find.byType(UniversityDescription), findsOneWidget);
+      expect(find.byType(ReadMoreText), findsOneWidget);
       expect(find.text(_en.catalogueReadMore), findsNothing);
     });
 

@@ -47,6 +47,13 @@ abstract final class FieldGrouping {
     return null;
   }
 
+  /// How a single department [name] reads as a field: trimmed, inner
+  /// spaces collapsed, and in sentence case when it is all capitals
+  /// ("ACCOUNTING, BANKING, FINANCE" → "Accounting, banking, finance").
+  /// For a programme whose field isn't in the overview yet (P.1's tag).
+  static String displayName(String name) =>
+      _displayName([name.trim().replaceAll(_spaces, ' ')]);
+
   static String _displayName(List<String> spellings) {
     for (final spelling in spellings) {
       if (!_isAllCapitals(spelling)) return spelling;

@@ -1,6 +1,7 @@
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_colors_extension.dart';
 import 'package:apply_uni_app/core/theme/app_icon_sizes.dart';
+import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/theme/app_radii.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_strokes.dart';
@@ -18,8 +19,8 @@ enum _StatTileVariant { outline, detail, fee }
 ///
 /// - [AppStatTile.outline]: a compact white tile, for a row of facts.
 /// - [AppStatTile.detail]: a white tile with an icon before the label.
-/// - [AppStatTile.fee]: the Blush fee card with the large figure and an
-///   optional note.
+/// - [AppStatTile.fee]: the Blush fee card with the large figure, an
+///   optional highlight line (P.1's scholarship) and an optional note.
 ///
 /// Like the export's block element, it fills the width its parent allows
 /// (its content width when that width is unbounded). Labels wrap at spaces
@@ -37,6 +38,7 @@ class AppStatTile extends StatelessWidget {
     super.key,
   }) : icon = null,
        note = null,
+       highlight = null,
        _variant = _StatTileVariant.outline;
 
   /// A white tile with a Line border: [icon] and the label in slate, above
@@ -47,9 +49,11 @@ class AppStatTile extends StatelessWidget {
     required IconData this.icon,
     super.key,
   }) : note = null,
+       highlight = null,
        _variant = _StatTileVariant.detail;
 
-  /// The Blush fee card: the label, the fee figure and an optional [note].
+  /// The Blush fee card: the label, the fee figure, an optional
+  /// [highlight] and an optional [note].
   ///
   /// [value] is printed exactly as passed (no number or currency
   /// formatting) and always left to right, so a fee such as
@@ -57,6 +61,7 @@ class AppStatTile extends StatelessWidget {
   const AppStatTile.fee({
     required this.label,
     required this.value,
+    this.highlight,
     this.note,
     super.key,
   }) : icon = null,
@@ -73,6 +78,12 @@ class AppStatTile extends StatelessWidget {
 
   /// The small print under the fee; only [AppStatTile.fee] takes one.
   final String? note;
+
+  /// A line under the fee figure, after a badge-percent icon, in bold
+  /// Raspberry Deep: P.1's scholarship as the catalogue sends it (spec
+  /// 005, Maro 2026-11-09). It wraps and is never cut. Only
+  /// [AppStatTile.fee] takes one; the caller isolates server text.
+  final String? highlight;
 
   final _StatTileVariant _variant;
 
@@ -165,6 +176,7 @@ class AppStatTile extends StatelessWidget {
   List<Widget> _fee(BuildContext context) {
     final text = context.appText;
     final note = this.note;
+    final highlight = this.highlight;
     return [
       // Raspberry Deep on Blush is 5.51:1 (research R6).
       _Label(label, style: text.label.copyWith(color: AppColors.raspberryDeep)),
@@ -172,6 +184,31 @@ class AppStatTile extends StatelessWidget {
         ltr(value),
         style: text.display.copyWith(color: context.appColors.textPrimary),
       ),
+      if (highlight != null)
+        Padding(
+          padding: EdgeInsetsDirectional.only(bottom: AppSpacing.s4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Decorative: the line says what it is.
+              Padding(
+                padding: EdgeInsetsDirectional.only(top: AppSpacing.s2),
+                child: Icon(
+                  AppIcons.badgePercent,
+                  size: AppIconSizes.inlineTiny,
+                  color: AppColors.raspberryDeep,
+                ),
+              ),
+              SizedBox(width: AppSpacing.s6),
+              Expanded(
+                child: Text(
+                  highlight,
+                  style: text.tag.copyWith(color: AppColors.raspberryDeep),
+                ),
+              ),
+            ],
+          ),
+        ),
       if (note != null)
         Text(note, style: text.feeNote.copyWith(color: AppColors.navy)),
     ];

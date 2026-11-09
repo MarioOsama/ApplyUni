@@ -99,7 +99,7 @@ enum AccountPromptChoice { signIn, createAccount }
 - Focus starts on the title. The sheet traps focus and is dismissible by screen reader
   ("Close").
 
-## 4. Reused from 002–004 (seven changes)
+## 4. Reused from 002–004 (eleven changes)
 
 | Need | Component |
 |---|---|
@@ -109,6 +109,9 @@ enum AccountPromptChoice { signIn, createAccount }
 | University carousel, featured card, rows | `AppUniversityCard.full` / `.compact`, `AppListRow`, `AppListCard` |
 | U.7 tiles | `AppStatTile` |
 | U.7 / P.1 hero | `AppAppBar.hero` (heart and share hidden: FR-018) |
+| P.1 university header | `AppUniversityHeader` (new, see below) |
+| P.1 counsellor note | `AppBanner.tint` (badge-check icon, bold lead-in) |
+| P.6 | `AppAppBar.modal` ("Apply", centred as drawn), `AppEmptyState` (no actions), `AppListCard` + `AppListRow`, `AppButton.primary` |
 | Other headers | `AppAppBar.back` |
 | P.1 Apply bar | `AppActionBar` (heart hidden) |
 | Images | `AppImage` (placeholder on null or error) |
@@ -165,6 +168,34 @@ level selector)". Approved for `core/widgets` by Maro (2026-11-09).
 small enough to fit whole (never split part-way, which Flutter would do), through a new internal
 `WordFit` (`core/widgets/src/word_fit.dart`). It works under `IntrinsicHeight`, so tiles in a row
 stay the same height. Values and the note are unchanged.
+
+**Change (T052, Maro 2026-11-09):** `AppStatTile.fee` takes an optional `highlight`, P.1's
+scholarship line: a Raspberry Deep line in `tag` (13/700) with the new `AppIcons.badgePercent`
+(Lucide `badge-percent`, U+E47E) before it, between the figure and the note. The figure never
+changes for a scholarship. `.outline` and `.detail` take none; null keeps the fee tile as before.
+Gallery: "AppStatTile.fee, highlight (P.1 scholarship)". P.10's badge and struck-through reduced
+fee are not built (Maro, 2026-11-07).
+
+**Change (T054, Maro 2026-11-09):** `AppLogoTile.compact`, a third size from new tokens
+(`AppSizes.logoProgramme` 48, `AppRadii.logoProgramme` 12), and a new `AppUniversityHeader`: P.1's
+header, the 48 logo tile, the name in `bodyStrong` (16/700) and the place in 14 slate. With
+`onTap` (a listed university) a slate chevron sits at the end edge and the whole header opens U.7
+with the derived pressed and focus states, not announced as a button; without it (an unlisted
+university) there is no chevron and nothing to tap. It is in core because features can't build a
+tappable area themselves (no `InkWell`, and `InteractiveSurface` is internal); approved by Maro
+(2026-11-09). P.5's placeholders add `skeletonBarName` 26 and `skeletonBarFigure` 30 to
+`AppSizes`. Gallery: "AppLogoTile.header, .compact and .bar" and "AppUniversityHeader (listed,
+unlisted)".
+
+**Change (T054, Maro 2026-11-09):** a new `AppHeroStatusBand` around U.7's and P.1's scroll
+view. Once the hero has scrolled far enough that the white content reaches the status bar, a
+white band the height of the top inset fades in (`AppMotion.stateChange`) and the status icons
+turn dark; back up, it fades out and the hero's light icons return. Found on the emulator: the
+content ran under the light icons (the "Diploma" tag under the clock). No frame draws the
+scrolled state; approved by Maro (2026-11-09).
+
+**Catalogue widget (T053):** U.7's `UniversityDescription` became `ReadMoreText` with a
+`previewLines` of 3 (U.7) or 4 (P.1's "About this programme"). It stays in the catalogue feature.
 
 If a frame needs a variant these components don't have (for example `AppEmptyState` with a
 third action), the variant is added to the component with a gallery entry, not copied into the

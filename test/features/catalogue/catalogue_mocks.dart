@@ -2,11 +2,13 @@ import 'package:apply_uni_app/features/catalogue/data/datasources/catalogue_remo
 import 'package:apply_uni_app/features/catalogue/domain/repositories/catalogue_repository.dart';
 import 'package:apply_uni_app/features/catalogue/domain/usecases/get_explore_overview_usecase.dart';
 import 'package:apply_uni_app/features/catalogue/domain/usecases/get_field_results_usecase.dart';
+import 'package:apply_uni_app/features/catalogue/domain/usecases/get_programme_usecase.dart';
 import 'package:apply_uni_app/features/catalogue/domain/usecases/get_universities_usecase.dart';
 import 'package:apply_uni_app/features/catalogue/domain/usecases/get_university_details_usecase.dart';
 import 'package:apply_uni_app/features/catalogue/domain/usecases/get_university_programmes_usecase.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/field_results_cubit.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/bloc/programme_details_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/universities_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_details_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_programmes_bloc.dart';
@@ -58,7 +60,14 @@ class MockGetUniversityProgrammesUseCase extends Mock
 class MockUniversityDetailsCubit extends MockCubit<UniversityDetailsState>
     implements UniversityDetailsCubit {}
 
+/// A [ProgrammeDetailsCubit] whose states a page test sets.
+class MockProgrammeDetailsCubit extends MockCubit<ProgrammeDetailsState>
+    implements ProgrammeDetailsCubit {}
+
 /// A [UniversityProgrammesBloc] whose states a page test sets.
 class MockUniversityProgrammesBloc
     extends MockBloc<UniversityProgrammesEvent, UniversityProgrammesState>
     implements UniversityProgrammesBloc {}
+
+/// A mocktail [GetProgrammeUseCase].
+class MockGetProgrammeUseCase extends Mock implements GetProgrammeUseCase {}

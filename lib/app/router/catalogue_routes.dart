@@ -6,11 +6,14 @@ import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/field_results_cubit.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/bloc/programme_details_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/universities_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_details_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_programmes_bloc.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/pages/apply_placeholder_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/field_results_page.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/pages/programme_details_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/universities_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/university_details_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/university_programmes_page.dart';
@@ -141,23 +144,41 @@ abstract final class CatalogueRoutes {
       name: AppRoutes.programme,
       path: _relativeToExplore(AppRoutes.programmePath),
       parentNavigatorKey: AppRouter.rootNavigatorKey,
-      builder: (_, state) => CataloguePendingPage(
-        route: AppRoutes.programme,
-        id: _id(state, AppRoutes.programmeIdParam),
-        levelId: _level(state),
+      // P.1: the cubit loads at once; an id that isn't a positive integer
+      // reads as none, which shows not found (§1, Ids).
+      builder: (_, state) => MultiBlocProvider(
+        providers: [
+          BlocProvider<ProgrammeDetailsCubit>(
+            create: (_) {
+              final cubit = sl<ProgrammeDetailsCubit>();
+              unawaited(cubit.load(_id(state, AppRoutes.programmeIdParam)));
+              return cubit;
+            },
+          ),
+          BlocProvider<ConnectivityCubit>(
+            create: (_) => sl<ConnectivityCubit>(),
+          ),
+        ],
+        child: ProgrammeDetailsPage(levelId: _level(state)),
       ),
       routes: [
         GoRoute(
           name: AppRoutes.apply,
           path: _relativeTo(AppRoutes.programmePath, AppRoutes.applyPath),
           parentNavigatorKey: AppRouter.rootNavigatorKey,
-          builder: (_, state) => CataloguePendingPage(
-            route: AppRoutes.apply,
-            id: _id(state, AppRoutes.programmeIdParam),
-            universityId: _positiveInt(
-              state.uri.queryParameters[AppRoutes.universityQuery],
-            ),
-          ),
+          // P.6: the programme's own university is shown; the
+          // `university` query is kept in the location for spec 007 (RT §1).
+          builder: (_, state) {
+            final programmeId = _id(state, AppRoutes.programmeIdParam);
+            return BlocProvider<ProgrammeDetailsCubit>(
+              create: (_) {
+                final cubit = sl<ProgrammeDetailsCubit>();
+                unawaited(cubit.load(programmeId));
+                return cubit;
+              },
+              child: ApplyPlaceholderPage(programmeId: programmeId),
+            );
+          },
         ),
       ],
     ),
@@ -200,36 +221,17 @@ abstract final class CatalogueRoutes {
 }
 
 /// What a catalogue route shows until its story writes the page: nothing,
-/// plus the values the route read, so the router tests can check them.
+/// plus the route's name, so the router tests can check it. Only the
+/// notifications route still uses it.
 ///
 /// Each story replaces its route's builder; once all have, this goes.
 @visibleForTesting
 class CataloguePendingPage extends StatelessWidget {
   /// Creates the placeholder for the route named [route].
-  const CataloguePendingPage({
-    required this.route,
-    this.id,
-    this.levelId,
-    this.universityId,
-    this.focus = false,
-    super.key,
-  });
+  const CataloguePendingPage({required this.route, super.key});
 
-  /// The route's name (`AppRoutes.university`, …).
+  /// The route's name (`AppRoutes.notifications`).
   final String route;
-
-  /// The field, university or programme id from the path; null when the
-  /// path's value isn't a positive integer.
-  final int? id;
-
-  /// The `level` query, when it is a positive integer.
-  final int? levelId;
-
-  /// The Apply location's `university` query.
-  final int? universityId;
-
-  /// Whether the universities list was asked to focus its search.
-  final bool focus;
 
   @override
   Widget build(BuildContext context) => const SizedBox.expand();

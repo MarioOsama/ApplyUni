@@ -1147,7 +1147,7 @@ Apply opens P.6 with the programme and university.
 **Independent Test**: open "Diploma in Accounting" at APU: details; Apply while signed in → P.6
 naming both; "Back to programme" (spec US5).
 
-- [ ] T051 [US5] `features/catalogue/presentation/bloc/programme_details_cubit.dart` + state
+- [X] T051 [US5] `features/catalogue/presentation/bloc/programme_details_cubit.dart` + state
   (DM §5):
   - `load(programmeId?)`: a null id → `notFound`; otherwise `GetProgrammeUseCase`;
     `ProgrammeNotFound` → `notFound`;
@@ -1155,19 +1155,53 @@ naming both; "Back to programme" (spec US5).
 
   Test: found with a listed university; found with an unlisted one (`university` null); not
   found; offline; failure.
-- [ ] T052 [P] [US5] `features/catalogue/presentation/widgets/fee_card.dart` (FR-020):
+  - Done 2026-11-09.
+  - Changes from the task text:
+    - No `expandDescription()`: "Read more" stays in the widget (`ReadMoreText`), as on U.7.
+      Data-model §5 is updated.
+    - The state also carries the overview's `levels` and `fields`, loaded beside the programme
+      (never holding the screen up), to name the level tag in Arabic and the field tag; a failed
+      overview changes nothing, and the tags fall back.
+    - `refresh()` keeps what is on screen and sets `refreshFailure` when it fails; a programme
+      gone from the catalogue on refresh shows not found. A generation counter drops older
+      replies.
+  - Tests: 19 cubit tests: a null id; found with a listed and an unlisted university; not found;
+    offline with and without a cached programme; a server failure; a lost connection
+    mid-request; the overview arriving and failing; a slower older reply dropped; closing while
+    loading; retry; refresh in place, failing, gone, from nothing, and clearing the error line.
+- [X] T052 [P] [US5] `features/catalogue/presentation/widgets/fee_card.dart` (FR-020):
   - "Tuition per year", the fee as sent (LTR) as the big figure;
   - the scholarship line from `scholarshipText` under it when present;
   - the currency note;
   - with no fee, the card is left out.
 
   Test: fee only; fee + text (programme 264's); fee + percentage only; no fee.
-- [ ] T053 [P] [US5] `features/catalogue/presentation/widgets/programme_tiles.dart` (Duration,
+  - Done 2026-11-09. Maro's decision (2026-11-09): the scholarship line is a Raspberry Deep line
+    with a badge-percent icon ("Raspberry line + icon").
+  - Changes from the task text:
+    - The card is `AppStatTile.fee` with a new optional `highlight` (core), and a new
+      `AppIcons.badgePercent` (Lucide U+E47E). Shared-components §4 records it; the gallery
+      has "AppStatTile.fee, highlight (P.1 scholarship)".
+  - Tests: 6 fee card tests (fee only; programme 264's text under the figure, above the note;
+    a percentage only; Arabic; no fee; a long text at 1.3 in both languages) and 2 stat tile
+    tests (the highlight; none on outline and detail).
+- [X] T053 [P] [US5] `features/catalogue/presentation/widgets/programme_tiles.dart` (Duration,
   Study mode, Intakes; with Study mode shown, Intakes takes the full row: P.10; each left out when
   missing) and `features/catalogue/presentation/widgets/about_section.dart` ("About this
   programme", four lines then "Read more", which expands in place). Tests: every combination
   of the three tiles; Arabic durations; a long description expanding at 1.3.
-- [ ] T054 [US5] `features/catalogue/presentation/pages/programme_details_page.dart` (P.1/P.10,
+  - Done 2026-11-09.
+  - Changes from the task text:
+    - U.7's `UniversityDescription` became `ReadMoreText` (`previewLines` 3 for U.7, 4 for
+      P.1), and `AboutSection` uses it. T048's note keeps the old name.
+    - With Study mode shown, or with nothing beside it, Intakes takes its own full row; without
+      Study mode it sits beside Duration (P.1). A lone half tile keeps its half from the start
+      edge. Tiles in a row share the tallest one's height.
+  - Tests: 17 tile tests (every combination of the three, in both languages for the lone
+    halves; equal heights; Arabic years 1, 2, 3, 11 and 1.5; a text duration; long values at 1.3
+    in every layout) and 6 About tests (the header; no "Read more" when short; 600 characters at
+    360 × 640 @1.3 cut to four lines, then shown in full, in en and ar; trimming; every layout).
+- [X] T054 [US5] `features/catalogue/presentation/pages/programme_details_page.dart` (P.1/P.10,
   P.5 skeleton, not found via `NotFoundView` with programme copy, error and offline):
   - `AppAppBar.hero` with the programme image, else the university photo, else the placeholder;
     share hidden;
@@ -1188,7 +1222,52 @@ naming both; "Back to programme" (spec US5).
   pending page. Test (PTS, plus: P.10 with every part; P.1 with none of the four; the image
   fallback chain; the unlisted header; the bar at the end of the scroll covers nothing; a double
   tap on Apply pushes once).
-- [ ] T055 [US5] `features/catalogue/presentation/bloc/apply_placeholder_cubit.dart` + state and
+  - Done 2026-11-09. Maro's decision (2026-11-09): P.1's header is added as drawn, with a
+    chevron for a listed university; the tap is a new core `AppUniversityHeader` ("Core header
+    widget"), since features can't build a tappable area.
+  - Changes from the task text:
+    - Core: `AppLogoTile.compact` (`AppSizes.logoProgramme` 48, `AppRadii.logoProgramme` 12),
+      `AppUniversityHeader`, and P.5's `skeletonBarName` 26 and `skeletonBarFigure` 30. Gallery
+      specimens for both. There is no catalogue `UniversityHeader.compact`: the page passes the
+      data straight to `AppUniversityHeader`.
+    - Domain: `FieldGrouping.displayName(name)` for the field tag's fallback.
+    - The page is split into `ProgrammeDetailsView` (hero, scroll, bar, P.5) and
+      `ProgrammeDetailsContent` (the parts); `ProgrammeDetailsSkeleton` is P.5. P.5's bar has
+      no heart circle, as the real bar hides it.
+    - The counsellor note is `AppBanner.tint` with the badge-check icon.
+    - The route passes its `level` to the page, which passes it on to U.7 and P.2.
+    - A guest's double tap on Apply asks once (a flag until the next frame); a signed-in one
+      pushes once (`PushOnce`).
+    - The hero shows no image label: U.7's hero doesn't either (decorative).
+    - Router tests: case 9 and the guest list expect `ProgrammeDetailsPage`; an id that isn't a
+      number loads `null`. `CataloguePendingPage` keeps only `route` (notifications).
+  - Tests: 27 page tests: PTS 1–4 (long names at 360 × 640 @1.3 in en and ar, scrolled to the
+    end too); P.5 with no heart; P.10 with every part, in order; P.1 with none of the four; the
+    level tag in Arabic and its fallback; the hero chain; the unlisted header; the bar at the end
+    covering nothing; not found (also on refresh); offline, cached offline, error, a failed pull,
+    a pull, a pull on the error state; the header opening U.7 and the link opening P.2 at the
+    level; Apply signed in, its double tap, and a guest's double tap asking once (a tap a frame later
+    lands on Sign in); back. Also 4
+    `AppUniversityHeader` tests, the compact logo size, and a `displayName` test.
+  - Emulator check, 2026-11-09 (dev flavor, guest, dev server):
+    - Arabic, IMU's Bachelor of Science (Hons) in Biomedical Science, against the ar/P1 frame:
+      the logo at the start edge with the name and place beside it, the level tag before the
+      field tag, the title at the start edge, the fee card, then Duration ("3 سنوات") at the
+      start beside Intakes. The hero is the university photo (no programme image). Differences
+      are all recorded: the place in English as the catalogue sends it ("Malaysia", the frame
+      "ماليزيا"), the header's chevron (approved), Western digits, no heart or share. The
+      counsellor note and the link follow; at the end the bar covers nothing. The header opens U.7. Apply as a guest opens
+      Sign in; back returns to P.1 as a guest.
+    - English at font scale 1.3, MMU's Diploma in Digital Business (programme 264): the
+      scholarship line "10% discount, $2,350 after discount per year." with its icon, the tags
+      wrapping to two lines, nothing overflowing.
+    - Defect found and fixed: once the hero scrolled off, the content ran under the status bar
+      and its light icons sat over it (the "Diploma" tag under the clock). U.7 shares the hero
+      pattern. Maro's decision (2026-11-09): "White band + dark icons", built once in core as
+      `AppHeroStatusBand` around U.7's and P.1's scroll views (2 tests; P.1's end-of-scroll test
+      checks it too). Checked on the emulator at font scale 1.3 (programme 264): scrolled to the
+      end, a white band with dark icons; back at the top, the hero's light icons return.
+- [X] T055 [US5] `features/catalogue/presentation/bloc/apply_placeholder_cubit.dart` + state and
   `features/catalogue/presentation/pages/apply_placeholder_page.dart` (P.6):
   - `AppAppBar.back` "Apply", the icon bubble, "Applications open soon" and its body;
   - "Your choice is kept" with a card: logo, programme name (LTR), "{university} · {level}" and a
@@ -1198,6 +1277,42 @@ naming both; "Back to programme" (spec US5).
   The route's `university` id is checked against the loaded programme, and the programme's own
   wins (RT §1). Not found and states as P.1. Replace the `apply` pending page. Tests: cubit and
   page (PTS); the route with a mismatched `university`.
+  - Done 2026-11-09. Maro's decision (2026-11-09): the card reuses `AppListRow` (40 logo, navy
+    check), a recorded departure from the frame's 44 logo and green check.
+  - Changes from the task text:
+    - No `ApplyPlaceholderCubit`: P.6 needs exactly P.1's state, so its route gets its own
+      `ProgrammeDetailsCubit`. Plan and data-model §5 are updated. Approved by Maro
+      (2026-11-09, "Keep the reuse").
+    - The bar is `AppAppBar.modal` ("Apply" centred, as the frame draws it), not `.back`.
+    - The body is `ApplyPlaceholderView`: `AppEmptyState` (no actions), "Your choice is kept",
+      an `AppListCard` row with `subtitleName` (the university) and `subtitle` (the level, in
+      Arabic once the overview arrives), then "Back to programme".
+    - The card names the programme's own university; the location's `university` is never read
+      by the page (kept for spec 007).
+    - Opened by its location alone, go_router builds P.1 under P.6, so back pops to it; the `go`
+      fallback stays for a stack with nothing under it.
+    - Loading has no frame: a one-row skeleton card under the bar (plan, Complexity Tracking).
+  - Tests: 17 page tests: PTS 1–4; loading; success in order; the level in Arabic and its
+    fallback; an unlisted university; not found, offline and error with retry; "Back to
+    programme" and the bar's back, pushed and opened by location. 2 router tests: signed in, P.6
+    over P.1 (both load the programme); a mismatched `university` shows the programme's own.
+  - Emulator (2026-11-09, Medium_Phone_API_37.0, font scale 1.3, a test account Maro asked
+    for, created on the dev server through Create account and used only for device checks):
+    - English: MMU's Diploma in Digital Business → Apply opens P.6: "Applications open soon",
+      "Your choice is kept", the card "Diploma in Digital Business" / "جامعة MMU · Diploma"
+      with the MMU logo and the check. "Back to programme" returns to P.1, and P.1's back to
+      the programme list.
+    - Arabic (per-app locale, signed in again): the same card mirrored, "جامعة MMU · دبلومه",
+      "العودة إلى البرنامج"; the bar's back returns to P.1.
+    - Seen, for Phase 9: after Create account, the welcome page's "Start exploring" goes to
+      Explore, not back to the Apply the guest tapped. Coming back to P.6 is US7 scenario 4;
+      Phase 9's flow test (Create account → Account created → Continue) must cover it, and
+      the welcome page may need to honour `from`. So far only the push to Sign in with `from`
+      is tested (`catalogue_routes_test.dart`, "opening Apply goes to Sign in with from"); the
+      return to P.6 after signing in is Phase 9's to test.
+  - Gates (2026-11-09, end of Phase 7, after `AppHeroStatusBand`): 4,816 tests and 8 goldens
+    pass; analyze (strict), format and tokens are clean; coverage is 97.7% (domain + data) and
+    99.4% (blocs).
 
 **Checkpoint**: the P1 stories are done: Explore → field/search → university → programme → Apply
 (signed in). This is the MVP.
@@ -1212,10 +1327,23 @@ offline never shows not found. In-app only (no link scheme: Maro, 2026-11-07).
 **Independent Test**: cold start → Dev tools "Open location" `/explore/university/7` → U.14
 then U.7; `999999` → U.10; offline → offline state (spec US6, quickstart §3.7).
 
-- [ ] T056 [US6] Dev-only "Open location" field in `lib/app/dev/dev_tools_page.dart`: a text field
+- [X] T056 [US6] Dev-only "Open location" field in `lib/app/dev/dev_tools_page.dart`: a text field
   and "Go", which calls `GoRouter.go(text)` (dev flavor only; prod never compiles it). Test in
   `test/app/dev/dev_tools_page_test.dart`: Go with `/explore/university/7` navigates.
-- [ ] T057 [US6] Flow test `test/features/catalogue/open_by_id_flow_test.dart` on the real router
+  - Done 2026-11-09.
+  - Changes from the task text:
+    - The field and "Go" are their own widget, `lib/app/dev/dev_open_location.dart`
+      (`DevOpenLocation`, stateful for its controller), under a new "Open location" section of
+      Dev tools between "Test screens" and "Session". `AppTextField` (URL keyboard, "go"
+      action) and `AppButton.outline`; English texts, as the rest of Dev tools (R15).
+    - The text is trimmed, and one that doesn't start with `/` shows "A location starts with /"
+      and goes nowhere.
+    - The widget is left to right in both languages: in Arabic the hint read
+      "explore/university/7/" (found on the emulator).
+  - Tests: 4 more in `dev_tools_page_test.dart`: Go with ` /explore/university/7 ` replaces the
+    stack with U.7 and loads university 7; an empty text and one without `/` show the error and
+    stay; the field is LTR in Arabic.
+- [X] T057 [US6] Flow test `test/features/catalogue/open_by_id_flow_test.dart` on the real router
   and the fake HTTP adapter, with an empty cache:
   - `go('/explore/university/7')` shows U.14, then U.7, and back shows Explore;
   - `/explore/university/999999` shows U.10, and both actions work;
@@ -1223,6 +1351,39 @@ then U.7; `999999` → U.10; offline → offline state (spec US6, quickstart §3
   - `/explore/programme/23` shows P.5, then P.1;
   - with the adapter raising a connection error, offline appears, never not found (FR-024);
   - a guest sees the same as a signed-in student (US6 #4).
+  - Done 2026-11-09.
+  - Changes from the task text:
+    - Each test is a cold start straight at the location (the platform's default route, as a
+      launch at that route would), not a `go` from a running app: Explore would have filled the
+      universities cache first. go_router still builds Explore under the page, so back pops to
+      it.
+    - The fixtures reply after 400 ms so the loading state is seen first; `/api/programs`
+      answers with `programs_by_university_200`, since the adapter matches paths only.
+    - The test binding answers image requests with 400, and Explore's photos, offstage under
+      the page, then reach `FlutterError` (`Image` stops listening when `TickerMode` is off). The
+      tests ignore `NetworkImageLoadException` only, and restore the handler before they end.
+      In prod the same failure would reach Sentry as noise; Maro's decision (2026-11-09): a
+      Polish task, T079.
+  - Tests (English): 11: U.7 as a guest and signed in (U.14, then U.7, back to Explore);
+    `999999` U.10 with "Browse universities", "Back to Explore" and the bar's back; university
+    offline; P.1 as a guest and signed in (P.5, then P.1); programme `999999` (400) with the
+    programme copy, "Back to Explore" and the bar's back; programme offline. None shows not
+    found offline.
+  - Emulator (2026-11-09, Medium_Phone_API_37.0, Arabic, font scale 1.3, as a guest):
+    - Dev tools (from Sign in) → Open location: `/explore/university/7` opens U.7 and back goes
+      to Explore; `/explore/university/999999` shows U.10, "تصفح الجامعات" opens the list;
+      `/explore/programme/999999` shows "لم نجد هذا البرنامج", "العودة إلى الاستكشاف" opens
+      Explore.
+    - A true cold start at the location (the app stopped, then launched with Flutter's `route`
+      intent extra): U.7 shows its photo, header and programmes; back goes to Explore.
+    - Airplane mode, cold start: university 7, programme 23 and university 999999 all show the
+      offline state with "حاول مجدداً", never not found. Back online, "Try again" on 999999
+      shows U.10.
+    - Seen, not a change: a signed-out user's "Open location" goes to Sign in (the guard's rule
+      for Explore routes); a guest's opens the page. Quickstart §3 step 7 now says so, and gives
+      the cold-start command, since Explore fills the cache before Dev tools can be reached.
+  - Gates (2026-11-09, end of Phase 8): 4,831 tests and 8 goldens pass; analyze (strict),
+    format and tokens are clean; coverage is 97.7% (domain + data) and 99.4% (blocs).
 
 **Checkpoint**: US6 testable.
 
@@ -1236,7 +1397,7 @@ programme with P.1 behind it; back from Sign in returns to P.1 as a guest.
 **Independent Test**: guest → P.1 → Apply → G.3 names both → "Stay" closes → Apply → Sign in →
 P.6 for the same programme (spec US7, SC-005).
 
-- [ ] T058 [US7] `lib/app/router/account_prompt.dart` (`AccountPrompt(title, message)`, DM §1) and
+- [X] T058 [US7] `lib/app/router/account_prompt.dart` (`AccountPrompt(title, message)`, DM §1) and
   the new `lib/app/router/require_account.dart` (RT §3):
   - signed in → `true`;
   - guest → `showAppAccountPromptSheet` on the root navigator, then: `signIn` → push
@@ -1247,23 +1408,70 @@ P.6 for the same programme (spec US7, SC-005).
   Update its doc comment to RT §3's text (005 FR-026 replaces 003 FR-043). Rewrite
   `test/app/router/require_account_test.dart`: signed in returns true with no sheet; guest shows
   the sheet with the prompt's copy; each choice's push and `from`; dismissal pushes nothing.
-- [ ] T059 [US7] In `programme_details_page.dart`, the guest Apply calls `requireAccount(context,
+  - Done 2026-11-09.
+  - Changes from the task text:
+    - `AccountPrompt` is an `Equatable` value (title, message), in memory only.
+    - `requireAccount` returns false once the sheet closes, not before. The sheet's labels are
+      `guestPromptSignIn`, `accountPromptCreateAccount`, `accountPromptStay` and `actionClose`,
+      as the gallery's specimen uses. The sheet already opens on the root navigator
+      (`showAppAccountPromptSheet`).
+  - Tests: 6 in `require_account_test.dart`: signed in returns true with no sheet; a guest sees
+    the prompt's title, message and three actions, with no answer while it is open; "Sign in"
+    and "Create an account" push their screen with the return location, and back returns;
+    "Stay as a guest" and a tap on the dimmed page push nothing.
+- [X] T059 [US7] In `programme_details_page.dart`, the guest Apply calls `requireAccount(context,
   returnTo: AppRoutes.applyLocation(id, universityId), prompt: AccountPrompt(title:
   l10n.applyPromptTitle, message: l10n.applyPromptMessage(isolate(programme), isolate(university))))`.
   Extend its page test: a guest tap shows G.3 over P.1 with both names; Stay leaves P.1
   unchanged.
-- [ ] T060 [US7] Router tests in `test/app/router/guest_apply_return_test.dart` (RT §4 cases 1, 2,
+  - Done 2026-11-09. The university is the listed one's name, else the name the programme
+    carries.
+  - Tests: the old guest test (straight to Sign in) is replaced by 5: G.3 over P.1 with both
+    names, opened once on a double tap; an unlisted university's own name; "Stay as a guest"
+    leaves P.1 where it was scrolled, with nothing opened or reloaded; "Sign in" and "Create an
+    account" open their screen with P.6 to come back to.
+- [X] T060 [US7] Router tests in `test/app/router/guest_apply_return_test.dart` (RT §4 cases 1, 2,
   3, 6), on a real router with a fake `AuthBloc` and stub catalogue use cases:
   1. Sign in, then the state becomes signed in: the location is the Apply path, P.6 is on top,
      and P.1 for the same id is under it.
   2. Create account → Account created (`from` kept by guard rule 2) → Continue: the same.
   3. Sign in → back: P.1, guest, no P.6.
   6. A cold start with a guest session: Explore, no pending Apply.
-- [ ] T061 [P] [US7] Docs for the contract change:
+  - Done 2026-11-09.
+  - Defect found and fixed: case 2 failed. Account created kept `from=/explore/programme/42`
+    (P.1), so "Start exploring" opened P.1, not P.6 (the Phase 7 device observation). Guard
+    rule 2 read the router's own location, P.1 below the pushed Create account, not that
+    screen's `from`. Now rule 2 takes the return from the screen on top (`shown`), as rule 8
+    does: one line in `lib/app/router/auth_guard.dart`. Maro's decision (2026-11-09): "Keep the
+    guard fix". 003's contract keeps "a new account is left to rule 2"; notes in 003's
+    `contracts/auth-routing.md` and 005's `contracts/catalogue-routing.md` §4.
+  - Changes from the task text:
+    - The real auth pages (Sign in, Create account, Account created) over the stub sign-in and
+      sign-up use cases; the session changes by `AuthEvent.signedIn` / `accountCreated` on a
+      real `AuthBloc`. P.1 and P.6 each get a loaded `ProgrammeDetailsCubit` mock.
+    - Case 2 also runs through Sign in's "Create an account" link, which keeps `from`.
+    - Case 3 runs for both G.3 choices.
+    - Back from P.6 shows P.1 at `/explore/programme/42?university=7`: go_router builds the
+      parent with the Apply location's query (as in T055).
+  - Tests: 6 in `guest_apply_return_test.dart`, and 1 in `auth_guard_test.dart` (rule 2 with a
+    Create account on top). Without the guard fix both case 2 tests fail.
+  - Emulator (2026-11-09, Medium_Phone_API_37.0, font scale 1.3, as a guest, programme 264):
+    - English: Apply shows G.3 over P.1, "Sign in to apply" naming Diploma in Digital Business
+      and جامعة MMU; "Stay as a guest" and a tap outside close it; Sign in → back returns to
+      P.1 as a guest; Sign in with the dev test account → P.6 for the programme, P.1 under it.
+    - Arabic: G.3 mirrored, "سجّل الدخول للتقديم", both names isolated.
+    - Arabic, Create account (a second dev test account, registered with Maro's approval and
+      used only for this check) → Account created → "ابدأ الاستكشاف" → P.6, "جامعة MMU ·
+      دبلومه"; back → P.1. The Phase 7 observation is fixed.
+- [X] T061 [P] [US7] Docs for the contract change:
   - a note in `specs/003-auth-session/contracts/auth-routing.md` under `requireAccount`:
     "Changed by spec 005 FR-026: a guest sees the account sheet first; see
     specs/005-university-discovery/contracts/catalogue-routing.md §3";
   - the same one-line note next to FR-043 in `specs/003-auth-session/spec.md`.
+  - Done 2026-11-09. Also in 003's auth-routing.md: the session API sketch points to the note,
+    and the rule 2 change from T060 is recorded there and under "Leaving an auth screen".
+  - Gates (2026-11-09, end of Phase 9): 4,846 tests and 8 goldens pass; analyze (strict),
+    format and tokens are clean; coverage is 97.7% (domain + data) and 99.4% (blocs).
 
 **Checkpoint**: US7 testable (quickstart §3.6).
 
@@ -1369,6 +1577,13 @@ reopen → still a guest; sign in, sign out → Sign in (spec US9).
   "apu" and an Arabic name → open → back with request logging on. No recorded line contains the
   typed text (FR-040). Mutation check: logging the bloc state's raw query must make it fail;
   revert.
+- [ ] T079 Image load failures out of Sentry (found in T057; Maro, 2026-11-09, "Add a Polish
+  task"): in `installErrorHooks` (`lib/app/bootstrap.dart`), a `NetworkImageLoadException` that
+  reaches `FlutterError.onError` (a catalogue photo failing while its page is under another, where
+  `Image` stops listening) is logged as a warning without its URL and not reported. Every other
+  error is reported as before. Test in the bootstrap error-hook tests: an image failure reports
+  nothing; any other Flutter error still reports once. Then drop the open-by-id flow test's
+  local filter if the test binding no longer needs it.
 - [ ] T070 Run `dart run tool/check_coverage.dart`: domain + data ≥ 80 % and blocs ≥ 80 %
   (`features/catalogue/{domain,data}` and `lib/core/utils/` in domain + data; catalogue blocs and
   cubits in blocs). Add tests where short.
@@ -1440,8 +1655,8 @@ reopen → still a guest; sign in, sign out → Sign in (spec US9).
   T065.
 - **US9 (11)**: needs US1. T066.
 - **US10 (12)**: needs US3 (the level) and T007. T067.
-- **Polish (13)**: needs all stories. T068, T069 and T074 in parallel → T070 → T071 → T072 →
-  T073 → T075 → T076 → T077 → T078.
+- **Polish (13)**: needs all stories. T068, T069 and T074 in parallel, then T079 → T070 → T071 →
+  T072 → T073 → T075 → T076 → T077 → T078.
 
 ### Story dependencies, in short
 

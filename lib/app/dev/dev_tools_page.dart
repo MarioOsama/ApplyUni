@@ -1,4 +1,5 @@
 import 'package:apply_uni_app/app/dev/dev_language_switch.dart';
+import 'package:apply_uni_app/app/dev/dev_open_location.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
@@ -20,6 +21,8 @@ import 'package:go_router/go_router.dart';
 /// - a link to the sample flow, which covers the tab bar;
 /// - a link to the Recovery screens, spec 004's pages in every state
 ///   without a real email;
+/// - "Open location", which goes to any app location, as opening a
+///   university or programme by its identifier would (spec 005, US6);
 /// - "Simulate session expiry", which ends the session as a 401 on the
 ///   current token would (spec 003, US5).
 ///
@@ -104,6 +107,10 @@ class DevToolsPage extends StatelessWidget {
                 ),
               ],
             ),
+            SizedBox(height: AppSpacing.sectionGap),
+            Text('Open location', style: headingStyle),
+            SizedBox(height: AppSpacing.s12),
+            const DevOpenLocation(),
             SizedBox(height: AppSpacing.sectionGap),
             Text('Session', style: headingStyle),
             SizedBox(height: AppSpacing.s12),
