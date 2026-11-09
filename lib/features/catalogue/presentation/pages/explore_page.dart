@@ -1,6 +1,7 @@
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
+import 'package:apply_uni_app/core/l10n/language_switch.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
@@ -60,6 +61,9 @@ class _ExplorePageState extends State<ExplorePage> with PushOnce {
             slivers: [
               SliverToBoxAdapter(
                 child: ExploreHeader(
+                  // EN ↔ AR for anyone (US10). The page and its cubit are
+                  // kept, so the level and the loaded content stay.
+                  onLanguage: () => LanguageSwitch.toggle(context),
                   // G.6 for a guest, N.1 signed in, over the tabs (US8).
                   onBell: () => pushOnce(AppRoutes.notificationsPath),
                   search: AppSearchField(

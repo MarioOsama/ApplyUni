@@ -1635,12 +1635,31 @@ reopen → still a guest; sign in, sign out → Sign in (spec US9).
 
 **Independent Test**: tap the pill: Arabic, right to left, same level (spec US10).
 
-- [ ] T067 [US10] Wire `ExploreHeader.onLanguage` to `LanguageSwitch.toggle(context)` and its
+- [X] T067 [US10] Wire `ExploreHeader.onLanguage` to `LanguageSwitch.toggle(context)` and its
   label to `LanguageSwitch.label(context)` (T007) in `explore_page.dart`. Extend the page test:
   - the tap switches to AR and back;
   - `ExploreCubit`'s level and overview survive with no reload (the cubit isn't recreated);
   - the choice persists through `LocaleCubit` (003 test helper);
   - it works for a guest.
+  - Done 2026-11-09. Changes from the task text:
+    - Only the tap is wired (`onLanguage: () => LanguageSwitch.toggle(context)`). The label stays
+      `exploreLanguageToggle`, "EN · ع" in both languages: spec US10 and the U.1 frame draw it so,
+      and screen readers hear "Switch language". `LanguageSwitch.label` ("العربية" / "English")
+      is the Welcome and Sign in pill's label.
+    - The tests are a new file, `test/features/catalogue/presentation/pages/explore_language_test.dart`,
+      not `explore_page_test.dart`, whose harness fixes the locale with a mock cubit. The new file
+      boots `App` on the app's router with a real `LocaleCubit` (its use cases stubbed, as in
+      003's Welcome test) and Explore's real cubit, created by `CatalogueRoutes.explorePage`, so
+      "the cubit isn't recreated" is checked on the app's own wiring.
+  - Tests: `explore_language_test.dart` (2: a guest and a signed-in student). Pick Bachelor, tap
+    the pill: Arabic, right to left, "EN · ع" kept, the same cubit (not closed) with Bachelor and
+    the same overview, `SetLanguageUseCase(ar)` called; tap again: English, `(en)` called; the
+    overview loaded once in all. Both fail with the tap unwired.
+  - Emulator (2026-11-09, guest): pick Diploma (386 programmes), tap the pill: Arabic, right to
+    left at once, Diploma still selected, 386 programmes, nothing reloaded. A level picked in
+    Arabic stays after switching back to English. A force-stop and reopen opens in Arabic.
+  - Gates (2026-11-09, end of Phase 12): 4,872 tests and 8 goldens pass; analyze (strict),
+    format and tokens are clean; coverage is 97.7% (domain + data) and 99.4% (blocs).
 
 **Checkpoint**: all stories done.
 
