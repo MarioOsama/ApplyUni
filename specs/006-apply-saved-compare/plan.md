@@ -104,7 +104,9 @@ component changes; ~60 new strings.
 **Architecture & state**
 
 - [x] Feature-first folders (`features/apply|saved|compare/`); `core/` gains files in existing
-      folders only (`core/storage/`, `core/utils/`, `core/widgets/`).
+      folders only (`core/storage/`, `core/utils/`, `core/widgets/`, `core/network/`: 005's
+      image-address helper moves there because saved needs it too, §4 "shared needs go to
+      `core/`").
 - [x] Domain pure Dart; DTOs in `data/`; repositories return `Future<Either<Failure, T>>`.
 - [x] Cubits/Blocs use use cases only. Cross-feature: domain → catalogue domain only (§4 "domain
       contract"); presentation joins through `CatalogueSlots`, composed in `app/router/`.
@@ -186,12 +188,13 @@ lib/
       tab_root_page.dart                              # Saved tab → SavedPage for signed-in
   core/
     network/api_endpoints.dart                        # wishlist, wishlistProgram(id)
+    network/image_url.dart                            # moved from catalogue/data/catalogue_image_url.dart (saved needs it)
     storage/user_data_cleaner.dart                    # UserDataScope, UserDataCleaner
     utils/phone_input.dart                            # moved from auth
     widgets/app_snackbar.dart, app_icon_button.dart   # extended
     widgets/app_checkbox_row.dart, app_switch_row.dart
   features/
-    auth/…                                            # Student.phoneNumber; signOut/expire → cleaner
+    auth/…                                            # Student.phoneNumber + userId; signOut/expire → cleaner
     catalogue/
       domain/repositories/catalogue_repository.dart   # + searchProgrammes(name, levelId)
       data/…                                          # q search, cache per (name, level)
@@ -252,6 +255,10 @@ search method; `core/` gains files only in existing folders.
 | Question | Default if not answered |
 |---|---|
 | Prod's Swagger lists `Wishlist` and `programs` since 2026-11-10: check them on prod and clear 005's blocker? | Blockers stay as written |
+
+Decided at tasks (2026-11-10): the form draft's owner is `Student.userId`, a new field copied
+from the session's user id (no new storage), because `AuthState.authenticated` carries only the
+student; an empty id never matches (data-model §2.3, §5).
 
 Answered 2026-11-10: Maro forwards `backend-note.md` to the backend team; CLAUDE.md v1.15 and the
 §15 changes approved as written; §15 row 006 → 🟡 at the PR and ✅ only once the release blockers

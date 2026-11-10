@@ -1,0 +1,792 @@
+---
+
+description: "Task list for spec 006: multi-select apply, favourite programmes & compare"
+---
+
+# Tasks: Multi-Select Apply, Favourite Programmes & Compare
+
+**Input**: Design documents from `specs/006-apply-saved-compare/`
+
+**Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md),
+[data-model.md](data-model.md), [contracts/apply-saved-api.md](contracts/apply-saved-api.md),
+[contracts/routing-and-slots.md](contracts/routing-and-slots.md),
+[contracts/shared-components.md](contracts/shared-components.md), [quickstart.md](quickstart.md),
+[api-samples-2026-11-10.json](api-samples-2026-11-10.json), [backend-note.md](backend-note.md)
+
+**Tests**: required (CLAUDE.md §10). Each task names its source file **and** its test file; the
+test is part of the task.
+
+**Organization**: by user story, in the spec's priority order: the P1 stories US1 (pick a
+programme and universities), US2 (the bar and the selection sheet) and US4 (form, review, send)
+make the apply MVP; then the P2 stories US3 (change programme), US5 (duplicate warning), US6
+(guest → sign in), US7 (Saved) and US8 (compare). Each story ends with a checkpoint.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel with the other [P] tasks of its phase (different files, no
+  dependency on an unfinished task).
+- **[Story]**: the user story (US1–US8, as numbered in spec.md).
+- Paths are relative to the repo root. `features/apply/` means `lib/features/apply/`; tests mirror
+  `lib/` under `test/`.
+- `R<n>` → research.md, `DM §<n>` → data-model.md, `API §<n>` → contracts/apply-saved-api.md,
+  `RT §<n>` → contracts/routing-and-slots.md, `SC-C` → contracts/shared-components.md.
+
+## Rules every task must meet (definition of a finished task)
+
+Checked off only when all hold; not repeated per task.
+
+1. `fvm flutter analyze --fatal-infos --fatal-warnings` clean (`very_good_analysis`, doc comments
+   on public members, comments explain *why*).
+2. `fvm dart format --output=none --set-exit-if-changed lib test tool` passes.
+3. `fvm dart run tool/check_design_tokens.dart` reports `0 violations` (no hardcoded colours,
+   sizes, strings; no `.w/.h/.r/.sp` outside `core/theme/`).
+4. `fvm flutter test --exclude-tags golden` green on the whole suite.
+5. One public widget per file, ~300 lines max. Domain files import no Flutter, `dio`, `json_*` or
+   `data/`. Repositories never throw. **No feature imports another feature's `data/` or
+   `presentation/`**: apply, saved and compare may import `features/catalogue/domain/` only;
+   `catalogue` imports none of them (R3). Only `app/` composes them.
+6. RTL-safe layout; text only from `context.l10n`; bidi through `core/utils/bidi.dart` (`isolate()`
+   for university names, the LTR isolate for fees, durations, intakes, programme names); counts
+   with `NumberFormat.decimalPattern('en')` (Western digits).
+7. **No personal data in logs, `toString`, locations or Sentry**: full name, phone, the draft, the
+   send body, `mine` replies, the account's phone (FR-033, R14). States and entities holding them
+   override `toString`.
+8. Generated files (`*.g.dart`, `*.freezed.dart`, `lib/l10n/app_localizations*.dart`) regenerated
+   and left in the working tree.
+9. **No request to a real server** from tests or tools: `test/helpers/fake_http_client_adapter.dart`
+   and the fixtures only. Real requests happen only in the device checks (T091), with Maro's OK
+   for the account first.
+10. No package added (plan, Technical Context). Nothing committed unless Maro asks.
+
+## Page test standard (PTS)
+
+005's PTS (specs/005-university-discovery/tasks.md) applies to every page and sheet test here:
+`en` + `ar` at 360 × 640 and text scale 1.3 with no exception (long names: "Bachelor of
+Mechanical Engineering with Honours", the longest university name in
+`universities_all_200.json`); every state the frames draw (and the token-drawn ones); semantics
+labels and ≥ `AppSizes.minTapTarget` targets; missing optional data shows no empty label. Bloc
+tests use `bloc_test` with `mocktail` mocks of use cases.
+
+---
+
+## Phase 1: Setup (strings, fixtures)
+
+**Purpose**: every 006 string and every 2026-11-10 capture checked in. Nothing uses them yet.
+
+- [ ] T001 Add every 006 string to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb` with a `@key`
+  description each (say which placeholders keep Western digits), then `fvm flutter gen-l10n`.
+  - Copy from `docs/design/apply/Apply Screens.dc.html`, `docs/design/favourites/Favourites
+    Screens.dc.html`, `docs/design/compare/Compare Screens.dc.html` and their EN/AR PNGs; "Log in"
+    reads "Sign in".
+  - Key groups: `apply*` (AP.1 hint "Next: pick up to 5 universities that offer it", AP.3/AP.4
+    "Pick universities", `applyOfferCount` `{count}` ICU plural, "Your pick", `applyShowMore`
+    `{count}`, `applyDoneSelected` `{count}` of 5, the limit note, AP.2 title `{programme}`, body
+    with `{from}` `{count}` `{to}`, "Kept", "Removed", "Switch programme", `applyKeep`
+    `{programme}`, AP.5 `applyBarCount` `{count}`, "Review", AP.6 "Your application", "Change",
+    "Universities", "Add universities", `applyContinue` `{count}`, U.7's "In your application" and
+    "Remove", AP.7 "Your application", step `{step}/2`, `applySendingTo` `{count}`, "Your
+    details", "Full name", "Phone", the account note, AP.8 errors (name required, name too long,
+    phone required, phone invalid), AP.9 "Review", "Programme", "Edit", `applyUniversitiesCount`
+    `{count}`, the next-steps note, `applySendTo` `{count}`, AP.10 sending label, AP.11 title and
+    body, "Try again", AP.12 offline copy, AP.13 `applySentTitle` `{count}`, body with
+    `{programme}`, "Go to Applications", "Keep exploring");
+    `saved*` (F.1 title, `savedCount` `{count}`, "Compare", the account note, F.2 `savedSelected`
+    `{count}` of `{total}`, "Cancel", "Pick 2 or 3 programmes to compare.", `savedCompareN`
+    `{count}`, F.3–F.6 copy, F.7 "Saved", F.8 "Couldn't save this programme. Try again.",
+    "Retry", F.9 title and message); `compare*` (`compareTitle` `{count}`, "Only show
+    differences", row labels Programme / Fee / year / Duration / Level / Study mode / Intakes /
+    Scholarship, "Not listed", the fees note, C.4 `compareAdded` `{count}` of 3, "View", C.5
+    message, C.6 title, body, "Explore programmes", "Open Saved").
+  - **No-frame copy** (approved token-drawn, plan Complexity Tracking) gets EN + AR in the frames'
+    tone and goes in a new `specs/006-apply-saved-compare/strings-for-review.md` (key, EN, AR,
+    where it shows): the "Already applied" tag and Review notice (`{universities}`), the
+    left-the-catalogue notice (`{name}`), "Removed from Saved" + "Undo", the AP.3 loading / error /
+    offline lines, AP.2's removed-count notice (`{count}`), "No other university offers it", the
+    "universities not found" Review message, and every semantics label (heart on/off, compare
+    on/off, remove university, remove column, checkbox rows, the bar's Review).
+  - Test: `test/l10n/arb_parity_test.dart` (existing) stays green; extend it if it lists keys.
+
+- [ ] T002 [P] Check in the Saved fixtures from `api-samples-2026-11-10.json` (005's file shape
+  `{status, headers, body}`, body unchanged) under `test/fixtures/api/saved/`:
+  `wishlist_list_empty_200.json` (wishlist_list_empty_200), `wishlist_list_three_200.json`,
+  `wishlist_add_200.json`, `wishlist_add_again_200.json`, `wishlist_add_unknown_program_400.json`,
+  `wishlist_remove_200.json`, `wishlist_remove_not_saved_400.json` (wishlist_remove_again),
+  `wishlist_no_token_401.json` (wishlist_list_no_token_401), plus
+  `wishlist_item_null_program_PROVISIONAL.json` (hand-made: one item with `program: null`) and
+  `README.md` (source, table of file → request → case, the PROVISIONAL note). Test:
+  `test/features/saved/saved_fixtures_test.dart` loads each with `test/helpers/fixture.dart`.
+
+- [ ] T003 [P] Check in the apply fixtures under `test/fixtures/api/apply/`:
+  `apply_success_200.json` (apply_app_body_200: the app's exact body, `uniId "1,5"`),
+  `apply_updated_200.json` (apply_two_unis_plain_B), `apply_empty_body_400.json`,
+  `apply_no_universities_400.json`, `apply_blank_name_400.json`,
+  `apply_unknown_university_400.json`, `apply_country_code_500.json`
+  (apply_one_uni_country_code_B), `apply_no_token_401.json`, `mine_none_400.json`
+  (mine_empty_200), `mine_one_200.json` (mine_after_app_body_200),
+  `mine_one_two_universities_200.json` (mine_B_after_all), `mine_list_PROVISIONAL.json` (the
+  last two `data` objects in an array) and `README.md` (with the PROVISIONAL list note and the
+  release blocker). Test: `test/features/apply/apply_fixtures_test.dart`.
+
+- [ ] T004 [P] Add the search fixtures to `test/fixtures/api/catalogue/`:
+  `programs_q_degree_200.json` (programs_q_exact_degree), `programs_q_two_pages_p1_200.json`
+  (programs_q_mech_eng), `programs_q_two_pages_p2_200.json` (programs_q_mech_eng_p2),
+  `programs_q_spaces_200.json` (programs_q_lower_spaces); add their rows to
+  `test/fixtures/api/catalogue/README.md`. Test: extend
+  `test/features/catalogue/catalogue_fixtures_test.dart`.
+
+**Checkpoint**: strings generate; every fixture loads.
+
+---
+
+## Phase 2: Foundational (core, auth, catalogue, routes, DI)
+
+**Purpose**: what every story needs. No user story starts before this phase ends.
+
+### Core
+
+- [ ] T005 [P] Add `UserDataScope` (`Future<void> onSignedOut()`, `Future<void>
+  onSessionExpired()`) and `UserDataCleaner` (`register`, `signedOut()`, `sessionExpired()`: runs
+  every scope, logs failures by runtime type only, never throws) in
+  `lib/core/storage/user_data_cleaner.dart` (DM §6, R5). Test:
+  `test/core/storage/user_data_cleaner_test.dart` (order, one scope throwing doesn't stop the
+  others, nothing logged but the type).
+
+- [ ] T006 Call the cleaner from auth: `AuthRepositoryImpl.signOut()` → `signedOut()` after the
+  storage is cleared; `expireSession()` → `sessionExpired()`; register `UserDataCleaner` as a lazy
+  singleton in `lib/app/di/injection.dart` (core) and inject it in
+  `lib/app/di/auth_dependencies.dart`. Files:
+  `lib/features/auth/data/repositories/auth_repository_impl.dart`. Test: extend
+  `test/features/auth/data/repositories/auth_repository_impl_test.dart` (both calls happen, also
+  when clearing storage fails).
+
+- [ ] T007 [P] `Student` gains `phoneNumber: String?` (DM §5) and `userId: String` with default
+  `''` (DM §2.3's draft owner; `AuthState.authenticated` carries only the student; the default
+  keeps the ~20 existing `Student(` callers in auth, `lib/app/dev/recovery/recovery_preview_stubs.dart`
+  and the tests compiling unchanged). `phoneNumber` comes from the
+  sign-in reply's `user.phoneNumber` (`LoginUserModel` already parses it), is saved with the other
+  student details in `lib/features/auth/data/datasources/auth_local_data_source.dart`, and reads
+  back as null from a session stored before this change. `userId` is the session's `userId`
+  (`user.id` at sign-in; the stored user id in `readSession`), so no new storage. `toString` hides
+  both. Files: `lib/features/auth/domain/entities/student.dart`,
+  `lib/features/auth/data/models/login_user_model.dart` / `login_response_model.dart`, the local
+  data source. Extend `test/features/auth/domain/entities/student_test.dart` and
+  `test/features/auth/no_pii_in_logs_test.dart`. Tests:
+  `test/features/auth/data/datasources/auth_local_data_source_test.dart` (round trip; old record
+  → phone null, user id from the stored id), `test/features/auth/data/models/login_response_model_test.dart`.
+
+- [ ] T008 [P] Move `PhoneInput` from `lib/features/auth/presentation/bloc/phone_input.dart` to
+  `lib/core/utils/phone_input.dart` (R12), unchanged; update auth's imports; move its test to
+  `test/core/utils/phone_input_test.dart`.
+
+- [ ] T009 [P] Add `wishlist = '/api/Wishlist'` and `wishlistProgram(int programId)` to
+  `lib/core/network/api_endpoints.dart` (both need a session). Test:
+  `test/core/network/api_endpoints_test.dart` (not in `publicEndpoints`).
+
+- [ ] T010 [P] Extend `showAppSnackbar` / `appSnackBar` in `lib/core/widgets/app_snackbar.dart`
+  with `AppSnackbarTone.neutral` (dark ink background, F.8 / C.4 / C.5) and optional
+  `actionLabel` + `onAction` (text button, ≥ 48 tap height, F.8's raspberry-light colour); existing
+  callers unchanged (SC-C). Gallery: `lib/app/dev/gallery/sections/banners_section.dart` (or a new
+  `snackbars_section.dart`). Test: `test/core/widgets/app_snackbar_test.dart` (tones, action fires
+  once, announced message, RTL).
+
+- [ ] T011 [P] Add `AppCheckboxRow` in `lib/core/widgets/app_checkbox_row.dart` (SC-C: checked,
+  `onChanged` null = disabled look of AP.4, leading logo, title, subtitle, optional tag, whole row
+  tappable, checkbox semantics), export it from `lib/core/widgets/widgets.dart`, gallery section in
+  `lib/app/dev/gallery/sections/rows_cards_section.dart`. Test:
+  `test/core/widgets/app_checkbox_row_test.dart` (CTS).
+
+- [ ] T012 [P] Add `AppSwitchRow` in `lib/core/widgets/app_switch_row.dart` (C.1's card row: label
+  + trailing switch), export, gallery section. Test: `test/core/widgets/app_switch_row_test.dart`.
+
+- [ ] T013 [P] Add a `selected` state to `AppIconButton` (hero and outlined variants) in
+  `lib/core/widgets/app_icon_button.dart`: heart → raspberry outline glyph on blush fill (F.7);
+  compare → ink fill, white glyph (C.4); the semantic label is passed per state. Gallery in
+  `lib/app/dev/gallery/sections/buttons_section.dart`. Test:
+  `test/core/widgets/app_icon_button_test.dart`.
+
+### Catalogue
+
+- [ ] T014 Add `searchProgrammes(String name, int levelId)` to
+  `lib/features/catalogue/domain/repositories/catalogue_repository.dart` (every programme whose
+  name contains `name`, case ignored, at that level; all pages) and
+  `lib/features/catalogue/domain/usecases/search_programmes_usecase.dart` with
+  `SearchProgrammesParams` in `catalogue_params.dart`. Test:
+  `test/features/catalogue/domain/usecases/search_programmes_usecase_test.dart`.
+
+- [ ] T015 Implement it (R6, API §3): `q` and `degree` on `getPrograms` in
+  `lib/features/catalogue/data/datasources/catalogue_remote_data_source.dart`; page 1, then the
+  rest through 005's `BoundedPool` of 4 in
+  `lib/features/catalogue/data/repositories/catalogue_repository_impl.dart`; `q` = the name
+  trimmed; result cached per (name trimmed + spaces collapsed + lower-cased, level) in
+  `lib/features/catalogue/data/catalogue_memory_cache.dart` (shared future, a failure dropped).
+  Tests: extend `catalogue_remote_data_source_test.dart` and `catalogue_repository_impl_test.dart`
+  with `programs_q_degree_200.json` (one page), `programs_q_two_pages_p1/p2_200.json` (two pages),
+  a failing second page (whole result fails), the cache hit.
+
+- [ ] T016 Add `CatalogueSlots` (`InheritedWidget`, RT §2: `programmeHeroAction`,
+  `programmeBarLeading`, `onApply`, `universityCard`, `bottomOverlay`, `onProgrammeOpened`, all
+  nullable; `CatalogueSlots.maybeOf(context)`) in
+  `lib/features/catalogue/presentation/catalogue_slots.dart`. Test:
+  `test/features/catalogue/presentation/catalogue_slots_test.dart`.
+
+- [ ] T017 Place the slots: P.1 (`programme_details_view.dart` / `programme_details_content.dart`:
+  hero action beside the back button, the bar's leading button beside Apply, Apply calls `onApply`,
+  `onProgrammeOpened` once when the programme loads), U.7 (`university_details_view.dart`: the card
+  under the stat tiles), and `bottomOverlay` at the bottom of U.4, U.7, P.2 and P.1 (above P.1's
+  action bar). Without slots the screens render exactly as in 005. Tests: extend
+  `test/features/catalogue/presentation/pages/programme_details_page_test.dart`,
+  `university_details_page_test.dart`, `universities_page_test.dart`,
+  `university_programmes_page_test.dart` (empty slots = 005 goldens/finders unchanged; fake slot
+  widgets appear where RT §2 says).
+
+- [ ] T018 Remove P.6 (RT §1): delete `lib/features/catalogue/presentation/pages/apply_placeholder_page.dart`,
+  `.../widgets/apply_placeholder_view.dart`, `lib/features/catalogue/domain/entities/apply_request.dart`,
+  the Apply route in `lib/app/router/catalogue_routes.dart`, P.6 entries in
+  `lib/app/dev/catalogue/*`, the apply-segment rule (rule 3) in `lib/app/router/route_access.dart`
+  and `AppRoutes.applyPath`'s P.6 meaning; P.1's Apply only calls `onApply`. Update or delete
+  their tests (`apply_placeholder_page_test.dart`, `route_access_test.dart`, the catalogue routing
+  tests).
+
+### Routes and DI
+
+- [ ] T019 Add route constants to `lib/app/router/app_routes.dart`: `pickUniversitiesPath =
+  '/explore/pick-universities'`, `comparePath = '/explore/compare'`, `applyFormPath = '/apply'`,
+  `applyReviewPath = '/apply/review'`, `applySentPath = '/apply/sent'`, `saveQuery = 'save'`.
+  Test: `test/app/router/route_access_test.dart` (`accessOf`: the two `/explore/…` guest, the
+  three `/apply…` account; `isValidReturnPath('/apply')` true).
+
+- [ ] T020 Create `lib/app/di/apply_dependencies.dart`, `saved_dependencies.dart`,
+  `compare_dependencies.dart` with `registerApplyDependencies(GetIt sl)` etc. (empty bodies filled
+  by their stories) and call them from `lib/app/di/injection.dart` after the catalogue. Test:
+  `test/app/di/injection_test.dart` (still resolves everything).
+
+- [ ] T021 Wrap the catalogue pages in their page builders in `lib/app/router/catalogue_routes.dart`
+  with `CatalogueSlots` built by a new `lib/app/router/catalogue_slot_builders.dart` (all builders
+  null for now; stories fill them; cubits are created here with `getIt`, slot widgets only read
+  them from context: RT §2). Test: `test/app/router/catalogue_slot_builders_test.dart`.
+
+**Checkpoint**: the app runs as 005 did, minus P.6 (Apply does nothing yet); all tests green.
+
+---
+
+## Phase 3: User Story 1 — Choose a programme and pick the universities (Priority: P1) 🎯 MVP
+
+**Goal**: Apply on P.1 starts a selection and opens AP.3, listing every university offering the
+same programme (same level, same name); up to 5 can be picked.
+
+**Independent test**: spec US1 — "Diploma in Accounting" at APU → AP.3 lists the matching
+universities with APU "Your pick"; 5 ticked → AP.4; Done.
+
+- [ ] T022 [P] [US1] `ProgrammeKey` in `lib/features/apply/domain/entities/programme_key.dart`
+  (DM §1.1: "name trimmed, inner whitespace runs collapsed to one space, lower-cased"; equal when
+  name and `levelId` are equal). Test:
+  `test/features/apply/domain/entities/programme_key_test.dart` ("Diploma in accounting " ==
+  "Diploma  in Accounting"; different level ≠).
+
+- [ ] T023 [P] [US1] Entities `Offering`, `Selection` (invariants: "`1 ≤ universities.length ≤ 5`",
+  unique `universityId`, every offering's programme has the subject's key), `SwitchPreview`,
+  `ApplicationDraft` (`ownerUserId` = "the signed-in student it was filled for", `fullName`,
+  `dialCode` "`+20` by default", `phoneDigits`; `toString` hides values) in
+  `lib/features/apply/domain/entities/` (DM §2.1–2.3). Tests: `test/features/apply/domain/entities/selection_test.dart`,
+  `application_draft_test.dart`.
+
+- [ ] T024 [US1] `SelectionStore` in `lib/features/apply/data/selection_store.dart`: current
+  selection + draft, broadcast stream, implements `UserDataScope` ("Sign-out: selection, form
+  draft cleared"; expiry: kept). Test: `test/features/apply/data/selection_store_test.dart`.
+
+- [ ] T025 [US1] `SelectionRepository` contract
+  (`lib/features/apply/domain/repositories/selection_repository.dart`: `watch()`, `current`,
+  `start(Selection)`, `toggle(Offering)` → `limitReached` at 5, `remove(universityId)` (clears at
+  0), `replace(Selection)`, `clear()`, `saveDraft`, `draft`) and
+  `lib/features/apply/data/repositories/selection_repository_impl.dart` over the store. Test:
+  `test/features/apply/data/repositories/selection_repository_impl_test.dart`.
+
+- [ ] T026 [US1] `FindOfferingsUseCase` in
+  `lib/features/apply/domain/usecases/find_offerings_usecase.dart` (R6; uses
+  `CatalogueRepository.searchProgrammes` and `getUniversities`): keep exact `ProgrammeKey`
+  matches; one row per university = "the first record in catalogue order that has a fee, or the
+  first record if none has" (FR-003a); order = start university first, then the universities
+  list's order, then unlisted universities by name; unlisted → `isListed: false`, no logo or
+  location. Test: `test/features/apply/domain/usecases/find_offerings_usecase_test.dart` (the
+  Diploma in Accounting fixture: "Diploma in Accounting (ODL)" and "…- DDWP UTM Space" excluded,
+  "Diploma In Accounting" included; duplicate records at one university; a missing university;
+  two pages; a failure).
+
+- [ ] T027 [US1] Selection use cases in `lib/features/apply/domain/usecases/`:
+  `start_selection_usecase.dart` (programme + its university: no selection → new; same key → add
+  the university when fewer than 5, else `limitReached`; different key → `differentProgramme`,
+  handled in US3), `toggle_university_usecase.dart`, `remove_university_usecase.dart`,
+  `watch_selection_usecase.dart`, `clear_selection_usecase.dart`. Tests in
+  `test/features/apply/domain/usecases/` (one file each).
+
+- [ ] T028 [US1] `PickUniversitiesCubit` + freezed state in
+  `lib/features/apply/presentation/bloc/pick_universities_cubit.dart` / `_state.dart`: offerings
+  already found for the selection's `ProgrammeKey` in this session (`FindOfferingsUseCase` keeps
+  its last result per key) show at once, offline too (R15: "reads already done keep working");
+  otherwise it checks connectivity first (offline state), then loads offerings, mirrors the selection's ticks, `showAll`
+  (first 5, then "Show {n} more"), `limitReached`, `toggle`, `done` (0 ticked → selection
+  cleared). Test: `test/features/apply/presentation/bloc/pick_universities_cubit_test.dart`.
+
+- [ ] T029 [US1] AP.3 / AP.4 page `lib/features/apply/presentation/pages/pick_universities_page.dart`
+  with widgets in `lib/features/apply/presentation/widgets/` (`offering_row.dart` on
+  `AppCheckboxRow`: logo, name, "{location} · {fee} / year" or the university's programme name
+  when it differs in case only, "Your pick" tag; `offerings_limit_note.dart`; `show_more_row.dart`;
+  the Done bar "Done · {n} of 5 selected"; token-drawn loading (U.8's skeleton rows), error and
+  offline (U.9's patterns) and "No other university offers it"). Test:
+  `test/features/apply/presentation/pages/pick_universities_page_test.dart` (PTS; 13 offerings;
+  limit; disabled rows).
+
+- [ ] T030 [US1] Route AP.3 at `AppRoutes.pickUniversitiesPath` (root navigator, guest) in
+  `lib/app/router/catalogue_routes.dart` (or a new `lib/app/router/apply_routes.dart` included
+  under `/explore`): no selection → redirect to Explore (RT §1). Test:
+  `test/app/router/apply_routes_test.dart`.
+
+- [ ] T031 [US1] Apply handler: `startApplying(BuildContext, Programme)` in
+  `lib/features/apply/presentation/widgets/apply_action.dart` (calls `StartSelectionUseCase`
+  through a cubit read from context; started or added → push AP.3; `limitReached` → push AP.3,
+  which shows AP.4's note), plugged into `onApply` in `lib/app/router/catalogue_slot_builders.dart`;
+  `pushOnce` guard against double taps. Test:
+  `test/features/apply/presentation/widgets/apply_action_test.dart`.
+
+- [ ] T032 [US1] Register apply's store, repository, use cases (lazy singletons), cubits
+  (factories) and the store's `UserDataScope` in `lib/app/di/apply_dependencies.dart`. Test:
+  `test/app/di/apply_dependencies_test.dart`.
+
+**Checkpoint**: US1 independent test passes on the emulator; the selection exists in memory.
+
+---
+
+## Phase 4: User Story 2 — Keep the selection in view and review it (Priority: P1)
+
+**Goal**: the bar (AP.5) everywhere a selection matters, U.7's card, and the selection sheet
+(AP.6).
+
+**Independent test**: spec US2 — 3 picked → bar "3 of 5" on Explore, U.7 card, AP.6 lists 3,
+remove one → "2 of 5" everywhere.
+
+- [ ] T033 [US2] `SelectionCubit` (watches the selection; `remove`, `clear`) in
+  `lib/features/apply/presentation/bloc/selection_cubit.dart` / `selection_state.dart`. Test:
+  `test/features/apply/presentation/bloc/selection_cubit_test.dart`.
+
+- [ ] T034 [P] [US2] `SelectionBar` (AP.5: icon, programme name in two lines then ellipsis,
+  "{n} of 5 universities", Review) in `lib/features/apply/presentation/widgets/selection_bar.dart`;
+  hidden with no selection. Test: `test/features/apply/presentation/widgets/selection_bar_test.dart`
+  (PTS, long name, RTL).
+
+- [ ] T035 [P] [US2] U.7's "In your application" card (AP.5: programme name, "In your
+  application", Remove; only when that university is selected) in
+  `lib/features/apply/presentation/widgets/in_application_card.dart`. Test:
+  `test/features/apply/presentation/widgets/in_application_card_test.dart`.
+
+- [ ] T036 [US2] Selection sheet AP.6 in `lib/features/apply/presentation/widgets/selection_sheet.dart`
+  (`showSelectionSheet`): programme card with Change (closes, goes to Explore: US3 #4), "{n} of 5",
+  rows with remove (last one → clears and closes), "Add universities" (fewer than 5 → AP.3),
+  "Continue · {n} universities" calling an `onContinue` callback (wired in US4 / US6). Test:
+  `test/features/apply/presentation/widgets/selection_sheet_test.dart` (PTS; many universities
+  scroll).
+
+- [ ] T037 [US2] Show the bar: above the tab bar in `lib/app/router/shell_page.dart` (tab screens),
+  and through `bottomOverlay` / `universityCard` in `lib/app/router/catalogue_slot_builders.dart`
+  (U.4, U.7, P.2, P.1); its Review opens AP.6. Tests: `test/app/router/shell_page_test.dart`,
+  extend `test/app/router/catalogue_slot_builders_test.dart`.
+
+**Checkpoint**: US2 independent test passes.
+
+---
+
+## Phase 5: User Story 4 — Fill in the form, review and send (Priority: P1)
+
+**Goal**: AP.6 Continue → form (AP.7/AP.8) → Review (AP.9) → send (AP.10–AP.12) → Sent (AP.13).
+
+**Independent test**: spec US4 — signed in, 3 picked → pre-filled form → Review → Send → Sent; the
+bar is gone; offline → AP.12 with nothing lost.
+
+- [ ] T038 [P] [US4] `FullNameInput` (`FormzInput`: "required after trimming, at most 101
+  characters, any script") in `lib/features/apply/presentation/bloc/full_name_input.dart`. Test:
+  `test/features/apply/presentation/bloc/full_name_input_test.dart` (101 ok, 102 too long, spaces
+  only = empty, Arabic ok).
+
+- [ ] T039 [P] [US4] Pre-fill: `ApplicantPrefill` (`ownerUserId` = `Student.userId`, `fullName` = "first last" trimmed,
+  `dialCode`, `phoneDigits`) in `lib/features/apply/domain/entities/applicant_prefill.dart`, and
+  `splitAccountPhone` in `lib/features/apply/presentation/bloc/phone_prefill.dart`: a value
+  starting with "+" → longest matching dial code from `core/utils/country_catalog.dart` + the
+  rest; otherwise digits with a leading 0 dropped and `+20`; null → empty number, `+20` (spec
+  Assumptions; R1: an app-registered account returns `+…`). Test:
+  `test/features/apply/presentation/bloc/phone_prefill_test.dart`.
+
+- [ ] T040 [P] [US4] DTOs `ApplyRequestModel` (DM §2.4: `fullName` trimmed, `phone` =
+  `+{dial}{digits}`, `programId` = subject id as string, `programName`, `universityIds`; **no
+  `countryCode` field**) and `SubmitApplicationResponseModel` (`id`, `uniId`, `uniName?`,
+  `updated?`) in `lib/features/apply/data/models/`. Tests:
+  `test/features/apply/data/models/apply_models_test.dart` (`apply_success_200.json`,
+  `apply_updated_200.json`; the request JSON equals the captured app body's keys exactly).
+
+- [ ] T041 [US4] `ApplyRemoteDataSource` (`submit`) in
+  `lib/features/apply/data/datasources/apply_remote_data_source.dart` via `ApiClient`. Test:
+  `test/features/apply/data/datasources/apply_remote_data_source_test.dart` (fake adapter, each
+  apply fixture).
+
+- [ ] T042 [US4] `ApplyRepository` contract + `ApplyRepositoryImpl` in
+  `lib/features/apply/domain/repositories/apply_repository.dart` and
+  `lib/features/apply/data/repositories/apply_repository_impl.dart`, mapping per R7 / API §2.1: 200
+  → `ApplyOutcome.sent`; problem+json `FullName` / `Phone` / `UniversityIds` →
+  `ValidationFailure` with keys `fullName`, `phone`, `universityIds`; 400 "One or more selected
+  universities were not found." → `ApplyOutcome.universitiesGone`; 5xx → `ServerFailure`;
+  network / timeout / 401 as 003 maps them. Test:
+  `test/features/apply/data/repositories/apply_repository_impl_test.dart` (one case per row).
+
+- [ ] T043 [US4] `SubmitApplicationUseCase` (connectivity first: offline → `NetworkFailure`
+  without sending) in `lib/features/apply/domain/usecases/submit_application_usecase.dart`. Test:
+  `test/features/apply/domain/usecases/submit_application_usecase_test.dart`.
+
+- [ ] T044 [US4] `ApplyFormCubit` + state in `lib/features/apply/presentation/bloc/`: starts from
+  the stored draft when its `ownerUserId` equals the prefill's, else from the prefill (spec Edge
+  Cases: a different account refills); **an empty `ownerUserId` on either side never matches** (an
+  old session can read back an empty id), so the form refills; writes the draft on every change; `submit` validates
+  (AP.8) and emits `goToReview`. Test: `test/features/apply/presentation/bloc/apply_form_cubit_test.dart`.
+
+- [ ] T045 [US4] AP.7 / AP.8 page `lib/features/apply/presentation/pages/apply_form_page.dart`
+  (modal app bar with × and "1/2", programme card "Sending to {n} universities", Full name,
+  `AppPhoneField` with `showAppCountryCodeSheet` over `country_catalog`, the account note, Review
+  button) + widgets. × → pop, or Explore when nothing is under it. Test:
+  `test/features/apply/presentation/pages/apply_form_page_test.dart` (PTS, validation, pre-fill).
+
+- [ ] T046 [US4] `ReviewCubit` + state in `lib/features/apply/presentation/bloc/review_cubit.dart`
+  (`FormzSubmissionStatus`): `send` locks everything while in progress (AP.10); success → clear
+  selection and draft, emit `sent(universities, programme)`; `NetworkFailure` before sending → AP.12;
+  other failures → AP.11, keep everything; `ValidationFailure` → back to the form with the field
+  error; `universitiesGone` → re-check each with `CatalogueRepository.getUniversity`, remove the
+  missing ones, emit the notice (FR-034). Test:
+  `test/features/apply/presentation/bloc/review_cubit_test.dart`.
+
+- [ ] T047 [US4] AP.9–AP.12 page `lib/features/apply/presentation/pages/review_page.dart` with
+  section widgets (`review_programme_section.dart`, `review_universities_section.dart`,
+  `review_details_section.dart`, `send_failed_banner.dart`): Edit → AP.6 / AP.3 / back to the form;
+  "Send to {n} universities"; sending state; failed and offline banners with "Try again". Test:
+  `test/features/apply/presentation/pages/review_page_test.dart` (PTS; double tap sends once).
+
+- [ ] T048 [P] [US4] AP.13 page `lib/features/apply/presentation/pages/application_sent_page.dart`
+  ("Sent to {n} universities", the programme in bold, the university rows with green checks, "Go
+  to Applications" → `go(AppRoutes.applicationsPath)`, "Keep exploring" / × → Explore). Test:
+  `test/features/apply/presentation/pages/application_sent_page_test.dart`.
+
+- [ ] T049 [US4] `lib/app/router/apply_routes.dart`: `/apply`, `/apply/review`, `/apply/sent` on
+  the root navigator (account-only), no selection → Explore, Sent opened with `go` so back can't
+  return to Review (FR-015); the form route builds `ApplicantPrefill` from
+  `context.read<AuthBloc>().state` in the route builder; AP.6's `onContinue` for a signed-in
+  student → push `/apply`. Test: `test/app/router/apply_routes_test.dart`.
+
+- [ ] T050 [US4] Finish `lib/app/di/apply_dependencies.dart` (data source, repository, use cases,
+  form and review cubits). Test: extend `test/app/di/apply_dependencies_test.dart`.
+
+**Checkpoint**: the apply MVP (US1 + US2 + US4) works end to end on dev; the server answers 200.
+
+---
+
+## Phase 6: User Story 3 — Change the programme (Priority: P2)
+
+**Goal**: AP.2 asks before switching; incompatible universities are removed with a notice.
+
+**Independent test**: spec US3 — 3 picked for Accounting; Apply on Business Admin at APU → AP.2
+(APU kept, 2 removed) → Switch → bar shows the new programme, notice "2 removed".
+
+- [ ] T051 [US3] `PreviewSwitchUseCase` and `SwitchProgrammeUseCase` in
+  `lib/features/apply/domain/usecases/`: kept = selected universities offering the new key (via
+  `FindOfferingsUseCase`), removed = the rest, `added` = the university the new programme was
+  opened at "when there is room" (DM §2.2); switching replaces the selection and reports the
+  removed count. Tests in `test/features/apply/domain/usecases/`.
+
+- [ ] T052 [US3] AP.2 sheet `lib/features/apply/presentation/widgets/switch_programme_sheet.dart`
+  (`AppConfirmSheet`'s layout: icon, "Switch to {programme}?", body, kept / removed rows,
+  "Switch programme", "Keep {programme}"). Test:
+  `test/features/apply/presentation/widgets/switch_programme_sheet_test.dart` (PTS).
+
+- [ ] T053 [US3] `startApplying` handles `differentProgramme`: AP.2 → Switch → replace, push AP.3,
+  neutral snackbar with the removed count; Keep / dismiss → nothing. AP.6's Change → close +
+  Explore. Files: `lib/features/apply/presentation/widgets/apply_action.dart`,
+  `selection_sheet.dart`. Test: extend `apply_action_test.dart`.
+
+**Checkpoint**: US3 independent test passes.
+
+---
+
+## Phase 7: User Story 5 — Warn before applying twice (Priority: P2)
+
+**Goal**: Review marks universities already applied to for this programme; the lost-reply check
+avoids a second send. **The list shape is PROVISIONAL** (R8).
+
+**Independent test**: spec US5 — send Accounting to APU, select APU + MAHSA again → Review marks
+APU "Already applied".
+
+- [ ] T054 [P] [US5] DTOs `PastApplicationModel` (`id`, `fullName`, `phone`, `countryCode`,
+  `programId`, `programName`, `uniId`, `uniName`; `toString` hides the personal ones) and the
+  list reader (`data` as a list **or** one object) in `lib/features/apply/data/models/`; mapping
+  to `PastApplication` (DM §2.6: `uniId` "split on `,`, trimmed, parsed; bad parts dropped";
+  `programId` parsed or null). Test: `test/features/apply/data/models/past_application_model_test.dart`
+  (`mine_one_200.json`, `mine_one_two_universities_200.json`, `mine_list_PROVISIONAL.json`
+  flagged, `"5, x,6"`).
+
+- [ ] T055 [US5] `getPastApplications` on `ApplyRemoteDataSource` / `ApplyRepository`: 400 "No
+  application yet." → `[]`; other failures stay failures. Use case
+  `lib/features/apply/domain/usecases/get_past_applications_usecase.dart`. Tests: extend the data
+  source and repository tests (`mine_none_400.json`), add the use case test.
+
+- [ ] T056 [US5] `CheckDuplicatesUseCase` in
+  `lib/features/apply/domain/usecases/check_duplicates_usecase.dart` → `DuplicateCheck`
+  (`alreadyApplied`, `checked`, `seenRecordIds`): same normalised `programName` as the subject and
+  a selected university id; when `programId` parses and the catalogue has it, its level must
+  match; a failure or more than 5 s → `checked: false`. Test:
+  `test/features/apply/domain/usecases/check_duplicates_usecase_test.dart`.
+
+- [ ] T057 [US5] Review integration in `review_cubit.dart`: run the check on open; mark rows
+  "Already applied" and show the notice (token-drawn,
+  `lib/features/apply/presentation/widgets/already_applied_notice.dart`); removing a marked one
+  clears its mark; "send anyway" allowed. Lost reply (FR-018): after a timeout or dropped
+  connection, Try again re-reads the list and opens Sent without sending only when a record **not
+  in `seenRecordIds`** has the subject's name and covers every selected university; no baseline →
+  send again. Tests: extend `review_cubit_test.dart` (an older matching record never counts), add
+  `already_applied_notice_test.dart`, extend `review_page_test.dart`.
+
+**Checkpoint**: US5 independent test passes; the PROVISIONAL list is flagged in the fixture README.
+
+---
+
+## Phase 8: User Story 6 — A guest builds a selection, then signs in (Priority: P2)
+
+**Goal**: guests reach AP.6; Continue asks them to sign in and lands on the form with the
+selection.
+
+**Independent test**: spec US6 — guest, 3 picked → Continue → G.3 → Sign in → AP.7 with the 3.
+
+- [ ] T058 [US6] AP.6's `onContinue` for a guest: `requireAccount(context, returnTo:
+  AppRoutes.applyFormPath, prompt: …)` with G.3's "Sign in to apply" copy naming the programme, in
+  `lib/app/router/catalogue_slot_builders.dart` / `lib/app/router/shell_page.dart` (wherever the
+  sheet opens). Test: `test/app/router/guest_apply_flow_test.dart`: Sign in → `/apply` with the
+  selection; Create account → Account created → Continue → `/apply`; "Stay as a guest" and back
+  from Sign in keep the selection and the guest.
+
+- [ ] T059 [US6] Expiry and account switch: a test in `test/app/router/apply_expiry_flow_test.dart`
+  — session expires on Review → Sign in (`from` = Review, rule 8) → same student → Review with the
+  selection; a different student (`returnAllowed: false`) → Explore, selection kept, the form
+  refilled from the new account (draft owner rule). Sign-out clears the selection (T024's scope).
+
+**Checkpoint**: US6 independent test passes.
+
+---
+
+## Phase 9: User Story 7 — Save programmes and use the Saved list (Priority: P2)
+
+**Goal**: hearts on P.1 and in Saved, stored on the account; F.1–F.9.
+
+**Independent test**: spec US7 — save 3, Saved lists them; remove + Undo; guest heart → F.9 →
+sign in → saved.
+
+- [ ] T060 [P] [US7] DTOs in `lib/features/saved/data/models/`: `WishlistItemModel` (`id`,
+  `programId`, `createdDate` with or without offset, `program` nullable) with
+  `WishlistProgramModel` (DM §3.1 fields), `WishlistEntryModel` (add reply); `toEntity` →
+  `SavedProgramme` (`lib/features/saved/domain/entities/saved_programme.dart`); an item with
+  `program: null` dropped. The logo uses 005's image rule: move `CatalogueImageUrl` from
+  `lib/features/catalogue/data/catalogue_image_url.dart` to `lib/core/network/image_url.dart`
+  (unchanged; catalogue's two models re-import it; its test moves to
+  `test/core/network/image_url_test.dart`) so saved doesn't import catalogue `data/`. Test:
+  `test/features/saved/data/models/wishlist_models_test.dart` (every saved fixture; the
+  PROVISIONAL null one).
+
+- [ ] T061 [US7] `SavedRemoteDataSource` (`list`, `add(programmeId)`, `remove(programmeId)`) in
+  `lib/features/saved/data/datasources/saved_remote_data_source.dart`. Test:
+  `test/features/saved/data/datasources/saved_remote_data_source_test.dart`.
+
+- [ ] T062 [US7] `SavedStore` in `lib/features/saved/data/saved_store.dart` (`SavedState`: idle /
+  loading / loaded(list, pending ids) / failed; one shared load future; optimistic add to the top
+  and remove with restore-at-index; broadcast stream; `UserDataScope`: cleared on sign-out **and**
+  expiry). Test: `test/features/saved/data/saved_store_test.dart`.
+
+- [ ] T063 [US7] `SavedRepository` + impl (`lib/features/saved/domain/repositories/`,
+  `lib/features/saved/data/repositories/`): `load({refresh})`, `watch()`, `save(id)` → `SaveOutcome`
+  (400 "Program not found." → `programmeGone`), `remove(id)` → `RemoveOutcome` (200 or 400
+  "Program is not in the wishlist." → `removed`); failures roll the store back. Test:
+  `test/features/saved/data/repositories/saved_repository_impl_test.dart` (each fixture, rollback).
+
+- [ ] T064 [US7] Use cases in `lib/features/saved/domain/usecases/`: `load_saved_usecase.dart`,
+  `watch_saved_usecase.dart`, `save_programme_usecase.dart`, `remove_saved_programme_usecase.dart`
+  (connectivity first: offline → `NetworkFailure`, nothing changes: FR-023). Tests in
+  `test/features/saved/domain/usecases/`.
+
+- [ ] T065 [US7] `HeartCubit` (one programme: saved / pending; toggle; effects `saved` → F.7,
+  `failed` → F.8 with Retry, `offline`, `programmeGone` → notice) in
+  `lib/features/saved/presentation/bloc/heart_cubit.dart`. Test:
+  `test/features/saved/presentation/bloc/heart_cubit_test.dart`.
+
+- [ ] T066 [US7] `HeartButton` in `lib/features/saved/presentation/widgets/heart_button.dart`
+  (`AppIconButton` outlined, `selected`; guest → `requireAccount` with F.9's prompt and `returnTo`
+  = P.1's location + `save=1`), plugged into `programmeBarLeading` in
+  `lib/app/router/catalogue_slot_builders.dart`. Test:
+  `test/features/saved/presentation/widgets/heart_button_test.dart`.
+
+- [ ] T067 [US7] Pending save: `onProgrammeOpened` reads `save=1` once; signed in → save, F.7,
+  then `replace` the location without the flag (R9). Files: `lib/app/router/catalogue_slot_builders.dart`,
+  `lib/app/router/catalogue_routes.dart`. Test: `test/app/router/guest_save_flow_test.dart` (Sign
+  in and Create account paths; back doesn't save twice).
+
+- [ ] T068 [US7] `SavedCubit` (list states, refresh, `remove` with Undo, failed removal restores)
+  in `lib/features/saved/presentation/bloc/saved_cubit.dart`. Test:
+  `test/features/saved/presentation/bloc/saved_cubit_test.dart`.
+
+- [ ] T069 [US7] Saved page F.1, F.3–F.6 in `lib/features/saved/presentation/pages/saved_page.dart`
+  + widgets (`saved_row.dart`: logo, name, "{university} · {fee} / year", heart; the account note;
+  Compare button shown with 2 or more; pull to refresh; "Removed from Saved" + Undo snackbar).
+  Test: `test/features/saved/presentation/pages/saved_page_test.dart` (PTS, every state).
+
+- [ ] T070 [US7] Saved tab: signed in → `SavedPage`, guest → G.4 (005), in
+  `lib/app/router/tab_root_page.dart`; register saved in `lib/app/di/saved_dependencies.dart`
+  (store's scope too). Tests: `test/app/router/tab_root_page_test.dart`,
+  `test/app/di/saved_dependencies_test.dart`.
+
+**Checkpoint**: US7 independent test passes (two emulators or clear data for "another phone").
+
+---
+
+## Phase 10: User Story 8 — Compare programmes side by side (Priority: P2)
+
+**Goal**: add from P.1 (C.4, C.5) and Saved (F.2); C.1–C.3, C.6; guests too.
+
+**Independent test**: spec US8 — guest adds 3 → View → C.1 → only differences → remove → C.3 →
+C.6.
+
+- [ ] T071 [P] [US8] `Comparison` entity (DM §4.1: "0–3, unique by `id`, in the order added";
+  `add` → `full` at 3, `remove`, `replaceWith`) in `lib/features/compare/domain/entities/comparison.dart`,
+  `ComparisonStore` in `lib/features/compare/data/comparison_store.dart`, repository contract + impl,
+  use cases `add_to_comparison_usecase.dart`, `remove_from_comparison_usecase.dart`,
+  `replace_comparison_usecase.dart`, `watch_comparison_usecase.dart`. Tests mirrored under
+  `test/features/compare/`.
+
+- [ ] T072 [P] [US8] `ComparisonTable` builder (DM §4.2: rows programme, fee, duration, level,
+  study mode, intakes, and scholarship "only when some programme has one"; each row hidden when
+  `allMissing`, or when "only differences" is on and `allSame`; values formatted as P.1 does, by
+  compare's own small formatter over the `Programme` entity and `core/utils/`, since compare can't
+  import catalogue `presentation/`) and
+  `shortUniversityName` in `lib/features/compare/presentation/widgets/`. Tests:
+  `comparison_table_test.dart`, `short_university_name_test.dart` (all missing → hidden; all same
+  → grey; "Not listed").
+
+- [ ] T073 [US8] `CompareCubit`: the stored `Programme`s render at once (offline too: spec Edge
+  Cases); a refresh through catalogue's `GetProgrammeUseCase` updates them, a network or timeout
+  failure keeps them, and only a confirmed not-found removes one with the notice (FR-034);
+  `onlyDifferences` toggle; in `lib/features/compare/presentation/bloc/compare_cubit.dart`. Test:
+  `test/features/compare/presentation/bloc/compare_cubit_test.dart`.
+
+- [ ] T074 [US8] Compare page `lib/features/compare/presentation/pages/compare_page.dart` with
+  `compare_table_view.dart` (label column pinned at the start, programme columns scrolling
+  sideways when 3 don't fit, RTL mirrored, column header logo + short name + remove, a tap opens
+  P.1) and C.6 (`compare_needs_more_view.dart`: "Open Saved" for signed-in students only). Route
+  `AppRoutes.comparePath` (root, guest) in `lib/app/router/catalogue_routes.dart`. Tests:
+  `test/features/compare/presentation/pages/compare_page_test.dart` (PTS; 360 × 640 scrolls),
+  extend `apply_routes_test.dart` or `catalogue_routes_test.dart`.
+
+- [ ] T075 [US8] `CompareButton` (hero, `selected` when in the comparison; C.4 snackbar with View;
+  C.5 at 3) in `lib/features/compare/presentation/widgets/compare_button.dart`, plugged into
+  `programmeHeroAction`; register compare in `lib/app/di/compare_dependencies.dart`. Tests:
+  `compare_button_test.dart`, `test/app/di/compare_dependencies_test.dart`.
+
+- [ ] T076 [US8] F.2 pick-to-compare mode in `saved_page.dart` (header "{n} of {total} selected",
+  Cancel, `AppCheckboxRow`s, a fourth can't be picked, "Compare {n} programmes" enabled at 2 →
+  `ReplaceComparisonUseCase` through a cubit created in the Saved route builder → push compare).
+  Test: extend `saved_page_test.dart`.
+
+**Checkpoint**: US8 independent test passes, as a guest and signed in.
+
+---
+
+## Phase 11: Polish & cross-cutting
+
+- [ ] T077 FR-034 end to end: a programme or university missing on the next load is removed from
+  the selection, the comparison and the Saved view with the notice. Test:
+  `test/features/left_the_catalogue_flow_test.dart`.
+
+- [ ] T078 [P] Privacy (FR-033, R14): the apply body and a `mine` reply through `Redactor` show no
+  name or phone; `toString` of the draft, prefill, form and review states, `Student` hides them.
+  Test: `test/features/apply/no_pii_in_logs_test.dart`.
+
+- [ ] T079 [P] Dev previews of every state for Maro's review (AP.1–AP.13, F.1–F.9, C.1–C.6 and
+  the token-drawn ones) in `lib/app/dev/apply/`, `lib/app/dev/saved/`, `lib/app/dev/compare/`, linked
+  from `lib/app/dev/dev_tools_page.dart`, as 005's catalogue previews. Test:
+  `test/app/dev/previews_smoke_test.dart`.
+
+- [ ] T080 [P] Router flows from RT §1 in one suite: `test/app/router/spec006_routing_test.dart`
+  (guest Continue → sign in / create account → `/apply`; F.9 → P.1 saved, flag gone; Sent → back →
+  Explore; `accessOf` for each new path; cold `/apply` with no selection → Explore).
+
+- [ ] T081 [P] Docs: `docs/design/programs/README.md` (P.6 rows → removed, AP flow), the code maps
+  in `docs/design/apply/README.md`, `favourites/README.md`, `compare/README.md`;
+  `specs/005-university-discovery/contracts/catalogue-routing.md` note (P.6 removed, slots);
+  the fixture READMEs.
+
+- [ ] T082 Finish `specs/006-apply-saved-compare/strings-for-review.md` with every no-frame string
+  (key, EN, AR, where).
+
+- [ ] T083 Coverage: `fvm flutter test --coverage` then `fvm dart run tool/check_coverage.dart`:
+  domain + data ≥ 80%, blocs/cubits ≥ 80% for `features/apply`, `saved`, `compare`.
+
+- [ ] T084 Device checks on the emulator (quickstart scenarios 1–8), EN and AR, text scale 1.3,
+  360 × 640, **after asking Maro for the account** (his or a throwaway); masked UI dumps where the
+  name, email or phone shows. Record results in `specs/006-apply-saved-compare/quickstart.md`.
+  iOS simulator: not available on Linux (recorded as open, as 004/005).
+
+- [ ] T085 Maro reviews the Claude-drawn and token-drawn frames and `strings-for-review.md` on the
+  emulator; apply his changes.
+
+- [ ] T086 At the PR: CLAUDE.md §15 row 006 → 🟡 with what it waits on (T084 iOS, T085, the
+  backend blocker); PR into `dev` with spec link, what changed, EN + AR screenshots (no personal
+  data), test notes, the PROVISIONAL list and `countryCode` as release blockers; no Claude
+  signature line in the PR body. ✅ only once the blockers clear and Maro approves.
+
+---
+
+## Dependencies & execution order
+
+### Phases
+
+- **Phase 1 (Setup)**: no dependency.
+- **Phase 2 (Foundational)**: after Phase 1. Blocks every story.
+- **US1 (Phase 3)** → **US2 (Phase 4)** → **US4 (Phase 5)**: the apply MVP, in order (the bar
+  needs a selection; Continue needs the sheet).
+- **US3 (Phase 6)**: after US1 (uses `FindOfferings` and `startApplying`).
+- **US5 (Phase 7)**: after US4 (extends `ReviewCubit`).
+- **US6 (Phase 8)**: after US2 and US4 (Continue, `/apply`).
+- **US7 (Phase 9)**: after Phase 2 only; independent of the apply stories.
+- **US8 (Phase 10)**: after Phase 2; T076 (F.2) needs US7.
+- **Polish (Phase 11)**: after the stories it covers.
+
+### Within a story
+
+Entities → stores / data sources → repositories → use cases → cubits → widgets / pages → routes
+and slots → DI.
+
+## Parallel examples
+
+- Phase 2: T005, T007, T008, T009, T010, T011, T012, T013 together (different files).
+- US1: T022 and T023 together, then T024–T027.
+- US2: T034 and T035 together after T033.
+- US4: T038, T039, T040 together; T048 beside T047.
+- US7 and US8 can run beside the apply stories once Phase 2 is done (different features).
+
+## Implementation strategy
+
+### MVP: pick a programme, several universities, and send one application
+
+Phases 1–5 (US1, US2, US4). Stop and validate quickstart scenario 1 on dev.
+
+### Incremental delivery
+
+1. MVP (US1 + US2 + US4).
+2. US3 (switch), US6 (guest sign-in), US5 (duplicates, PROVISIONAL list).
+3. US7 (Saved), then US8 (compare).
+4. Polish, device checks, Maro's review, PR.
+
+## Notes
+
+- Release blockers (CLAUDE.md §15): the backend's one-application-per-send change with a real
+  `mine` list capture (replaces `mine_list_PROVISIONAL.json`), and `countryCode`'s meaning;
+  prod answering `Wishlist` and `programs`.
+- Commit only when Maro asks; Conventional Commits (`feat(apply): …`, `feat(saved): …`,
+  `feat(compare): …`, `test(…)`, `docs(006): …`).

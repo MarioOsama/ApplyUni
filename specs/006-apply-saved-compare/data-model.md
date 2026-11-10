@@ -142,6 +142,10 @@ programme has one.
 `Student` gains `phoneNumber: String?` from `login.user.phoneNumber`, saved with the other student
 details in secure storage. Old stored sessions read it as null.
 
+`Student` also gains `userId: String`, the session's `userId` (`user.id` at sign-in, the stored
+user id when a session is read back), because `AuthState.authenticated` carries only the student
+and the draft's owner rule (§2.3) needs it. No new storage. `toString` hides both fields.
+
 ## 6. Core
 
 `UserDataScope` (`core/storage/user_data_cleaner.dart`): `onSignedOut()`, `onSessionExpired()`.
