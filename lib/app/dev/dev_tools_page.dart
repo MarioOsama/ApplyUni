@@ -21,6 +21,8 @@ import 'package:go_router/go_router.dart';
 /// - a link to the sample flow, which covers the tab bar;
 /// - a link to the Recovery screens, spec 004's pages in every state
 ///   without a real email;
+/// - a link to the Catalogue screens, spec 005's screens in every state
+///   without the server;
 /// - "Open location", which goes to any app location, as opening a
 ///   university or programme by its identifier would (spec 005, US6);
 /// - "Simulate session expiry", which ends the session as a 401 on the
@@ -104,6 +106,13 @@ class DevToolsPage extends StatelessWidget {
                   leading: const AppRowLeading.icon(AppIcons.keyRound),
                   trailing: AppRowTrailing.chevron,
                   onTap: () => context.pushNamed(AppRoutes.devRecovery),
+                ),
+                AppListRow(
+                  title: 'Catalogue screens',
+                  subtitle: 'Every 005 screen and state, no server',
+                  leading: const AppRowLeading.icon(AppIcons.building2),
+                  trailing: AppRowTrailing.chevron,
+                  onTap: () => context.pushNamed(AppRoutes.devCatalogue),
                 ),
               ],
             ),

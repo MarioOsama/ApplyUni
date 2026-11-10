@@ -58,3 +58,22 @@ Notes
 - U.7's heart and share buttons, and "Ask a counsellor" on U.3, are hidden in spec 005 (saving is
   spec 006, Contact Us spec 011).
 - Images: `assets/` holds the logos and photos used in the frames (copies of abeereducation.com files).
+
+## Implemented by (spec 005)
+
+The files that build each frame, EN and AR alike. Dev tools → "Catalogue screens" (dev flavor)
+opens each state on its own, with no server.
+
+| # | Files |
+|---|---|
+| U.1 | `lib/features/catalogue/presentation/pages/explore_page.dart`, `lib/features/catalogue/presentation/widgets/explore_header.dart`, `lib/features/catalogue/presentation/widgets/level_chip_row.dart`, `lib/features/catalogue/presentation/widgets/field_grid.dart`, `lib/features/catalogue/presentation/widgets/field_tile_grid.dart`, `lib/features/catalogue/presentation/widgets/universities_carousel.dart` |
+| U.2 | `lib/features/catalogue/presentation/pages/field_results_page.dart`, `lib/features/catalogue/presentation/widgets/field_results_list.dart`, `lib/features/catalogue/presentation/widgets/field_university_card.dart`, `lib/features/catalogue/presentation/widgets/programme_row.dart` |
+| U.3 | `lib/features/catalogue/presentation/pages/field_results_page.dart` |
+| U.17 All fields (no frame, token-drawn; Maro, 2026-11-09) | `lib/features/catalogue/presentation/pages/all_fields_page.dart`, `lib/features/catalogue/presentation/widgets/field_tile_grid.dart` |
+| U.4, U.5, U.6, U.11 | `lib/features/catalogue/presentation/pages/universities_page.dart`, `lib/features/catalogue/presentation/widgets/universities_list_view.dart` |
+| U.7 | `lib/features/catalogue/presentation/pages/university_details_page.dart`, `lib/features/catalogue/presentation/widgets/university_details_view.dart`, `lib/features/catalogue/presentation/widgets/university_header.dart`, `lib/features/catalogue/presentation/widgets/university_stat_tiles.dart`, `lib/features/catalogue/presentation/widgets/about_section.dart`, `lib/features/catalogue/presentation/widgets/programmes_section.dart` |
+| U.7 level sheet (no frame) | `lib/core/widgets/app_picker_sheet.dart`, `lib/features/catalogue/presentation/widgets/programmes_section.dart` |
+| U.8 | `lib/features/catalogue/presentation/widgets/catalogue_skeleton.dart` |
+| U.9, U.12, U.13, U.15, U.16 | `lib/features/catalogue/presentation/widgets/catalogue_status_view.dart`, `lib/features/catalogue/presentation/widgets/catalogue_banners.dart` |
+| U.10 | `lib/features/catalogue/presentation/widgets/not_found_view.dart` |
+| U.14 | `lib/features/catalogue/presentation/widgets/university_details_skeleton.dart` |

@@ -2,7 +2,11 @@
 
 Real responses from the Abeer System API **dev server** for spec 005 (university and programme
 discovery), used by the catalogue DTO, data source and repository tests
-(`specs/005-university-discovery/contracts/catalogue-api.md`).
+(`specs/005-university-discovery/contracts/catalogue-api.md`). The 20 replies below parse to
+their DTOs in `test/features/catalogue/data/models/models_test.dart`; the data source and
+repository tests (`catalogue_remote_data_source_test.dart`, `catalogue_repository_impl_test.dart`)
+answer requests with them and map `program_not_found_400.json` to not found. The audits and flow tests reuse them too. Checked against the final tests
+on 2026-11-09 (T072).
 
 Each file has the shape of `test/fixtures/api/core/`:
 

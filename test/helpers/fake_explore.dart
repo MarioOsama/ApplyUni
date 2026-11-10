@@ -28,6 +28,10 @@ void registerFakeExplore([GetIt? locator]) {
       initialState: fakeExploreState,
     );
     when(cubit.load).thenAnswer((_) async {});
+    // All fields (U.17) starts its own cubit on Explore's level.
+    when(
+      () => cubit.load(levelId: any(named: 'levelId')),
+    ).thenAnswer((_) async {});
     when(cubit.refresh).thenAnswer((_) async {});
     when(() => cubit.selectLevel(any())).thenReturn(null);
     when(() => cubit.applyReturnedLevel(any())).thenReturn(null);

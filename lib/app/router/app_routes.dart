@@ -131,6 +131,13 @@ abstract final class AppRoutes {
   /// stays. Takes [levelQuery]. Build it with [fieldLocation].
   static const String exploreFieldPath = '/explore/field/:$fieldIdParam';
 
+  /// Name of All fields (U.17, spec 005 FR-041).
+  static const String exploreFields = 'exploreFields';
+
+  /// Path of All fields, inside the Explore branch so the tab bar stays.
+  /// Takes [levelQuery]. Build it with [fieldsLocation].
+  static const String exploreFieldsPath = '/explore/fields';
+
   /// Name of the universities list and its search (U.4).
   static const String universities = 'universities';
 
@@ -196,6 +203,10 @@ abstract final class AppRoutes {
   /// The location of field [fieldId]'s results, at [levelId] if any.
   static String fieldLocation(int fieldId, {int? levelId}) =>
       _location('/explore/field/$fieldId', {levelQuery: levelId});
+
+  /// The location of All fields, at Explore's [levelId] if any.
+  static String fieldsLocation({int? levelId}) =>
+      _location(exploreFieldsPath, {levelQuery: levelId});
 
   /// The location of the universities list, focusing its search when
   /// [focus] is true, carrying Explore's [levelId] if any.
@@ -298,6 +309,12 @@ abstract final class AppRoutes {
 
   /// Path of the dev-only Recovery screens, on the root navigator.
   static const String devRecoveryPath = '/dev/recovery';
+
+  /// Name of the dev-only Catalogue screens (spec 005, T074).
+  static const String devCatalogue = 'devCatalogue';
+
+  /// Path of the dev-only Catalogue screens, on the root navigator.
+  static const String devCataloguePath = '/dev/catalogue';
 
   /// Name stem of the dev-only sample sub-screen nested in each tab.
   ///

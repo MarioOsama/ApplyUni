@@ -62,10 +62,9 @@ class FieldResultsCubit extends Cubit<FieldResultsState> {
         levelId: levelId,
       ),
     );
-    final offline = await _isOffline();
-    if (!_isCurrent(generation)) return;
-    if (offline) return emit(_failed(const Failure.network()));
-
+    // The overview comes first even offline: Explore has cached it, so
+    // U.13 keeps the field's name and level chips over the offline state.
+    // The results fetch then reports offline without a request.
     final overview = await _getOverview(const RefreshParams());
     if (!_isCurrent(generation)) return;
     switch (overview) {

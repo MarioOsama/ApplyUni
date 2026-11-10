@@ -667,6 +667,35 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String exploreSeeAllUniversitiesLabel(int count) {
+    return 'See all $count universities';
+  }
+
+  @override
+  String exploreSeeAllFieldsLabel(int count) {
+    return 'See all $count fields';
+  }
+
+  @override
+  String fieldsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fields',
+      one: '1 field',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String allFieldsSummary(String fields, String programmes) {
+    return '$fields · $programmes';
+  }
+
+  @override
+  String get allFieldsEmptyTitle => 'No fields yet';
+
+  @override
   String universitiesCountIn(int count, String country) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

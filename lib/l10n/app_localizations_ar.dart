@@ -665,6 +665,38 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String exploreSeeAllUniversitiesLabel(int count) {
+    return 'عرض كل الجامعات ($count)';
+  }
+
+  @override
+  String exploreSeeAllFieldsLabel(int count) {
+    return 'عرض كل المجالات ($count)';
+  }
+
+  @override
+  String fieldsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مجال',
+      many: '$count مجالاً',
+      few: '$count مجالات',
+      two: 'مجالان',
+      one: 'مجال واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String allFieldsSummary(String fields, String programmes) {
+    return '$fields · $programmes';
+  }
+
+  @override
+  String get allFieldsEmptyTitle => 'لا توجد مجالات بعد';
+
+  @override
   String universitiesCountIn(int count, String country) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

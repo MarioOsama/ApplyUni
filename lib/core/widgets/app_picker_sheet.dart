@@ -1,6 +1,7 @@
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_colors_extension.dart';
 import 'package:apply_uni_app/core/theme/app_radii.dart';
+import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/widgets/app_list_row.dart';
@@ -53,6 +54,15 @@ Future<T?> showAppPickerSheet<T extends Object>(
   // the sheet instead of being cut at half the screen.
   isScrollControlled: true,
   useSafeArea: true,
+  // A tall sheet (many rows, Arabic at text scale 1.3) still leaves a full
+  // tap target of the dimmed page above it, which [closeLabel] announces
+  // (spec 005, T068).
+  constraints: BoxConstraints(
+    maxHeight:
+        MediaQuery.sizeOf(context).height -
+        MediaQuery.paddingOf(context).top -
+        AppSizes.minTapTarget,
+  ),
   backgroundColor: AppColors.white,
   shape: RoundedRectangleBorder(
     borderRadius: BorderRadius.vertical(top: AppRadii.sheet),

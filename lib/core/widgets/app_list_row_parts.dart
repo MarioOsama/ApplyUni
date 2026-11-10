@@ -9,8 +9,12 @@ sealed class AppRowLeading {
 
   /// A university logo: 40, r10, white behind it and a Line hairline
   /// around it. Null, loading or broken shows a placeholder of the same
-  /// size. Decorative: the title already names the university (FR-044).
-  const factory AppRowLeading.logo(ImageProvider? image) = AppRowLogoLeading;
+  /// size. Announced as [semanticLabel] when one is given (spec 005,
+  /// FR-039); decorative otherwise, as the title names the university.
+  const factory AppRowLeading.logo(
+    ImageProvider? image, {
+    String? semanticLabel,
+  }) = AppRowLogoLeading;
 
   /// A bare navy glyph, usually an `AppIcons` constant, Raspberry Deep in
   /// an accent row. Decorative.
@@ -33,10 +37,13 @@ sealed class AppRowLeading {
 /// [AppRowLeading.logo].
 final class AppRowLogoLeading extends AppRowLeading {
   /// See [AppRowLeading.logo].
-  const AppRowLogoLeading(this.image);
+  const AppRowLogoLeading(this.image, {this.semanticLabel});
 
   /// The logo, or null for the placeholder.
   final ImageProvider? image;
+
+  /// What a screen reader announces for the logo, or null to leave it out.
+  final String? semanticLabel;
 }
 
 /// [AppRowLeading.icon].

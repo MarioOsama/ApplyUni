@@ -20,6 +20,14 @@ class CatalogueBanners extends StatelessWidget {
   /// Why the last pull failed while the content stayed, or null.
   final Failure? refreshFailure;
 
+  // A 401 reaches a catalogue screen only from a guest (a signed-in
+  // student's ends the session first, 003), so it reads as a plain error,
+  // never "Your session has expired" (spec Edge Cases, T080).
+  static String _message(Failure failure, BuildContext context) =>
+      failure is UnauthorizedFailure
+      ? context.l10n.errorUnknown
+      : failureMessage(failure, context.l10n);
+
   @override
   Widget build(BuildContext context) {
     final offline = context.select<ConnectivityCubit, bool>(
@@ -30,7 +38,7 @@ class CatalogueBanners extends StatelessWidget {
         ? const OfflineBanner()
         : refreshFailure == null
         ? null
-        : AppBanner.error(body: failureMessage(refreshFailure, context.l10n));
+        : AppBanner.error(body: _message(refreshFailure, context));
     if (banner == null) return const SizedBox.shrink();
     return Padding(
       padding: EdgeInsetsDirectional.only(

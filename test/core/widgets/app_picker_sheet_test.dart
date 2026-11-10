@@ -1,3 +1,4 @@
+import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/widgets/app_list_row.dart';
 import 'package:apply_uni_app/core/widgets/app_picker_sheet.dart';
 import 'package:flutter/material.dart';
@@ -29,6 +30,7 @@ Future<void> _pumpOpener(
   Locale locale = const Locale('en'),
   Size size = ComponentLayout.designSize,
   double textScale = 1,
+  List<String> levels = _levels,
 }) async {
   await pumpComponent(
     tester,
@@ -40,7 +42,7 @@ Future<void> _pumpOpener(
           title: 'Level',
           items: [
             const AppPickerItem(label: 'All levels', value: 'all'),
-            for (final level in _levels)
+            for (final level in levels)
               AppPickerItem(label: level, value: level),
           ],
           selected: 'Diploma',
@@ -144,6 +146,42 @@ void main() {
       await tester.tap(find.textContaining('Doctor'));
       await tester.pumpAndSettle();
       expect(result.value, 'Doctor');
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+
+  testWidgets('a tall sheet leaves a full tap target of the page above it, '
+      'and a tap there pops null (T068)', (tester) async {
+    for (final locale in ComponentLayout.locales) {
+      final result = _Result();
+      await _pumpOpener(
+        tester,
+        result,
+        locale: locale,
+        size: ComponentLayout.smallSize,
+        textScale: ComponentLayout.largeTextScale,
+        // U.7's longest level list is 11 rows; twice the sample is more.
+        levels: [..._levels, ..._levels.map((level) => '$level 2')],
+      );
+      final sheet = tester.getRect(find.byType(BottomSheet));
+      // The rows are taller than the screen, so only the cap holds the
+      // sheet down.
+      final list = tester.state<ScrollableState>(
+        find.descendant(
+          of: find.byType(AppPickerSheet<String>),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(list.position.maxScrollExtent, greaterThan(0));
+      expect(
+        sheet.top,
+        greaterThanOrEqualTo(AppSizes.minTapTarget - 0.5),
+        reason: locale.languageCode,
+      );
+      await tester.tapAt(Offset(sheet.center.dx, sheet.top / 2));
+      await tester.pumpAndSettle();
+      expect(result.returned, isTrue);
+      expect(result.value, isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     }
   });

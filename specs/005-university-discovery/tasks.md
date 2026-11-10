@@ -1667,7 +1667,7 @@ reopen → still a guest; sign in, sign out → Sign in (spec US9).
 
 ## Phase 13: Polish & cross-cutting concerns
 
-- [ ] T068 [P] Audit: add every 005 screen to a new `test/audit/catalogue_audit_screens.dart`,
+- [X] T068 [P] Audit: add every 005 screen to a new `test/audit/catalogue_audit_screens.dart`,
   opened through the real routes on fixture-backed fakes. The screens:
   - U.1–U.16;
   - P.1, P.2, P.3, P.5–P.10;
@@ -1680,18 +1680,73 @@ reopen → still a guest; sign in, sign out → Sign in (spec US9).
   the offline banner over content) and the bidi cases to `rtl_bidi_text_test.dart` (fees,
   durations, intakes, mixed-script names). Fix what the audit finds; record any accepted
   exception here with Maro's OK.
-- [ ] T069 [P] `test/features/catalogue/no_pii_in_logs_test.dart`: drive Explore → U.4 → type
+  - Done 2026-11-09. Changes from the task text:
+    - The catalogue screens have their own audit test, `test/audit/catalogue_screens_audit_test.dart`
+      (a copy of `auth_screens_audit_test.dart`, which keeps its own count). It runs a no-overflow
+      matrix: 360 × 640 and 440 × 956, EN and AR, at 1.0, at 1.0 with the keyboard up and at 1.3
+      with the keyboard up. It also runs the tap targets at 360 × 640 × 1.3. They are also registered in
+      `tap_target_guideline_test.dart` and `small_screen_sweep_test.dart`, in a `catalogue` group
+      with its own setUp, so the gallery and tab screens keep the fake Explore they were written
+      against.
+    - `catalogue_audit_screens.dart` has 34 screens: U.1–U.16 (U.9 both error and offline), the
+      level sheet, P.1, P.2, P.3, P.5–P.10, the programme not-found state, the programme at an
+      unlisted university, G.3, G.6, G.7, G.8 and N.1. They open on the real router over the real
+      catalogue stack. An adapter answers with the captured fixtures, or hangs, fails, or empties a
+      list. G.4 and G.5 are 003's guest tab screens, already in the auth audit.
+    - Fixed: the picker sheet's height is capped (`app_picker_sheet.dart`) so a tall sheet (the
+      level sheet in Arabic at 1.3) still leaves a full 48 px of the dimmed page above it, which
+      "Close" announces. Before the cap, 35 px were left.
+    - The shared scan (`tap_target_scan.dart`, 002) had false failures on 005's screens, now
+      fixed:
+      - it steps a quarter of a viewport, so carousel cards and tall rows are seen whole;
+      - it reads the end again at every stop, for lazy and paged lists;
+      - each horizontal scroller is stepped once, where it is whole on screen;
+      - semantics are refreshed after each jump, because rows inside one tall card kept a stale
+        clip;
+      - a sheet's own list is the one scrolled;
+      - an edge with nothing beyond it (the end a list is scrolled to) no longer counts as cutting
+        a row that sits flush with it. Maro left this to Claude (2026-11-09). It is kept: a row
+        flush with the end of a fully scrolled list is whole on screen, and the new self-test
+        shows a row at an edge that can still scroll is still left unmeasured.
+    - No accepted exception.
+  - Tests:
+    - `catalogue_screens_audit_test.dart`: 477.
+    - `tap_target_guideline_test.dart` plus `auth_screens_audit_test.dart`: 524, including a new
+      self-test that a flush row is measured only when nothing lies beyond the edge.
+    - `small_screen_sweep_test.dart`: 842.
+    - `contrast_test.dart`: 33. It adds the catalogue group: the fee card (label, fee,
+      scholarship line, note on Blush), "+ more", the chips on White and Ghost, the tags, and the
+      offline banner, which is opaque, so content under it never shows through.
+    - `rtl_bidi_text_test.dart`: 11. It adds the fee card, P.1's tiles, a duration in years in
+      Arabic, and U.2's and P.2's rows with a mixed-script name.
+    - `app_picker_sheet_test.dart`: a new test for the 48 px above a tall sheet. It fails with
+      the cap removed.
+- [X] T069 [P] `test/features/catalogue/no_pii_in_logs_test.dart`: drive Explore → U.4 → type
   "apu" and an Arabic name → open → back with request logging on. No recorded line contains the
   typed text (FR-040). Mutation check: logging the bloc state's raw query must make it fail;
   revert.
-- [ ] T079 Image load failures out of Sentry (found in T057; Maro, 2026-11-09, "Add a Polish
+  - Done 2026-11-09. Changes from the task text: "apu" is typed as "aPu", and the Arabic name as
+    "جامعه مالايا" (taa marbuta typed as haa). The request log prints reply bodies, which name
+    the universities, so a plain "apu" would match the bodies and not the typing. The search
+    matches both spellings. The test runs on the real router and catalogue stack, with the app's
+    `AppLogger` writing every level. It also checks that the `--> GET` lines were logged, so the
+    check isn't vacuous.
+  - Tests: `no_pii_in_logs_test.dart` (1). Mutation check: logging the bloc's raw query in
+    `UniversitiesBloc._withQuery` made it fail ("a log line holds "aPu""); reverted.
+- [X] T079 Image load failures out of Sentry (found in T057; Maro, 2026-11-09, "Add a Polish
   task"): in `installErrorHooks` (`lib/app/bootstrap.dart`), a `NetworkImageLoadException` that
   reaches `FlutterError.onError` (a catalogue photo failing while its page is under another, where
   `Image` stops listening) is logged as a warning without its URL and not reported. Every other
   error is reported as before. Test in the bootstrap error-hook tests: an image failure reports
   nothing; any other Flutter error still reports once. Then drop the open-by-id flow test's
   local filter if the test binding no longer needs it.
-- [ ] T080 A guest never sees the session-expired text in a refresh banner (found in T066; Maro,
+  - Done 2026-11-09. `installErrorHooks` logs a `NetworkImageLoadException` as a warning with
+    only its HTTP status, never the URL, and returns before reporting it. The open-by-id flow
+    test keeps its local filter: it wraps the test binding's own handler, not `installErrorHooks`.
+    Without the filter, 5 of its tests fail.
+  - Tests: `error_hooks_test.dart` (+2): an image failure logs a warning without the URL and
+    reports nothing; any other Flutter error after it still reports once.
+- [X] T080 A guest never sees the session-expired text in a refresh banner (found in T066; Maro,
   2026-11-09, "Add a Phase 13 task"): `CatalogueBanners` maps a failed refresh over loaded
   content with `failureMessage`, so an `UnauthorizedFailure` reads `errorUnauthorized` ("Your
   session has expired…"). Show the generic error text for it instead (spec Edge Cases: a guest's
@@ -1699,25 +1754,112 @@ reopen → still a guest; sign in, sign out → Sign in (spec US9).
   student's 401 still expires the session as before (003). Test in the banner's widget test: a
   401 refresh failure shows the generic text, not `errorUnauthorized`; the other failures keep
   their messages.
-- [ ] T070 Run `dart run tool/check_coverage.dart`: domain + data ≥ 80 % and blocs ≥ 80 %
+  - Done 2026-11-09. `CatalogueBanners` maps an `UnauthorizedFailure` to `errorUnknown`; every
+    other failure keeps `failureMessage`. A signed-in student's 401 still expires the session
+    through 003's interceptor, which this doesn't touch.
+  - Tests: `catalogue_banners_test.dart` (8, new):
+    - a 401 shows the generic text, not `errorUnauthorized`;
+    - network, timeout, 500, 404 and unknown keep their messages;
+    - offline shows only the offline banner;
+    - online with nothing failed shows nothing.
+- [X] T070 Run `dart run tool/check_coverage.dart`: domain + data ≥ 80 % and blocs ≥ 80 %
   (`features/catalogue/{domain,data}` and `lib/core/utils/` in domain + data; catalogue blocs and
   cubits in blocs). Add tests where short.
-- [ ] T071 Finish `specs/005-university-discovery/strings-for-review.md` (from T001) against the
+  - Done 2026-11-09. Three entity files were each under 80% (their Equatable `props` were never
+    compared), so `entities_test.dart` now compares scholarships, pages and found programmes by
+    value. After that:
+    - catalogue only: `features/catalogue/{domain,data}` plus `core/utils/` 98.8–98.9%,
+      catalogue blocs 98.8%;
+    - app-wide: domain + data 98.0–99.0%, blocs 99.4%. The app-wide domain + data figure moved
+      between the last two runs with no domain or data change. The difference is in 003's auth
+      outcome entities (their Equatable lines), so it looks like run-to-run variance; both runs
+      pass.
+- [X] T071 Finish `specs/005-university-discovery/strings-for-review.md` (from T001) against the
   final ARB files, and list the Claude-drawn frames and the token-drawn level sheet with the file
   that builds each (for T075).
-- [ ] T072 Docs:
+  - Done 2026-11-09. Every key in `strings-for-review.md` matches the final ARB files, in EN and
+    AR. The 55 other keys 005 added are frame copy. Each one's longest literal run was found in
+    the design exports, except six. For those six, the frame text was found by searching the
+    exports directly: "Log in to keep a shortlist", "… or log in to send your application",
+    "مجاناً · ٣ دقائق" and the like. They differ only by the file's own rules (Western digits,
+    "Sign in").
+  - Found here: `universityLogoLabel`, `universityPhotoLabel` and `programmeImageLabel` were in
+    the ARB files but unused, because the catalogue drew its images as decorative. FR-039 says
+    every image has a label. Maro (2026-11-09): "Wire the labels in".
+    - The shared components take an optional label, null by default, so 002's screens stay
+      decorative (002 FR-044): `AppLogoTile`, `AppUniversityHeader.logoLabel`,
+      `AppRowLeading.logo(semanticLabel:)`, `AppUniversityCard.photoLabel` / `logoLabel`, and
+      `AppAppBar.hero(photoLabel:)`.
+    - The catalogue passes them through `CatalogueImages.logoLabel` / `photoLabel` /
+      `programmeImageLabel`, only when there is an image URL, so a placeholder is never
+      announced as a logo. It covers every logo and photo on U.1, U.2, U.4, U.7, P.1, P.2 and
+      P.6. P.1's hero says "Image of {programme}" for the programme's own image, else "Photo of
+      {university}".
+    - Inside a card, which reads as one item, the labels join the card's text.
+    - Tests:
+      - `test/core/widgets/image_labels_test.dart` (7): each component announces a given label
+        as an image, and stays decorative without one. Dropping the label in `LogoTile` fails 6
+        of them.
+      - `catalogue_images_test.dart` (4): the labels in EN and AR, with names isolated and none
+        without a URL; U.7's header and U.1's carousel with and without images. A new section,
+    "Frames for review", lists every Claude-drawn frame, the token-drawn level sheet and the
+    unframed states, with the files that build each, for T075.
+- [X] T072 Docs:
   - `README.md`: the catalogue section (dev server only, the in-memory cache, field grouping, the
     pool of 4);
   - `docs/design/universities/README.md`, `docs/design/programs/README.md`,
     `docs/design/guest/README.md` and `docs/design/notifications/README.md`: which file
     implements each frame;
   - `test/fixtures/api/catalogue/README.md`: check against the final fixture tests.
-- [ ] T073 Run quickstart §1 and §2 in full and fix what fails.
-- [ ] T074 [P] Dev-only "Catalogue screens" entry in Dev tools
+  - Done 2026-11-09.
+    - `README.md`: a "University and programme discovery" section covering the dev server only,
+      the in-memory cache, fields, field results, the pool of 4, how values print, logs, and Dev
+      tools → Catalogue screens. The folder note now lists `catalogue`.
+    - The four design READMEs each end with "Implemented by (spec 005)", listing frames and files.
+    - `test/fixtures/api/catalogue/README.md`: all 21 files are listed, and each is used by tests.
+      The quoted counts (28 universities, 158 departments with 40 names, 8 levels, `total` 2565)
+      match the files. It now says the 20 replies parse in `models_test.dart`, and the 400 maps
+      to not found in the data source and repository tests.
+- [X] T073 Run quickstart §1 and §2 in full and fix what fails.
+  - Done 2026-11-09. §1: Flutter 3.35.5; `pub get`, `build_runner` and `gen-l10n` changed no
+    file. §2: analyze, tests, coverage and tokens pass. Every row of the coverage table has its
+    tests. Nothing failed.
+  - Gates (2026-11-09, end of Phase 13, rerun after the image labels and T076's signed-in
+    checks):
+    - 5,801 tests and 8 goldens pass;
+    - analyze (strict), format and tokens are clean;
+    - coverage: domain + data 98.0%, blocs 99.4%;
+    - catalogue only: domain + data 98.8%, blocs 98.8%.
+- [X] T074 [P] Dev-only "Catalogue screens" entry in Dev tools
   (`lib/app/dev/catalogue_preview_page.dart`, as 004's "Recovery screens"). It opens each state
   of each 005 screen on fakes (loading, empty, error, offline, not found, P.10 with every part,
   the unlisted university, G.3, the level sheet), so T075 can review them without the server.
   Test that every entry opens.
+  - Done 2026-11-09 by a sub-agent, then reviewed.
+    - Files: `lib/app/dev/catalogue_preview_page.dart` and `lib/app/dev/catalogue/` (9 files).
+    - Route `/dev/catalogue`, reached from the "Catalogue screens" row in Dev tools.
+    - 36 entries. Each opens the real page with its real cubit or bloc over an in-memory
+      catalogue. Nothing comes from `sl`, no request is sent, and the app's session never changes.
+  - Changes from the task text:
+    - Each screen runs under a router of its own: back closes the entry, and a link out shows a
+      "Not in the preview" page naming where it would go.
+    - The samples have no images.
+    - P.3 picks Master after P.2 loads.
+    - U.5 and U.6 open with their search already run.
+    - The level sheet and G.3 open by themselves.
+    - Page states with no frame were added: U.4 loading, error and offline; U.2 loading; P.1
+      offline.
+    - Not here: G.4–G.8 and N.1 (reached through the guest flow); G.1 and P.4 (dropped, or
+      spec 006); G.2 (spec 003).
+    - `catalogue_preview_entry.dart` is 334 lines, over §11's ~300. Maro left this to Claude
+      (2026-11-09). It is kept as one file: a data-only enum of 36 documented entries, which the
+      page and test rely on as one list, and which an enum can't split across files.
+  - Tests: `test/app/dev/catalogue_preview_page_test.dart` (79):
+    - Dev tools links to the page; the catalogue isn't in `sl`; every entry is covered.
+    - In EN and AR, each entry opens in its state with no exception, and Android back returns to
+      the list with the session still signed out.
+    - U.7's back closes the entry, and a link out shows the dead end.
+    - `dev_routes_factory_test` now includes `/dev/catalogue`.
 - [ ] T075 **Maro's review** (only he checks this task), on the emulator (`Medium_Phone_API_37.0`,
   `--flavor dev`), EN and AR. He reviews:
   - every Claude-drawn frame and the token-drawn level sheet (plan Complexity Tracking);
@@ -1725,12 +1867,100 @@ reopen → still a guest; sign in, sign out → Sign in (spec US9).
   - the plan-time decisions under spec Clarifications → "Resolved during plan".
 
   Record his changes here and apply them. Close the emulator afterwards.
+  - 2026-11-09: **U.17 approved as drawn** (Maro, "approve U.17", after reviewing it on the
+    emulator: release build of the dev flavor, live dev server). No changes. The other drawn
+    frames, the level sheet, the strings and the plan-time decisions are still to review, so
+    the task stays open for Maro to tick.
 - [ ] T076 Device checks (quickstart §3) on the emulator, EN and AR, then iOS on a macOS machine
   when available.
   - Screens showing the email: masked UI dump, not screenshots.
   - The Create account check needs Maro's OK first (it creates a dev-server account).
   - Record timings for SC-001 and Engineering's field results.
   - Close the emulator afterwards.
+  - Android done 2026-11-09 (guest checks 1–12, signed-in checks 13). It stays open for iOS.
+    Profile build for the checks and timings; debug build for the log check.
+    1. **Guest browse.**
+       - "Continue as guest" → Explore placeholders at 0.23 s.
+       - Cold launch: splash to about 0.8 s, placeholders on the first app frame (0.98 s),
+         fields and "2,565 programmes" at 1.66 s (SC-001: within 3 s).
+       - Arabic shows "2,565 برنامجاً", with Western digits.
+       - From a fresh install, a university's details take 3 taps: Sign in, Continue as guest,
+         a carousel card.
+    2. **Fields and levels.**
+       - Diploma → Accounting: "18 universities offer a Diploma", 2 rows per card, "+ 2 more".
+         Expanded, then a programme opened and closed: still expanded.
+       - Explore → programme takes 3 taps.
+       - Biomedical at Certificate: U.3. "Show all" gives 14 universities.
+       - U.2 hands its level back to Explore (routing §4 case 10).
+       - Engineering, no level: 24 universities in about 2.3 s (R6 expected 3–3.5 s).
+    3. **Search.**
+       - The search entry opens U.4 with the keyboard up.
+       - "apu": 1 result, then "Other universities". "oxford": U.6 with "Clear search".
+       - Open, then back: text and results kept.
+       - Not checked here: "جامعة" typed on the device, because `adb input` can't type Arabic.
+         Arabic search is covered by `UniversitySearch` tests and T069's widget test.
+    4. **University.**
+       - APU's header, then its programmes.
+       - The level sheet: Certificate has 2 programmes; Doctor gives "No Doctor programmes here
+         yet" and "Show all programmes".
+       - Diploma → "See every programme" → P.2 on Diploma (9).
+       - Bachelor (49): scrolled to the end, every page loaded with no button (48 distinct rows,
+         because some titles repeat in the catalogue).
+       - Doctor: P.3.
+    5. **Programme.**
+       - 264: the scholarship line in the fee card, the full fee (2600) as the figure.
+       - 1902: its image loads.
+       - 3132 (university 37, unlisted): name-only header, no chevron.
+       - The Apply bar stays fixed while scrolling.
+    6. **Apply, guest parts.** G.3 names the programme and university. "Stay as a guest" closes
+       it. Apply → Sign in → back gives P.1 as a guest.
+    7. **Opening by identifier,** cold through the route extra.
+       - `/explore/university/7`: U.7 was already loaded at the first dump (1.2 s), so U.14 was
+         too brief to see. Back goes to Explore.
+       - 999999 gives U.10 and the programme not-found state.
+       - Airplane mode: all three show the offline state.
+    8. **Guest tabs.** Saved, Applications and Profile show G.4, G.5 and G.7, with the tab
+       selected. G.7 → Language → G.8 → العربية switches at once, right to left. The bell gives
+       G.6.
+    9. **Language.** The pill keeps Diploma (386 programmes in both languages).
+    10. **Offline.** The banner over U.1's content. U.2 shows the offline state. U.7 keeps its
+        cached header, with the section's own offline line. P.2 and P.1 show their offline
+        states. None shows "Open Saved".
+        - **Found and fixed:** U.2 opened offline showed no field name and no chips, unlike U.13.
+          `FieldResultsCubit.load` returned offline before reading the cached overview. It now
+          reads the overview first, and the results fetch reports offline without a request.
+          `field_results_cubit_test`: the offline test now expects the header, and a new test
+          covers offline with no cached overview. Checked again on the emulator: the title and
+          chips show over the offline state.
+    11. **Layout.** 360 × 640 (`wm size 1080x1920`, density 480) at font scale 1.3, EN and AR:
+        U.1, U.2, U.7 and P.1. Long names wrap, nothing is cut, and Arabic mirrors. Fees,
+        durations and intakes stay left to right ("5800$ · 2 Years").
+    12. **Logs.** On the debug build, searching "ApU" and "zqxv", opening and coming back: the app
+        logged `--> GET` lines with the catalogue ids redacted, and never the typed text. The
+        only logcat lines with it came from `adbd`, logging the `adb input` commands themselves.
+    13. **Signed in** (2026-11-09, profile build, a throwaway dev-server account Maro approved).
+        The credentials were generated into a private scratch file, typed by a script that never
+        printed them, and shredded afterwards. Screens with the email were read through the
+        masked dump.
+        - Guest P.1 (INTI, Bachelor of Accountancy) → Apply → G.3 → Create an account → the form
+          → "You're in" → Start exploring → P.6 for the same programme and university. Back
+          gives P.1.
+        - Signed in, Apply → P.6 names the programme and university. "Back to programme" gives
+          P.1.
+        - The bell reads "Notifications" (no unread label) and opens N.1.
+        - Signed out, then as a guest: Apply → Sign in → sign in → P.6 for the same programme.
+          Back gives P.1.
+        - Signed out, then from the guest Applications tab (G.5): Sign in → sign in → the
+          signed-in Applications tab.
+        - Image labels (FR-039, wired after Maro's 2026-11-09 decision): U.1's featured card
+          reads "Photo of IMU UNIVERSITY" and "IMU UNIVERSITY logo", the rows "… logo"; U.7 and
+          P.1 read "Photo of INTI International University" over "… logo"; U.13's cards and
+          P.6's row read "… logo".
+        - The account stays on the dev server: deleting it needs an endpoint outside this spec.
+    - Still to do: iOS.
+    - The emulator crashed once, between the EN and AR layout captures; it was relaunched and
+      the AR captures redone. It is now closed, with its display, font scale, airplane mode and
+      the app's locale and data restored.
 - [ ] T077 `CLAUDE.md` §15: row 005 → 🟡 at the PR, with what it waits on: T075, T076, iOS, and
   the prod catalogue blocker. Sync `.specify/memory/constitution.md` and add a changelog line
   ("status only, no rule change"), with Maro's approval.
@@ -1744,6 +1974,96 @@ reopen → still a guest; sign in, sign out → Sign in (spec US9).
   - `backend-note.md`.
 
   No "Generated with Claude Code" line (Maro's rule).
+
+---
+
+## Phase 14: All fields (amendment 2026-11-09)
+
+**Purpose**: Explore's "Browse by field" shows the first 6 fields, and "See all {n}" opens All
+fields (U.17) with every field (spec Clarifications 2026-11-09; FR-011, FR-012, FR-014, FR-041;
+plan "Amendment 2026-11-09"; catalogue-routing §1). Added after Phase 13 at Maro's request; T075,
+T077 and T078 cover it, so they come after this phase.
+
+- [X] T081 Strings in `app_en.arb` and `app_ar.arb`, each with a `@key` description, then
+  `flutter gen-l10n`: `fieldsCount` (a full Arabic plural), `allFieldsSummary` ("{fields} ·
+  {programmes}"), `exploreSeeAllFieldsLabel` and `exploreSeeAllUniversitiesLabel` (the two links'
+  announced names), and U.17's empty catalogue lines. Update the descriptions of
+  `programmeCount` and `exploreSeeAll`, which name Explore. Add the new strings to
+  `strings-for-review.md`.
+  - Done 2026-11-09. Five new keys in both ARBs; the AR plural for fields is full (مجال واحد /
+    مجالان / مجالات / مجالاً / مجال). U.17's empty body and button reuse U.11's strings. The
+    `programmeCount` and `exploreSeeAll` descriptions now name U.17. `allFieldsSummary` is
+    placeholders only, so `arb_parity_test` allows it to read the same in both languages.
+- [X] T082 `ExploreCubit.load` takes the level to start on, applied once the overview is in by
+  `selectLevel`'s rule. Tests: a known level is chosen, a hidden or unknown one reads as none,
+  Explore's own load is unchanged.
+  - Done 2026-11-09. `load({int? levelId})` keeps the level until the first overview arrives
+    (so "Try again" after a failed first load still starts on it), then applies it once. Four
+    bloc tests; two mutations (never applying it, never clearing it) each fail a test.
+- [X] T083 Route `exploreFields` (`/explore/fields?level=`, branch 0, guest) in `app_routes.dart`
+  (`fieldsLocation`), `catalogue_routes.dart` (a fresh `ExploreCubit`, loading with `?level=`)
+  and the access rules. Router tests: a guest opens it, the tab bar shows, the level is read.
+  - Done 2026-11-09. `route_access` needed no change: every `/explore/` path is guest-allowed;
+    `route_access_test` now lists `/explore/fields`. Router tests: in the branch with the tab
+    bar, `load(levelId: 6)`, and a guest may open it. The shared fake Explore stubs the named
+    `load` too.
+- [X] T084 Widgets: the tile grid split out of `FieldGrid` as `FieldTileGrid`. `FieldGrid` on
+  Explore takes the first 6 fields and ends its heading with "See all {n}" when there are more
+  (no programme count). `AppTextLink` takes an optional semantic label, used by both of
+  Explore's links (FR-039). Tests for each.
+  - Done 2026-11-09. `FieldTileGrid` (new) holds the tiles; `FieldGrid` is Explore's heading,
+    "See all {n}" (more than 6 fields only) and the first 6. `AppTextLink.semanticLabel` replaces
+    what screen readers hear, and the visible text is excluded so it isn't read twice. The old
+    `field_grid_test` moved to `field_tile_grid_test`; a new `field_grid_test` covers 6 tiles,
+    the link and its label, 6 / 3 / 7 fields, and no count.
+- [X] T085 `AllFieldsPage` (U.17): `AppAppBar.back` titled "Browse by field" with the level chips
+  in its header, the offline banner, then loading, offline, error with retry, an empty catalogue,
+  or the count line over every tile; pull to refresh. A field opens U.2 with U.17's level and
+  applies the level U.2 returns; back and the app bar's back pop with U.17's level. Explore opens
+  it from "See all" and applies the returned level. Page tests to PTS, Explore's tests updated
+  (6 tiles, the link, no count).
+  - Done 2026-11-09. `all_fields_page.dart` (182 lines). Offline and error use Explore's U.9
+    copy; loading uses Explore's placeholders (U.17 almost never shows them: the overview is
+    cached). 19 page tests (PTS 1–3, every state, the level hand-back, a double tap). Explore's
+    tests: 6 tiles, "See all 40" opens U.17 at the level and applies what it returns, the two
+    links' labels, no count. A mutation popping U.17 with no level fails 3 tests.
+- [X] T086 The flow on the real router: Explore → level → "See all" → U.17 on that level → a
+  field → U.2 → change level → back to U.17 on U.2's level → change level → back to Explore on
+  U.17's level.
+  - Done 2026-11-09. `test/features/catalogue/all_fields_flow_test.dart`, over the captured
+    replies, with Biotechnology (the 8th field) opened from U.17.
+- [X] T087 U.17 in the audits (`catalogue_audit_screens.dart`: tap targets, small screen,
+  contrast, RTL) and in the dev "Catalogue screens" preview (T074); the docs: `README.md`,
+  `docs/design/universities/README.md`, `strings-for-review.md` "Frames for review",
+  quickstart's device checks.
+  - Done 2026-11-09. Three audit screens (U.17, its error, its offline): 37 catalogue screens.
+    Contrast and RTL: the count line is the same raspberry label on ghost that Explore's count
+    was, and the AR line was checked on the device. Dev preview: five U.17 entries, and six more
+    sample fields so Explore's preview shows "See all 8". `catalogue_preview_entry.dart` is now
+    374 lines: kept whole, as T074's decision, as one dev-only list. Docs: `README.md`,
+    `docs/design/universities/README.md`, `strings-for-review.md` (strings and "Frames for
+    review"), quickstart §3.
+- [X] T088 Gates (analyze, format, tokens, tests, goldens, coverage). Device check on the
+  emulator, EN and AR: Explore's 6 tiles and the link, U.17 and the level chain. Rebuild the dev
+  release APK for Maro's phone.
+  - Done 2026-11-09.
+    - Gates: analyze (strict), format and tokens clean; 5,919 tests and 8 goldens pass;
+      coverage domain + data 98.1%, blocs 99.4%.
+    - Device (release build of the dev flavor, Android emulator):
+      - Explore shows 6 tiles and "See all 40" (announced "See all 40 fields"; the universities'
+        link "See all 28 universities"), and the Universities heading now shows on the first
+        screen.
+      - Diploma → See all: U.17 at once, Diploma chosen, "40 fields · 386 programmes", tab bar
+        under it.
+      - Biotechnology → U.2 on Diploma (U.3) → Bachelor → back: U.17 on Bachelor (1,125). Clear
+        → back: Explore with no level (2,565 on reopening). Foundation → system back: Explore
+        keeps Foundation (133).
+      - AR: right to left, the chevron mirrored, "عرض الكل 40", "40 مجالاً · 133 برنامجاً" with
+        Western digits; the level kept across the language switch.
+      - Emulator closed, app data and locale restored.
+    - SC-003: a field past the first 6 now takes 4 taps from Explore to a programme (level,
+      "See all", field, programme), at the limit; the first 6 still take 3.
+    - APK: `build/app/outputs/flutter-apk/app-dev-release.apk` (63.7 MB, all ABIs, debug keys).
 
 ---
 
@@ -1771,7 +2091,10 @@ reopen → still a guest; sign in, sign out → Sign in (spec US9).
 - **US9 (11)**: needs US1. T066.
 - **US10 (12)**: needs US3 (the level) and T007. T067.
 - **Polish (13)**: needs all stories. T068, T069 and T074 in parallel, then T079 → T080 → T070 → T071 →
-  T072 → T073 → T075 → T076 → T077 → T078.
+  T072 → T073 → T076.
+- **All fields (14, amendment 2026-11-09)**: needs US3 and Phase 13's audits. T081 → T082 → T083
+  → T084 → T085 → T086 → T087 → T088, then T075 → T077 → T078 (Maro's review, the roadmap and
+  the PR cover Phase 14).
 
 ### Story dependencies, in short
 

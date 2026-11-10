@@ -83,14 +83,16 @@ abstract final class CatalogueSamples {
       University(id: id, name: name);
 
   /// An Explore overview with [universities] (two by default), Diploma and
-  /// Bachelor, and the accounting field.
-  static ExploreOverview overview({List<University>? universities}) =>
-      ExploreOverview(
-        universities:
-            universities ?? [university(), university(id: 2, name: 'UCSI')],
-        levels: const [diploma, bachelor],
-        fields: const [accounting],
-        totalProgrammes: 2565,
-        programmesPerLevel: const {6: 400, 5: 900},
-      );
+  /// Bachelor, and [fields] (the accounting field by default).
+  static ExploreOverview overview({
+    List<University>? universities,
+    List<Field>? fields,
+  }) => ExploreOverview(
+    universities:
+        universities ?? [university(), university(id: 2, name: 'UCSI')],
+    levels: const [diploma, bachelor],
+    fields: fields ?? const [accounting],
+    totalProgrammes: 2565,
+    programmesPerLevel: const {6: 400, 5: 900},
+  );
 }

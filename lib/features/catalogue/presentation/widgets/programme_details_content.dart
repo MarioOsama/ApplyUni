@@ -66,7 +66,7 @@ class ProgrammeDetailsContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _header(),
+        _header(context),
         SizedBox(height: AppSpacing.s16),
         Wrap(
           spacing: AppSpacing.s8,
@@ -110,7 +110,7 @@ class ProgrammeDetailsContent extends StatelessWidget {
 
   // A listed university: its logo and place, and it opens U.7. An
   // unlisted one: the programme's own university name only (R10).
-  Widget _header() {
+  Widget _header(BuildContext context) {
     final university = this.university;
     if (university == null) {
       return AppUniversityHeader(
@@ -122,6 +122,11 @@ class ProgrammeDetailsContent extends StatelessWidget {
     return AppUniversityHeader(
       name: isolate(university.name),
       logo: CatalogueImages.of(university.logoUrl),
+      logoLabel: CatalogueImages.logoLabel(
+        context,
+        university.logoUrl,
+        university.name,
+      ),
       place: place == null ? null : isolate(place),
       onTap: onUniversity,
     );

@@ -56,6 +56,24 @@ void main() {
     );
   });
 
+  testWidgets('a semantic label is read instead of the visible text', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pumpComponent(
+      tester,
+      (_) => AppTextLink(
+        label: 'See all 40',
+        semanticLabel: 'See all 40 fields',
+        onTap: () {},
+      ),
+    );
+
+    expect(tester.getSemantics(_surface).label, 'See all 40 fields');
+    expect(find.text('See all 40'), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets('a long label wraps without overflow in a narrow slot', (
     tester,
   ) async {

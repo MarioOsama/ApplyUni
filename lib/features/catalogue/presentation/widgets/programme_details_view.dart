@@ -108,6 +108,21 @@ class ProgrammeDetailsView extends StatelessWidget {
                       photo: CatalogueImages.of(
                         programme.imageUrl ?? university?.photoUrl,
                       ),
+                      // The programme's own image, else its university's
+                      // photo, each announced for what it is.
+                      photoLabel:
+                          CatalogueImages.programmeImageLabel(
+                            context,
+                            programme.imageUrl,
+                            programme.name,
+                          ) ??
+                          (university == null
+                              ? null
+                              : CatalogueImages.photoLabel(
+                                  context,
+                                  university.photoUrl,
+                                  university.name,
+                                )),
                       onBack: onBack,
                     ),
                     CatalogueBanners(refreshFailure: state.refreshFailure),

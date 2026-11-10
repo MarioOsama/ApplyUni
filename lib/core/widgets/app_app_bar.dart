@@ -55,6 +55,7 @@ class AppAppBar extends StatelessWidget {
        actionLabel = null,
        onAction = null,
        photo = null,
+       photoLabel = null,
        onShare = null,
        onSave = null,
        bottomFullWidth = false,
@@ -81,6 +82,7 @@ class AppAppBar extends StatelessWidget {
        actionLabel = null,
        onAction = null,
        photo = null,
+       photoLabel = null,
        onShare = null,
        onSave = null,
        bottom = null,
@@ -115,6 +117,7 @@ class AppAppBar extends StatelessWidget {
        actionLabel = null,
        onAction = null,
        photo = null,
+       photoLabel = null,
        onShare = null,
        onSave = null,
        _variant = _AppAppBarVariant.back;
@@ -137,6 +140,7 @@ class AppAppBar extends StatelessWidget {
        unreadCount = null,
        trailing = null,
        photo = null,
+       photoLabel = null,
        onShare = null,
        onSave = null,
        bottom = null,
@@ -147,9 +151,10 @@ class AppAppBar extends StatelessWidget {
   /// A photo header: [photo] under the design's scrim, a floating back
   /// button, and share and save buttons shown only when [onShare] and
   /// [onSave] are given. A null [photo] keeps the header's height with a
-  /// placeholder.
+  /// placeholder. The photo is announced as [photoLabel] when one is given.
   const AppAppBar.hero({
     this.photo,
+    this.photoLabel,
     this.onBack,
     this.onShare,
     this.onSave,
@@ -215,6 +220,9 @@ class AppAppBar extends StatelessWidget {
   /// [AppAppBar.hero]'s photo, or null for the placeholder.
   final ImageProvider? photo;
 
+  /// What a screen reader announces for [photo], or null to leave it out.
+  final String? photoLabel;
+
   /// Called by the hero's share button; null hides the button.
   final VoidCallback? onShare;
 
@@ -271,6 +279,7 @@ class AppAppBar extends StatelessWidget {
       ),
       _AppAppBarVariant.hero => AppBarHero(
         photo: photo,
+        photoLabel: photoLabel,
         onBack: onBack,
         onShare: onShare,
         onSave: onSave,

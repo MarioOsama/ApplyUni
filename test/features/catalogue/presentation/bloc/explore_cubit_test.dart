@@ -280,6 +280,55 @@ void main() {
       expect: () => <ExploreState>[],
     );
 
+    group(
+      "load(levelId:), All fields starting on Explore's level (FR-041)",
+      () {
+        blocTest<ExploreCubit, ExploreState>(
+          'a visible level is chosen with the overview, in one state',
+          build: build,
+          act: (cubit) => cubit.load(levelId: 6),
+          expect: () => [success.copyWith(levelId: 6)],
+        );
+
+        blocTest<ExploreCubit, ExploreState>(
+          'a hidden or unknown level reads as every level',
+          build: build,
+          act: (cubit) => cubit.load(levelId: 4),
+          expect: () => [success],
+        );
+
+        blocTest<ExploreCubit, ExploreState>(
+          '"Try again" after a failed first load still starts on it',
+          setUp: () => answer(const Left(server)),
+          build: build,
+          act: (cubit) async {
+            await cubit.load(levelId: 6);
+            answer(Right(overview));
+            await cubit.load();
+          },
+          expect: () => [
+            const ExploreState(
+              status: CatalogueStatus.failure,
+              failure: server,
+            ),
+            const ExploreState(),
+            success.copyWith(levelId: 6),
+          ],
+        );
+
+        blocTest<ExploreCubit, ExploreState>(
+          'applied once: a later load keeps the level the student chose',
+          build: build,
+          act: (cubit) async {
+            await cubit.load(levelId: 6);
+            cubit.selectLevel(null);
+            await cubit.load();
+          },
+          verify: (cubit) => expect(cubit.state.levelId, isNull),
+        );
+      },
+    );
+
     blocTest<ExploreCubit, ExploreState>(
       "applyReturnedLevel takes U.2's level, or none",
       build: build,

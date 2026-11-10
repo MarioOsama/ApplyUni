@@ -13,11 +13,23 @@ import 'package:flutter/material.dart';
 /// focus states come from it too. Raspberry Deep on White is 5.9:1, so it
 /// passes AA as text. Unlike `AppButton.text` (navy), it reads as a link.
 class AppTextLink extends StatelessWidget {
-  /// Creates the link showing [label].
-  const AppTextLink({required this.label, required this.onTap, super.key});
+  /// Creates the link showing [label], announced as [semanticLabel] when
+  /// given.
+  const AppTextLink({
+    required this.label,
+    required this.onTap,
+    this.semanticLabel,
+    super.key,
+  });
 
-  /// The visible text, which is also what screen readers hear.
+  /// The visible text, which is also what screen readers hear unless
+  /// [semanticLabel] is set.
   final String label;
+
+  /// What screen readers hear instead of [label], for a short label that
+  /// needs its context: Explore's two "See all {n}" links say what they
+  /// open (spec 005 FR-041).
+  final String? semanticLabel;
 
   /// Follows the link.
   final VoidCallback onTap;
@@ -27,12 +39,17 @@ class AppTextLink extends StatelessWidget {
     return InteractiveSurface(
       shape: RoundedRectangleBorder(borderRadius: AppRadii.tagBorder),
       onTap: onTap,
+      semanticLabel: semanticLabel,
       child: Padding(
         padding: EdgeInsetsDirectional.symmetric(vertical: AppSpacing.s2),
-        child: Text(
-          label,
-          style: context.appText.rowTitle.copyWith(
-            color: AppColors.raspberryDeep,
+        // With a semantic label, the visible text isn't read after it.
+        child: ExcludeSemantics(
+          excluding: semanticLabel != null,
+          child: Text(
+            label,
+            style: context.appText.rowTitle.copyWith(
+              color: AppColors.raspberryDeep,
+            ),
           ),
         ),
       ),

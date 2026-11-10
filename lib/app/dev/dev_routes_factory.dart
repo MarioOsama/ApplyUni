@@ -1,3 +1,4 @@
+import 'package:apply_uni_app/app/dev/catalogue_preview_page.dart';
 import 'package:apply_uni_app/app/dev/dev_flow_page.dart';
 import 'package:apply_uni_app/app/dev/dev_tab_sub_page.dart';
 import 'package:apply_uni_app/app/dev/dev_tools_page.dart';
@@ -20,9 +21,10 @@ import 'package:go_router/go_router.dart';
 /// the dev pages, and prod builds drop them.
 ///
 /// - `routes`: `/dev` ([DevToolsPage]), `/dev/gallery` ([GalleryPage]),
-///   `/dev/flow` ([DevFlowPage]) and `/dev/recovery`
-///   ([RecoveryPreviewPage]), on the root navigator so they cover the tab
-///   bar.
+///   `/dev/flow` ([DevFlowPage]), `/dev/recovery`
+///   ([RecoveryPreviewPage]) and `/dev/catalogue`
+///   ([CataloguePreviewPage]), on the root navigator so they cover the
+///   tab bar.
 /// - `tabSubRoutes`: one `dev-sub` route per tab ([DevTabSubPage]), named
 ///   with `AppRoutes.devTabSubOf` because go_router rejects duplicate
 ///   names.
@@ -60,6 +62,12 @@ DevRoutes createDevRoutes(DevServices services) => DevRoutes(
       path: AppRoutes.devRecoveryPath,
       parentNavigatorKey: AppRouter.rootNavigatorKey,
       builder: (_, _) => const RecoveryPreviewPage(),
+    ),
+    GoRoute(
+      name: AppRoutes.devCatalogue,
+      path: AppRoutes.devCataloguePath,
+      parentNavigatorKey: AppRouter.rootNavigatorKey,
+      builder: (_, _) => const CataloguePreviewPage(),
     ),
   ],
   tabSubRoutes: (tab) => [

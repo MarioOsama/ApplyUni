@@ -20,6 +20,7 @@ import 'package:apply_uni_app/features/catalogue/presentation/bloc/programme_det
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/universities_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_details_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_programmes_bloc.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/pages/all_fields_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/apply_placeholder_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/field_results_page.dart';
@@ -242,6 +243,29 @@ void main() {
     expect(find.byType(AppTabBar), findsOneWidget);
   });
 
+  testWidgets('All fields stays in the branch, with the tab bar, and starts '
+      'its own cubit on the level (FR-041)', (tester) async {
+    await unregisterFakeExplore();
+    final fields = MockExploreCubit();
+    whenListen(
+      fields,
+      const Stream<ExploreState>.empty(),
+      initialState: fakeExploreState,
+    );
+    when(fields.load).thenAnswer((_) async {});
+    when(
+      () => fields.load(levelId: any(named: 'levelId')),
+    ).thenAnswer((_) async {});
+    sl.registerFactory<ExploreCubit>(() => fields);
+
+    await pumpRouter(tester);
+    await go(tester, AppRoutes.fieldsLocation(levelId: 6));
+
+    expect(find.byType(AllFieldsPage), findsOneWidget);
+    expect(find.byType(AppTabBar), findsOneWidget);
+    verify(() => fields.load(levelId: 6)).called(1);
+  });
+
   testWidgets('a field id that is not a positive integer loads no field', (
     tester,
   ) async {
@@ -340,6 +364,7 @@ void main() {
   group('a guest', () {
     for (final location in [
       AppRoutes.fieldLocation(3),
+      AppRoutes.fieldsLocation(),
       AppRoutes.universitiesLocation(),
       AppRoutes.universityLocation(7),
       AppRoutes.universityProgrammesLocation(7),
@@ -358,6 +383,7 @@ void main() {
             _ when location == AppRoutes.universitiesLocation() =>
               UniversitiesPage,
             _ when location == AppRoutes.fieldLocation(3) => FieldResultsPage,
+            _ when location == AppRoutes.fieldsLocation() => AllFieldsPage,
             _ when location == AppRoutes.universityLocation(7) =>
               UniversityDetailsPage,
             _ when location == AppRoutes.universityProgrammesLocation(7) =>

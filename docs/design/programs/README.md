@@ -58,3 +58,21 @@ Notes
 - P.1's heart and share buttons, and "Ask a counsellor" on P.3, are hidden in spec 005 (saving is
   spec 006, Contact Us spec 011). P.9's Open Saved is hidden and its copy reworded, as in
   [`../universities/`](../universities/README.md) U.13/U.16.
+
+## Implemented by (spec 005)
+
+The files that build each frame, EN and AR alike. Dev tools → "Catalogue screens" (dev flavor)
+opens each state on its own, with no server.
+
+| # | Files |
+|---|---|
+| P.1, P.10 | `lib/features/catalogue/presentation/pages/programme_details_page.dart`, `lib/features/catalogue/presentation/widgets/programme_details_view.dart`, `lib/features/catalogue/presentation/widgets/programme_details_content.dart`, `lib/features/catalogue/presentation/widgets/fee_card.dart`, `lib/features/catalogue/presentation/widgets/programme_tiles.dart`, `lib/features/catalogue/presentation/widgets/read_more_text.dart`, `lib/features/catalogue/presentation/widgets/every_programme_link.dart` |
+| P.2, P.3 | `lib/features/catalogue/presentation/pages/university_programmes_page.dart`, `lib/features/catalogue/presentation/widgets/university_programmes_list.dart`, `lib/features/catalogue/presentation/widgets/programme_row.dart` |
+| P.4 | — |
+| P.5 | `lib/features/catalogue/presentation/widgets/programme_details_skeleton.dart` |
+| P.6 | `lib/features/catalogue/presentation/pages/apply_placeholder_page.dart`, `lib/features/catalogue/presentation/widgets/apply_placeholder_view.dart` |
+| P.7 | `lib/features/catalogue/presentation/widgets/university_programmes_skeleton.dart`, `lib/features/catalogue/presentation/widgets/programme_rows_skeleton.dart` |
+| P.8, P.9 | `lib/features/catalogue/presentation/widgets/catalogue_status_view.dart` |
+| Programme not found (no frame) | `lib/features/catalogue/presentation/widgets/not_found_view.dart` |
+
+P.4 (Compare) is spec 006.

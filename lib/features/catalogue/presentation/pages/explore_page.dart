@@ -24,7 +24,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// it: the offline banner while the phone is offline, then the
 /// placeholders, the offline or error state, or the content: the level
 /// chips, "Browse by field" and the universities, in the spec's order
-/// (Maro, 2026-11-08: every field, then the carousel). A pull
+/// (Maro, 2026-11-08: the fields, then the carousel; 2026-11-09: the
+/// first 6 fields, with "See all" opening every field on U.17). A pull
 /// anywhere reloads from the server (US1 #7); what was on screen stays if
 /// that fails (spec Edge Cases).
 ///
@@ -120,10 +121,14 @@ class _ExplorePageState extends State<ExplorePage> with PushOnce {
       if (overview.fields.isNotEmpty)
         FieldGrid(
           fields: overview.fields,
-          programmeCount: overview.programmeCountFor(state.levelId),
-          // U.2 closes with its level, which Explore then shows (FR-014).
+          // U.2 and U.17 close with their level, which Explore then shows
+          // (FR-014).
           onField: (id) => pushOnceForResult<int>(
             AppRoutes.fieldLocation(id, levelId: state.levelId),
+            cubit.applyReturnedLevel,
+          ),
+          onSeeAll: () => pushOnceForResult<int>(
+            AppRoutes.fieldsLocation(levelId: state.levelId),
             cubit.applyReturnedLevel,
           ),
         ),

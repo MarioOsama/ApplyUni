@@ -67,7 +67,14 @@ class FieldUniversityCard extends StatelessWidget {
           AppListRow(
             key: const ValueKey('university-header'),
             title: listed.name,
-            leading: AppRowLeading.logo(CatalogueImages.of(listed.logoUrl)),
+            leading: AppRowLeading.logo(
+              CatalogueImages.of(listed.logoUrl),
+              semanticLabel: CatalogueImages.logoLabel(
+                context,
+                listed.logoUrl,
+                listed.name,
+              ),
+            ),
             subtitleName: listed.location ?? listed.country,
             trailing: AppRowTrailing.chevron,
             onTap: onUniversity,

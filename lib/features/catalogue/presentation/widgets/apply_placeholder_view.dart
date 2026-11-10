@@ -74,6 +74,11 @@ class ApplyPlaceholderView extends StatelessWidget {
                 title: programme.name,
                 leading: AppRowLeading.logo(
                   CatalogueImages.of(university?.logoUrl),
+                  semanticLabel: CatalogueImages.logoLabel(
+                    context,
+                    university?.logoUrl,
+                    university?.name ?? programme.university.name,
+                  ),
                 ),
                 trailing: AppRowTrailing.check,
                 // The programme's own university, whatever the link said.

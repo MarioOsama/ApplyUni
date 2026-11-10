@@ -35,3 +35,20 @@ Notes
   ([`../notifications/`](../notifications/README.md)).
 - A guest never sees the session-expired message (A.10).
 - AR: the layout mirrors; programme names stay LTR (`<bdi dir="ltr">`); the gradient runs 225°.
+
+## Implemented by (spec 005)
+
+The files that build each frame, EN and AR alike. Dev tools → "Catalogue screens" (dev flavor)
+opens each state on its own, with no server.
+
+| # | Files |
+|---|---|
+| G.1 | — |
+| G.2 | `lib/features/auth/ (spec 003)` |
+| G.3 | `lib/core/widgets/app_account_prompt_sheet.dart`, `lib/features/catalogue/presentation/pages/programme_details_page.dart` |
+| G.4, G.5 | `lib/app/router/guest_tab_prompt.dart` |
+| G.6 | `lib/app/router/notifications_placeholder_page.dart` |
+| G.7 | `lib/app/router/guest_profile_page.dart`, `lib/app/router/guest_account_card.dart` |
+| G.8 | `lib/core/widgets/app_picker_sheet.dart`, `lib/app/router/guest_profile_page.dart` |
+
+G.1 was dropped (see the notes above); G.2 is spec 003's Sign in screen.

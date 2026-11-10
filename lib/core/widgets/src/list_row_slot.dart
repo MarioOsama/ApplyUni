@@ -53,8 +53,9 @@ class ListRowSlot extends StatelessWidget {
 
   Widget _buildLeading(AppRowLeading leading) {
     return switch (leading) {
-      AppRowLogoLeading(:final image) => LogoTile(
+      AppRowLogoLeading(:final image, :final semanticLabel) => LogoTile(
         image: image,
+        semanticLabel: semanticLabel,
         size: AppSizes.logoRow,
         radius: AppRadii.logo,
       ),

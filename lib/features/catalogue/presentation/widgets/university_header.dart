@@ -29,7 +29,14 @@ class UniversityHeader extends StatelessWidget {
     final place = university.location ?? university.country;
     return Row(
       children: [
-        AppLogoTile.header(image: CatalogueImages.of(university.logoUrl)),
+        AppLogoTile.header(
+          image: CatalogueImages.of(university.logoUrl),
+          semanticLabel: CatalogueImages.logoLabel(
+            context,
+            university.logoUrl,
+            university.name,
+          ),
+        ),
         SizedBox(width: AppSpacing.s12),
         Expanded(
           child: Column(

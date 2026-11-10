@@ -39,8 +39,9 @@ typedef AppUniversityStat = ({String label, String value});
 /// With [onTap], pressed and focused are derived by `InteractiveSurface`
 /// (FR-051). Without it the card is plain content: not dimmed, not
 /// announced as disabled (contract rule 3). Either way a screen reader
-/// reads the card's text as one item; the photo, logo and chevron are
-/// decorative (FR-044).
+/// reads the card as one item: its text, with the photo and logo as
+/// [photoLabel] and [logoLabel] when given (spec 005, FR-039). Without
+/// labels they are decorative, as is the chevron (002 FR-044).
 class AppUniversityCard extends StatelessWidget {
   /// The search-result card: [name], the [country] line, and up to three
   /// [stats] (in the export: fees from, students, programmes).
@@ -58,6 +59,8 @@ class AppUniversityCard extends StatelessWidget {
     this.country,
     this.photo,
     this.logo,
+    this.photoLabel,
+    this.logoLabel,
     this.onTap,
     super.key,
   }) : fee = null,
@@ -74,6 +77,8 @@ class AppUniversityCard extends StatelessWidget {
     this.fee,
     this.photo,
     this.logo,
+    this.photoLabel,
+    this.logoLabel,
     this.onTap,
     super.key,
   }) : country = null,
@@ -99,6 +104,12 @@ class AppUniversityCard extends StatelessWidget {
 
   /// The university's logo, or null for the placeholder.
   final ImageProvider? logo;
+
+  /// What a screen reader announces for [photo], or null to leave it out.
+  final String? photoLabel;
+
+  /// What a screen reader announces for [logo], or null to leave it out.
+  final String? logoLabel;
 
   /// Called when the card is tapped, or null for a card that isn't
   /// tappable.
@@ -139,6 +150,7 @@ class AppUniversityCard extends StatelessWidget {
             height: _compact ? AppSizes.photoCompact : AppSizes.photoFull,
             // The card's clip rounds the top corners.
             borderRadius: BorderRadius.zero,
+            semanticLabel: photoLabel,
           ),
           if (_compact) _compactBody(context) else _fullBody(context),
         ],
@@ -199,6 +211,7 @@ class AppUniversityCard extends StatelessWidget {
         children: [
           LogoTile(
             image: logo,
+            semanticLabel: logoLabel,
             size: AppSizes.logoCompact,
             radius: AppRadii.tag,
           ),
@@ -234,6 +247,7 @@ class AppUniversityCard extends StatelessWidget {
             children: [
               LogoTile(
                 image: logo,
+                semanticLabel: logoLabel,
                 size: AppSizes.logoFull,
                 radius: AppRadii.logo,
               ),

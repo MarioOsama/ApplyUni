@@ -77,6 +77,16 @@ class UniversitiesListView extends StatelessWidget {
           stats: _stats(context, featured),
           photo: CatalogueImages.of(featured.photoUrl),
           logo: CatalogueImages.of(featured.logoUrl),
+          photoLabel: CatalogueImages.photoLabel(
+            context,
+            featured.photoUrl,
+            featured.name,
+          ),
+          logoLabel: CatalogueImages.logoLabel(
+            context,
+            featured.logoUrl,
+            featured.name,
+          ),
           onTap: () => onUniversity(featured.id),
         ),
         if (rest.isNotEmpty) ...[
@@ -110,6 +120,11 @@ class UniversitiesListView extends StatelessWidget {
               title: university.name,
               leading: AppRowLeading.logo(
                 CatalogueImages.of(university.logoUrl),
+                semanticLabel: CatalogueImages.logoLabel(
+                  context,
+                  university.logoUrl,
+                  university.name,
+                ),
               ),
               subtitleName: _place(university),
               subtitle: switch (university.feeFrom) {

@@ -1244,7 +1244,7 @@ abstract class AppLocalizations {
   /// **'Browse by field'**
   String get exploreBrowseByField;
 
-  /// Number of programmes: on Explore next to 'Browse by field' (U.1), and in a university's header on its programmes list (P.2). count picks the plural form; countText is the same number formatted by the app with a comma between thousands (2,565); keep {countText} unchanged, it is shown with Western digits (0-9) in every language.
+  /// Number of programmes: in the count line on All fields (U.17), and in a university's header on its programmes list (P.2). count picks the plural form; countText is the same number formatted by the app with a comma between thousands (2,565); keep {countText} unchanged, it is shown with Western digits (0-9) in every language.
   ///
   /// In en, this message translates to:
   /// **'{count, plural, =1{{countText} programme} other{{countText} programmes}}'**
@@ -1256,11 +1256,41 @@ abstract class AppLocalizations {
   /// **'Universities'**
   String get universitiesTitle;
 
-  /// Link next to the universities carousel on Explore (U.1) that opens the full list. count is the number of universities; keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  /// Link on Explore (U.1): next to the universities carousel, it opens the full list; at the end of the 'Browse by field' heading, it opens All fields (U.17). count is the number of universities or fields; keep {count} unchanged, it is shown with Western digits (0-9) in every language.
   ///
   /// In en, this message translates to:
   /// **'See all {count}'**
   String exploreSeeAll(int count);
+
+  /// What a screen reader announces for the 'See all {count}' link next to the universities carousel on Explore (U.1), so it can't be confused with the fields' link. Not shown on screen. count is at least 2; keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'See all {count} universities'**
+  String exploreSeeAllUniversitiesLabel(int count);
+
+  /// What a screen reader announces for the 'See all {count}' link at the end of the 'Browse by field' heading on Explore (U.1), which opens All fields (U.17). Not shown on screen. count is always more than 6; keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'See all {count} fields'**
+  String exploreSeeAllFieldsLabel(int count);
+
+  /// Number of fields of study, the first half of the count line on All fields (U.17). Keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 field} other{{count} fields}}'**
+  String fieldsCount(int count);
+
+  /// The count line on All fields (U.17), above the tiles: the number of fields, then the programmes at the chosen level (or in all), for example '40 fields · 2,565 programmes'. fields is the fieldsCount text, programmes the programmeCount text.
+  ///
+  /// In en, this message translates to:
+  /// **'{fields} · {programmes}'**
+  String allFieldsSummary(String fields, String programmes);
+
+  /// Title of All fields (U.17) when the catalogue has no fields. The body and button are the empty Universities list's (U.11).
+  ///
+  /// In en, this message translates to:
+  /// **'No fields yet'**
+  String get allFieldsEmptyTitle;
 
   /// Line above the Universities list (U.4) when every university is in the same country. country is the country's name exactly as the server sends it (in English for now); keep {count} and {country} unchanged, it is shown with Western digits (0-9) in every language.
   ///

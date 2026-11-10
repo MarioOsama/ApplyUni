@@ -140,7 +140,14 @@ class _UniversityProgrammesPageState extends State<UniversityProgrammesPage>
             ].join(' · '),
       logo: university == null
           ? null
-          : AppLogoTile.bar(image: CatalogueImages.of(university.logoUrl)),
+          : AppLogoTile.bar(
+              image: CatalogueImages.of(university.logoUrl),
+              semanticLabel: CatalogueImages.logoLabel(
+                context,
+                university.logoUrl,
+                university.name,
+              ),
+            ),
       bottomFullWidth: true,
       bottom: state.levels.isEmpty || university == null
           ? null

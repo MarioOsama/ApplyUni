@@ -13,3 +13,12 @@ Notes
 - N.1 is what the bell opens for a signed-in student until spec 010 builds notifications
   (`Notifications/GetNotifications`, 5.4 in UI v2). Spec 005 shows the bell with no unread dot. Guests see G.6 instead: [`../guest/`](../guest/README.md).
 - The real list and push states are 5.4 and 5.5 in the UI v2 page.
+
+## Implemented by (spec 005)
+
+The files that build each frame, EN and AR alike. Dev tools → "Catalogue screens" (dev flavor)
+opens each state on its own, with no server.
+
+| # | Files |
+|---|---|
+| N.1 | `lib/app/router/notifications_placeholder_page.dart` |

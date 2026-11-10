@@ -23,6 +23,41 @@ void main() {
         isNot(UniversityFound(CatalogueSamples.university(id: 2))),
       );
     });
+
+    test('scholarships, pages and found programmes compare by value', () {
+      expect(
+        const Scholarship(text: 'a', percentage: 10),
+        const Scholarship(text: 'a', percentage: 10),
+      );
+      expect(
+        const Scholarship(percentage: 10),
+        isNot(const Scholarship(percentage: 20)),
+      );
+      expect(
+        CatalogueSamples.page([CatalogueSamples.programme()]),
+        CatalogueSamples.page([CatalogueSamples.programme()]),
+      );
+      expect(
+        CatalogueSamples.page([], lastPage: 2),
+        isNot(CatalogueSamples.page([])),
+      );
+      expect(
+        ProgrammeFound(CatalogueSamples.programme(), null),
+        ProgrammeFound(CatalogueSamples.programme(), null),
+      );
+      expect(
+        ProgrammeFound(CatalogueSamples.programme(), null),
+        isNot(
+          ProgrammeFound(
+            CatalogueSamples.programme(),
+            CatalogueSamples.university(),
+          ),
+        ),
+      );
+      // Two instances, not one canonical const, so their props compare.
+      // ignore: prefer_const_constructors
+      expect(ProgrammeNotFound(), ProgrammeNotFound());
+    });
   });
 
   group('Level', () {

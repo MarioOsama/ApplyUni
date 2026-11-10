@@ -174,9 +174,32 @@ void main() {
     );
 
     blocTest<FieldResultsCubit, FieldResultsState>(
-      'offline: the offline state, without a request, the level kept',
+      'offline: the header from the cached overview, then the offline '
+      'state, the level kept and no results request (U.13)',
       build: build,
       setUp: offline,
+      act: (cubit) => cubit.load(1, 6),
+      expect: () => [
+        const FieldResultsState(levelId: 6),
+        header.copyWith(levelId: 6),
+        header.copyWith(
+          levelId: 6,
+          status: CatalogueStatus.offline,
+          failure: const Failure.network(),
+        ),
+      ],
+      verify: (_) => verifyNever(() => getFieldResults(any())),
+    );
+
+    blocTest<FieldResultsCubit, FieldResultsState>(
+      'offline with no overview cached: the offline state, with no header',
+      build: build,
+      setUp: () {
+        offline();
+        when(
+          () => getOverview(any()),
+        ).thenAnswer((_) async => const Left(Failure.network()));
+      },
       act: (cubit) => cubit.load(1, 6),
       expect: () => [
         const FieldResultsState(levelId: 6),
@@ -186,10 +209,7 @@ void main() {
           failure: Failure.network(),
         ),
       ],
-      verify: (_) {
-        verifyNever(() => getOverview(any()));
-        verifyNever(() => getFieldResults(any()));
-      },
+      verify: (_) => verifyNever(() => getFieldResults(any())),
     );
 
     blocTest<FieldResultsCubit, FieldResultsState>(

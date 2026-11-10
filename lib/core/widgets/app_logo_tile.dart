@@ -15,23 +15,35 @@ enum _LogoTileSize { header, compact, bar }
 ///   `AppAppBar.back`'s `logo`.
 ///
 /// A null [image] keeps the tile's size with the placeholder. The logo is
-/// fitted whole, never cropped, and decorative: the name beside it already
-/// says whose logo it is.
+/// fitted whole, never cropped. It is announced as [semanticLabel] when
+/// one is given (spec 005, FR-039), and left out of semantics otherwise.
 class AppLogoTile extends StatelessWidget {
   /// U.7's 56 logo tile.
-  const AppLogoTile.header({required this.image, super.key})
-    : _size = _LogoTileSize.header;
+  const AppLogoTile.header({
+    required this.image,
+    this.semanticLabel,
+    super.key,
+  }) : _size = _LogoTileSize.header;
 
   /// P.1's 48 logo tile.
-  const AppLogoTile.compact({required this.image, super.key})
-    : _size = _LogoTileSize.compact;
+  const AppLogoTile.compact({
+    required this.image,
+    this.semanticLabel,
+    super.key,
+  }) : _size = _LogoTileSize.compact;
 
   /// A back bar's 36 logo tile.
-  const AppLogoTile.bar({required this.image, super.key})
-    : _size = _LogoTileSize.bar;
+  const AppLogoTile.bar({
+    required this.image,
+    this.semanticLabel,
+    super.key,
+  }) : _size = _LogoTileSize.bar;
 
   /// The logo, or null for the placeholder.
   final ImageProvider? image;
+
+  /// What a screen reader announces for the logo, or null to leave it out.
+  final String? semanticLabel;
 
   final _LogoTileSize _size;
 
@@ -39,16 +51,19 @@ class AppLogoTile extends StatelessWidget {
   Widget build(BuildContext context) => switch (_size) {
     _LogoTileSize.header => LogoTile(
       image: image,
+      semanticLabel: semanticLabel,
       size: AppSizes.logoHeader,
       radius: AppRadii.logoHeader,
     ),
     _LogoTileSize.compact => LogoTile(
       image: image,
+      semanticLabel: semanticLabel,
       size: AppSizes.logoProgramme,
       radius: AppRadii.logoProgramme,
     ),
     _LogoTileSize.bar => LogoTile(
       image: image,
+      semanticLabel: semanticLabel,
       size: AppSizes.logoBar,
       radius: AppRadii.logoBar,
     ),

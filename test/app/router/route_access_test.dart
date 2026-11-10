@@ -71,6 +71,8 @@ void main() {
         '/explore/university/7/programmes',
         '/explore/programme/42',
         '/explore/field/3',
+        '/explore/fields',
+        '/explore/fields?level=6',
         '/explore/universities',
         '/explore/universities?focus=1&level=6',
         '/notifications',

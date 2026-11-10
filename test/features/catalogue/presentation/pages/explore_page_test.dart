@@ -10,6 +10,7 @@ import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/catalogue/domain/entities/field.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/university.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
@@ -29,6 +30,7 @@ import '../../../../helpers/component_harness.dart';
 import '../../../../helpers/mocks.dart';
 import '../../../../helpers/pump_app.dart';
 import '../../../auth/auth_samples.dart';
+import '../../catalogue_fields.dart';
 import '../../catalogue_mocks.dart';
 import '../../catalogue_samples.dart';
 
@@ -36,12 +38,18 @@ const _devEntryKey = Key('dev-entry');
 
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
 
-ExploreState _success({List<University>? universities, int? levelId}) =>
-    ExploreState(
-      status: CatalogueStatus.success,
-      overview: CatalogueSamples.overview(universities: universities),
-      levelId: levelId,
-    );
+ExploreState _success({
+  List<University>? universities,
+  List<Field>? fields,
+  int? levelId,
+}) => ExploreState(
+  status: CatalogueStatus.success,
+  overview: CatalogueSamples.overview(
+    universities: universities,
+    fields: fields,
+  ),
+  levelId: levelId,
+);
 
 void main() {
   late MockExploreCubit cubit;
@@ -81,6 +89,22 @@ void main() {
     );
     Widget location(BuildContext _, GoRouterState route) =>
         Scaffold(body: Text('at ${route.uri}'));
+    // U.2's and U.17's stand-ins close with a level, as the real ones do.
+    Widget closing(BuildContext context, GoRouterState route) => Scaffold(
+      body: Column(
+        children: [
+          Text('at ${route.uri}'),
+          TextButton(
+            onPressed: () => context.pop<int?>(5),
+            child: const Text('close with 5'),
+          ),
+          TextButton(
+            onPressed: () => context.pop<int?>(),
+            child: const Text('close with none'),
+          ),
+        ],
+      ),
+    );
     router = GoRouter(
       initialLocation: AppRoutes.explorePath,
       routes: [
@@ -96,25 +120,8 @@ void main() {
           routes: [
             GoRoute(path: 'universities', builder: location),
             GoRoute(path: 'university/:id', builder: location),
-            // U.2's stand-in closes with a level, as the real one does.
-            GoRoute(
-              path: 'field/:id',
-              builder: (context, route) => Scaffold(
-                body: Column(
-                  children: [
-                    Text('at ${route.uri}'),
-                    TextButton(
-                      onPressed: () => context.pop<int?>(5),
-                      child: const Text('close with 5'),
-                    ),
-                    TextButton(
-                      onPressed: () => context.pop<int?>(),
-                      child: const Text('close with none'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            GoRoute(path: 'field/:id', builder: closing),
+            GoRoute(path: 'fields', builder: closing),
           ],
         ),
         GoRoute(path: AppRoutes.notificationsPath, builder: location),
@@ -563,12 +570,61 @@ void main() {
       verify(() => cubit.selectLevel(null)).called(1);
     });
 
-    testWidgets('the count follows the level (FR-012)', (tester) async {
-      await pumpExplore(tester, _success());
-      expect(find.text(_en.programmeCount(2565, '2,565')), findsOneWidget);
-
+    testWidgets('no programme count on Explore: it moved to U.17 (FR-012, '
+        'amended 2026-11-09)', (tester) async {
       await pumpExplore(tester, _success(levelId: 6));
-      expect(find.text(_en.programmeCount(400, '400')), findsOneWidget);
+      expect(find.text(_en.programmeCount(400, '400')), findsNothing);
+      expect(find.text(_en.programmeCount(2565, '2,565')), findsNothing);
+    });
+
+    testWidgets('40 fields: the first 6 tiles, and "See all 40" opens U.17 '
+        "at the level; U.17's level comes back (FR-041, FR-014)", (
+      tester,
+    ) async {
+      final fields = capturedFields();
+      await pumpExplore(tester, _success(fields: fields, levelId: 6));
+      expect(find.byType(AppFieldTile), findsNWidgets(FieldGrid.maxTiles));
+      expect(find.byKey(ValueKey('field-${fields[6].id}')), findsNothing);
+
+      final seeAllFields = find.text(_en.exploreSeeAll(40));
+      await tester.tap(seeAllFields);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('at ${AppRoutes.fieldsLocation(levelId: 6)}'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('close with 5'));
+      await tester.pumpAndSettle();
+      verify(() => cubit.applyReturnedLevel(5)).called(1);
+
+      await tester.tap(seeAllFields);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('close with none'));
+      await tester.pumpAndSettle();
+      verify(() => cubit.applyReturnedLevel(null)).called(1);
+    });
+
+    testWidgets('the two "See all" links say what they open', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpExplore(tester, _success(fields: capturedFields()));
+      final links = find.byType(AppTextLink);
+      expect(links, findsNWidgets(2));
+      expect(
+        tester.getSemantics(links.first).label,
+        contains(_en.exploreSeeAllFieldsLabel(40)),
+      );
+      await tester.scrollUntilVisible(
+        links.last,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        tester.getSemantics(links.last).label,
+        contains(_en.exploreSeeAllUniversitiesLabel(2)),
+      );
+      semantics.dispose();
     });
 
     testWidgets('a field opens at the level, and its level comes back '

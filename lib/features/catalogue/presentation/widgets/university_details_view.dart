@@ -90,6 +90,11 @@ class UniversityDetailsView extends StatelessWidget {
           children: [
             AppAppBar.hero(
               photo: CatalogueImages.of(university.photoUrl),
+              photoLabel: CatalogueImages.photoLabel(
+                context,
+                university.photoUrl,
+                university.name,
+              ),
               onBack: onBack,
             ),
             CatalogueBanners(refreshFailure: state.refreshFailure),

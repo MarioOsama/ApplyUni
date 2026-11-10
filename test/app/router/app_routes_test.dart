@@ -200,6 +200,10 @@ void main() {
         '/explore/field/3?level=6',
       );
       expect(
+        AppRoutes.fieldsLocation(levelId: 6),
+        '/explore/fields?level=6',
+      );
+      expect(
         AppRoutes.universitiesLocation(focus: true, levelId: 6),
         '/explore/universities?focus=1&level=6',
       );
@@ -219,6 +223,7 @@ void main() {
 
     test('a null level and no focus leave no query', () {
       expect(AppRoutes.fieldLocation(3), '/explore/field/3');
+      expect(AppRoutes.fieldsLocation(), '/explore/fields');
       expect(AppRoutes.universitiesLocation(), '/explore/universities');
       expect(AppRoutes.universityLocation(7), '/explore/university/7');
       expect(

@@ -68,6 +68,10 @@ class UniversitiesCarousel extends StatelessWidget {
               SizedBox(width: AppSpacing.s12),
               AppTextLink(
                 label: l10n.exploreSeeAll(universities.length),
+                // Explore has two "See all" links: say what this one opens.
+                semanticLabel: l10n.exploreSeeAllUniversitiesLabel(
+                  universities.length,
+                ),
                 onTap: onSeeAll,
               ),
             ],
@@ -93,6 +97,16 @@ class UniversitiesCarousel extends StatelessWidget {
                     fee: university.feeFrom,
                     photo: CatalogueImages.of(university.photoUrl),
                     logo: CatalogueImages.of(university.logoUrl),
+                    photoLabel: CatalogueImages.photoLabel(
+                      context,
+                      university.photoUrl,
+                      university.name,
+                    ),
+                    logoLabel: CatalogueImages.logoLabel(
+                      context,
+                      university.logoUrl,
+                      university.name,
+                    ),
                     onTap: () => onUniversity(university.id),
                   ),
                 ],

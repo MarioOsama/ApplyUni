@@ -11,6 +11,7 @@ import 'package:apply_uni_app/features/catalogue/presentation/bloc/programme_det
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/universities_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_details_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_programmes_bloc.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/pages/all_fields_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/apply_placeholder_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/field_results_page.dart';
@@ -47,6 +48,21 @@ abstract final class CatalogueRoutes {
 
   /// The sub-routes of the Explore branch's root route (`/explore`).
   static List<RouteBase> exploreChildren() => [
+    GoRoute(
+      name: AppRoutes.exploreFields,
+      path: _relativeToExplore(AppRoutes.exploreFieldsPath),
+      // In the Explore branch, under the shell's ConnectivityCubit. Its own
+      // ExploreCubit reads the overview Explore has cached, starting on
+      // the level Explore passed (FR-041).
+      builder: (_, state) => BlocProvider<ExploreCubit>(
+        create: (_) {
+          final cubit = sl<ExploreCubit>();
+          unawaited(cubit.load(levelId: _level(state)));
+          return cubit;
+        },
+        child: const AllFieldsPage(),
+      ),
+    ),
     GoRoute(
       name: AppRoutes.exploreField,
       path: _relativeToExplore(AppRoutes.exploreFieldPath),

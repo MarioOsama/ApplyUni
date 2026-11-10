@@ -35,9 +35,18 @@ class ExploreCubit extends Cubit<ExploreState> {
   // it. The status can't serve: the first load starts in `loading` too.
   bool _busy = false;
 
+  // The level to start on, kept until the first overview arrives, so
+  // "Try again" after a failed first load still starts on it.
+  int? _startLevelId;
+
   /// Loads Explore, from the session cache when it has it. "Try again"
   /// calls it too. Ignored while a load or a pull runs.
-  Future<void> load() async {
+  ///
+  /// [levelId] is the level to start on: All fields (U.17) opens on the
+  /// level Explore had (FR-041). It is chosen once the overview is in, by
+  /// [selectLevel]'s rule, so an unknown or hidden id reads as every level.
+  Future<void> load({int? levelId}) async {
+    if (levelId != null) _startLevelId = levelId;
     if (_busy) return;
     _busy = true;
     try {
@@ -98,10 +107,17 @@ class ExploreCubit extends Cubit<ExploreState> {
     if (visible != state.levelId) emit(state.copyWith(levelId: visible));
   }
 
-  /// Applies the level the field results (U.2) closed with, so Explore
-  /// shows what the student last chose there (FR-014). The same rule as
+  /// Applies the level the field results (U.2) or All fields (U.17)
+  /// closed with, so this screen shows what the student last chose there
+  /// (FR-014). The same rule as
   /// [selectLevel]: an unknown or hidden id reads as every level.
   void applyReturnedLevel(int? levelId) => selectLevel(levelId);
+
+  int? _takeStartLevel() {
+    final levelId = _startLevelId;
+    _startLevelId = null;
+    return levelId;
+  }
 
   static int? _visible(ExploreOverview? overview, int? levelId) =>
       overview != null && overview.levels.any((level) => level.id == levelId)
@@ -125,6 +141,7 @@ class ExploreCubit extends Cubit<ExploreState> {
         Right(:final value) => state.copyWith(
           status: CatalogueStatus.success,
           overview: value,
+          levelId: _visible(value, _takeStartLevel() ?? state.levelId),
           failure: null,
           refreshFailure: null,
         ),

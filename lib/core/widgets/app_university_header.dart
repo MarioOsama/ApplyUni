@@ -19,13 +19,15 @@ import 'package:flutter/material.dart';
 /// chevron and nothing to tap.
 ///
 /// The texts are shown as given: the caller isolates a name whose script
-/// may differ from the app's language. A null [place] is left out. The
-/// logo is decorative; screen readers read the name and the place.
+/// may differ from the app's language. A null [place] is left out. Screen
+/// readers read the name and the place, and the logo as [logoLabel] when
+/// one is given.
 class AppUniversityHeader extends StatelessWidget {
   /// Creates the header for the university called [name].
   const AppUniversityHeader({
     required this.name,
     required this.logo,
+    this.logoLabel,
     this.place,
     this.onTap,
     super.key,
@@ -36,6 +38,9 @@ class AppUniversityHeader extends StatelessWidget {
 
   /// The logo, or null for the tile's placeholder.
   final ImageProvider? logo;
+
+  /// What a screen reader announces for the logo, or null to leave it out.
+  final String? logoLabel;
 
   /// Where the university is, or null.
   final String? place;
@@ -51,7 +56,7 @@ class AppUniversityHeader extends StatelessWidget {
     final onTap = this.onTap;
     final header = Row(
       children: [
-        AppLogoTile.compact(image: logo),
+        AppLogoTile.compact(image: logo, semanticLabel: logoLabel),
         SizedBox(width: AppSpacing.s12),
         Expanded(
           child: Column(
