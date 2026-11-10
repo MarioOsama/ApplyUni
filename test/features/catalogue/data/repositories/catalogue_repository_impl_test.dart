@@ -484,6 +484,134 @@ void main() {
     });
   });
 
+  group('searchProgrammes (spec 006, research R6)', () {
+    const accounting = 'Diploma in Accounting';
+    const mechanical = 'Bachelor of Mechanical Engineering with Honours';
+
+    void stubAccounting() => when(
+      () => source.getProgrammes(query: accounting, degreeId: 6),
+    ).thenAnswer((_) async => _page('programs_q_degree_200'));
+
+    void stubMechanical({bool failSecondPage = false}) {
+      when(
+        () => source.getProgrammes(query: mechanical, degreeId: 5),
+      ).thenAnswer((_) async => _page('programs_q_two_pages_p1_200'));
+      final second = when(
+        () => source.getProgrammes(query: mechanical, degreeId: 5, page: 2),
+      );
+      if (failSecondPage) {
+        second.thenThrow(const ServerException(500, null));
+      } else {
+        second.thenAnswer((_) async => _page('programs_q_two_pages_p2_200'));
+      }
+    }
+
+    test('one page: sends the name trimmed as q, at the level', () async {
+      stubAccounting();
+
+      final hits = (await repository.searchProgrammes(
+        '  $accounting ',
+        6,
+      )).getRight().toNullable();
+
+      expect(hits, hasLength(15));
+      expect(hits?.first.id, 29);
+      // A substring match: near names come too, for apply to filter.
+      expect(hits?.map((p) => p.name), contains('Diploma in Accounting (ODL)'));
+      verify(
+        () => source.getProgrammes(query: accounting, degreeId: 6),
+      ).called(1);
+      verifyNoMoreInteractions(source);
+    });
+
+    test('every page, in catalogue order', () async {
+      stubMechanical();
+
+      final hits = (await repository.searchProgrammes(
+        mechanical,
+        5,
+      )).getRight().toNullable();
+
+      expect(hits, hasLength(17));
+      expect(hits?.take(2).map((p) => p.id), [66, 67]);
+      expect(hits?.skip(15).map((p) => p.id), [3009, 3089]);
+    });
+
+    test('nothing found is an empty list', () async {
+      when(
+        () => source.getProgrammes(query: 'Nothing', degreeId: 6),
+      ).thenAnswer((_) async => _page('programs_q_spaces_200'));
+
+      expect(
+        (await repository.searchProgrammes(
+          'Nothing',
+          6,
+        )).getRight().toNullable(),
+        isEmpty,
+      );
+    });
+
+    test('a failed page fails the whole search, and is not cached', () async {
+      stubMechanical(failSecondPage: true);
+
+      expect(
+        await repository.searchProgrammes(mechanical, 5),
+        const Left<Failure, Never>(Failure.server(statusCode: 500)),
+      );
+
+      stubMechanical();
+      expect(
+        (await repository.searchProgrammes(
+          mechanical,
+          5,
+        )).getRight().toNullable(),
+        hasLength(17),
+      );
+      verify(
+        () => source.getProgrammes(query: mechanical, degreeId: 5),
+      ).called(2);
+    });
+
+    test('cached per name (trimmed, case ignored) and level; callers '
+        'during a load share it', () async {
+      stubAccounting();
+
+      final results = await Future.wait([
+        repository.searchProgrammes(accounting, 6),
+        repository.searchProgrammes(accounting, 6),
+      ]);
+      await repository.searchProgrammes(' diploma in ACCOUNTING ', 6);
+
+      expect(results.first, results.last);
+      verify(
+        () => source.getProgrammes(query: accounting, degreeId: 6),
+      ).called(1);
+
+      when(
+        () => source.getProgrammes(query: accounting, degreeId: 5),
+      ).thenAnswer((_) async => _page('programs_q_spaces_200'));
+      await repository.searchProgrammes(accounting, 5);
+      verify(
+        () => source.getProgrammes(query: accounting, degreeId: 5),
+      ).called(1);
+    });
+
+    test('inner spaces are not collapsed: the server reads them, so each '
+        'spelling is its own search', () async {
+      const doubled = 'Diploma in  Accounting';
+      when(
+        () => source.getProgrammes(query: doubled, degreeId: 6),
+      ).thenAnswer((_) async => _page('programs_q_spaces_200'));
+      stubAccounting();
+
+      final first = await repository.searchProgrammes(doubled, 6);
+      final second = await repository.searchProgrammes(accounting, 6);
+
+      expect(first.getRight().toNullable(), isEmpty);
+      expect(second.getRight().toNullable(), hasLength(15));
+    });
+  });
+
   group('getLevels / getFields', () {
     test('every level in study order, hidden ones included', () async {
       when(source.getDegrees).thenAnswer((_) async => _degrees);

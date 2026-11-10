@@ -5,7 +5,7 @@ import 'package:apply_uni_app/features/catalogue/domain/entities/programme_looku
 import 'package:apply_uni_app/features/catalogue/domain/repositories/catalogue_repository.dart';
 import 'package:fpdart/fpdart.dart';
 
-/// Loads a programme and its listed university for P.1 and P.6 (spec 005,
+/// Loads a programme and its listed university for P.1 (spec 005,
 /// research R10).
 class GetProgrammeUseCase implements UseCase<ProgrammeLookup, ProgrammeParams> {
   /// Creates the use case.

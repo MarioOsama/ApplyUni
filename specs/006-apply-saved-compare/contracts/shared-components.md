@@ -7,7 +7,10 @@ Complexity Tracking.
 ## `AppSnackbar` (extended)
 
 ```dart
-enum AppSnackbarTone { success, neutral }          // neutral: dark ink, F.8 / C.4 / C.5
+enum AppSnackbarTone { success, neutral, done, failed }
+// success: 004's green. On Ink: neutral = white info icon (C.5),
+// done = check (F.7, C.4), failed = alert (F.8). Changed at implement
+// (T010): the frames draw three icon colours on the same Ink note.
 void showAppSnackbar(BuildContext context, {
   required String message,
   AppSnackbarTone tone = AppSnackbarTone.success,
@@ -19,6 +22,9 @@ void showAppSnackbar(BuildContext context, {
 
 Existing callers are unchanged (defaults). The action is a text button with ≥ 48 tap height and
 the raspberry-light colour of F.8 / C.4. Screen readers announce the message (as today).
+The frames' lighter tints on Ink (#7FD3A6, #FF9DB6, #FFB3C6) are not tokens; they are drawn with
+Success Tint (the check) and Raspberry Light (the alert and the action, 7.0:1 on Ink), for Maro's
+frame review (T085).
 
 ## `AppCheckboxRow`
 
@@ -43,3 +49,16 @@ required bool value, required ValueChanged<bool> onChanged})`.
 `AppIconButton.hero(..., selected: true)` and `AppIconButton.outlined(..., selected: true)`:
 heart → raspberry outline glyph on blush fill (F.7); compare → ink fill with white glyph (C.4).
 `semanticLabel` changes with the state ("Save programme" / "Remove from Saved").
+
+## `AppAppBar.hero` and `AppActionBar` slots (added at implement, T017)
+
+The catalogue slots (routing-and-slots §2) put other features' buttons on P.1, so the two bars
+take a widget where they only took a fixed save callback:
+
+- `AppAppBar.hero(..., Widget? heroAction)`: a floating button at the end of the hero's button
+  row, before share and save, 8 apart (C.4's compare).
+- `AppActionBar.*(..., Widget? leading)`: a widget in the save button's place, 10 before the main
+  button (F.7's heart). Pass it or `onSave`, not both (asserted).
+
+Without them both bars are as before.
+

@@ -9,6 +9,8 @@ const Student sampleStudent = Student(
   firstName: 'Test',
   lastName: 'Student',
   email: 'student@example.com',
+  phoneNumber: '01000000000',
+  userId: '00000000-0000-0000-0000-000000000001',
 );
 
 /// The fake GUID every auth fixture uses.

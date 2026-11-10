@@ -8,6 +8,7 @@ import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_strokes.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/programme_details_cubit.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/catalogue_slots.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/catalogue_banners.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/catalogue_images.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/programme_details_content.dart';
@@ -17,12 +18,13 @@ import 'package:flutter/material.dart';
 /// P.1 / P.10's body, and P.5's while the programme loads (spec 005 US5).
 ///
 /// The hero scrolls with the page, as on U.7: the programme's image, else
-/// its university's photo, else the placeholder, with back only (saving
-/// and sharing aren't in 005). The Apply bar stays at the bottom, outside
-/// the scroll, so it never covers the last part (FR-021); the heart is
-/// hidden. A pull reloads; what is on screen stays if that fails. Once the
-/// hero has scrolled away, `AppHeroStatusBand` keeps the status bar
-/// readable.
+/// its university's photo, else the placeholder, with back and, from
+/// [CatalogueSlots], another feature's hero action (compare, spec 006).
+/// The Apply bar stays at the bottom, outside the scroll, so it never
+/// covers the last part (FR-021); the slots' leading button (the heart)
+/// sits before Apply, and their bottom overlay above the bar. A pull
+/// reloads; what is on screen stays if that fails. Once the hero has
+/// scrolled away, `AppHeroStatusBand` keeps the status bar readable.
 class ProgrammeDetailsView extends StatelessWidget {
   /// The loaded programme [state].
   const ProgrammeDetailsView({
@@ -59,7 +61,7 @@ class ProgrammeDetailsView extends StatelessWidget {
   /// Opens every programme at the university (P.2).
   final VoidCallback? onSeeEvery;
 
-  /// Applies (P.6, or the account prompt for a guest).
+  /// Applies (the slots' `onApply`; spec 006).
   final VoidCallback? onApply;
 
   @override
@@ -67,6 +69,8 @@ class ProgrammeDetailsView extends StatelessWidget {
     final state = this.state;
     final programme = state?.programme;
     final onRefresh = this.onRefresh;
+    final slots = CatalogueSlots.maybeOf(context);
+    final overlay = slots?.bottomOverlay?.call(context);
     if (state == null || programme == null || onRefresh == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -84,6 +88,7 @@ class ProgrammeDetailsView extends StatelessWidget {
               ],
             ),
           ),
+          ?overlay,
           const _BarSkeleton(),
         ],
       );
@@ -124,6 +129,10 @@ class ProgrammeDetailsView extends StatelessWidget {
                                   university.name,
                                 )),
                       onBack: onBack,
+                      heroAction: slots?.programmeHeroAction?.call(
+                        context,
+                        programme,
+                      ),
                     ),
                     CatalogueBanners(refreshFailure: state.refreshFailure),
                     Padding(
@@ -143,9 +152,11 @@ class ProgrammeDetailsView extends StatelessWidget {
             ),
           ),
         ),
+        ?overlay,
         AppActionBar.primary(
           label: context.l10n.programmeApply,
           onPressed: onApply,
+          leading: slots?.programmeBarLeading?.call(context, programme),
           caption: context.l10n.programmeApplyHint,
         ),
       ],

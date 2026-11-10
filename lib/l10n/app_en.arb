@@ -1350,45 +1350,9 @@
       }
     }
   },
-  "applyTitle": "Apply",
-  "@applyTitle": {
-    "description": "Title at the top of the Apply placeholder screen (P.6)."
-  },
-  "applySoonTitle": "Applications open soon",
-  "@applySoonTitle": {
-    "description": "Title of the Apply placeholder screen (P.6), shown until the application form is built."
-  },
-  "applySoonBody": "The application form is on its way. When it’s ready you’ll start right here, with this programme already picked.",
-  "@applySoonBody": {
-    "description": "Body of the Apply placeholder screen (P.6)."
-  },
-  "applyChoiceKept": "Your choice is kept",
-  "@applyChoiceKept": {
-    "description": "Heading above the chosen programme's card on the Apply placeholder (P.6)."
-  },
-  "applyChoiceSelected": "Selected",
-  "@applyChoiceSelected": {
-    "description": "Read by screen readers for the check mark on the chosen programme's card (P.6)."
-  },
-  "applyBackToProgramme": "Back to programme",
-  "@applyBackToProgramme": {
-    "description": "Button on the Apply placeholder (P.6) that returns to the programme's page."
-  },
   "applyPromptTitle": "Sign in to apply",
   "@applyPromptTitle": {
-    "description": "Title of the sheet a guest sees when they tap Apply (G.3). The frame says 'Log in'; the app says 'Sign in' everywhere."
-  },
-  "applyPromptMessage": "Create a free account or sign in to send your application. We’ll bring you straight back to {programme} at {university}.",
-  "@applyPromptMessage": {
-    "description": "Body of the 'Sign in to apply' sheet (G.3). programme and university are their names as the server sends them; keep {programme} and {university} unchanged.",
-    "placeholders": {
-      "programme": {
-        "type": "String"
-      },
-      "university": {
-        "type": "String"
-      }
-    }
+    "description": "Title of the sheet a guest sees when they tap Continue in the application sheet (G.3 from AP.6). The frame says 'Log in'; the app says 'Sign in' everywhere."
   },
   "accountPromptCreateAccount": "Create an account",
   "@accountPromptCreateAccount": {

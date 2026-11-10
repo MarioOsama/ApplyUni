@@ -51,6 +51,18 @@ abstract final class ApiEndpoints {
   /// The dev server only (CLAUDE.md §15). Not public.
   static String program(int id) => '$programs/$id';
 
+  /// `GET`: the signed-in student's saved programmes, newest first (spec
+  /// 006, research R1). Needs a session: without one, 401 with no body.
+  ///
+  /// The dev server only so far (CLAUDE.md §15). Not public.
+  static const String wishlist = '/api/Wishlist';
+
+  /// `POST` (no body) saves programme [programId] to the signed-in
+  /// student's list; `DELETE` removes it (spec 006, contracts
+  /// apply-saved-api §1). Saving twice answers 200 with the same entry;
+  /// removing one that isn't saved answers 400. Needs a session. Not public.
+  static String wishlistProgram(int programId) => '$wishlist/$programId';
+
   /// `POST`: applies to universities.
   static const String applicationApply = '/api/Application/apply';
 

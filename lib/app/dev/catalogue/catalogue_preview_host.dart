@@ -9,7 +9,6 @@ import 'package:apply_uni_app/app/dev/catalogue/catalogue_preview_sheet.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
-import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/field_results_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/programme_details_cubit.dart';
@@ -17,7 +16,6 @@ import 'package:apply_uni_app/features/catalogue/presentation/bloc/universities_
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_details_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_programmes_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/all_fields_page.dart';
-import 'package:apply_uni_app/features/catalogue/presentation/pages/apply_placeholder_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/field_results_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/programme_details_page.dart';
@@ -52,16 +50,12 @@ class _CataloguePreviewHostState extends State<CataloguePreviewHost> {
   late final CataloguePreviewKit _kit = CataloguePreviewKit(widget.entry);
   late final ConnectivityCubit _connectivity = _kit.connectivityCubit();
   late final BlocBase<Object?> _bloc = _kit.screenBloc();
-  AuthBloc? _guest;
   late final GoRouter _router;
   bool _ready = false;
 
   @override
   void initState() {
     super.initState();
-    if (widget.entry.sheet == PreviewSheet.account) {
-      _guest = _kit.guestAuthBloc();
-    }
     _router = GoRouter(
       initialLocation: '${AppRoutes.explorePath}/$_screenPath',
       routes: [
@@ -84,7 +78,6 @@ class _CataloguePreviewHostState extends State<CataloguePreviewHost> {
     _router.dispose();
     unawaited(_bloc.close());
     unawaited(_connectivity.close());
-    unawaited(_guest?.close());
     super.dispose();
   }
 
@@ -148,16 +141,7 @@ class _CataloguePreviewHostState extends State<CataloguePreviewHost> {
       ),
       ProgrammeDetailsCubit() => BlocProvider.value(
         value: bloc,
-        child: switch (entry.sheet) {
-          _ when entry.screen == PreviewScreen.apply => ApplyPlaceholderPage(
-            programmeId: entry.id,
-          ),
-          PreviewSheet.account => CataloguePreviewSheet.account(
-            cubit: bloc,
-            child: const ProgrammeDetailsPage(),
-          ),
-          _ => const ProgrammeDetailsPage(),
-        },
+        child: const ProgrammeDetailsPage(),
       ),
       _ => throw StateError('No page for ${bloc.runtimeType}'),
     };
@@ -166,12 +150,8 @@ class _CataloguePreviewHostState extends State<CataloguePreviewHost> {
   @override
   Widget build(BuildContext context) {
     if (!_ready) return const ColoredBox(color: AppColors.white);
-    final guest = _guest;
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider<ConnectivityCubit>.value(value: _connectivity),
-        if (guest != null) BlocProvider<AuthBloc>.value(value: guest),
-      ],
+    return BlocProvider<ConnectivityCubit>.value(
+      value: _connectivity,
       child: Router.withConfig(config: _router),
     );
   }

@@ -2,17 +2,10 @@ import 'package:apply_uni_app/app/dev/catalogue/catalogue_preview_entry.dart';
 import 'package:apply_uni_app/app/dev/catalogue/catalogue_preview_kinds.dart';
 import 'package:apply_uni_app/app/dev/catalogue/catalogue_preview_repository.dart';
 import 'package:apply_uni_app/app/dev/catalogue/catalogue_preview_samples.dart';
-import 'package:apply_uni_app/app/dev/recovery/recovery_preview_stubs.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/connectivity/get_connectivity_status_usecase.dart';
 import 'package:apply_uni_app/core/connectivity/watch_connectivity_usecase.dart';
-import 'package:apply_uni_app/features/auth/domain/usecases/check_returning_student_usecase.dart';
-import 'package:apply_uni_app/features/auth/domain/usecases/continue_as_guest_usecase.dart';
-import 'package:apply_uni_app/features/auth/domain/usecases/expire_session_usecase.dart';
-import 'package:apply_uni_app/features/auth/domain/usecases/sign_out_usecase.dart';
-import 'package:apply_uni_app/features/auth/domain/usecases/watch_session_expiry_usecase.dart';
-import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/domain/usecases/get_explore_overview_usecase.dart';
 import 'package:apply_uni_app/features/catalogue/domain/usecases/get_field_results_usecase.dart';
 import 'package:apply_uni_app/features/catalogue/domain/usecases/get_programme_usecase.dart';
@@ -61,21 +54,6 @@ final class CataloguePreviewKit {
     watchConnectivity: WatchConnectivityUseCase(_connectivityService),
   );
 
-  /// A guest's `AuthBloc` of the entry's own, for G.3: the app's session
-  /// never changes.
-  AuthBloc guestAuthBloc() {
-    final auth = PreviewAuthRepository();
-    final preferences = PreviewPreferencesRepository();
-    return AuthBloc(
-      initial: const AuthState.guest(),
-      watchSessionExpiry: WatchSessionExpiryUseCase(auth),
-      expireSession: ExpireSessionUseCase(auth, preferences),
-      checkReturningStudent: CheckReturningStudentUseCase(auth),
-      signOut: SignOutUseCase(auth, preferences),
-      continueAsGuest: ContinueAsGuestUseCase(preferences),
-    );
-  }
-
   /// The screen's cubit or bloc, already loading as its route would.
   BlocBase<Object?> screenBloc() => switch (entry.screen) {
     PreviewScreen.explore => ExploreCubit(
@@ -119,7 +97,7 @@ final class CataloguePreviewKit {
           levelId: entry.levelId,
         ),
       ),
-    PreviewScreen.programme || PreviewScreen.apply => ProgrammeDetailsCubit(
+    PreviewScreen.programme => ProgrammeDetailsCubit(
       getProgramme: GetProgrammeUseCase(_repository),
       getOverview: _overview,
       getConnectivity: _connectivity,

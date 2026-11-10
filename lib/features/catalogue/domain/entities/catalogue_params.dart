@@ -72,7 +72,7 @@ class UniversityProgrammesParams extends Equatable {
   List<Object?> get props => [universityId, levelId, page];
 }
 
-/// Which programme P.1 or P.6 shows.
+/// Which programme P.1 shows.
 class ProgrammeParams extends Equatable {
   /// Creates a [ProgrammeParams].
   const ProgrammeParams({required this.programmeId, this.refresh = false});
@@ -85,4 +85,20 @@ class ProgrammeParams extends Equatable {
 
   @override
   List<Object?> get props => [programmeId, refresh];
+}
+
+/// The programmes named like [name] at one level (spec 006, research R6):
+/// apply's search for the universities that offer the subject.
+class SearchProgrammesParams extends Equatable {
+  /// Creates a [SearchProgrammesParams].
+  const SearchProgrammesParams({required this.name, required this.levelId});
+
+  /// The programme's name as the catalogue spells it.
+  final String name;
+
+  /// The programme's level.
+  final int levelId;
+
+  @override
+  List<Object?> get props => [name, levelId];
 }

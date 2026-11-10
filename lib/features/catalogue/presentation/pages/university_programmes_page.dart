@@ -9,6 +9,7 @@ import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_programmes_bloc.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/catalogue_slots.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/catalogue_banners.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/catalogue_images.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/catalogue_state_layout.dart';
@@ -103,6 +104,7 @@ class _UniversityProgrammesPageState extends State<UniversityProgrammesPage>
       }),
       builder: (context, state) => Scaffold(
         backgroundColor: AppColors.ghost,
+        bottomNavigationBar: CatalogueSlots.bottomOverlayOf(context),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

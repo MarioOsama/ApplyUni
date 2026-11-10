@@ -144,14 +144,14 @@ tests use `bloc_test` with `mocktail` mocks of use cases.
 
 ### Core
 
-- [ ] T005 [P] Add `UserDataScope` (`Future<void> onSignedOut()`, `Future<void>
+- [X] T005 [P] Add `UserDataScope` (`Future<void> onSignedOut()`, `Future<void>
   onSessionExpired()`) and `UserDataCleaner` (`register`, `signedOut()`, `sessionExpired()`: runs
   every scope, logs failures by runtime type only, never throws) in
   `lib/core/storage/user_data_cleaner.dart` (DM §6, R5). Test:
   `test/core/storage/user_data_cleaner_test.dart` (order, one scope throwing doesn't stop the
   others, nothing logged but the type).
 
-- [ ] T006 Call the cleaner from auth: `AuthRepositoryImpl.signOut()` → `signedOut()` after the
+- [X] T006 Call the cleaner from auth: `AuthRepositoryImpl.signOut()` → `signedOut()` after the
   storage is cleared; `expireSession()` → `sessionExpired()`; register `UserDataCleaner` as a lazy
   singleton in `lib/app/di/injection.dart` (core) and inject it in
   `lib/app/di/auth_dependencies.dart`. Files:
@@ -159,7 +159,7 @@ tests use `bloc_test` with `mocktail` mocks of use cases.
   `test/features/auth/data/repositories/auth_repository_impl_test.dart` (both calls happen, also
   when clearing storage fails).
 
-- [ ] T007 [P] `Student` gains `phoneNumber: String?` (DM §5) and `userId: String` with default
+- [X] T007 [P] `Student` gains `phoneNumber: String?` (DM §5) and `userId: String` with default
   `''` (DM §2.3's draft owner; `AuthState.authenticated` carries only the student; the default
   keeps the ~20 existing `Student(` callers in auth, `lib/app/dev/recovery/recovery_preview_stubs.dart`
   and the tests compiling unchanged). `phoneNumber` comes from the
@@ -174,31 +174,31 @@ tests use `bloc_test` with `mocktail` mocks of use cases.
   `test/features/auth/data/datasources/auth_local_data_source_test.dart` (round trip; old record
   → phone null, user id from the stored id), `test/features/auth/data/models/login_response_model_test.dart`.
 
-- [ ] T008 [P] Move `PhoneInput` from `lib/features/auth/presentation/bloc/phone_input.dart` to
+- [X] T008 [P] Move `PhoneInput` from `lib/features/auth/presentation/bloc/phone_input.dart` to
   `lib/core/utils/phone_input.dart` (R12), unchanged; update auth's imports; move its test to
   `test/core/utils/phone_input_test.dart`.
 
-- [ ] T009 [P] Add `wishlist = '/api/Wishlist'` and `wishlistProgram(int programId)` to
+- [X] T009 [P] Add `wishlist = '/api/Wishlist'` and `wishlistProgram(int programId)` to
   `lib/core/network/api_endpoints.dart` (both need a session). Test:
   `test/core/network/api_endpoints_test.dart` (not in `publicEndpoints`).
 
-- [ ] T010 [P] Extend `showAppSnackbar` / `appSnackBar` in `lib/core/widgets/app_snackbar.dart`
+- [X] T010 [P] Extend `showAppSnackbar` / `appSnackBar` in `lib/core/widgets/app_snackbar.dart`
   with `AppSnackbarTone.neutral` (dark ink background, F.8 / C.4 / C.5) and optional
   `actionLabel` + `onAction` (text button, ≥ 48 tap height, F.8's raspberry-light colour); existing
   callers unchanged (SC-C). Gallery: `lib/app/dev/gallery/sections/banners_section.dart` (or a new
   `snackbars_section.dart`). Test: `test/core/widgets/app_snackbar_test.dart` (tones, action fires
   once, announced message, RTL).
 
-- [ ] T011 [P] Add `AppCheckboxRow` in `lib/core/widgets/app_checkbox_row.dart` (SC-C: checked,
+- [X] T011 [P] Add `AppCheckboxRow` in `lib/core/widgets/app_checkbox_row.dart` (SC-C: checked,
   `onChanged` null = disabled look of AP.4, leading logo, title, subtitle, optional tag, whole row
   tappable, checkbox semantics), export it from `lib/core/widgets/widgets.dart`, gallery section in
   `lib/app/dev/gallery/sections/rows_cards_section.dart`. Test:
   `test/core/widgets/app_checkbox_row_test.dart` (CTS).
 
-- [ ] T012 [P] Add `AppSwitchRow` in `lib/core/widgets/app_switch_row.dart` (C.1's card row: label
+- [X] T012 [P] Add `AppSwitchRow` in `lib/core/widgets/app_switch_row.dart` (C.1's card row: label
   + trailing switch), export, gallery section. Test: `test/core/widgets/app_switch_row_test.dart`.
 
-- [ ] T013 [P] Add a `selected` state to `AppIconButton` (hero and outlined variants) in
+- [X] T013 [P] Add a `selected` state to `AppIconButton` (hero and outlined variants) in
   `lib/core/widgets/app_icon_button.dart`: heart → raspberry outline glyph on blush fill (F.7);
   compare → ink fill, white glyph (C.4); the semantic label is passed per state. Gallery in
   `lib/app/dev/gallery/sections/buttons_section.dart`. Test:
@@ -206,31 +206,32 @@ tests use `bloc_test` with `mocktail` mocks of use cases.
 
 ### Catalogue
 
-- [ ] T014 Add `searchProgrammes(String name, int levelId)` to
+- [X] T014 Add `searchProgrammes(String name, int levelId)` to
   `lib/features/catalogue/domain/repositories/catalogue_repository.dart` (every programme whose
   name contains `name`, case ignored, at that level; all pages) and
   `lib/features/catalogue/domain/usecases/search_programmes_usecase.dart` with
   `SearchProgrammesParams` in `catalogue_params.dart`. Test:
   `test/features/catalogue/domain/usecases/search_programmes_usecase_test.dart`.
 
-- [ ] T015 Implement it (R6, API §3): `q` and `degree` on `getPrograms` in
+- [X] T015 Implement it (R6, API §3): `q` and `degree` on `getPrograms` in
   `lib/features/catalogue/data/datasources/catalogue_remote_data_source.dart`; page 1, then the
   rest through 005's `BoundedPool` of 4 in
   `lib/features/catalogue/data/repositories/catalogue_repository_impl.dart`; `q` = the name
-  trimmed; result cached per (name trimmed + spaces collapsed + lower-cased, level) in
+  trimmed; result cached per (`q` lower-cased, level; not spaces collapsed: the server reads
+  them literally, R6) in
   `lib/features/catalogue/data/catalogue_memory_cache.dart` (shared future, a failure dropped).
   Tests: extend `catalogue_remote_data_source_test.dart` and `catalogue_repository_impl_test.dart`
   with `programs_q_degree_200.json` (one page), `programs_q_two_pages_p1/p2_200.json` (two pages),
   a failing second page (whole result fails), the cache hit; remove the `programs_q_` exclusion
   from "every 200 fixture has a case" (added in Phase 1) so all 24 `_200` fixtures need a case.
 
-- [ ] T016 Add `CatalogueSlots` (`InheritedWidget`, RT §2: `programmeHeroAction`,
+- [X] T016 Add `CatalogueSlots` (`InheritedWidget`, RT §2: `programmeHeroAction`,
   `programmeBarLeading`, `onApply`, `universityCard`, `bottomOverlay`, `onProgrammeOpened`, all
   nullable; `CatalogueSlots.maybeOf(context)`) in
   `lib/features/catalogue/presentation/catalogue_slots.dart`. Test:
   `test/features/catalogue/presentation/catalogue_slots_test.dart`.
 
-- [ ] T017 Place the slots: P.1 (`programme_details_view.dart` / `programme_details_content.dart`:
+- [X] T017 Place the slots: P.1 (`programme_details_view.dart` / `programme_details_content.dart`:
   hero action beside the back button, the bar's leading button beside Apply, Apply calls `onApply`,
   `onProgrammeOpened` once when the programme loads), U.7 (`university_details_view.dart`: the card
   under the stat tiles), and `bottomOverlay` at the bottom of U.4, U.7, P.2 and P.1 (above P.1's
@@ -240,7 +241,7 @@ tests use `bloc_test` with `mocktail` mocks of use cases.
   `university_programmes_page_test.dart` (empty slots = 005 goldens/finders unchanged; fake slot
   widgets appear where RT §2 says).
 
-- [ ] T018 Remove P.6 (RT §1): delete `lib/features/catalogue/presentation/pages/apply_placeholder_page.dart`,
+- [X] T018 Remove P.6 (RT §1): delete `lib/features/catalogue/presentation/pages/apply_placeholder_page.dart`,
   `.../widgets/apply_placeholder_view.dart`, `lib/features/catalogue/domain/entities/apply_request.dart`,
   the Apply route in `lib/app/router/catalogue_routes.dart`, P.6 entries in
   `lib/app/dev/catalogue/*`, the apply-segment rule (rule 3) in `lib/app/router/route_access.dart`
@@ -253,18 +254,18 @@ tests use `bloc_test` with `mocktail` mocks of use cases.
 
 ### Routes and DI
 
-- [ ] T019 Add route constants to `lib/app/router/app_routes.dart`: `pickUniversitiesPath =
+- [X] T019 Add route constants to `lib/app/router/app_routes.dart`: `pickUniversitiesPath =
   '/explore/pick-universities'`, `comparePath = '/explore/compare'`, `applyFormPath = '/apply'`,
   `applyReviewPath = '/apply/review'`, `applySentPath = '/apply/sent'`, `saveQuery = 'save'`.
   Test: `test/app/router/route_access_test.dart` (`accessOf`: the two `/explore/…` guest, the
   three `/apply…` account; `isValidReturnPath('/apply')` true).
 
-- [ ] T020 Create `lib/app/di/apply_dependencies.dart`, `saved_dependencies.dart`,
+- [X] T020 Create `lib/app/di/apply_dependencies.dart`, `saved_dependencies.dart`,
   `compare_dependencies.dart` with `registerApplyDependencies(GetIt sl)` etc. (empty bodies filled
   by their stories) and call them from `lib/app/di/injection.dart` after the catalogue. Test:
   `test/app/di/injection_test.dart` (still resolves everything).
 
-- [ ] T021 Wrap the catalogue pages in their page builders in `lib/app/router/catalogue_routes.dart`
+- [X] T021 Wrap the catalogue pages in their page builders in `lib/app/router/catalogue_routes.dart`
   with `CatalogueSlots` built by a new `lib/app/router/catalogue_slot_builders.dart` (all builders
   null for now; stories fill them; cubits are created here with `getIt`, slot widgets only read
   them from context: RT §2). Test: `test/app/router/catalogue_slot_builders_test.dart`.

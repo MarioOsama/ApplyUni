@@ -1,12 +1,7 @@
 import 'dart:async';
 
-import 'package:apply_uni_app/app/router/account_prompt.dart';
-import 'package:apply_uni_app/app/router/app_routes.dart';
-import 'package:apply_uni_app/app/router/require_account.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
-import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
-import 'package:apply_uni_app/features/catalogue/presentation/bloc/programme_details_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_details_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/catalogue_text.dart';
 import 'package:flutter/widgets.dart';
@@ -17,31 +12,22 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 ///
 /// - [CataloguePreviewSheet.level]: U.7's level sheet, token-drawn after
 ///   G.8 (plan Complexity Tracking), with the same items as U.7's
-///   selector;
-/// - [CataloguePreviewSheet.account]: G.3, through the app's
-///   `requireAccount` with P.1's copy, for the entry's guest.
+///   selector.
+///
+/// P.1's G.3 went with spec 006: P.1's Apply no longer asks a guest to sign
+/// in.
 class CataloguePreviewSheet extends StatefulWidget {
   /// U.7's level sheet over [child], once [cubit] has the levels.
   const CataloguePreviewSheet.level({
     required UniversityDetailsCubit cubit,
     required this.child,
     super.key,
-  }) : _university = cubit,
-       _programme = null;
-
-  /// G.3 over [child], once [cubit] has the programme.
-  const CataloguePreviewSheet.account({
-    required ProgrammeDetailsCubit cubit,
-    required this.child,
-    super.key,
-  }) : _programme = cubit,
-       _university = null;
+  }) : _university = cubit;
 
   /// The screen under the sheet.
   final Widget child;
 
-  final UniversityDetailsCubit? _university;
-  final ProgrammeDetailsCubit? _programme;
+  final UniversityDetailsCubit _university;
 
   @override
   State<CataloguePreviewSheet> createState() => _CataloguePreviewSheetState();
@@ -56,24 +42,13 @@ class _CataloguePreviewSheetState extends State<CataloguePreviewSheet> {
 
   Future<void> _open() async {
     final university = widget._university;
-    final programme = widget._programme;
-    if (university != null) {
-      await _until(
-        university,
-        (state) =>
-            state.status == CatalogueStatus.success && state.levels.isNotEmpty,
-      );
-      await _afterFrame();
-      if (mounted) await _levelSheet(university);
-    } else if (programme != null) {
-      await _until(
-        programme,
-        (state) =>
-            state.status == CatalogueStatus.success && state.programme != null,
-      );
-      await _afterFrame();
-      if (mounted) await _accountSheet(programme);
-    }
+    await _until(
+      university,
+      (state) =>
+          state.status == CatalogueStatus.success && state.levels.isNotEmpty,
+    );
+    await _afterFrame();
+    if (mounted) await _levelSheet(university);
   }
 
   static Future<void> _until<S>(BlocBase<S> bloc, bool Function(S) test) =>
@@ -105,24 +80,6 @@ class _CataloguePreviewSheetState extends State<CataloguePreviewSheet> {
       closeLabel: l10n.actionClose,
     );
     if (picked != null) await cubit.selectLevel(picked == 0 ? null : picked);
-  }
-
-  Future<void> _accountSheet(ProgrammeDetailsCubit cubit) async {
-    final l10n = context.l10n;
-    final state = cubit.state;
-    // Safe: _open waited for the programme.
-    final programme = state.programme!;
-    await requireAccount(
-      context,
-      returnTo: AppRoutes.applyLocation(programme.id, programme.university.id),
-      prompt: AccountPrompt(
-        title: l10n.applyPromptTitle,
-        message: l10n.applyPromptMessage(
-          isolate(programme.name),
-          isolate(state.university?.name ?? programme.university.name),
-        ),
-      ),
-    );
   }
 
   @override

@@ -11,6 +11,7 @@ import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/university.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/universities_bloc.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/catalogue_slots.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/universities_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/catalogue_skeleton.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
@@ -70,6 +71,7 @@ void main() {
     Size size = ComponentLayout.designSize,
     double textScale = 1,
     bool settle = true,
+    CatalogueSlots Function(Widget page)? slots,
   }) async {
     whenListen(
       bloc,
@@ -97,7 +99,15 @@ void main() {
                   BlocProvider<UniversitiesBloc>.value(value: bloc),
                   BlocProvider<ConnectivityCubit>.value(value: connectivity),
                 ],
-                child: UniversitiesPage(levelId: levelId, focus: focus),
+                child: Builder(
+                  builder: (_) {
+                    final page = UniversitiesPage(
+                      levelId: levelId,
+                      focus: focus,
+                    );
+                    return slots?.call(page) ?? page;
+                  },
+                ),
               ),
             ),
             GoRoute(path: 'university/:id', builder: location),
@@ -673,6 +683,38 @@ void main() {
       expect(
         tester.widget<TextField>(find.byType(TextField)).controller?.text,
         'ucsi',
+      );
+    });
+  });
+
+  group('catalogue slots (spec 006, routing-and-slots §2)', () {
+    const overlayKey = Key('overlay');
+
+    testWidgets('the overlay sits at the bottom, under the list', (
+      tester,
+    ) async {
+      await pumpList(
+        tester,
+        _success(_three),
+        slots: (page) => CatalogueSlots(
+          bottomOverlay: (_) => const SizedBox(key: overlayKey, height: 40),
+          child: page,
+        ),
+      );
+      final overlay = tester.getRect(find.byKey(overlayKey));
+      expect(overlay.bottom, ComponentLayout.designSize.height);
+      expect(
+        tester.getRect(find.byType(ListView)).bottom,
+        lessThanOrEqualTo(overlay.top),
+      );
+      expectNoOverflow(tester);
+    });
+
+    testWidgets('without slots nothing is at the bottom', (tester) async {
+      await pumpList(tester, _success(_three));
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold).last).bottomNavigationBar,
+        isNull,
       );
     });
   });

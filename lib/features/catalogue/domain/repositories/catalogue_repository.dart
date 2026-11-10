@@ -3,6 +3,7 @@ import 'package:apply_uni_app/features/catalogue/domain/entities/explore_overvie
 import 'package:apply_uni_app/features/catalogue/domain/entities/field.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/field_results.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/level.dart';
+import 'package:apply_uni_app/features/catalogue/domain/entities/programme.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/programme_lookup.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/programme_page.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/university.dart';
@@ -53,6 +54,16 @@ abstract interface class CatalogueRepository {
     int id, {
     bool refresh = false,
   });
+
+  /// Every programme at [levelId] whose name contains [name], case
+  /// ignored, from every page, in catalogue order (spec 006, research R6).
+  ///
+  /// It is a substring match: callers keep the exact names they want.
+  /// Cached per name as sent (trimmed, case ignored) and level.
+  Future<Either<Failure, List<Programme>>> searchProgrammes(
+    String name,
+    int levelId,
+  );
 
   /// Every catalogue level in study order, hidden ones included.
   Future<Either<Failure, List<Level>>> getLevels();

@@ -1052,31 +1052,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get applyTitle => 'التقديم';
-
-  @override
-  String get applySoonTitle => 'التقديم متاح قريباً';
-
-  @override
-  String get applySoonBody =>
-      'نموذج التقديم قيد الإعداد. عندما يجهز ستبدأ من هنا، وهذا البرنامج مختار مسبقاً.';
-
-  @override
-  String get applyChoiceKept => 'اختيارك محفوظ';
-
-  @override
-  String get applyChoiceSelected => 'محدّد';
-
-  @override
-  String get applyBackToProgramme => 'العودة إلى البرنامج';
-
-  @override
   String get applyPromptTitle => 'سجّل الدخول للتقديم';
-
-  @override
-  String applyPromptMessage(String programme, String university) {
-    return 'أنشئ حساباً مجانياً أو سجّل الدخول لإرسال طلبك. سنعيدك بعدها مباشرةً إلى $programme في $university.';
-  }
 
   @override
   String get accountPromptCreateAccount => 'إنشاء حساب';

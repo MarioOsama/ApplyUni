@@ -13,6 +13,7 @@ import 'package:apply_uni_app/features/catalogue/domain/usecases/get_programme_u
 import 'package:apply_uni_app/features/catalogue/domain/usecases/get_universities_usecase.dart';
 import 'package:apply_uni_app/features/catalogue/domain/usecases/get_university_details_usecase.dart';
 import 'package:apply_uni_app/features/catalogue/domain/usecases/get_university_programmes_usecase.dart';
+import 'package:apply_uni_app/features/catalogue/domain/usecases/search_programmes_usecase.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/universities_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,6 +58,7 @@ void main() {
     expect(locator<GetFieldResultsUseCase>(), isNotNull);
     expect(locator<GetUniversityProgrammesUseCase>(), isNotNull);
     expect(locator<GetProgrammeUseCase>(), isNotNull);
+    expect(locator<SearchProgrammesUseCase>(), isNotNull);
   });
 
   test('the cache, pool and repository are one instance each', () {

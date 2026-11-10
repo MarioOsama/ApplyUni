@@ -22,12 +22,19 @@ enum _AppIconButtonVariant { outlined, floating }
 /// directional icon (one with `matchTextDirection`) mirrors in Arabic.
 /// Pressed, focused and disabled (no [onPressed]) are derived by
 /// `InteractiveSurface` (FR-051).
+///
+/// A toggle passes [selected] (spec 006): on, the outlined button turns
+/// Raspberry on Blush (the saved heart, F.7) and the floating one Navy with
+/// a white glyph (the compare button, C.4). Screen readers announce the
+/// state; the caller also passes the [semanticLabel] for it ("Save" /
+/// "Remove from Saved").
 class AppIconButton extends StatelessWidget {
   /// A 56 circle with a navy outline and a navy [icon].
   const AppIconButton.outlined({
     required this.icon,
     required this.semanticLabel,
     this.onPressed,
+    this.selected,
     super.key,
   }) : iconSize = null,
        _variant = _AppIconButtonVariant.outlined;
@@ -42,6 +49,7 @@ class AppIconButton extends StatelessWidget {
     required this.semanticLabel,
     this.onPressed,
     this.iconSize,
+    this.selected,
     super.key,
   }) : _variant = _AppIconButtonVariant.floating;
 
@@ -60,23 +68,48 @@ class AppIconButton extends StatelessWidget {
   /// and save glyphs at 20 next to a 22 back glyph.
   final double? iconSize;
 
+  /// Whether a toggle is on, or null for a button that isn't a toggle.
+  final bool? selected;
+
   final _AppIconButtonVariant _variant;
 
   @override
   Widget build(BuildContext context) {
-    final (dimension, decoration) = switch (_variant) {
-      _AppIconButtonVariant.outlined => (
+    final on = selected ?? false;
+    final (dimension, decoration, glyphColor) = switch ((_variant, on)) {
+      (_AppIconButtonVariant.outlined, false) => (
         AppSizes.iconButton,
         BoxDecoration(
           shape: BoxShape.circle,
           border: Border.all(color: AppColors.navy, width: AppStrokes.outline),
         ),
+        AppColors.navy,
       ),
-      _AppIconButtonVariant.floating => (
+      // F.7: the saved heart.
+      (_AppIconButtonVariant.outlined, true) => (
+        AppSizes.iconButton,
+        BoxDecoration(
+          shape: BoxShape.circle,
+          color: AppColors.blush,
+          border: Border.all(
+            color: AppColors.raspberry,
+            width: AppStrokes.outline,
+          ),
+        ),
+        AppColors.raspberry,
+      ),
+      (_AppIconButtonVariant.floating, false) => (
         AppSizes.floatingButton,
         // The export draws no shadow or border: the photo behind gives the
         // contrast.
         const BoxDecoration(shape: BoxShape.circle, color: AppColors.white),
+        AppColors.navy,
+      ),
+      // C.4: in the comparison.
+      (_AppIconButtonVariant.floating, true) => (
+        AppSizes.floatingButton,
+        const BoxDecoration(shape: BoxShape.circle, color: AppColors.navy),
+        AppColors.white,
       ),
     };
 
@@ -84,6 +117,7 @@ class AppIconButton extends StatelessWidget {
       shape: const CircleBorder(),
       onTap: onPressed,
       semanticLabel: semanticLabel,
+      selected: selected,
       // The icon size is fixed rather than following the text scale, so the
       // circle is a fixed size too and can never overflow.
       child: SizedBox.square(
@@ -96,7 +130,7 @@ class AppIconButton extends StatelessWidget {
             child: Icon(
               icon,
               size: iconSize ?? AppIconSizes.rowLarge,
-              color: AppColors.navy,
+              color: glyphColor,
             ),
           ),
         ),

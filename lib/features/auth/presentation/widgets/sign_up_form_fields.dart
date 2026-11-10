@@ -1,10 +1,10 @@
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
+import 'package:apply_uni_app/core/utils/phone_input.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/email_input.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/name_input.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/new_password_input.dart';
-import 'package:apply_uni_app/features/auth/presentation/bloc/phone_input.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_up_cubit.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';

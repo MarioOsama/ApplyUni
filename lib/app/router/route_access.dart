@@ -6,7 +6,8 @@ enum RouteAccess {
   public,
 
   /// Open to guests too: the tab roots, the launch location that redirects
-  /// to Explore, notifications and the catalogue's screens except Apply.
+  /// to Explore, notifications and every catalogue screen (under
+  /// `/explore/`).
   guestAllowed,
 
   /// Needs a signed-in student.
@@ -28,34 +29,25 @@ const Set<String> _guestAllowedPaths = {
 /// The catalogue's screens sit under this prefix (spec 005).
 const String _explorePrefix = '${AppRoutes.explorePath}/';
 
-/// The last segment of the Apply location, the catalogue's one
-/// account-only screen.
-const String _applySegment = 'apply';
-
 /// The access class of [path], or of a location's path when it carries a
 /// query (spec 005 contracts/catalogue-routing.md §2). The rules, in order:
 ///
 /// 1. the auth screens are public;
 /// 2. `/`, the tab roots and `/notifications` are guest-allowed;
-/// 3. a catalogue path ending in `apply` is account-only;
-/// 4. any other catalogue path (under `/explore/`) is guest-allowed;
-/// 5. anything else is account-only, so later specs are protected by
-///    default. Account created is account-only too: it needs a new account.
+/// 3. any catalogue path (under `/explore/`) is guest-allowed, including
+///    spec 006's pick-universities and compare screens;
+/// 4. anything else is account-only, so later specs are protected by
+///    default: spec 006's `/apply` screens are. Account created is
+///    account-only too: it needs a new account.
+///
+/// Spec 006 removed the old rule that made a catalogue path ending in
+/// `apply` (P.6) account-only.
 RouteAccess accessOf(String path) {
   final uri = Uri.tryParse(path);
   final bare = uri?.path ?? path;
   if (AppRoutes.authPaths.contains(bare)) return RouteAccess.public;
   if (_guestAllowedPaths.contains(bare)) return RouteAccess.guestAllowed;
-  if (bare.startsWith(_explorePrefix)) {
-    final segments = uri?.pathSegments ?? const <String>[];
-    final last = segments.lastWhere(
-      (segment) => segment.isNotEmpty,
-      orElse: () => '',
-    );
-    return last == _applySegment
-        ? RouteAccess.accountOnly
-        : RouteAccess.guestAllowed;
-  }
+  if (bare.startsWith(_explorePrefix)) return RouteAccess.guestAllowed;
   return RouteAccess.accountOnly;
 }
 

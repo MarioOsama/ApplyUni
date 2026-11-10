@@ -5,6 +5,7 @@ import 'package:apply_uni_app/core/theme/app_colors_extension.dart';
 import 'package:apply_uni_app/core/theme/app_icon_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/theme/app_radii.dart';
+import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:flutter/foundation.dart';
@@ -12,13 +13,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 /// The look of an [showAppSnackbar] message.
-///
-/// Only the success tone has a use yet (spec 004); other tones come with
-/// the spec that needs them.
 enum AppSnackbarTone {
   /// White on the Success token (4.58:1), for a done action such as
-  /// "Password updated".
+  /// "Password updated" (spec 004).
   success,
+
+  /// White on Ink with a white info icon, for a note such as "You can
+  /// compare 3 at a time" (spec 006, C.5).
+  neutral,
+
+  /// White on Ink with a pale green check, for a change made, such as
+  /// "Saved to your programmes" (spec 006, F.7, C.4).
+  done,
+
+  /// White on Ink with a raspberry alert icon, for a change that failed and
+  /// was undone, such as "Couldn't save this programme" (spec 006, F.8).
+  failed,
 }
 
 /// Shows [message] in a short floating note at the bottom of the screen
@@ -32,16 +42,29 @@ enum AppSnackbarTone {
 ///
 /// The message is also announced: the snack bar is a live region, which
 /// Android reads, but iOS does not read live regions.
+///
+/// With [actionLabel] and [onAction] ("View", "Retry", "Undo"; spec 006),
+/// the note ends with a text button at least 48 tall. A tap hides the note
+/// and calls [onAction] once.
 void showAppSnackbar(
   BuildContext context, {
   required String message,
   AppSnackbarTone tone = AppSnackbarTone.success,
   IconData? icon,
+  String? actionLabel,
+  VoidCallback? onAction,
 }) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
-      appSnackBar(context, message: message, tone: tone, icon: icon),
+      appSnackBar(
+        context,
+        message: message,
+        tone: tone,
+        icon: icon,
+        actionLabel: actionLabel,
+        onAction: onAction,
+      ),
     );
   if (defaultTargetPlatform != TargetPlatform.android) {
     // The future only reports the platform call; nothing waits for it.
@@ -56,9 +79,17 @@ SnackBar appSnackBar(
   required String message,
   AppSnackbarTone tone = AppSnackbarTone.success,
   IconData? icon,
+  String? actionLabel,
+  VoidCallback? onAction,
   Animation<double>? animation,
 }) => SnackBar(
-  content: _AppSnackbarContent(message: message, tone: tone, icon: icon),
+  content: _AppSnackbarContent(
+    message: message,
+    tone: tone,
+    icon: icon,
+    actionLabel: actionLabel,
+    onAction: onAction,
+  ),
   backgroundColor: _background(context, tone),
   behavior: SnackBarBehavior.floating,
   // The design is flat (002 FR-007): cards have no shadow token.
@@ -79,38 +110,98 @@ SnackBar appSnackBar(
 
 Color _background(BuildContext context, AppSnackbarTone tone) => switch (tone) {
   AppSnackbarTone.success => context.appColors.success,
+  AppSnackbarTone.neutral ||
+  AppSnackbarTone.done ||
+  AppSnackbarTone.failed => AppColors.ink,
 };
 
-// The tone's icon and the message.
-class _AppSnackbarContent extends StatelessWidget {
+// The tone's icon and its colour. On Ink, the frames' lighter tints are
+// drawn with the nearest tokens: Success Tint for the check (16.5:1) and
+// Raspberry Light for the alert (7.0:1).
+(IconData, Color) _glyph(AppSnackbarTone tone) => switch (tone) {
+  AppSnackbarTone.success => (AppIcons.circleCheck, AppColors.white),
+  AppSnackbarTone.neutral => (AppIcons.info, AppColors.white),
+  AppSnackbarTone.done => (AppIcons.circleCheck, AppColors.successTint),
+  AppSnackbarTone.failed => (AppIcons.circleAlert, AppColors.raspberryLight),
+};
+
+// The tone's icon, the message and the optional action.
+class _AppSnackbarContent extends StatefulWidget {
   const _AppSnackbarContent({
     required this.message,
     required this.tone,
     required this.icon,
+    required this.actionLabel,
+    required this.onAction,
   });
 
   final String message;
   final AppSnackbarTone tone;
   // Null for the tone's icon.
   final IconData? icon;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  State<_AppSnackbarContent> createState() => _AppSnackbarContentState();
+}
+
+class _AppSnackbarContentState extends State<_AppSnackbarContent> {
+  // A second tap while the note slides out must not run the action again.
+  bool _acted = false;
+
+  void _act() {
+    if (_acted) return;
+    _acted = true;
+    ScaffoldMessenger.maybeOf(
+      context,
+    )?.hideCurrentSnackBar(reason: SnackBarClosedReason.action);
+    widget.onAction?.call();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final glyph = switch (tone) {
-      AppSnackbarTone.success => icon ?? AppIcons.circleCheck,
-    };
+    final (toneGlyph, glyphColor) = _glyph(widget.tone);
+    final label = widget.actionLabel;
+    final hasAction = label != null && widget.onAction != null;
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Decorative: the message says it all.
-        Icon(glyph, size: AppIconSizes.row, color: AppColors.white),
+        Icon(
+          widget.icon ?? toneGlyph,
+          size: AppIconSizes.row,
+          color: glyphColor,
+        ),
         SizedBox(width: AppSpacing.s12),
         Expanded(
           child: Text(
-            message,
+            widget.message,
             style: context.appText.label.copyWith(color: AppColors.white),
           ),
         ),
+        if (hasAction) ...[
+          SizedBox(width: AppSpacing.s8),
+          TextButton(
+            onPressed: _act,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.raspberryLight,
+              minimumSize: const Size(
+                AppSizes.minTapTarget,
+                AppSizes.minTapTarget,
+              ),
+              padding: EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpacing.s8,
+              ),
+              tapTargetSize: MaterialTapTargetSize.padded,
+            ),
+            child: Text(
+              label,
+              style: context.appText.bodyStrong.copyWith(
+                color: AppColors.raspberryLight,
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

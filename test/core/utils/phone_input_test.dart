@@ -1,4 +1,4 @@
-import 'package:apply_uni_app/features/auth/presentation/bloc/phone_input.dart';
+import 'package:apply_uni_app/core/utils/phone_input.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

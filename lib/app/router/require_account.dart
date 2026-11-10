@@ -21,8 +21,8 @@ import 'package:go_router/go_router.dart';
 ///  - "Stay as a guest", a swipe down or a tap outside closes the sheet.
 ///
 /// [returnTo] is the location of the action's result, not necessarily the
-/// current one. For Apply it is the Apply location, so signing in lands on
-/// P.6 with P.1 under it (005 FR-027). It must be a path of this app; one
+/// current one. For a guest's Continue in the application sheet it is the
+/// application form (spec 006, AP.6). It must be a path of this app; one
 /// the guard can't return to opens Explore instead. Nothing is stored.
 ///
 /// ```dart

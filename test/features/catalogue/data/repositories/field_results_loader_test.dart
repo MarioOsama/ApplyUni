@@ -33,6 +33,7 @@ class _FakeDataSource implements CatalogueRemoteDataSource {
     int? universityId,
     int? degreeId,
     int? departmentId,
+    String? query,
     int page = 1,
   }) async {
     calls.add((departmentId: departmentId, degreeId: degreeId, page: page));

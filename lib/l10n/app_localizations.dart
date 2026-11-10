@@ -1736,53 +1736,11 @@ abstract class AppLocalizations {
   /// **'Image of {programme}'**
   String programmeImageLabel(String programme);
 
-  /// Title at the top of the Apply placeholder screen (P.6).
-  ///
-  /// In en, this message translates to:
-  /// **'Apply'**
-  String get applyTitle;
-
-  /// Title of the Apply placeholder screen (P.6), shown until the application form is built.
-  ///
-  /// In en, this message translates to:
-  /// **'Applications open soon'**
-  String get applySoonTitle;
-
-  /// Body of the Apply placeholder screen (P.6).
-  ///
-  /// In en, this message translates to:
-  /// **'The application form is on its way. When it’s ready you’ll start right here, with this programme already picked.'**
-  String get applySoonBody;
-
-  /// Heading above the chosen programme's card on the Apply placeholder (P.6).
-  ///
-  /// In en, this message translates to:
-  /// **'Your choice is kept'**
-  String get applyChoiceKept;
-
-  /// Read by screen readers for the check mark on the chosen programme's card (P.6).
-  ///
-  /// In en, this message translates to:
-  /// **'Selected'**
-  String get applyChoiceSelected;
-
-  /// Button on the Apply placeholder (P.6) that returns to the programme's page.
-  ///
-  /// In en, this message translates to:
-  /// **'Back to programme'**
-  String get applyBackToProgramme;
-
-  /// Title of the sheet a guest sees when they tap Apply (G.3). The frame says 'Log in'; the app says 'Sign in' everywhere.
+  /// Title of the sheet a guest sees when they tap Continue in the application sheet (G.3 from AP.6). The frame says 'Log in'; the app says 'Sign in' everywhere.
   ///
   /// In en, this message translates to:
   /// **'Sign in to apply'**
   String get applyPromptTitle;
-
-  /// Body of the 'Sign in to apply' sheet (G.3). programme and university are their names as the server sends them; keep {programme} and {university} unchanged.
-  ///
-  /// In en, this message translates to:
-  /// **'Create a free account or sign in to send your application. We’ll bring you straight back to {programme} at {university}.'**
-  String applyPromptMessage(String programme, String university);
 
   /// Second button on the guest prompts: the 'Sign in to apply' sheet (G.3), the guest Saved, Applications, Profile and Notifications screens (G.4–G.7).
   ///

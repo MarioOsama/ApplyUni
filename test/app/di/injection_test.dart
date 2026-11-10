@@ -1,5 +1,9 @@
+import 'package:apply_uni_app/app/di/apply_dependencies.dart';
 import 'package:apply_uni_app/app/di/auth_dependencies.dart';
+import 'package:apply_uni_app/app/di/catalogue_dependencies.dart';
+import 'package:apply_uni_app/app/di/compare_dependencies.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
+import 'package:apply_uni_app/app/di/saved_dependencies.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
@@ -25,6 +29,7 @@ import 'package:apply_uni_app/core/network/interceptors/logging_interceptor.dart
 import 'package:apply_uni_app/core/network/session_expired_notifier.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
 import 'package:apply_uni_app/core/storage/secure_storage_service.dart';
+import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
 import 'package:apply_uni_app/core/utils/ticker.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_source.dart';
@@ -52,6 +57,8 @@ import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/email_input.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
+import 'package:apply_uni_app/features/catalogue/domain/repositories/catalogue_repository.dart';
+import 'package:apply_uni_app/features/catalogue/domain/usecases/search_programmes_usecase.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -406,5 +413,20 @@ void main() {
         );
       },
     );
+  });
+
+  group('spec 006 features', () {
+    test('apply, saved and compare register after the catalogue, and '
+        'everything still resolves', () {
+      registerCatalogueDependencies(locator);
+      registerApplyDependencies(locator);
+      registerSavedDependencies(locator);
+      registerCompareDependencies(locator);
+
+      expect(locator<CatalogueRepository>(), isNotNull);
+      expect(locator<SearchProgrammesUseCase>(), isNotNull);
+      expect(locator<AuthRepository>(), isA<AuthRepositoryImpl>());
+      expect(locator<UserDataCleaner>(), isNotNull);
+    });
   });
 }

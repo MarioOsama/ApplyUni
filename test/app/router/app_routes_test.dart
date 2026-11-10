@@ -152,7 +152,6 @@ void main() {
         AppRoutes.universityPath,
         AppRoutes.universityProgrammesPath,
         AppRoutes.programmePath,
-        AppRoutes.applyPath,
         AppRoutes.notificationsPath,
       ];
       expect(paths.toSet(), hasLength(paths.length));
@@ -170,7 +169,6 @@ void main() {
         '/explore/university/:universityId/programmes',
       );
       expect(AppRoutes.programmePath, '/explore/programme/:programmeId');
-      expect(AppRoutes.applyPath, '/explore/programme/:programmeId/apply');
       expect(AppRoutes.notificationsPath, '/notifications');
     });
 
@@ -181,7 +179,6 @@ void main() {
         AppRoutes.university,
         AppRoutes.universityProgrammes,
         AppRoutes.programme,
-        AppRoutes.apply,
         AppRoutes.notifications,
         AppRoutes.explore,
       ];
@@ -191,7 +188,6 @@ void main() {
     test('the query keys', () {
       expect(AppRoutes.levelQuery, 'level');
       expect(AppRoutes.focusQuery, 'focus');
-      expect(AppRoutes.universityQuery, 'university');
     });
 
     test('the location helpers carry the level when set', () {
@@ -232,12 +228,16 @@ void main() {
       );
       expect(AppRoutes.programmeLocation(42), '/explore/programme/42');
     });
+  });
 
-    test('the Apply location carries the university', () {
-      expect(
-        AppRoutes.applyLocation(42, 7),
-        '/explore/programme/42/apply?university=7',
-      );
+  group('spec 006 routes (routing-and-slots §1)', () {
+    test('sit at their contract paths', () {
+      expect(AppRoutes.pickUniversitiesPath, '/explore/pick-universities');
+      expect(AppRoutes.comparePath, '/explore/compare');
+      expect(AppRoutes.applyFormPath, '/apply');
+      expect(AppRoutes.applyReviewPath, '/apply/review');
+      expect(AppRoutes.applySentPath, '/apply/sent');
+      expect(AppRoutes.saveQuery, 'save');
     });
   });
 }

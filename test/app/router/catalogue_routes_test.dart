@@ -20,8 +20,8 @@ import 'package:apply_uni_app/features/catalogue/presentation/bloc/programme_det
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/universities_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_details_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_programmes_bloc.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/catalogue_slots.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/all_fields_page.dart';
-import 'package:apply_uni_app/features/catalogue/presentation/pages/apply_placeholder_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/field_results_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/programme_details_page.dart';
@@ -361,6 +361,30 @@ void main() {
     ).called(1);
   });
 
+  group('catalogue slots (spec 006, routing-and-slots §2)', () {
+    for (final (location, page) in [
+      (AppRoutes.universitiesLocation(), UniversitiesPage),
+      (AppRoutes.universityLocation(7), UniversityDetailsPage),
+      (AppRoutes.universityProgrammesLocation(7), UniversityProgrammesPage),
+      (AppRoutes.programmeLocation(42), ProgrammeDetailsPage),
+    ]) {
+      testWidgets('$location sits inside CatalogueSlots', (tester) async {
+        await pumpRouter(tester);
+        router.go(location);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+
+        expect(
+          find.ancestor(
+            of: find.byType(page),
+            matching: find.byType(CatalogueSlots),
+          ),
+          findsOneWidget,
+        );
+      });
+    }
+  });
+
   group('a guest', () {
     for (final location in [
       AppRoutes.fieldLocation(3),
@@ -397,61 +421,16 @@ void main() {
       });
     }
 
-    testWidgets('opening Apply goes to Sign in with from', (tester) async {
-      await pumpRouter(tester);
-      final apply = AppRoutes.applyLocation(42, 7);
-      await go(tester, apply);
-
-      expect(
-        uri(),
-        AppRoutes.withFrom(AppRoutes.signInPath, apply),
-      );
-    });
-  });
-
-  group('signed in, Apply (P.6)', () {
-    testWidgets('opens over P.1, both loading the programme', (tester) async {
-      await pumpRouter(
-        tester,
-        initial: const AuthState.authenticated(student: sampleStudent),
-      );
-      await go(tester, AppRoutes.applyLocation(42, 7));
-
-      expect(uri(), AppRoutes.applyLocation(42, 7));
-      expect(find.byType(ApplyPlaceholderPage), findsOneWidget);
-      expect(
-        find.byType(ProgrammeDetailsPage, skipOffstage: false),
-        findsOneWidget,
-      );
-      verify(() => programmeCubit.load(42)).called(2);
-    });
-
-    testWidgets("a mismatched university: the programme's own is shown", (
+    testWidgets("P.6's old location is gone (spec 006): no page answers it", (
       tester,
     ) async {
-      whenListen(
-        programmeCubit,
-        const Stream<ProgrammeDetailsState>.empty(),
-        initialState: ProgrammeDetailsState(
-          status: CatalogueStatus.success,
-          programme: CatalogueSamples.programme(id: 42),
-          university: CatalogueSamples.university(),
-        ),
-      );
       await pumpRouter(
         tester,
         initial: const AuthState.authenticated(student: sampleStudent),
       );
-      await go(tester, AppRoutes.applyLocation(42, 99));
+      await go(tester, '/explore/programme/42/apply?university=7');
 
-      expect(uri(), AppRoutes.applyLocation(42, 99));
-      final row = tester.widget<AppListRow>(
-        find.descendant(
-          of: find.byType(ApplyPlaceholderPage),
-          matching: find.byType(AppListRow),
-        ),
-      );
-      expect(row.subtitleName, 'جامعة APU');
+      expect(find.byType(ProgrammeDetailsPage), findsNothing);
     });
   });
 

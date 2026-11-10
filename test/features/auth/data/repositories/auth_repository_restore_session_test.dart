@@ -277,7 +277,13 @@ void main() {
             token: fixtureToken,
             userId: sampleUserId,
             expiresAt: sampleExpiresAt,
-            student: Student.empty,
+            // Only the id, from the token (spec 006).
+            student: const Student(
+              firstName: '',
+              lastName: '',
+              email: '',
+              userId: sampleUserId,
+            ),
           ),
         ),
       );

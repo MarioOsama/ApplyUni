@@ -18,6 +18,7 @@ import 'package:apply_uni_app/features/catalogue/domain/entities/scholarship.dar
 import 'package:apply_uni_app/features/catalogue/domain/entities/university.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/university_ref.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/programme_details_cubit.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/catalogue_slots.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/programme_details_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/about_section.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/every_programme_link.dart';
@@ -132,6 +133,7 @@ void main() {
     double textScale = 1,
     bool settle = true,
     bool signedIn = false,
+    CatalogueSlots Function(Widget page)? slots,
   }) async {
     whenListen(
       cubit,
@@ -164,13 +166,17 @@ void main() {
                   BlocProvider<ProgrammeDetailsCubit>.value(value: cubit),
                   BlocProvider<ConnectivityCubit>.value(value: connectivity),
                 ],
-                child: ProgrammeDetailsPage(
-                  levelId: int.tryParse(
-                    route.uri.queryParameters[AppRoutes.levelQuery] ?? '',
-                  ),
+                child: Builder(
+                  builder: (_) {
+                    final page = ProgrammeDetailsPage(
+                      levelId: int.tryParse(
+                        route.uri.queryParameters[AppRoutes.levelQuery] ?? '',
+                      ),
+                    );
+                    return slots?.call(page) ?? page;
+                  },
                 ),
               ),
-              routes: [GoRoute(path: 'apply', builder: location)],
             ),
           ],
         ),
@@ -537,137 +543,129 @@ void main() {
       );
     });
 
-    testWidgets('signed in, Apply opens P.6 with both ids', (tester) async {
-      await pumpDetails(tester, _loaded(), signedIn: true);
-      await tester.tap(apply());
-      await tester.pumpAndSettle();
-      expect(
-        find.text('at ${AppRoutes.applyLocation(23, 1)}'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('signed in, a double tap on Apply pushes once', (
+    testWidgets('without slots Apply does nothing (P.6 is gone)', (
       tester,
     ) async {
       await pumpDetails(tester, _loaded(), signedIn: true);
       await tester.tap(apply());
-      await tester.tap(apply(), warnIfMissed: false);
       await tester.pumpAndSettle();
+      expect(find.byType(ProgrammeDetailsPage), findsOneWidget);
+      expect(find.byType(AppAccountPromptSheet), findsNothing);
+      // Nothing was pushed over it: no stand-in page is on screen.
+      expect(find.textContaining(RegExp('^at /')), findsNothing);
+    });
+  });
+
+  group('catalogue slots (spec 006, routing-and-slots §2)', () {
+    const heroKey = Key('hero-action');
+    const leadingKey = Key('bar-leading');
+    const overlayKey = Key('overlay');
+
+    CatalogueSlots Function(Widget page) widgets({
+      List<int>? opened,
+    }) =>
+        (page) => CatalogueSlots(
+          programmeHeroAction: (_, programme) => SizedBox.square(
+            key: heroKey,
+            dimension: 48,
+            child: Text('${programme.id}'),
+          ),
+          programmeBarLeading: (_, programme) =>
+              const SizedBox.square(key: leadingKey, dimension: 48),
+          bottomOverlay: (_) => const SizedBox(key: overlayKey, height: 40),
+          onProgrammeOpened: (_, programme) => opened?.add(programme.id),
+          child: page,
+        );
+
+    testWidgets('the hero action sits in the hero, the leading button '
+        'before Apply, the overlay above the bar', (tester) async {
+      await pumpDetails(tester, _loaded(), slots: widgets());
+
       expect(
-        find.textContaining('/apply', skipOffstage: false),
+        find.descendant(
+          of: find.byType(AppAppBar),
+          matching: find.byKey(heroKey),
+        ),
         findsOneWidget,
       );
+      expect(
+        find.descendant(of: find.byKey(heroKey), matching: find.text('23')),
+        findsOneWidget,
+      );
+      final bar = find.byType(AppActionBar);
+      expect(
+        find.descendant(of: bar, matching: find.byKey(leadingKey)),
+        findsOneWidget,
+      );
+      final leading = tester.getRect(find.byKey(leadingKey));
+      final button = tester.getRect(apply());
+      expect(leading.right, lessThanOrEqualTo(button.left));
+      expect(
+        tester.getRect(find.byKey(overlayKey)).bottom,
+        lessThanOrEqualTo(tester.getRect(bar).top),
+      );
+      expectNoOverflow(tester);
     });
 
-    group('a guest (G.3, FR-026)', () {
-      Finder sheet() => find.byType(AppAccountPromptSheet);
-
-      // Neither Sign in, Create account nor P.6 was opened.
-      bool nothingOpened() =>
-          [
-            AppRoutes.signInPath,
-            AppRoutes.signUpPath,
-            '/apply',
-          ].every(
-            (path) => find
-                .textContaining(path, skipOffstage: false)
-                .evaluate()
-                .isEmpty,
-          );
-
-      testWidgets('Apply shows "Sign in to apply" over P.1 naming the '
-          'programme and its university; a double tap opens it once', (
+    testWidgets('the overlay shows while loading and on the framed states', (
+      tester,
+    ) async {
+      await pumpDetails(
         tester,
-      ) async {
-        await pumpDetails(tester, _loaded());
-        await tester.tap(apply());
-        await tester.tap(apply(), warnIfMissed: false);
-        await tester.pumpAndSettle();
+        const ProgrammeDetailsState(),
+        settle: false,
+        slots: widgets(),
+      );
+      expect(find.byKey(overlayKey), findsOneWidget);
+      expect(find.byKey(heroKey), findsNothing);
 
-        expect(sheet(), findsOneWidget);
-        expect(find.text(_en.applyPromptTitle), findsOneWidget);
-        expect(
-          find.text(
-            _en.applyPromptMessage(
-              isolate('Diploma in Accounting'),
-              isolate('جامعة APU'),
-            ),
-          ),
-          findsOneWidget,
-        );
-        // Over P.1, which stays below it.
-        expect(find.byType(ProgrammeDetailsPage), findsOneWidget);
-        expect(nothingOpened(), isTrue);
-      });
-
-      testWidgets("an unlisted university: the programme's own name", (
+      await pumpDetails(
         tester,
-      ) async {
-        await pumpDetails(
-          tester,
-          _loaded(
-            programme: CatalogueSamples.programme(
-              universityId: 37,
-              universityName: 'Unlisted University',
-            ),
-            unlisted: true,
-          ),
-        );
-        await tester.tap(apply());
-        await tester.pumpAndSettle();
-        expect(
-          find.descendant(
-            of: sheet(),
-            matching: find.textContaining(isolate('Unlisted University')),
-          ),
-          findsOneWidget,
-        );
-      });
-
-      testWidgets('"Stay as a guest" closes it and leaves P.1 unchanged', (
-        tester,
-      ) async {
-        await pumpDetails(tester, _loaded());
-        await toEnd(tester);
-        final before = tester.getTopLeft(find.byType(AboutSection));
-        await tester.tap(apply());
-        await tester.pumpAndSettle();
-        await tester.tap(
-          find.widgetWithText(AppButton, _en.accountPromptStay),
-        );
-        await tester.pumpAndSettle();
-
-        expect(sheet(), findsNothing);
-        expect(find.byType(ProgrammeDetailsPage), findsOneWidget);
-        expect(tester.getTopLeft(find.byType(AboutSection)), before);
-        expect(nothingOpened(), isTrue);
-        verifyNever(() => cubit.refresh());
-      });
-
-      for (final (label, path) in [
-        (_en.guestPromptSignIn, AppRoutes.signInPath),
-        (_en.accountPromptCreateAccount, AppRoutes.signUpPath),
-      ]) {
-        testWidgets('"$label" opens $path with P.6 to come back to', (
-          tester,
-        ) async {
-          await pumpDetails(tester, _loaded());
-          await tester.tap(apply());
-          await tester.pumpAndSettle();
-          await tester.tap(find.widgetWithText(AppButton, label));
-          await tester.pumpAndSettle();
-
-          final pushed = AppRoutes.withFrom(
-            path,
-            AppRoutes.applyLocation(23, 1),
-          );
-          expect(find.text('at $pushed'), findsOneWidget);
-          expect(sheet(), findsNothing);
-        });
-      }
+        const ProgrammeDetailsState(status: CatalogueStatus.notFound),
+        slots: widgets(),
+      );
+      expect(find.byKey(overlayKey), findsOneWidget);
     });
 
+    testWidgets('onProgrammeOpened is called once, after the programme '
+        'loads', (tester) async {
+      final opened = <int>[];
+      await pumpDetails(tester, _loaded(), slots: widgets(opened: opened));
+      await toEnd(tester);
+      await tester.pump();
+      expect(opened, [23]);
+    });
+
+    testWidgets('Apply runs onApply with the programme; a double tap while it '
+        'runs starts it once', (tester) async {
+      final calls = <int>[];
+      var running = Completer<void>();
+      await pumpDetails(
+        tester,
+        _loaded(),
+        slots: (page) => CatalogueSlots(
+          onApply: (_, programme) {
+            calls.add(programme.id);
+            return running.future;
+          },
+          child: page,
+        ),
+      );
+      await tester.tap(apply());
+      await tester.tap(apply(), warnIfMissed: false);
+      await tester.pump();
+      expect(calls, [23]);
+
+      running.complete();
+      await tester.pump();
+      running = Completer<void>()..complete();
+      await tester.tap(apply());
+      await tester.pump();
+      expect(calls, [23, 23]);
+    });
+  });
+
+  group('back', () {
     for (final (name, state) in [
       ('P.1', _loaded()),
       (

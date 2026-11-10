@@ -22,9 +22,6 @@ enum PreviewScreen {
 
   /// P.1.
   programme,
-
-  /// P.6.
-  apply,
 }
 
 /// A sheet the entry opens over its screen once it has loaded.
@@ -34,7 +31,4 @@ enum PreviewSheet {
 
   /// U.7's level sheet.
   level,
-
-  /// G.3, the guest's "Sign in to apply".
-  account,
 }

@@ -1,4 +1,5 @@
 import 'package:apply_uni_app/core/error/exceptions.dart';
+import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/student_marker.dart';
 import 'package:apply_uni_app/features/auth/data/repositories/auth_repository_impl.dart';
@@ -10,6 +11,8 @@ import '../../../../helpers/mocks.dart';
 import '../../auth_api_harness.dart';
 import '../../auth_samples.dart';
 
+class _MockCleaner extends Mock implements UserDataCleaner {}
+
 /// Expiry during use (T052, research R7): the marker, the clear, and
 /// whether a new sign-in is the same student.
 void main() {
@@ -17,6 +20,7 @@ void main() {
   late MockAuthLocalDataSource local;
   late List<String> logged;
   late AuthRepositoryImpl repository;
+  late _MockCleaner cleaner;
 
   setUp(() {
     api = AuthApiHarness();
@@ -30,12 +34,15 @@ void main() {
     when(local.clearSession).thenAnswer((_) async {});
     when(() => local.writeExpiredMarker(any())).thenAnswer((_) async {});
     when(local.deleteExpiredMarker).thenAnswer((_) async {});
+    cleaner = _MockCleaner();
+    when(cleaner.sessionExpired).thenAnswer((_) async {});
     repository = AuthRepositoryImpl(
       remote: AuthRemoteDataSource(api.client),
       local: local,
       sessionExpiredNotifier: api.sessionExpired,
       logger: logger,
       now: () => DateTime.utc(2026, 10, 27),
+      userDataCleaner: cleaner,
     );
   });
 
@@ -79,6 +86,18 @@ void main() {
       when(local.clearSession).thenThrow(const CacheException());
       await expectLater(repository.expireSession(), completes);
       expectNothingPersonalLogged();
+    });
+
+    test('then other features drop what an expiry ends (spec 006)', () async {
+      await repository.expireSession();
+      verifyInOrder([local.clearSession, cleaner.sessionExpired]);
+      verifyNever(cleaner.signedOut);
+    });
+
+    test('the cleaner runs even when the clear fails', () async {
+      when(local.clearSession).thenThrow(const CacheException());
+      await repository.expireSession();
+      verify(cleaner.sessionExpired).called(1);
     });
   });
 

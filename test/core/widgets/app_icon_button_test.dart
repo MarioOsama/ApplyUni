@@ -33,6 +33,7 @@ Widget _button(
   _Variant variant, {
   IconData icon = AppIcons.heart,
   VoidCallback? onPressed,
+  bool? selected,
 }) {
   final label = context.l10n.actionSave;
   return switch (variant) {
@@ -41,12 +42,14 @@ Widget _button(
       icon: icon,
       semanticLabel: label,
       onPressed: onPressed,
+      selected: selected,
     ),
     _Variant.floating => AppIconButton.floating(
       key: _floatingKey,
       icon: icon,
       semanticLabel: label,
       onPressed: onPressed,
+      selected: selected,
     ),
   };
 }
@@ -397,6 +400,117 @@ void main() {
       for (final variant in _Variant.values) {
         expect(mirror(variant), findsNothing, reason: '$variant');
       }
+    });
+  });
+
+  group('selected (spec 006, F.7 and C.4)', () {
+    // Both variants as toggles, side by side on navy-free ground.
+    Widget toggles(BuildContext context, {required bool selected}) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _button(
+          context,
+          _Variant.outlined,
+          onPressed: () {},
+          selected: selected,
+        ),
+        _button(
+          context,
+          _Variant.floating,
+          onPressed: () {},
+          selected: selected,
+        ),
+      ],
+    );
+
+    testWidgets('on: outlined is raspberry on blush, floating is white on '
+        'navy; the circles keep their sizes', (tester) async {
+      await forEachLayout(
+        tester,
+        (context) => toggles(context, selected: true),
+        (layout) {
+          expectNoOverflow(tester);
+          final outlined = _decoration(tester, _Variant.outlined);
+          expect(outlined.color, AppColors.blush);
+          expect(
+            outlined.border,
+            Border.all(color: AppColors.raspberry, width: AppStrokes.outline),
+          );
+          expect(
+            tester.widget<Icon>(_icon(_Variant.outlined)).color,
+            AppColors.raspberry,
+          );
+
+          final floating = _decoration(tester, _Variant.floating);
+          expect(floating.color, AppColors.navy);
+          expect(floating.border, isNull);
+          expect(
+            tester.widget<Icon>(_icon(_Variant.floating)).color,
+            AppColors.white,
+          );
+
+          for (final variant in _Variant.values) {
+            expect(
+              tester.getSize(_visual(variant)),
+              Size.square(_visualSize(variant)),
+              reason: '$variant',
+            );
+          }
+        },
+      );
+    });
+
+    testWidgets('off looks like a plain button', (tester) async {
+      await pumpComponent(
+        tester,
+        (context) => toggles(context, selected: false),
+      );
+      final outlined = _decoration(tester, _Variant.outlined);
+      expect(outlined.color, isNull);
+      expect(
+        outlined.border,
+        Border.all(color: AppColors.navy, width: AppStrokes.outline),
+      );
+      expect(_decoration(tester, _Variant.floating).color, AppColors.white);
+      for (final variant in _Variant.values) {
+        expect(
+          tester.widget<Icon>(_icon(variant)).color,
+          AppColors.navy,
+          reason: '$variant',
+        );
+      }
+    });
+
+    testWidgets('screen readers hear the selected state; a plain button has '
+        'none', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final selected in [true, false]) {
+        await pumpComponent(
+          tester,
+          (context) => toggles(context, selected: selected),
+        );
+        for (final variant in _Variant.values) {
+          expect(
+            tester.getSemantics(_surface(variant)),
+            containsSemantics(
+              isButton: true,
+              hasSelectedState: true,
+              isSelected: selected,
+              hasTapAction: true,
+            ),
+            reason: '$variant selected: $selected',
+          );
+        }
+      }
+      await pumpComponent(tester, _both);
+      for (final variant in _Variant.values) {
+        expect(
+          tester.getSemantics(_surface(variant)),
+          containsSemantics(hasSelectedState: false),
+          reason: '$variant',
+        );
+      }
+      handle.dispose();
     });
   });
 }

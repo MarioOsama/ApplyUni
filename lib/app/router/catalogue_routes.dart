@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
+import 'package:apply_uni_app/app/router/catalogue_slot_builders.dart';
 import 'package:apply_uni_app/app/router/notifications_placeholder_page.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
@@ -12,7 +13,6 @@ import 'package:apply_uni_app/features/catalogue/presentation/bloc/universities_
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_details_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_programmes_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/all_fields_page.dart';
-import 'package:apply_uni_app/features/catalogue/presentation/pages/apply_placeholder_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/field_results_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/programme_details_page.dart';
@@ -28,7 +28,9 @@ import 'package:go_router/go_router.dart';
 /// The field results stay in the Explore branch, so the tab bar shows; every
 /// other catalogue screen covers it on the root navigator, as the frames
 /// draw. Their access comes from `accessOf`: guests may open all of them
-/// but Apply (§2).
+/// (§2; P.6, the one account-only screen, went with spec 006). U.4, U.7,
+/// P.2 and P.1 sit inside `CatalogueSlotBuilders.wrap` (spec 006,
+/// routing-and-slots §2).
 abstract final class CatalogueRoutes {
   /// Explore (U.1), the Explore branch's root, with its [ExploreCubit].
   ///
@@ -96,9 +98,11 @@ abstract final class CatalogueRoutes {
             create: (_) => sl<ConnectivityCubit>(),
           ),
         ],
-        child: UniversitiesPage(
-          levelId: _level(state),
-          focus: state.uri.queryParameters[AppRoutes.focusQuery] == '1',
+        child: CatalogueSlotBuilders.wrap(
+          UniversitiesPage(
+            levelId: _level(state),
+            focus: state.uri.queryParameters[AppRoutes.focusQuery] == '1',
+          ),
         ),
       ),
     ),
@@ -127,7 +131,7 @@ abstract final class CatalogueRoutes {
             create: (_) => sl<ConnectivityCubit>(),
           ),
         ],
-        child: const UniversityDetailsPage(),
+        child: CatalogueSlotBuilders.wrap(const UniversityDetailsPage()),
       ),
       routes: [
         GoRoute(
@@ -152,7 +156,9 @@ abstract final class CatalogueRoutes {
                 create: (_) => sl<ConnectivityCubit>(),
               ),
             ],
-            child: const UniversityProgrammesPage(),
+            child: CatalogueSlotBuilders.wrap(
+              const UniversityProgrammesPage(),
+            ),
           ),
         ),
       ],
@@ -176,28 +182,10 @@ abstract final class CatalogueRoutes {
             create: (_) => sl<ConnectivityCubit>(),
           ),
         ],
-        child: ProgrammeDetailsPage(levelId: _level(state)),
-      ),
-      routes: [
-        GoRoute(
-          name: AppRoutes.apply,
-          path: _relativeTo(AppRoutes.programmePath, AppRoutes.applyPath),
-          parentNavigatorKey: AppRouter.rootNavigatorKey,
-          // P.6: the programme's own university is shown; the
-          // `university` query is kept in the location for spec 007 (RT §1).
-          builder: (_, state) {
-            final programmeId = _id(state, AppRoutes.programmeIdParam);
-            return BlocProvider<ProgrammeDetailsCubit>(
-              create: (_) {
-                final cubit = sl<ProgrammeDetailsCubit>();
-                unawaited(cubit.load(programmeId));
-                return cubit;
-              },
-              child: ApplyPlaceholderPage(programmeId: programmeId),
-            );
-          },
+        child: CatalogueSlotBuilders.wrap(
+          ProgrammeDetailsPage(levelId: _level(state)),
         ),
-      ],
+      ),
     ),
   ];
 

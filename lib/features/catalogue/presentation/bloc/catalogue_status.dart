@@ -1,7 +1,7 @@
 /// Where a catalogue screen's load stands (spec 005, data-model §5).
 ///
 /// Each screen uses the values its frames draw: only U.11, U.3 and P.3
-/// have an empty state, and only U.7, P.1 and P.6 a not-found one. The
+/// have an empty state, and only U.7 and P.1 a not-found one. The
 /// failure itself travels next to the status, in the screen's state.
 enum CatalogueStatus {
   /// Loading with nothing to show yet: the placeholders (U.8).

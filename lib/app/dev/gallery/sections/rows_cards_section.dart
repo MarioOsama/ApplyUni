@@ -18,6 +18,8 @@ class RowsCardsSection extends StatelessWidget {
 
   static void _noop() {}
 
+  static void _noopBool(bool _) {}
+
   @override
   Widget build(BuildContext context) {
     return GallerySection(
@@ -91,6 +93,63 @@ class RowsCardsSection extends StatelessWidget {
             label: 'AppListCard: leading $name x every trailing',
             child: AppListCard(rows: rowsForLeading(leading)),
           ),
+        const GallerySpecimen(
+          label:
+              'AppCheckboxRow in an AppListCard: ticked with a tag, '
+              'not ticked, disabled (006, AP.3 / AP.4)',
+          tag: GalleryTag.derived,
+          child: AppListCard(
+            rows: [
+              AppCheckboxRow(
+                checked: true,
+                onChanged: _noopBool,
+                title: GallerySamples.mixedScriptName,
+                subtitle: 'Malaysia · 5800 / year',
+                leading: AppRowLeading.logo(GallerySamples.logoImage),
+                tag: 'Your pick',
+              ),
+              AppCheckboxRow(
+                checked: false,
+                onChanged: _noopBool,
+                title: GallerySamples.longEnglishLabel,
+                subtitle: GallerySamples.longArabicLabel,
+                leading: AppRowLeading.logo(GallerySamples.missingImage),
+              ),
+              AppCheckboxRow(
+                checked: false,
+                onChanged: null,
+                title: GallerySamples.universityName,
+                subtitle: GallerySamples.cityCountry,
+                leading: AppRowLeading.logo(GallerySamples.brokenImage),
+              ),
+              AppCheckboxRow(
+                checked: true,
+                onChanged: _noopBool,
+                title: GallerySamples.programmeName,
+                subtitle: GallerySamples.universityName,
+              ),
+            ],
+          ),
+        ),
+        GallerySpecimen(
+          label: 'AppSwitchRow: off and on (006, C.1)',
+          tag: GalleryTag.derived,
+          child: Column(
+            children: [
+              const AppSwitchRow(
+                label: 'Only show differences',
+                value: false,
+                onChanged: _noopBool,
+              ),
+              SizedBox(height: AppSpacing.s8),
+              const AppSwitchRow(
+                label: GallerySamples.longArabicLabel,
+                value: true,
+                onChanged: _noopBool,
+              ),
+            ],
+          ),
+        ),
         GallerySpecimen(
           label: 'Awkward content: mixed script, long, missing and broken logo',
           child: AppListCard(rows: awkwardRows()),

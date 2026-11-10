@@ -38,7 +38,6 @@ import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/all_fields_page.dart';
-import 'package:apply_uni_app/features/catalogue/presentation/pages/apply_placeholder_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/field_results_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/programme_details_page.dart';
@@ -386,9 +385,10 @@ Future<void> Function(WidgetTester, AppLocalizations) _search(String text) =>
       await tester.pumpAndSettle();
     };
 
-/// Every catalogue screen and sheet: U.1–U.17, P.1–P.3 and P.5–P.10, G.3
-/// and G.6–G.8 (G.4 and G.5 are the auth list's guest prompts), N.1, the
-/// level sheet, the programme not-found state and the unlisted university.
+/// Every catalogue screen and sheet: U.1–U.17, P.1–P.3, P.5 and P.7–P.10,
+/// G.6–G.8 (G.4 and G.5 are the auth list's guest prompts), N.1, the level
+/// sheet, the programme not-found state and the unlisted university. P.6
+/// and P.1's G.3 went with spec 006; G.3 returns with AP.6.
 final List<AuditScreen> catalogueScreens = [
   _route('U.1 Explore', null, page: ExplorePage),
   _route(
@@ -576,13 +576,6 @@ final List<AuditScreen> catalogueScreens = [
     shows: _Shows.loading,
   ),
   _route(
-    'P.6 Apply placeholder',
-    AppRoutes.applyLocation(_programmeId, 1),
-    session: _signedIn,
-    page: ApplyPlaceholderPage,
-    shows: _Shows.page,
-  ),
-  _route(
     'P.7 Programmes at a university, loading',
     AppRoutes.universityProgrammesLocation(_universityId, levelId: _levelId),
     beforeOpen: (server) => server.hang = _isUniversityProgrammes,
@@ -618,15 +611,6 @@ final List<AuditScreen> catalogueScreens = [
   _route(
     'programme at an unlisted university',
     AppRoutes.programmeLocation(_unlistedProgrammeId),
-    page: ProgrammeDetailsPage,
-  ),
-  _route(
-    'G.3 Sign in to apply sheet',
-    AppRoutes.programmeLocation(_programmeId),
-    then: (tester, l10n) async {
-      await _tap(tester, find.widgetWithText(AppButton, l10n.programmeApply));
-      expect(find.byType(AppAccountPromptSheet), findsOneWidget);
-    },
     page: ProgrammeDetailsPage,
   ),
   _route(

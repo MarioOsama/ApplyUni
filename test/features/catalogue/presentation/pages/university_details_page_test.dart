@@ -14,6 +14,7 @@ import 'package:apply_uni_app/features/catalogue/domain/entities/programme.dart'
 import 'package:apply_uni_app/features/catalogue/domain/entities/university.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/university_ref.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_details_cubit.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/catalogue_slots.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/university_details_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/every_programme_link.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/not_found_view.dart';
@@ -21,6 +22,7 @@ import 'package:apply_uni_app/features/catalogue/presentation/widgets/programme_
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/read_more_text.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/university_details_skeleton.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/university_header.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/widgets/university_stat_tiles.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
@@ -110,6 +112,7 @@ void main() {
     Size size = ComponentLayout.designSize,
     double textScale = 1,
     bool settle = true,
+    CatalogueSlots Function(Widget page)? slots,
   }) async {
     whenListen(
       cubit,
@@ -137,7 +140,9 @@ void main() {
                   BlocProvider<UniversityDetailsCubit>.value(value: cubit),
                   BlocProvider<ConnectivityCubit>.value(value: connectivity),
                 ],
-                child: const UniversityDetailsPage(),
+                child: slots == null
+                    ? const UniversityDetailsPage()
+                    : slots(const UniversityDetailsPage()),
               ),
               routes: [GoRoute(path: 'programmes', builder: location)],
             ),
@@ -533,6 +538,68 @@ void main() {
         expect(find.text('at ${AppRoutes.explorePath}'), findsOneWidget);
       });
     }
+  });
+
+  group('catalogue slots (spec 006, routing-and-slots §2)', () {
+    const cardKey = Key('university-card');
+    const overlayKey = Key('overlay');
+
+    CatalogueSlots Function(Widget page) withSlots(List<int> cards) =>
+        (page) => CatalogueSlots(
+          universityCard: (_, id) {
+            cards.add(id);
+            return const SizedBox(key: cardKey, height: 64);
+          },
+          bottomOverlay: (_) => const SizedBox(key: overlayKey, height: 40),
+          child: page,
+        );
+
+    testWidgets('the card sits under the stat tiles, for this university; '
+        'the overlay at the bottom', (tester) async {
+      final cards = <int>[];
+      await pumpDetails(tester, _loaded(), slots: withSlots(cards));
+
+      expect(cards.toSet(), {1});
+      expect(
+        tester.getRect(find.byKey(cardKey)).top,
+        greaterThanOrEqualTo(
+          tester.getRect(find.byType(UniversityStatTiles)).bottom,
+        ),
+      );
+      final overlay = tester.getRect(find.byKey(overlayKey));
+      expect(overlay.bottom, ComponentLayout.designSize.height);
+      expectNoOverflow(tester);
+    });
+
+    testWidgets('the overlay shows while loading and on the framed states', (
+      tester,
+    ) async {
+      await pumpDetails(
+        tester,
+        const UniversityDetailsState(),
+        settle: false,
+        slots: withSlots([]),
+      );
+      expect(find.byKey(overlayKey), findsOneWidget);
+
+      await pumpDetails(
+        tester,
+        const UniversityDetailsState(status: CatalogueStatus.notFound),
+        slots: withSlots([]),
+      );
+      expect(find.byKey(overlayKey), findsOneWidget);
+    });
+
+    testWidgets('without slots: no card, nothing at the bottom', (
+      tester,
+    ) async {
+      await pumpDetails(tester, _loaded());
+      expect(find.byKey(cardKey), findsNothing);
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold).last).bottomNavigationBar,
+        isNull,
+      );
+    });
   });
 
   group('PTS 3: semantics', () {

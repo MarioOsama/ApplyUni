@@ -7,8 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/component_harness.dart';
 
-const _programme = 'Computing, Technology & Games Development Programmes';
-const _university = 'London South Bank University of Malaysia (LSBU) جامعة';
+// Long and mixed-script, to stress the message's wrapping.
+const _programme =
+    'Computing, Technology & Games Development Programmes (LSBU) جامعة';
 
 class _Result {
   bool returned = false;
@@ -33,7 +34,7 @@ Future<void> _pumpOpener(
         final answer = await showAppAccountPromptSheet(
           context,
           title: l10n.applyPromptTitle,
-          message: l10n.applyPromptMessage(_programme, _university),
+          message: l10n.applySignInMessage(_programme),
           signInLabel: l10n.guestPromptSignIn,
           createAccountLabel: l10n.accountPromptCreateAccount,
           stayLabel: l10n.accountPromptStay,

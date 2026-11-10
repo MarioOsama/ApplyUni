@@ -184,7 +184,9 @@ then the remaining pages through 005's pool of 4. Apply's `FindOfferingsUseCase`
 3. orders: the starting university first, then the universities list's order, then unlisted ones
    by name (005 R6).
 
-The result is cached per (normalised name, level) in the catalogue cache. Largest case:
+The result is cached per (`q` as sent, case ignored, level) in the catalogue cache: not per
+normalised name, because the server reads inner spaces literally, so two spellings that differ
+only in spaces can find different programmes (changed at implement, T015). Largest case:
 Mechanical Engineering, 17 hits, 2 pages.
 
 ## R7. Applying (FR-010 – FR-016)

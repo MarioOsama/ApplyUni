@@ -6,7 +6,8 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
 /// The gallery's "Account prompt" section: [AppAccountPromptSheet], the
-/// sheet a guest sees when they tap Apply (spec 005, G.3).
+/// sheet a guest sees when they tap Continue in the application sheet
+/// (G.3; spec 005, with spec 006's AP.6 copy).
 class AccountPromptSection extends StatelessWidget {
   /// Creates the section.
   const AccountPromptSection({super.key});
@@ -14,16 +15,14 @@ class AccountPromptSection extends StatelessWidget {
   /// The section heading, shared with the gallery list and tests.
   static const String sectionTitle = 'Account prompt';
 
-  // A long programme and a mixed-script university, as the catalogue
-  // sends them.
+  // A long programme, as the catalogue sends it.
   static const String _programme =
       'Computing, Technology & Games Development Programmes';
-  static const String _university = 'جامعة APU';
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final message = l10n.applyPromptMessage(_programme, _university);
+    final message = l10n.applySignInMessage(_programme);
     return GallerySection(
       title: sectionTitle,
       children: [

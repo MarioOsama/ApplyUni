@@ -22,16 +22,19 @@ _Case _programmes(
   int? universityId,
   int? degreeId,
   int? departmentId,
+  String? query,
   int page = 1,
 }) => (
   call: (remote) => remote.getProgrammes(
     universityId: universityId,
     degreeId: degreeId,
     departmentId: departmentId,
+    query: query,
     page: page,
   ),
   path: path,
   query: {
+    'q': ?query,
     'universityId': ?universityId,
     'degree': ?degreeId,
     'department': ?departmentId,
@@ -44,6 +47,8 @@ _Case _programme(int id) => (
   path: '/api/programs/$id',
   query: const {},
 );
+
+const _mechanical = 'Bachelor of Mechanical Engineering with Honours';
 
 final Map<String, _Case> _cases = {
   'universities_all_200': (
@@ -96,6 +101,28 @@ final Map<String, _Case> _cases = {
     universityId: 1,
     page: 999,
   ),
+  // Spec 006, research R6: the search by name, sent as `q`.
+  'programs_q_degree_200': _programmes(
+    '/api/programs',
+    query: 'Diploma in Accounting',
+    degreeId: 6,
+  ),
+  'programs_q_two_pages_p1_200': _programmes(
+    '/api/programs',
+    query: _mechanical,
+    degreeId: 5,
+  ),
+  'programs_q_two_pages_p2_200': _programmes(
+    '/api/programs',
+    query: _mechanical,
+    degreeId: 5,
+    page: 2,
+  ),
+  'programs_q_spaces_200': _programmes(
+    '/api/programs',
+    query: '  diploma  in accounting ',
+    degreeId: 6,
+  ),
   'program_by_id_200': _programme(23),
   'program_by_id_scholarship_200': _programme(264),
   'program_by_id_odd_fee_200': _programme(1764),
@@ -120,12 +147,7 @@ void main() {
   test('every 200 fixture has a case', () {
     expect(
       _cases.keys.toSet(),
-      // The `programs?q=` searches (spec 006) get their cases with the `q`
-      // parameter (tasks T015).
-      catalogueFixtureNames
-          .where((name) => name.endsWith('_200'))
-          .where((name) => !name.startsWith('programs_q_'))
-          .toSet(),
+      catalogueFixtureNames.where((name) => name.endsWith('_200')).toSet(),
     );
   });
 

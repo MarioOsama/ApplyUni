@@ -17,8 +17,11 @@ abstract final class AppColors {
 
   /// Raspberry Light (`color.raspberryLight`): the export's primary gradient
   /// end stop. It never sits under text (FR-043): white on it is about
-  /// 2.7:1. It is kept only so the gallery can show the export's gradient
-  /// next to the fixed Raspberry Deep → Raspberry one.
+  /// 2.7:1. The gallery shows the export's gradient with it, next to the
+  /// fixed Raspberry Deep → Raspberry one.
+  ///
+  /// On [ink] it is light enough for text and icons (7.0:1): the action
+  /// and the alert icon of the snack bar's Ink tones (spec 006, F.8, C.4).
   static const Color raspberryLight = Color(0xFFFF6B96);
 
   /// Raspberry Deep (`color.raspberryDeep`): links, error text, the active

@@ -58,6 +58,7 @@ class AppAppBar extends StatelessWidget {
        photoLabel = null,
        onShare = null,
        onSave = null,
+       heroAction = null,
        bottomFullWidth = false,
        logo = null,
        _variant = _AppAppBarVariant.root;
@@ -85,6 +86,7 @@ class AppAppBar extends StatelessWidget {
        photoLabel = null,
        onShare = null,
        onSave = null,
+       heroAction = null,
        bottom = null,
        bottomFullWidth = false,
        logo = null,
@@ -120,6 +122,7 @@ class AppAppBar extends StatelessWidget {
        photoLabel = null,
        onShare = null,
        onSave = null,
+       heroAction = null,
        _variant = _AppAppBarVariant.back;
 
   /// A flow's or detail's header: back (or close, with [close]), [title]
@@ -143,6 +146,7 @@ class AppAppBar extends StatelessWidget {
        photoLabel = null,
        onShare = null,
        onSave = null,
+       heroAction = null,
        bottom = null,
        bottomFullWidth = false,
        logo = null,
@@ -150,14 +154,16 @@ class AppAppBar extends StatelessWidget {
 
   /// A photo header: [photo] under the design's scrim, a floating back
   /// button, and share and save buttons shown only when [onShare] and
-  /// [onSave] are given. A null [photo] keeps the header's height with a
-  /// placeholder. The photo is announced as [photoLabel] when one is given.
+  /// [onSave] are given, after [heroAction] when there is one. A null
+  /// [photo] keeps the header's height with a placeholder. The photo is
+  /// announced as [photoLabel] when one is given.
   const AppAppBar.hero({
     this.photo,
     this.photoLabel,
     this.onBack,
     this.onShare,
     this.onSave,
+    this.heroAction,
     super.key,
   }) : title = null,
        subtitle = null,
@@ -229,6 +235,10 @@ class AppAppBar extends StatelessWidget {
   /// Called by the hero's save button; null hides the button.
   final VoidCallback? onSave;
 
+  /// [AppAppBar.hero]'s own floating button before share and save, such
+  /// as another feature's compare button (spec 006, C.4), or null for none.
+  final Widget? heroAction;
+
   /// What [AppAppBar.root] and [AppAppBar.back] show at the bottom of the
   /// white header, above its hairline: a search field or a chip row, laid
   /// out at the header's full content width. Null for none; the bar is
@@ -283,6 +293,7 @@ class AppAppBar extends StatelessWidget {
         onBack: onBack,
         onShare: onShare,
         onSave: onSave,
+        action: heroAction,
       ),
     };
   }

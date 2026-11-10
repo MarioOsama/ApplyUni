@@ -6,6 +6,7 @@ import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/network/session_expired_notifier.dart';
+import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/jwt_claims.dart';
@@ -62,17 +63,23 @@ class AuthRepositoryImpl implements AuthRepository {
     required SessionExpiredNotifier sessionExpiredNotifier,
     required AppLogger logger,
     required DateTime Function() now,
+    UserDataCleaner? userDataCleaner,
   }) : _remote = remote,
        _local = local,
        _sessionExpiredNotifier = sessionExpiredNotifier,
        _logger = logger,
-       _now = now;
+       _now = now,
+       _userDataCleaner = userDataCleaner;
 
   final AuthRemoteDataSource _remote;
   final AuthLocalDataSource _local;
   final SessionExpiredNotifier _sessionExpiredNotifier;
   final AppLogger _logger;
   final DateTime Function() _now;
+
+  /// Drops the per-student data other features keep (spec 006, research
+  /// R5). Null where no feature keeps any, as in auth's own tests.
+  final UserDataCleaner? _userDataCleaner;
 
   @override
   Future<Either<Failure, SignInOutcome>> signIn(SignInParams params) async {
@@ -160,6 +167,9 @@ class AuthRepositoryImpl implements AuthRepository {
   /// holds it, a 401 can't read as an expiry. Its reply is ignored: today
   /// it is always a 302, which never ends the token on the server. Returns
   /// before the request ends and never throws; failures are logged by type.
+  ///
+  /// Other features' per-student data (spec 006's selection, form draft and
+  /// Saved list) is dropped right after the device is cleared.
   @override
   Future<void> signOut() async {
     String? token;
@@ -178,6 +188,8 @@ class AuthRepositoryImpl implements AuthRepository {
         'Clearing the session on sign-out failed: ${e.runtimeType}',
       );
     }
+    // Never throws (UserDataCleaner).
+    await _userDataCleaner?.signedOut();
     if (token == null || token.isEmpty) return;
     unawaited(
       _remote.logout(token).catchError((Object e) {
@@ -228,7 +240,9 @@ class AuthRepositoryImpl implements AuthRepository {
 
   /// Writes the marker of the student whose session it was, then clears
   /// the session (research R7). The marker goes first, so a failed clear
-  /// still leaves it. Never throws: a failed write is logged by type.
+  /// still leaves it. Then other features drop what an expiry ends (spec
+  /// 006: the Saved list; the selection is kept). Never throws: a failed
+  /// write is logged by type.
   @override
   Future<void> expireSession() async {
     final userId = (await _local.readSession())?.userId ?? '';
@@ -240,6 +254,7 @@ class AuthRepositoryImpl implements AuthRepository {
       }
     }
     await _clearQuietly();
+    await _userDataCleaner?.sessionExpired();
   }
 
   @override

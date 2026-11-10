@@ -72,6 +72,7 @@ void registerAuthDependencies(GetIt sl) {
         sessionExpiredNotifier: sl(),
         logger: sl(),
         now: sl<DateTime Function()>(),
+        userDataCleaner: sl(),
       ),
     )
     ..registerLazySingleton<AuthPreferencesRepository>(

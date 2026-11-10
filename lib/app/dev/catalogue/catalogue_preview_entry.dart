@@ -308,23 +308,6 @@ enum CataloguePreviewEntry {
     'An id no programme has',
     screen: PreviewScreen.programme,
     id: CataloguePreviewSamples.missingProgrammeId,
-  ),
-
-  /// G.3.
-  accountSheet(
-    'G.3 Sign in to apply',
-    "A guest's Apply on P.10",
-    screen: PreviewScreen.programme,
-    id: 101,
-    sheet: PreviewSheet.account,
-  ),
-
-  /// P.6.
-  apply(
-    'P.6 Apply placeholder',
-    'Signed in, for P.10',
-    screen: PreviewScreen.apply,
-    id: 101,
   );
 
   const CataloguePreviewEntry(

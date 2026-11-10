@@ -4,16 +4,17 @@
 
 | Screen | Path | Navigator | `accessOf` | Notes |
 |---|---|---|---|---|
-| AP.3 / AP.4 Pick universities | `/explore/pick-universities` | root | guest (rule 4) | reads the selection from the store; opened only with one |
-| Compare (C.1–C.3, C.6) | `/explore/compare` | root | guest (rule 4) | |
-| AP.7 / AP.8 Form | `/apply` | root | account (rule 5) | guest `returnTo` for Continue |
+| AP.3 / AP.4 Pick universities | `/explore/pick-universities` | root | guest (rule 3) | reads the selection from the store; opened only with one |
+| Compare (C.1–C.3, C.6) | `/explore/compare` | root | guest (rule 3) | |
+| AP.7 / AP.8 Form | `/apply` | root | account (rule 4) | guest `returnTo` for Continue |
 | AP.9–AP.12 Review | `/apply/review` | root | account | |
 | AP.13 Sent | `/apply/sent` | root | account | opened with `go`, replacing form and Review |
 | P.1 + pending save | `/explore/programme/:id?save=1` | root | guest | F.9's `returnTo`; the flag is consumed once |
 | Saved (F.1–F.6) | `/saved` | branch | guest → G.4 | content replaces the tab placeholder for signed-in students |
 
-Removed: `/explore/programme/:id/apply` (P.6), `ApplyRequest`, the apply-segment rule (rule 3)
-of `accessOf`. `isValidReturnPath` accepts `/apply` (a route, not auth).
+Removed: `/explore/programme/:id/apply` (P.6), `ApplyRequest`, the apply-segment rule (the old
+rule 3) of `accessOf`; the rules after it moved up one. `isValidReturnPath` accepts `/apply` (a
+route, not auth).
 
 Opening `/apply`, `/apply/review` or `/explore/pick-universities` with **no selection** (a cold
 link, or after it was cleared) goes to Explore.

@@ -29,6 +29,7 @@ class AppBarHero extends StatelessWidget {
     this.onBack,
     this.onShare,
     this.onSave,
+    this.action,
     super.key,
   });
 
@@ -47,11 +48,15 @@ class AppBarHero extends StatelessWidget {
   /// See `AppAppBar.onSave`.
   final VoidCallback? onSave;
 
+  /// See `AppAppBar.heroAction`.
+  final Widget? action;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final onShare = this.onShare;
     final onSave = this.onSave;
+    final action = this.action;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: StatusBarStyles.lightIcons,
       child: FillWidth(
@@ -88,7 +93,9 @@ class AppBarHero extends StatelessWidget {
                     ),
                     Row(
                       mainAxisSize: MainAxisSize.min,
+                      spacing: AppSpacing.s8,
                       children: [
+                        ?action,
                         if (onShare != null)
                           AppIconButton.floating(
                             icon: AppIcons.share,
@@ -96,8 +103,6 @@ class AppBarHero extends StatelessWidget {
                             onPressed: onShare,
                             iconSize: AppIconSizes.row,
                           ),
-                        if (onShare != null && onSave != null)
-                          SizedBox(width: AppSpacing.s8),
                         if (onSave != null)
                           AppIconButton.floating(
                             icon: AppIcons.heart,

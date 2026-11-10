@@ -19,7 +19,7 @@ export 'programme_details_state.dart';
 /// A programme's details (P.1 / P.10; spec 005 US5, research R10).
 ///
 /// The programme comes through `GetProgrammeUseCase`, cached for the
-/// session, so coming back from P.2 or P.6 shows it at once and a cached
+/// session, so coming back from P.2 shows it at once and a cached
 /// programme still shows offline. Its university comes from the cached
 /// list; one that isn't listed leaves [ProgrammeDetailsState.university]
 /// null. The levels and fields that name the tags come from the overview,

@@ -11,6 +11,8 @@ class Student extends Equatable {
     required this.firstName,
     required this.lastName,
     required this.email,
+    this.phoneNumber,
+    this.userId = '',
   });
 
   /// A student whose stored details could not be read: the screens then show
@@ -26,10 +28,22 @@ class Student extends Equatable {
   /// The student's email, trimmed and lower-cased.
   final String email;
 
-  @override
-  List<Object?> get props => [firstName, lastName, email];
+  /// The account's phone number as registered, trimmed, or `null` when the
+  /// reply had none or the session was stored before spec 006. An account
+  /// the app created reads back as `+` and the country code (spec 006,
+  /// research R1); it pre-fills the application form.
+  final String? phoneNumber;
 
-  // Names and the email are personal data: never in logs (FR-037).
+  /// The session's user id: who this student is, without personal data.
+  /// Empty when unknown. Spec 006 uses it to tell whose form draft is kept
+  /// (data-model §2.3); an empty id never matches another.
+  final String userId;
+
+  @override
+  List<Object?> get props => [firstName, lastName, email, phoneNumber, userId];
+
+  // Names, the email and the phone are personal data: never in logs
+  // (FR-037).
   @override
   String toString() => 'Student(…)';
 }

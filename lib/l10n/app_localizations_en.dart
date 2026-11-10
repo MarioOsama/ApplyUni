@@ -1030,31 +1030,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get applyTitle => 'Apply';
-
-  @override
-  String get applySoonTitle => 'Applications open soon';
-
-  @override
-  String get applySoonBody =>
-      'The application form is on its way. When it’s ready you’ll start right here, with this programme already picked.';
-
-  @override
-  String get applyChoiceKept => 'Your choice is kept';
-
-  @override
-  String get applyChoiceSelected => 'Selected';
-
-  @override
-  String get applyBackToProgramme => 'Back to programme';
-
-  @override
   String get applyPromptTitle => 'Sign in to apply';
-
-  @override
-  String applyPromptMessage(String programme, String university) {
-    return 'Create a free account or sign in to send your application. We’ll bring you straight back to $programme at $university.';
-  }
 
   @override
   String get accountPromptCreateAccount => 'Create an account';

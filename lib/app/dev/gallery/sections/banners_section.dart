@@ -75,6 +75,34 @@ class BannersSection extends StatelessWidget {
             ),
           ),
         ),
+        for (final (tone, message, action) in [
+          (AppSnackbarTone.done, 'Saved to your programmes', 'View'),
+          (
+            AppSnackbarTone.failed,
+            'Couldn’t save this programme. Try again.',
+            'Retry',
+          ),
+          (
+            AppSnackbarTone.neutral,
+            'You can compare 3 at a time. Remove one first.',
+            'View',
+          ),
+        ])
+          GallerySpecimen(
+            label:
+                'AppSnackbar, ${tone.name} with an action (006, F.7/F.8/C.5)',
+            tag: GalleryTag.derived,
+            child: IgnorePointer(
+              child: appSnackBar(
+                context,
+                message: message,
+                tone: tone,
+                actionLabel: action,
+                onAction: () {},
+                animation: const AlwaysStoppedAnimation<double>(1),
+              ),
+            ),
+          ),
         GallerySpecimen(
           label: 'AppSnackbar, long Arabic message',
           tag: GalleryTag.derived,
