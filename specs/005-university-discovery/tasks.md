@@ -1961,9 +1961,13 @@ reopen → still a guest; sign in, sign out → Sign in (spec US9).
     - The emulator crashed once, between the EN and AR layout captures; it was relaunched and
       the AR captures redone. It is now closed, with its display, font scale, airplane mode and
       the app's locale and data restored.
-- [ ] T077 `CLAUDE.md` §15: row 005 → 🟡 at the PR, with what it waits on: T075, T076, iOS, and
+- [X] T077 `CLAUDE.md` §15: row 005 → 🟡 at the PR, with what it waits on: T075, T076, iOS, and
   the prod catalogue blocker. Sync `.specify/memory/constitution.md` and add a changelog line
   ("status only, no rule change"), with Maro's approval.
+  - Done 2026-11-10 (Maro approved it when asking for the PR). Row 005 → 🟡; the status
+    paragraph says 005 waits on T075, T076's iOS run and the prod catalogue blocker; changelog
+    line "status only, no rule change (stays v1.14)". The constitution needs no change: it
+    tracks status only in `CLAUDE.md` §15, and its roadmap and 005 blocker already match.
 - [ ] T078 Open the PR into `dev` **only when Maro asks**. 005 is stacked on
   `004-password-recovery` (PR #5): rebase onto `dev` once 004 merges. Include in the description:
   - the spec link;

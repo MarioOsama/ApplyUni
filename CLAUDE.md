@@ -374,7 +374,7 @@ fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-fr
 | 002 | Design system & app shell                                  | —                                                                                  | 🟡     |
 | 003 | Auth & session (login, student register, guest, logout)    | `Auth/login`, `Auth/create`, `Auth/logout`                                         | 🟡     |
 | 004 | Password recovery & change password                        | `Auth/forgot-password`, `verify-otp`, `reset-password`, `change-password`          | 🟡     |
-| 005 | University & programme discovery                           | `Universities`; dev only (see below): `departments`, `degrees`, `programs`        | ⬜     |
+| 005 | University & programme discovery                           | `Universities`; dev only (see below): `departments`, `degrees`, `programs`        | 🟡     |
 | 006 | Saved (favourites) & compare                               | — (favourites storage `[NEEDS CLARIFICATION]`)                                     | ⬜     |
 | 007 | Apply to a programme                                       | `Application/apply`, `Dropdowns/Countries`                                         | ⬜     |
 | 008 | My applications & status tracking                          | `Application/mine`, `Dropdowns/ClientStatuses`, `RequestStatuses`                  | ⬜     |
@@ -389,6 +389,9 @@ the real-device checks (T102, T103). 003 waits on its device checks (T076; no iO
 on Windows), Maro's design review of A.10–A.13 (T077) and the `Universities` guest blocker below.
 004 waits on its iOS simulator run (T051; no iOS simulator on Windows or Linux) and Maro's
 stopwatch timing of a real password change (SC-006).
+005 waits on Maro's review of the Claude-drawn frames, the strings and the plan-time decisions
+(T075), its iOS simulator run (T076; no iOS simulator on Linux) and the prod catalogue blocker
+below.
 
 Blocker for 003's guest mode: `GET Universities` answers `401` without a session on prod
 (checked 2026-11-05). The dev server answers it without a session since 2026-11-05, so guests
@@ -407,6 +410,8 @@ endpoint.
 
 ## Changelog
 
+- 2026-11-10 — status only, no rule change (stays v1.14): §15 row 005 → 🟡, with what it waits
+  on. Spec 005, T077, approved by Maro.
 - 2026-11-05 — v1.14: roadmap renumbered. Saved (favourites) and comparing saved programmes move
   out of 005 into a new spec 006; apply → 007, my applications → 008, documents → 009,
   notifications → 010, profile/contact/deletion → 011, release → 012. 005 becomes University &
