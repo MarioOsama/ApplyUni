@@ -1,0 +1,20 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "id": "dcd80d79-cf8a-44e3-919c-9387eacbac1e",
+      "fullName": "Devcheck Tester",
+      "phone": "1012345678",
+      "countryCode": null,
+      "programId": "29",
+      "programName": "Diploma in Accounting",
+      "uniId": "5,6",
+      "uniName": "جامعة Mahsa, جامعة MSU"
+    }
+  }
+}

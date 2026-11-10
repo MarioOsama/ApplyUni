@@ -120,7 +120,12 @@ void main() {
   test('every 200 fixture has a case', () {
     expect(
       _cases.keys.toSet(),
-      catalogueFixtureNames.where((name) => name.endsWith('_200')).toSet(),
+      // The `programs?q=` searches (spec 006) get their cases with the `q`
+      // parameter (tasks T015).
+      catalogueFixtureNames
+          .where((name) => name.endsWith('_200'))
+          .where((name) => !name.startsWith('programs_q_'))
+          .toSet(),
     );
   });
 

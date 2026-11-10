@@ -1117,4 +1117,549 @@ class AppLocalizationsEn extends AppLocalizations {
   String programmeFeePerYear(String fee) {
     return '$fee / year';
   }
+
+  @override
+  String get applyNextHint => 'Next: pick up to 5 universities that offer it';
+
+  @override
+  String applySwitchTitle(String programme) {
+    return 'Switch to $programme?';
+  }
+
+  @override
+  String applySwitchCurrent(int count, String current) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Your application is for $current at $count universities.',
+      one: 'Your application is for $current at 1 university.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String applySwitchRemoved(int count, String programme) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count of them don’t offer $programme and will be removed.',
+      one: '1 of them doesn’t offer $programme and will be removed.',
+      zero: 'All of them offer $programme, so they all stay.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get applySwitchKept => 'Kept';
+
+  @override
+  String get applySwitchRemovedTag => 'Removed';
+
+  @override
+  String get applySwitchConfirm => 'Switch programme';
+
+  @override
+  String applySwitchKeep(String programme) {
+    return 'Keep $programme';
+  }
+
+  @override
+  String applySwitchedNotice(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Programme switched. $count universities were removed.',
+      one: 'Programme switched. 1 university was removed.',
+      zero: 'Programme switched.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get applyPickTitle => 'Pick universities';
+
+  @override
+  String applyOfferCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count universities offer it.',
+      one: '1 university offers it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get applyPickHint =>
+      'Pick up to 5: one form goes to each one you pick.';
+
+  @override
+  String get applyPickHintShort => 'Pick up to 5.';
+
+  @override
+  String get applyYourPick => 'Your pick';
+
+  @override
+  String applyOfferingLine(String place, String fee) {
+    return '$place · $fee / year';
+  }
+
+  @override
+  String applyShowMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count more',
+      one: 'Show 1 more',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String applyDoneSelected(int count) {
+    return 'Done · $count of 5 selected';
+  }
+
+  @override
+  String get applyLimitTitle => 'That’s 5, the most for one application.';
+
+  @override
+  String get applyLimitBody => 'Remove one to pick another.';
+
+  @override
+  String get applyOfferingsLoading => 'Finding the universities that offer it';
+
+  @override
+  String get applyOfferingsErrorTitle => 'We couldn’t find the universities';
+
+  @override
+  String get applyOfferingsErrorBody =>
+      'We couldn’t load the universities that offer this programme. Try again in a moment.';
+
+  @override
+  String get applyOfferingsOfflineBody =>
+      'Finding the universities that offer it needs a connection.';
+
+  @override
+  String get applyNoOtherTitle => 'No other university offers it';
+
+  @override
+  String applyNoOtherBody(String university) {
+    return 'You can still apply to $university on its own.';
+  }
+
+  @override
+  String applyBarCount(int count) {
+    return '$count of 5 universities';
+  }
+
+  @override
+  String get applyReview => 'Review';
+
+  @override
+  String applyBarLabel(String programme, int count) {
+    return 'Your application: $programme, $count of 5 universities';
+  }
+
+  @override
+  String get applyInApplication => 'In your application';
+
+  @override
+  String get applyRemove => 'Remove';
+
+  @override
+  String get applyYourApplication => 'Your application';
+
+  @override
+  String get applyChange => 'Change';
+
+  @override
+  String get applyUniversitiesHeading => 'Universities';
+
+  @override
+  String applyCountOfFive(int count) {
+    return '$count of 5';
+  }
+
+  @override
+  String applyProgrammeMeta(String field, String level) {
+    return '$field · $level';
+  }
+
+  @override
+  String get applyAddUniversities => 'Add universities';
+
+  @override
+  String applyContinue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Continue · $count universities',
+      one: 'Continue · 1 university',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String applyRemoveUniversity(String university) {
+    return 'Remove $university';
+  }
+
+  @override
+  String applySignInMessage(String programme) {
+    return 'Create a free account or sign in to send your application for $programme. The universities you picked stay picked.';
+  }
+
+  @override
+  String applySendingTo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sending to $count universities',
+      one: 'Sending to 1 university',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get applyYourDetails => 'Your details';
+
+  @override
+  String get applyFullName => 'Full name';
+
+  @override
+  String get applyPhone => 'Phone';
+
+  @override
+  String get applyAccountNote =>
+      'Filled in from your account. Changes here are for this application only.';
+
+  @override
+  String applyFixCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count things to fix',
+      one: '1 thing to fix',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get applyFixPhoneEmpty =>
+      'Add your phone number. Everything else is kept.';
+
+  @override
+  String get applyFixFields =>
+      'Check the marked fields. Everything else is kept.';
+
+  @override
+  String get applyErrorNameEmpty => 'Enter your full name.';
+
+  @override
+  String get applyErrorNameTooLong => 'Use at most 101 characters.';
+
+  @override
+  String get applyErrorPhoneEmpty =>
+      'Enter a phone number so the universities can reach you.';
+
+  @override
+  String get applyErrorNoUniversities => 'Pick at least one university.';
+
+  @override
+  String get applyReviewTitle => 'Review';
+
+  @override
+  String get applyProgrammeHeading => 'Programme';
+
+  @override
+  String get applyEdit => 'Edit';
+
+  @override
+  String applyEditSection(String section) {
+    return 'Edit $section';
+  }
+
+  @override
+  String applyUniversitiesCount(int count) {
+    return 'Universities · $count';
+  }
+
+  @override
+  String get applyNextSteps =>
+      'We send your details to each university on your behalf. A counsellor will call you within two working days.';
+
+  @override
+  String applySendTo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Send to $count universities',
+      one: 'Send to 1 university',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get applySending => 'Sending…';
+
+  @override
+  String get applySendFailedTitle => 'We couldn’t send your application';
+
+  @override
+  String get applySendFailedBody => 'Nothing was lost. Try again in a moment.';
+
+  @override
+  String get applyOffline =>
+      'You’re offline. Connect to send; your application is kept.';
+
+  @override
+  String get applyTryAgain => 'Try again';
+
+  @override
+  String get applyAlreadyAppliedTag => 'Already applied';
+
+  @override
+  String applyAlreadyAppliedNotice(int count, String universities) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'You already applied to $universities for this programme. Remove them, or send anyway.',
+      one:
+          'You already applied to $universities for this programme. Remove it, or send anyway.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String applyUniversitiesGone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count universities are no longer available and were removed. Check and send again.',
+      one:
+          '1 university is no longer available and was removed. Check and send again.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String applySentTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sent to $count universities',
+      one: 'Sent to 1 university',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String applySentBody(String programme) {
+    return 'Your application for $programme is on its way. Each university moves at its own pace; a counsellor will call you within two working days.';
+  }
+
+  @override
+  String get applyGoToApplications => 'Go to Applications';
+
+  @override
+  String get applyKeepExploring => 'Keep exploring';
+
+  @override
+  String leftCatalogueNotice(String name) {
+    return '$name is no longer in the catalogue, so it was removed.';
+  }
+
+  @override
+  String get savedTitle => 'Saved';
+
+  @override
+  String get savedSubtitle => 'Your saved programmes';
+
+  @override
+  String savedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count programmes',
+      one: '1 programme',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get savedCompare => 'Compare';
+
+  @override
+  String get savedAccountNote =>
+      'Your saved programmes live in your account, so they follow you to a new phone.';
+
+  @override
+  String savedSelectedCount(int count, int total) {
+    return '$count of $total selected';
+  }
+
+  @override
+  String get savedCancel => 'Cancel';
+
+  @override
+  String get savedPickHint => 'Pick 2 or 3 programmes to compare.';
+
+  @override
+  String savedCompareCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Compare $count programmes',
+      one: 'Compare 1 programme',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get savedEmptyTitle => 'Nothing saved yet';
+
+  @override
+  String get savedEmptyBody =>
+      'Tap the heart on a programme to keep it here. Compare up to 3 side by side.';
+
+  @override
+  String get savedExploreProgrammes => 'Explore programmes';
+
+  @override
+  String get savedErrorTitle => 'Something went wrong';
+
+  @override
+  String get savedErrorBody =>
+      'We couldn’t load your saved programmes. Try again in a moment.';
+
+  @override
+  String get savedOfflineTitle => 'Connect to see your saved programmes';
+
+  @override
+  String get savedOfflineBody =>
+      'They’re kept in your account, so they need a connection to load.';
+
+  @override
+  String get savedTryAgain => 'Try again';
+
+  @override
+  String get savedAdded => 'Saved to your programmes';
+
+  @override
+  String get savedView => 'View';
+
+  @override
+  String get savedSaveFailed => 'Couldn’t save this programme. Try again.';
+
+  @override
+  String get savedRemoveFailed => 'Couldn’t remove this programme. Try again.';
+
+  @override
+  String get savedRetry => 'Retry';
+
+  @override
+  String get savedRemoved => 'Removed from Saved';
+
+  @override
+  String get savedUndo => 'Undo';
+
+  @override
+  String get savedPromptTitle => 'Sign in to save';
+
+  @override
+  String savedPromptMessage(String programme) {
+    return 'Create a free account or sign in, and we’ll save $programme right after. Your saved programmes follow you to any phone.';
+  }
+
+  @override
+  String get savedPromptNotNow => 'Not now';
+
+  @override
+  String savedHeartAdd(String programme) {
+    return 'Save $programme';
+  }
+
+  @override
+  String savedHeartRemove(String programme) {
+    return 'Remove $programme from Saved';
+  }
+
+  @override
+  String compareTitle(int count) {
+    return 'Compare · $count';
+  }
+
+  @override
+  String get compareOnlyDifferences => 'Only show differences';
+
+  @override
+  String get compareRowProgramme => 'Programme';
+
+  @override
+  String get compareRowFee => 'Fee / year';
+
+  @override
+  String get compareRowDuration => 'Duration';
+
+  @override
+  String get compareRowLevel => 'Level';
+
+  @override
+  String get compareRowStudyMode => 'Study mode';
+
+  @override
+  String get compareRowIntakes => 'Intakes';
+
+  @override
+  String get compareRowScholarship => 'Scholarship';
+
+  @override
+  String get compareNotListed => 'Not listed';
+
+  @override
+  String get compareFeesNote =>
+      'Fees are shown as each university publishes them. Currencies aren’t stated, so treat them as a guide. Grey values are the same for all.';
+
+  @override
+  String get compareAddProgramme => 'Add a programme';
+
+  @override
+  String compareAdded(int count) {
+    return 'Added to compare · $count of 3';
+  }
+
+  @override
+  String get compareRemoved => 'Removed from compare';
+
+  @override
+  String get compareView => 'View';
+
+  @override
+  String get compareFull => 'You can compare 3 at a time. Remove one first.';
+
+  @override
+  String get compareNeedsMoreTitle => 'Add another programme';
+
+  @override
+  String get compareNeedsMoreBody =>
+      'Compare needs 2 or 3 programmes. Add one from a programme’s page or from Saved.';
+
+  @override
+  String get compareExploreProgrammes => 'Explore programmes';
+
+  @override
+  String get compareOpenSaved => 'Open Saved';
+
+  @override
+  String compareAdd(String programme) {
+    return 'Add $programme to compare';
+  }
+
+  @override
+  String compareRemove(String programme) {
+    return 'Remove $programme from compare';
+  }
 }

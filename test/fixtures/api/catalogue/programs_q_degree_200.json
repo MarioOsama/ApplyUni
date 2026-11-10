@@ -1,0 +1,393 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "items": [
+        {
+          "id": 29,
+          "name": "Diploma in Accounting",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 Years.",
+          "studyMode": null,
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800",
+          "feePerYearUsd": 5800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 272,
+          "name": "Diploma in Accounting",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2",
+          "studyMode": null,
+          "intake": "March July October ",
+          "feePerYear": "2600",
+          "feePerYearUsd": 2600.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": "10% discount, $2,350 after discount per year.",
+          "university": {
+            "id": 7,
+            "name": "جامعة MMU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 367,
+          "name": "Diploma in Accounting",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2.5",
+          "studyMode": null,
+          "intake": "Jan,April,May,August,October",
+          "feePerYear": "1900",
+          "feePerYearUsd": 1900.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 5,
+            "name": "جامعة Mahsa"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 439,
+          "name": "Diploma in Accounting",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2.5",
+          "studyMode": null,
+          "intake": "March, July, October",
+          "feePerYear": "1860",
+          "feePerYearUsd": 1860.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 14,
+            "name": "جامعة سايبرجايا UOC"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 485,
+          "name": "Diploma in Accounting",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2.5",
+          "studyMode": null,
+          "intake": "March,June,October",
+          "feePerYear": "2000",
+          "feePerYearUsd": 2000.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 3,
+            "name": "جامعة IUKL"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 572,
+          "name": "Diploma in Accounting",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2.5",
+          "studyMode": null,
+          "intake": "January,May,Septmber",
+          "feePerYear": "2650",
+          "feePerYearUsd": 2650.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 11,
+            "name": "جامعة UNITAR"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 763,
+          "name": "Diploma in Accounting",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2.5",
+          "studyMode": null,
+          "intake": "Mar, July, Nov",
+          "feePerYear": "2400",
+          "feePerYearUsd": 2400.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 4,
+            "name": "جامعة لينكولن ماليزيا"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 764,
+          "name": "Diploma in Accounting (ODL)",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2.5",
+          "studyMode": null,
+          "intake": "Mar, July, Nov",
+          "feePerYear": "2400",
+          "feePerYearUsd": 2400.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 4,
+            "name": "جامعة لينكولن ماليزيا"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 898,
+          "name": "Diploma in Accounting",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2",
+          "studyMode": null,
+          "intake": "April, August",
+          "feePerYear": "6800",
+          "feePerYearUsd": 6800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 9,
+            "name": "TAYLOR’S جامعة تایلورز"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 917,
+          "name": "Diploma In Accounting",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2",
+          "studyMode": null,
+          "intake": "January, May and September",
+          "feePerYear": "3640",
+          "feePerYearUsd": 3640.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 10,
+            "name": "UCSI University"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 1132,
+          "name": "Diploma in Accounting",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2.5",
+          "studyMode": null,
+          "intake": "February,July, September, November",
+          "feePerYear": "3600",
+          "feePerYearUsd": 3600.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 6,
+            "name": "جامعة MSU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 1199,
+          "name": "Diploma in Accounting- DDWP UTM Space",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "March, September ",
+          "feePerYear": "2560",
+          "feePerYearUsd": 2560.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 17,
+            "name": "جامعة UTM"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 2011,
+          "name": "Diploma in Accounting",
+          "imageUrl": null,
+          "description": null,
+          "duration": null,
+          "studyMode": null,
+          "intake": "January May August",
+          "feePerYear": "2622",
+          "feePerYearUsd": 2622.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 21,
+            "name": "INTI International University"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 2991,
+          "name": "Diploma in Accounting",
+          "imageUrl": null,
+          "description": null,
+          "duration": null,
+          "studyMode": null,
+          "intake": "January May August",
+          "feePerYear": "2622",
+          "feePerYearUsd": 2622.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 34,
+            "name": "جامعات نيوكاسل"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 3098,
+          "name": "Diploma in Accounting",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2.5",
+          "studyMode": null,
+          "intake": "March,June,October",
+          "feePerYear": "2000",
+          "feePerYearUsd": 2000.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 36,
+            "name": "جامعة كوالالمبور في ماليزيا KLUST"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        }
+      ],
+      "page": 1,
+      "perPage": 15,
+      "total": 15,
+      "lastPage": 1
+    }
+  }
+}

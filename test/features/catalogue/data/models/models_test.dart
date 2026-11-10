@@ -27,8 +27,9 @@ void main() {
         .where((name) => name != 'program_not_found_400')
         .toList();
 
-    test('20 captures parse; the 400 is the not-found case', () {
-      expect(files, hasLength(20));
+    // 20 from spec 005, plus spec 006's four `programs?q=` searches.
+    test('24 captures parse; the 400 is the not-found case', () {
+      expect(files, hasLength(24));
     });
 
     for (final name in files) {

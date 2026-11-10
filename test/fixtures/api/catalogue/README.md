@@ -2,7 +2,8 @@
 
 Real responses from the Abeer System API **dev server** for spec 005 (university and programme
 discovery), used by the catalogue DTO, data source and repository tests
-(`specs/005-university-discovery/contracts/catalogue-api.md`). The 20 replies below parse to
+(`specs/005-university-discovery/contracts/catalogue-api.md`), plus four spec 006 searches
+(see "Search captures" at the end). The 20 spec 005 replies below parse to
 their DTOs in `test/features/catalogue/data/models/models_test.dart`; the data source and
 repository tests (`catalogue_remote_data_source_test.dart`, `catalogue_repository_impl_test.dart`)
 answer requests with them and map `program_not_found_400.json` to not found. The audits and flow tests reuse them too. Checked against the final tests
@@ -54,3 +55,17 @@ programmes), used for research R1 and R6, also stays outside the repo. Only its 
 | `program_by_id_relative_image_200.json` | `GET /api/programs/1902` | `imageUrl` is a path without an address |
 | `program_by_id_study_mode_200.json` | `GET /api/programs/1273` | the only `studyMode` in the catalogue ("4000") |
 | `program_not_found_400.json` | `GET /api/programs/999999` | 400 wrapper "Program not found." |
+
+## Search captures (spec 006)
+
+Added for spec 006 (finding the universities that offer a programme, research R6). Source:
+`specs/006-apply-saved-compare/api-samples-2026-11-10.json`, captured 2026-11-10T14:30+02:00 on
+the dev server with **no token**; every request is a `GET`. Parsed and replayed by the catalogue
+search tests (`contracts/apply-saved-api.md` §3). None is provisional.
+
+| File | Request | Case |
+|---|---|---|
+| `programs_q_degree_200.json` | `GET /api/programs?q=Diploma+in+Accounting&degree=6&page=1` | name + level: 15 hits, one page; includes "Diploma In Accounting" and near names such as "(ODL)" |
+| `programs_q_two_pages_p1_200.json` | `GET /api/programs?q=Bachelor+of+Mechanical+Engineering+with+Honours&degree=5&page=1` | 17 hits, page 1 of 2 |
+| `programs_q_two_pages_p2_200.json` | `GET /api/programs?q=Bachelor+of+Mechanical+Engineering+with+Honours&degree=5&page=2` | the same, last page |
+| `programs_q_spaces_200.json` | `GET /api/programs?q=++diploma++in+accounting+&degree=6&page=1` | `q` with extra spaces: 0 hits, so the app sends the name trimmed |

@@ -1,0 +1,20 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "id": "7324ca38-8512-4a58-963c-6a779ad0940a",
+      "fullName": "Devcheck Tester",
+      "phone": "+201012345678",
+      "countryCode": null,
+      "programId": "29",
+      "programName": "Diploma in Accounting",
+      "uniId": "1,5",
+      "uniName": "جامعة APU, جامعة Mahsa"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "status": 400,
+  "headers": {
+    "content-type": "application/problem+json; charset=utf-8"
+  },
+  "body": {
+    "errors": {
+      "FullName": [
+        "The FullName field is required."
+      ]
+    },
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+    "title": "One or more validation errors occurred.",
+    "status": 400,
+    "traceId": "00-c69766aa91fed80399bd2c3977dccc18-09379667865060b6-00"
+  }
+}

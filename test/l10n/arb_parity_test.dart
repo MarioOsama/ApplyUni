@@ -68,6 +68,9 @@ void main() {
       // "{fields} · {programmes}": placeholders only; each half is
       // translated on its own (U.17).
       'allFieldsSummary',
+      // "{field} · {level}": placeholders only; both halves come translated
+      // (AP.6, AP.9).
+      'applyProgrammeMeta',
     };
     final copied = messageKeys(en)
         .where((key) => !sameOnPurpose.contains(key) && en[key] == ar[key])

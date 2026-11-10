@@ -73,7 +73,7 @@ tests use `bloc_test` with `mocktail` mocks of use cases.
 
 **Purpose**: every 006 string and every 2026-11-10 capture checked in. Nothing uses them yet.
 
-- [ ] T001 Add every 006 string to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb` with a `@key`
+- [X] T001 Add every 006 string to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb` with a `@key`
   description each (say which placeholders keep Western digits), then `fvm flutter gen-l10n`.
   - Copy from `docs/design/apply/Apply Screens.dc.html`, `docs/design/favourites/Favourites
     Screens.dc.html`, `docs/design/compare/Compare Screens.dc.html` and their EN/AR PNGs; "Log in"
@@ -106,7 +106,7 @@ tests use `bloc_test` with `mocktail` mocks of use cases.
     on/off, remove university, remove column, checkbox rows, the bar's Review).
   - Test: `test/l10n/arb_parity_test.dart` (existing) stays green; extend it if it lists keys.
 
-- [ ] T002 [P] Check in the Saved fixtures from `api-samples-2026-11-10.json` (005's file shape
+- [X] T002 [P] Check in the Saved fixtures from `api-samples-2026-11-10.json` (005's file shape
   `{status, headers, body}`, body unchanged) under `test/fixtures/api/saved/`:
   `wishlist_list_empty_200.json` (wishlist_list_empty_200), `wishlist_list_three_200.json`,
   `wishlist_add_200.json`, `wishlist_add_again_200.json`, `wishlist_add_unknown_program_400.json`,
@@ -116,7 +116,7 @@ tests use `bloc_test` with `mocktail` mocks of use cases.
   `README.md` (source, table of file → request → case, the PROVISIONAL note). Test:
   `test/features/saved/saved_fixtures_test.dart` loads each with `test/helpers/fixture.dart`.
 
-- [ ] T003 [P] Check in the apply fixtures under `test/fixtures/api/apply/`:
+- [X] T003 [P] Check in the apply fixtures under `test/fixtures/api/apply/`:
   `apply_success_200.json` (apply_app_body_200: the app's exact body, `uniId "1,5"`),
   `apply_updated_200.json` (apply_two_unis_plain_B), `apply_empty_body_400.json`,
   `apply_no_universities_400.json`, `apply_blank_name_400.json`,
@@ -127,7 +127,7 @@ tests use `bloc_test` with `mocktail` mocks of use cases.
   last two `data` objects in an array) and `README.md` (with the PROVISIONAL list note and the
   release blocker). Test: `test/features/apply/apply_fixtures_test.dart`.
 
-- [ ] T004 [P] Add the search fixtures to `test/fixtures/api/catalogue/`:
+- [X] T004 [P] Add the search fixtures to `test/fixtures/api/catalogue/`:
   `programs_q_degree_200.json` (programs_q_exact_degree), `programs_q_two_pages_p1_200.json`
   (programs_q_mech_eng), `programs_q_two_pages_p2_200.json` (programs_q_mech_eng_p2),
   `programs_q_spaces_200.json` (programs_q_lower_spaces); add their rows to
@@ -221,7 +221,8 @@ tests use `bloc_test` with `mocktail` mocks of use cases.
   `lib/features/catalogue/data/catalogue_memory_cache.dart` (shared future, a failure dropped).
   Tests: extend `catalogue_remote_data_source_test.dart` and `catalogue_repository_impl_test.dart`
   with `programs_q_degree_200.json` (one page), `programs_q_two_pages_p1/p2_200.json` (two pages),
-  a failing second page (whole result fails), the cache hit.
+  a failing second page (whole result fails), the cache hit; remove the `programs_q_` exclusion
+  from "every 200 fixture has a case" (added in Phase 1) so all 24 `_200` fixtures need a case.
 
 - [ ] T016 Add `CatalogueSlots` (`InheritedWidget`, RT §2: `programmeHeroAction`,
   `programmeBarLeading`, `onApply`, `universityCard`, `bottomOverlay`, `onProgrammeOpened`, all
@@ -245,7 +246,10 @@ tests use `bloc_test` with `mocktail` mocks of use cases.
   `lib/app/dev/catalogue/*`, the apply-segment rule (rule 3) in `lib/app/router/route_access.dart`
   and `AppRoutes.applyPath`'s P.6 meaning; P.1's Apply only calls `onApply`. Update or delete
   their tests (`apply_placeholder_page_test.dart`, `route_access_test.dart`, the catalogue routing
-  tests).
+  tests). Remove the strings only P.6 and P.1's old guest prompt used from both ARBs:
+  `applyTitle`, `applySoonTitle`, `applySoonBody`, `applyChoiceKept`, `applyChoiceSelected`,
+  `applyBackToProgramme`, `applyPromptMessage` (`applyPromptTitle` stays for G.3 from AP.6), and
+  their gallery/preview uses.
 
 ### Routes and DI
 

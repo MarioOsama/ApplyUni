@@ -22,7 +22,7 @@ void main() {
   });
 
   test('the names are unique and the status matches the name', () {
-    expect(catalogueFixtureNames.toSet(), hasLength(21));
+    expect(catalogueFixtureNames.toSet(), hasLength(25));
     for (final name in catalogueFixtureNames) {
       final status = int.parse(name.split('_').last);
       expect(catalogueFixture(name)['status'], status, reason: name);
