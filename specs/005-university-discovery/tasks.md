@@ -1968,7 +1968,7 @@ reopen → still a guest; sign in, sign out → Sign in (spec US9).
     paragraph says 005 waits on T075, T076's iOS run and the prod catalogue blocker; changelog
     line "status only, no rule change (stays v1.14)". The constitution needs no change: it
     tracks status only in `CLAUDE.md` §15, and its roadmap and 005 blocker already match.
-- [ ] T078 Open the PR into `dev` **only when Maro asks**. 005 is stacked on
+- [X] T078 Open the PR into `dev` **only when Maro asks**. 005 is stacked on
   `004-password-recovery` (PR #5): rebase onto `dev` once 004 merges. Include in the description:
   - the spec link;
   - what changed;
@@ -1978,6 +1978,10 @@ reopen → still a guest; sign in, sign out → Sign in (spec US9).
   - `backend-note.md`.
 
   No "Generated with Claude Code" line (Maro's rule).
+  - Done 2026-11-10: PR #6 (https://github.com/MarioOsama/ApplyUni/pull/6), at Maro's request.
+    Rebased onto `dev` (004 merged as #5; the tree didn't change). Gates rerun first, all green.
+    Screenshots: U.1, U.17, U.2, P.1 and U.7, EN and AR, as a guest on the release build, on the
+    `pr-assets` branch. T075 and T076's iOS run stay open.
 
 ---
 
