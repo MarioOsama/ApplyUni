@@ -250,4 +250,38 @@ void main() {
       });
     }
   });
+
+  group('catalogue endpoints (spec 005, catalogue-api §1)', () {
+    for (final path in [
+      ApiEndpoints.departments,
+      ApiEndpoints.programs,
+      ApiEndpoints.program(1),
+    ]) {
+      group(path, () {
+        test('a guest (no stored token): a 401 never signals expiry', () async {
+          tokenReads([null]);
+          adapter.enqueue(const FakeResponse(statusCode: 401));
+          await expect401(client.get(path, parse: _identity));
+          expect(
+            adapter.requests.single.headers,
+            isNot(contains('Authorization')),
+          );
+          expect(emissions, isEmpty);
+        });
+
+        test(
+          'a signed-in student (token sent): a 401 signals expiry',
+          () async {
+            adapter.enqueue(const FakeResponse(statusCode: 401));
+            await expect401(client.get(path, parse: _identity));
+            expect(
+              adapter.requests.single.headers['Authorization'],
+              'Bearer $_stored',
+            );
+            expect(emissions, hasLength(1));
+          },
+        );
+      });
+    }
+  });
 }

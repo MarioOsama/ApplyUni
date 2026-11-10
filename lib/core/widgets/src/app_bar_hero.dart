@@ -25,6 +25,7 @@ class AppBarHero extends StatelessWidget {
   /// See `AppAppBar.hero`.
   const AppBarHero({
     this.photo,
+    this.photoLabel,
     this.onBack,
     this.onShare,
     this.onSave,
@@ -33,6 +34,9 @@ class AppBarHero extends StatelessWidget {
 
   /// See `AppAppBar.photo`.
   final ImageProvider? photo;
+
+  /// See `AppAppBar.photoLabel`.
+  final String? photoLabel;
 
   /// See `AppAppBar.onBack`.
   final VoidCallback? onBack;
@@ -56,12 +60,14 @@ class AppBarHero extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // Decorative (FR-044): the page's title names the university.
+              // Decorative without a label (002 FR-044); labelled on the
+              // catalogue's pages (005 FR-039).
               AppImage(
                 image: photo,
                 width: double.infinity,
                 height: AppSizes.hero,
                 borderRadius: BorderRadius.zero,
+                semanticLabel: photoLabel,
               ),
               DecoratedBox(
                 decoration: BoxDecoration(gradient: AppShadows.heroScrim),

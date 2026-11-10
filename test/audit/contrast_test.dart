@@ -244,6 +244,66 @@ void main() {
     });
   });
 
+  group('catalogue screens (spec 005, T068)', () {
+    test('text on its own fill', () {
+      const c = AppColorsExtension.light;
+      final pairs = <String, double>{
+        // P.1's fee card on Blush (AppStatTile.fee): "Tuition per year",
+        // the fee, the scholarship line and the counsellor note.
+        'fee label: Raspberry Deep on Blush': _ratio(
+          AppColors.raspberryDeep,
+          AppColors.blush,
+        ),
+        'fee: textPrimary on Blush': _ratio(c.textPrimary, AppColors.blush),
+        'scholarship line: Raspberry Deep on Blush': _ratio(
+          AppColors.raspberryDeep,
+          AppColors.blush,
+        ),
+        'fee note: Navy on Blush': _ratio(AppColors.navy, AppColors.blush),
+        // U.2's "+ {n} more" row, an accent row in a White card.
+        '+ more: Raspberry Deep on White': _ratio(
+          AppColors.raspberryDeep,
+          AppColors.white,
+        ),
+        // Level chips: on White (U.1, AppChip.md) and in U.2's and P.2's
+        // headers on the Ghost page (AppChip.sm, no fill); selected chips
+        // are White on Navy.
+        'chip: Navy on White': _ratio(AppColors.navy, AppColors.white),
+        'header chip: Navy on Ghost': _ratio(AppColors.navy, AppColors.ghost),
+        'selected chip: White on Navy': _ratio(
+          AppColors.white,
+          AppColors.navy,
+        ),
+        // P.1's level and field tags.
+        'level tag: Raspberry Deep on Blush': _ratio(
+          AppColors.raspberryDeep,
+          AppColors.blush,
+        ),
+        'field tag: Navy on Ghost': _ratio(AppColors.navy, AppColors.ghost),
+        // The offline banner over loaded content: its own fill, whatever
+        // is under it.
+        'offline banner: infoInverse on info': _ratio(c.infoInverse, c.info),
+      };
+      expect(pairs, hasLength(11));
+      for (final MapEntry(:key, :value) in pairs.entries) {
+        expect(value, greaterThanOrEqualTo(_normal), reason: key);
+      }
+    });
+
+    test('the offline banner is opaque, so content under it never shows '
+        'through its text', () {
+      const c = AppColorsExtension.light;
+      expect(c.info.a, 1);
+      // Over the darkest and lightest content alike, the ratio holds.
+      for (final under in [AppColors.ink, AppColors.white, AppColors.blush]) {
+        expect(
+          _ratio(c.infoInverse, c.info, surface: under),
+          greaterThanOrEqualTo(_normal),
+        );
+      }
+    });
+  });
+
   group('white text on the primary gradient', () {
     test('the stops are Raspberry Deep then Raspberry', () {
       expect(AppGradients.primary.colors, [

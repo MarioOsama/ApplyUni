@@ -53,8 +53,9 @@ class ListRowSlot extends StatelessWidget {
 
   Widget _buildLeading(AppRowLeading leading) {
     return switch (leading) {
-      AppRowLogoLeading(:final image) => LogoTile(
+      AppRowLogoLeading(:final image, :final semanticLabel) => LogoTile(
         image: image,
+        semanticLabel: semanticLabel,
         size: AppSizes.logoRow,
         radius: AppRadii.logo,
       ),
@@ -111,6 +112,24 @@ class ListRowSlot extends StatelessWidget {
         AppIcons.chevronRight,
         size: AppIconSizes.row,
         color: colors.textSecondary,
+      ),
+      // G.7: 14 / 400 slate, the chevron after it, the frame's 14 apart.
+      AppRowValueTrailing(:final value) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              value,
+              style: text.bodyNote.copyWith(color: colors.textSecondary),
+            ),
+          ),
+          SizedBox(width: AppSpacing.s14),
+          Icon(
+            AppIcons.chevronRight,
+            size: AppIconSizes.row,
+            color: colors.textSecondary,
+          ),
+        ],
       ),
       AppRowCheckTrailing() => IconBubble(
         icon: AppIcons.check,

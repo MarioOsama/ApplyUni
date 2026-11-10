@@ -72,6 +72,18 @@ abstract final class AppSizes {
   /// C:UniversityCard.
   static double get logoFull => 44.w;
 
+  /// University logo in U.7's header: 56 at the design size (spec 005,
+  /// Maro 2026-11-08).
+  static double get logoHeader => 56.w;
+
+  /// University logo in P.1's header: 48 at the design size (spec 005,
+  /// Maro 2026-11-09).
+  static double get logoProgramme => 48.w;
+
+  /// University logo beside a back bar's title (P.2): 36 at the design
+  /// size (spec 005, Maro 2026-11-08).
+  static double get logoBar => 36.w;
+
   /// Icon bubble: 44 at the design size. T size.iconBubble.
   static double get iconBubble => 44.w;
 
@@ -121,6 +133,25 @@ abstract final class AppSizes {
   /// Height of the skeleton row's trailing block: 16 at the design size.
   /// C:SkeletonCard.
   static double get skeletonTrailingHeight => 16.w;
+
+  /// U.14's name bar: 20 at the design size (spec 005).
+  static double get skeletonBarHeading => 20.w;
+
+  /// U.14's "Programmes" heading bar: 18 at the design size (spec 005).
+  static double get skeletonBarSection => 18.w;
+
+  /// P.5's programme name bars: 26 at the design size (spec 005).
+  static double get skeletonBarName => 26.w;
+
+  /// P.5's fee figure bar: 30 at the design size (spec 005).
+  static double get skeletonBarFigure => 30.w;
+
+  /// U.14's place and description bars: 12 at the design size (spec 005).
+  static double get skeletonBarLine => 12.w;
+
+  /// Width of U.14's level-selector pill: 88 at the design size (spec
+  /// 005); its height is [chipSm].
+  static double get skeletonPillWidth => 88.w;
 
   /// Progress segment height: 6 at the design size. C:ProgressSegments.
   static double get progressSegment => 6.w;

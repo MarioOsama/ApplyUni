@@ -28,6 +28,7 @@ import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_up_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/welcome_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/sign_in_banner_view.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:apply_uni_app/features/not_found/presentation/pages/not_found_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations_en.dart';
 import 'package:bloc_test/bloc_test.dart';
@@ -42,6 +43,7 @@ import '../../features/auth/auth_samples.dart';
 import '../../features/auth/recovery_test_setup.dart';
 import '../../features/auth/sign_in_test_setup.dart';
 import '../../features/auth/sign_up_test_setup.dart';
+import '../../helpers/fake_explore.dart';
 import '../../helpers/fake_url_launcher.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/pump_app.dart';
@@ -107,9 +109,13 @@ void main() {
       initialState: const ConnectivityState(),
     );
     sl.registerFactory<ConnectivityCubit>(() => connectivityCubit);
+    registerFakeExplore();
   });
 
-  tearDown(() => sl.unregister<ConnectivityCubit>());
+  tearDown(() async {
+    await sl.unregister<ConnectivityCubit>();
+    await unregisterFakeExplore();
+  });
 
   // One router per test: rootNavigatorKey is a static GlobalKey, so two
   // live routers would mount it twice. Prod by default, the shipping
@@ -137,6 +143,10 @@ void main() {
   TabPlaceholderPage placeholder(WidgetTester tester) =>
       tester.widget<TabPlaceholderPage>(find.byType(TabPlaceholderPage));
 
+  // Explore's root is the catalogue since spec 005.
+  ExplorePage explore(WidgetTester tester) =>
+      tester.widget<ExplorePage>(find.byType(ExplorePage));
+
   group('AppRouter', () {
     testWidgets('launches on the Explore tab, inside the shell', (
       tester,
@@ -146,7 +156,7 @@ void main() {
 
       expect(location(router), AppRoutes.explorePath);
       expect(find.byType(ShellPage), findsOneWidget);
-      expect(placeholder(tester).tab, AppTab.explore);
+      expect(find.byType(ExplorePage), findsOneWidget);
       expect(
         tester.widget<AppTabBar>(find.byType(AppTabBar)).currentIndex,
         AppTab.explore.index,
@@ -165,7 +175,7 @@ void main() {
     });
 
     for (final tab in AppTab.values) {
-      testWidgets('${tab.path} shows the ${tab.name} placeholder in branch '
+      testWidgets('${tab.path} shows the ${tab.name} root in branch '
           '${tab.index}', (tester) async {
         final router = createRouter();
         await tester.pumpRouterApp(router);
@@ -174,12 +184,16 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(location(router), tab.path);
-        expect(placeholder(tester).tab, tab);
-        expect(
-          tester.widget<TabRootPage>(find.byType(TabRootPage)).flavor,
-          Flavor.prod,
-        );
-        expect(placeholder(tester).devEntry, isNull);
+        if (tab == AppTab.explore) {
+          expect(explore(tester).devEntry, isNull);
+        } else {
+          expect(placeholder(tester).tab, tab);
+          expect(
+            tester.widget<TabRootPage>(find.byType(TabRootPage)).flavor,
+            Flavor.prod,
+          );
+          expect(placeholder(tester).devEntry, isNull);
+        }
         expect(
           tester.widget<AppTabBar>(find.byType(AppTabBar)).currentIndex,
           tab.index,
@@ -193,7 +207,7 @@ void main() {
       final router = createRouter();
       await tester.pumpRouterApp(router);
 
-      final page = tester.element(find.byType(TabPlaceholderPage));
+      final page = tester.element(find.byType(ExplorePage));
       expect(BlocProvider.of<ConnectivityCubit>(page), same(connectivityCubit));
     });
 
@@ -273,7 +287,7 @@ void main() {
 
       expect(guard.seen, isNotEmpty);
       expect(location(router), AppRoutes.explorePath);
-      expect(placeholder(tester).tab, AppTab.explore);
+      expect(find.byType(ExplorePage), findsOneWidget);
     });
 
     testWidgets('a refreshListenable change re-evaluates the guards', (
@@ -312,13 +326,13 @@ void main() {
         // Leave the shell first, so the push is what brings Explore back.
         router.go('/missing');
         await tester.pumpAndSettle();
-        expect(find.byType(TabPlaceholderPage), findsNothing);
+        expect(find.byType(ExplorePage), findsNothing);
 
         await tester.binding.handlePushRoute(AppRoutes.homePath);
         await tester.pumpAndSettle();
 
         expect(location(router), AppRoutes.explorePath);
-        expect(placeholder(tester).tab, AppTab.explore);
+        expect(find.byType(ExplorePage), findsOneWidget);
       });
 
       testWidgets('a platform-pushed tab path opens that tab', (tester) async {
@@ -364,7 +378,7 @@ void main() {
         final router = createRouter(flavor: Flavor.dev);
         await tester.pumpRouterApp(router);
 
-        expect(placeholder(tester).devEntry, isNull);
+        expect(explore(tester).devEntry, isNull);
         expect(find.byKey(_devEntryKey), findsNothing);
       });
 

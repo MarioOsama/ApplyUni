@@ -219,10 +219,23 @@ GoRouter createSessionRouter({
 /// paths, and these replace them on purpose rather than chain to them:
 /// [reporter] already sends to Sentry in prod (`SentryErrorReporter`), so
 /// chaining would report every error twice.
+///
+/// A [NetworkImageLoadException] is the one exception: it is logged as a
+/// warning without its URL and not reported.
 void installErrorHooks(AppLogger logger, ErrorReporter reporter) {
   // Framework errors. Debug builds also keep Flutter's own console report.
   FlutterError.onError = (details) {
     if (kDebugMode) FlutterError.presentError(details);
+    // A catalogue photo that fails while its page is under another (Image
+    // stops listening there) lands here, though the page shows its
+    // placeholder. It is not a crash: a warning, without the URL, and no
+    // report (spec 005 T079).
+    if (details.exception case final NetworkImageLoadException failure) {
+      logger.warning(
+        'A network image failed to load (HTTP ${failure.statusCode})',
+      );
+      return;
+    }
     logger.error(
       'Uncaught Flutter error',
       error: details.exception,

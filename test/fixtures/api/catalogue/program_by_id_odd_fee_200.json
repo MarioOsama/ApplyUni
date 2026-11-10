@@ -1,0 +1,35 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "id": 1764,
+      "name": "Diploma in Culinary Arts",
+      "imageUrl": null,
+      "description": null,
+      "duration": "2",
+      "studyMode": null,
+      "intake": "February, April, September",
+      "feePerYear": "USD7,600",
+      "feePerYearUsd": 7600.0,
+      "scholarshipPercentage": null,
+      "scholarshipFeePerYear": null,
+      "university": {
+        "id": 19,
+        "name": "SUNWAY UNIVERSITY"
+      },
+      "degree": {
+        "id": 6,
+        "name": "Diploma"
+      },
+      "department": {
+        "id": 49,
+        "name": "Culinary Management"
+      }
+    }
+  }
+}

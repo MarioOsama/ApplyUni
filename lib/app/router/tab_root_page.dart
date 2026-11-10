@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/guest_profile_page.dart';
 import 'package:apply_uni_app/app/router/guest_tab_prompt.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
@@ -14,12 +15,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// The root page of a tab, until the tab's own spec replaces it
-/// (contracts/auth-routing.md):
+/// The root page of Saved, Applications and Profile, until each tab's own
+/// spec replaces it (contracts/auth-routing.md). Explore's root is the
+/// catalogue's `ExplorePage` since spec 005 (`CatalogueRoutes.explorePage`).
 ///
-/// - Explore: the [TabPlaceholderPage], for everyone (FR-040);
-/// - Saved, Applications and Profile, for a guest: the [GuestTabPrompt]
-///   (FR-041);
+/// - For a guest: the [GuestTabPrompt] on Saved and Applications (G.4,
+///   G.5), and the [GuestProfilePage] on Profile (G.7; spec 005 US8);
 /// - Profile, signed in: [ProfileSignOutPage] until spec 010; its
 ///   "Change password" row pushes A.15 and shows "Password updated" when
 ///   it comes back with a change (spec 004);
@@ -36,7 +37,10 @@ class TabRootPage extends StatelessWidget {
     required this.errorReporter,
     this.devEntry,
     super.key,
-  });
+  }) : assert(
+         tab != AppTab.explore,
+         "Explore's root is ExplorePage (spec 005).",
+       );
 
   /// The tab this page is the root of.
   final AppTab tab;
@@ -53,10 +57,10 @@ class TabRootPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final placeholder = TabPlaceholderPage(tab: tab, devEntry: devEntry);
-    if (tab == AppTab.explore) return placeholder;
     return BlocBuilder<AuthBloc, AuthState>(
       buildWhen: (_, next) => next is! Unauthenticated,
       builder: (context, state) => switch (state) {
+        Guest() when tab == AppTab.profile => const GuestProfilePage(),
         Guest() => GuestTabPrompt(tab: tab),
         Authenticated(:final student) when tab == AppTab.profile =>
           ProfileSignOutPage(

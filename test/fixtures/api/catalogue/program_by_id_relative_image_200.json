@@ -1,0 +1,35 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "id": 1902,
+      "name": "BSc (Hons) in Psychology and Cognitive Neuroscience",
+      "imageUrl": "programs_images/01K0F1M1A8PEQWKSBZJGQ8T4XQ.jpg",
+      "description": null,
+      "duration": "3",
+      "studyMode": null,
+      "intake": "September",
+      "feePerYear": "11900",
+      "feePerYearUsd": 11900.0,
+      "scholarshipPercentage": null,
+      "scholarshipFeePerYear": null,
+      "university": {
+        "id": 23,
+        "name": "University of Nottingham"
+      },
+      "degree": {
+        "id": 5,
+        "name": "Bachelor"
+      },
+      "department": {
+        "id": 25,
+        "name": "Psychology"
+      }
+    }
+  }
+}

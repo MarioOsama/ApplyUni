@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apply_uni_app/core/usecase/usecase.dart';
+import 'package:apply_uni_app/core/utils/event_transformers.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/session.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/check_returning_student_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/continue_as_guest_usecase.dart';
@@ -38,18 +39,18 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
        _signOut = signOut,
        _continueAsGuest = continueAsGuest,
        super(initial) {
-    on<AuthSignedIn>(_onSignedIn, transformer: _sequential());
-    on<AuthAccountCreated>(_onAccountCreated, transformer: _sequential());
+    on<AuthSignedIn>(_onSignedIn, transformer: sequential());
+    on<AuthAccountCreated>(_onAccountCreated, transformer: sequential());
     on<AuthCreatedButSignInFailed>(_onCreatedButSignInFailed);
     on<AuthPasswordResetButSignInFailed>(
       _onPasswordResetButSignInFailed,
-      transformer: _sequential(),
+      transformer: sequential(),
     );
     on<AuthWelcomeAcknowledged>(_onWelcomeAcknowledged);
     on<AuthSignInNoticeShown>(_onSignInNoticeShown);
-    on<AuthGuestRequested>(_onGuestRequested, transformer: _sequential());
-    on<AuthSignOutRequested>(_onSignOutRequested, transformer: _sequential());
-    on<AuthSessionExpired>(_onSessionExpired, transformer: _sequential());
+    on<AuthGuestRequested>(_onGuestRequested, transformer: sequential());
+    on<AuthSignOutRequested>(_onSignOutRequested, transformer: sequential());
+    on<AuthSessionExpired>(_onSessionExpired, transformer: sequential());
     _expiry = watchSessionExpiry(
       const NoParams(),
     ).listen((_) => add(const AuthEvent.sessionExpired()));
@@ -66,13 +67,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   // each other, and both would pass the signed-in check while the first
   // one waits (spec edge case "two sign-outs at once").
   bool _ending = false;
-
-  /// Handles one event of a type at a time. The default runs them
-  /// concurrently, and a repeat would then pass a handler's state check
-  /// while the first one waits (data-model §7). It is what
-  /// `bloc_concurrency`'s `sequential()` does; that package isn't approved.
-  static EventTransformer<E> _sequential<E>() =>
-      (events, mapper) => events.asyncExpand(mapper);
 
   Future<void> _onSignedIn(AuthSignedIn event, Emitter<AuthState> emit) async {
     if (state.isSignedIn) return;

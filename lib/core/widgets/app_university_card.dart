@@ -29,6 +29,8 @@ typedef AppUniversityStat = ({String label, String value});
 ///
 /// Both are white cards with a Line hairline border. The name is
 /// bidi-isolated, since a catalogue name can be in either script (R8).
+/// A value the catalogue doesn't send is left out, never shown empty
+/// (spec 005 FR-003): no country line, no fee line, fewer stat cells.
 /// Titles and values wrap rather than being cut off. A missing, loading or
 /// failed photo or logo shows a placeholder of the same size, so the card
 /// never changes size (spec edge case, R9). Logos are fitted whole
@@ -37,37 +39,46 @@ typedef AppUniversityStat = ({String label, String value});
 /// With [onTap], pressed and focused are derived by `InteractiveSurface`
 /// (FR-051). Without it the card is plain content: not dimmed, not
 /// announced as disabled (contract rule 3). Either way a screen reader
-/// reads the card's text as one item; the photo, logo and chevron are
-/// decorative (FR-044).
+/// reads the card as one item: its text, with the photo and logo as
+/// [photoLabel] and [logoLabel] when given (spec 005, FR-039). Without
+/// labels they are decorative, as is the chevron (002 FR-044).
 class AppUniversityCard extends StatelessWidget {
-  /// The search-result card: [name], [country], and exactly three [stats]
-  /// (in the export: fees from, students, programmes).
+  /// The search-result card: [name], the [country] line, and up to three
+  /// [stats] (in the export: fees from, students, programmes).
+  ///
+  /// A null [country] leaves its line out. The stats keep the export's
+  /// three equal columns from the start edge, so with fewer than three the
+  /// end columns stay empty, and with none the row is left out.
   ///
   /// It fills the width its parent allows, which must be bounded (a list,
   /// not a horizontal scroller). Stat values are printed exactly as passed
   /// and always left to right, so a fee keeps its order in Arabic (R8).
   const AppUniversityCard.full({
     required this.name,
-    required String this.country,
     required List<AppUniversityStat> this.stats,
+    this.country,
     this.photo,
     this.logo,
+    this.photoLabel,
+    this.logoLabel,
     this.onTap,
     super.key,
   }) : fee = null,
        _compact = false;
 
   /// The 250-wide carousel card: [name] over the localized
-  /// "From {fee} / year".
+  /// "From {fee} / year", or the name alone when [fee] is null.
   ///
   /// [fee] is the raw amount, printed exactly as passed (for example
   /// `7000` or `$7,000`). The card forces it left to right, so it keeps
   /// its order inside the Arabic sentence (R8, contract rule 5).
   const AppUniversityCard.compact({
     required this.name,
-    required String this.fee,
+    this.fee,
     this.photo,
     this.logo,
+    this.photoLabel,
+    this.logoLabel,
     this.onTap,
     super.key,
   }) : country = null,
@@ -77,14 +88,15 @@ class AppUniversityCard extends StatelessWidget {
   /// The university's name, as the catalogue sends it.
   final String name;
 
-  /// The country under the name; set only by [AppUniversityCard.full].
+  /// The line under the name on [AppUniversityCard.full] (the country or
+  /// the location), or null for none.
   final String? country;
 
-  /// The three stat cells; set only by [AppUniversityCard.full].
+  /// Up to three stat cells; set only by [AppUniversityCard.full].
   final List<AppUniversityStat>? stats;
 
-  /// The lowest yearly fee, as the catalogue sends it; set only by
-  /// [AppUniversityCard.compact].
+  /// The lowest yearly fee on [AppUniversityCard.compact], as the
+  /// catalogue sends it, or null for no fee line.
   final String? fee;
 
   /// The campus photo, or null for the placeholder.
@@ -92,6 +104,12 @@ class AppUniversityCard extends StatelessWidget {
 
   /// The university's logo, or null for the placeholder.
   final ImageProvider? logo;
+
+  /// What a screen reader announces for [photo], or null to leave it out.
+  final String? photoLabel;
+
+  /// What a screen reader announces for [logo], or null to leave it out.
+  final String? logoLabel;
 
   /// Called when the card is tapped, or null for a card that isn't
   /// tappable.
@@ -102,11 +120,11 @@ class AppUniversityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stats = this.stats;
-    // The grid is three equal columns; a different count would not be the
-    // designed card.
+    // The grid is three equal columns; more would not be the designed
+    // card.
     assert(
-      stats == null || stats.length == 3,
-      'AppUniversityCard.full takes exactly three stats, got '
+      stats == null || stats.length <= 3,
+      'AppUniversityCard.full takes at most three stats, got '
       '${stats.length}.',
     );
     final radius = _compact ? AppRadii.cardBorder : AppRadii.cardLargeBorder;
@@ -132,6 +150,7 @@ class AppUniversityCard extends StatelessWidget {
             height: _compact ? AppSizes.photoCompact : AppSizes.photoFull,
             // The card's clip rounds the top corners.
             borderRadius: BorderRadius.zero,
+            semanticLabel: photoLabel,
           ),
           if (_compact) _compactBody(context) else _fullBody(context),
         ],
@@ -157,9 +176,9 @@ class AppUniversityCard extends StatelessWidget {
     return FillWidth(child: card);
   }
 
-  /// The isolated name in [nameStyle] over [line] in slate caption,
-  /// taking the row's remaining width.
-  Widget _nameBlock(BuildContext context, TextStyle nameStyle, String line) {
+  /// The isolated name in [nameStyle] over [line] in slate caption (left
+  /// out when null), taking the row's remaining width.
+  Widget _nameBlock(BuildContext context, TextStyle nameStyle, String? line) {
     final colors = context.appColors;
     return Expanded(
       child: Column(
@@ -170,12 +189,13 @@ class AppUniversityCard extends StatelessWidget {
             isolate(name),
             style: nameStyle.copyWith(color: colors.textPrimary),
           ),
-          Text(
-            line,
-            style: context.appText.caption.copyWith(
-              color: colors.textSecondary,
+          if (line != null)
+            Text(
+              line,
+              style: context.appText.caption.copyWith(
+                color: colors.textSecondary,
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -191,6 +211,7 @@ class AppUniversityCard extends StatelessWidget {
         children: [
           LogoTile(
             image: logo,
+            semanticLabel: logoLabel,
             size: AppSizes.logoCompact,
             radius: AppRadii.tag,
           ),
@@ -198,7 +219,10 @@ class AppUniversityCard extends StatelessWidget {
           _nameBlock(
             context,
             context.appText.rowTitle,
-            context.l10n.universityFeeLine(ltr(fee ?? '')),
+            switch (fee) {
+              final fee? => context.l10n.universityFeeLine(ltr(fee)),
+              null => null,
+            },
           ),
         ],
       ),
@@ -223,11 +247,12 @@ class AppUniversityCard extends StatelessWidget {
             children: [
               LogoTile(
                 image: logo,
+                semanticLabel: logoLabel,
                 size: AppSizes.logoFull,
                 radius: AppRadii.logo,
               ),
               SizedBox(width: AppSpacing.s12),
-              _nameBlock(context, context.appText.cardName, country ?? ''),
+              _nameBlock(context, context.appText.cardName, country),
               SizedBox(width: AppSpacing.s12),
               // Decorative and mirrored in Arabic (matchTextDirection).
               Icon(
@@ -237,24 +262,30 @@ class AppUniversityCard extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: AppSpacing.s12),
-          // Equal-height cells, as the export's CSS grid stretches them.
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (i, stat) in stats.indexed) ...[
-                  if (i > 0) SizedBox(width: AppSpacing.s8),
-                  Expanded(
-                    child: UniversityStatCell(
-                      label: stat.label,
-                      value: stat.value,
+          if (stats.isNotEmpty) ...[
+            SizedBox(height: AppSpacing.s12),
+            // Equal-height cells, as the export's CSS grid stretches them.
+            // Always three columns, so a cell keeps its width when the
+            // catalogue leaves a stat out.
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < 3; i++) ...[
+                    if (i > 0) SizedBox(width: AppSpacing.s8),
+                    Expanded(
+                      child: i < stats.length
+                          ? UniversityStatCell(
+                              label: stats[i].label,
+                              value: stats[i].value,
+                            )
+                          : const SizedBox.shrink(),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

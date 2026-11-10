@@ -1,5 +1,6 @@
 import 'package:apply_uni_app/app/dev/gallery/gallery_samples.dart';
 import 'package:apply_uni_app/app/dev/gallery/gallery_section.dart';
+import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
@@ -30,6 +31,24 @@ class NavBarsSection extends StatelessWidget {
               ),
             ),
           ),
+        // Spec 005: U.1's search field inside the white header.
+        GallerySpecimen(
+          label: 'root, bottom slot',
+          child: _Bar(
+            AppAppBar.root(
+              title: 'Find your programme',
+              subtitle: 'Pick a field, then a level.',
+              languageLabel: 'EN · ع',
+              hasUnread: false,
+              onLanguage: () {},
+              onBell: () {},
+              bottom: AppSearchField(
+                hint: 'Search universities by name',
+                onTap: () {},
+              ),
+            ),
+          ),
+        ),
         GallerySpecimen(
           label: 'large, bell with count 3',
           child: _Bar(
@@ -69,6 +88,68 @@ class NavBarsSection extends StatelessWidget {
           label: 'back, trailing count',
           child: _Bar(
             AppAppBar.back(title: 'Programmes', trailing: '28', onBack: () {}),
+          ),
+        ),
+        // Spec 005: U.4's search field inside the white header.
+        GallerySpecimen(
+          label: 'back, bottom slot',
+          child: _Bar(
+            AppAppBar.back(
+              title: 'Universities',
+              trailing: '28',
+              onBack: () {},
+              bottom: AppSearchField(
+                hint: 'Search universities by name',
+                onChanged: (_) {},
+              ),
+            ),
+          ),
+        ),
+        // Spec 005: U.2's level chips, scrolling edge to edge.
+        GallerySpecimen(
+          label: 'back, full-width bottom (chips)',
+          child: _Bar(
+            AppAppBar.back(
+              title: 'Accounting, banking & finance',
+              onBack: () {},
+              bottomFullWidth: true,
+              bottom: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: EdgeInsetsDirectional.symmetric(
+                  horizontal: AppSpacing.screenMargin,
+                ),
+                child: Row(
+                  children: [
+                    for (final (i, level) in const [
+                      'Diploma',
+                      'Bachelor',
+                      'Certificate',
+                      'Foundation',
+                      'Masters',
+                    ].indexed) ...[
+                      if (i > 0) SizedBox(width: AppSpacing.s8),
+                      AppChip.sm(
+                        label: level,
+                        selected: i == 0,
+                        onSelected: (_) {},
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        // Spec 005: P.2's university header (Maro 2026-11-08).
+        GallerySpecimen(
+          label: 'back, logo and subtitle (P.2)',
+          child: _Bar(
+            AppAppBar.back(
+              title: 'Programmes',
+              subtitle: '${GallerySamples.mixedScriptName} · 30 programmes',
+              logo: const AppLogoTile.bar(image: null),
+              onBack: () {},
+            ),
           ),
         ),
         GallerySpecimen(

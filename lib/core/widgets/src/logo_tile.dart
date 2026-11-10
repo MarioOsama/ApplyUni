@@ -9,13 +9,14 @@ import 'package:flutter/material.dart';
 ///
 /// The logo is fitted whole (contain), never cropped: a logo cut at its
 /// edges is no longer the brand (spec clarification 2026-10-25). It is
-/// decorative: the name beside it already says whose logo it is.
+/// decorative unless a [semanticLabel] is given (spec 005, FR-039).
 class LogoTile extends StatelessWidget {
   /// Creates a [size] × [size] logo tile with [radius] corners.
   const LogoTile({
     required this.image,
     required this.size,
     required this.radius,
+    this.semanticLabel,
     super.key,
   });
 
@@ -27,6 +28,9 @@ class LogoTile extends StatelessWidget {
 
   /// The tile's corner radius.
   final Radius radius;
+
+  /// What a screen reader announces for the logo, or null to leave it out.
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +53,7 @@ class LogoTile extends StatelessWidget {
           height: size,
           borderRadius: borderRadius,
           fit: BoxFit.contain,
+          semanticLabel: semanticLabel,
         ),
       ),
     );

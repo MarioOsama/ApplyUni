@@ -23,6 +23,7 @@ class AppBarRoot extends StatelessWidget {
     this.subtitle,
     this.onLanguage,
     this.onBell,
+    this.bottom,
     super.key,
   });
 
@@ -48,6 +49,9 @@ class AppBarRoot extends StatelessWidget {
 
   /// See `AppAppBar.hasUnread`.
   final bool hasUnread;
+
+  /// See `AppAppBar.bottom`.
+  final Widget? bottom;
 
   @override
   Widget build(BuildContext context) {
@@ -101,6 +105,11 @@ class AppBarRoot extends StatelessWidget {
           ),
           SizedBox(height: AppSpacing.s16),
           NavTitleBlock(title: title, subtitle: subtitle),
+          // U.1 spaces the header's blocks 16 apart (its flex gap).
+          if (bottom case final bottom?) ...[
+            SizedBox(height: AppSpacing.s16),
+            bottom,
+          ],
         ],
       ),
     );

@@ -9,12 +9,16 @@
 /// node seen must have been measured whole at some offset.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Overlap between two scroll steps, as a fraction of the viewport.
-const double _stepFraction = 0.5;
+/// One scroll step, as a fraction of the viewport. A quarter, so anything
+/// up to three quarters of the viewport is seen whole at some stop: a list
+/// row at text scale 1.3 under a fixed header, a carousel card (spec 005).
+const double _stepFraction = 0.25;
 
 /// A tappable node as the scan saw it: its label and its rectangle in
 /// content coordinates (logical pixels, scroll offset added back).
@@ -46,17 +50,38 @@ class TapScan {
   ];
 }
 
-/// A scroll viewport above a node, and the axes it can scroll.
-typedef _Clip = ({Rect rect, bool vertical, bool horizontal});
+/// A scroll viewport above a node, and the edges with more content beyond
+/// them: only those edges can cut a node.
+typedef _Clip = ({
+  Rect rect,
+  bool cutsTop,
+  bool cutsBottom,
+  bool cutsLeft,
+  bool cutsRight,
+});
+
+/// A horizontal scroller on show (a carousel), as its viewport's rectangle
+/// in logical pixels and how far its content is shifted from its start.
+typedef HorizontalShift = ({Rect viewport, double shift});
 
 /// Walks the semantics tree and records every tappable node in [scan].
 ///
 /// A node is measured only when it is inside the view (edges included) and
-/// strictly inside every scroll viewport above it along the axes that
-/// viewport scrolls; a node touching such an edge may be cut by it, so it is
-/// left for another offset. A viewport that can't scroll (its content fits)
-/// cuts nothing, so a full-width control in it is measured.
-void scanSemanticsTree(WidgetTester tester, TapScan scan, double scrolled) {
+/// strictly inside every scroll viewport edge with more content beyond it; a
+/// node touching such an edge may be cut by it, so it is left for another
+/// offset. An edge with nothing beyond (a viewport whose content fits, or
+/// the end a list is scrolled to) cuts nothing, so a full-width control or a
+/// list's last row flush with its end is measured.
+///
+/// [horizontal] gives the shift of each horizontal scroller on show, so a
+/// node inside one is recorded in that scroller's content coordinates too
+/// (spec 005: Explore's carousel).
+void scanSemanticsTree(
+  WidgetTester tester,
+  TapScan scan,
+  double scrolled, {
+  List<HorizontalShift> horizontal = const [],
+}) {
   final renderView = tester.binding.renderViews.first;
   final dpr = renderView.flutterView.devicePixelRatio;
   // Semantics rects are in physical pixels.
@@ -72,14 +97,13 @@ void scanSemanticsTree(WidgetTester tester, TapScan scan, double scrolled) {
     final nextClips = [
       ...clips,
       if (node.flagsCollection.hasImplicitScrolling)
+        // Scrolling up moves the content up, so more lies below.
         (
           rect: rect,
-          vertical:
-              data.hasAction(SemanticsAction.scrollUp) ||
-              data.hasAction(SemanticsAction.scrollDown),
-          horizontal:
-              data.hasAction(SemanticsAction.scrollLeft) ||
-              data.hasAction(SemanticsAction.scrollRight),
+          cutsTop: data.hasAction(SemanticsAction.scrollDown),
+          cutsBottom: data.hasAction(SemanticsAction.scrollUp),
+          cutsLeft: data.hasAction(SemanticsAction.scrollRight),
+          cutsRight: data.hasAction(SemanticsAction.scrollLeft),
         ),
     ];
     final tappable =
@@ -89,11 +113,32 @@ void scanSemanticsTree(WidgetTester tester, TapScan scan, double scrolled) {
             data.hasAction(SemanticsAction.longPress));
     if (tappable) {
       // Content coordinates for scrolled nodes.
-      final shift = clips.any((c) => c.vertical) ? scrolled : 0;
+      final shift = clips.any((c) => c.cutsTop || c.cutsBottom) ? scrolled : 0;
+      var shiftX = 0.0;
+      for (final clip in clips.where((c) => c.cutsLeft || c.cutsRight)) {
+        final logical = Rect.fromLTRB(
+          clip.rect.left / dpr,
+          clip.rect.top / dpr,
+          clip.rect.right / dpr,
+          clip.rect.bottom / dpr,
+        );
+        for (final h in horizontal) {
+          // The clip is the scroller's viewport cut by the screen, so its
+          // top or bottom may differ when the scroller is partly off screen
+          // (spec 005: U.2's chips in the gallery); it still lies inside
+          // that viewport, and inside no other scroller's.
+          if ((h.viewport.left - logical.left).abs() < 1 &&
+              (h.viewport.right - logical.right).abs() < 1 &&
+              logical.top >= h.viewport.top - 1 &&
+              logical.bottom <= h.viewport.bottom + 1) {
+            shiftX += h.shift;
+          }
+        }
+      }
       final piece = (
         label: data.label,
         rect: Rect.fromLTWH(
-          rect.left / dpr,
+          rect.left / dpr + shiftX,
           rect.top / dpr + shift,
           rect.width / dpr,
           rect.height / dpr,
@@ -105,14 +150,16 @@ void scanSemanticsTree(WidgetTester tester, TapScan scan, double scrolled) {
           rect.right <= viewRect.right + gap &&
           rect.top >= viewRect.top - gap &&
           rect.bottom <= viewRect.bottom + gap;
+      // Strictly inside an edge with more beyond it; up to an edge with
+      // nothing beyond (the end of a list, as a sheet's last row).
+      bool within(double margin, {required bool cuts}) =>
+          cuts ? margin > gap : margin >= -gap;
       final inClips = clips.every(
         (clip) =>
-            (!clip.horizontal ||
-                (rect.left - clip.rect.left > gap &&
-                    clip.rect.right - rect.right > gap)) &&
-            (!clip.vertical ||
-                (rect.top - clip.rect.top > gap &&
-                    clip.rect.bottom - rect.bottom > gap)),
+            within(rect.left - clip.rect.left, cuts: clip.cutsLeft) &&
+            within(clip.rect.right - rect.right, cuts: clip.cutsRight) &&
+            within(rect.top - clip.rect.top, cuts: clip.cutsTop) &&
+            within(clip.rect.bottom - rect.bottom, cuts: clip.cutsBottom),
       );
       if (inView && inClips) {
         scan.measured.add(piece);
@@ -132,14 +179,26 @@ void scanSemanticsTree(WidgetTester tester, TapScan scan, double scrolled) {
 }
 
 /// The vertical scroll position of the screen, or null when nothing scrolls.
+///
+/// A sheet over a page is the screen on show: its scroll views come first.
 ScrollPosition? mainVerticalScroll(WidgetTester tester) {
-  final positions = [
+  final all = [
     for (final state in tester.stateList<ScrollableState>(
       find.byType(Scrollable),
     ))
       if (state.position.axis == Axis.vertical &&
           state.position.maxScrollExtent > 0)
-        state.position,
+        state,
+  ];
+  // Each navigator has its own current route, so a sheet is found by its
+  // BottomSheet instead.
+  final onTop = [
+    for (final state in all)
+      if (state.context.findAncestorWidgetOfExactType<BottomSheet>() != null)
+        state,
+  ];
+  final positions = [
+    for (final state in onTop.isEmpty ? all : onTop) state.position,
   ];
   if (positions.isEmpty) return null;
   // The page's own scroll view is the one with the longest content.
@@ -148,8 +207,120 @@ ScrollPosition? mainVerticalScroll(WidgetTester tester) {
   );
 }
 
+/// The horizontal scrollers on show whose content overflows (a carousel;
+/// a text field's own scroll view only when its text does).
+List<ScrollableState> _horizontalScrollers(WidgetTester tester) => [
+  for (final state in tester.stateList<ScrollableState>(
+    find.byType(Scrollable),
+  ))
+    if (state.position.axis == Axis.horizontal &&
+        state.position.maxScrollExtent > 0)
+      state,
+];
+
+List<HorizontalShift> _horizontalShifts(WidgetTester tester) => [
+  for (final state in _horizontalScrollers(tester))
+    if (state.context.findRenderObject() case final RenderBox box
+        when box.hasSize && box.attached)
+      (
+        viewport: box.localToGlobal(Offset.zero) & box.size,
+        // Content moves against the scroll direction; in a reversed (RTL)
+        // scroller it moves right.
+        shift: state.position.axisDirection == AxisDirection.left
+            ? -state.position.pixels
+            : state.position.pixels,
+      ),
+];
+
+/// Whether [state]'s viewport is whole on screen: inside the view, and,
+/// when it scrolls with the page, inside [page]'s viewport too (a fixed
+/// header's chip row doesn't).
+bool _onScreen(
+  WidgetTester tester,
+  ScrollableState state,
+  ScrollPosition? page,
+) {
+  Rect? rectOf(BuildContext context) {
+    final box = context.findRenderObject();
+    return box is RenderBox && box.hasSize && box.attached
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
+  }
+
+  bool inside(Rect rect, Rect outer) =>
+      rect.top >= outer.top - 0.5 && rect.bottom <= outer.bottom + 0.5;
+
+  final rect = rectOf(state.context);
+  if (rect == null) return false;
+  final view = tester.binding.renderViews.first.flutterView;
+  if (!inside(
+    rect,
+    Offset.zero & (view.physicalSize / view.devicePixelRatio),
+  )) {
+    return false;
+  }
+  if (page == null) return true;
+  final pageContext = page.context.storageContext;
+  var inPage = false;
+  state.context.visitAncestorElements((element) {
+    inPage = element == pageContext;
+    return !inPage;
+  });
+  final pageRect = rectOf(pageContext);
+  return !inPage || (pageRect != null && inside(rect, pageRect));
+}
+
+/// Asks every render object for fresh semantics.
+///
+/// A scroll moves a list's children but doesn't recompute the clipped
+/// rectangles of the nodes inside one child, so a row in a tall card (one
+/// child holding many rows, as U.4's) keeps the clip of an earlier offset
+/// and reads as cut short. A fresh pass measures it where it now is.
+void _refreshSemantics(WidgetTester tester) {
+  void mark(RenderObject object) {
+    object
+      ..markNeedsSemanticsUpdate()
+      ..visitChildren(mark);
+  }
+
+  mark(tester.binding.renderViews.first);
+}
+
+/// Steps [position] a quarter of a viewport at a time from its start to its
+/// end, running [atEach] at every stop but the start when [skipStart].
+///
+/// The end is read again at every stop: a lazy list's extent is an estimate
+/// that grows as it builds, and a paged list loads its next page at its end
+/// (spec 005's lists), so stops worked out up front would never reach the
+/// last items.
+Future<void> _stepThrough(
+  WidgetTester tester,
+  ScrollPosition position,
+  Future<void> Function(double offset) atEach, {
+  bool skipStart = false,
+}) async {
+  var target = position.minScrollExtent;
+  // A bound, so a list that keeps growing fails instead of hanging.
+  for (var stop = 0; stop < 500; stop++) {
+    final offset = math.min(target, position.maxScrollExtent);
+    position.jumpTo(offset);
+    _refreshSemantics(tester);
+    // A second frame lets a page that loads at the end arrive.
+    await tester.pump();
+    await tester.pump();
+    if (!(skipStart && stop == 0)) await atEach(offset);
+    if (offset >= position.maxScrollExtent) return;
+    target = offset + position.viewportDimension * _stepFraction;
+  }
+  fail('the scroll view kept growing: its end was never reached');
+}
+
 /// Runs both guidelines and the coverage scan at every scroll offset of the
 /// screen on show, and returns how many tappable nodes it measured.
+///
+/// At each vertical offset, every horizontal scroller on show is also
+/// stepped through to its end and back, so a carousel's later cards are
+/// measured whole (spec 005).
 ///
 /// Without [sizeGuideline] the 48 × 48 size is left to the strict scan
 /// alone (spec 003, T071). A text field's semantics node sits inside the
@@ -164,23 +335,8 @@ Future<int> auditTapTargets(
 }) async {
   final scan = TapScan();
   final scroll = mainVerticalScroll(tester);
-  final offsets = <double>[
-    if (scroll == null)
-      0
-    else ...[
-      for (
-        var o = 0.0;
-        o < scroll.maxScrollExtent;
-        o += scroll.viewportDimension * _stepFraction
-      )
-        o,
-      scroll.maxScrollExtent,
-    ],
-  ];
   final guidelineFailures = <String>[];
-  for (final offset in offsets) {
-    scroll?.jumpTo(offset);
-    await tester.pump();
+  Future<void> check(String where) async {
     // Collected rather than thrown, so a guideline failure at one offset
     // doesn't stop the strict scan from covering the rest of the screen.
     for (final guideline in [
@@ -190,10 +346,46 @@ Future<int> auditTapTargets(
       try {
         await expectLater(tester, meetsGuideline(guideline));
       } on TestFailure catch (failure) {
-        guidelineFailures.add('at offset $offset: ${failure.message}');
+        guidelineFailures.add('at $where: ${failure.message}');
       }
     }
-    scanSemanticsTree(tester, scan, scroll?.pixels ?? 0);
+    scanSemanticsTree(
+      tester,
+      scan,
+      scroll?.pixels ?? 0,
+      horizontal: _horizontalShifts(tester),
+    );
+  }
+
+  // Each horizontal scroller is stepped through once, at the first stop
+  // that shows it whole: its cards are measured there.
+  final stepped = <ScrollableState>{};
+  Future<void> atOffset(double offset) async {
+    await check('offset $offset');
+    for (final (index, state) in _horizontalScrollers(tester).indexed) {
+      if (stepped.contains(state) || !_onScreen(tester, state, scroll)) {
+        continue;
+      }
+      stepped.add(state);
+      final position = state.position;
+      final start = position.pixels;
+      await _stepThrough(
+        tester,
+        position,
+        (x) => check('offset $offset, scroller $index at $x'),
+        // Its start was checked with the page, unless it sat elsewhere (a
+        // chip row scrolled to its selected chip).
+        skipStart: start <= position.minScrollExtent,
+      );
+      position.jumpTo(start);
+      await tester.pump();
+    }
+  }
+
+  if (scroll == null) {
+    await atOffset(0);
+  } else {
+    await _stepThrough(tester, scroll, atOffset);
   }
   expect(
     scan.tooSmall,

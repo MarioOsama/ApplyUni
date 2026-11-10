@@ -1,4 +1,5 @@
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
+import 'package:apply_uni_app/core/l10n/language_switch.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_colors_extension.dart';
 import 'package:apply_uni_app/core/theme/app_sizes.dart';
@@ -6,7 +7,6 @@ import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_fill_scroll.dart';
-import 'package:apply_uni_app/features/auth/presentation/widgets/auth_language_switch.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/onboarding_dots.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/welcome_picture.dart';
 import 'package:flutter/material.dart';
@@ -71,8 +71,8 @@ class WelcomePage extends StatelessWidget {
                 SizedBox(width: AppSpacing.s8),
                 const Spacer(),
                 AppLanguagePill(
-                  label: AuthLanguageSwitch.label(context),
-                  onTap: () => AuthLanguageSwitch.toggle(context),
+                  label: LanguageSwitch.label(context),
+                  onTap: () => LanguageSwitch.toggle(context),
                 ),
               ],
             ),

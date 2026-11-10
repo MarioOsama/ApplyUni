@@ -201,6 +201,16 @@ const Map<String, (int, bool)> _specIcons = {
   'cpu': (0xe0ad, false),
   'stethoscope': (0xe2f0, false),
   'graduation-cap': (0xe233, false),
+  'scale': (0xe211, false),
+  'flask-conical': (0xe0da, false),
+  'plane': (0xe1dd, false),
+  'megaphone': (0xe234, false),
+  'brain': (0xe3c9, false),
+  'trophy': (0xe376, false),
+  'chart-line': (0xe2a4, false),
+  'book-open': (0xe063, false),
+  'circle-x': (0xe088, false),
+  'log-in': (0xe110, false),
   'clock': (0xe08b, false),
   'calendar': (0xe067, false),
   'badge-check': (0xe240, false),
@@ -236,6 +246,8 @@ const Map<String, (int, bool)> _specIcons = {
   'map-pin': (0xe114, false),
   // Spec 004, Password updated (A.9).
   'key-round': (0xe4a7, false),
+  // Spec 005, P.1's scholarship line.
+  'badge-percent': (0xe47e, false),
 };
 
 // The type.button size (data-model §2, T type.button).

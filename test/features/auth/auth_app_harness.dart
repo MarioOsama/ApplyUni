@@ -26,6 +26,7 @@ import 'package:intl/intl.dart' show Intl;
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/fake_explore.dart';
 import '../../helpers/mocks.dart';
 import 'auth_api_harness.dart';
 
@@ -60,6 +61,8 @@ Future<void> registerAuthApp(AuthApiHarness api, {AppLogger? logger}) async {
     ..registerLazySingleton<AppLogger>(() => logger ?? MockAppLogger());
   registerConnectivityDependencies(sl);
   registerAuthDependencies(sl);
+  // Explore is tested on its own; the flows only need it on screen.
+  registerFakeExplore();
 
   addTearDown(() async {
     Intl.defaultLocale = null;

@@ -87,6 +87,37 @@ abstract final class AppIcons {
   /// Lucide `graduation-cap` (U+E233).
   static const IconData graduationCap = IconData(0xe233, fontFamily: _family);
 
+  // Spec 005 field icons (research R5).
+  /// Lucide `scale` (U+E211).
+  static const IconData scale = IconData(0xe211, fontFamily: _family);
+
+  /// Lucide `flask-conical` (U+E0DA).
+  static const IconData flaskConical = IconData(0xe0da, fontFamily: _family);
+
+  /// Lucide `plane` (U+E1DD).
+  static const IconData plane = IconData(0xe1dd, fontFamily: _family);
+
+  /// Lucide `megaphone` (U+E234).
+  static const IconData megaphone = IconData(0xe234, fontFamily: _family);
+
+  /// Lucide `brain` (U+E3C9).
+  static const IconData brain = IconData(0xe3c9, fontFamily: _family);
+
+  /// Lucide `trophy` (U+E376).
+  static const IconData trophy = IconData(0xe376, fontFamily: _family);
+
+  /// Lucide `chart-line` (U+E2A4).
+  static const IconData chartLine = IconData(0xe2a4, fontFamily: _family);
+
+  /// Lucide `book-open` (U+E063).
+  static const IconData bookOpen = IconData(0xe063, fontFamily: _family);
+
+  /// Lucide `circle-x` (U+E088): the search field's clear button (spec 005).
+  static const IconData circleX = IconData(0xe088, fontFamily: _family);
+
+  /// Lucide `log-in` (U+E110): the account sheet's bubble (spec 005, G.3).
+  static const IconData logIn = IconData(0xe110, fontFamily: _family);
+
   /// Lucide `clock` (U+E08B).
   static const IconData clock = IconData(0xe08b, fontFamily: _family);
 
@@ -187,6 +218,10 @@ abstract final class AppIcons {
   /// Lucide `key-round` (U+E4A7): Password updated (spec 004, A.9).
   static const IconData keyRound = IconData(0xe4a7, fontFamily: _family);
 
+  /// Lucide `badge-percent` (U+E47E): P.1's scholarship line (spec 005,
+  /// Maro 2026-11-09).
+  static const IconData badgePercent = IconData(0xe47e, fontFamily: _family);
+
   /// Every icon above, in data-model §6 order, for the gallery's icon grid.
   ///
   /// A `const` list, so the gallery never builds an [IconData] at runtime.
@@ -212,6 +247,16 @@ abstract final class AppIcons {
     cpu,
     stethoscope,
     graduationCap,
+    scale,
+    flaskConical,
+    plane,
+    megaphone,
+    brain,
+    trophy,
+    chartLine,
+    bookOpen,
+    circleX,
+    logIn,
     clock,
     calendar,
     badgeCheck,
@@ -243,6 +288,7 @@ abstract final class AppIcons {
     eyeOff,
     mapPin,
     keyRound,
+    badgePercent,
   ];
 
   /// The Lucide name of each entry in [all], at the same index.
@@ -268,6 +314,16 @@ abstract final class AppIcons {
     'cpu',
     'stethoscope',
     'graduation-cap',
+    'scale',
+    'flask-conical',
+    'plane',
+    'megaphone',
+    'brain',
+    'trophy',
+    'chart-line',
+    'book-open',
+    'circle-x',
+    'log-in',
     'clock',
     'calendar',
     'badge-check',
@@ -299,5 +355,6 @@ abstract final class AppIcons {
     'eye-off',
     'map-pin',
     'key-round',
+    'badge-percent',
   ];
 }

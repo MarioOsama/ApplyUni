@@ -119,4 +119,33 @@ void main() {
       throwsAssertionError,
     );
   });
+
+  testWidgets('a retryLabel replaces "Retry" (spec 005\'s "Try again")', (
+    tester,
+  ) async {
+    var retries = 0;
+    await forEachLayout(
+      tester,
+      (context) => AppErrorState(
+        title: _s(context, _title),
+        body: _s(context, _body),
+        onRetry: () => retries++,
+        retryLabel: Localizations.localeOf(context).languageCode == 'ar'
+            ? 'حاول مجدداً'
+            : 'Try again',
+      ),
+      (layout) async {
+        expectNoOverflow(tester);
+        final button = find.byType(AppButton);
+        expectLocalizedLabel(
+          tester,
+          button,
+          en: 'Try again',
+          ar: 'حاول مجدداً',
+        );
+        await tester.tap(button);
+      },
+    );
+    expect(retries, ComponentLayout.all.length);
+  });
 }

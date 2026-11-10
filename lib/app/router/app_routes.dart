@@ -124,6 +124,129 @@ abstract final class AppRoutes {
   static const String changePasswordResetNewPath =
       '/profile/change-password/reset/new-password';
 
+  /// Name of a field's programmes by university (U.2, spec 005).
+  static const String exploreField = 'exploreField';
+
+  /// Path of a field's results, inside the Explore branch so the tab bar
+  /// stays. Takes [levelQuery]. Build it with [fieldLocation].
+  static const String exploreFieldPath = '/explore/field/:$fieldIdParam';
+
+  /// Name of All fields (U.17, spec 005 FR-041).
+  static const String exploreFields = 'exploreFields';
+
+  /// Path of All fields, inside the Explore branch so the tab bar stays.
+  /// Takes [levelQuery]. Build it with [fieldsLocation].
+  static const String exploreFieldsPath = '/explore/fields';
+
+  /// Name of the universities list and its search (U.4).
+  static const String universities = 'universities';
+
+  /// Path of the universities list, on the root navigator. Takes
+  /// [focusQuery] and [levelQuery]. Build it with [universitiesLocation].
+  static const String universitiesPath = '/explore/universities';
+
+  /// Name of a university's details (U.7).
+  static const String university = 'university';
+
+  /// Path of a university's details, on the root navigator. Takes
+  /// [levelQuery]. Build it with [universityLocation].
+  static const String universityPath =
+      '/explore/university/:$universityIdParam';
+
+  /// Name of a university's programmes list (P.2).
+  static const String universityProgrammes = 'universityProgrammes';
+
+  /// Path of a university's programmes, a child of [universityPath]. Takes
+  /// [levelQuery]. Build it with [universityProgrammesLocation].
+  static const String universityProgrammesPath = '$universityPath/programmes';
+
+  /// Name of a programme's details (P.1).
+  static const String programme = 'programme';
+
+  /// Path of a programme's details, on the root navigator. Takes
+  /// [levelQuery]. Build it with [programmeLocation].
+  static const String programmePath = '/explore/programme/:$programmeIdParam';
+
+  /// Name of the Apply placeholder (P.6). Account-only.
+  static const String apply = 'apply';
+
+  /// Path of the Apply placeholder, a child of [programmePath]. Takes
+  /// [universityQuery]. Build it with [applyLocation].
+  static const String applyPath = '$programmePath/apply';
+
+  /// Name of the notifications screen (G.6 for a guest, N.1 signed in).
+  static const String notifications = 'notifications';
+
+  /// Path of the notifications screen, on the root navigator.
+  static const String notificationsPath = '/notifications';
+
+  /// Path parameter of a field's id.
+  static const String fieldIdParam = 'fieldId';
+
+  /// Path parameter of a university's id.
+  static const String universityIdParam = 'universityId';
+
+  /// Path parameter of a programme's id.
+  static const String programmeIdParam = 'programmeId';
+
+  /// Query key of the study level (a degree id) a catalogue screen starts
+  /// on, passed along from Explore (contracts/catalogue-routing.md §1).
+  static const String levelQuery = 'level';
+
+  /// Query key that focuses the universities search once, from Explore's
+  /// search entry; its value is `1`.
+  static const String focusQuery = 'focus';
+
+  /// Query key of the university id on the Apply location (spec 007).
+  static const String universityQuery = 'university';
+
+  /// The location of field [fieldId]'s results, at [levelId] if any.
+  static String fieldLocation(int fieldId, {int? levelId}) =>
+      _location('/explore/field/$fieldId', {levelQuery: levelId});
+
+  /// The location of All fields, at Explore's [levelId] if any.
+  static String fieldsLocation({int? levelId}) =>
+      _location(exploreFieldsPath, {levelQuery: levelId});
+
+  /// The location of the universities list, focusing its search when
+  /// [focus] is true, carrying Explore's [levelId] if any.
+  static String universitiesLocation({bool focus = false, int? levelId}) =>
+      _location(universitiesPath, {
+        focusQuery: focus ? 1 : null,
+        levelQuery: levelId,
+      });
+
+  /// The location of university [id]'s details, at [levelId] if any.
+  static String universityLocation(int id, {int? levelId}) =>
+      _location('/explore/university/$id', {levelQuery: levelId});
+
+  /// The location of university [id]'s programmes, at [levelId] if any.
+  static String universityProgrammesLocation(int id, {int? levelId}) =>
+      _location('/explore/university/$id/programmes', {levelQuery: levelId});
+
+  /// The location of programme [id]'s details, at [levelId] if any.
+  static String programmeLocation(int id, {int? levelId}) =>
+      _location('/explore/programme/$id', {levelQuery: levelId});
+
+  /// The location of the Apply placeholder for [programmeId] at
+  /// [universityId]: also the return location of a guest's Apply.
+  static String applyLocation(int programmeId, int universityId) => _location(
+    '/explore/programme/$programmeId/apply',
+    {universityQuery: universityId},
+  );
+
+  // [path] with the non-null [query] values; no `?` when there are none.
+  static String _location(String path, Map<String, Object?> query) {
+    final values = {
+      for (final MapEntry(:key, :value) in query.entries)
+        if (value != null) key: '$value',
+    };
+    return Uri(
+      path: path,
+      queryParameters: values.isEmpty ? null : values,
+    ).toString();
+  }
+
   /// The paths of the public auth screens, open with or without a session.
   ///
   /// [accountCreatedPath] isn't one: it needs a new account. The four
@@ -186,6 +309,12 @@ abstract final class AppRoutes {
 
   /// Path of the dev-only Recovery screens, on the root navigator.
   static const String devRecoveryPath = '/dev/recovery';
+
+  /// Name of the dev-only Catalogue screens (spec 005, T074).
+  static const String devCatalogue = 'devCatalogue';
+
+  /// Path of the dev-only Catalogue screens, on the root navigator.
+  static const String devCataloguePath = '/dev/catalogue';
 
   /// Name stem of the dev-only sample sub-screen nested in each tab.
   ///

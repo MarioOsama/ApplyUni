@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../features/auth/auth_samples.dart';
+import '../helpers/fake_explore.dart';
 import '../helpers/mocks.dart';
 import '../helpers/pump_app.dart';
 
@@ -198,7 +199,20 @@ final List<_PageCase> _pages = [
     ),
   _PageCase(
     'explore tab dev',
-    _openTab(AppTab.explore, flavor: Flavor.dev, dev: _devRoutes()),
+    (tester, layout) async {
+      await _openTab(AppTab.explore, flavor: Flavor.dev, dev: _devRoutes())(
+        tester,
+        layout,
+      );
+      // The entry ends Explore's scroll, under the chips, the fields and
+      // the universities.
+      await tester.scrollUntilVisible(
+        find.byType(AppButton),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+    },
     () => [_banner(), find.byType(AppTabBar), find.byType(AppButton)],
     skipsTextContrast: (_) => true,
     checksRealContrast: _expectAllTextContrast,
@@ -237,9 +251,13 @@ void main() {
     );
     // The router's shell reads it from the service locator.
     sl.registerFactory<ConnectivityCubit>(() => connectivityCubit);
+    registerFakeExplore();
   });
 
-  tearDown(() => sl.unregister<ConnectivityCubit>());
+  tearDown(() async {
+    await sl.unregister<ConnectivityCubit>();
+    await unregisterFakeExplore();
+  });
 
   group('responsive layout and accessibility (SC-009, FR-035, FR-036)', () {
     for (final page in _pages) {

@@ -25,6 +25,7 @@ as a spec in [`specs/`](specs/) (GitHub spec-kit). Read CLAUDE.md §2 before you
 - [Component gallery](#component-gallery)
 - [Sign-in, sign-up and guest mode](#sign-in-sign-up-and-guest-mode)
 - [Password recovery and change password](#password-recovery-and-change-password)
+- [University and programme discovery](#university-and-programme-discovery)
 - [Country list](#country-list)
 - [CI](#ci)
 - [Folder structure](#folder-structure)
@@ -348,6 +349,44 @@ and the server's behaviour, from real captures, in
 - The dev flavor's **Dev tools → Recovery screens** (`/dev/recovery`) opens A.6–A.9 and Sign
   in's note in every state on in-memory stubs, without sending an email.
 
+## University and programme discovery
+
+Spec 005 ([`specs/005-university-discovery/`](specs/005-university-discovery/)) adds the
+catalogue: Explore, the universities list and search, all fields, field results, university
+details, a university's programmes, programme details, and the guest tabs. Explore shows the first
+6 fields; "See all" opens every field (U.17), with the programme count for the chosen level. The routes are in
+[`contracts/catalogue-routing.md`](specs/005-university-discovery/contracts/catalogue-routing.md)
+and the server's behaviour, from real captures, in
+[`contracts/catalogue-api.md`](specs/005-university-discovery/contracts/catalogue-api.md).
+
+- **Dev server only, for now.** Fields, levels and programmes come from `GET /api/departments`,
+  `/api/degrees` and `/api/programs`, which only the dev server serves (CLAUDE.md §15). Prod
+  builds can't show them until prod serves them too. `GET /api/Universities` answers guests on
+  the dev server only.
+- **In-memory cache** (`CatalogueMemoryCache`, research R3). The universities list, levels,
+  fields, totals, field results and single programmes are loaded once per app launch and shared:
+  a screen that asks while a load runs waits on the same request. A failed load is dropped, so
+  the next screen tries again; pull to refresh replaces an entry. Programme pages are not kept.
+  The catalogue is public, the same for every student and guest, so the cache is not cleared on
+  sign-out, and nothing is kept on disk (no offline catalogue in 005).
+- **Fields** (`FieldGrouping`, research R5). `/departments` has one entry per university and
+  department, so the same name repeats. Every distinct name (trimmed, spaces collapsed, case
+  ignored) is one field, typos included; it reads in sentence case when sent in capitals
+  ("LAW" → "Law"). Levels show only those with programmes, in study order.
+- **Field results.** No endpoint answers a field grouped by university, and pages hold 15, so
+  U.2 reads every page of every department in the field and groups the programmes by
+  university. Any failed page fails the whole screen: partial counts would be wrong.
+- **A pool of 4.** Every catalogue request goes through one `BoundedPool`, 4 at a time
+  (research R6): the dev server answers no faster past 4.
+- Fees, durations and intakes print as the server sends them, left to right in Arabic too;
+  numbers use Western digits in both languages. The currency is not confirmed, so the fee note
+  says the counsellor confirms it.
+- What a student types in the search never reaches a log line or Sentry
+  (`test/features/catalogue/no_pii_in_logs_test.dart`).
+- The dev flavor's **Dev tools → Catalogue screens** (`/dev/catalogue`) opens every 005 screen in
+  every state (loading, empty, error, offline, not found, the full programme, the level sheet,
+  "Sign in to apply") on in-memory samples, without the server.
+
 ## Country list
 
 Create account's country-code sheet (A.13) reads `assets/data/countries.json`: the English and
@@ -430,8 +469,8 @@ specs/                            # one folder per spec (spec.md, plan.md, tasks
 docs/design/                      # Claude Design exports, one folder per feature
 ```
 
-Today `lib/features/` holds `auth` (data, domain and presentation, spec 003), and `home` and
-`not_found`, which are presentation only.
+Today `lib/features/` holds `auth` (data, domain and presentation, spec 003), `catalogue` (data,
+domain and presentation, spec 005), and `not_found`, which is presentation only.
 
 ## Where to plug in
 

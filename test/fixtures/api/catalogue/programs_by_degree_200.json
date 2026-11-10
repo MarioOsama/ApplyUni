@@ -1,0 +1,393 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "items": [
+        {
+          "id": 23,
+          "name": "Diploma in Information & Communication Technology",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 Years",
+          "studyMode": null,
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800$",
+          "feePerYearUsd": 5800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 19,
+            "name": "Information & Communication Technology"
+          }
+        },
+        {
+          "id": 24,
+          "name": "Diploma in Information & Communication Technology with a specialism in Software Engineering",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 Years.",
+          "studyMode": null,
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800",
+          "feePerYearUsd": 5800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 19,
+            "name": "Information & Communication Technology"
+          }
+        },
+        {
+          "id": 25,
+          "name": "Diploma in Information & Communication Technology with a specialism in Software Engineering",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 Years.",
+          "studyMode": null,
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800$",
+          "feePerYearUsd": 5800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 19,
+            "name": "Information & Communication Technology"
+          }
+        },
+        {
+          "id": 26,
+          "name": "Diploma in Information & Communication Technology with a specialism in Interactive Technology",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 Years.",
+          "studyMode": null,
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800",
+          "feePerYearUsd": 5800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 19,
+            "name": "Information & Communication Technology"
+          }
+        },
+        {
+          "id": 27,
+          "name": "Diploma in Business with Information Technology",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 Years.",
+          "studyMode": null,
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800",
+          "feePerYearUsd": 5800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 19,
+            "name": "Information & Communication Technology"
+          }
+        },
+        {
+          "id": 28,
+          "name": "Diploma in Business Administration",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 Years.",
+          "studyMode": null,
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800",
+          "feePerYearUsd": 5800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 20,
+            "name": "Buissness Administration"
+          }
+        },
+        {
+          "id": 29,
+          "name": "Diploma in Accounting",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 Years.",
+          "studyMode": null,
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800",
+          "feePerYearUsd": 5800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 30,
+          "name": "Diploma in Mechatronic Engineering",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 Years.",
+          "studyMode": null,
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800",
+          "feePerYearUsd": 5800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 8,
+            "name": "ENGINEERING"
+          }
+        },
+        {
+          "id": 31,
+          "name": "Diploma in Design & Media",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 Years.",
+          "studyMode": null,
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800",
+          "feePerYearUsd": 5800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 4,
+            "name": "ART, DESIGN, MULTIMEDIA"
+          }
+        },
+        {
+          "id": 127,
+          "name": "Diploma in Medical Lab Technology",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "January , May , September",
+          "feePerYear": "2235",
+          "feePerYearUsd": 2235.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 2,
+            "name": "جامعة سيتي ماليزيا City"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 30,
+            "name": "Science"
+          }
+        },
+        {
+          "id": 128,
+          "name": "Diploma in Nursing",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "January , May , September",
+          "feePerYear": "2235",
+          "feePerYearUsd": 2235.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 2,
+            "name": "جامعة سيتي ماليزيا City"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 12,
+            "name": "MEDICINE"
+          }
+        },
+        {
+          "id": 129,
+          "name": "Diploma in Occupational Safety and Health",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "January , May , September",
+          "feePerYear": "2235",
+          "feePerYearUsd": 2235.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 2,
+            "name": "جامعة سيتي ماليزيا City"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 30,
+            "name": "Science"
+          }
+        },
+        {
+          "id": 130,
+          "name": "Diploma in Medical Laboratory Technology",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "January , May , September",
+          "feePerYear": "2235",
+          "feePerYearUsd": 2235.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 2,
+            "name": "جامعة سيتي ماليزيا City"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 30,
+            "name": "Science"
+          }
+        },
+        {
+          "id": 131,
+          "name": "Diploma in Environmental Health",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "January , May , September",
+          "feePerYear": "2235",
+          "feePerYearUsd": 2235.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 2,
+            "name": "جامعة سيتي ماليزيا City"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 30,
+            "name": "Science"
+          }
+        },
+        {
+          "id": 132,
+          "name": "Diploma in Architectural Technology",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "January , May , September",
+          "feePerYear": "2235",
+          "feePerYearUsd": 2235.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 2,
+            "name": "جامعة سيتي ماليزيا City"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 2,
+            "name": "ARCHITECTURE & BUILT ENVIRONMENT"
+          }
+        }
+      ],
+      "page": 1,
+      "perPage": 15,
+      "total": 386,
+      "lastPage": 26
+    }
+  }
+}

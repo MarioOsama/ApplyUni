@@ -1,7 +1,6 @@
 import 'package:apply_uni_app/app/app.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
-import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
@@ -9,12 +8,14 @@ import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/l10n/locale_state.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart' show Intl;
 
 import '../features/auth/auth_bloc_setup.dart';
+import '../helpers/fake_explore.dart';
 import '../helpers/mocks.dart';
 
 void main() {
@@ -37,11 +38,13 @@ void main() {
       initialState: const ConnectivityState(),
     );
     sl.registerFactory<ConnectivityCubit>(() => connectivityCubit);
+    registerFakeExplore();
   });
 
   tearDown(() async {
     Intl.defaultLocale = null;
     await sl.unregister<ConnectivityCubit>();
+    await unregisterFakeExplore();
   });
 
   Future<void> pumpApp(WidgetTester tester) async {
@@ -99,7 +102,7 @@ void main() {
 
       await pumpApp(tester);
 
-      final tabContext = tester.element(find.byType(TabPlaceholderPage));
+      final tabContext = tester.element(find.byType(ExplorePage));
       // Guards the test itself: the platform really reports dark here.
       expect(MediaQuery.platformBrightnessOf(tabContext), Brightness.dark);
       expect(Theme.of(tabContext).brightness, Brightness.light);

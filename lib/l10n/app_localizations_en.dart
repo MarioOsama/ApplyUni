@@ -485,22 +485,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guestPromptTitle => 'You’re browsing as a guest';
 
   @override
-  String get guestPromptSavedBody =>
-      'Sign in or create an account to save universities and programmes.';
-
-  @override
-  String get guestPromptApplicationsBody =>
-      'Sign in or create an account to apply and follow your applications.';
-
-  @override
-  String get guestPromptProfileBody =>
-      'Sign in or create an account to see your profile.';
-
-  @override
   String get guestPromptSignIn => 'Sign in';
-
-  @override
-  String get guestPromptCreateAccount => 'Create account';
 
   @override
   String get forgotPasswordTitle => 'Reset your password';
@@ -646,4 +631,490 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passwordUpdatedSnackbar => 'Password updated';
+
+  @override
+  String get exploreTitle => 'Find your programme';
+
+  @override
+  String get exploreSubtitle => 'Pick a field, then a level.';
+
+  @override
+  String get exploreLanguageToggle => 'EN · ع';
+
+  @override
+  String get universitySearchHint => 'Search universities by name';
+
+  @override
+  String get exploreBrowseByField => 'Browse by field';
+
+  @override
+  String programmeCount(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText programmes',
+      one: '$countText programme',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get universitiesTitle => 'Universities';
+
+  @override
+  String exploreSeeAll(int count) {
+    return 'See all $count';
+  }
+
+  @override
+  String exploreSeeAllUniversitiesLabel(int count) {
+    return 'See all $count universities';
+  }
+
+  @override
+  String exploreSeeAllFieldsLabel(int count) {
+    return 'See all $count fields';
+  }
+
+  @override
+  String fieldsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fields',
+      one: '1 field',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String allFieldsSummary(String fields, String programmes) {
+    return '$fields · $programmes';
+  }
+
+  @override
+  String get allFieldsEmptyTitle => 'No fields yet';
+
+  @override
+  String universitiesCountIn(int count, String country) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count universities in $country',
+      one: '1 university in $country',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String universitiesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count universities',
+      one: '1 university',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String searchResultCount(int count, String query) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count results for “$query”',
+      one: '1 result for “$query”',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get searchOtherUniversities => 'Other universities';
+
+  @override
+  String searchNoResultsTitle(String query) {
+    return 'No universities match “$query”';
+  }
+
+  @override
+  String get searchNoResultsBody =>
+      'Check the spelling, or try the name in English or Arabic. You can also browse by field.';
+
+  @override
+  String get searchClear => 'Clear search';
+
+  @override
+  String get universitiesEmptyTitle => 'No universities yet';
+
+  @override
+  String get universitiesEmptyBody =>
+      'The catalogue is being updated. Pull down to refresh, or check back soon.';
+
+  @override
+  String get universitiesEmptyRefresh => 'Refresh';
+
+  @override
+  String universityFromFee(String fee) {
+    return 'from $fee / year';
+  }
+
+  @override
+  String universityLogoLabel(String university) {
+    return '$university logo';
+  }
+
+  @override
+  String universityPhotoLabel(String university) {
+    return 'Photo of $university';
+  }
+
+  @override
+  String get universityLabel => 'University';
+
+  @override
+  String get universityFeesFrom => 'Fees from';
+
+  @override
+  String get universityStudents => 'Students';
+
+  @override
+  String get programmesLabel => 'Programmes';
+
+  @override
+  String get catalogueReadMore => 'Read more';
+
+  @override
+  String get seeEveryProgramme => 'See every programme at this university';
+
+  @override
+  String levelSelectorLabel(String level) {
+    return 'Programme level: $level';
+  }
+
+  @override
+  String get levelSheetTitle => 'Level';
+
+  @override
+  String get levelAll => 'All levels';
+
+  @override
+  String get universityNotFoundTitle => 'We can’t find this university';
+
+  @override
+  String get catalogueNotFoundBody =>
+      'It may have left the catalogue, or the link is out of date.';
+
+  @override
+  String get catalogueBrowseUniversities => 'Browse universities';
+
+  @override
+  String get catalogueBackToExplore => 'Back to Explore';
+
+  @override
+  String get catalogueTryAgain => 'Try again';
+
+  @override
+  String get catalogueErrorTitle => 'Something went wrong';
+
+  @override
+  String get exploreLoadErrorTitle => 'We couldn’t load programmes';
+
+  @override
+  String get exploreLoadErrorBody =>
+      'Check your connection and try again. If you’re online, the catalogue may be busy.';
+
+  @override
+  String get universitiesLoadErrorTitle => 'We couldn’t load universities';
+
+  @override
+  String get fieldLoadErrorBody =>
+      'We couldn’t load programmes in this field. Try again in a moment.';
+
+  @override
+  String get universityLoadErrorBody =>
+      'We couldn’t load this university. Try again in a moment.';
+
+  @override
+  String get programmesLoadErrorBody =>
+      'We couldn’t load this university’s programmes. Try again in a moment.';
+
+  @override
+  String get programmeLoadErrorBody =>
+      'We couldn’t load this programme. Try again in a moment.';
+
+  @override
+  String get catalogueOfflineTitle => 'Connect to see this';
+
+  @override
+  String get fieldOfflineBody => 'This field needs a connection.';
+
+  @override
+  String get universityOfflineBody => 'This university needs a connection.';
+
+  @override
+  String get programmesOfflineBody => 'This list needs a connection.';
+
+  @override
+  String get programmeOfflineBody => 'This programme needs a connection.';
+
+  @override
+  String get programmesLoadMoreFailed => 'Couldn’t load more programmes.';
+
+  @override
+  String fieldOfferLevel(int count, String level) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'offer a $level in this field',
+      one: 'offers a $level in this field',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fieldOfferAny(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'offer programmes in this field',
+      one: 'offers programmes in this field',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fieldMoreAtLevel(int count, String level) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+ $count more $level programmes',
+      one: '+ 1 more $level programme',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fieldMoreAny(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+ $count more programmes',
+      one: '+ 1 more programme',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fieldNoResultsTitle(String level) {
+    return 'No $level programmes in this field';
+  }
+
+  @override
+  String get fieldNoResultsBody =>
+      'This pairing has no matches yet. This field has programmes at other levels.';
+
+  @override
+  String fieldShowAll(String field) {
+    return 'Show all $field programmes';
+  }
+
+  @override
+  String fieldKeepLevel(String level) {
+    return 'Keep $level, change field';
+  }
+
+  @override
+  String fieldEmptyTitle(String field) {
+    return 'No $field programmes yet';
+  }
+
+  @override
+  String get fieldEmptyBody => 'Try another field.';
+
+  @override
+  String get fieldChangeField => 'Change field';
+
+  @override
+  String programmesAtLevelCount(int count, String level) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count $level programmes',
+      one: '1 $level programme',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get programmesAtThisUniversity => 'at this university';
+
+  @override
+  String get programmesFeesNote =>
+      'Fees are shown as the university publishes them. Your counsellor confirms the currency.';
+
+  @override
+  String programmesNoneAtLevelTitle(String level) {
+    return 'No $level programmes here yet';
+  }
+
+  @override
+  String programmesNoneAtLevelBody(String level) {
+    return 'This university doesn’t list $level programmes right now. Try another level.';
+  }
+
+  @override
+  String get programmesShowAll => 'Show all programmes';
+
+  @override
+  String get programmeLabel => 'Programme';
+
+  @override
+  String get programmeNotFoundTitle => 'We can’t find this programme';
+
+  @override
+  String get programmeTuitionPerYear => 'Tuition per year';
+
+  @override
+  String get programmeFeeNote =>
+      'As published by the university. Your counsellor confirms the currency and full breakdown.';
+
+  @override
+  String programmeScholarshipPercent(String percentage) {
+    return '$percentage% scholarship';
+  }
+
+  @override
+  String get programmeDuration => 'Duration';
+
+  @override
+  String get programmeStudyMode => 'Study mode';
+
+  @override
+  String get programmeIntakes => 'Intakes';
+
+  @override
+  String durationYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count years',
+      one: '1 year',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String durationYearsDecimal(String years) {
+    return '$years years';
+  }
+
+  @override
+  String get programmeAbout => 'About this programme';
+
+  @override
+  String get programmeCounsellorTitle => 'Your counsellor confirms';
+
+  @override
+  String get programmeCounsellorBody =>
+      'entry requirements, English rules and scholarships within two working days.';
+
+  @override
+  String get programmeApply => 'Apply for this programme';
+
+  @override
+  String get programmeApplyHint => 'Free · about 3 minutes';
+
+  @override
+  String programmeImageLabel(String programme) {
+    return 'Image of $programme';
+  }
+
+  @override
+  String get applyTitle => 'Apply';
+
+  @override
+  String get applySoonTitle => 'Applications open soon';
+
+  @override
+  String get applySoonBody =>
+      'The application form is on its way. When it’s ready you’ll start right here, with this programme already picked.';
+
+  @override
+  String get applyChoiceKept => 'Your choice is kept';
+
+  @override
+  String get applyChoiceSelected => 'Selected';
+
+  @override
+  String get applyBackToProgramme => 'Back to programme';
+
+  @override
+  String get applyPromptTitle => 'Sign in to apply';
+
+  @override
+  String applyPromptMessage(String programme, String university) {
+    return 'Create a free account or sign in to send your application. We’ll bring you straight back to $programme at $university.';
+  }
+
+  @override
+  String get accountPromptCreateAccount => 'Create an account';
+
+  @override
+  String get accountPromptStay => 'Stay as a guest';
+
+  @override
+  String get guestSavedEyebrow => 'Your shortlist';
+
+  @override
+  String get guestSavedTitle => 'Sign in to keep a shortlist';
+
+  @override
+  String get guestSavedBody =>
+      'Save programmes and universities, then compare up to 3 side by side. Your shortlist stays with your account on any phone.';
+
+  @override
+  String get guestApplicationsEyebrow => 'Your applications';
+
+  @override
+  String get guestApplicationsTitle => 'Sign in to see your applications';
+
+  @override
+  String get guestApplicationsBody =>
+      'Track every application from sent to enrolled, and get a note when a university replies.';
+
+  @override
+  String get guestNotificationsTitle => 'Sign in to get updates';
+
+  @override
+  String get guestNotificationsBody =>
+      'We’ll tell you when a university replies or when we need a document from you.';
+
+  @override
+  String get guestProfileCardTitle => 'Sign in or create an account';
+
+  @override
+  String get guestProfileCardBody =>
+      'Apply, keep a shortlist and track your applications.';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get languageRowLabel => 'Language';
+
+  @override
+  String get languageSheetBody =>
+      'The app switches right away. Programme and field names stay in English until the catalogue has Arabic.';
+
+  @override
+  String get notificationsSoonTitle => 'Notifications are on their way';
+
+  @override
+  String get notificationsSoonBody =>
+      'Soon you’ll see replies from universities and notes from your counsellor here.';
+
+  @override
+  String programmeFeePerYear(String fee) {
+    return '$fee / year';
+  }
 }

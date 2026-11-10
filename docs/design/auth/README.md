@@ -35,7 +35,7 @@ Paths are under `lib/`. A.6–A.9 and A.15 are spec 004's: see
 | A.4 | `features/auth/presentation/pages/account_created_page.dart` | `widgets/account_created_benefits.dart` |
 | A.5 | `features/auth/presentation/pages/sign_in_page.dart` | `widgets/sign_in_submit.dart`, `widgets/auth_or_divider.dart`, `widgets/auth_switch_line.dart` |
 | A.10 | `features/auth/presentation/pages/sign_in_page.dart` (`reason=expired`) | `widgets/sign_in_banner_view.dart` |
-| A.11 | `features/auth/presentation/pages/profile_sign_out_page.dart` | the Profile tab root until spec 010 |
+| A.11 | `features/auth/presentation/pages/profile_sign_out_page.dart` | the Profile tab root until spec 011 |
 | A.12 | `core/widgets/app_confirm_sheet.dart` | opened from the Profile page |
 | A.13 | `core/widgets/app_country_code_sheet.dart` | opened by `features/auth/presentation/widgets/pick_country_code.dart` |
 | A.14 | `core/widgets/app_checklist.dart` | under A.3's password field. No frame: drawn from the tokens and passed by Maro on the emulator (2026-10-27) |

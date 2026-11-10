@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:apply_uni_app/app/bootstrap.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -82,6 +83,51 @@ void main() {
       expect(verifyReported(error, stack), ReportLevel.error);
       // Tests run in debug mode, where Flutter's console report is kept.
       expect(presented, [details]);
+    });
+
+    test('a network image failure is a warning without its URL, never '
+        'reported (spec 005 T079)', () {
+      final error = NetworkImageLoadException(
+        statusCode: 404,
+        uri: Uri.parse('https://cdn.example.com/photos/uni-7.jpg'),
+      );
+      FlutterError.onError!(
+        FlutterErrorDetails(exception: error, stack: StackTrace.current),
+      );
+
+      final message =
+          verify(() => logger.warning(captureAny())).captured.single as String;
+      expect(message, contains('404'));
+      expect(message, isNot(contains('example.com')));
+      expect(message, isNot(contains('uni-7')));
+      verifyNever(() => logger.error(any(), error: any(named: 'error')));
+      verifyNever(
+        () => reporter.report(
+          any(),
+          any(),
+          level: any(named: 'level'),
+          hint: any(named: 'hint'),
+        ),
+      );
+    });
+
+    test('after an image failure, any other Flutter error still reports '
+        'once', () {
+      FlutterError.onError!(
+        FlutterErrorDetails(
+          exception: NetworkImageLoadException(
+            statusCode: 400,
+            uri: Uri.parse('https://cdn.example.com/a.jpg'),
+          ),
+        ),
+      );
+      final error = StateError('layout failed');
+      final stack = StackTrace.current;
+      FlutterError.onError!(
+        FlutterErrorDetails(exception: error, stack: stack),
+      );
+
+      expect(verifyReported(error, stack), ReportLevel.error);
     });
 
     test('a platform error is logged, reported and marked handled', () {

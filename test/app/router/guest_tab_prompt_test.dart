@@ -1,5 +1,6 @@
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/guest_profile_page.dart';
 import 'package:apply_uni_app/app/router/guest_tab_prompt.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
 import 'package:apply_uni_app/app/router/tab_root_page.dart';
@@ -22,14 +23,11 @@ import '../../features/auth/presentation/pages/auth_page_harness.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/pump_app.dart';
 
-/// The three tabs a guest can't use yet.
-const List<AppTab> _promptTabs = [
-  AppTab.saved,
-  AppTab.applications,
-  AppTab.profile,
-];
+/// The guest tabs with a prompt: Saved (G.4) and Applications (G.5).
+const List<AppTab> _promptTabs = [AppTab.saved, AppTab.applications];
 
-/// The guest prompt (T063, FR-041) and the tab roots that show it.
+/// The guest prompt (spec 005 T062, US8; was 003 FR-041) and the tab roots
+/// that show it.
 void main() {
   late GoRouter router;
 
@@ -54,7 +52,9 @@ void main() {
     router = GoRouter(
       initialLocation: start.path,
       routes: [
-        for (final tab in AppTab.values)
+        // Explore's root is the catalogue page since spec 005, not a
+        // TabRootPage (which asserts on it below).
+        for (final tab in AppTab.values.where((t) => t != AppTab.explore))
           GoRoute(
             path: tab.path,
             builder: (_, _) => TabRootPage(
@@ -89,35 +89,46 @@ void main() {
   for (final locale in authLocales) {
     final l10n = lookupAppLocalizations(locale);
     for (final tab in _promptTabs) {
-      final body = switch (tab) {
-        AppTab.saved => l10n.guestPromptSavedBody,
-        AppTab.applications => l10n.guestPromptApplicationsBody,
-        _ => l10n.guestPromptProfileBody,
-      };
+      final isSaved = tab == AppTab.saved;
+      final code = locale.languageCode;
 
-      testWidgets('${locale.languageCode} ${tab.name}: the tab icon, the '
-          'guest title, its own line, and both buttons', (tester) async {
+      testWidgets('$code ${tab.name}: the frame — the tab and what it holds '
+          'on the bar, the tab icon, its title and body, and both '
+          'buttons', (tester) async {
         await pumpTabs(tester, start: tab, locale: locale);
 
+        final bar = tester.widget<AppAppBar>(find.byType(AppAppBar));
+        expect(bar.title, tab.label(l10n));
+        expect(
+          bar.subtitle,
+          isSaved ? l10n.guestSavedEyebrow : l10n.guestApplicationsEyebrow,
+        );
         final state = tester.widget<AppEmptyState>(find.byType(AppEmptyState));
         expect(state.icon, tab.icon);
-        expect(state.title, l10n.guestPromptTitle);
-        expect(state.body, body);
-        expect(state.primaryLabel, l10n.guestPromptSignIn);
-        expect(state.secondaryLabel, l10n.guestPromptCreateAccount);
-        expect(state.tone, AppEmptyTone.blush);
         expect(
-          tester.widget<AppAppBar>(find.byType(AppAppBar)).title,
-          tab.label(l10n),
+          state.title,
+          isSaved ? l10n.guestSavedTitle : l10n.guestApplicationsTitle,
         );
-        // A guest has no account to sign out of (FR-042).
+        expect(
+          state.body,
+          isSaved ? l10n.guestSavedBody : l10n.guestApplicationsBody,
+        );
+        expect(state.primaryLabel, l10n.guestPromptSignIn);
+        expect(state.secondaryLabel, l10n.accountPromptCreateAccount);
+        expect(state.tone, AppEmptyTone.blush);
+        // The frame places the message at the top of the body.
+        expect(
+          tester.getTopLeft(find.byType(AppEmptyState)).dy,
+          lessThan(tester.getBottomLeft(find.byType(AppAppBar)).dy + 40),
+        );
+        // A guest has no account to sign out of (003 FR-042).
         expect(find.byType(ProfileSignOutPage), findsNothing);
         expect(find.text(l10n.profileSignOut), findsNothing);
       });
 
-      testWidgets('${locale.languageCode} ${tab.name}: PTS 1 and 3, no '
-          'overflow at 360 × 640 × 1.3, offline too; 48 × 48 labelled '
-          'targets', (tester) async {
+      testWidgets('$code ${tab.name}: PTS 1, 3 and 4 — no overflow at '
+          '360 × 640 × 1.3, offline too; 48 × 48 labelled targets; no '
+          'empty or "null" text', (tester) async {
         await pumpTabs(
           tester,
           start: tab,
@@ -130,25 +141,30 @@ void main() {
         expect(find.byType(OfflineBanner), findsOneWidget);
         final create = find.widgetWithText(
           AppButton,
-          l10n.guestPromptCreateAccount,
+          l10n.accountPromptCreateAccount,
         );
         await tester.ensureVisible(create);
         await tester.pumpAndSettle();
         expectVisible(tester, create);
         await expectAccessibleTargets(tester);
+        expect(find.textContaining('null'), findsNothing);
+        final texts = tester
+            .widgetList<Text>(find.byType(Text))
+            .map((t) => t.data ?? t.textSpan?.toPlainText() ?? '');
+        expect(texts.where((t) => t.trim().isEmpty), isEmpty);
       });
     }
   }
 
   for (final tab in _promptTabs) {
-    testWidgets('${tab.name}: Sign in and Create account are pushed with '
+    testWidgets('${tab.name}: Sign in and Create an account are pushed with '
         'the tab to return to, and back returns to it', (tester) async {
       final l10n = lookupAppLocalizations(const Locale('en'));
       await pumpTabs(tester, start: tab);
 
       for (final (label, path) in [
         (l10n.guestPromptSignIn, AppRoutes.signInPath),
-        (l10n.guestPromptCreateAccount, AppRoutes.signUpPath),
+        (l10n.accountPromptCreateAccount, AppRoutes.signUpPath),
       ]) {
         await tester.tap(find.widgetWithText(AppButton, label));
         await tester.pumpAndSettle();
@@ -165,13 +181,24 @@ void main() {
     });
   }
 
-  testWidgets('Explore stays the placeholder for a guest (FR-040)', (
-    tester,
-  ) async {
-    await pumpTabs(tester, start: AppTab.explore);
-
-    expect(find.byType(TabPlaceholderPage), findsOneWidget);
+  testWidgets("a guest's Profile is G.7, not a prompt", (tester) async {
+    await pumpTabs(tester, start: AppTab.profile);
+    expect(find.byType(GuestProfilePage), findsOneWidget);
     expect(find.byType(GuestTabPrompt), findsNothing);
+    expect(find.byType(ProfileSignOutPage), findsNothing);
+  });
+
+  // Explore is the catalogue's page since spec 005 (open to guests, FR-040),
+  // so TabRootPage never builds it.
+  test('TabRootPage does not build Explore', () {
+    expect(
+      () => TabRootPage(
+        tab: AppTab.explore,
+        flavor: Flavor.dev,
+        errorReporter: MockErrorReporter(),
+      ),
+      throwsAssertionError,
+    );
   });
 
   testWidgets('signed in: the placeholders, and Profile is the sign-out '
@@ -186,9 +213,11 @@ void main() {
     router.go(AppTab.profile.path);
     await tester.pumpAndSettle();
     expect(find.byType(ProfileSignOutPage), findsOneWidget);
+    expect(find.byType(GuestProfilePage), findsNothing);
   });
 
-  test('Explore has no prompt', () {
+  test('Explore and Profile have no prompt', () {
     expect(() => GuestTabPrompt(tab: AppTab.explore), throwsAssertionError);
+    expect(() => GuestTabPrompt(tab: AppTab.profile), throwsAssertionError);
   });
 }

@@ -15,6 +15,7 @@ class AppOfflineState extends StatelessWidget {
     required this.title,
     required this.body,
     this.onRetry,
+    this.retryLabel,
     super.key,
   });
 
@@ -27,6 +28,10 @@ class AppOfflineState extends StatelessWidget {
   /// Called by the Retry action, or null for no action.
   final VoidCallback? onRetry;
 
+  /// The Retry action's label, when a screen's frames name it differently
+  /// (the catalogue's "Try again", spec 005); "Retry" when null.
+  final String? retryLabel;
+
   @override
   Widget build(BuildContext context) {
     return AppEmptyState(
@@ -34,7 +39,9 @@ class AppOfflineState extends StatelessWidget {
       title: title,
       body: body,
       tone: AppEmptyTone.neutral,
-      primaryLabel: onRetry == null ? null : context.l10n.actionRetry,
+      primaryLabel: onRetry == null
+          ? null
+          : retryLabel ?? context.l10n.actionRetry,
       onPrimary: onRetry,
     );
   }

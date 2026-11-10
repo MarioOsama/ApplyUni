@@ -27,6 +27,7 @@ import '../../features/auth/auth_samples.dart';
 import '../../features/auth/change_password_test_setup.dart';
 import '../../features/auth/recovery_test_setup.dart';
 import '../../features/auth/sign_in_test_setup.dart';
+import '../../helpers/fake_explore.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/pump_app.dart';
 
@@ -47,7 +48,9 @@ void main() {
       initialState: const ConnectivityState(),
     );
     sl.registerFactory<ConnectivityCubit>(() => connectivity);
+    registerFakeExplore();
     addTearDown(() => sl.unregister<ConnectivityCubit>());
+    addTearDown(unregisterFakeExplore);
     registerFakeSignIn(sl);
     registerFakeChangePassword(sl);
     recovery = registerFakeRecovery(sl);

@@ -630,27 +630,11 @@
   },
   "guestPromptTitle": "You’re browsing as a guest",
   "@guestPromptTitle": {
-    "description": "Title shown in the Saved, Applications and Profile tabs to someone using the app without an account."
-  },
-  "guestPromptSavedBody": "Sign in or create an account to save universities and programmes.",
-  "@guestPromptSavedBody": {
-    "description": "Text in the Saved tab for someone using the app without an account, under the guest title."
-  },
-  "guestPromptApplicationsBody": "Sign in or create an account to apply and follow your applications.",
-  "@guestPromptApplicationsBody": {
-    "description": "Text in the Applications tab for someone using the app without an account, under the guest title."
-  },
-  "guestPromptProfileBody": "Sign in or create an account to see your profile.",
-  "@guestPromptProfileBody": {
-    "description": "Text in the Profile tab for someone using the app without an account, under the guest title."
+    "description": "Line under the Profile tab's title for someone using the app without an account (G.7): they are a guest."
   },
   "guestPromptSignIn": "Sign in",
   "@guestPromptSignIn": {
-    "description": "Main button in the guest prompt of the Saved, Applications and Profile tabs. It opens the Sign in screen."
-  },
-  "guestPromptCreateAccount": "Create account",
-  "@guestPromptCreateAccount": {
-    "description": "Second button in the guest prompt of the Saved, Applications and Profile tabs. It opens the Create account screen."
+    "description": "Main button wherever a guest is asked for an account: the 'Sign in to apply' sheet (G.3), the guest Saved, Applications, Profile and Notifications screens (G.4–G.7). It opens the Sign in screen."
   },
   "forgotPasswordTitle": "Reset your password",
   "@forgotPasswordTitle": {
@@ -851,5 +835,636 @@
   "passwordUpdatedSnackbar": "Password updated",
   "@passwordUpdatedSnackbar": {
     "description": "Short message shown on the Profile tab after the password was changed, or reset from Change password."
+  },
+  "exploreTitle": "Find your programme",
+  "@exploreTitle": {
+    "description": "Large title at the top of the Explore tab (U.1)."
+  },
+  "exploreSubtitle": "Pick a field, then a level.",
+  "@exploreSubtitle": {
+    "description": "Line under the Explore title (U.1)."
+  },
+  "exploreLanguageToggle": "EN · ع",
+  "@exploreLanguageToggle": {
+    "description": "The short text on Explore's language toggle (U.1), the same in both languages: 'EN' for English and the Arabic letter ain for Arabic. Screen readers hear switchLanguageLabel instead."
+  },
+  "universitySearchHint": "Search universities by name",
+  "@universitySearchHint": {
+    "description": "Hint inside the university search field on Explore (U.1) and the Universities list (U.4)."
+  },
+  "exploreBrowseByField": "Browse by field",
+  "@exploreBrowseByField": {
+    "description": "Heading above the field tiles on Explore (U.1), and the second action on the search no-results state (U.6), which returns to Explore."
+  },
+  "programmeCount": "{count, plural, =1{{countText} programme} other{{countText} programmes}}",
+  "@programmeCount": {
+    "description": "Number of programmes: in the count line on All fields (U.17), and in a university's header on its programmes list (P.2). count picks the plural form; countText is the same number formatted by the app with a comma between thousands (2,565); keep {countText} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "countText": {
+        "type": "String"
+      }
+    }
+  },
+  "universitiesTitle": "Universities",
+  "@universitiesTitle": {
+    "description": "Heading of the universities carousel on Explore (U.1) and title of the Universities list (U.4)."
+  },
+  "exploreSeeAll": "See all {count}",
+  "@exploreSeeAll": {
+    "description": "Link on Explore (U.1): next to the universities carousel, it opens the full list; at the end of the 'Browse by field' heading, it opens All fields (U.17). count is the number of universities or fields; keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreSeeAllUniversitiesLabel": "See all {count} universities",
+  "@exploreSeeAllUniversitiesLabel": {
+    "description": "What a screen reader announces for the 'See all {count}' link next to the universities carousel on Explore (U.1), so it can't be confused with the fields' link. Not shown on screen. count is at least 2; keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreSeeAllFieldsLabel": "See all {count} fields",
+  "@exploreSeeAllFieldsLabel": {
+    "description": "What a screen reader announces for the 'See all {count}' link at the end of the 'Browse by field' heading on Explore (U.1), which opens All fields (U.17). Not shown on screen. count is always more than 6; keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fieldsCount": "{count, plural, =1{1 field} other{{count} fields}}",
+  "@fieldsCount": {
+    "description": "Number of fields of study, the first half of the count line on All fields (U.17). Keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "allFieldsSummary": "{fields} · {programmes}",
+  "@allFieldsSummary": {
+    "description": "The count line on All fields (U.17), above the tiles: the number of fields, then the programmes at the chosen level (or in all), for example '40 fields · 2,565 programmes'. fields is the fieldsCount text, programmes the programmeCount text.",
+    "placeholders": {
+      "fields": {
+        "type": "String"
+      },
+      "programmes": {
+        "type": "String"
+      }
+    }
+  },
+  "allFieldsEmptyTitle": "No fields yet",
+  "@allFieldsEmptyTitle": {
+    "description": "Title of All fields (U.17) when the catalogue has no fields. The body and button are the empty Universities list's (U.11)."
+  },
+  "universitiesCountIn": "{count, plural, =1{1 university in {country}} other{{count} universities in {country}}}",
+  "@universitiesCountIn": {
+    "description": "Line above the Universities list (U.4) when every university is in the same country. country is the country's name exactly as the server sends it (in English for now); keep {count} and {country} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "country": {
+        "type": "String"
+      }
+    }
+  },
+  "universitiesCount": "{count, plural, =1{1 university} other{{count} universities}}",
+  "@universitiesCount": {
+    "description": "Line above the Universities list (U.4) when the universities are in different countries; also the bold start of the field results line (U.2). Keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchResultCount": "{count, plural, =1{1 result for “{query}”} other{{count} results for “{query}”}}",
+  "@searchResultCount": {
+    "description": "Line above the search results on the Universities list (U.5). query is exactly what the student typed; keep {count} and {query} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "searchOtherUniversities": "Other universities",
+  "@searchOtherUniversities": {
+    "description": "Heading above the universities that don't match the search, under the matches (U.5)."
+  },
+  "searchNoResultsTitle": "No universities match “{query}”",
+  "@searchNoResultsTitle": {
+    "description": "Title of the search no-results state (U.6). query is exactly what the student typed; keep {query} unchanged.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "searchNoResultsBody": "Check the spelling, or try the name in English or Arabic. You can also browse by field.",
+  "@searchNoResultsBody": {
+    "description": "Body of the search no-results state (U.6)."
+  },
+  "searchClear": "Clear search",
+  "@searchClear": {
+    "description": "Button on the search no-results state (U.6) that empties the search; also read by screen readers for the × button inside the search field."
+  },
+  "universitiesEmptyTitle": "No universities yet",
+  "@universitiesEmptyTitle": {
+    "description": "Title of the Universities list when the catalogue has none (U.11)."
+  },
+  "universitiesEmptyBody": "The catalogue is being updated. Pull down to refresh, or check back soon.",
+  "@universitiesEmptyBody": {
+    "description": "Body of the empty Universities list (U.11)."
+  },
+  "universitiesEmptyRefresh": "Refresh",
+  "@universitiesEmptyRefresh": {
+    "description": "Button on the empty Universities list (U.11) that loads the list again."
+  },
+  "universityFromFee": "from {fee} / year",
+  "@universityFromFee": {
+    "description": "End of a university row on the Universities list (U.4), after the location: its lowest yearly fee. fee is the amount exactly as the server sends it (7000, 5800$); keep {fee} unchanged.",
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "universityLogoLabel": "{university} logo",
+  "@universityLogoLabel": {
+    "description": "Read by screen readers for a university's logo. university is the university's name as the server sends it; keep {university} unchanged.",
+    "placeholders": {
+      "university": {
+        "type": "String"
+      }
+    }
+  },
+  "universityPhotoLabel": "Photo of {university}",
+  "@universityPhotoLabel": {
+    "description": "Read by screen readers for a university's photo (Explore's featured card, the top of the university page). Keep {university} unchanged.",
+    "placeholders": {
+      "university": {
+        "type": "String"
+      }
+    }
+  },
+  "universityLabel": "University",
+  "@universityLabel": {
+    "description": "Title at the top of the university page while it can't show the university: not found (U.10), error (U.15) and offline (U.16)."
+  },
+  "universityFeesFrom": "Fees from",
+  "@universityFeesFrom": {
+    "description": "Label of the tile with a university's lowest yearly fee (U.4 featured card, U.7)."
+  },
+  "universityStudents": "Students",
+  "@universityStudents": {
+    "description": "Label of the tile with a university's number of students (U.4 featured card, U.7)."
+  },
+  "programmesLabel": "Programmes",
+  "@programmesLabel": {
+    "description": "Label of the tile with a university's number of programmes, heading of the Programmes section on a university's page (U.7), and title of its programmes list (P.2)."
+  },
+  "catalogueReadMore": "Read more",
+  "@catalogueReadMore": {
+    "description": "Link after a shortened description (a university's on U.7, a programme's on P.10) that shows the whole text."
+  },
+  "seeEveryProgramme": "See every programme at this university",
+  "@seeEveryProgramme": {
+    "description": "Link at the end of the Programmes section of a university's page (U.7) and near the end of a programme's page (P.1), which opens the university's full programmes list (P.2)."
+  },
+  "levelSelectorLabel": "Programme level: {level}",
+  "@levelSelectorLabel": {
+    "description": "Read by screen readers for the level button in the Programmes section of a university's page (U.7), which opens the level sheet. level is the chosen level's name, or 'All levels'; keep {level} unchanged.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "levelSheetTitle": "Level",
+  "@levelSheetTitle": {
+    "description": "Title of the sheet that picks a programme level, opened from a university's Programmes section (U.7)."
+  },
+  "levelAll": "All levels",
+  "@levelAll": {
+    "description": "First choice in the level sheet (U.7), and the level button's text when no level is chosen: every level is shown."
+  },
+  "universityNotFoundTitle": "We can’t find this university",
+  "@universityNotFoundTitle": {
+    "description": "Title of the university not-found state (U.10), for a university that is no longer in the catalogue."
+  },
+  "catalogueNotFoundBody": "It may have left the catalogue, or the link is out of date.",
+  "@catalogueNotFoundBody": {
+    "description": "Body of the university and programme not-found states (U.10, and the same layout for a programme)."
+  },
+  "catalogueBrowseUniversities": "Browse universities",
+  "@catalogueBrowseUniversities": {
+    "description": "Main button of the not-found states (U.10), which opens the Universities list."
+  },
+  "catalogueBackToExplore": "Back to Explore",
+  "@catalogueBackToExplore": {
+    "description": "Button that returns to the Explore tab: on the not-found states (U.10) and on the Notifications placeholder (N.1)."
+  },
+  "catalogueTryAgain": "Try again",
+  "@catalogueTryAgain": {
+    "description": "Button on the catalogue's error and offline states that loads the screen again."
+  },
+  "catalogueErrorTitle": "Something went wrong",
+  "@catalogueErrorTitle": {
+    "description": "Title of the error state on the field results (U.12), a university (U.15), its programmes (P.8) and a programme."
+  },
+  "exploreLoadErrorTitle": "We couldn’t load programmes",
+  "@exploreLoadErrorTitle": {
+    "description": "Title of Explore's error and offline state (U.9)."
+  },
+  "exploreLoadErrorBody": "Check your connection and try again. If you’re online, the catalogue may be busy.",
+  "@exploreLoadErrorBody": {
+    "description": "Body of Explore's error and offline state (U.9)."
+  },
+  "universitiesLoadErrorTitle": "We couldn’t load universities",
+  "@universitiesLoadErrorTitle": {
+    "description": "Title of the Universities list's error and offline state."
+  },
+  "fieldLoadErrorBody": "We couldn’t load programmes in this field. Try again in a moment.",
+  "@fieldLoadErrorBody": {
+    "description": "Body of the field results error state (U.12)."
+  },
+  "universityLoadErrorBody": "We couldn’t load this university. Try again in a moment.",
+  "@universityLoadErrorBody": {
+    "description": "Body of the university page's error state (U.15)."
+  },
+  "programmesLoadErrorBody": "We couldn’t load this university’s programmes. Try again in a moment.",
+  "@programmesLoadErrorBody": {
+    "description": "Body of the error state of a university's programmes list (P.8)."
+  },
+  "programmeLoadErrorBody": "We couldn’t load this programme. Try again in a moment.",
+  "@programmeLoadErrorBody": {
+    "description": "Body of the error state of a programme's page."
+  },
+  "catalogueOfflineTitle": "Connect to see this",
+  "@catalogueOfflineTitle": {
+    "description": "Title of the offline state of the field results (U.13), a university (U.16), its programmes (P.9) and a programme."
+  },
+  "fieldOfflineBody": "This field needs a connection.",
+  "@fieldOfflineBody": {
+    "description": "Body of the field results offline state (U.13)."
+  },
+  "universityOfflineBody": "This university needs a connection.",
+  "@universityOfflineBody": {
+    "description": "Body of the university page's offline state (U.16)."
+  },
+  "programmesOfflineBody": "This list needs a connection.",
+  "@programmesOfflineBody": {
+    "description": "Body of the offline state of a university's programmes list (P.9)."
+  },
+  "programmeOfflineBody": "This programme needs a connection.",
+  "@programmeOfflineBody": {
+    "description": "Body of the offline state of a programme's page."
+  },
+  "programmesLoadMoreFailed": "Couldn’t load more programmes.",
+  "@programmesLoadMoreFailed": {
+    "description": "Row at the end of a university's programmes list (P.2) when the next page fails to load; 'Try again' sits next to it."
+  },
+  "fieldOfferLevel": "{count, plural, =1{offers a {level} in this field} other{offer a {level} in this field}}",
+  "@fieldOfferLevel": {
+    "description": "Rest of the field results line (U.2), after the bold number of universities: '15 universities | offer a Diploma in this field'. count is the number of universities (it picks the verb form); level is the chosen level's name; keep {level} unchanged.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldOfferAny": "{count, plural, =1{offers programmes in this field} other{offer programmes in this field}}",
+  "@fieldOfferAny": {
+    "description": "Rest of the field results line (U.2) when no level is chosen: '15 universities | offer programmes in this field'. count is the number of universities (it picks the verb form).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fieldMoreAtLevel": "{count, plural, =1{+ 1 more {level} programme} other{+ {count} more {level} programmes}}",
+  "@fieldMoreAtLevel": {
+    "description": "Link at the end of a university's card on the field results (U.2) that shows the rest of its programmes in the card. level is the chosen level's name; keep {count} and {level} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldMoreAny": "{count, plural, =1{+ 1 more programme} other{+ {count} more programmes}}",
+  "@fieldMoreAny": {
+    "description": "The same link (U.2) when no level is chosen. Keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fieldNoResultsTitle": "No {level} programmes in this field",
+  "@fieldNoResultsTitle": {
+    "description": "Title of the field results no-results state (U.3) for a chosen level. level is the level's name; keep {level} unchanged.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldNoResultsBody": "This pairing has no matches yet. This field has programmes at other levels.",
+  "@fieldNoResultsBody": {
+    "description": "Body of the no-results state (U.3) for a chosen level."
+  },
+  "fieldShowAll": "Show all {field} programmes",
+  "@fieldShowAll": {
+    "description": "Main button of the no-results state (U.3): shows the field's programmes at every level. field is the field's name, in English in both languages; keep {field} unchanged.",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldKeepLevel": "Keep {level}, change field",
+  "@fieldKeepLevel": {
+    "description": "Second button of the no-results state (U.3): returns to Explore with the level kept. level is the level's name; keep {level} unchanged.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldEmptyTitle": "No {field} programmes yet",
+  "@fieldEmptyTitle": {
+    "description": "Title of the field results when the field has no programmes at any level (U.3 with no level chosen). field is the field's name, in English in both languages; keep {field} unchanged.",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldEmptyBody": "Try another field.",
+  "@fieldEmptyBody": {
+    "description": "Body of the field results when the field has no programmes at any level."
+  },
+  "fieldChangeField": "Change field",
+  "@fieldChangeField": {
+    "description": "Button of the field results when the field has no programmes at any level: returns to Explore."
+  },
+  "programmesAtLevelCount": "{count, plural, =1{1 {level} programme} other{{count} {level} programmes}}",
+  "@programmesAtLevelCount": {
+    "description": "Bold start of the count line on a university's programmes list (P.2) when a level is chosen: '3 Diploma programmes | at this university'. level is the level's name; keep {count} and {level} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "programmesAtThisUniversity": "at this university",
+  "@programmesAtThisUniversity": {
+    "description": "Rest of the count line on a university's programmes list (P.2), after the bold count."
+  },
+  "programmesFeesNote": "Fees are shown as the university publishes them. Your counsellor confirms the currency.",
+  "@programmesFeesNote": {
+    "description": "Note at the end of a university's programmes list (P.2)."
+  },
+  "programmesNoneAtLevelTitle": "No {level} programmes here yet",
+  "@programmesNoneAtLevelTitle": {
+    "description": "Title when a university has no programmes at the chosen level: its programmes list (P.3) and its page's Programmes section (U.7). level is the level's name; keep {level} unchanged.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "programmesNoneAtLevelBody": "This university doesn’t list {level} programmes right now. Try another level.",
+  "@programmesNoneAtLevelBody": {
+    "description": "Body of the same state (P.3). level is the level's name; keep {level} unchanged.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "programmesShowAll": "Show all programmes",
+  "@programmesShowAll": {
+    "description": "Button of the same state (P.3, U.7's section): shows the university's programmes at every level."
+  },
+  "programmeLabel": "Programme",
+  "@programmeLabel": {
+    "description": "Title at the top of a programme's page while it can't show the programme: not found, error and offline."
+  },
+  "programmeNotFoundTitle": "We can’t find this programme",
+  "@programmeNotFoundTitle": {
+    "description": "Title of the programme not-found state (U.10's layout), for a programme that is no longer in the catalogue."
+  },
+  "programmeTuitionPerYear": "Tuition per year",
+  "@programmeTuitionPerYear": {
+    "description": "Label at the top of the fee card on a programme's page (P.1)."
+  },
+  "programmeFeeNote": "As published by the university. Your counsellor confirms the currency and full breakdown.",
+  "@programmeFeeNote": {
+    "description": "Note under the fee on a programme's page (P.1)."
+  },
+  "programmeScholarshipPercent": "{percentage}% scholarship",
+  "@programmeScholarshipPercent": {
+    "description": "Line in the fee card (P.10) when the catalogue gives only a scholarship percentage. percentage is the number as the server sends it, such as 30; keep {percentage} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "percentage": {
+        "type": "String"
+      }
+    }
+  },
+  "programmeDuration": "Duration",
+  "@programmeDuration": {
+    "description": "Label of the tile with a programme's length (P.1)."
+  },
+  "programmeStudyMode": "Study mode",
+  "@programmeStudyMode": {
+    "description": "Label of the tile with a programme's study mode, such as full-time (P.10)."
+  },
+  "programmeIntakes": "Intakes",
+  "@programmeIntakes": {
+    "description": "Label of the tile with the months a programme starts (P.1)."
+  },
+  "durationYears": "{count, plural, =1{1 year} other{{count} years}}",
+  "@durationYears": {
+    "description": "A programme's length when the catalogue gives a whole number of years (P.1, U.2, U.7, P.2). Keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "durationYearsDecimal": "{years} years",
+  "@durationYearsDecimal": {
+    "description": "A programme's length when the catalogue gives a number with a decimal point, such as 1.5. years is that number; keep {years} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "years": {
+        "type": "String"
+      }
+    }
+  },
+  "programmeAbout": "About this programme",
+  "@programmeAbout": {
+    "description": "Heading of a programme's description (P.10)."
+  },
+  "programmeCounsellorTitle": "Your counsellor confirms",
+  "@programmeCounsellorTitle": {
+    "description": "Bold start of the counsellor note near the end of a programme's page (P.1)."
+  },
+  "programmeCounsellorBody": "entry requirements, English rules and scholarships within two working days.",
+  "@programmeCounsellorBody": {
+    "description": "Rest of the counsellor note (P.1), after its bold start; it continues the same sentence."
+  },
+  "programmeApply": "Apply for this programme",
+  "@programmeApply": {
+    "description": "Main button in the bar fixed at the bottom of a programme's page (P.1)."
+  },
+  "programmeApplyHint": "Free · about 3 minutes",
+  "@programmeApplyHint": {
+    "description": "Line under the Apply button (P.1). The 3 is shown with Western digits (0-9) in every language."
+  },
+  "programmeImageLabel": "Image of {programme}",
+  "@programmeImageLabel": {
+    "description": "Read by screen readers for a programme's own image at the top of its page (P.10). programme is the programme's name as the server sends it; keep {programme} unchanged.",
+    "placeholders": {
+      "programme": {
+        "type": "String"
+      }
+    }
+  },
+  "applyTitle": "Apply",
+  "@applyTitle": {
+    "description": "Title at the top of the Apply placeholder screen (P.6)."
+  },
+  "applySoonTitle": "Applications open soon",
+  "@applySoonTitle": {
+    "description": "Title of the Apply placeholder screen (P.6), shown until the application form is built."
+  },
+  "applySoonBody": "The application form is on its way. When it’s ready you’ll start right here, with this programme already picked.",
+  "@applySoonBody": {
+    "description": "Body of the Apply placeholder screen (P.6)."
+  },
+  "applyChoiceKept": "Your choice is kept",
+  "@applyChoiceKept": {
+    "description": "Heading above the chosen programme's card on the Apply placeholder (P.6)."
+  },
+  "applyChoiceSelected": "Selected",
+  "@applyChoiceSelected": {
+    "description": "Read by screen readers for the check mark on the chosen programme's card (P.6)."
+  },
+  "applyBackToProgramme": "Back to programme",
+  "@applyBackToProgramme": {
+    "description": "Button on the Apply placeholder (P.6) that returns to the programme's page."
+  },
+  "applyPromptTitle": "Sign in to apply",
+  "@applyPromptTitle": {
+    "description": "Title of the sheet a guest sees when they tap Apply (G.3). The frame says 'Log in'; the app says 'Sign in' everywhere."
+  },
+  "applyPromptMessage": "Create a free account or sign in to send your application. We’ll bring you straight back to {programme} at {university}.",
+  "@applyPromptMessage": {
+    "description": "Body of the 'Sign in to apply' sheet (G.3). programme and university are their names as the server sends them; keep {programme} and {university} unchanged.",
+    "placeholders": {
+      "programme": {
+        "type": "String"
+      },
+      "university": {
+        "type": "String"
+      }
+    }
+  },
+  "accountPromptCreateAccount": "Create an account",
+  "@accountPromptCreateAccount": {
+    "description": "Second button on the guest prompts: the 'Sign in to apply' sheet (G.3), the guest Saved, Applications, Profile and Notifications screens (G.4–G.7)."
+  },
+  "accountPromptStay": "Stay as a guest",
+  "@accountPromptStay": {
+    "description": "Link at the bottom of the 'Sign in to apply' sheet (G.3) that closes it."
+  },
+  "guestSavedEyebrow": "Your shortlist",
+  "@guestSavedEyebrow": {
+    "description": "Small line above the title of the Saved tab for a guest (G.4)."
+  },
+  "guestSavedTitle": "Sign in to keep a shortlist",
+  "@guestSavedTitle": {
+    "description": "Title of the Saved tab for a guest (G.4). The frame says 'Log in'."
+  },
+  "guestSavedBody": "Save programmes and universities, then compare up to 3 side by side. Your shortlist stays with your account on any phone.",
+  "@guestSavedBody": {
+    "description": "Body of the Saved tab for a guest (G.4). The 3 is shown with Western digits (0-9) in every language."
+  },
+  "guestApplicationsEyebrow": "Your applications",
+  "@guestApplicationsEyebrow": {
+    "description": "Small line above the title of the Applications tab for a guest (G.5)."
+  },
+  "guestApplicationsTitle": "Sign in to see your applications",
+  "@guestApplicationsTitle": {
+    "description": "Title of the Applications tab for a guest (G.5). The frame says 'Log in'."
+  },
+  "guestApplicationsBody": "Track every application from sent to enrolled, and get a note when a university replies.",
+  "@guestApplicationsBody": {
+    "description": "Body of the Applications tab for a guest (G.5)."
+  },
+  "guestNotificationsTitle": "Sign in to get updates",
+  "@guestNotificationsTitle": {
+    "description": "Title of the Notifications screen for a guest (G.6). The frame says 'Log in'."
+  },
+  "guestNotificationsBody": "We’ll tell you when a university replies or when we need a document from you.",
+  "@guestNotificationsBody": {
+    "description": "Body of the Notifications screen for a guest (G.6)."
+  },
+  "guestProfileCardTitle": "Sign in or create an account",
+  "@guestProfileCardTitle": {
+    "description": "Title of the card on the Profile tab for a guest (G.7). The frame says 'Log in'."
+  },
+  "guestProfileCardBody": "Apply, keep a shortlist and track your applications.",
+  "@guestProfileCardBody": {
+    "description": "Body of the card on the Profile tab for a guest (G.7)."
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Heading above the settings rows on the Profile tab (G.7)."
+  },
+  "languageRowLabel": "Language",
+  "@languageRowLabel": {
+    "description": "Label of the Language row on the Profile tab (G.7), and title of the language sheet it opens (G.8)."
+  },
+  "languageSheetBody": "The app switches right away. Programme and field names stay in English until the catalogue has Arabic.",
+  "@languageSheetBody": {
+    "description": "Line under the title of the language sheet (G.8)."
+  },
+  "notificationsSoonTitle": "Notifications are on their way",
+  "@notificationsSoonTitle": {
+    "description": "Title of the Notifications screen for a signed-in student until notifications are built (N.1)."
+  },
+  "notificationsSoonBody": "Soon you’ll see replies from universities and notes from your counsellor here.",
+  "@notificationsSoonBody": {
+    "description": "Body of the Notifications placeholder (N.1)."
+  },
+  "programmeFeePerYear": "{fee} / year",
+  "@programmeFeePerYear": {
+    "description": "A programme's yearly fee in a programme row: on the field results cards (U.2), a university's Programmes section (U.7) and its programmes list (P.2), after the duration ('2 years · 5800 / year'). fee is the amount exactly as the server sends it (5800, 5800$); keep {fee} unchanged.",
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      }
+    }
   }
 }

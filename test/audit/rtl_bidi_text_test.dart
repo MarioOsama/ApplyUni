@@ -1,5 +1,6 @@
 /// RTL and bidi audit, part 1: isolates and fixed-LTR values (spec 002,
-/// T091, US5 #4-#5, FR-045).
+/// T091, US5 #4-#5, FR-045), and the catalogue's fees, durations, intakes
+/// and mixed-script names (spec 005, T068, R16).
 ///
 /// Each check reads the `Text` a component really renders, not the helper
 /// it is built from. Every check asserts that the text exists, so none can
@@ -8,9 +9,16 @@ library;
 
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:apply_uni_app/features/catalogue/domain/entities/programme.dart';
+import 'package:apply_uni_app/features/catalogue/domain/entities/programme_duration.dart';
+import 'package:apply_uni_app/features/catalogue/domain/entities/scholarship.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/widgets/fee_card.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/widgets/programme_row.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/widgets/programme_tiles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../features/catalogue/catalogue_samples.dart';
 import '../helpers/component_harness.dart';
 
 const _ar = Locale('ar');
@@ -141,6 +149,105 @@ void main() {
             _expectLtrWrapped(tester, find.text(ltr(value)), value);
           }
         },
+      );
+    });
+  });
+
+  group('catalogue (spec 005, T068)', () {
+    // Values as the catalogue sends them: Latin text and Western digits,
+    // which an Arabic paragraph would otherwise reorder.
+    const fee = 'MYR 25,000';
+    const durationText = '3 - 4 Years';
+    const intakes = 'January, May, September';
+    const studyMode = 'Full Time';
+    const scholarshipText = r'10% discount, $4170 after discount per year.';
+    // A programme name mixing scripts, as some catalogue names do.
+    const mixedName = 'Diploma in محاسبة (Accounting)';
+
+    Programme programme({
+      ProgrammeDuration? duration = const DurationText(durationText),
+    }) {
+      final sample = CatalogueSamples.programme();
+      return Programme(
+        id: sample.id,
+        name: mixedName,
+        university: sample.university,
+        level: sample.level,
+        departmentId: sample.departmentId,
+        departmentName: sample.departmentName,
+        duration: duration,
+        studyMode: studyMode,
+        intakes: intakes,
+        fee: fee,
+        scholarship: const Scholarship(text: scholarshipText),
+      );
+    }
+
+    testWidgets('fee card: the fee LRI-wrapped, the scholarship line '
+        'isolated', (tester) async {
+      await forEachLayout(
+        tester,
+        (_) => FeeCard(programme: programme()),
+        (layout) {
+          _expectLtrWrapped(tester, find.text(ltr(fee)), fee);
+          expect(find.text(isolate(scholarshipText)), findsOneWidget);
+        },
+      );
+    });
+
+    testWidgets('P.1 tiles: duration text, study mode and intakes '
+        'LRI-wrapped', (tester) async {
+      await forEachLayout(
+        tester,
+        (_) => ProgrammeTiles(programme: programme()),
+        (layout) {
+          for (final value in [durationText, studyMode, intakes]) {
+            _expectLtrWrapped(tester, find.text(ltr(value)), value);
+          }
+        },
+      );
+    });
+
+    testWidgets('ar: a duration in years reads in Arabic with Western '
+        'digits, its decimal kept', (tester) async {
+      await pumpComponent(
+        tester,
+        (_) => ProgrammeTiles(
+          programme: programme(duration: const DurationYears(1.5)),
+        ),
+        locale: _ar,
+      );
+      expect(find.text('1.5 سنة'), findsOneWidget);
+    });
+
+    testWidgets('U.2 row: a mixed-script name isolated; "{duration} · '
+        '{intakes}" one LTR run; the fee LRI-wrapped', (tester) async {
+      await forEachLayout(
+        tester,
+        (context) => ProgrammeRow.of(context, programme(), onTap: () {}),
+        (layout) {
+          expect(find.text(isolate(mixedName)), findsOneWidget);
+          _expectLtrWrapped(
+            tester,
+            find.text(ltr('${ltr(durationText)} · ${ltr(intakes)}')),
+            '${ltr(durationText)} · ${ltr(intakes)}',
+          );
+          _expectLtrWrapped(tester, find.text(ltr(fee)), fee);
+        },
+      );
+    });
+
+    testWidgets('ar: U.7 and P.2 row: the duration and the fee each '
+        'LRI-wrapped, "/ سنة" after them right to left', (tester) async {
+      await pumpComponent(
+        tester,
+        (context) => ProgrammeRow.withFee(context, programme(), onTap: () {}),
+        locale: _ar,
+      );
+      expect(find.text(isolate(mixedName)), findsOneWidget);
+      expect(
+        find.text('${ltr(durationText)} · ${ltr(fee)} / سنة'),
+        findsOneWidget,
       );
     });
   });

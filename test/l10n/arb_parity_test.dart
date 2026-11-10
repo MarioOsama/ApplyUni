@@ -63,6 +63,11 @@ void main() {
       'stepCounter',
       'stepOfTotal',
       'signUpPhoneHint',
+      // "EN · ع" names both languages, so it reads the same in each (U.1).
+      'exploreLanguageToggle',
+      // "{fields} · {programmes}": placeholders only; each half is
+      // translated on its own (U.17).
+      'allFieldsSummary',
     };
     final copied = messageKeys(en)
         .where((key) => !sameOnPurpose.contains(key) && en[key] == ar[key])

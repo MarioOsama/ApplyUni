@@ -152,6 +152,18 @@ class ButtonsSection extends StatelessWidget {
             child: AppTextLink(label: 'Forgot password?', onTap: _noop),
           ),
         ),
+        // 005: U.7's level selector, opening the level sheet.
+        const GallerySpecimen(
+          label: 'Dropdown (U.7 level selector)',
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppDropdownButton(
+              label: 'Diploma',
+              semanticLabel: 'Programme level: Diploma',
+              onPressed: _noop,
+            ),
+          ),
+        ),
       ],
     );
   }

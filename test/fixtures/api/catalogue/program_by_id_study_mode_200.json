@@ -1,0 +1,35 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "id": 1273,
+      "name": "Bachelor of Electronic Systems Engineering with Honours",
+      "imageUrl": null,
+      "description": null,
+      "duration": "4",
+      "studyMode": "4000",
+      "intake": "March, September",
+      "feePerYear": null,
+      "feePerYearUsd": null,
+      "scholarshipPercentage": null,
+      "scholarshipFeePerYear": null,
+      "university": {
+        "id": 17,
+        "name": "جامعة UTM"
+      },
+      "degree": {
+        "id": 5,
+        "name": "Bachelor"
+      },
+      "department": {
+        "id": 8,
+        "name": "ENGINEERING"
+      }
+    }
+  }
+}

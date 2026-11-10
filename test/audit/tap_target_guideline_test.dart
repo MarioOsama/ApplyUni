@@ -1,7 +1,8 @@
 /// The tap-target and label audit (spec 002, T089; FR-041, FR-044, SC-004).
 ///
 /// Every gallery section, the four tab roots, a tab's sub-screen, the flow
-/// and the auth screens and sheets (spec 003, T071) are checked in `en`
+/// the auth screens and sheets (spec 003, T071) and the catalogue screens
+/// and sheets (spec 005, T068) are checked in `en`
 /// and `ar` with flutter_test's `androidTapTargetGuideline` (48 x 48) and
 /// `labeledTapTargetGuideline`.
 ///
@@ -28,6 +29,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/component_harness.dart';
 import 'audit_screens.dart';
 import 'auth_audit_screens.dart';
+import 'catalogue_audit_screens.dart';
 import 'tap_target_scan.dart';
 
 /// The gallery sections that show no control, so nothing in them is
@@ -56,46 +58,23 @@ void main() {
     ...authScreens,
   ];
 
-  test('covers the 17 gallery sections, 4 tabs, a sub-screen, the flow and '
-      'the 25 auth screens', () {
-    expect(gallerySectionScreens, hasLength(17));
+  test('covers the 20 gallery sections, 4 tabs, a sub-screen, the flow, '
+      'the 25 auth screens and the 37 catalogue screens', () {
+    expect(gallerySectionScreens, hasLength(20));
     expect(authScreens, hasLength(25));
-    expect(screens, hasLength(17 + 4 + 1 + 1 + 25));
+    expect(screens, hasLength(20 + 4 + 1 + 1 + 25));
+    expect(catalogueScreens, hasLength(37));
   });
 
-  for (final screen in screens) {
-    for (final locale in ComponentLayout.locales) {
-      testWidgets(
-        '${screen.name} (${locale.languageCode}): tap targets and labels, '
-        'scrolled through',
-        (tester) async {
-          final semantics = tester.ensureSemantics();
-          // Disposed in finally so a failure isn't joined by a leaked handle.
-          try {
-            await screen.open(tester, (
-              size: ComponentLayout.designSize,
-              textScale: 1.0,
-              locale: locale,
-            ));
-            expect(tester.takeException(), isNull);
-            // The section really rendered, not an empty frame.
-            if (screen.name.startsWith('gallery: ')) {
-              expect(
-                find.text(screen.name.substring('gallery: '.length)),
-                findsWidgets,
-              );
-            }
-            await auditTapTargets(
-              tester,
-              expectControls: !_sectionsWithoutControls.contains(screen.name),
-            );
-          } finally {
-            semantics.dispose();
-          }
-        },
-      );
-    }
-  }
+  screens.forEach(_audit);
+
+  // The catalogue's real stack over captured replies, scoped to its screens
+  // so the others keep the fake Explore they were written against.
+  group('catalogue', () {
+    setUp(registerCatalogueAuditServices);
+    tearDown(unregisterCatalogueAuditServices);
+    catalogueScreens.forEach(_audit);
+  });
 
   // The scan must be able to fail: a 20 x 20 tappable is reported, and
   // coverage is tracked across offsets.
@@ -152,4 +131,93 @@ void main() {
       semantics.dispose();
     }
   });
+
+  // An edge cuts a node only while more lies beyond it: a list's last row
+  // flush with its end is measured once the list is at its end (spec 005's
+  // level sheet), and not while the list can still scroll past it.
+  testWidgets('a row flush with an edge is measured only when nothing lies '
+      'beyond that edge', (tester) async {
+    final semantics = tester.ensureSemantics();
+    tester.view
+      ..physicalSize = const Size(400, 300)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            // No padding: rows are flush with both ends of the list.
+            body: ListView(
+              children: [
+                for (var i = 0; i < 10; i++)
+                  GestureDetector(
+                    onTap: () {},
+                    child: Semantics(
+                      label: 'row $i',
+                      child: const SizedBox(height: 100, width: 300),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final scroll = mainVerticalScroll(tester)!;
+      bool measured(TapScan scan, String label) =>
+          scan.measured.any((piece) => piece.label == label);
+
+      // At the start, row 0 is flush with the top (nothing above) and row 2
+      // with the bottom (more below).
+      final atStart = TapScan();
+      scanSemanticsTree(tester, atStart, scroll.pixels);
+      expect(measured(atStart, 'row 0'), isTrue);
+      expect(measured(atStart, 'row 2'), isFalse);
+
+      scroll.jumpTo(scroll.maxScrollExtent);
+      await tester.pump();
+      final atEnd = TapScan();
+      scanSemanticsTree(tester, atEnd, scroll.pixels);
+      expect(measured(atEnd, 'row 9'), isTrue);
+      expect(measured(atEnd, 'row 7'), isFalse);
+    } finally {
+      semantics.dispose();
+    }
+  });
+}
+
+/// Registers one test per language for [screen]: opened at the design size,
+/// both guidelines and the strict scan at every scroll offset.
+void _audit(AuditScreen screen) {
+  for (final locale in ComponentLayout.locales) {
+    testWidgets(
+      '${screen.name} (${locale.languageCode}): tap targets and labels, '
+      'scrolled through',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        // Disposed in finally so a failure isn't joined by a leaked handle.
+        try {
+          await screen.open(tester, (
+            size: ComponentLayout.designSize,
+            textScale: 1.0,
+            locale: locale,
+          ));
+          expect(tester.takeException(), isNull);
+          // The section really rendered, not an empty frame.
+          if (screen.name.startsWith('gallery: ')) {
+            expect(
+              find.text(screen.name.substring('gallery: '.length)),
+              findsWidgets,
+            );
+          }
+          await auditTapTargets(
+            tester,
+            expectControls: !_sectionsWithoutControls.contains(screen.name),
+          );
+        } finally {
+          semantics.dispose();
+        }
+      },
+    );
+  }
 }
