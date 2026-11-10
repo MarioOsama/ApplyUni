@@ -1,11 +1,14 @@
 import 'package:apply_uni_app/features/apply/domain/repositories/selection_repository.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/clear_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/find_offerings_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/get_programme_labels_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/refresh_selection_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/remove_university_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/start_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/toggle_university_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/watch_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/pick_universities_cubit.dart';
+import 'package:apply_uni_app/features/apply/presentation/bloc/selection_cubit.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -35,3 +38,15 @@ class MockRefreshSelectionUseCase extends Mock
 /// See [PickUniversitiesCubit].
 class MockPickUniversitiesCubit extends MockCubit<PickUniversitiesState>
     implements PickUniversitiesCubit {}
+
+/// See [RemoveUniversityUseCase].
+class MockRemoveUniversityUseCase extends Mock
+    implements RemoveUniversityUseCase {}
+
+/// See [GetProgrammeLabelsUseCase].
+class MockGetProgrammeLabelsUseCase extends Mock
+    implements GetProgrammeLabelsUseCase {}
+
+/// See [SelectionCubit].
+class MockSelectionCubit extends MockCubit<SelectionState>
+    implements SelectionCubit {}

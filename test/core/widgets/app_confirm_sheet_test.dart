@@ -6,9 +6,9 @@ import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/widgets/app_button.dart';
 import 'package:apply_uni_app/core/widgets/app_confirm_sheet.dart';
+import 'package:apply_uni_app/core/widgets/app_sheet_handle.dart';
 import 'package:apply_uni_app/core/widgets/src/icon_bubble.dart';
 import 'package:apply_uni_app/core/widgets/src/interactive_surface.dart';
-import 'package:apply_uni_app/core/widgets/src/sheet_handle.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:apply_uni_app/l10n/app_localizations_ar.dart';
 import 'package:apply_uni_app/l10n/app_localizations_en.dart';
@@ -87,7 +87,7 @@ void main() {
     // first.
     for (final decorative in [
       find.byType(IconBubble),
-      find.byType(SheetHandle),
+      find.byType(AppSheetHandle),
     ]) {
       expect(
         find.descendant(

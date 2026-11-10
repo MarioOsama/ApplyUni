@@ -62,3 +62,15 @@ take a widget where they only took a fixed save callback:
 
 Without them both bars are as before.
 
+## `AppSheetHandle`, `AppShellScaffold.aboveTabBar`, on-navy colours (added at implement, T036, T037)
+
+- `AppSheetHandle`: `src/sheet_handle.dart` made public (it was `SheetHandle`), so the features'
+  own sheets (AP.6, later AP.2) draw the same grip as A.12 / A.13. The four core sheets use it.
+- `AppShellScaffold(..., Widget? aboveTabBar)`: a widget between the tab page and the tab bar
+  (AP.5's selection bar on Explore). The tab bar keeps the bottom inset, so the widget sees none.
+  Without it the shell is as before.
+- `AppColors.onNavyTile` (white at 12%) and `AppColors.onNavyMuted` (white at 80%, about 10:1 on
+  Navy): AP.5's icon tile and second line, derived like `scrim`, for Maro's frame review (T085).
+  AP.5's shadow (`0 8 24`, ink at 22%) is not added: 002 FR-007 allows no new shadow without
+  Maro's approval.
+

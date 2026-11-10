@@ -13,6 +13,8 @@ import 'package:apply_uni_app/app/router/tab_root_page.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
+import 'package:apply_uni_app/features/apply/presentation/bloc/selection_cubit.dart';
+import 'package:apply_uni_app/features/apply/presentation/widgets/selection_bar.dart';
 import 'package:apply_uni_app/features/not_found/presentation/pages/not_found_page.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -89,12 +91,21 @@ abstract final class AppRouter {
           redirect: (_, _) => AppRoutes.explorePath,
         ),
         StatefulShellRoute.indexedStack(
-          builder: (_, _, navigationShell) => BlocProvider<ConnectivityCubit>(
-            // The only getIt call site: a route-scoped cubit (CLAUDE.md §4).
-            // The shell provides it, so every tab page and sub-screen shares
-            // one connectivity watcher for the shell's lifetime.
-            create: (_) => sl<ConnectivityCubit>(),
-            child: ShellPage(navigationShell: navigationShell),
+          builder: (_, _, navigationShell) => MultiBlocProvider(
+            // Route-scoped cubits from getIt (CLAUDE.md §4). The shell
+            // provides them, so every tab page and sub-screen shares one
+            // connectivity watcher, and Explore's selection bar (spec 006,
+            // AP.5) one selection, for the shell's lifetime.
+            providers: [
+              BlocProvider<ConnectivityCubit>(
+                create: (_) => sl<ConnectivityCubit>(),
+              ),
+              BlocProvider<SelectionCubit>(create: (_) => sl<SelectionCubit>()),
+            ],
+            child: ShellPage(
+              navigationShell: navigationShell,
+              exploreBar: const SelectionBar(),
+            ),
           ),
           // AppTab's order is the branch order, which ShellPage relies on.
           branches: [

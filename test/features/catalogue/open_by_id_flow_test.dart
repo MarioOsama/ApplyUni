@@ -41,6 +41,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/fake_http_client_adapter.dart';
 import '../../helpers/mocks.dart';
+import '../../helpers/no_selection.dart';
 import '../../helpers/pump_app.dart';
 import '../auth/auth_api_harness.dart';
 import '../auth/auth_bloc_setup.dart';
@@ -102,6 +103,7 @@ void main() {
       )
       ..registerFactory<ConnectivityCubit>(() => connectivityCubit);
     registerCatalogueDependencies(sl);
+    registerNoSelection();
   });
 
   tearDown(() async {

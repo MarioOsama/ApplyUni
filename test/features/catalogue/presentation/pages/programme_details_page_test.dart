@@ -607,6 +607,32 @@ void main() {
       expectNoOverflow(tester);
     });
 
+    testWidgets("the overlay sees no bottom inset: P.1's action bar below "
+        'it pads the inset once', (tester) async {
+      tester.view.padding = const FakeViewPadding(bottom: 34);
+      addTearDown(tester.view.resetPadding);
+      final seen = <double>[];
+      await pumpDetails(
+        tester,
+        _loaded(),
+        slots: (page) => CatalogueSlots(
+          bottomOverlay: (_) => Builder(
+            builder: (context) {
+              seen.add(MediaQuery.paddingOf(context).bottom);
+              return const SizedBox(key: overlayKey, height: 40);
+            },
+          ),
+          child: page,
+        ),
+      );
+      expect(seen, isNotEmpty);
+      expect(seen.toSet(), {0.0});
+      expect(
+        tester.getRect(find.byType(AppActionBar)).bottom,
+        ComponentLayout.designSize.height,
+      );
+    });
+
     testWidgets('the overlay shows while loading and on the framed states', (
       tester,
     ) async {

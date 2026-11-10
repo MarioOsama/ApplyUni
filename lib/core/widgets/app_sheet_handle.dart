@@ -7,9 +7,12 @@ import 'package:flutter/widgets.dart';
 /// The grip at the top of a bottom sheet (A.12, A.13): a lineStrong pill,
 /// 8 below the sheet's edge. Decorative: the sheet's close control is what
 /// screen readers use.
-class SheetHandle extends StatelessWidget {
+///
+/// Public since spec 006 (it was `src/`'s `SheetHandle`): the features'
+/// own sheets (AP.2, AP.6) draw the same grip.
+class AppSheetHandle extends StatelessWidget {
   /// Creates the handle.
-  const SheetHandle({super.key});
+  const AppSheetHandle({super.key});
 
   @override
   Widget build(BuildContext context) {

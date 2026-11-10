@@ -21,11 +21,12 @@ String _childText(AppTab tab) => '${tab.name} child';
 /// It stands alone rather than using `AppRouter.create`, so these tests pin
 /// [ShellPage]'s own binding; the full shell suite runs against the real
 /// router (T067).
-GoRouter _router() => GoRouter(
+GoRouter _router({Widget? exploreBar}) => GoRouter(
   initialLocation: AppTab.explore.path,
   routes: [
     StatefulShellRoute.indexedStack(
-      builder: (context, state, shell) => ShellPage(navigationShell: shell),
+      builder: (context, state, shell) =>
+          ShellPage(navigationShell: shell, exploreBar: exploreBar),
       branches: [
         for (final tab in AppTab.values)
           StatefulShellBranch(
@@ -51,8 +52,9 @@ GoRouter _router() => GoRouter(
 Future<GoRouter> _pumpShell(
   WidgetTester tester, {
   Locale locale = const Locale('en'),
+  Widget? exploreBar,
 }) async {
-  final router = _router();
+  final router = _router(exploreBar: exploreBar);
   addTearDown(router.dispose);
   await tester.pumpRouterApp(router, locale: locale);
   return router;
@@ -150,6 +152,44 @@ void main() {
 
       expect(handled, isFalse);
       expect(find.text(_rootText(AppTab.explore)), findsOneWidget);
+    });
+  });
+
+  group('the Explore bar (spec 006, AP.5)', () {
+    const bar = SizedBox(key: Key('bar'), height: 60);
+
+    AppShellScaffold shell(WidgetTester tester) =>
+        tester.widget<AppShellScaffold>(find.byType(AppShellScaffold));
+
+    testWidgets("sits above the tab bar on Explore's root and its "
+        'sub-screens, and on no other tab (FR-006)', (tester) async {
+      final router = await _pumpShell(tester, exploreBar: bar);
+      expect(shell(tester).aboveTabBar, same(bar));
+      expect(
+        tester.getRect(find.byKey(const Key('bar'))).bottom,
+        moreOrLessEquals(tester.getRect(find.byType(AppTabBar)).top),
+      );
+
+      router.go('${AppTab.explore.path}/child');
+      await tester.pumpAndSettle();
+      expect(find.text(_childText(AppTab.explore)), findsOneWidget);
+      expect(find.byKey(const Key('bar')), findsOneWidget);
+
+      for (final tab in AppTab.values.skip(1)) {
+        await tester.tap(find.text(tab.label(en)));
+        await tester.pumpAndSettle();
+        expect(shell(tester).aboveTabBar, isNull, reason: tab.name);
+        expect(find.byKey(const Key('bar')), findsNothing, reason: tab.name);
+      }
+
+      await tester.tap(find.text(AppTab.explore.label(en)));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('bar')), findsOneWidget);
+    });
+
+    testWidgets('without one, nothing above the tab bar', (tester) async {
+      await _pumpShell(tester);
+      expect(shell(tester).aboveTabBar, isNull);
     });
   });
 }

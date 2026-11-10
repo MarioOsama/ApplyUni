@@ -144,7 +144,9 @@ class UniversityDetailsView extends StatelessWidget {
           SizedBox(height: AppSpacing.s16),
           UniversityStatTiles(university: university),
         ],
-        if (card != null) ...[SizedBox(height: AppSpacing.s16), card],
+        // The card brings its own gap above it, so it can build to
+        // nothing while the university isn't selected.
+        ?card,
         if (description != null && description.trim().isNotEmpty) ...[
           SizedBox(height: AppSpacing.s16),
           ReadMoreText(

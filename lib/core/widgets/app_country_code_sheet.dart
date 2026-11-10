@@ -7,11 +7,11 @@ import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/theme/app_typography.dart';
 import 'package:apply_uni_app/core/widgets/app_empty_state.dart';
+import 'package:apply_uni_app/core/widgets/app_sheet_handle.dart';
 import 'package:apply_uni_app/core/widgets/src/country_row.dart';
 import 'package:apply_uni_app/core/widgets/src/country_search_field.dart';
 import 'package:apply_uni_app/core/widgets/src/country_sheet_entry.dart';
 import 'package:apply_uni_app/core/widgets/src/nav_leading_button.dart';
-import 'package:apply_uni_app/core/widgets/src/sheet_handle.dart';
 import 'package:flutter/material.dart';
 
 /// One country in an [AppCountryCodeSheet]: what picking it returns, its
@@ -157,7 +157,7 @@ class _AppCountryCodeSheetState<T> extends State<AppCountryCodeSheet<T>> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SheetHandle(),
+          const AppSheetHandle(),
           Padding(
             padding: EdgeInsetsDirectional.only(
               top: AppSpacing.s6,

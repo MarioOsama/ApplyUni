@@ -70,7 +70,16 @@ class ProgrammeDetailsView extends StatelessWidget {
     final programme = state?.programme;
     final onRefresh = this.onRefresh;
     final slots = CatalogueSlots.maybeOf(context);
-    final overlay = slots?.bottomOverlay?.call(context);
+    // P.1's action bar below it pads the bottom inset, so the overlay
+    // mustn't again.
+    final overlay = switch (slots?.bottomOverlay?.call(context)) {
+      null => null,
+      final bar => MediaQuery.removePadding(
+        context: context,
+        removeBottom: true,
+        child: bar,
+      ),
+    };
     if (state == null || programme == null || onRefresh == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -12,6 +12,7 @@ import '../../helpers/component_harness.dart';
 
 const double _homeInset = 34;
 const _childKey = Key('child');
+const _aboveKey = Key('above');
 
 List<AppTabItem> _tabs(BuildContext context) {
   final l10n = context.l10n;
@@ -33,6 +34,7 @@ WidgetBuilder _shell({
   int current = 0,
   ValueChanged<int>? onTabSelected,
   ValueChanged<double>? seenInset,
+  Widget? aboveTabBar,
 }) =>
     (context) => MediaQuery(
       data: MediaQuery.of(context).copyWith(
@@ -43,6 +45,7 @@ WidgetBuilder _shell({
         currentIndex: current,
         onTabSelected: onTabSelected ?? (_) {},
         tabs: _tabs(context),
+        aboveTabBar: aboveTabBar,
         child: Builder(
           builder: (context) {
             seenInset?.call(MediaQuery.paddingOf(context).bottom);
@@ -138,6 +141,57 @@ void main() {
         expect(first, lessThan(width / 2));
         expect(first, lessThan(last));
       }
+    });
+  });
+
+  group('aboveTabBar', () {
+    for (final inset in [0.0, _homeInset]) {
+      testWidgets('inset $inset: sits between the child and the tab bar and '
+          'sees no inset', (tester) async {
+        late double above;
+        await forEachLayout(
+          tester,
+          _shell(
+            inset: inset,
+            aboveTabBar: Builder(
+              builder: (context) {
+                above = MediaQuery.paddingOf(context).bottom;
+                return const SizedBox(key: _aboveKey, height: 60);
+              },
+            ),
+          ),
+          gutter: false,
+          (layout) {
+            expectNoOverflow(tester);
+            final child = tester.getRect(find.byKey(_childKey));
+            final slot = tester.getRect(find.byKey(_aboveKey));
+            final bar = tester.getRect(find.byType(AppTabBar));
+            final screen = tester.getRect(find.byType(AppShellScaffold));
+            expect(child.bottom, moreOrLessEquals(slot.top));
+            expect(slot.bottom, moreOrLessEquals(bar.top));
+            expect(slot.width, moreOrLessEquals(screen.width));
+            expect(bar.bottom, moreOrLessEquals(screen.bottom));
+            expect(
+              bar.height,
+              greaterThanOrEqualTo(AppSizes.tabBarContent + inset),
+            );
+            expect(above, 0);
+          },
+        );
+      });
+    }
+
+    testWidgets('one that builds to nothing leaves the child down to the '
+        'tab bar', (tester) async {
+      await pumpComponent(
+        tester,
+        _shell(aboveTabBar: const SizedBox.shrink()),
+        gutter: false,
+      );
+      expect(
+        tester.getRect(find.byKey(_childKey)).bottom,
+        moreOrLessEquals(tester.getRect(find.byType(AppTabBar)).top),
+      );
     });
   });
 }

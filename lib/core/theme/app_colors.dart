@@ -113,4 +113,12 @@ abstract final class AppColors {
   /// sheet frames draw it (A.12, A.13). Not a tokens.json colour, but
   /// derived from one, so it is a getter (`Color.withValues` is not const).
   static Color get scrim => ink.withValues(alpha: 0.45);
+
+  /// [white] at 12% on Navy: the selection bar's icon tile (spec 006,
+  /// AP.5, a Claude-drawn frame). Derived like [scrim].
+  static Color get onNavyTile => white.withValues(alpha: 0.12);
+
+  /// [white] at 80% on Navy: the selection bar's second line (AP.5). On
+  /// Navy it is about 10:1, so it still passes AA as small text.
+  static Color get onNavyMuted => white.withValues(alpha: 0.8);
 }

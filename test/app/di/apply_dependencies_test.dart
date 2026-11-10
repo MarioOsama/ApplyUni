@@ -9,6 +9,7 @@ import 'package:apply_uni_app/features/apply/data/selection_store.dart';
 import 'package:apply_uni_app/features/apply/domain/repositories/selection_repository.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/clear_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/find_offerings_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/get_programme_labels_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/refresh_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/remove_university_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/start_selection_usecase.dart';
@@ -16,6 +17,7 @@ import 'package:apply_uni_app/features/apply/domain/usecases/toggle_university_u
 import 'package:apply_uni_app/features/apply/domain/usecases/watch_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/apply_starter_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/pick_universities_cubit.dart';
+import 'package:apply_uni_app/features/apply/presentation/bloc/selection_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -65,6 +67,7 @@ void main() {
     expect(locator<WatchSelectionUseCase>(), isNotNull);
     expect(locator<ClearSelectionUseCase>(), isNotNull);
     expect(locator<RefreshSelectionUseCase>(), isNotNull);
+    expect(locator<GetProgrammeLabelsUseCase>(), isNotNull);
     expect(
       identical(
         locator<FindOfferingsUseCase>(),
@@ -81,7 +84,17 @@ void main() {
     final c = locator<ApplyStarterCubit>();
     final d = locator<ApplyStarterCubit>();
     expect(identical(c, d), isFalse);
-    await Future.wait([a.close(), b.close(), c.close(), d.close()]);
+    final e = locator<SelectionCubit>();
+    final f = locator<SelectionCubit>();
+    expect(identical(e, f), isFalse);
+    await Future.wait([
+      a.close(),
+      b.close(),
+      c.close(),
+      d.close(),
+      e.close(),
+      f.close(),
+    ]);
   });
 
   test('signing out clears the selection; expiry keeps it (R5)', () async {

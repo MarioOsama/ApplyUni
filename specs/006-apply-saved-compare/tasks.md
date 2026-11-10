@@ -374,31 +374,54 @@ universities with APU "Your pick"; 5 ticked → AP.4; Done.
 **Independent test**: spec US2 — 3 picked → bar "3 of 5" on Explore, U.7 card, AP.6 lists 3,
 remove one → "2 of 5" everywhere.
 
-- [ ] T033 [US2] `SelectionCubit` (watches the selection; `remove`, `clear`) in
+- [X] T033 [US2] `SelectionCubit` (watches the selection; `remove`, `clear`) in
   `lib/features/apply/presentation/bloc/selection_cubit.dart` / `selection_state.dart`. Test:
   `test/features/apply/presentation/bloc/selection_cubit_test.dart`.
 
-- [ ] T034 [P] [US2] `SelectionBar` (AP.5: icon, programme name in two lines then ellipsis,
+- [X] T034 [P] [US2] `SelectionBar` (AP.5: icon, programme name in two lines then ellipsis,
   "{n} of 5 universities", Review) in `lib/features/apply/presentation/widgets/selection_bar.dart`;
   hidden with no selection. Test: `test/features/apply/presentation/widgets/selection_bar_test.dart`
   (PTS, long name, RTL).
 
-- [ ] T035 [P] [US2] U.7's "In your application" card (AP.5: programme name, "In your
+- [X] T035 [P] [US2] U.7's "In your application" card (AP.5: programme name, "In your
   application", Remove; only when that university is selected) in
   `lib/features/apply/presentation/widgets/in_application_card.dart`. Test:
   `test/features/apply/presentation/widgets/in_application_card_test.dart`.
 
-- [ ] T036 [US2] Selection sheet AP.6 in `lib/features/apply/presentation/widgets/selection_sheet.dart`
+- [X] T036 [US2] Selection sheet AP.6 in `lib/features/apply/presentation/widgets/selection_sheet.dart`
   (`showSelectionSheet`): programme card with Change (closes, goes to Explore: US3 #4), "{n} of 5",
   rows with remove (last one → clears and closes), "Add universities" (fewer than 5 → AP.3),
   "Continue · {n} universities" calling an `onContinue` callback (wired in US4 / US6). Test:
   `test/features/apply/presentation/widgets/selection_sheet_test.dart` (PTS; many universities
   scroll).
 
-- [ ] T037 [US2] Show the bar: above the tab bar in `lib/app/router/shell_page.dart` (tab screens),
+- [X] T037 [US2] Show the bar: above the tab bar in `lib/app/router/shell_page.dart` (tab screens),
   and through `bottomOverlay` / `universityCard` in `lib/app/router/catalogue_slot_builders.dart`
   (U.4, U.7, P.2, P.1); its Review opens AP.6. Tests: `test/app/router/shell_page_test.dart`,
   extend `test/app/router/catalogue_slot_builders_test.dart`.
+  *Notes (implement)*:
+  - **Bar on tabs**: the shell shows it while Explore's branch is current (its root and the field
+    results), not on Saved, Applications or Profile: FR-006 names only Explore among the tab
+    screens. `ShellPage(exploreBar:)`; a one-line change if Maro wants it on every tab.
+  - **Continue** on AP.6 takes an `onContinue` callback; until US4 / US6 wire it, Continue only
+    closes the sheet (no route to `/apply` yet).
+  - **Whole bar is one button**: a tap anywhere opens AP.6; screen readers hear
+    `applyBarLabel` with "Review" as the action hint. The frame's bar shadow is left out (002
+    FR-007 allows no new shadow without Maro's approval); two derived colours were added for the
+    bar, `AppColors.onNavyTile` (white 12%) and `AppColors.onNavyMuted` (white 80%).
+  - **Shared changes**: `src/sheet_handle.dart` became the public `AppSheetHandle` (AP.6 draws
+    the same grip; features can't import `src/`); `AppShellScaffold` gained `aboveTabBar`.
+  - **Insets**: the bar pads the bottom inset itself (U.4, U.7, P.2 host it as the scaffold's
+    bottom bar); P.1 and the shell strip it, since their own bar below pads it. With no
+    selection the `bottomOverlay` slot is null, not an empty bar: a scaffold with any bottom bar
+    drops its body's inset (`CatalogueSlotBuilders.wrap` rebuilds the slots when a selection
+    starts or ends).
+  - **U.7's card** brings its own 16 gap, so U.7 is unchanged while the university isn't
+    selected. AP.6's meta line names the level and field from the catalogue's lists
+    (`GetProgrammeLabelsUseCase`: the Arabic level name in Arabic), falling back to the
+    programme's own names.
+  - Tests that open Explore's shell register a `SelectionCubit` with no selection
+    (`test/helpers/no_selection.dart`, called by `registerFakeExplore`).
 
 **Checkpoint**: US2 independent test passes.
 

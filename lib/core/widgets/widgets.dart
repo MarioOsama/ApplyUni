@@ -39,6 +39,7 @@ export 'package:apply_uni_app/core/widgets/app_picker_sheet.dart';
 export 'package:apply_uni_app/core/widgets/app_progress_segments.dart';
 export 'package:apply_uni_app/core/widgets/app_scaffold.dart';
 export 'package:apply_uni_app/core/widgets/app_search_field.dart';
+export 'package:apply_uni_app/core/widgets/app_sheet_handle.dart';
 export 'package:apply_uni_app/core/widgets/app_shell_scaffold.dart';
 export 'package:apply_uni_app/core/widgets/app_shimmer.dart';
 export 'package:apply_uni_app/core/widgets/app_skeleton_card.dart';

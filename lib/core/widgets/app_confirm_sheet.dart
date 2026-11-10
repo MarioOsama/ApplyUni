@@ -7,8 +7,8 @@ import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/widgets/app_button.dart';
+import 'package:apply_uni_app/core/widgets/app_sheet_handle.dart';
 import 'package:apply_uni_app/core/widgets/src/icon_bubble.dart';
-import 'package:apply_uni_app/core/widgets/src/sheet_handle.dart';
 import 'package:flutter/material.dart';
 
 /// Opens an [AppConfirmSheet] and returns `true` when the student confirms,
@@ -99,7 +99,7 @@ class AppConfirmSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SheetHandle(),
+            const AppSheetHandle(),
             Padding(
               padding: EdgeInsetsDirectional.only(
                 top: AppSpacing.s20,

@@ -44,7 +44,12 @@ class CatalogueSlots extends InheritedWidget {
   `app/router/catalogue_slot_builders.dart` and only read those cubits from context.
 - Absent → every slot is empty; 005's behaviour and tests are unchanged, except P.1's Apply,
   which becomes a no-op without `onApply` (P.6 is gone).
-- The tab shell shows the selection bar above the tab bar itself (app layer).
+- The tab shell shows the selection bar above the tab bar itself (app layer), while Explore's
+  branch is current.
+- (Implement, T037) `universityCard` brings its own gap above it, so it can build to nothing;
+  `bottomOverlay` pads the bottom inset itself, and P.1 strips it, since P.1's action bar below
+  pads it. With no selection `bottomOverlay` is null (an empty bottom bar would still drop the
+  page's inset).
 
 ## 3. Sign-out and expiry
 

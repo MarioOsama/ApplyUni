@@ -1,20 +1,46 @@
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/catalogue_slot_builders.dart';
+import 'package:apply_uni_app/core/utils/bidi.dart';
+import 'package:apply_uni_app/features/apply/data/repositories/selection_repository_impl.dart';
+import 'package:apply_uni_app/features/apply/data/selection_store.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/programme_labels.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/clear_selection_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/remove_university_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/watch_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/apply_starter_cubit.dart';
+import 'package:apply_uni_app/features/apply/presentation/bloc/selection_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/apply_action.dart';
+import 'package:apply_uni_app/features/apply/presentation/widgets/in_application_card.dart';
+import 'package:apply_uni_app/features/apply/presentation/widgets/selection_bar.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/catalogue_slots.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 
 import '../../features/apply/apply_mocks.dart';
+import '../../features/apply/apply_samples.dart';
+import '../../helpers/pump_app.dart';
 
 void main() {
   late ApplyStarterCubit starter;
+  late SelectionRepositoryImpl selection;
 
   setUp(() {
     starter = ApplyStarterCubit(MockStartSelectionUseCase());
-    sl.registerFactory<ApplyStarterCubit>(() => starter);
+    selection = SelectionRepositoryImpl(SelectionStore());
+    final labels = MockGetProgrammeLabelsUseCase();
+    when(labels.call).thenAnswer((_) async => ProgrammeLabels.none);
+    sl
+      ..registerFactory<ApplyStarterCubit>(() => starter)
+      ..registerFactory<SelectionCubit>(
+        () => SelectionCubit(
+          watchSelection: WatchSelectionUseCase(selection),
+          removeUniversity: RemoveUniversityUseCase(selection),
+          clearSelection: ClearSelectionUseCase(selection),
+          getLabels: labels,
+        ),
+      );
   });
 
   tearDown(sl.reset);
@@ -34,15 +60,17 @@ void main() {
     return seen;
   }
 
-  testWidgets("P.1's Apply is apply's startApplying (US1); the other slots "
-      'stay empty until their stories fill them', (tester) async {
+  testWidgets("P.1's Apply is startApplying (US1); the bottom overlay is the "
+      "selection bar and U.7's card the application card (US2); the other "
+      'slots stay empty until their stories fill them', (tester) async {
+    selection.start(ApplySamples.selection());
     final slots = await pumpSlots(tester);
     expect(slots, isNotNull);
     expect(slots?.onApply, same(startApplying));
+    expect(slots?.bottomOverlay, same(selectionBar));
+    expect(slots?.universityCard, same(inApplicationCard));
     expect(slots?.programmeHeroAction, isNull);
     expect(slots?.programmeBarLeading, isNull);
-    expect(slots?.universityCard, isNull);
-    expect(slots?.bottomOverlay, isNull);
     expect(slots?.onProgrammeOpened, isNull);
   });
 
@@ -71,11 +99,98 @@ void main() {
     expect(made, 1);
   });
 
+  testWidgets('no selection: no bottom overlay at all', (tester) async {
+    final slots = await pumpSlots(tester);
+    expect(slots?.bottomOverlay, isNull);
+    expect(slots?.universityCard, same(inApplicationCard));
+  });
+
   testWidgets('a rebuild keeps the same slots, so the pages under them '
       "aren't told to rebuild", (tester) async {
+    selection.start(ApplySamples.selection());
     final first = await pumpSlots(tester);
     final second = await pumpSlots(tester);
     expect(second?.onApply, same(first?.onApply));
+    expect(second?.bottomOverlay, same(first?.bottomOverlay));
+    expect(second?.universityCard, same(first?.universityCard));
     expect(second?.updateShouldNotify(first!), isFalse);
+  });
+
+  testWidgets('the bar and the card read the selection the wrapper '
+      'provides: shown for a selection, gone without one', (tester) async {
+    selection.start(ApplySamples.selection([1, 2]));
+    await tester.pumpApp(
+      CatalogueSlotBuilders.wrap(
+        Builder(
+          builder: (context) => Scaffold(
+            body: Column(
+              children: [
+                inApplicationCard(context, 1),
+                inApplicationCard(context, 9),
+              ],
+            ),
+            bottomNavigationBar: CatalogueSlots.bottomOverlayOf(context),
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(SelectionBar), findsOneWidget);
+    expect(find.text(ltr('Diploma in Accounting')), findsNWidgets(2));
+    expect(find.byType(InApplicationCard), findsNWidgets(2));
+
+    selection.clear();
+    await tester.pumpAndSettle();
+    expect(find.text(ltr('Diploma in Accounting')), findsNothing);
+  });
+
+  group("a page's bottom inset (Scaffold drops the body's when it has a "
+      'bottom bar)', () {
+    Future<List<double>> pumpPage(WidgetTester tester) async {
+      tester.view.padding = const FakeViewPadding(bottom: 34);
+      addTearDown(tester.view.resetPadding);
+      final seen = <double>[];
+      await tester.pumpApp(
+        CatalogueSlotBuilders.wrap(
+          Builder(
+            builder: (context) => Scaffold(
+              body: Builder(
+                builder: (context) {
+                  seen.add(MediaQuery.paddingOf(context).bottom);
+                  return const SizedBox.expand();
+                },
+              ),
+              bottomNavigationBar: CatalogueSlots.bottomOverlayOf(context),
+            ),
+          ),
+        ),
+      );
+      return seen;
+    }
+
+    Scaffold scaffold(WidgetTester tester) =>
+        tester.widget<Scaffold>(find.byType(Scaffold).last);
+
+    testWidgets('no selection: no bottom bar, so the body keeps the inset', (
+      tester,
+    ) async {
+      final seen = await pumpPage(tester);
+      expect(scaffold(tester).bottomNavigationBar, isNull);
+      expect(seen.last, 34);
+    });
+
+    testWidgets('a selection brings the bar; clearing it takes it away', (
+      tester,
+    ) async {
+      final seen = await pumpPage(tester);
+      selection.start(ApplySamples.selection());
+      await tester.pumpAndSettle();
+      expect(scaffold(tester).bottomNavigationBar, isA<SelectionBar>());
+      expect(find.text(ltr('Diploma in Accounting')), findsOneWidget);
+
+      selection.clear();
+      await tester.pumpAndSettle();
+      expect(scaffold(tester).bottomNavigationBar, isNull);
+      expect(seen.last, 34);
+    });
   });
 }

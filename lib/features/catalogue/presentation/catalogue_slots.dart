@@ -34,11 +34,16 @@ class CatalogueSlots extends InheritedWidget {
   final Future<void> Function(BuildContext context, Programme programme)?
   onApply;
 
-  /// U.7: a card under the stat tiles (AP.5's "add to your application").
+  /// U.7: a card under the stat tiles (AP.5's "In your application"). It
+  /// brings its own gap above it, so it can build to nothing.
   final Widget Function(BuildContext context, int universityId)? universityCard;
 
   /// U.4, U.7, P.2 and P.1: a bar at the bottom of the screen (the
   /// selection bar, AP.5), above P.1's action bar.
+  ///
+  /// Leave it null while there is nothing to show, rather than building an
+  /// empty widget: a scaffold with any bottom bar takes the bottom inset
+  /// away from its body.
   final Widget Function(BuildContext context)? bottomOverlay;
 
   /// P.1: called once when the programme has loaded (a pending save from

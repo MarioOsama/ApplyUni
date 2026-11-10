@@ -4,6 +4,7 @@ import 'package:apply_uni_app/features/apply/data/selection_store.dart';
 import 'package:apply_uni_app/features/apply/domain/repositories/selection_repository.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/clear_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/find_offerings_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/get_programme_labels_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/refresh_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/remove_university_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/start_selection_usecase.dart';
@@ -11,6 +12,7 @@ import 'package:apply_uni_app/features/apply/domain/usecases/toggle_university_u
 import 'package:apply_uni_app/features/apply/domain/usecases/watch_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/apply_starter_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/pick_universities_cubit.dart';
+import 'package:apply_uni_app/features/apply/presentation/bloc/selection_cubit.dart';
 import 'package:get_it/get_it.dart';
 
 /// Registers the apply feature (spec 006): the selection, the search for
@@ -52,6 +54,9 @@ void registerApplyDependencies(GetIt sl) {
     ..registerLazySingleton<RefreshSelectionUseCase>(
       () => RefreshSelectionUseCase(sl()),
     )
+    ..registerLazySingleton<GetProgrammeLabelsUseCase>(
+      () => GetProgrammeLabelsUseCase(sl()),
+    )
     ..registerFactory<ApplyStarterCubit>(() => ApplyStarterCubit(sl()))
     ..registerFactory<PickUniversitiesCubit>(
       () => PickUniversitiesCubit(
@@ -61,6 +66,14 @@ void registerApplyDependencies(GetIt sl) {
         clearSelection: sl(),
         refreshSelection: sl(),
         getConnectivity: sl(),
+      ),
+    )
+    ..registerFactory<SelectionCubit>(
+      () => SelectionCubit(
+        watchSelection: sl(),
+        removeUniversity: sl(),
+        clearSelection: sl(),
+        getLabels: sl(),
       ),
     );
   sl<UserDataCleaner>().register(store);
