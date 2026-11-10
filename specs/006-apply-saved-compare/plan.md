@@ -1,0 +1,282 @@
+# Implementation Plan: Multi-Select Apply, Favourite Programmes & Compare
+
+**Branch**: `006-apply-saved-compare` | **Date**: 2026-11-10 | **Spec**: [spec.md](spec.md)
+
+**Input**: Feature specification from `specs/006-apply-saved-compare/spec.md`
+
+## Summary
+
+Students pick **one programme** and send it to **up to 5 universities** that offer it (same level,
+same name), in one application, with a review step and a pre-filled form. They keep a **Saved**
+list of programmes on their account, and **compare** up to 3 programmes side by side (guests too).
+
+Approach:
+
+- **Three new features**: `apply` (selection, form, review, sent, past applications), `saved`
+  (wishlist, Saved tab, heart), `compare` (comparison screen). Each has its own in-memory store
+  with a stream, read by route-scoped cubits: no third global bloc (research R3, R4).
+- **Catalogue screens get slots** (`CatalogueSlots`): the app layer plugs in the heart, the
+  compare button, Apply's handler, U.7's card and the selection bar, so `catalogue` imports no
+  other feature (R3). P.6 is removed.
+- **Finding offerings**: `programs?q={name}&degree={level}`, every page through 005's pool, then
+  the exact-name rule and one record per university (first with a fee) (R6).
+- **Applying** sends `{fullName, phone (+international), programId, programName,
+  universityIds}`, never `countryCode` (R2, R7). Past applications are read for the duplicate
+  warning and the lost-reply check; their **list shape is PROVISIONAL** (R8).
+- **Saved** loads the wishlist once per session (its items carry a programme summary), with
+  optimistic add / remove / undo and the named 400s mapped (R9).
+- **Sign-out cleanup**: a new `UserDataCleaner` in `core/storage/` that auth calls; apply and
+  saved register (R5).
+- **Shared components**: `AppSnackbar` gains a neutral tone and an action; new `AppCheckboxRow`,
+  `AppSwitchRow`; `AppIconButton` gains a selected state (R13).
+
+**Captured on 2026-11-10** on the dev server: 51 requests (three throwaway students, the last for
+one confirmation send with the app's exact body), logged in
+`api-samples-2026-11-10.json` (research R1). The wishlist endpoints are listed in research R1.
+
+**Plan-time answers from Maro (2026-11-10)**, recorded in the spec and CLAUDE.md §15:
+
+- the server keeps one application per student today: **the backend changes to one record per
+  send**; 006 builds the list PROVISIONAL and its release waits (new §15 blocker);
+- `countryCode` gives 500: **the code goes inside the phone number**;
+- reuse of 005's `programs` (with `q`), `programs/{id}`, `Universities` approved and listed in row
+  006;
+- the parts with no frame are **drawn from the tokens** for his review.
+
+**Baseline**: stacked on `005-university-discovery` (PR #6, open); rebased onto `dev` once 005
+merges; the PR targets `dev`.
+
+### Corrections to the brief
+
+- **`SessionCleaner` doesn't exist**; 006 adds `UserDataCleaner` (R5).
+- `AppLoginRequiredPrompt` is `requireAccount` + `AppAccountPromptSheet`; the "ApplySelection hook"
+  is `ApplyRequest` + P.6's route (both removed); `GetUniversityById` is
+  `CatalogueRepository.getUniversity`; the FormzInputs are `PhoneInput` / `NameInput` in auth's
+  presentation (`PhoneInput` moves to `core/utils/`) (research R0, R12).
+- **The wishlist endpoints are on the dev Swagger and, since 2026-11-10, the prod Swagger** (R1).
+
+## Technical Context
+
+**Language/Version**: Dart 3.9.2, Flutter 3.35.5 (FVM)
+
+**Primary Dependencies**: the approved set in `pubspec.yaml` (`flutter_bloc`, `get_it`, `dio`,
+`go_router`, `freezed`, `json_serializable`, `fpdart`, `formz`, `flutter_secure_storage`,
+`flutter_screenutil`, `shimmer`, `intl`). **No package change.**
+
+**Storage**: in memory (selection, draft, comparison, Saved cache); the student's phone added to
+the existing secure-storage session record. Nothing new on disk.
+
+**Testing**: `flutter_test`, `bloc_test`, `mocktail`; fixtures in `test/fixtures/api/{saved,apply,
+catalogue}/`.
+
+**Target Platform**: Android and iOS phones (402 × 874 design; 360 × 640 checked).
+
+**Project Type**: mobile app (Flutter), feature-first Clean Architecture.
+
+**Performance Goals**: heart and compare taps update in < 0.2 s (SC-005); AP.3's offerings in
+~1 s for a one-page programme on a warm server (2 pages at most in the catalogue today); a send
+under 2 s on dev (captured ≤ 1.3 s).
+
+**Constraints**: CLAUDE.md v1.15; no PII in logs (`Redactor` already masks `name`/`phone` keys);
+EN/AR RTL; text scale 1.3.
+
+**Scale/Scope**: 13 apply frames, 9 Saved frames, 6 compare frames; 3 new features; 4 shared
+component changes; ~60 new strings.
+
+## Constitution Check
+
+*Gate: checked before Phase 0 and again after Phase 1 (this plan).*
+
+**Scope & workflow**
+
+- [x] Next spec in the roadmap (006, CLAUDE.md v1.15).
+- [x] `spec.md` has no packages, classes or paths (endpoint names only in research/contracts).
+- [x] Nothing guessed: every reply captured; the list shape of `Application/mine` and a null
+      wishlist `program` are **PROVISIONAL** (below).
+- [x] Endpoints: all in row 006 (v1.15, incl. the catalogue reuse approved 2026-11-10).
+      `Dropdowns/Countries` is listed but not used (empty on dev).
+- [x] Registration untouched (only `Student` reads one more field from the sign-in reply).
+
+**Stack & dependencies**
+
+- [x] Pinned stack; no package added, removed or swapped.
+
+**Architecture & state**
+
+- [x] Feature-first folders (`features/apply|saved|compare/`); `core/` gains files in existing
+      folders only (`core/storage/`, `core/utils/`, `core/widgets/`).
+- [x] Domain pure Dart; DTOs in `data/`; repositories return `Future<Either<Failure, T>>`.
+- [x] Cubits/Blocs use use cases only. Cross-feature: domain → catalogue domain only (§4 "domain
+      contract"); presentation joins through `CatalogueSlots`, composed in `app/router/`.
+- [x] Bloc vs Cubit: `PickUniversitiesCubit`, `SelectionCubit` (bar/sheet), `ApplyFormCubit`,
+      `ReviewCubit` (send, `FormzSubmissionStatus`), `SavedCubit` (list), `HeartCubit`,
+      `CompareCubit`: Cubits (no debounced or paged event streams). States `freezed`; form inputs
+      `FormzInput` (`FullNameInput`, `PhoneInput`).
+- [x] DI: `app/di/apply_dependencies.dart`, `saved_dependencies.dart`,
+      `compare_dependencies.dart`; stores, data sources, repositories, use cases lazy singletons;
+      cubits factories. Still exactly two global blocs.
+
+**API contract & networking**
+
+- [x] Captures done first (R1); fixtures + parsing tests are the first data-layer tasks.
+- [x] PROVISIONAL items listed below as release blockers.
+- [x] No integer enums mapped.
+- [x] New endpoint constants in `api_endpoints.dart`; envelope in `core/network/`; `Env` base URL.
+- [x] 401 → 003's expiry; default timeouts (sends ≤ 1.3 s captured).
+- [x] No uploads.
+
+**Security & privacy**
+
+- [x] The phone joins the secure-storage session; no PII logged (R14); drafts in memory only and
+      cleared on sign-out (R5).
+- [x] No documents, no permissions, no secrets.
+
+**UI & localization**
+
+- [x] Frames linked in spec Design Sources; frameless parts approved token-drawn (Complexity
+      Tracking).
+- [x] AP.3, Saved and Compare cover loading / empty / error / offline; Review covers sending,
+      failed, offline.
+- [x] Tokens and `core/widgets/` only; new shared components per R13.
+- [x] ARB EN + AR; directional layouts; the compare table mirrors; Western digits (005).
+- [x] 48 × 48 targets, semantic labels on heart / compare / remove / checkbox, text scale 1.3.
+
+**Testing & delivery**
+
+- [x] Tests per quickstart "Automated checks"; ≥ 80% targets reachable (stores and cubits are
+      plain Dart).
+- [x] Branch `006-apply-saved-compare`, Conventional Commits, one PR into `dev`.
+
+Re-check after Phase 1: **pass**, with the exceptions in Complexity Tracking.
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/006-apply-saved-compare/
+├── spec.md
+├── plan.md                      # this file
+├── research.md                  # R0–R15, captures
+├── data-model.md
+├── quickstart.md
+├── backend-note.md              # for the backend team
+├── api-samples-2026-11-10.json  # redacted capture log (51 requests)
+├── contracts/
+│   ├── apply-saved-api.md
+│   ├── routing-and-slots.md
+│   └── shared-components.md
+├── checklists/requirements.md
+└── tasks.md                     # /speckit-tasks
+```
+
+### Source Code (repository root)
+
+```text
+lib/
+  app/
+    di/{apply,saved,compare}_dependencies.dart        # new; injection.dart calls them
+    router/
+      apply_routes.dart                               # /apply, /apply/review, /apply/sent
+      catalogue_slot_builders.dart                    # slot widgets reading the cubits from context
+      catalogue_routes.dart                           # page builders wrap pages in the cubits + CatalogueSlots;
+                                                      # + pick-universities, compare; P.6 removed; save=1
+      route_access.dart                               # rule 3 removed
+      shell_page.dart                                 # selection bar above the tab bar
+      tab_root_page.dart                              # Saved tab → SavedPage for signed-in
+  core/
+    network/api_endpoints.dart                        # wishlist, wishlistProgram(id)
+    storage/user_data_cleaner.dart                    # UserDataScope, UserDataCleaner
+    utils/phone_input.dart                            # moved from auth
+    widgets/app_snackbar.dart, app_icon_button.dart   # extended
+    widgets/app_checkbox_row.dart, app_switch_row.dart
+  features/
+    auth/…                                            # Student.phoneNumber; signOut/expire → cleaner
+    catalogue/
+      domain/repositories/catalogue_repository.dart   # + searchProgrammes(name, levelId)
+      data/…                                          # q search, cache per (name, level)
+      presentation/catalogue_slots.dart               # new; P.1, U.7, list pages read it
+      (apply_placeholder_page/view, apply_request removed)
+    apply/
+      data/{datasources,models,repositories,selection_store.dart}
+      domain/{entities,repositories,usecases}         # FindOfferings, Select…, Switch…, Apply,
+                                                      # GetPastApplications, CheckDuplicates
+      presentation/{bloc,pages,widgets}               # AP.1–AP.13
+    saved/
+      data/{datasources,models,repositories,saved_store.dart}
+      domain/{entities,repositories,usecases}         # LoadSaved, Save, Remove, WatchSaved
+      presentation/{bloc,pages,widgets}               # F.1–F.9, heart
+    compare/
+      data/{comparison_store.dart,repositories}
+      domain/{entities,repositories,usecases}         # Add, Remove, Replace, WatchComparison
+      presentation/{bloc,pages,widgets}               # C.1–C.6, compare button
+  l10n/app_en.arb, app_ar.arb
+  app/dev/                                            # gallery sections; preview hosts for the new states
+test/  (mirrors lib/)
+  fixtures/api/saved/*.json, apply/*.json, catalogue/programs_q_*.json (+ READMEs)
+```
+
+**Structure Decision**: feature-first, three new features; `catalogue` gains a slot contract and a
+search method; `core/` gains files only in existing folders.
+
+## Implementation phases (input for `/speckit-tasks`)
+
+1. **Fixtures**: commit the fixtures named in contracts/apply-saved-api.md from the 2026-11-10
+   captures (and `mine_list_PROVISIONAL.json`, flagged), with READMEs and parsing tests,
+   including the confirmation capture (`apply_app_body_200`, research R1). No new request.
+2. **Core**: `UserDataCleaner` (+ auth calls it), `PhoneInput` moved, endpoint constants,
+   `AppSnackbar` tone/action, `AppCheckboxRow`, `AppSwitchRow`, `AppIconButton` selected, gallery
+   sections and tests; `Student.phoneNumber`.
+3. **Catalogue**: `searchProgrammes` (data source, pool, cache), `CatalogueSlots` and their
+   placement in P.1, U.7, U.4, P.2, Explore; P.6 and rule 3 removed (routes and tests updated).
+4. **Compare (US8, P2)**: store, use cases, `CompareCubit`, C.1–C.6, the P.1 compare button
+   (C.4, C.5), the route. Guests included.
+5. **Saved (US7, P2)**: data layer, `SavedStore`, use cases, `SavedCubit` / `HeartCubit`, F.1–F.8,
+   F.2 → compare, the heart slot, guest F.9 with `save=1`, sign-out / expiry scopes.
+6. **Selection (US1–US3, P1)**: `ProgrammeKey`, `FindOfferings`, `SelectionStore`, AP.1 handler,
+   AP.3 / AP.4 (with token-drawn loading, error, offline), AP.2 switch, AP.5 bar (shell + slot),
+   U.7's card, AP.6 sheet.
+7. **Form, review, send (US4, US6, P1)**: `FullNameInput`, pre-fill, `ApplyFormCubit`, AP.7 /
+   AP.8, `ReviewCubit`, AP.9–AP.12, AP.13, `/apply/**` routes, guest Continue → G.3 → `/apply`,
+   the draft owner rule.
+8. **Past applications (US5, P2)**: data layer (PROVISIONAL list), duplicate check, the
+   token-drawn "Already applied" notice, the lost-reply check.
+9. **Checks**: router tests (contracts/routing-and-slots.md §1), the left-the-catalogue notice
+   everywhere (FR-034), `strings-for-review.md`, quickstart scenarios on the emulator (EN/AR,
+   1.3, 360 × 640), Maro's frame review, docs (design READMEs' P.6 → AP, 005 contracts note),
+   CLAUDE.md §15 row 006 → 🟡 at the PR. **✅ only once the release blockers clear and Maro
+   approves** (Maro, 2026-11-10).
+
+## Open questions for Maro
+
+| Question | Default if not answered |
+|---|---|
+| Prod's Swagger lists `Wishlist` and `programs` since 2026-11-10: check them on prod and clear 005's blocker? | Blockers stay as written |
+
+Answered 2026-11-10: Maro forwards `backend-note.md` to the backend team; CLAUDE.md v1.15 and the
+§15 changes approved as written; §15 row 006 → 🟡 at the PR and ✅ only once the release blockers
+clear and he approves. Left on dev (no deletion endpoint in 006): three throwaway accounts, 2
+wishlist items, 3 applications.
+
+## Complexity Tracking
+
+| Exception | Why needed | Approved |
+|---|---|---|
+| **PROVISIONAL list of past applications** (`Application/mine` as a list) | The server keeps one application per student; the backend is asked to keep one per send | Maro, 2026-11-10 (plan): "Backend changes to many". §15 release blocker |
+| **`countryCode` not sent**; the code goes in `phone` | Any send with it answers 500 | Maro, 2026-11-10 (plan): "Code inside phone" |
+| **Catalogue endpoints reused** (`programs` with `q`, `programs/{id}`, `Universities`) | Finding offerings, compare, the selection | Maro, 2026-11-10 (plan); listed in §15 row 006 |
+| **Frames drawn by Claude**, not Claude Design: every AP, F and C frame except C.1 EN | Built for this spec on 2026-11-10 | §8 v1.12: Maro reviews them on the emulator, EN and AR, before release |
+| **Token-drawn parts with no frame**: the "Already applied" notice on Review, the left-the-catalogue notice, "Removed from Saved · Undo", AP.3's loading / error / offline states, the snackbar's neutral tone and action, `AppCheckboxRow`, `AppSwitchRow` | The spec needs them; no frame draws them | Maro, 2026-11-10 (plan): "Yes, token-drawn"; reviewed on the emulator, strings in `strings-for-review.md` |
+| **Departures from the frames**: AP.3 / AP.4's City U "Diploma in Accountancy" row isn't listed (exact-name rule); P.1's share and U.7's heart stay hidden; the favourites README's "hidden when the endpoint is off" isn't built | Spec Clarifications 2026-11-10 | Maro, 2026-11-10 (specify, clarify) |
+
+No other violations.
+
+## PROVISIONAL items and fields not confirmed
+
+| Item | Why | Handling |
+|---|---|---|
+| `Application/mine` returning a **list** | Today it returns one object; the backend change is pending | Parser accepts both; `mine_list_PROVISIONAL.json`; **release blocker** until a real list is captured |
+| Wishlist item with `program: null` | Never captured (no deleted programme) | Item dropped with the notice; a test with a hand-made item, marked PROVISIONAL |
+| `countryCode` | Its meaning is unknown; sending it fails | Not sent; backend-note §2 |
+| Server-side `phone` validation | Not exercised (no bad-phone send reached it) | The app validates on the device (003's rules); a `Phone` error maps to the field |
+| Application `status`, dates | Not in today's reply | Not used in 006 (spec 007) |

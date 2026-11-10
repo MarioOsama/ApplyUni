@@ -28,10 +28,10 @@ V1 is for **students only**. Registration always sends `userType: 2` (student). 
 ### V1 scope
 
 In: email/password auth, student registration, password recovery (OTP), university discovery,
-saving universities/programmes to a Saved list (favourites; the API has no favourites endpoint,
-so where they are stored is `[NEEDS CLARIFICATION]` for spec 006), comparing saved programmes side
-by side, guest browsing (Explore without an account; account-only areas ask the student to sign in
-or register), applying to a programme (`Application/apply`), my applications + status, uploading the
+saving programmes to a Saved list (favourites, stored on the student's account through the
+`Wishlist` endpoints; spec 006), comparing programmes side by side, guest browsing (Explore without
+an account; account-only areas ask the student to sign in or register), applying for one programme
+at several universities in one application (`Application/apply`), my applications + status, uploading the
 student's own documents (`Data/upload`, list with `Data/files`, delete with
 `Data/delete-file`), notifications (in-app list + push via FCM),
 profile/settings, contact us, account deletion, EN/AR localization.
@@ -272,7 +272,7 @@ test/                               # mirrors lib/
   multi-line field, radio and switch rows, confirmation dialog, avatar header) are added by the
   first spec that needs them, once Claude Design covers them or Maro approves a frame drawn
   from the design tokens (recorded in that spec's plan and reviewed by him). The upload tile with `dotted_border`
-  and the file row come with spec 009.
+  and the file row come with spec 007.
 - Every data screen handles: **loading (shimmer)**, **empty**, **error with retry**, and
   **offline**.
 - Accessibility: min tap target 48×48, semantic labels on icons/images, supports text scale up to
@@ -375,13 +375,11 @@ fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-fr
 | 003 | Auth & session (login, student register, guest, logout)    | `Auth/login`, `Auth/create`, `Auth/logout`                                         | 🟡     |
 | 004 | Password recovery & change password                        | `Auth/forgot-password`, `verify-otp`, `reset-password`, `change-password`          | 🟡     |
 | 005 | University & programme discovery                           | `Universities`; dev only (see below): `departments`, `degrees`, `programs`        | 🟡     |
-| 006 | Saved (favourites) & compare                               | — (favourites storage `[NEEDS CLARIFICATION]`)                                     | ⬜     |
-| 007 | Apply to a programme                                       | `Application/apply`, `Dropdowns/Countries`                                         | ⬜     |
-| 008 | My applications & status tracking                          | `Application/mine`, `Dropdowns/ClientStatuses`, `RequestStatuses`                  | ⬜     |
-| 009 | My documents (upload, list, delete)                        | `Data/upload`, `Data/files`, `Data/delete-file`                                    | ⬜     |
-| 010 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`) | ⬜     |
-| 011 | Profile, settings, contact us & account deletion           | `ContactUs/PostContactUs`, account-deletion endpoint (being built by backend)      | ⬜     |
-| 012 | Release readiness (stores)                                 | —                                                                                  | ⬜     |
+| 006 | Multi-select apply, favourite programmes & compare         | `Application/apply`, `Application/mine` (read only: duplicate warning), `Wishlist` (list, add, remove), `Dropdowns/Countries`; reuses 005's `programs` (with `q`), `programs/{id}`, `Universities` | ⬜     |
+| 007 | My applications & status, and my documents (upload, list, delete) | `Application/mine`, `Dropdowns/ClientStatuses`, `RequestStatuses`, `Data/upload`, `Data/files`, `Data/delete-file` | ⬜     |
+| 008 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`) | ⬜     |
+| 009 | Profile, settings, contact us & account deletion           | `ContactUs/PostContactUs`, account-deletion endpoint (being built by backend)      | ⬜     |
+| 010 | Release readiness (stores)                                 | —                                                                                  | ⬜     |
 
 Status: ⬜ not started · 🟡 implemented, in review or waiting on an open check · ✅ done (Definition of
 done met). 001 waits on its iOS simulator run (T075). 002 waits on Maro's gallery sign-off and
@@ -401,15 +399,30 @@ Blocker for 005's prod release: the fields, levels and programmes it shows come 
 `departments`, `degrees` and `programs`, which only the dev server has (2026-11-05). 005 can
 ship to the stores only once prod serves them too.
 
-Blocker for 011/012: Apple requires in-app account deletion for any app that allows sign-up.
-The backend team is building the endpoint; 012 can't ship without it. Since 2026-11-05 the dev
-server has `POST Auth/remove-account` (not on prod yet); spec 011 confirms whether it is that
+Blocker for 006's prod release: the server keeps one application per student and replaces it on
+every `Application/apply` (dev, 2026-11-10), and any send carrying `countryCode` fails with 500.
+The backend team is asked to keep one application per send, listed by `Application/mine`; 006
+builds against that list as `PROVISIONAL` and ships only once it is live and captured again.
+
+Blocker for 009/010: Apple requires in-app account deletion for any app that allows sign-up.
+The backend team is building the endpoint; 010 can't ship without it. Since 2026-11-05 the dev
+server has `POST Auth/remove-account` (not on prod yet); spec 009 confirms whether it is that
 endpoint.
 
 ---
 
 ## Changelog
 
+- 2026-11-10 — status only, no rule change (stays v1.15): §15 gains the 006 release blocker (one
+  application per student on the server; `countryCode` fails). Maro chose "backend changes to
+  one record per send" during spec 006's plan. Row 006 also lists the reuse of 005's `programs`
+  (with `q`), `programs/{id}` and `Universities` (Maro, same day).
+- 2026-11-10 — v1.15: roadmap renumbered (10 specs). Apply joins favourites and compare in spec
+  006 (multi-select apply: one programme, up to 5 universities, one application); favourites are
+  programmes only, stored on the account through `Wishlist`; 006 may read `Application/mine` to
+  warn about applying twice. My applications and my documents merge into 007; notifications →
+  008, profile/contact/deletion → 009, release → 010; the account-deletion blocker and §8's upload
+  tile follow. Approved by Maro during spec 006's specify.
 - 2026-11-10 — status only, no rule change (stays v1.14): §15 row 005 → 🟡, with what it waits
   on. Spec 005, T077, approved by Maro.
 - 2026-11-05 — v1.14: roadmap renumbered. Saved (favourites) and comparing saved programmes move
