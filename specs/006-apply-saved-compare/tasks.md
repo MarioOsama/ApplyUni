@@ -282,31 +282,31 @@ same programme (same level, same name); up to 5 can be picked.
 **Independent test**: spec US1 — "Diploma in Accounting" at APU → AP.3 lists the matching
 universities with APU "Your pick"; 5 ticked → AP.4; Done.
 
-- [ ] T022 [P] [US1] `ProgrammeKey` in `lib/features/apply/domain/entities/programme_key.dart`
+- [X] T022 [P] [US1] `ProgrammeKey` in `lib/features/apply/domain/entities/programme_key.dart`
   (DM §1.1: "name trimmed, inner whitespace runs collapsed to one space, lower-cased"; equal when
   name and `levelId` are equal). Test:
   `test/features/apply/domain/entities/programme_key_test.dart` ("Diploma in accounting " ==
   "Diploma  in Accounting"; different level ≠).
 
-- [ ] T023 [P] [US1] Entities `Offering`, `Selection` (invariants: "`1 ≤ universities.length ≤ 5`",
+- [X] T023 [P] [US1] Entities `Offering`, `Selection` (invariants: "`1 ≤ universities.length ≤ 5`",
   unique `universityId`, every offering's programme has the subject's key), `SwitchPreview`,
   `ApplicationDraft` (`ownerUserId` = "the signed-in student it was filled for", `fullName`,
   `dialCode` "`+20` by default", `phoneDigits`; `toString` hides values) in
   `lib/features/apply/domain/entities/` (DM §2.1–2.3). Tests: `test/features/apply/domain/entities/selection_test.dart`,
   `application_draft_test.dart`.
 
-- [ ] T024 [US1] `SelectionStore` in `lib/features/apply/data/selection_store.dart`: current
+- [X] T024 [US1] `SelectionStore` in `lib/features/apply/data/selection_store.dart`: current
   selection + draft, broadcast stream, implements `UserDataScope` ("Sign-out: selection, form
   draft cleared"; expiry: kept). Test: `test/features/apply/data/selection_store_test.dart`.
 
-- [ ] T025 [US1] `SelectionRepository` contract
+- [X] T025 [US1] `SelectionRepository` contract
   (`lib/features/apply/domain/repositories/selection_repository.dart`: `watch()`, `current`,
   `start(Selection)`, `toggle(Offering)` → `limitReached` at 5, `remove(universityId)` (clears at
   0), `replace(Selection)`, `clear()`, `saveDraft`, `draft`) and
   `lib/features/apply/data/repositories/selection_repository_impl.dart` over the store. Test:
   `test/features/apply/data/repositories/selection_repository_impl_test.dart`.
 
-- [ ] T026 [US1] `FindOfferingsUseCase` in
+- [X] T026 [US1] `FindOfferingsUseCase` in
   `lib/features/apply/domain/usecases/find_offerings_usecase.dart` (R6; uses
   `CatalogueRepository.searchProgrammes` and `getUniversities`): keep exact `ProgrammeKey`
   matches; one row per university = "the first record in catalogue order that has a fee, or the
@@ -317,14 +317,19 @@ universities with APU "Your pick"; 5 ticked → AP.4; Done.
   "Diploma In Accounting" included; duplicate records at one university; a missing university;
   two pages; a failure).
 
-- [ ] T027 [US1] Selection use cases in `lib/features/apply/domain/usecases/`:
+- [X] T027 [US1] Selection use cases in `lib/features/apply/domain/usecases/`:
   `start_selection_usecase.dart` (programme + its university: no selection → new; same key → add
   the university when fewer than 5, else `limitReached`; different key → `differentProgramme`,
   handled in US3), `toggle_university_usecase.dart`, `remove_university_usecase.dart`,
   `watch_selection_usecase.dart`, `clear_selection_usecase.dart`. Tests in
   `test/features/apply/domain/usecases/` (one file each).
+  *Added at implement*: `refresh_selection_usecase.dart`. Apply on P.1 picks the record the
+  student opened; once AP.3 has found the rows, each picked university takes its row's record
+  (FR-003a: the first with a fee) and the list's logo and country. The toggle clears the
+  selection when its last university is unticked (FR-009); AP.3 keeps its programme, so a new
+  tick starts it again.
 
-- [ ] T028 [US1] `PickUniversitiesCubit` + freezed state in
+- [X] T028 [US1] `PickUniversitiesCubit` + freezed state in
   `lib/features/apply/presentation/bloc/pick_universities_cubit.dart` / `_state.dart`: offerings
   already found for the selection's `ProgrammeKey` in this session (`FindOfferingsUseCase` keeps
   its last result per key) show at once, offline too (R15: "reads already done keep working");
@@ -332,7 +337,7 @@ universities with APU "Your pick"; 5 ticked → AP.4; Done.
   (first 5, then "Show {n} more"), `limitReached`, `toggle`, `done` (0 ticked → selection
   cleared). Test: `test/features/apply/presentation/bloc/pick_universities_cubit_test.dart`.
 
-- [ ] T029 [US1] AP.3 / AP.4 page `lib/features/apply/presentation/pages/pick_universities_page.dart`
+- [X] T029 [US1] AP.3 / AP.4 page `lib/features/apply/presentation/pages/pick_universities_page.dart`
   with widgets in `lib/features/apply/presentation/widgets/` (`offering_row.dart` on
   `AppCheckboxRow`: logo, name, "{location} · {fee} / year" or the university's programme name
   when it differs in case only, "Your pick" tag; `offerings_limit_note.dart`; `show_more_row.dart`;
@@ -341,19 +346,19 @@ universities with APU "Your pick"; 5 ticked → AP.4; Done.
   `test/features/apply/presentation/pages/pick_universities_page_test.dart` (PTS; 13 offerings;
   limit; disabled rows).
 
-- [ ] T030 [US1] Route AP.3 at `AppRoutes.pickUniversitiesPath` (root navigator, guest) in
+- [X] T030 [US1] Route AP.3 at `AppRoutes.pickUniversitiesPath` (root navigator, guest) in
   `lib/app/router/catalogue_routes.dart` (or a new `lib/app/router/apply_routes.dart` included
   under `/explore`): no selection → redirect to Explore (RT §1). Test:
   `test/app/router/apply_routes_test.dart`.
 
-- [ ] T031 [US1] Apply handler: `startApplying(BuildContext, Programme)` in
+- [X] T031 [US1] Apply handler: `startApplying(BuildContext, Programme)` in
   `lib/features/apply/presentation/widgets/apply_action.dart` (calls `StartSelectionUseCase`
   through a cubit read from context; started or added → push AP.3; `limitReached` → push AP.3,
   which shows AP.4's note), plugged into `onApply` in `lib/app/router/catalogue_slot_builders.dart`;
   `pushOnce` guard against double taps. Test:
   `test/features/apply/presentation/widgets/apply_action_test.dart`.
 
-- [ ] T032 [US1] Register apply's store, repository, use cases (lazy singletons), cubits
+- [X] T032 [US1] Register apply's store, repository, use cases (lazy singletons), cubits
   (factories) and the store's `UserDataScope` in `lib/app/di/apply_dependencies.dart`. Test:
   `test/app/di/apply_dependencies_test.dart`.
 
@@ -425,6 +430,12 @@ bar is gone; offline → AP.12 with nothing lost.
   `updated?`) in `lib/features/apply/data/models/`. Tests:
   `test/features/apply/data/models/apply_models_test.dart` (`apply_success_200.json`,
   `apply_updated_200.json`; the request JSON equals the captured app body's keys exactly).
+  *Note from T027 (implement)*: a picked university switches to its FR-003a record only when
+  AP.3 loads its rows. If AP.3 never loaded (offline, failed) the selection still holds the
+  record the student opened, possibly a duplicate with no fee. The send body names only the
+  subject (DM §2.4), so the request is right either way, but AP.6 and Review would show that
+  record's fee: run `RefreshSelectionUseCase` with the offerings once they are found (or find
+  them) before Review.
 
 - [ ] T041 [US4] `ApplyRemoteDataSource` (`submit`) in
   `lib/features/apply/data/datasources/apply_remote_data_source.dart` via `ApiClient`. Test:

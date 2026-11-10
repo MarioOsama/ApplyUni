@@ -2,6 +2,7 @@ import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/account_routes.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/apply_routes.dart';
 import 'package:apply_uni_app/app/router/auth_routes.dart';
 import 'package:apply_uni_app/app/router/catalogue_routes.dart';
 import 'package:apply_uni_app/app/router/dev_routes.dart';
@@ -117,8 +118,10 @@ abstract final class AppRouter {
                     // other catalogue screens cover it (spec 005).
                     routes: [
                       ...?dev?.tabSubRoutes(tab),
-                      if (tab == AppTab.explore)
+                      if (tab == AppTab.explore) ...[
                         ...CatalogueRoutes.exploreChildren(),
+                        ...ApplyRoutes.exploreChildren(),
+                      ],
                     ],
                   ),
                 ],

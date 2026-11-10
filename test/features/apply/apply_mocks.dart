@@ -1,0 +1,37 @@
+import 'package:apply_uni_app/features/apply/domain/repositories/selection_repository.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/clear_selection_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/find_offerings_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/refresh_selection_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/start_selection_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/toggle_university_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/watch_selection_usecase.dart';
+import 'package:apply_uni_app/features/apply/presentation/bloc/pick_universities_cubit.dart';
+import 'package:bloc_test/bloc_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+/// Mocks of the apply feature's contracts and use cases (spec 006).
+class MockSelectionRepository extends Mock implements SelectionRepository {}
+
+/// See [FindOfferingsUseCase].
+class MockFindOfferingsUseCase extends Mock implements FindOfferingsUseCase {}
+
+/// See [StartSelectionUseCase].
+class MockStartSelectionUseCase extends Mock implements StartSelectionUseCase {}
+
+/// See [ToggleUniversityUseCase].
+class MockToggleUniversityUseCase extends Mock
+    implements ToggleUniversityUseCase {}
+
+/// See [WatchSelectionUseCase].
+class MockWatchSelectionUseCase extends Mock implements WatchSelectionUseCase {}
+
+/// See [ClearSelectionUseCase].
+class MockClearSelectionUseCase extends Mock implements ClearSelectionUseCase {}
+
+/// See [RefreshSelectionUseCase].
+class MockRefreshSelectionUseCase extends Mock
+    implements RefreshSelectionUseCase {}
+
+/// See [PickUniversitiesCubit].
+class MockPickUniversitiesCubit extends MockCubit<PickUniversitiesState>
+    implements PickUniversitiesCubit {}
