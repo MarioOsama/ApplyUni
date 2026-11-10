@@ -7,7 +7,7 @@ iPhone 16 Pro, 402 × 874 pt. PNGs are @2x (804 × 1748 px). Source: `Programme 
 | P.1 | Programme details (fee, duration, intakes, Apply) | en/P1-programme-details.png | ar/P1-programme-details.png | UI v2 · 3.6 / 7.2 |
 | P.2 | Programmes at a university, filtered by level | en/P2-university-programmes.png | ar/P2-university-programmes.png | new, from 3.5 + 3.2 |
 | P.3 | Programmes · none at this level | en/P3-programmes-no-results.png | ar/P3-programmes-no-results.png | new, from 3.3 |
-| P.4 | Compare programmes (up to 3, from Saved) | en/P4-compare.png | ar/P4-compare.png | UI v2 · 3.7 |
+| P.4 | Compare programmes: moved to [`../compare/`](../compare/README.md) as C.1 (2026-11-10) | — | — | UI v2 · 3.7 |
 | P.5 | Programme details · loading | en/P5-programme-loading.png | ar/P5-programme-loading.png | new, from S.1 |
 | P.6 | Apply · placeholder until spec 007 | en/P6-apply-placeholder.png | ar/P6-apply-placeholder.png | new |
 | P.7 | Programmes at a university (P.2) · loading | en/P7-university-programmes-loading.png | ar/P7-university-programmes-loading.png | new, from S.1 |
@@ -15,7 +15,7 @@ iPhone 16 Pro, 402 × 874 pt. PNGs are @2x (804 × 1748 px). Source: `Programme 
 | P.9 | Programmes at a university (P.2) · offline | en/P9-university-programmes-offline.png | ar/P9-university-programmes-offline.png | new |
 | P.10 | Programme details · every field the catalogue can hold (full length) | en/P10-programme-details-all-fields.png | ar/P10-programme-details-all-fields.png | new, from 3.6 |
 
-P.1 and P.4 (EN) are Claude Design frames; P.1 AR is 7.2 with 3.6's field tag, counsellor note
+P.1 (EN) is a Claude Design frame; P.1 AR is 7.2 with 3.6's field tag, counsellor note
 and "every programme" row added. P.2, P.3, P.5 and the other AR frames were built by Claude on
 2026-11-05 from the 1a screens and the design tokens. They are not Claude Design exports: review
 them, or redraw them in Claude Design.
@@ -54,7 +54,10 @@ Notes
   (`dir="ltr"`, right-aligned) until the catalogue has Arabic. The frames draw counts in
   Arabic-Indic digits; the app keeps Western digits in both languages, as specs 002–004 do
   (spec 005, 2026-11-07).
-- Compare (P.4) is spec 006's, with Saved; it's here so the programme set is complete.
+- Compare (former P.4) is spec 006's and lives in [`../compare/`](../compare/README.md) since 2026-11-10.
+- Spec 006 replaces P.6 with the apply flow in [`../apply/`](../apply/README.md) (AP.1–AP.13) and
+  adds the heart and compare buttons to P.1's hero ([`../favourites/`](../favourites/README.md) F.7–F.9,
+  [`../compare/`](../compare/README.md) C.4–C.5).
 - P.1's heart and share buttons, and "Ask a counsellor" on P.3, are hidden in spec 005 (saving is
   spec 006, Contact Us spec 011). P.9's Open Saved is hidden and its copy reworded, as in
   [`../universities/`](../universities/README.md) U.13/U.16.
@@ -68,11 +71,11 @@ opens each state on its own, with no server.
 |---|---|
 | P.1, P.10 | `lib/features/catalogue/presentation/pages/programme_details_page.dart`, `lib/features/catalogue/presentation/widgets/programme_details_view.dart`, `lib/features/catalogue/presentation/widgets/programme_details_content.dart`, `lib/features/catalogue/presentation/widgets/fee_card.dart`, `lib/features/catalogue/presentation/widgets/programme_tiles.dart`, `lib/features/catalogue/presentation/widgets/read_more_text.dart`, `lib/features/catalogue/presentation/widgets/every_programme_link.dart` |
 | P.2, P.3 | `lib/features/catalogue/presentation/pages/university_programmes_page.dart`, `lib/features/catalogue/presentation/widgets/university_programmes_list.dart`, `lib/features/catalogue/presentation/widgets/programme_row.dart` |
-| P.4 | — |
+| P.4 | moved to `../compare/` (C.1) |
 | P.5 | `lib/features/catalogue/presentation/widgets/programme_details_skeleton.dart` |
 | P.6 | `lib/features/catalogue/presentation/pages/apply_placeholder_page.dart`, `lib/features/catalogue/presentation/widgets/apply_placeholder_view.dart` |
 | P.7 | `lib/features/catalogue/presentation/widgets/university_programmes_skeleton.dart`, `lib/features/catalogue/presentation/widgets/programme_rows_skeleton.dart` |
 | P.8, P.9 | `lib/features/catalogue/presentation/widgets/catalogue_status_view.dart` |
 | Programme not found (no frame) | `lib/features/catalogue/presentation/widgets/not_found_view.dart` |
 
-P.4 (Compare) is spec 006.
+P.4 (Compare) moved to `../compare/` for spec 006.
