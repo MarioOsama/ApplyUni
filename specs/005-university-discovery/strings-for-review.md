@@ -2,7 +2,8 @@
 
 Maro reviews these with the Claude-drawn frames and the token-drawn level sheet before release
 (quickstart §4); T071 finishes this list against the final ARB files and the PR links it. Written
-by Claude Code on 2026-11-07 for T001.
+by Claude Code on 2026-11-07 for T001; checked against the final ARB files on 2026-11-09 (T071).
+The frames to review, and the file that builds each, are under "Frames for review" at the end.
 
 Every other 005 string is copied from the frames in `docs/design/` (universities U.1–U.16,
 programmes P.1–P.10, guest G.3–G.8, notifications N.1). Plural messages are shown in ICU form:
@@ -18,8 +19,8 @@ they were written in the frames' tone.
 |---|---|---|---|---|
 | `universitiesCount` | {count, plural, =1{1 university} other{{count} universities}} | {count, plural, =1{جامعة واحدة} =2{جامعتان} few{{count} جامعات} many{{count} جامعة} other{{count} جامعة}} | U.4 count line with several countries; U.2's bold count | The frames only show one country |
 | `exploreLanguageToggle` | EN · ع | EN · ع | U.1 language pill | Added at implement, T033 (Maro, 2026-11-07): the pill's visible text, the same in both languages, as the frame draws it. Its announced name is the pill's own label |
-| `universityLogoLabel` | {university} logo | شعار {university} | every university logo | Accessibility label |
-| `universityPhotoLabel` | Photo of {university} | صورة {university} | university photos | Accessibility label |
+| `universityLogoLabel` | {university} logo | شعار {university} | every university logo | Accessibility label (FR-039; Maro, 2026-11-09: "Wire the labels in"). Announced only when the university has a logo |
+| `universityPhotoLabel` | Photo of {university} | صورة {university} | university photos | Accessibility label (FR-039), only when the university has a photo; also P.1's hero when the programme has no image of its own |
 | `levelSelectorLabel` | Programme level: {level} | مرحلة البرامج: {level} | U.7 level selector | Accessibility label |
 | `levelSheetTitle` | Level | المرحلة | U.7 level sheet | The level sheet is token-drawn after G.8 (Maro, 2026-11-07) |
 | `levelAll` | All levels | كل المراحل | U.7 level sheet and selector | The level sheet is token-drawn |
@@ -36,8 +37,13 @@ they were written in the frames' tone.
 | `programmeNotFoundTitle` | We can’t find this programme | لم نجد هذا البرنامج | programme not found | U.10's layout with programme copy (spec FR-024) |
 | `durationYears` | {count, plural, =1{1 year} other{{count} years}} | {count, plural, =1{سنة واحدة} =2{سنتان} few{{count} سنوات} many{{count} سنة} other{{count} سنة}} | durations | The catalogue sends a bare number; shown as years (Maro, 2026-11-07) |
 | `durationYearsDecimal` | {years} years | {years} سنة | durations | As durationYears, for 1.5, 2.5… |
-| `programmeImageLabel` | Image of {programme} | صورة {programme} | P.10 image | Accessibility label |
+| `programmeImageLabel` | Image of {programme} | صورة {programme} | P.10 image | Accessibility label (FR-039), only when the programme has its own image |
 | `applyChoiceSelected` | Selected | محدّد | P.6 check mark | Accessibility label |
+| `exploreSeeAllFieldsLabel` | See all {count} fields | عرض كل المجالات ({count}) | U.1, announced name of "See all {n}" at the end of "Browse by field" | Phase 14 (Maro, 2026-11-09). Not shown: the visible text is `exploreSeeAll`, as on the universities' link. Shown only with more than 6 fields |
+| `exploreSeeAllUniversitiesLabel` | See all {count} universities | عرض كل الجامعات ({count}) | U.1, announced name of the universities' "See all {n}" | Phase 14: Explore now has two "See all" links, so each says what it opens (FR-039, FR-041) |
+| `fieldsCount` | {count, plural, =1{1 field} other{{count} fields}} | {count, plural, =1{مجال واحد} =2{مجالان} few{{count} مجالات} many{{count} مجالاً} other{{count} مجال}} | U.17 count line, first half | Phase 14; U.17 has no frame (token-drawn) |
+| `allFieldsSummary` | {fields} · {programmes} | {fields} · {programmes} | U.17 count line: "40 fields · 2,565 programmes" | Phase 14; the programmes half is `programmeCount`, which moved here from Explore (FR-012) |
+| `allFieldsEmptyTitle` | No fields yet | لا توجد مجالات بعد | U.17 with no fields | Phase 14; the body and the Refresh button are U.11's (`universitiesEmptyBody`, `universitiesEmptyRefresh`) |
 
 ## Where the strings differ from the frames
 
@@ -113,3 +119,42 @@ Not reused, though the text is close:
 | The search hint | `universitySearchHint` | |
 | G.8's sheet title | `languageRowLabel` | Same word as G.7's row ("Language") |
 | G.7's "Settings" heading | `settingsTitle` | Not in tasks.md's list |
+
+## Frames for review (T075)
+
+The frames Claude drew (plan Complexity Tracking), the token-drawn level sheet, and the file that
+builds each. Paths are under `lib/`; `catalogue/` is `features/catalogue/presentation/`. Every
+entry also opens on its own from Dev tools → "Catalogue screens" (T074), with no server.
+
+Every AR frame except U.1 is Claude-drawn too: the AR screens are built by the same files as
+their EN ones.
+
+| Frame | Screen | Built by |
+|---|---|---|
+| U.4 | Universities list | `catalogue/pages/universities_page.dart`, `catalogue/widgets/universities_list_view.dart` |
+| U.6 | Search · no results | `catalogue/pages/universities_page.dart` |
+| U.10 | University · not found | `catalogue/widgets/not_found_view.dart`, from `catalogue/pages/university_details_page.dart` |
+| U.11 | Universities · empty catalogue | `catalogue/pages/universities_page.dart` |
+| U.12, U.13 | Field results · error, offline | `catalogue/pages/field_results_page.dart`, `catalogue/widgets/catalogue_status_view.dart` |
+| U.14 | University details · loading | `catalogue/widgets/university_details_skeleton.dart` |
+| U.15, U.16 | University details · error, offline | `catalogue/pages/university_details_page.dart`, `catalogue/widgets/catalogue_status_view.dart` |
+| U.17 (token-drawn; Maro, 2026-11-09; **approved as drawn 2026-11-09**) | All fields: U.2's header with the level chips, the count line, every field in U.1's tile grid; loading, error, offline and empty states. Also Explore's "See all {n}" at the end of "Browse by field", with 6 tiles and no programme count | `catalogue/pages/all_fields_page.dart`, `catalogue/widgets/field_tile_grid.dart`, `catalogue/widgets/field_grid.dart` |
+| Level sheet (token-drawn, after G.8) | U.7's level selector | `core/widgets/app_picker_sheet.dart`, opened by `catalogue/widgets/programmes_section.dart` |
+| P.1 AR | Programme details | `catalogue/pages/programme_details_page.dart`, `catalogue/widgets/programme_details_view.dart`, `catalogue/widgets/programme_details_content.dart` |
+| P.2 | Programmes at a university | `catalogue/pages/university_programmes_page.dart`, `catalogue/widgets/university_programmes_list.dart`, `catalogue/widgets/programme_row.dart` |
+| P.3 | Programmes · none at this level | `catalogue/pages/university_programmes_page.dart` |
+| P.5 | Programme details · loading | `catalogue/widgets/programme_details_skeleton.dart` |
+| P.6 | Apply · placeholder | `catalogue/pages/apply_placeholder_page.dart`, `catalogue/widgets/apply_placeholder_view.dart` |
+| P.7 | Programmes · loading | `catalogue/widgets/university_programmes_skeleton.dart`, `catalogue/widgets/programme_rows_skeleton.dart` |
+| P.8, P.9 | Programmes · error, offline | `catalogue/pages/university_programmes_page.dart`, `catalogue/widgets/catalogue_status_view.dart` |
+| P.10 | Programme details · every part | `catalogue/widgets/programme_details_content.dart`, `catalogue/widgets/fee_card.dart`, `catalogue/widgets/programme_tiles.dart`, `catalogue/widgets/read_more_text.dart` |
+| G.3 | "Sign in to apply" sheet | `core/widgets/app_account_prompt_sheet.dart`, opened by `catalogue/pages/programme_details_page.dart` |
+| G.4, G.5 | Saved and Applications tabs · guest | `app/router/guest_tab_prompt.dart` |
+| G.6 | Notifications · guest | `app/router/notifications_placeholder_page.dart` |
+| G.7 | Profile tab · guest | `app/router/guest_profile_page.dart`, `app/router/guest_account_card.dart` |
+| G.8 | Language sheet | `core/widgets/app_picker_sheet.dart`, opened by `app/router/guest_profile_page.dart` |
+| N.1 | Notifications · signed in | `app/router/notifications_placeholder_page.dart` |
+
+The token-drawn states with no frame (plan Complexity Tracking, approved 2026-11-09) are reviewed
+with them: U.7's Programmes section offline and error lines (`catalogue/widgets/programmes_section.dart`)
+and P.2's next-page failure row (`catalogue/widgets/university_programmes_list.dart`).

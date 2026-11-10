@@ -171,7 +171,7 @@ page tests in EN/AR at 360 × 640 × 1.3.
 
 | Item | Pre | Post | Note |
 |---|---|---|---|
-| Designs linked; undesigned parts raised | ⚠️ | ⚠️ | Every screen has a frame. Many were drawn by Claude, and the level sheet is token-drawn (approved); all wait on Maro's review (Complexity Tracking) |
+| Designs linked; undesigned parts raised | ⚠️ | ⚠️ | Every screen has a frame. Many were drawn by Claude, and the level sheet and All fields (U.17, Phase 14) are token-drawn (approved); all wait on Maro's review (Complexity Tracking) |
 | Loading / empty / error / offline | ✅ | ✅ | FR-032; offline frames lose "Open Saved" and say nothing of saved items (FR-036) |
 | Tokens and components only | ✅ | ✅ | Three new shared components; token scan in CI |
 | ARB, RTL, `intl` | ✅ | ✅ | Western digits with a comma in both languages, as 002–004 do (a recorded departure from the AR frames). LTR isolates for fees, durations, intakes and programme names; first-strong for university names (R16) |
@@ -320,6 +320,27 @@ catalogue's `ExplorePage`, built by the route. To keep files under ~300 lines (�
     - README/docs, including a note in 003's contracts pointing to the new `requireAccount`;
     - CLAUDE.md §15 row 005 → 🟡 at the PR.
 
+### Amendment 2026-11-09: All fields (Phase 14)
+
+Explore's "Browse by field" shows the first 6 fields; "See all {n}" opens All fields (U.17)
+with every field (spec Clarifications 2026-11-09, FR-011, FR-012, FR-014, FR-041).
+
+- **State**: U.17 reuses `ExploreCubit` (a new, route-scoped instance). Its overview comes from
+  `CatalogueMemoryCache`, which Explore has already filled, so opening U.17 makes no request.
+  `load` takes the level to start on (`?level=`), applied once the overview is in, by the same
+  rule as `selectLevel` (an unknown or hidden level reads as none). Loading, offline, error,
+  empty and pull to refresh come with it.
+- **Route**: `exploreFields`, `/explore/fields?level=`, in the Explore branch (the tab bar
+  stays, as on U.1–U.3), guest access (contracts/catalogue-routing.md §1).
+- **Level chain**: Explore → U.17 passes Explore's level; U.17 → U.2 passes U.17's; U.2 pops
+  with its level to U.17, and U.17 pops with its level to Explore (`PopScope` +
+  `pop<int?>`, `pushOnceForResult`), as U.2 does today.
+- **Widgets**: `FieldGrid` keeps the heading and tiles. On Explore it takes the first 6 fields
+  and ends the heading with an `AppTextLink`; U.17 uses the tile grid alone, under its own count
+  line. `AppTextLink` gains an optional semantic label, so the two "See all" links announce what
+  they open ("See all 40 fields", "See all 28 universities"; FR-039).
+- **No new package, endpoint or shared component.**
+
 ## Open questions for Maro
 
 | Question | Default if not answered |
@@ -335,6 +356,7 @@ catalogue's `ExplorePage`, built by the route. To keep files under ~300 lines (�
 | **Dev-only endpoints** (`departments`, `degrees`, `programs`) that prod doesn't serve | The designs filter by field and level and list programmes; nothing else supplies them | Maro, CLAUDE.md v1.14 (2026-11-05). Release blocker in §15 |
 | **Frames drawn by Claude**, not Claude Design: U.4, U.6, U.10–U.16, every AR frame except U.1, P.2, P.3, P.5–P.10, P.1 AR, G.3–G.8, N.1 | Screens and states the Claude Design set doesn't draw | §8 v1.12: Maro reviews them on the emulator, EN and AR, before release (quickstart §4) |
 | **Token-drawn level sheet** (U.7's selector), following G.8 | U.7 draws the selector but not what it opens | Maro, 2026-11-07 (plan): "G.8-style sheet"; reviewed with the frames |
+| **Token-drawn All fields screen (U.17)** and Explore's "See all {n}" fields link (Phase 14, FR-041): U.2's back header with the level chips, a raspberry count line "{n} fields · {count} programmes", then every field in U.1's two-column tile grid. Explore shows the first 6 tiles and loses its programme count | Maro asked for a shorter Explore; no Claude Design frame draws the full list | Maro, 2026-11-09 (after Phase 13): "Tile grid + level", "Header link", "Only on all fields". Frame reviewed on the emulator and approved as drawn, 2026-11-09 (§8 v1.12; T075) |
 | **Copy with no frame**: the programme not-found strings (U.10 layout), the reworded offline copy, the scholarship line, "{n} years", the level sheet's "All levels", the account sheet's message, U.2's no-level lines ("{n} universities offer this field", "+ {n} more programmes"), U.3 for a field with no programmes ("No {field} programmes yet", "Change field"), semantics labels | The spec requires them; the frames don't carry them | Listed in `strings-for-review.md` at implement for Maro's review (FR-024, FR-036) |
 | **Token-drawn states with no frame** (T047, T050): U.7's Programmes section's own offline and error lines with "Try again", under a header that stays; P.2's next-page failure row (a centred line and an outline "Try again") | U.7 and P.2 load the section and the next page on their own, and no frame draws their failure | Maro, 2026-11-09 (implement): approved as drawn; reviewed with the frames (§8 v1.12) |
 | **U.7 rules with no frame** (T048): the stat tiles present are packed from the start edge, each a third of the row; a university with no programmes at any level shows no Programmes section | The frames draw only the full case | Maro, 2026-11-09 (implement) |

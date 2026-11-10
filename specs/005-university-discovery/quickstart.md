@@ -53,16 +53,24 @@ fvm flutter run --flavor dev -t lib/main_dev.dart --dart-define-from-file=env/de
 Nothing below creates or changes server data. Every request is a GET, plus 003's sign-in.
 
 1. **Guest browse (US1, US9, SC-004)**: fresh install → Sign in → "Continue as guest". U.8 shows,
-   then Explore with real universities, levels and fields. "2,565 programmes" (or today's count)
-   shows Western digits in AR too. Count the taps from launch to a university's details: pass at
-   5 or fewer. Time Explore from launch: universities appear within 3 s, placeholders within
+   then Explore with real universities, levels and the first 6 fields, with "See all 40" (or
+   today's count) at the end of "Browse by field" and no programme count (Phase 14). Count the
+   taps from launch to a university's details: pass at 5 or fewer. Time Explore from launch: universities appear within 3 s, placeholders within
    0.5 s (SC-001; note the network).
 2. **Fields and levels (US3, SC-003)**: pick Diploma, tap "Accounting, banking, finance". U.2
    shows "{n} universities offer a Diploma in this field" with 2 programmes per card and "+ {n}
    more". Expand one, open a programme, come back: still expanded, same scroll. Switch to a level
    with none: U.3. "Show all…" works. Back: Explore keeps the level. Count taps from Explore to a
-   programme: pass at 4 or fewer. Open "Engineering" with no level and time it (expect about
+   programme: pass at 4 or fewer (a field past the first 6 takes 4: level, "See all", field,
+   programme). Open "Engineering" with no level and time it (expect about
    3–3.5 s on dev, R6).
+   **All fields (U.17, Phase 14)**: pick Diploma, tap "See all": U.17 opens at once (no
+   placeholders: Explore cached the catalogue), Diploma chosen, "40 fields · 386 programmes" (or
+   today's counts) in Western digits in AR too, every field in two columns, the tab bar under it.
+   Change the level: the count follows. Open a field past the first 6: U.2 on U.17's level.
+   Change the level on U.2, go back: U.17 shows it. Change it again, go back: Explore shows it.
+   TalkBack (or the UI dump): the two links read "See all 40 fields" and "See all 28
+   universities".
 3. **Search (US2, SC-002)**: tap Explore's search: U.4 opens with the keyboard up. Type "apu": one
    match, then "Other universities". Type "oxford": U.6, "Clear search". Type "جامعة" in the EN
    app: Arabic-named universities match. Open one, come back: text, results and scroll kept.

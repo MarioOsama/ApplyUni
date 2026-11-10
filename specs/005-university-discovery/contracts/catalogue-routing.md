@@ -21,6 +21,7 @@ never spells a path inline.
 |---|---|---|---|---|
 | `explore` (exists) | `/explore` | branch 0 | guest | U.1 `ExplorePage` (replaces the placeholder) |
 | `exploreField` | `/explore/field/:fieldId` `?level=` | branch 0 | guest | U.2 / U.3 / U.12 / U.13 |
+| `exploreFields` (added 2026-11-09) | `/explore/fields` `?level=` | branch 0 | guest | U.17 All fields |
 | `universities` | `/explore/universities` `?focus=1&level=` | root | guest | U.4 / U.5 / U.6 / U.11 |
 | `university` | `/explore/university/:universityId` `?level=` | root | guest | U.7 / U.10 / U.14–U.16 |
 | `universityProgrammes` | `…/university/:universityId/programmes` `?level=` (child of `university`) | root | guest | P.2 / P.3 / P.7–P.9 |
@@ -30,7 +31,7 @@ never spells a path inline.
 
 Rules:
 
-- **Tab bar**: U.1–U.3 keep it; every other route covers it (`parentNavigatorKey:
+- **Tab bar**: U.1–U.3 and U.17 keep it; every other route covers it (`parentNavigatorKey:
   rootNavigatorKey`), as the frames draw.
 - **Push in the app, go for links.** Lists, cards and buttons `push`, so back restores the screen
   below with its bloc (FR-034). A link or the guard uses `go`, which builds the parents:
@@ -44,7 +45,8 @@ Rules:
   link targets).
 - **`?level=`** is a degree id, and it is **passed along** so U.7 and P.2 can start on
   Explore's level wherever they are opened from (FR-016, FR-019, US4 #4):
-  - Explore → U.2, U.4, U.7 pass Explore's level;
+  - Explore → U.2, U.4, U.7, U.17 pass Explore's level;
+  - U.17 → U.2 passes U.17's level;
   - U.2 → U.7 / P.1 pass U.2's level;
   - U.4 → U.7 passes the level U.4 received;
   - U.7 → P.2 / P.1 pass the section's level;
@@ -54,6 +56,8 @@ Rules:
   An unknown or hidden one reads as no level. U.2 returns its level
   to Explore on every way out: back, the app bar and "Keep {level}, change field"
   (`context.pop<int?>(level)` behind a `PopScope`). Explore applies the result (FR-014).
+  **Added 2026-11-09:** U.2 opened from U.17 returns its level to U.17 the same way, and U.17
+  returns its level to Explore on back and the app bar's back.
 - **`?focus=1`** on U.4 focuses the search field once, when opened from Explore's entry.
 - **`?university=`** on Apply carries the university id for spec 007 (FR-022). P.6 checks it
   against the loaded programme; if they differ, the programme's own university wins.

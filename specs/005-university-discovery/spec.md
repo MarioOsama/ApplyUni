@@ -173,6 +173,29 @@ They are recorded as decisions so Maro can confirm or overturn them in `/speckit
   a signed-in student, the bell opens the Notifications placeholder until spec 010. It shows no
   unread dot in 005, because there is no notification data yet.
 
+### Session 2026-11-09 (Maro, after Phase 13)
+
+Maro asked for Explore's "Browse by field" to show fewer tiles, with a way to see every field.
+
+- Q: How is the change tracked? → A: **Amend 005**: this spec, the plan and a new Phase 14 in
+  tasks.md, on this branch and in its PR.
+- Q: Which fields does Explore show? → A: **The first 6, in catalogue order** (the order the
+  tiles already follow), the same 6 at every level (FR-011).
+- Q: Where is the way to every field? → A: **A "See all {n}" link at the end of the "Browse by
+  field" heading**, as the Universities section does. It opens the new All fields screen (U.17).
+  It shows only when there are more than 6 fields (FR-041).
+- Q: What does U.17 look like? No Claude Design frame draws it. → A: **The tile grid with the
+  level chips**: a back app bar titled "Browse by field", the level chips, a count line, then
+  every field in Explore's two-column grid. It opens on Explore's level, and the level chosen
+  there goes back to Explore, as U.2's does. A field opens U.2. Drawn from the design tokens, for
+  Maro to review with the other Claude-drawn frames (CLAUDE.md §8 v1.12; FR-041).
+- Q: Where does Explore's programme count go, now that the link takes its place? → A: **Only on
+  U.17**: Explore no longer shows it; U.17's count line reads "{n} fields · {count} programmes",
+  following the chosen level (FR-012).
+- Cost, checked against SC-003 (Explore to a programme in 4 taps or fewer): a field among the
+  first 6 still takes 3 (level, field, programme); the other 34 take 4 (level, "See all", field,
+  programme), at the limit but within it.
+
 ## Design Sources
 
 The exports below are the source of truth for every screen in this spec. Where this spec and an
@@ -196,6 +219,7 @@ or a decision above override it.
 | U.11 Universities · empty catalogue       | `docs/design/universities/en/U11-empty-catalogue.png`, `ar/…`           |
 | U.12 / U.13 Field results · error / offline | `docs/design/universities/en/U12-field-results-error.png`, `U13-field-results-offline.png`, `ar/…` |
 | U.14 / U.15 / U.16 University details · loading / error / offline | `docs/design/universities/en/U14-university-details-loading.png`, `U15-…-error.png`, `U16-…-offline.png`, `ar/…` |
+| U.17 All fields                           | No export: drawn from the design tokens (Maro, 2026-11-09), from U.1's heading and tiles and U.2's header; for review |
 | P.1 Programme details                     | `docs/design/programs/en/P1-programme-details.png`, `ar/…`              |
 | P.2 Programmes at a university            | `docs/design/programs/en/P2-university-programmes.png`, `ar/…`          |
 | P.3 Programmes · none at this level       | `docs/design/programs/en/P3-programmes-no-results.png`, `ar/…`          |
@@ -216,7 +240,7 @@ Not used: G.1 (Welcome guest link, dropped above) and P.4 (compare, spec 006).
 
 Several frames were drawn by Claude from the Claude Design screens and the design tokens. They
 are not Claude Design exports, and Maro reviews them before release (see Dependencies): U.4,
-U.6, U.10–U.16, every AR frame except U.1, P.2, P.3, P.5–P.10, P.1 AR, G.3–G.8 and N.1.
+U.6, U.10–U.17, every AR frame except U.1, P.2, P.3, P.5–P.10, P.1 AR, G.3–G.8 and N.1.
 
 The guest frames say "Log in"; the app says "Sign in" instead (Clarifications, 2026-11-07). The
 frames' READMEs were updated on 2026-11-07 with the renumbered roadmap (CLAUDE.md v1.14) and the
@@ -306,7 +330,8 @@ English app: it is found.
 ### User Story 3 - Browse by field and level (Priority: P1)
 
 On Explore (U.1), the student picks a level from the chips (Diploma, Bachelor, Foundation, …)
-and a field from the "Browse by field" tiles. Tapping a field opens its results (U.2): the
+and a field from the "Browse by field" tiles: the first 6 fields, with "See all {n}" opening every
+field on All fields (U.17, amended 2026-11-09). Tapping a field opens its results (U.2): the
 universities that offer programmes in that field at that level, each with its first matching
 programmes (name, duration, intakes, fee) and "+ {n} more {level} programmes". The student can
 change the level on that screen. If nothing matches, they see U.3 with "Show all {field}
@@ -317,15 +342,16 @@ university; this is the design's main way in ("Find your programme").
 
 **Independent Test**: Pick "Diploma", tap "Accounting, banking & finance": the universities
 offering a Diploma in that field show with their programmes. Switch to a level with no match:
-U.3 shows. "Show all…" shows every level; back returns to Explore with the level kept.
+U.3 shows. "Show all…" shows every level; back returns to Explore with the level kept. "See all"
+opens every field on U.17 with Diploma chosen; a field there opens U.2.
 
 **Acceptance Scenarios**:
 
 1. **Given** Explore, **When** the catalogue has loaded, **Then** no level is chosen, the level
    chips show the levels that have programmes in study order (in Arabic, with their Arabic
-   names), the field tiles show every
-   field once, and the programme count shows how many programmes match the chosen level (or all
-   programmes when no level is chosen).
+   names), and the field tiles show the first 6 fields in catalogue order, each once, with "See
+   all {n}" at the end of the heading, where {n} is the number of fields. (Amended 2026-11-09:
+   the tiles showed every field, and the programme count, now on U.17, sat at the heading's end.)
 2. **Given** Explore, **When** the student taps a level chip, **Then** it becomes the chosen
    level; tapping it again clears it, so every level is included.
 3. **Given** a chosen level (or none), **When** the student taps a field, **Then** U.2 opens with
@@ -344,6 +370,12 @@ U.3 shows. "Show all…" shows every level; back returns to Explore with the lev
 8. **Given** the student goes back from U.2 to Explore, **When** Explore shows, **Then** the
    chosen level is kept. Going back is how the field filter is
    cleared.
+9. **Given** Explore with a chosen level (or none), **When** the student taps "See all {n}",
+   **Then** All fields (U.17) opens with the level chips on the same level, "{n} fields ·
+   {count} programmes" for that level, and every field as a tile, each once, in catalogue order.
+10. **Given** U.17, **When** the student changes the level, **Then** the count follows it; **when**
+    they tap a field, **Then** U.2 opens with U.17's level, and coming back from U.2 shows U.2's
+    last level on U.17; **when** they go back, **Then** Explore shows U.17's last level.
 
 ---
 
@@ -614,8 +646,9 @@ stays on Explore with the same level.
 **Explore and the universities list**
 
 - **FR-001**: Explore (U.1) MUST show the header (logo, language pill, bell), "Find your
-  programme", the search entry, the level chips, "Browse by field" with the programme count and
-  field tiles, and the universities carousel with "See all {count}".
+  programme", the search entry, the level chips, "Browse by field" with its field tiles (the
+  first 6, and "See all {n}" when there are more: FR-041; amended 2026-11-09, the programme count
+  moved to U.17), and the universities carousel with "See all {count}".
 - **FR-002**: The Universities list (U.4) MUST show every university the catalogue lists, with
   its count, in exactly the order the catalogue sends them (the app doesn't re-sort). The first is a featured card (photo, logo, name, location
   and the Fees from / Students / Programmes tiles); the rest are rows (logo, name, location and
@@ -661,16 +694,19 @@ stays on Explore with the same level.
   several entries. Field names MUST stay in English in both languages, spelled as the catalogue
   sends them, except that names sent all in capitals are shown in sentence case, as in the
   design ("Accounting, banking, finance"). Every distinct name shows, typos and overlaps
-  included; the app keeps no list of its own.
-- **FR-012**: Explore's programme count MUST reflect the chosen level, or all programmes when
-  none is chosen.
+  included; the app keeps no list of its own. **Amended 2026-11-09:** Explore shows the first 6
+  fields in catalogue order, the same at every level; All fields (U.17) shows every field
+  (FR-041).
+- **FR-012**: U.17's programme count MUST reflect the chosen level, or all programmes when none
+  is chosen. (Amended 2026-11-09: it was Explore's count; Explore no longer shows one.)
 - **FR-013**: Field results (U.2) MUST show the universities offering programmes in that field at
   the chosen level (any level when none is chosen), with the count line, each university's first
   2 matching programmes (name, duration, intakes, fee) and "+ {n} more {level} programmes" when
   there are more; tapping it MUST expand that card in place to list all of that university's
   programmes in the field at that level.
 - **FR-014**: Changing the level on U.2 MUST update its results for the same field and MUST
-  carry back to Explore.
+  carry back to the screen that opened it (Explore or U.17). U.17's level MUST carry back to
+  Explore the same way.
 - **FR-015**: No match for a field and level MUST show U.3 with "Show all {field} programmes"
   (clears the level) and "Keep {level}, change field" (back to Explore, level kept). "Ask a
   counsellor" MUST be hidden until Contact Us (spec 011).
@@ -774,6 +810,14 @@ stays on Explore with the same level.
   and read in a sensible order in both directions. Placeholders MUST be announced as loading.
 - **FR-040**: No search text, catalogue choice or guest activity MUST be sent to crash reports or
   logs in a way that identifies the student.
+- **FR-041** (added 2026-11-09): When there are more than 6 fields, Explore's "Browse by field"
+  heading MUST end with "See all {n}" ({n}: the number of fields), announced as "See all {n}
+  fields" so it can't be confused with the universities' link. It MUST open All fields (U.17):
+  a back app bar titled "Browse by field", the level chips (starting on Explore's level), the
+  line "{n} fields · {count} programmes" for the chosen level, and every field as a tile in the
+  same two-column grid. U.17 MUST handle loading, error with retry, offline, an empty catalogue
+  and pull to refresh like Explore (FR-032), and keep the tab bar, as U.1–U.3 do. With 6 fields
+  or fewer, the link MUST NOT show.
 
 ### Key Entities
 
@@ -845,7 +889,7 @@ stays on Explore with the same level.
   and saved as a fixture before its data layer is written (CLAUDE.md §5). The universities captures
   of 2026-11-05 are superseded by the 2026-11-07 captures (21 fixtures: universities, fields,
   levels, and programmes as a list, by level, by university, by field and level, by identifier,
-  beyond the last page, and not found). The programme lists report a total, which Explore's
+  beyond the last page, and not found). The programme lists report a total, which U.17's
   programme count (FR-012), U.2's counts (FR-013) and P.2's count (FR-019) rely on.
 - **Catalogue clean-up (backend)**: field names have typos and overlaps ("buissness
   administration", "business, management, marketing", "marketing management"). The app shows
