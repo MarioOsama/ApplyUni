@@ -4,7 +4,8 @@ import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:flutter/material.dart';
 
 /// The 72 Raspberry circle with a white [icon] that opens a success screen:
-/// a check on Account created (A.4), a key on Password updated (A.9).
+/// a check on Account created (A.4) and on Sent (spec 006, AP.13), a key
+/// on Password updated (A.9).
 ///
 /// Decorative: the title under it says the same.
 class SuccessBubble extends StatelessWidget {

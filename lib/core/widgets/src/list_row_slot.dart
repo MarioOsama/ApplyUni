@@ -138,6 +138,11 @@ class ListRowSlot extends StatelessWidget {
         background: AppColors.navy,
         iconColor: AppColors.white,
       ),
+      AppRowDoneTrailing() => Icon(
+        AppIcons.circleCheck,
+        size: AppIconSizes.row,
+        color: AppColors.success,
+      ),
       // Not ellipsized: a cut fee would misstate it. It wraps between its
       // words instead (ListRowBody keeps its longest word whole).
       AppRowPriceTrailing(:final price) => Text(

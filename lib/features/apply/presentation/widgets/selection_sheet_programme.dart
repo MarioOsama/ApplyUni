@@ -8,6 +8,7 @@ import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/programme_labels.dart';
+import 'package:apply_uni_app/features/apply/presentation/widgets/programme_meta.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/programme.dart';
 import 'package:flutter/material.dart';
 
@@ -62,10 +63,7 @@ class SelectionSheetProgramme extends StatelessWidget {
                     style: text.rowTitle.copyWith(color: AppColors.ink),
                   ),
                   Text(
-                    context.l10n.applyProgrammeMeta(
-                      ltr(labels.fieldOf(programme)),
-                      _levelName(context),
-                    ),
+                    programmeMeta(context, programme, labels),
                     style: text.caption.copyWith(color: AppColors.slate),
                   ),
                 ],
@@ -77,15 +75,5 @@ class SelectionSheetProgramme extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  // The level in the app's language, as Explore names it; the English
-  // name the programme carries until the catalogue's list is read.
-  String _levelName(BuildContext context) {
-    final level = labels.levelOf(programme);
-    if (level == null) return ltr(programme.level.name);
-    return Localizations.localeOf(context).languageCode == 'ar'
-        ? isolate(level.arabicName)
-        : level.nameEn;
   }
 }

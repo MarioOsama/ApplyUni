@@ -14,7 +14,8 @@ import 'package:apply_uni_app/core/widgets/src/nav_leading_button.dart';
 import 'package:flutter/material.dart';
 
 /// The body of `AppAppBar.modal` (S:NavBar `isModal`): back or close, a
-/// centred title, and an optional action link, for flows and details.
+/// centred title, and an optional action link or plain trailing text (a
+/// step count), for flows and details.
 ///
 /// The export fixes the action's slot at 44, so "Mark all read" spills
 /// into the title. Instead (Maro, 2026-10-26) `ModalBarLayout` makes the
@@ -29,6 +30,7 @@ class AppBarModal extends StatelessWidget {
     this.close = false,
     this.actionLabel,
     this.onAction,
+    this.trailing,
     super.key,
   });
 
@@ -47,10 +49,14 @@ class AppBarModal extends StatelessWidget {
   /// See `AppAppBar.onAction`.
   final VoidCallback? onAction;
 
+  /// See `AppAppBar.trailing`.
+  final String? trailing;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final actionLabel = this.actionLabel;
+    final trailing = this.trailing;
     final style = context.appText.navTitle.copyWith(
       color: context.appColors.textPrimary,
     );
@@ -75,9 +81,22 @@ class AppBarModal extends StatelessWidget {
           ),
         ),
         titleSpan: TextSpan(text: title, style: style),
-        trailing: actionLabel == null
-            ? const SizedBox.shrink()
-            : _ActionLink(label: actionLabel, onTap: onAction),
+        trailing: switch ((actionLabel, trailing)) {
+          (final String label, _) => _ActionLink(
+            label: label,
+            onTap: onAction,
+          ),
+          // Not a control: the secondary text of the step headers (A.2).
+          (null, final String text) => ContentText(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.appText.navAction.copyWith(
+              color: context.appColors.textSecondary,
+            ),
+          ),
+          (null, null) => const SizedBox.shrink(),
+        },
       ),
     );
   }

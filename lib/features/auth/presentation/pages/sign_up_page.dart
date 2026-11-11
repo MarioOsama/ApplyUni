@@ -11,7 +11,7 @@ import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_up_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_title.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_top_bar.dart';
-import 'package:apply_uni_app/features/auth/presentation/widgets/pick_country_code.dart';
+
 import 'package:apply_uni_app/features/auth/presentation/widgets/sign_up_form_fields.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/sign_up_links.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/sign_up_submit.dart';

@@ -8,9 +8,9 @@ void main() {
     phoneDigits: '1001234567',
   );
 
-  test('starts on +20 (Maro, 2026-11-10)', () {
-    expect(draft.dialCode, '+20');
-    expect(ApplicationDraft.defaultDialCode, '+20');
+  test('starts on Egypt, +20 (Maro, 2026-11-10)', () {
+    expect(draft.countryIso, 'EG');
+    expect(ApplicationDraft.defaultCountryIso, 'EG');
   });
 
   test('equal by every value', () {
@@ -36,7 +36,7 @@ void main() {
 
   test('toString names no value (FR-033)', () {
     final text = '$draft';
-    for (final value in ['user-1', 'Layla', 'Hassan', '1001234567', '+20']) {
+    for (final value in ['user-1', 'Layla', 'Hassan', '1001234567', 'EG']) {
       expect(text, isNot(contains(value)));
     }
   });

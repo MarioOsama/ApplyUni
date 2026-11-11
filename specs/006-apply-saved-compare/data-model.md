@@ -50,7 +50,7 @@ has `subject`'s key.
 |---|---|---|
 | `ownerUserId` | `String` | the signed-in student it was filled for (R5) |
 | `fullName` | `String` | as typed |
-| `dialCode` | `String` | `+20` by default |
+| `countryIso` | `String` | `EG` by default; the dial code is derived from it (implement, T039: `+1`, `+7`, `+44` are shared) |
 | `phoneDigits` | `String` | as typed |
 
 Kept in `SelectionStore` beside the selection; dropped with it, and replaced by a fresh pre-fill
@@ -69,7 +69,9 @@ when `ownerUserId` ≠ the signed-in student.
 
 ### 2.5 `ApplyOutcome`
 
-`sent(applicationId, universityIds)` · `universitiesGone` · (failures stay `Failure`s:
+`sent(applicationId, universityIds)` · `universitiesGone` · `notSentOffline` (implement, T042:
+offline before sending, nothing sent, AP.12; a `NetworkFailure` is a send that failed on the way,
+AP.11) · (failures stay `Failure`s:
 `ValidationFailure(fieldErrors)` with keys `fullName`, `phone`, `universityIds`; `ServerFailure`;
 `NetworkFailure`; `TimeoutFailure`; `UnauthorizedFailure`).
 

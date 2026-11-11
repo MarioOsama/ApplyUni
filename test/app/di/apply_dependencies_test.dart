@@ -4,25 +4,46 @@ import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
+import 'package:apply_uni_app/core/utils/load_countries_usecase.dart';
+import 'package:apply_uni_app/features/apply/data/repositories/apply_repository_impl.dart';
 import 'package:apply_uni_app/features/apply/data/repositories/selection_repository_impl.dart';
 import 'package:apply_uni_app/features/apply/data/selection_store.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/applicant_prefill.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/application_draft.dart';
+import 'package:apply_uni_app/features/apply/domain/repositories/apply_repository.dart';
 import 'package:apply_uni_app/features/apply/domain/repositories/selection_repository.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/clear_selection_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/find_missing_universities_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/find_offerings_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/get_application_draft_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_programme_labels_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/preview_switch_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/refresh_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/remove_university_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/save_application_draft_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/start_selection_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/submit_application_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/switch_programme_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/toggle_university_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/watch_selection_usecase.dart';
+import 'package:apply_uni_app/features/apply/presentation/bloc/apply_form_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/apply_starter_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/pick_universities_cubit.dart';
+import 'package:apply_uni_app/features/apply/presentation/bloc/review_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/selection_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/apply/apply_samples.dart';
+import '../../helpers/mocks.dart';
+
+const _prefill = ApplicantPrefill(
+  ownerUserId: 'user-1',
+  fullName: 'Layla',
+  countryIso: 'EG',
+  phoneDigits: '1012345678',
+);
 
 void main() {
   late GetIt locator;
@@ -42,6 +63,10 @@ void main() {
     registerNetworkDependencies(locator, env);
     registerConnectivityDependencies(locator);
     registerCatalogueDependencies(locator);
+    // Auth's, which the form reads; the real one reads an asset.
+    locator.registerLazySingleton<LoadCountriesUseCase>(
+      MockLoadCountriesUseCase.new,
+    );
     registerApplyDependencies(locator);
   });
 
@@ -68,6 +93,8 @@ void main() {
     expect(locator<ClearSelectionUseCase>(), isNotNull);
     expect(locator<RefreshSelectionUseCase>(), isNotNull);
     expect(locator<GetProgrammeLabelsUseCase>(), isNotNull);
+    expect(locator<PreviewSwitchUseCase>(), isNotNull);
+    expect(locator<SwitchProgrammeUseCase>(), isNotNull);
     expect(
       identical(
         locator<FindOfferingsUseCase>(),
@@ -95,6 +122,42 @@ void main() {
       e.close(),
       f.close(),
     ]);
+  });
+
+  test('the send: data source, repository and use cases resolve (US4)', () {
+    expect(locator<ApplyRepository>(), isA<ApplyRepositoryImpl>());
+    expect(
+      identical(locator<ApplyRepository>(), locator<ApplyRepository>()),
+      isTrue,
+    );
+    expect(locator<SubmitApplicationUseCase>(), isNotNull);
+    expect(locator<FindMissingUniversitiesUseCase>(), isNotNull);
+    expect(locator<GetApplicationDraftUseCase>(), isNotNull);
+    expect(locator<SaveApplicationDraftUseCase>(), isNotNull);
+  });
+
+  test("the form's and Review's cubits take the signed-in student, one "
+      'per screen', () async {
+    final a = locator<ApplyFormCubit>(param1: _prefill);
+    final b = locator<ApplyFormCubit>(param1: _prefill);
+    expect(identical(a, b), isFalse);
+    expect(a.state.ownerUserId, 'user-1');
+    // The draft belongs to a selection.
+    locator<SelectionRepository>()
+      ..start(ApplySamples.selection())
+      ..saveDraft(
+        const ApplicationDraft(
+          ownerUserId: 'user-1',
+          fullName: 'Layla',
+          phoneDigits: '1012345678',
+        ),
+      );
+    final mine = locator<ReviewCubit>(param1: 'user-1');
+    final other = locator<ReviewCubit>(param1: 'user-2');
+    expect(identical(mine, other), isFalse);
+    expect(mine.state.draft, isNotNull);
+    expect(other.state.draft, isNull);
+    await Future.wait([a.close(), b.close(), mine.close(), other.close()]);
   });
 
   test('signing out clears the selection; expiry keeps it (R5)', () async {

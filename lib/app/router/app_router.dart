@@ -104,7 +104,7 @@ abstract final class AppRouter {
             ],
             child: ShellPage(
               navigationShell: navigationShell,
-              exploreBar: const SelectionBar(),
+              exploreBar: const SelectionBar(onContinue: continueToApply),
             ),
           ),
           // AppTab's order is the branch order, which ShellPage relies on.
@@ -147,6 +147,9 @@ abstract final class AppRouter {
         ...AccountRoutes.routes(),
         // Notifications (spec 005, G.6 / N.1): top level, guest-allowed.
         ...CatalogueRoutes.rootRoutes(),
+        // The application form, Review and Sent (spec 006): top level, on
+        // the root navigator, account-only by default.
+        ...ApplyRoutes.rootRoutes(),
         // Top level, on the root navigator, so they cover the tab bar.
         ...?dev?.routes,
       ],

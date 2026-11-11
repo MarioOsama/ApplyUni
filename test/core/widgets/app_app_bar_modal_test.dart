@@ -407,4 +407,40 @@ void main() {
       expectMinTapTarget(tester, _leadingSurface);
     }, gutter: false);
   });
+
+  testWidgets('a plain trailing step (spec 006 AP.7): secondary text at the '
+      'end, not a control, and the title stays centred', (tester) async {
+    await forEachLayout(
+      tester,
+      (context) => AppAppBar.modal(
+        key: appBarKey,
+        title: _short[Localizations.localeOf(context).languageCode]!.title,
+        close: true,
+        onBack: () {},
+        trailing: '1 / 2',
+      ),
+      (layout) {
+        expectNoOverflow(tester);
+        final step = inBar(find.text('1 / 2'));
+        expect(step, findsOneWidget);
+        final text = tester.widget<Text>(step);
+        expect(
+          text.style?.color,
+          tester.element(step).appColors.textSecondary,
+        );
+        expect(
+          find.ancestor(of: step, matching: find.byType(InkWell)),
+          findsNothing,
+        );
+        final bar = frameRect(tester);
+        final rect = tester.getRect(step);
+        if (isRtl(layout)) {
+          expect(rect.center.dx, lessThan(bar.center.dx));
+        } else {
+          expect(rect.center.dx, greaterThan(bar.center.dx));
+        }
+        _expectCentred(tester, _sample(layout).title);
+      },
+    );
+  });
 }

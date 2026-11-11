@@ -248,6 +248,8 @@ const Map<String, (int, bool)> _specIcons = {
   'key-round': (0xe4a7, false),
   // Spec 005, P.1's scholarship line.
   'badge-percent': (0xe47e, false),
+  // Spec 006, Switch programme? (AP.2).
+  'repeat': (0xe149, false),
 };
 
 // The type.button size (data-model §2, T type.button).

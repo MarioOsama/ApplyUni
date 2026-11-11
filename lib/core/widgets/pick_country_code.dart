@@ -1,11 +1,14 @@
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/utils/country_catalog.dart';
 import 'package:apply_uni_app/core/utils/country_option.dart';
-import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:apply_uni_app/core/widgets/app_country_code_sheet.dart';
 import 'package:flutter/widgets.dart';
 
 /// Opens the country code sheet (A.13) over [catalog], in the app's
 /// language, with [selected] first, and returns the picked country or null.
+///
+/// Shared by Create account (spec 003) and the application form (spec 006,
+/// AP.7); moved here from auth so both features can use it.
 Future<CountryOption?> pickCountryCode(
   BuildContext context, {
   required CountryCatalog catalog,

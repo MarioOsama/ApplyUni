@@ -127,21 +127,26 @@ class AppAppBar extends StatelessWidget {
 
   /// A flow's or detail's header: back (or close, with [close]), [title]
   /// centred on the bar, and an optional [actionLabel] link calling
-  /// [onAction].
+  /// [onAction], or a plain [trailing] text such as a step count ("1 / 2",
+  /// spec 006 AP.7 and AP.9), not both.
   const AppAppBar.modal({
     required String this.title,
     this.onBack,
     this.close = false,
     this.actionLabel,
     this.onAction,
+    this.trailing,
     super.key,
-  }) : subtitle = null,
+  }) : assert(
+         actionLabel == null || trailing == null,
+         'A modal bar ends with an action link or a plain text, not both.',
+       ),
+       subtitle = null,
        languageLabel = null,
        onLanguage = null,
        onBell = null,
        hasUnread = false,
        unreadCount = null,
-       trailing = null,
        photo = null,
        photoLabel = null,
        onShare = null,
@@ -211,7 +216,8 @@ class AppAppBar extends StatelessWidget {
   /// Called by the back (or close) control. Null disables it.
   final VoidCallback? onBack;
 
-  /// [AppAppBar.back]'s short trailing text, such as a count, or null.
+  /// [AppAppBar.back]'s and [AppAppBar.modal]'s short trailing text, such
+  /// as a count or a step, or null.
   final String? trailing;
 
   /// Whether [AppAppBar.modal] leads with close (an X) instead of back.
@@ -286,6 +292,7 @@ class AppAppBar extends StatelessWidget {
         close: close,
         actionLabel: actionLabel,
         onAction: onAction,
+        trailing: trailing,
       ),
       _AppAppBarVariant.hero => AppBarHero(
         photo: photo,

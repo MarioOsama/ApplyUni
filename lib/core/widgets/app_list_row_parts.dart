@@ -112,6 +112,11 @@ sealed class AppRowTrailing {
   /// A Raspberry heart: the item is saved. Announced as "Save".
   static const AppRowTrailing heart = AppRowHeartTrailing();
 
+  /// A success-green circled check: the item went through, such as a
+  /// university an application was sent to (spec 006, AP.13). Not a
+  /// choice, so the row is not announced as selected.
+  static const AppRowTrailing done = AppRowDoneTrailing();
+
   /// Nothing after the title.
   static const AppRowTrailing none = AppRowNoTrailing();
 }
@@ -135,6 +140,12 @@ final class AppRowValueTrailing extends AppRowTrailing {
 final class AppRowCheckTrailing extends AppRowTrailing {
   /// See [AppRowTrailing.check].
   const AppRowCheckTrailing();
+}
+
+/// [AppRowTrailing.done].
+final class AppRowDoneTrailing extends AppRowTrailing {
+  /// See [AppRowTrailing.done].
+  const AppRowDoneTrailing();
 }
 
 /// [AppRowTrailing.price].

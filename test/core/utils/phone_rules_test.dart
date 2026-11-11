@@ -69,5 +69,46 @@ void main() {
         greaterThan(15),
       );
     });
+    group('splitInternational (spec 006 FR-011)', () {
+      test('an account phone as registered: Egypt and the national number', () {
+        expect(
+          PhoneRules.splitInternational('+201012345678'),
+          (iso: 'EG', national: '1012345678'),
+        );
+      });
+
+      test('a shared code is told apart by the number: +1 Canada, +44 UK', () {
+        expect(PhoneRules.splitInternational('+16135550123')?.iso, 'CA');
+        expect(PhoneRules.splitInternational('+12025550123')?.iso, 'US');
+        expect(PhoneRules.splitInternational('+442079460123')?.iso, 'GB');
+      });
+
+      test('spaces are allowed; a number that is too short still splits', () {
+        expect(
+          PhoneRules.splitInternational(' +20 10 1234 5678 '),
+          (iso: 'EG', national: '1012345678'),
+        );
+        expect(PhoneRules.splitInternational('+2010')?.iso, 'EG');
+      });
+
+      test('no "+", letters or no country code: null', () {
+        expect(PhoneRules.splitInternational('01012345678'), isNull);
+        expect(PhoneRules.splitInternational('+20abc'), isNull);
+        expect(PhoneRules.splitInternational('+'), isNull);
+        expect(PhoneRules.splitInternational(''), isNull);
+      });
+    });
+
+    group('display (spec 006, AP.9)', () {
+      test('the code, then the number grouped as its country writes it', () {
+        expect(PhoneRules.display('EG', '01012345678'), '+20 10 12345678');
+        expect(PhoneRules.display('GB', '2079460123'), '+44 20 7946 0123');
+      });
+
+      test('a number that is not valid: null', () {
+        expect(PhoneRules.display('EG', '12'), isNull);
+        expect(PhoneRules.display('EG', ''), isNull);
+      });
+    });
   });
 }

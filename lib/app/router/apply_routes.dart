@@ -4,18 +4,38 @@ import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/applicant_prefill.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/sent_application.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/watch_selection_usecase.dart';
+import 'package:apply_uni_app/features/apply/presentation/bloc/apply_form_cubit.dart';
+import 'package:apply_uni_app/features/apply/presentation/bloc/phone_prefill.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/pick_universities_cubit.dart';
+import 'package:apply_uni_app/features/apply/presentation/bloc/review_cubit.dart';
+import 'package:apply_uni_app/features/apply/presentation/bloc/selection_cubit.dart';
+import 'package:apply_uni_app/features/apply/presentation/pages/application_sent_page.dart';
+import 'package:apply_uni_app/features/apply/presentation/pages/apply_form_page.dart';
 import 'package:apply_uni_app/features/apply/presentation/pages/pick_universities_page.dart';
+import 'package:apply_uni_app/features/apply/presentation/pages/review_page.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 /// The apply flow's routes (spec 006, contracts/routing-and-slots.md §1).
 ///
 /// Pick universities sits under `/explore`, so guests may open it (rule 3
-/// of `accessOf`), on the root navigator so it covers the tab bar. It
-/// needs a selection: opened without one (a cold link, or one cleared
-/// since) it goes to Explore.
+/// of `accessOf`), on the root navigator so it covers the tab bar.
+///
+/// The form, Review and Sent are top-level siblings, account-only by
+/// default (rule 4), so they cover the tab bar too. Review is pushed over
+/// the form, and returns to it with the fields to fix. Sent is opened with
+/// `go`, so it is alone in the history: back can't return to Review
+/// (FR-015).
+///
+/// Pick universities, the form and Review need a selection: opened without
+/// one (a cold link, or one cleared since) they go to Explore. Sent needs
+/// what was sent, which only Review hands it.
 abstract final class ApplyRoutes {
   /// The sub-routes of the Explore branch's root route (`/explore`).
   static List<RouteBase> exploreChildren() => [
@@ -24,9 +44,7 @@ abstract final class ApplyRoutes {
         AppRoutes.explorePath.length + 1,
       ),
       parentNavigatorKey: AppRouter.rootNavigatorKey,
-      redirect: (_, _) => sl<WatchSelectionUseCase>().current == null
-          ? AppRoutes.explorePath
-          : null,
+      redirect: _needsSelection,
       // Its own ConnectivityCubit for the offline banner, as the other
       // root-navigator catalogue screens have.
       builder: (_, _) => MultiBlocProvider(
@@ -46,4 +64,115 @@ abstract final class ApplyRoutes {
       ),
     ),
   ];
+
+  /// The form, Review and Sent: top-level routes on the root navigator.
+  static List<RouteBase> rootRoutes() => [
+    GoRoute(
+      path: AppRoutes.applyFormPath,
+      redirect: _needsSelection,
+      builder: (context, _) => BlocProvider<ApplyFormCubit>(
+        create: (context) {
+          final cubit = sl<ApplyFormCubit>(
+            param1: applicantPrefillOf(context.read<AuthBloc>().state.student),
+          );
+          unawaited(cubit.init());
+          return cubit;
+        },
+        child: Builder(
+          builder: (context) => ApplyFormPage(
+            onClose: () => _popOrExplore(context),
+            onReview: () =>
+                context.push<Set<ApplyField>>(AppRoutes.applyReviewPath),
+          ),
+        ),
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.applyReviewPath,
+      redirect: _needsSelection,
+      builder: (context, _) => MultiBlocProvider(
+        providers: [
+          BlocProvider<ReviewCubit>(
+            create: (context) {
+              final cubit = sl<ReviewCubit>(
+                param1: context.read<AuthBloc>().state.student?.userId ?? '',
+              );
+              unawaited(cubit.init());
+              return cubit;
+            },
+          ),
+          // For the programme's Edit, the selection sheet (AP.6): this
+          // route is outside the shell that provides one.
+          BlocProvider<SelectionCubit>(create: (_) => sl<SelectionCubit>()),
+        ],
+        child: Builder(
+          builder: (context) => ReviewPage(
+            onToForm: (rejected) {
+              if (context.canPop()) {
+                context.pop(rejected);
+              } else {
+                // Opened straight here, after signing in again (research
+                // R5): the form opens fresh, from the draft, and the
+                // rejected fields are not marked.
+                context.go(AppRoutes.applyFormPath);
+              }
+            },
+            onEditUniversities: () =>
+                unawaited(context.push(AppRoutes.pickUniversitiesPath)),
+            onSent: (sent) => context.go(AppRoutes.applySentPath, extra: sent),
+            onSelectionGone: () => context.go(AppRoutes.explorePath),
+          ),
+        ),
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.applySentPath,
+      // Opened by a link or a restored history, it has nothing to show.
+      redirect: (_, state) =>
+          state.extra is SentApplication ? null : AppRoutes.explorePath,
+      builder: (context, state) => ApplicationSentPage(
+        // The redirect above let it through only with one.
+        sent: state.extra! as SentApplication,
+        onApplications: () => context.go(AppRoutes.applicationsPath),
+        onExplore: () => context.go(AppRoutes.explorePath),
+      ),
+    ),
+  ];
+
+  static String? _needsSelection(BuildContext _, GoRouterState _) =>
+      sl<WatchSelectionUseCase>().current == null
+      ? AppRoutes.explorePath
+      : null;
+
+  static void _popOrExplore(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(AppRoutes.explorePath);
+    }
+  }
+}
+
+/// What the form starts from for [student], the signed-in student (spec 006
+/// FR-011): their user id, "first last", and their account phone split
+/// into its country and number. Empty for no student, which the guard
+/// doesn't let reach the form.
+ApplicantPrefill applicantPrefillOf(Student? student) {
+  final phone = splitAccountPhone(student?.phoneNumber);
+  return ApplicantPrefill(
+    ownerUserId: student?.userId ?? '',
+    fullName: student == null
+        ? ''
+        : '${student.firstName} ${student.lastName}'.trim(),
+    countryIso: phone.iso,
+    phoneDigits: phone.digits,
+  );
+}
+
+/// The selection sheet's Continue (AP.6): a signed-in student goes on to
+/// the form. A guest's Continue only closes the sheet until US6 (T058)
+/// asks them to sign in first.
+Future<void> continueToApply(BuildContext context) async {
+  if (!context.read<AuthBloc>().state.isSignedIn) return;
+  unawaited(context.push(AppRoutes.applyFormPath));
 }

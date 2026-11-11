@@ -89,4 +89,23 @@ void main() {
     );
     expectNoOverflow(tester);
   });
+
+  testWidgets('no onTap: dimmed, a tap does nothing, announced as disabled '
+      '(spec 006 AP.10)', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpComponent(
+      tester,
+      (_) => const AppTextLink(label: 'Edit', onTap: null),
+    );
+    await tester.tap(_link, warnIfMissed: false);
+    final opacity = tester.widget<Opacity>(
+      find.descendant(of: _link, matching: find.byType(Opacity)),
+    );
+    expect(opacity.opacity, lessThan(1));
+    expect(
+      tester.getSemantics(_surface),
+      containsSemantics(label: 'Edit', isButton: true, isEnabled: false),
+    );
+    semantics.dispose();
+  });
 }

@@ -27,7 +27,12 @@ void main() {
   late SelectionRepositoryImpl selection;
 
   setUp(() {
-    starter = ApplyStarterCubit(MockStartSelectionUseCase());
+    starter = ApplyStarterCubit(
+      startSelection: MockStartSelectionUseCase(),
+      previewSwitch: MockPreviewSwitchUseCase(),
+      switchProgramme: MockSwitchProgrammeUseCase(),
+      watchSelection: MockWatchSelectionUseCase(),
+    );
     selection = SelectionRepositoryImpl(SelectionStore());
     final labels = MockGetProgrammeLabelsUseCase();
     when(labels.call).thenAnswer((_) async => ProgrammeLabels.none);

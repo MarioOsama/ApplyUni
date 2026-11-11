@@ -222,6 +222,9 @@ abstract final class AppIcons {
   /// Maro 2026-11-09).
   static const IconData badgePercent = IconData(0xe47e, fontFamily: _family);
 
+  /// Lucide `repeat` (U+E149): "Switch programme?" (spec 006, AP.2).
+  static const IconData repeat = IconData(0xe149, fontFamily: _family);
+
   /// Every icon above, in data-model §6 order, for the gallery's icon grid.
   ///
   /// A `const` list, so the gallery never builds an [IconData] at runtime.
@@ -289,6 +292,7 @@ abstract final class AppIcons {
     mapPin,
     keyRound,
     badgePercent,
+    repeat,
   ];
 
   /// The Lucide name of each entry in [all], at the same index.
@@ -356,5 +360,6 @@ abstract final class AppIcons {
     'map-pin',
     'key-round',
     'badge-percent',
+    'repeat',
   ];
 }

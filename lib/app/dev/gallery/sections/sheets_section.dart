@@ -84,6 +84,37 @@ class SheetsSection extends StatelessWidget {
           child: _still(confirm),
         ),
         GallerySpecimen(
+          // Spec 006's options, in AP.2's texts: a bold part of the body and
+          // a list under it.
+          label: 'AppConfirmSheet, with emphasis and details (preview)',
+          child: _still(
+            AppConfirmSheet(
+              icon: AppIcons.repeat,
+              title: l10n.applySwitchTitle('Diploma in Business Admin'),
+              body:
+                  '${l10n.applySwitchCurrent(3, 'Diploma in Accounting')} '
+                  '${l10n.applySwitchRemoved(2, 'Diploma in Business Admin')}',
+              emphasis: 'Diploma in Accounting',
+              details: AppListCard(
+                rows: [
+                  AppListRow(
+                    leading: AppRowLeading.none,
+                    title: 'APU',
+                    trailing: AppRowTrailing.badge(l10n.applySwitchKept),
+                  ),
+                  AppListRow(
+                    leading: AppRowLeading.none,
+                    title: 'MAHSA University',
+                    trailing: AppRowTrailing.badge(l10n.applySwitchRemovedTag),
+                  ),
+                ],
+              ),
+              confirmLabel: l10n.applySwitchConfirm,
+              cancelLabel: l10n.applySwitchKeep('Diploma in Accounting'),
+            ),
+          ),
+        ),
+        GallerySpecimen(
           label: 'AppConfirmSheet, as a modal (returns true, false or null)',
           child: AppButton.outline(
             label: 'Open the sign-out sheet',

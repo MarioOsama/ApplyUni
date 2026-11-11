@@ -74,3 +74,36 @@ Without them both bars are as before.
   AP.5's shadow (`0 8 24`, ink at 22%) is not added: 002 FR-007 allows no new shadow without
   Maro's approval.
 
+
+## Form, Review and Sent (added at implement, T044 – T048)
+
+- `AppAppBar.modal(..., String? trailing)`: plain text at the end of the bar, in `navAction`
+  textSecondary, for AP.7 / AP.9's step counter ("1 / 2", "2 / 2"). Pass it or `actionLabel`,
+  not both (asserted). Without it the bar is as before.
+- `AppTextLink.onTap` is nullable: null shows the link dimmed and disabled, for Review's Edit
+  links while sending (AP.10). Every existing caller passes one, so nothing else changes.
+- `pickCountryCode` moved from `features/auth/presentation/widgets/` to `core/widgets/` and is
+  exported by the barrel: the application form (AP.7) opens A.13's country sheet the same way
+  Create account does. No behaviour change.
+- `AppRowTrailing.done`: a success-green circled check (`AppIcons.circleCheck`, row icon size)
+  for AP.13's universities. Not a choice, so the row is not announced as selected (unlike
+  `check`). In the gallery's row cards.
+- `SuccessBubble` moved from `features/auth/presentation/widgets/` to `core/widgets/` and is
+  exported by the barrel: AP.13 opens with the same 72 Raspberry check circle as A.4. No
+  behaviour change; A.4 and A.9 now take it from the barrel.
+- `PhoneRules.display(iso, input)` (`core/utils/`): a valid number written for reading,
+  `+20 10 12345678` (the code, then the national number grouped by the parser's metadata), for
+  Review's phone row. Null for a number that is not valid.
+
+## Change programme (added at implement, T052)
+
+- `AppConfirmSheet` / `showAppConfirmSheet` take two optional parts for AP.2: `emphasis`, a part
+  of the body set in bold Ink at the body's size (its first occurrence; text the body lacks bolds
+  nothing), and `details`, a widget between the body and the buttons (AP.2's Kept / Removed
+  list). Without them the sheet is as before. In the gallery's sheets section.
+- `AppIcons.repeat`: Lucide `repeat` (U+E149), AP.2's bubble icon, from the same bundled font.
+- AP.2's rows and its Kept / Removed tags are feature-private (`switch_programme_sheet.dart`):
+  the frame's rows have no side padding, unlike `AppListRow`, and "Kept" (Success on Success
+  Tint) has no core badge tone. Removed names are muted (Slate) instead of the frame's 60%
+  opacity, which has no token.
+

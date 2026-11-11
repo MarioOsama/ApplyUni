@@ -22,6 +22,7 @@ final List<(String, AppRowTrailing)> galleryTrailings = [
   ('heart', AppRowTrailing.heart),
   ('badge', const AppRowTrailing.badge('Open')),
   ('added', const AppRowTrailing.added('Added')),
+  ('done', AppRowTrailing.done),
   ('value', const AppRowTrailing.value('English')),
   ('none', AppRowTrailing.none),
 ];

@@ -10,11 +10,11 @@ class ApplicationDraft extends Equatable {
     required this.ownerUserId,
     required this.fullName,
     required this.phoneDigits,
-    this.dialCode = defaultDialCode,
+    this.countryIso = defaultCountryIso,
   });
 
-  /// The dial code the form starts on (Maro, 2026-11-10).
-  static const String defaultDialCode = '+20';
+  /// The phone country the form starts on: Egypt, +20 (Maro, 2026-11-10).
+  static const String defaultCountryIso = 'EG';
 
   /// The signed-in student it was filled for. Another student gets a fresh
   /// pre-fill instead (research R5).
@@ -23,14 +23,16 @@ class ApplicationDraft extends Equatable {
   /// The full name, as typed.
   final String fullName;
 
-  /// The phone's dial code, such as `+20`.
-  final String dialCode;
+  /// The phone's country, as an ISO code such as `EG`. Kept instead of the
+  /// dial code, which several countries share (`+1`, `+7`, `+44`), so the
+  /// number is checked against the country the student picked.
+  final String countryIso;
 
   /// The phone number without its dial code, as typed.
   final String phoneDigits;
 
   @override
-  List<Object?> get props => [ownerUserId, fullName, dialCode, phoneDigits];
+  List<Object?> get props => [ownerUserId, fullName, countryIso, phoneDigits];
 
   @override
   String toString() => 'ApplicationDraft(<redacted>)';

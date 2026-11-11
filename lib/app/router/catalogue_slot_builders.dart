@@ -1,4 +1,5 @@
 import 'package:apply_uni_app/app/di/injection.dart';
+import 'package:apply_uni_app/app/router/apply_routes.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/apply_starter_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/selection_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/apply_action.dart';
@@ -48,8 +49,10 @@ abstract final class CatalogueSlotBuilders {
 }
 
 /// The selection bar (AP.5) at the bottom of U.4, U.7, P.2 and P.1, while
-/// there is a selection. Its Continue is wired by US4 / US6.
-Widget selectionBar(BuildContext context) => const SelectionBar();
+/// there is a selection. Its sheet's Continue opens the form for a
+/// signed-in student (US4); a guest's is wired by US6.
+Widget selectionBar(BuildContext context) =>
+    const SelectionBar(onContinue: continueToApply);
 
 /// U.7's "In your application" card for [universityId] (AP.5).
 Widget inApplicationCard(BuildContext context, int universityId) =>

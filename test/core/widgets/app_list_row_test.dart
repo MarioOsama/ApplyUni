@@ -1274,6 +1274,28 @@ void main() {
     );
   });
 
+  testWidgets('done: a success-green circled check, not announced as '
+      'selected (spec 006, AP.13)', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpComponent(
+      tester,
+      (_) => const AppListRow(
+        title: 'APU',
+        leading: AppRowLeading.none,
+        trailing: AppRowTrailing.done,
+      ),
+    );
+    final icon = tester.widget<Icon>(find.byIcon(AppIcons.circleCheck));
+    expect(icon.color, AppColors.success);
+    expect(icon.size, AppIconSizes.row);
+    expect(
+      tester.getSemantics(find.byType(AppListRow)),
+      isNot(containsSemantics(isSelected: true)),
+    );
+    expectNoOverflow(tester);
+    handle.dispose();
+  });
+
   test('copyWith replaces only the divider', () {
     void onTap() {}
     const key = Key('row');

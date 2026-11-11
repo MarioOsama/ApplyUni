@@ -434,20 +434,29 @@ remove one → "2 of 5" everywhere.
 **Independent test**: spec US4 — signed in, 3 picked → pre-filled form → Review → Send → Sent; the
 bar is gone; offline → AP.12 with nothing lost.
 
-- [ ] T038 [P] [US4] `FullNameInput` (`FormzInput`: "required after trimming, at most 101
+- [X] T038 [P] [US4] `FullNameInput` (`FormzInput`: "required after trimming, at most 101
   characters, any script") in `lib/features/apply/presentation/bloc/full_name_input.dart`. Test:
   `test/features/apply/presentation/bloc/full_name_input_test.dart` (101 ok, 102 too long, spaces
   only = empty, Arabic ok).
 
-- [ ] T039 [P] [US4] Pre-fill: `ApplicantPrefill` (`ownerUserId` = `Student.userId`, `fullName` = "first last" trimmed,
+- [X] T039 [P] [US4] Pre-fill: `ApplicantPrefill` (`ownerUserId` = `Student.userId`, `fullName` = "first last" trimmed,
   `dialCode`, `phoneDigits`) in `lib/features/apply/domain/entities/applicant_prefill.dart`, and
   `splitAccountPhone` in `lib/features/apply/presentation/bloc/phone_prefill.dart`: a value
   starting with "+" → longest matching dial code from `core/utils/country_catalog.dart` + the
   rest; otherwise digits with a leading 0 dropped and `+20`; null → empty number, `+20` (spec
   Assumptions; R1: an app-registered account returns `+…`). Test:
   `test/features/apply/presentation/bloc/phone_prefill_test.dart`.
+  *Notes (implement)*:
+  - **ISO, not dial code**: `ApplicantPrefill` and `ApplicationDraft` hold `countryIso` (default
+    `EG`), not `dialCode`: `+1`, `+7`, `+44` are shared by several countries, and the picker and
+    the parser need the country. The dial code is derived (`PhoneRules.dialCodeOf`).
+  - **Split by the parser's metadata**, not the longest dial code in `country_catalog`:
+    `PhoneRules.splitInternational` (`phone_numbers_parser`) tells `+1 613…` (CA) from `+1 202…`
+    (US). No catalog read, so the form opens with the right code before the list loads.
+  - **Country code**: no new answer from Maro, so the approved plan stands (R2, "Code inside
+    phone", 2026-11-10): the code is part of `phone` (E.164) and `countryCode` is never sent.
 
-- [ ] T040 [P] [US4] DTOs `ApplyRequestModel` (DM §2.4: `fullName` trimmed, `phone` =
+- [X] T040 [P] [US4] DTOs `ApplyRequestModel` (DM §2.4: `fullName` trimmed, `phone` =
   `+{dial}{digits}`, `programId` = subject id as string, `programName`, `universityIds`; **no
   `countryCode` field**) and `SubmitApplicationResponseModel` (`id`, `uniId`, `uniName?`,
   `updated?`) in `lib/features/apply/data/models/`. Tests:
@@ -460,12 +469,12 @@ bar is gone; offline → AP.12 with nothing lost.
   record's fee: run `RefreshSelectionUseCase` with the offerings once they are found (or find
   them) before Review.
 
-- [ ] T041 [US4] `ApplyRemoteDataSource` (`submit`) in
+- [X] T041 [US4] `ApplyRemoteDataSource` (`submit`) in
   `lib/features/apply/data/datasources/apply_remote_data_source.dart` via `ApiClient`. Test:
   `test/features/apply/data/datasources/apply_remote_data_source_test.dart` (fake adapter, each
   apply fixture).
 
-- [ ] T042 [US4] `ApplyRepository` contract + `ApplyRepositoryImpl` in
+- [X] T042 [US4] `ApplyRepository` contract + `ApplyRepositoryImpl` in
   `lib/features/apply/domain/repositories/apply_repository.dart` and
   `lib/features/apply/data/repositories/apply_repository_impl.dart`, mapping per R7 / API §2.1: 200
   → `ApplyOutcome.sent`; problem+json `FullName` / `Phone` / `UniversityIds` →
@@ -473,50 +482,112 @@ bar is gone; offline → AP.12 with nothing lost.
   universities were not found." → `ApplyOutcome.universitiesGone`; 5xx → `ServerFailure`;
   network / timeout / 401 as 003 maps them. Test:
   `test/features/apply/data/repositories/apply_repository_impl_test.dart` (one case per row).
+  *Notes (implement)*:
+  - **`ApplyOutcome.notSentOffline`** joins `sent` and `universitiesGone`, for T043's "offline,
+    nothing sent": AP.12 must be told apart from a `NetworkFailure` *during* the send (AP.11,
+    which may have arrived; FR-018). `ApplyRepository` keeps one member until T055 adds the
+    past-applications read (`// ignore: one_member_abstracts`).
+  - The 400 is matched on the trimmed message; any other 400 maps as 003 maps it. Validation
+    keys are lower-camelled (`Phone` → `phone`).
 
-- [ ] T043 [US4] `SubmitApplicationUseCase` (connectivity first: offline → `NetworkFailure`
+- [X] T043 [US4] `SubmitApplicationUseCase` (connectivity first: offline → `NetworkFailure`
   without sending) in `lib/features/apply/domain/usecases/submit_application_usecase.dart`. Test:
   `test/features/apply/domain/usecases/submit_application_usecase_test.dart`.
+  *Note (implement)*: offline returns `Right(ApplyOutcome.notSentOffline())` rather than
+  `Left(NetworkFailure)` (see T042). A connectivity read that fails sends anyway.
 
-- [ ] T044 [US4] `ApplyFormCubit` + state in `lib/features/apply/presentation/bloc/`: starts from
+- [X] T044 [US4] `ApplyFormCubit` + state in `lib/features/apply/presentation/bloc/`: starts from
   the stored draft when its `ownerUserId` equals the prefill's, else from the prefill (spec Edge
   Cases: a different account refills); **an empty `ownerUserId` on either side never matches** (an
   old session can read back an empty id), so the form refills; writes the draft on every change; `submit` validates
   (AP.8) and emits `goToReview`. Test: `test/features/apply/presentation/bloc/apply_form_cubit_test.dart`.
+  *Notes (implement)*:
+  - Two use cases, `GetApplicationDraftUseCase` and `SaveApplicationDraftUseCase`, keep the
+    cubit off the repository (CLAUDE.md §4).
+  - `submit()` returns whether Review may open (the page then pushes it) instead of emitting a
+    one-shot `goToReview`: the page awaits Review's answer (the fields the server rejected,
+    FR-016) and marks them with `serverRejected`.
+  - The cubit is synchronous after `init()`, so its tests are plain `test`s, not `blocTest`s.
 
-- [ ] T045 [US4] AP.7 / AP.8 page `lib/features/apply/presentation/pages/apply_form_page.dart`
+- [X] T045 [US4] AP.7 / AP.8 page `lib/features/apply/presentation/pages/apply_form_page.dart`
   (modal app bar with × and "1/2", programme card "Sending to {n} universities", Full name,
   `AppPhoneField` with `showAppCountryCodeSheet` over `country_catalog`, the account note, Review
   button) + widgets. × → pop, or Explore when nothing is under it. Test:
   `test/features/apply/presentation/pages/apply_form_page_test.dart` (PTS, validation, pre-fill).
+  *Notes (implement)*:
+  - **Step counter** stays the existing `stepCounter` "{step} / {total}" ("1 / 2"); the frames
+    draw "1/2". Open for Maro: keep the spaces, or drop them app-wide.
+  - **Shared changes** (contracts/shared-components.md): `AppAppBar.modal(trailing:)` for the
+    counter; `pickCountryCode` moved to `core/widgets/` (auth's Create account uses it too).
+  - Review opens once on a quick double tap (a guard while it is open).
 
-- [ ] T046 [US4] `ReviewCubit` + state in `lib/features/apply/presentation/bloc/review_cubit.dart`
+- [X] T046 [US4] `ReviewCubit` + state in `lib/features/apply/presentation/bloc/review_cubit.dart`
   (`FormzSubmissionStatus`): `send` locks everything while in progress (AP.10); success → clear
   selection and draft, emit `sent(universities, programme)`; `NetworkFailure` before sending → AP.12;
   other failures → AP.11, keep everything; `ValidationFailure` → back to the form with the field
   error; `universitiesGone` → re-check each with `CatalogueRepository.getUniversity`, remove the
   missing ones, emit the notice (FR-034). Test:
   `test/features/apply/presentation/bloc/review_cubit_test.dart`.
+  *Notes (implement)*:
+  - **Status enum**, not `FormzSubmissionStatus`: `ready / sending / failed / offline / sent`,
+    since AP.11 and AP.12 differ and `sent` carries the summary. A synchronous guard set before
+    the first await makes a second tap send nothing.
+  - **Gone universities** are re-checked with `FindMissingUniversitiesUseCase` (one
+    `getUniversities(refresh: true)`), not `getUniversity` per id: the session's cache would
+    still hold a university the server just dropped. Never-listed universities
+    (`isListed: false`) are never reported missing. Nothing found missing, or the list
+    unreadable → AP.11.
+  - **Draft owner**: Review keeps the draft only when it is the signed-in student's (empty ids
+    never match); otherwise it goes to the form (R5).
+  - `init()` loads the labels and refreshes each university's record (T040's note), cached
+    offerings first; neither blocks the send, and no refresh lands while sending.
 
-- [ ] T047 [US4] AP.9–AP.12 page `lib/features/apply/presentation/pages/review_page.dart` with
+- [X] T047 [US4] AP.9–AP.12 page `lib/features/apply/presentation/pages/review_page.dart` with
   section widgets (`review_programme_section.dart`, `review_universities_section.dart`,
   `review_details_section.dart`, `send_failed_banner.dart`): Edit → AP.6 / AP.3 / back to the form;
   "Send to {n} universities"; sending state; failed and offline banners with "Try again". Test:
   `test/features/apply/presentation/pages/review_page_test.dart` (PTS; double tap sends once).
+  *Notes (implement)*:
+  - **Sending look**: `AppButton`'s loading state is a spinner only, not AP.10's "Sending…"
+    text; Try again has no refresh icon (`AppActionBar` takes no icon). Locked while sending:
+    Send, every Edit (`AppTextLink.onTap` null), back, and the system back (`PopScope`).
+  - **Programme Edit** opens AP.6 with no Continue action (it only closes the sheet, back on
+    Review); the route provides a `SelectionCubit` for it.
+  - **Rejected fields** go back with `pop(fields)`. When Review was opened straight (after
+    signing in again) there is nothing to pop to: it `go`es to the form, which opens from the
+    draft without the fields marked.
+  - Phone row: `PhoneRules.display` (`+20 10 12345678`, the parser's grouping; the frame groups
+    `10 1234 5678`). Details rows are a feature-private `AppListCardRow`.
 
-- [ ] T048 [P] [US4] AP.13 page `lib/features/apply/presentation/pages/application_sent_page.dart`
+- [X] T048 [P] [US4] AP.13 page `lib/features/apply/presentation/pages/application_sent_page.dart`
   ("Sent to {n} universities", the programme in bold, the university rows with green checks, "Go
   to Applications" → `go(AppRoutes.applicationsPath)`, "Keep exploring" / × → Explore). Test:
   `test/features/apply/presentation/pages/application_sent_page_test.dart`.
+  *Notes (implement)*:
+  - `SuccessBubble` moved from auth to `core/widgets/`; `AppRowTrailing.done` added for the
+    green checks (contracts/shared-components.md).
+  - The × is `AppIconButton.floating` (white), not the frame's Ghost circle; "Keep exploring" is
+    `AppButton.text` under the primary button, with no hairline above as the frame draws.
 
-- [ ] T049 [US4] `lib/app/router/apply_routes.dart`: `/apply`, `/apply/review`, `/apply/sent` on
+- [X] T049 [US4] `lib/app/router/apply_routes.dart`: `/apply`, `/apply/review`, `/apply/sent` on
   the root navigator (account-only), no selection → Explore, Sent opened with `go` so back can't
   return to Review (FR-015); the form route builds `ApplicantPrefill` from
   `context.read<AuthBloc>().state` in the route builder; AP.6's `onContinue` for a signed-in
   student → push `/apply`. Test: `test/app/router/apply_routes_test.dart`.
+  *Notes (implement)*:
+  - Top-level siblings `/apply`, `/apply/review`, `/apply/sent` (not nested), so `go` to Sent
+    leaves it alone in the history. Sent needs its `extra` (what was sent): opened without it
+    (a link) it goes to Explore.
+  - `continueToApply` (app layer) is AP.6's Continue in the shell's bar and the catalogue slot:
+    a signed-in student pushes `/apply`; a guest's still only closes the sheet until T058.
+  - Pick universities pushed from Review returns to Review with one shell (router test).
+  - Review opened straight (the guard's return after an expiry, R5) shows the student's draft
+    and its back opens the form; another student's draft opens the form fresh (router tests).
 
-- [ ] T050 [US4] Finish `lib/app/di/apply_dependencies.dart` (data source, repository, use cases,
+- [X] T050 [US4] Finish `lib/app/di/apply_dependencies.dart` (data source, repository, use cases,
   form and review cubits). Test: extend `test/app/di/apply_dependencies_test.dart`.
+  *Note (implement)*: the form's and Review's cubits are `registerFactoryParam`s, taking the
+  prefill and the user id the route reads from `AuthBloc`.
 
 **Checkpoint**: the apply MVP (US1 + US2 + US4) works end to end on dev; the server answers 200.
 
@@ -529,21 +600,43 @@ bar is gone; offline → AP.12 with nothing lost.
 **Independent test**: spec US3 — 3 picked for Accounting; Apply on Business Admin at APU → AP.2
 (APU kept, 2 removed) → Switch → bar shows the new programme, notice "2 removed".
 
-- [ ] T051 [US3] `PreviewSwitchUseCase` and `SwitchProgrammeUseCase` in
+- [X] T051 [US3] `PreviewSwitchUseCase` and `SwitchProgrammeUseCase` in
   `lib/features/apply/domain/usecases/`: kept = selected universities offering the new key (via
   `FindOfferingsUseCase`), removed = the rest, `added` = the university the new programme was
   opened at "when there is room" (DM §2.2); switching replaces the selection and reports the
   removed count. Tests in `test/features/apply/domain/usecases/`.
+  - Implement notes: kept universities take the search's offering of the *new* programme (the
+    selection asserts every offering has the subject's key). "Room" = fewer than 5 kept; the added
+    one goes last and becomes the start ("Your pick"), which it stays even with no room. A failed
+    search falls back to what was found for the programme earlier this session, else fails and
+    nothing changes. `Right(null)` when there is nothing to switch from (the selection went or
+    changed during the search). The form draft stays. Tests:
+    `switch_programme_usecases_test.dart` (17).
 
-- [ ] T052 [US3] AP.2 sheet `lib/features/apply/presentation/widgets/switch_programme_sheet.dart`
+- [X] T052 [US3] AP.2 sheet `lib/features/apply/presentation/widgets/switch_programme_sheet.dart`
   (`AppConfirmSheet`'s layout: icon, "Switch to {programme}?", body, kept / removed rows,
   "Switch programme", "Keep {programme}"). Test:
   `test/features/apply/presentation/widgets/switch_programme_sheet_test.dart` (PTS).
+  - Implement notes: built on `AppConfirmSheet` itself, which gains optional `emphasis` (the
+    current programme in bold) and `details` (the rows), plus `AppIcons.repeat`
+    (contracts/shared-components.md, "Change programme"). The university the switch *adds* is
+    not listed: no frame or string draws it, and AP.3 shows it ticked right after. Removed names
+    are muted (Slate) rather than the frame's 60% opacity (no token). The rows and tags are
+    feature-private. The small-screen sweep's bold-text check caught that a rich body set its
+    weight on the span, which overrides the phone's bold-text setting; the style now goes on the
+    `Text`, here and in Sent's body (T048), which had the same fault.
 
-- [ ] T053 [US3] `startApplying` handles `differentProgramme`: AP.2 → Switch → replace, push AP.3,
+- [X] T053 [US3] `startApplying` handles `differentProgramme`: AP.2 → Switch → replace, push AP.3,
   neutral snackbar with the removed count; Keep / dismiss → nothing. AP.6's Change → close +
   Explore. Files: `lib/features/apply/presentation/widgets/apply_action.dart`,
   `selection_sheet.dart`. Test: extend `apply_action_test.dart`.
+  - Implement notes: AP.6's Change was already built and tested in T036
+    (`selection_sheet.dart`, "Change closes the sheet and goes to Explore"); unchanged.
+    `ApplyStarterCubit` takes the two use cases and `WatchSelectionUseCase` (named parameters;
+    DI updated), and the whole AP.2 flow runs inside its busy window, so a double tap opens one
+    sheet. When the new programme's universities can't be found (no frame): a `failed` snackbar
+    with `applyOfferingsOfflineBody` (offline) or `applyOfferingsErrorBody`, no sheet, nothing
+    changed. The notice is shown before AP.3 is pushed; the root messenger keeps it over AP.3.
 
 **Checkpoint**: US3 independent test passes.
 
