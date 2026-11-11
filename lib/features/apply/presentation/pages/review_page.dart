@@ -11,6 +11,7 @@ import 'package:apply_uni_app/features/apply/domain/entities/sent_application.da
 import 'package:apply_uni_app/features/apply/presentation/bloc/apply_form_state.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/review_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/pages/apply_form_page.dart';
+import 'package:apply_uni_app/features/apply/presentation/widgets/already_applied_notice.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/review_details_section.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/review_programme_section.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/review_universities_section.dart';
@@ -197,6 +198,16 @@ class _ReviewView extends StatelessWidget {
                     ),
                     SizedBox(height: AppSpacing.sectionGap),
                   ],
+                  if (state.alreadyApplied.isNotEmpty) ...[
+                    AlreadyAppliedNotice(
+                      universityNames: [
+                        for (final o in selection.universities)
+                          if (state.alreadyApplied.contains(o.universityId))
+                            o.universityName,
+                      ],
+                    ),
+                    SizedBox(height: AppSpacing.sectionGap),
+                  ],
                   ReviewProgrammeSection(
                     programme: selection.subject,
                     labels: state.labels,
@@ -207,6 +218,7 @@ class _ReviewView extends StatelessWidget {
                   SizedBox(height: AppSpacing.sectionGap),
                   ReviewUniversitiesSection(
                     universities: selection.universities,
+                    alreadyApplied: state.alreadyApplied,
                     onEdit: locked ? null : onEditUniversities,
                   ),
                   SizedBox(height: AppSpacing.sectionGap),

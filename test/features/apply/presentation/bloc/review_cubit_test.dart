@@ -6,8 +6,11 @@ import 'package:apply_uni_app/features/apply/data/selection_store.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/application_draft.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_outcome.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_params.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/duplicate_check.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/offering.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/programme_labels.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/selection.dart';
+import 'package:apply_uni_app/features/apply/domain/repositories/selection_repository.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/clear_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/find_offerings_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_application_draft_usecase.dart';
@@ -48,10 +51,14 @@ void main() {
   late MockFindMissingUniversitiesUseCase findMissing;
   late MockGetProgrammeLabelsUseCase getLabels;
   late MockFindOfferingsUseCase findOfferings;
+  late MockCheckDuplicatesUseCase checkDuplicates;
+  late MockFindArrivedApplicationUseCase findArrived;
 
   setUpAll(() {
     registerFallbackValue(_expected);
     registerFallbackValue(<Offering>[]);
+    registerFallbackValue(ApplySamples.selection());
+    registerFallbackValue(<String>{});
     registerFallbackValue(
       FindOfferingsParams(
         subject: ApplySamples.programme(),
@@ -68,6 +75,11 @@ void main() {
     findMissing = MockFindMissingUniversitiesUseCase();
     getLabels = MockGetProgrammeLabelsUseCase();
     findOfferings = MockFindOfferingsUseCase();
+    checkDuplicates = MockCheckDuplicatesUseCase();
+    findArrived = MockFindArrivedApplicationUseCase();
+    when(
+      () => checkDuplicates(any()),
+    ).thenAnswer((_) async => DuplicateCheck.unchecked);
     when(getLabels.call).thenAnswer((_) async => _labels);
     when(() => findOfferings.cached(any())).thenReturn(null);
     when(
@@ -92,6 +104,8 @@ void main() {
       getLabels: getLabels,
       findOfferings: findOfferings,
       refreshSelection: RefreshSelectionUseCase(repository),
+      checkDuplicates: checkDuplicates,
+      findArrived: findArrived,
     );
     addTearDown(cubit.close);
     return cubit;
@@ -342,6 +356,230 @@ void main() {
       await cubit.send();
       expect(cubit.state.status, ReviewStatus.failed);
       expect(repository.current?.count, 3);
+    });
+  });
+
+  group('duplicate warning (FR-017, US5)', () {
+    const found = DuplicateCheck(
+      alreadyApplied: {2},
+      checked: true,
+      seenRecordIds: {'old-1'},
+    );
+
+    void checkGives(DuplicateCheck check) => when(
+      () => checkDuplicates(any()),
+    ).thenAnswer((_) async => check);
+
+    test('init runs the check and marks what it found', () async {
+      checkGives(found);
+      final cubit = build();
+      await cubit.init();
+      verify(() => checkDuplicates(any())).called(1);
+      expect(cubit.state.alreadyApplied, {2});
+      expect(cubit.state.duplicates, found);
+    });
+
+    test('unchecked: no marks, and Send works', () async {
+      final cubit = build();
+      await cubit.init();
+      expect(cubit.state.alreadyApplied, isEmpty);
+      await cubit.send();
+      expect(cubit.state.status, ReviewStatus.sent);
+    });
+
+    test('the check does not hold the others back', () async {
+      final slow = Completer<DuplicateCheck>();
+      when(() => checkDuplicates(any())).thenAnswer((_) => slow.future);
+      final cubit = build();
+      final init = cubit.init();
+      await pumpEventQueue();
+      expect(cubit.state.labels, _labels);
+      slow.complete(found);
+      await init;
+      expect(cubit.state.alreadyApplied, {2});
+    });
+
+    test('removing a marked university clears its mark', () async {
+      checkGives(found);
+      final cubit = build();
+      await cubit.init();
+      repository.remove(2);
+      await pumpEventQueue();
+      expect(cubit.state.alreadyApplied, isEmpty);
+    });
+
+    test(
+      'a university added later is marked too, with no second check',
+      () async {
+        checkGives(
+          const DuplicateCheck(
+            alreadyApplied: {1, 2},
+            checked: true,
+            seenRecordIds: {'old-1'},
+          ),
+        );
+        repository.start(ApplySamples.selection([1]));
+        final cubit = build();
+        await cubit.init();
+        expect(cubit.state.alreadyApplied, {1});
+        // As Pick universities adds one.
+        expect(
+          repository.toggle(ApplySamples.offering(2)),
+          ToggleOutcome.added,
+        );
+        await pumpEventQueue();
+        expect(cubit.state.alreadyApplied, {1, 2});
+        verify(() => checkDuplicates(any())).called(1);
+      },
+    );
+
+    test('send anyway: the marked university goes with the rest', () async {
+      checkGives(found);
+      final cubit = build();
+      await cubit.init();
+      await cubit.send();
+      verify(() => submit(_expected)).called(1);
+      expect(cubit.state.status, ReviewStatus.sent);
+    });
+
+    test('a send that started first drops the check, so the baseline never '
+        'holds the send’s own record', () async {
+      final slow = Completer<DuplicateCheck>();
+      when(() => checkDuplicates(any())).thenAnswer((_) => slow.future);
+      final cubit = build();
+      final init = cubit.init();
+      await cubit.send();
+      slow.complete(found);
+      await init;
+      expect(cubit.state.duplicates, DuplicateCheck.unchecked);
+      expect(cubit.state.alreadyApplied, isEmpty);
+    });
+
+    test('toString counts the marks and names nothing personal', () async {
+      checkGives(found);
+      final cubit = build();
+      await cubit.init();
+      expect('${cubit.state}', contains('alreadyApplied: 1'));
+    });
+  });
+
+  group('a lost reply (FR-018, US5)', () {
+    const baseline = DuplicateCheck(
+      alreadyApplied: {},
+      checked: true,
+      seenRecordIds: {'old-1', 'old-2'},
+    );
+
+    setUp(() {
+      when(
+        () => checkDuplicates(any()),
+      ).thenAnswer((_) async => baseline);
+      when(() => findArrived(any(), any())).thenAnswer((_) async => false);
+    });
+
+    Future<ReviewCubit> failedWith(Failure failure) async {
+      when(() => submit(any())).thenAnswer((_) async => Left(failure));
+      final cubit = build();
+      await cubit.init();
+      await cubit.send();
+      expect(cubit.state.status, ReviewStatus.failed);
+      return cubit;
+    }
+
+    for (final failure in const [Failure.network(), Failure.timeout()]) {
+      test('$failure then Try again: it arrived, so Sent without a second '
+          'request', () async {
+        final cubit = await failedWith(failure);
+        when(() => findArrived(any(), any())).thenAnswer((_) async => true);
+        final states = <ReviewState>[];
+        final sub = cubit.stream.listen(states.add);
+        await cubit.send();
+        await pumpEventQueue();
+        await sub.cancel();
+
+        verify(() => submit(any())).called(1);
+        // The baseline goes through as it is: an older matching record
+        // never counts as the send having arrived.
+        verify(
+          () => findArrived(
+            any(that: isA<Selection>().having((s) => s.count, 'count', 3)),
+            {'old-1', 'old-2'},
+          ),
+        ).called(1);
+        expect(states.first.status, ReviewStatus.sending);
+        expect(cubit.state.status, ReviewStatus.sent);
+        expect(cubit.state.sent?.programmeName, 'Diploma in Accounting');
+        expect(repository.current, isNull);
+      });
+
+      test('$failure then Try again: it did not arrive, so it sends '
+          'as normal', () async {
+        final cubit = await failedWith(failure);
+        when(() => submit(any())).thenAnswer(
+          (_) async => Right(
+            ApplicationSent(applicationId: 'a', universityIds: const [1, 2, 3]),
+          ),
+        );
+        await cubit.send();
+        verify(() => findArrived(any(), any())).called(1);
+        verify(() => submit(any())).called(2);
+        expect(cubit.state.status, ReviewStatus.sent);
+      });
+    }
+
+    test('the flag clears once the check ran: a later failure of another '
+        'kind does not look again', () async {
+      final cubit = await failedWith(const Failure.network());
+      when(
+        () => submit(any()),
+      ).thenAnswer((_) async => const Left(Failure.server(statusCode: 500)));
+      await cubit.send();
+      await cubit.send();
+      verify(() => findArrived(any(), any())).called(1);
+      verify(() => submit(any())).called(3);
+    });
+
+    test('no baseline: Try again just sends, without looking', () async {
+      when(
+        () => checkDuplicates(any()),
+      ).thenAnswer((_) async => DuplicateCheck.unchecked);
+      final cubit = await failedWith(const Failure.timeout());
+      await cubit.send();
+      verifyNever(() => findArrived(any(), any()));
+      verify(() => submit(any())).called(2);
+    });
+
+    test('offline sent nothing: Try again does not look', () async {
+      when(
+        () => submit(any()),
+      ).thenAnswer((_) async => const Right(NotSentOffline()));
+      final cubit = build();
+      await cubit.init();
+      await cubit.send();
+      expect(cubit.state.status, ReviewStatus.offline);
+      await cubit.send();
+      verifyNever(() => findArrived(any(), any()));
+      verify(() => submit(any())).called(2);
+    });
+
+    test('a server failure is not a lost reply', () async {
+      final cubit = await failedWith(const Failure.server(statusCode: 500));
+      await cubit.send();
+      verifyNever(() => findArrived(any(), any()));
+    });
+
+    test('a second tap during the look sends nothing twice', () async {
+      final cubit = await failedWith(const Failure.network());
+      final look = Completer<bool>();
+      when(() => findArrived(any(), any())).thenAnswer((_) => look.future);
+      final first = cubit.send();
+      unawaited(cubit.send());
+      await pumpEventQueue();
+      expect(cubit.state.status, ReviewStatus.sending);
+      look.complete(false);
+      await first;
+      verify(() => findArrived(any(), any())).called(1);
+      verify(() => submit(any())).called(2);
     });
   });
 

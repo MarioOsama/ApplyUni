@@ -416,6 +416,12 @@ abstract class AppLocalizations {
   /// **'{step} / {total}'**
   String stepCounter(int step, int total);
 
+  /// Joins the items of a list written inside a sentence, such as the university names in the already-applied notice on Review: the comma and the space after it. Keep the trailing space.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get listSeparator;
+
   /// Error under the first name or last name field on Create account when it is empty.
   ///
   /// In en, this message translates to:

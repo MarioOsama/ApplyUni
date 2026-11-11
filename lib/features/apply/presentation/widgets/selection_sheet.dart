@@ -20,7 +20,7 @@ import 'package:go_router/go_router.dart';
 
 /// What Continue on the selection sheet does, with the context that opened
 /// the sheet: the form for a student, "Sign in to apply" for a guest
-/// (FR-010; wired by US4 and US6).
+/// (FR-010; wired by the app layer, US4 and US6).
 typedef SelectionContinue = FutureOr<void> Function(BuildContext context);
 
 /// How the selection sheet was left, other than by a dismissal.

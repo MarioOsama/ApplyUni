@@ -8,7 +8,9 @@ import 'package:apply_uni_app/features/apply/domain/entities/apply_outcome.dart'
 import 'package:apply_uni_app/features/apply/domain/entities/apply_params.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/selection.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/sent_application.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/check_duplicates_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/clear_selection_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/find_arrived_application_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/find_missing_universities_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/find_offerings_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_application_draft_usecase.dart';
@@ -49,6 +51,8 @@ class ReviewCubit extends Cubit<ReviewState> {
     required GetProgrammeLabelsUseCase getLabels,
     required FindOfferingsUseCase findOfferings,
     required RefreshSelectionUseCase refreshSelection,
+    required CheckDuplicatesUseCase checkDuplicates,
+    required FindArrivedApplicationUseCase findArrived,
   }) : _submit = submitApplication,
        _clearSelection = clearSelection,
        _removeUniversity = removeUniversity,
@@ -56,6 +60,8 @@ class ReviewCubit extends Cubit<ReviewState> {
        _getLabels = getLabels,
        _findOfferings = findOfferings,
        _refreshSelection = refreshSelection,
+       _checkDuplicates = checkDuplicates,
+       _findArrived = findArrived,
        super(
          ReviewState(
            selection: watchSelection.current,
@@ -72,11 +78,24 @@ class ReviewCubit extends Cubit<ReviewState> {
   final GetProgrammeLabelsUseCase _getLabels;
   final FindOfferingsUseCase _findOfferings;
   final RefreshSelectionUseCase _refreshSelection;
+  final CheckDuplicatesUseCase _checkDuplicates;
+  final FindArrivedApplicationUseCase _findArrived;
   late final StreamSubscription<Selection?> _selection;
 
   // Set before the first await of a send, so a tap in the same frame sees
   // it; the state's status only changes after building the request.
   bool _sending = false;
+
+  // Whether any send got past its guards. The duplicate check's list is the
+  // baseline for the lost-reply check; once a send may have created its own
+  // record, that list could already hold it and the check would call the
+  // send "arrived" wrongly, so a result that comes back later is dropped.
+  bool _sendStarted = false;
+
+  // The last send ended with the connection dropped or timed out after the
+  // request went out (FR-018): it may have arrived. Not set by an offline
+  // send, where nothing left the phone.
+  bool _mayHaveArrived = false;
 
   // The draft when it is [owner]'s; an empty id never matches.
   static ApplicationDraft? _ownDraft(ApplicationDraft? draft, String owner) =>
@@ -87,9 +106,22 @@ class ReviewCubit extends Cubit<ReviewState> {
   /// Loads the level and field names, and swaps each picked university to
   /// its record with a fee (FR-003a) when Pick universities never loaded
   /// (T027's note under T040). Neither blocks the send; failures are
-  /// ignored.
+  /// ignored. It also runs the duplicate check (FR-017), which never
+  /// holds the send back: a slow or failed check leaves nothing marked.
   Future<void> init() async {
-    await Future.wait([_loadLabels(), _refreshOfferings()]);
+    await Future.wait([
+      _loadLabels(),
+      _refreshOfferings(),
+      _runDuplicateCheck(),
+    ]);
+  }
+
+  Future<void> _runDuplicateCheck() async {
+    final selection = state.selection;
+    if (selection == null) return;
+    final found = await _checkDuplicates(selection);
+    if (isClosed || _sendStarted) return;
+    emit(state.copyWith(duplicates: found));
   }
 
   Future<void> _loadLabels() async {
@@ -129,8 +161,24 @@ class ReviewCubit extends Cubit<ReviewState> {
     }
 
     _sending = true;
+    _sendStarted = true;
     try {
       emit(state.copyWith(status: ReviewStatus.sending, backToForm: null));
+      // After a lost reply, look before sending again (FR-018). Without a
+      // baseline there is nothing safe to compare with: send again.
+      final lostReply = _mayHaveArrived && state.duplicates.checked;
+      _mayHaveArrived = false;
+      if (lostReply) {
+        final arrived = await _findArrived(
+          selection,
+          state.duplicates.seenRecordIds,
+        );
+        if (isClosed) return;
+        if (arrived) {
+          _onSent(selection);
+          return;
+        }
+      }
       final result = await _submit(params);
       if (isClosed) return;
       switch (result) {
@@ -141,6 +189,8 @@ class ReviewCubit extends Cubit<ReviewState> {
         case Right(value: UniversitiesGone()):
           await _onUniversitiesGone(selection);
         case Left(value: final failure):
+          _mayHaveArrived =
+              failure is NetworkFailure || failure is TimeoutFailure;
           emit(_onFailure(failure));
       }
     } finally {
@@ -187,8 +237,8 @@ class ReviewCubit extends Cubit<ReviewState> {
     // The session ended: the router opens Sign in, and brings the student
     // back here afterwards (research R5).
     UnauthorizedFailure() => state.copyWith(status: ReviewStatus.ready),
-    // A request that was on its way may have arrived (FR-018); US5 adds
-    // the check before sending again.
+    // A request that was on its way may have arrived (FR-018); send() looks
+    // before sending again.
     NetworkFailure() ||
     TimeoutFailure() ||
     ServerFailure() ||

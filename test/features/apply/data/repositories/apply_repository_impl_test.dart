@@ -6,6 +6,7 @@ import 'package:apply_uni_app/features/apply/data/models/apply_request_model.dar
 import 'package:apply_uni_app/features/apply/data/repositories/apply_repository_impl.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_outcome.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_params.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/past_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
@@ -140,6 +141,86 @@ void main() {
     });
   });
 
+  group('getPastApplications over the captured replies (research R8)', () {
+    late AuthApiHarness api;
+    late ApplyRepositoryImpl repository;
+    late MockAppLogger logger;
+
+    setUp(() {
+      api = AuthApiHarness();
+      when(api.secureStorage.readToken).thenAnswer((_) async => 'token');
+      logger = MockAppLogger();
+      repository = ApplyRepositoryImpl(
+        remote: ApplyRemoteDataSource(api.client),
+        logger: logger,
+      );
+    });
+
+    tearDown(() => api.dispose());
+
+    Future<List<PastApplication>> read(String name) async {
+      api.adapter.enqueue(applyResponse(name));
+      final result = await repository.getPastApplications();
+      return result.getRight().toNullable()!; // A Left fails the test.
+    }
+
+    test('400 "No application yet." → Right []', () async {
+      expect(await read('mine_none_400'), isEmpty);
+    });
+
+    test('one object → one PastApplication', () async {
+      expect(
+        await read('mine_one_200'),
+        [
+          PastApplication(
+            id: '7324ca38-8512-4a58-963c-6a779ad0940a',
+            programmeId: 29,
+            programmeName: 'Diploma in Accounting',
+            universityIds: const [1, 5],
+          ),
+        ],
+      );
+    });
+
+    test('mine_list_PROVISIONAL (PROVISIONAL list shape) → two', () async {
+      final list = await read('mine_list_PROVISIONAL');
+      expect(list.map((e) => e.universityIds), [
+        [1, 5],
+        [5, 6],
+      ]);
+    });
+
+    test('500 → ServerFailure(500); 401 → UnauthorizedFailure', () async {
+      api.adapter.enqueue(applyResponse('apply_country_code_500'));
+      expect(
+        await repository.getPastApplications(),
+        const Left<Failure, List<PastApplication>>(
+          ServerFailure(statusCode: 500),
+        ),
+      );
+      api.adapter.enqueue(applyResponse('apply_no_token_401'));
+      expect(
+        await repository.getPastApplications(),
+        const Left<Failure, List<PastApplication>>(UnauthorizedFailure()),
+      );
+    });
+
+    test('another 400 stays a failure', () async {
+      api.adapter.enqueue(applyResponse('apply_unknown_university_400'));
+      final result = await repository.getPastApplications();
+      expect(result.getLeft().toNullable(), isA<ServerFailure>());
+    });
+
+    test('nothing personal is logged (FR-033)', () async {
+      api.adapter.enqueue(applyResponse('apply_country_code_500'));
+      await repository.getPastApplications();
+      final logged = verify(
+        () => logger.warning(captureAny()),
+      ).captured.join();
+      expect(logged, isNot(contains('Devcheck')));
+    });
+  });
+
   group('the other failures', () {
     late _MockRemote remote;
     late ApplyRepositoryImpl repository;
@@ -169,6 +250,36 @@ void main() {
         expect(
           await repository.submit(_params),
           Left<Failure, ApplyOutcome>(failure),
+        );
+      });
+    }
+  });
+
+  group('getPastApplications: the other failures', () {
+    late _MockRemote remote;
+    late ApplyRepositoryImpl repository;
+
+    setUp(() {
+      remote = _MockRemote();
+      repository = ApplyRepositoryImpl(
+        remote: remote,
+        logger: MockAppLogger(),
+      );
+    });
+
+    final cases = <Object, Failure>{
+      const TimeoutException(): const Failure.timeout(),
+      const NetworkException(): const Failure.network(),
+      const ParseException(): const Failure.unknown(),
+      const RequestCancelledException(): const Failure.unknown(),
+      StateError('bug'): const Failure.unknown(),
+    };
+    for (final MapEntry(key: thrown, value: failure) in cases.entries) {
+      test('$thrown → $failure', () async {
+        when(() => remote.getPastApplications()).thenThrow(thrown);
+        expect(
+          await repository.getPastApplications(),
+          Left<Failure, List<PastApplication>>(failure),
         );
       });
     }

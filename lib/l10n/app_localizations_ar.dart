@@ -197,6 +197,9 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get listSeparator => '، ';
+
+  @override
   String get errorNameEmpty => 'أدخل الاسم.';
 
   @override

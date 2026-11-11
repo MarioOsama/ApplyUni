@@ -53,6 +53,7 @@
   "authContinueAsGuest": "المتابعة كضيف",
   "authOrDivider": "أو",
   "stepCounter": "{step} / {total}",
+  "listSeparator": "، ",
   "errorNameEmpty": "أدخل الاسم.",
   "errorNameTooLong": "استخدم 50 حرفًا على الأكثر.",
   "errorEmailEmpty": "أدخل بريدك الإلكتروني.",

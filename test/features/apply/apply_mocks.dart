@@ -1,8 +1,11 @@
 import 'package:apply_uni_app/features/apply/domain/repositories/apply_repository.dart';
 import 'package:apply_uni_app/features/apply/domain/repositories/selection_repository.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/check_duplicates_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/clear_selection_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/find_arrived_application_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/find_missing_universities_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/find_offerings_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/get_past_applications_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_programme_labels_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/preview_switch_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/refresh_selection_usecase.dart';
@@ -73,3 +76,15 @@ class MockPreviewSwitchUseCase extends Mock implements PreviewSwitchUseCase {}
 /// See [SwitchProgrammeUseCase].
 class MockSwitchProgrammeUseCase extends Mock
     implements SwitchProgrammeUseCase {}
+
+/// See [GetPastApplicationsUseCase].
+class MockGetPastApplicationsUseCase extends Mock
+    implements GetPastApplicationsUseCase {}
+
+/// See [CheckDuplicatesUseCase].
+class MockCheckDuplicatesUseCase extends Mock
+    implements CheckDuplicatesUseCase {}
+
+/// See [FindArrivedApplicationUseCase].
+class MockFindArrivedApplicationUseCase extends Mock
+    implements FindArrivedApplicationUseCase {}

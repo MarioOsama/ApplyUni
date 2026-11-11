@@ -1,4 +1,5 @@
 import 'package:apply_uni_app/features/apply/domain/entities/application_draft.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/duplicate_check.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/programme_labels.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/selection.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/sent_application.dart';
@@ -46,7 +47,8 @@ abstract class ReviewState with _$ReviewState {
   /// page then goes back to the form). [sent] is set with
   /// [ReviewStatus.sent]. [backToForm] holds the fields the server
   /// rejected: the page returns them to the form (FR-016). [notice] is the
-  /// last "removed" notice to show.
+  /// last "removed" notice to show. [duplicates] is what the duplicate
+  /// check found (FR-017); use [alreadyApplied] to read the marks.
   const factory ReviewState({
     Selection? selection,
     ApplicationDraft? draft,
@@ -55,6 +57,7 @@ abstract class ReviewState with _$ReviewState {
     SentApplication? sent,
     Set<ApplyField>? backToForm,
     UniversitiesRemovedNotice? notice,
+    @Default(DuplicateCheck.unchecked) DuplicateCheck duplicates,
   }) = _ReviewState;
 
   const ReviewState._();
@@ -63,9 +66,26 @@ abstract class ReviewState with _$ReviewState {
   bool get isLocked =>
       status == ReviewStatus.sending || status == ReviewStatus.sent;
 
+  /// The selected universities marked "Already applied" (FR-017).
+  ///
+  /// The check's marks (every university of the matching past applications)
+  /// intersected with the current selection, so removing a marked
+  /// university clears its mark, and the notice once none are left, and a
+  /// university added later from Edit is marked too, with no second check.
+  Set<int> get alreadyApplied {
+    final selected = selection;
+    if (selected == null || duplicates.alreadyApplied.isEmpty) return const {};
+    return {
+      for (final offering in selected.universities)
+        if (duplicates.alreadyApplied.contains(offering.universityId))
+          offering.universityId,
+    };
+  }
+
   // The draft holds the name and the phone (FR-033).
   @override
   String toString() =>
       'ReviewState(status: $status, universities: ${selection?.count}, '
-      'hasDraft: ${draft != null})';
+      'hasDraft: ${draft != null}, '
+      'alreadyApplied: ${alreadyApplied.length})';
 }

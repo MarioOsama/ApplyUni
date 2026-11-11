@@ -12,10 +12,13 @@ import 'package:apply_uni_app/features/apply/domain/entities/applicant_prefill.d
 import 'package:apply_uni_app/features/apply/domain/entities/application_draft.dart';
 import 'package:apply_uni_app/features/apply/domain/repositories/apply_repository.dart';
 import 'package:apply_uni_app/features/apply/domain/repositories/selection_repository.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/check_duplicates_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/clear_selection_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/find_arrived_application_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/find_missing_universities_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/find_offerings_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_application_draft_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/get_past_applications_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_programme_labels_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/preview_switch_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/refresh_selection_usecase.dart';
@@ -134,6 +137,12 @@ void main() {
     expect(locator<FindMissingUniversitiesUseCase>(), isNotNull);
     expect(locator<GetApplicationDraftUseCase>(), isNotNull);
     expect(locator<SaveApplicationDraftUseCase>(), isNotNull);
+  });
+
+  test('the duplicate warning: its use cases resolve (US5)', () {
+    expect(locator<GetPastApplicationsUseCase>(), isNotNull);
+    expect(locator<CheckDuplicatesUseCase>(), isNotNull);
+    expect(locator<FindArrivedApplicationUseCase>(), isNotNull);
   });
 
   test("the form's and Review's cubits take the signed-in student, one "

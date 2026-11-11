@@ -50,7 +50,7 @@ abstract final class CatalogueSlotBuilders {
 
 /// The selection bar (AP.5) at the bottom of U.4, U.7, P.2 and P.1, while
 /// there is a selection. Its sheet's Continue opens the form for a
-/// signed-in student (US4); a guest's is wired by US6.
+/// signed-in student (US4); a guest is asked to sign in first (US6).
 Widget selectionBar(BuildContext context) =>
     const SelectionBar(onContinue: continueToApply);
 

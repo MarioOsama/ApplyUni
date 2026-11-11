@@ -22,6 +22,7 @@ import 'package:apply_uni_app/features/apply/domain/entities/applicant_prefill.d
 import 'package:apply_uni_app/features/apply/domain/entities/application_draft.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_outcome.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_params.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/duplicate_check.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/programme_labels.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/selection.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/sent_application.dart';
@@ -204,6 +205,10 @@ void main() {
       when(getLabels.call).thenAnswer((_) async => ProgrammeLabels.none);
       final findOfferings = MockFindOfferingsUseCase();
       when(() => findOfferings.cached(any())).thenReturn(const []);
+      final checkDuplicates = MockCheckDuplicatesUseCase();
+      when(
+        () => checkDuplicates(any()),
+      ).thenAnswer((_) async => DuplicateCheck.unchecked);
       submit = MockSubmitApplicationUseCase();
       prefill = null;
       reviewOwner = null;
@@ -234,6 +239,8 @@ void main() {
             getLabels: getLabels,
             findOfferings: findOfferings,
             refreshSelection: RefreshSelectionUseCase(repository),
+            checkDuplicates: checkDuplicates,
+            findArrived: MockFindArrivedApplicationUseCase(),
           );
         });
       // SelectionCubit is the fake Explore's (registerFakeExplore).
@@ -241,6 +248,7 @@ void main() {
 
     setUpAll(() {
       registerFallbackValue(const NoParams());
+      registerFallbackValue(ApplySamples.selection());
       registerFallbackValue(
         ApplyParams(
           fullName: 'x',
@@ -447,15 +455,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ApplyFormPage), findsOneWidget);
     });
-
-    testWidgets("a guest's Continue only closes the sheet (US6 asks first)", (
-      tester,
-    ) async {
-      await pumpRouter(tester);
-      await tester.pumpAndSettle();
-      await continueToApply(tester.element(find.byType(ExplorePage)));
-      await tester.pumpAndSettle();
-      expect(find.byType(ApplyFormPage), findsNothing);
-    });
+    // A guest's Continue asks for an account first: guest_apply_flow_test.dart.
   });
 }

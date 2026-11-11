@@ -8,8 +8,10 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/application_draft.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_outcome.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_params.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/duplicate_check.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/offering.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/programme_labels.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/selection.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/sent_application.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/clear_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/find_offerings_usecase.dart';
@@ -51,6 +53,8 @@ void main() {
   late MockSubmitApplicationUseCase submit;
   late MockFindMissingUniversitiesUseCase findMissing;
   late MockFindOfferingsUseCase findOfferings;
+  late MockCheckDuplicatesUseCase checkDuplicates;
+  late MockFindArrivedApplicationUseCase findArrived;
   late List<Set<ApplyField>?> toForm;
   late List<SentApplication> sent;
   late int universitiesEdits;
@@ -67,6 +71,8 @@ void main() {
       ),
     );
     registerFallbackValue(<Offering>[]);
+    registerFallbackValue(sampleSelection());
+    registerFallbackValue(<String>{});
     registerFallbackValue(
       FindOfferingsParams(
         subject: ApplySamples.programme(),
@@ -86,6 +92,11 @@ void main() {
     findMissing = MockFindMissingUniversitiesUseCase();
     findOfferings = MockFindOfferingsUseCase();
     when(() => findOfferings.cached(any())).thenReturn(const []);
+    checkDuplicates = MockCheckDuplicatesUseCase();
+    when(
+      () => checkDuplicates(any()),
+    ).thenAnswer((_) async => DuplicateCheck.unchecked);
+    findArrived = MockFindArrivedApplicationUseCase();
     when(() => submit(any())).thenAnswer(
       (_) async => Right(
         ApplicationSent(applicationId: 'a', universityIds: const [1, 2, 3]),
@@ -120,6 +131,8 @@ void main() {
       getLabels: getLabels,
       findOfferings: findOfferings,
       refreshSelection: RefreshSelectionUseCase(repository),
+      checkDuplicates: checkDuplicates,
+      findArrived: findArrived,
     );
     addTearDown(cubit.close);
     await cubit.init();
@@ -369,6 +382,184 @@ void main() {
           lessThanOrEqualTo(ComponentLayout.smallSize.height),
         );
         expectMinTapTarget(tester, find.byType(AppButton));
+      });
+    }
+  });
+
+  group('US5: the duplicate warning (FR-017)', () {
+    // The student applied to APU before; APU and MAHSA are picked now.
+    const applied = DuplicateCheck(
+      alreadyApplied: {1},
+      checked: true,
+      seenRecordIds: {'old-1'},
+    );
+
+    Selection apuAndMahsa() {
+      final base = sampleSelection(count: 2);
+      return Selection(
+        subject: base.subject,
+        startUniversityId: 1,
+        universities: [
+          ApplySamples.offering(1, name: 'APU'),
+          ApplySamples.offering(2, name: 'MAHSA'),
+        ],
+      );
+    }
+
+    Finder tag() => find.text(_en.applyAlreadyAppliedTag);
+    Finder notice() =>
+        find.text(_en.applyAlreadyAppliedNotice(1, isolate('APU')));
+
+    setUp(() {
+      harness.repository.start(apuAndMahsa());
+      when(
+        () => checkDuplicates(any()),
+      ).thenAnswer((_) async => applied);
+    });
+
+    testWidgets('APU shows the tag and the notice names it; MAHSA has '
+        'neither; Send stays enabled', (tester) async {
+      await pumpReview(tester);
+      expect(tag(), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey(1)),
+          matching: tag(),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey(2)),
+          matching: tag(),
+        ),
+        findsNothing,
+      );
+      expect(notice(), findsOneWidget);
+      expect(
+        tester.widget<AppButton>(_button(_en.applySendTo(2))).onPressed,
+        isNotNull,
+      );
+    });
+
+    testWidgets('the notice sits above the sections, under the send-failed '
+        'banner', (tester) async {
+      when(
+        () => submit(any()),
+      ).thenAnswer((_) async => const Left(Failure.server(statusCode: 500)));
+      await pumpReview(tester);
+      await tester.tap(_button(_en.applySendTo(2)));
+      await tester.pumpAndSettle();
+      final banner = tester.getRect(find.byType(AppBanner).first).bottom;
+      final note = tester.getRect(find.byType(AppBanner).last);
+      expect(find.byType(AppBanner), findsNWidgets(2));
+      expect(note.top, greaterThan(banner));
+      expect(
+        note.bottom,
+        lessThan(tester.getRect(find.text(_en.applyProgrammeHeading)).top),
+      );
+    });
+
+    testWidgets('send anyway: the application goes as it is', (tester) async {
+      await pumpReview(tester);
+      await tester.tap(_button(_en.applySendTo(2)));
+      await tester.pump();
+      await tester.pump();
+      verify(
+        () => submit(
+          any(
+            that: isA<ApplyParams>().having(
+              (p) => p.universityIds,
+              'universityIds',
+              [1, 2],
+            ),
+          ),
+        ),
+      ).called(1);
+      expect(sent, hasLength(1));
+    });
+
+    testWidgets('removing APU takes the tag and the notice with it', (
+      tester,
+    ) async {
+      await pumpReview(tester);
+      harness.repository.remove(1);
+      await tester.pumpAndSettle();
+      expect(tag(), findsNothing);
+      expect(find.byType(AppBanner), findsNothing);
+    });
+
+    testWidgets('a university added from Edit afterwards gets the tag too', (
+      tester,
+    ) async {
+      when(() => checkDuplicates(any())).thenAnswer(
+        (_) async => const DuplicateCheck(
+          alreadyApplied: {1, 3},
+          checked: true,
+          seenRecordIds: {},
+        ),
+      );
+      await pumpReview(tester);
+      expect(tag(), findsOneWidget);
+      harness.repository.toggle(ApplySamples.offering(3, name: 'Taylor'));
+      await tester.pumpAndSettle();
+      expect(tag(), findsNWidgets(2));
+      expect(
+        find.descendant(of: find.byKey(const ValueKey(3)), matching: tag()),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          _en.applyAlreadyAppliedNotice(
+            2,
+            '${isolate('APU')}, ${isolate('Taylor')}',
+          ),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the check did not finish: no tag, no notice, Send works', (
+      tester,
+    ) async {
+      when(
+        () => checkDuplicates(any()),
+      ).thenAnswer((_) async => DuplicateCheck.unchecked);
+      await pumpReview(tester);
+      expect(tag(), findsNothing);
+      expect(find.byType(AppBanner), findsNothing);
+      await tester.tap(_button(_en.applySendTo(2)));
+      await tester.pump();
+      await tester.pump();
+      expect(sent, hasLength(1));
+    });
+
+    for (final locale in ComponentLayout.locales) {
+      testWidgets('PTS 1: 5 universities, 2 marked, at 360 x 640 @1.3 in '
+          '${locale.languageCode}', (tester) async {
+        harness.repository.start(
+          sampleSelection(
+            count: 5,
+            name: 'Management & Science University Shah Alam',
+          ),
+        );
+        when(() => checkDuplicates(any())).thenAnswer(
+          (_) async => const DuplicateCheck(
+            alreadyApplied: {1, 3},
+            checked: true,
+            seenRecordIds: {},
+          ),
+        );
+        await pumpReview(
+          tester,
+          locale: locale,
+          size: ComponentLayout.smallSize,
+          textScale: ComponentLayout.largeTextScale,
+        );
+        final l10n = locale.languageCode == 'ar' ? _ar : _en;
+        expectNoOverflow(tester);
+        expect(find.text(l10n.applyAlreadyAppliedTag), findsNWidgets(2));
+        expect(find.byType(AppBanner), findsOneWidget);
       });
     }
   });

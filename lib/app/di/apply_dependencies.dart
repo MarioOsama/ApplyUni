@@ -6,10 +6,13 @@ import 'package:apply_uni_app/features/apply/data/selection_store.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/applicant_prefill.dart';
 import 'package:apply_uni_app/features/apply/domain/repositories/apply_repository.dart';
 import 'package:apply_uni_app/features/apply/domain/repositories/selection_repository.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/check_duplicates_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/clear_selection_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/find_arrived_application_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/find_missing_universities_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/find_offerings_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_application_draft_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/get_past_applications_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_programme_labels_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/preview_switch_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/refresh_selection_usecase.dart';
@@ -89,6 +92,15 @@ void registerApplyDependencies(GetIt sl) {
     ..registerLazySingleton<SubmitApplicationUseCase>(
       () => SubmitApplicationUseCase(sl(), sl()),
     )
+    ..registerLazySingleton<GetPastApplicationsUseCase>(
+      () => GetPastApplicationsUseCase(sl()),
+    )
+    ..registerLazySingleton<CheckDuplicatesUseCase>(
+      () => CheckDuplicatesUseCase(sl(), sl()),
+    )
+    ..registerLazySingleton<FindArrivedApplicationUseCase>(
+      () => FindArrivedApplicationUseCase(sl()),
+    )
     ..registerLazySingleton<FindMissingUniversitiesUseCase>(
       () => FindMissingUniversitiesUseCase(sl()),
     )
@@ -146,6 +158,8 @@ void registerApplyDependencies(GetIt sl) {
         getLabels: sl(),
         findOfferings: sl(),
         refreshSelection: sl(),
+        checkDuplicates: sl(),
+        findArrived: sl(),
       ),
     );
   sl<UserDataCleaner>().register(store);

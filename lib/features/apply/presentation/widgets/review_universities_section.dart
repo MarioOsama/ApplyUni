@@ -12,6 +12,7 @@ class ReviewUniversitiesSection extends StatelessWidget {
   const ReviewUniversitiesSection({
     required this.universities,
     required this.onEdit,
+    this.alreadyApplied = const {},
     super.key,
   });
 
@@ -20,6 +21,10 @@ class ReviewUniversitiesSection extends StatelessWidget {
 
   /// Edit; null while sending.
   final VoidCallback? onEdit;
+
+  /// The ids of the universities the student already applied to for this
+  /// programme; each row shows the tag (FR-017).
+  final Set<int> alreadyApplied;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +43,9 @@ class ReviewUniversitiesSection extends StatelessWidget {
                 null => null,
               },
               leading: universityLogo(context, offering),
-              trailing: AppRowTrailing.none,
+              trailing: alreadyApplied.contains(offering.universityId)
+                  ? AppRowTrailing.badge(l10n.applyAlreadyAppliedTag)
+                  : AppRowTrailing.none,
             ),
         ],
       ),

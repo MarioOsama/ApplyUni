@@ -650,27 +650,39 @@ avoids a second send. **The list shape is PROVISIONAL** (R8).
 **Independent test**: spec US5 — send Accounting to APU, select APU + MAHSA again → Review marks
 APU "Already applied".
 
-- [ ] T054 [P] [US5] DTOs `PastApplicationModel` (`id`, `fullName`, `phone`, `countryCode`,
+- [X] T054 [P] [US5] DTOs `PastApplicationModel` (`id`, `fullName`, `phone`, `countryCode`,
   `programId`, `programName`, `uniId`, `uniName`; `toString` hides the personal ones) and the
   list reader (`data` as a list **or** one object) in `lib/features/apply/data/models/`; mapping
   to `PastApplication` (DM §2.6: `uniId` "split on `,`, trimmed, parsed; bad parts dropped";
   `programId` parsed or null). Test: `test/features/apply/data/models/past_application_model_test.dart`
   (`mine_one_200.json`, `mine_one_two_universities_200.json`, `mine_list_PROVISIONAL.json`
   flagged, `"5, x,6"`).
+  - Implement notes: the list reader is a static `PastApplicationModel.listFromData` (no wrapper
+    class): null → [], one object → one item, a list → its items, anything else a parse failure.
+    `toString` prints only the id. The fixture README already flagged `mine_list_PROVISIONAL.json`.
 
-- [ ] T055 [US5] `getPastApplications` on `ApplyRemoteDataSource` / `ApplyRepository`: 400 "No
+- [X] T055 [US5] `getPastApplications` on `ApplyRemoteDataSource` / `ApplyRepository`: 400 "No
   application yet." → `[]`; other failures stay failures. Use case
   `lib/features/apply/domain/usecases/get_past_applications_usecase.dart`. Tests: extend the data
   source and repository tests (`mine_none_400.json`), add the use case test.
+  - Implement notes: "No application yet." is matched on status 400 and the message, case-
+    insensitively (as 004 does). The repository's exception mapping is shared with `submit`.
 
-- [ ] T056 [US5] `CheckDuplicatesUseCase` in
+- [X] T056 [US5] `CheckDuplicatesUseCase` in
   `lib/features/apply/domain/usecases/check_duplicates_usecase.dart` → `DuplicateCheck`
   (`alreadyApplied`, `checked`, `seenRecordIds`): same normalised `programName` as the subject and
   a selected university id; when `programId` parses and the catalogue has it, its level must
   match; a failure or more than 5 s → `checked: false`. Test:
   `test/features/apply/domain/usecases/check_duplicates_usecase_test.dart`.
+  - Implement notes: `alreadyApplied` holds **every** university of each matching record, not only
+    those selected at check time; Review intersects it with the current selection, so a university
+    added later from Edit is marked and a removed one unmarked with no second check. Catalogue level
+    lookups run once per distinct `programmeId`, in parallel, inside the 5 s limit. Added
+    `FindArrivedApplicationUseCase` (selection, baseline → bool) for T057's lost-reply check, so that
+    rule stays in the domain. The 5 s tests use `testWidgets` fake time (`fake_async` would be a new
+    direct dependency).
 
-- [ ] T057 [US5] Review integration in `review_cubit.dart`: run the check on open; mark rows
+- [X] T057 [US5] Review integration in `review_cubit.dart`: run the check on open; mark rows
   "Already applied" and show the notice (token-drawn,
   `lib/features/apply/presentation/widgets/already_applied_notice.dart`); removing a marked one
   clears its mark; "send anyway" allowed. Lost reply (FR-018): after a timeout or dropped
@@ -678,6 +690,12 @@ APU "Already applied".
   in `seenRecordIds`** has the subject's name and covers every selected university; no baseline →
   send again. Tests: extend `review_cubit_test.dart` (an older matching record never counts), add
   `already_applied_notice_test.dart`, extend `review_page_test.dart`.
+  - Implement notes: the notice is `AppBanner.info` (guidance, not an error; Send is never blocked),
+    under the failed/offline banner. Names are isolated and joined with a new string
+    `listSeparator` (", " / "، "), listed in strings-for-review.md for Maro. A check that returns
+    after a send has started is discarded, so the baseline can't hold that send's own record. The
+    lost-reply look runs only after a `NetworkFailure` / `TimeoutFailure` (not `NotSentOffline`) and
+    only with a baseline; it finding the application opens Sent without sending.
 
 **Checkpoint**: US5 independent test passes; the PROVISIONAL list is flagged in the fixture README.
 
@@ -690,17 +708,25 @@ selection.
 
 **Independent test**: spec US6 — guest, 3 picked → Continue → G.3 → Sign in → AP.7 with the 3.
 
-- [ ] T058 [US6] AP.6's `onContinue` for a guest: `requireAccount(context, returnTo:
+- [X] T058 [US6] AP.6's `onContinue` for a guest: `requireAccount(context, returnTo:
   AppRoutes.applyFormPath, prompt: …)` with G.3's "Sign in to apply" copy naming the programme, in
   `lib/app/router/catalogue_slot_builders.dart` / `lib/app/router/shell_page.dart` (wherever the
   sheet opens). Test: `test/app/router/guest_apply_flow_test.dart`: Sign in → `/apply` with the
   selection; Create account → Account created → Continue → `/apply`; "Stay as a guest" and back
   from Sign in keep the selection and the guest.
+  - Implement notes: `continueToApply` (`lib/app/router/apply_routes.dart`) reads the programme from
+    the sheet's `SelectionCubit` and calls `requireAccount` with `returnTo: /apply`; the router needed
+    no change (`isValidReturnPath` already accepts `/apply`). The old "a guest's Continue only closes
+    the sheet" route test was replaced by `guest_apply_flow_test.dart` (7 tests), which shares a new
+    `test/helpers/apply_flow_harness.dart` (real router, AuthBloc, selection store and
+    `UserDataCleaner`; data layer mocked) with T059's test.
 
-- [ ] T059 [US6] Expiry and account switch: a test in `test/app/router/apply_expiry_flow_test.dart`
+- [X] T059 [US6] Expiry and account switch: a test in `test/app/router/apply_expiry_flow_test.dart`
   — session expires on Review → Sign in (`from` = Review, rule 8) → same student → Review with the
   selection; a different student (`returnAllowed: false`) → Explore, selection kept, the form
   refilled from the new account (draft owner rule). Sign-out clears the selection (T024's scope).
+  - Implement notes: no production change needed; `apply_expiry_flow_test.dart` (4 tests) passes as
+    the app already behaves.
 
 **Checkpoint**: US6 independent test passes.
 

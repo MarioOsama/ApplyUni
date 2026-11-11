@@ -1,9 +1,13 @@
 import 'dart:async';
 
 import 'package:apply_uni_app/app/di/injection.dart';
+import 'package:apply_uni_app/app/router/account_prompt.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
+import 'package:apply_uni_app/app/router/require_account.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
+import 'package:apply_uni_app/core/extensions/context_l10n.dart';
+import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/applicant_prefill.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/sent_application.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/watch_selection_usecase.dart';
@@ -170,9 +174,29 @@ ApplicantPrefill applicantPrefillOf(Student? student) {
 }
 
 /// The selection sheet's Continue (AP.6): a signed-in student goes on to
-/// the form. A guest's Continue only closes the sheet until US6 (T058)
-/// asks them to sign in first.
+/// the form. A guest is asked to sign in or create an account first (G.3,
+/// "Sign in to apply", naming the programme); either way returns to the
+/// form with the selection (FR-010, US6). "Stay as a guest" keeps them
+/// where they are, with the selection.
+///
+/// [context] is the one that opened the sheet, so it sits under a
+/// [SelectionCubit]; the programme's name comes from there.
 Future<void> continueToApply(BuildContext context) async {
-  if (!context.read<AuthBloc>().state.isSignedIn) return;
+  if (!context.read<AuthBloc>().state.isSignedIn) {
+    final programme = context.read<SelectionCubit>().state.selection?.subject;
+    // The selection can't have gone while the sheet was open; if it did,
+    // there is nothing to apply for.
+    if (programme == null) return;
+    final l10n = context.l10n;
+    await requireAccount(
+      context,
+      returnTo: AppRoutes.applyFormPath,
+      prompt: AccountPrompt(
+        title: l10n.applyPromptTitle,
+        message: l10n.applySignInMessage(ltr(programme.name)),
+      ),
+    );
+    return;
+  }
   unawaited(context.push(AppRoutes.applyFormPath));
 }
