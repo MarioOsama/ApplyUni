@@ -145,6 +145,9 @@ void main() {
       expect(find.byType(GuestTabPrompt), findsNothing);
       expect(find.byType(SavedRow), findsNWidgets(3));
       expect(find.text(_en.savedCount(3)), findsOneWidget);
+      // Not picking: the tab bar, not F.2's Compare bar.
+      expect(find.byType(AppTabBar), findsOneWidget);
+      expect(find.byType(AppActionBar), findsNothing);
       expect(wishlistCalls(), ['GET /api/Wishlist']);
       expect(sl<SavedStore>().current, isA<SavedLoaded>());
     });
@@ -177,6 +180,8 @@ void main() {
 
       expect(find.byType(TabPlaceholderPage), findsOneWidget);
       expect(find.byType(SavedPage), findsNothing);
+      // The shell's bottom slot on Saved reads no SavedCubit for a guest.
+      expect(find.byType(AppTabBar), findsOneWidget);
       expect(wishlistCalls(), isEmpty);
     });
   });

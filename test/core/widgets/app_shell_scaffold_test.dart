@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/component_harness.dart';
+import '../../helpers/pump_app.dart';
 
 const double _homeInset = 34;
 const _childKey = Key('child');
@@ -35,6 +36,7 @@ WidgetBuilder _shell({
   ValueChanged<int>? onTabSelected,
   ValueChanged<double>? seenInset,
   Widget? aboveTabBar,
+  Widget Function(BuildContext, Widget)? bottomBuilder,
 }) =>
     (context) => MediaQuery(
       data: MediaQuery.of(context).copyWith(
@@ -46,6 +48,7 @@ WidgetBuilder _shell({
         onTabSelected: onTabSelected ?? (_) {},
         tabs: _tabs(context),
         aboveTabBar: aboveTabBar,
+        bottomBuilder: bottomBuilder,
         child: Builder(
           builder: (context) {
             seenInset?.call(MediaQuery.paddingOf(context).bottom);
@@ -191,6 +194,89 @@ void main() {
       expect(
         tester.getRect(find.byKey(_childKey)).bottom,
         moreOrLessEquals(tester.getRect(find.byType(AppTabBar)).top),
+      );
+    });
+  });
+
+  group('bottomBuilder', () {
+    const barKey = Key('replacement');
+
+    /// Something that pads the inset itself, as a replacing bar must.
+    Widget replacement(BuildContext context, Widget defaultBottom) => Material(
+      key: barKey,
+      color: AppColors.white,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+        child: const SizedBox(height: 56),
+      ),
+    );
+
+    for (final inset in [0.0, _homeInset]) {
+      testWidgets('inset $inset: what it returns replaces the tab bar, in '
+          'the bottom slot, with the body above it', (tester) async {
+        late double seen;
+        await forEachLayout(
+          tester,
+          _shell(
+            inset: inset,
+            seenInset: (v) => seen = v,
+            bottomBuilder: replacement,
+          ),
+          gutter: false,
+          (layout) {
+            expectNoOverflow(tester);
+            final child = tester.getRect(find.byKey(_childKey));
+            final bar = tester.getRect(find.byKey(barKey));
+            final screen = tester.getRect(find.byType(AppShellScaffold));
+            expect(find.byType(AppTabBar), findsNothing);
+            expect(child.bottom, moreOrLessEquals(bar.top));
+            expect(bar.bottom, moreOrLessEquals(screen.bottom));
+            expect(bar.height, moreOrLessEquals(56 + inset));
+            // The body still sees no inset: the bar pads it.
+            expect(seen, 0);
+          },
+        );
+      });
+    }
+
+    testWidgets('it gets the default bottom, so it can return it', (
+      tester,
+    ) async {
+      Widget? given;
+      await pumpComponent(
+        tester,
+        _shell(
+          aboveTabBar: const SizedBox(key: _aboveKey, height: 60),
+          bottomBuilder: (context, defaultBottom) {
+            given = defaultBottom;
+            return defaultBottom;
+          },
+        ),
+        gutter: false,
+      );
+      expect(given, isNotNull);
+      expect(find.byType(AppTabBar), findsOneWidget);
+      expect(find.byKey(_aboveKey), findsOneWidget);
+    });
+
+    testWidgets('a snackbar floats above what it returns', (tester) async {
+      // The shell's scaffold is the root one, as in the app; the harness's
+      // own scaffold would take the snackbar instead.
+      await tester.pumpApp(
+        Builder(builder: _shell(bottomBuilder: replacement)),
+      );
+      ScaffoldMessenger.of(
+        tester.element(find.byType(AppShellScaffold)),
+      ).showSnackBar(
+        const SnackBar(
+          content: Text('Hello'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(find.text('Hello')).bottom,
+        lessThanOrEqualTo(tester.getRect(find.byKey(barKey)).top),
       );
     });
   });

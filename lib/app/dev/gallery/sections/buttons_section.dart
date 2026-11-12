@@ -1,5 +1,6 @@
 import 'package:apply_uni_app/app/dev/gallery/gallery_samples.dart';
 import 'package:apply_uni_app/app/dev/gallery/gallery_section.dart';
+import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_icon_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
@@ -70,6 +71,27 @@ class ButtonsSection extends StatelessWidget {
                 icon: AppIcons.share,
                 semanticLabel: 'Share',
                 onPressed: _noop,
+              ),
+            ],
+          ),
+        ),
+        GallerySpecimen(
+          label: 'AppBareIconButton: enabled and disabled (006: Saved row F.1)',
+          child: Wrap(
+            spacing: AppSpacing.s12,
+            runSpacing: AppSpacing.s8,
+            children: const [
+              AppBareIconButton(
+                icon: AppIcons.heart,
+                color: AppColors.raspberry,
+                label: 'Remove from Saved',
+                onPressed: _noop,
+              ),
+              AppBareIconButton(
+                icon: AppIcons.heart,
+                color: AppColors.raspberry,
+                label: 'Remove from Saved',
+                onPressed: null,
               ),
             ],
           ),

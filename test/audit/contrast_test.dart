@@ -67,6 +67,11 @@ final List<_Pair> _normalPairs = [
   ('Navy on Line', AppColors.navy, AppColors.line),
   // Success text.
   ('Success on White', AppColors.success, AppColors.white),
+  (
+    'Success On Tint on Success Tint',
+    AppColors.successOnTint,
+    AppColors.successTint,
+  ),
   // The offline banner, and the start stop of the primary gradient.
   ('White on Navy', AppColors.white, AppColors.navy),
   ('White on Raspberry Deep', AppColors.white, AppColors.raspberryDeep),
@@ -138,8 +143,13 @@ void main() {
           c.statusClosed.foreground,
           c.statusClosed.background,
         ),
+        // AP.2's Kept tag (Maro 2026-11-12: Success darkened for 4.5).
+        'status success': _ratio(
+          c.statusSuccess.foreground,
+          c.statusSuccess.background,
+        ),
       };
-      expect(roles, hasLength(11));
+      expect(roles, hasLength(12));
       for (final MapEntry(:key, :value) in roles.entries) {
         expect(value, greaterThanOrEqualTo(_normal), reason: key);
       }

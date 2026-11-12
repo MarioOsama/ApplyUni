@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/guest_profile_page.dart';
@@ -12,7 +11,6 @@ import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_page.dart';
-import 'package:apply_uni_app/features/saved/presentation/bloc/saved_cubit.dart';
 import 'package:apply_uni_app/features/saved/presentation/pages/saved_page.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -22,8 +20,9 @@ import 'package:go_router/go_router.dart';
 /// spec replaces it (contracts/auth-routing.md). Explore's root is the
 /// catalogue's `ExplorePage` since spec 005 (`CatalogueRoutes.explorePage`).
 ///
-/// - Saved, signed in: the [SavedPage] (spec 006 US7), over a [SavedCubit]
-///   made here, the page builder, that loads the list when the tab builds;
+/// - Saved, signed in: the [SavedPage] (spec 006 US7), over the shell's
+///   `SavedCubit`, which loads the list when the tab builds. F.2's "Compare
+///   {n} programmes" bar is the shell's too (`SavedPickBottom`, US8);
 /// - For a guest: the [GuestTabPrompt] on Saved and Applications (G.4,
 ///   G.5), and the [GuestProfilePage] on Profile (G.7; spec 005 US8);
 /// - Profile, signed in: [ProfileSignOutPage] until spec 010; its
@@ -74,14 +73,8 @@ class TabRootPage extends StatelessWidget {
             errorReporter: errorReporter,
             onChangePassword: () => unawaited(_changePassword(context)),
           ),
-        Authenticated() when tab == AppTab.saved => BlocProvider<SavedCubit>(
-          create: (_) {
-            final cubit = sl<SavedCubit>();
-            unawaited(cubit.start());
-            return cubit;
-          },
-          child: const SavedPage(),
-        ),
+        // Its cubit is the shell's (app_router.dart), where F.2's bar reads it.
+        Authenticated() when tab == AppTab.saved => const SavedPage(),
         _ => placeholder,
       },
     );

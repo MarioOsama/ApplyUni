@@ -102,10 +102,9 @@ Without them both bars are as before.
   nothing), and `details`, a widget between the body and the buttons (AP.2's Kept / Removed
   list). Without them the sheet is as before. In the gallery's sheets section.
 - `AppIcons.repeat`: Lucide `repeat` (U+E149), AP.2's bubble icon, from the same bundled font.
-- AP.2's rows and its Kept / Removed tags are feature-private (`switch_programme_sheet.dart`):
-  the frame's rows have no side padding, unlike `AppListRow`, and "Kept" (Success on Success
-  Tint) has no core badge tone. Removed names are muted (Slate) instead of the frame's 60%
-  opacity, which has no token.
+- AP.2's rows are feature-private (`switch_programme_sheet.dart`): the frame's rows have no side
+  padding, unlike `AppListRow`. Their Kept / Removed tags and the removed rows' 60% opacity now come
+  from the shared parts below (Maro, 2026-11-12).
 
 ## Heart sheet (added at implement, T066)
 
@@ -122,3 +121,67 @@ F.9 ("Sign in to save") is G.3's sheet with three parts changed, so `AppAccountP
 `requireAccount` passes them through. The bold-part widget moved out of `AppConfirmSheet` into
 `core/widgets/src/emphasised_body.dart` and both sheets use it (no change to AP.2's look). Without
 the three values the sheet is as before. In the gallery's account-prompt section (F.9 preview).
+
+## Pick to compare (added at implement, T076)
+
+F.2 is the Saved tab turned into pick mode, and three core parts gained an option for it:
+
+- `AppAppBar.large(..., String? actionLabel, VoidCallback? onAction)`: a text action at the end of
+  the large bar, in place of the bell, for F.2's "Cancel" (Raspberry Deep, `navAction`, at least
+  48 × 48; null `onAction` disables it). Pass it or `onBell`, not both (asserted). Without it the
+  bar is as before. `actionLabel` / `onAction` are the fields `AppAppBar.modal` already had.
+- `NavActionLink` (`src/nav_action_link.dart`): the modal bar's private `_ActionLink`, made public
+  so the large bar draws the same link. No change to the modal bar's look.
+- `AppActionBar.primary(..., IconData? icon)`: an icon before the main button's label, for F.2's
+  "Compare {n} programmes" with `AppIcons.columns3` (it is `AppButton`'s own `icon`). The navy and
+  contact bars do not take it. Without it the bar is as before.
+
+In the gallery's nav bars (large, action link) and bars (primary with icon) sections.
+
+### F.2's Compare bar replaces the tab bar (Maro, 2026-11-12)
+
+`AppShellScaffold(..., Widget Function(BuildContext, Widget defaultBottom)? bottomBuilder)`: decides
+what fills the scaffold's bottom slot. It gets the default (the tab bar, with `aboveTabBar` over it)
+and returns it or something else, so F.2's "Compare {n} programmes" bar can take the tab bar's place
+while Saved is picking. The slot stays the scaffold's own `bottomNavigationBar`: a floating snackbar
+lays out above whatever it holds, and the body's bottom inset stays removed. What replaces the tab
+bar must pad the home-indicator inset itself (`AppActionBar` does). It may change what it returns
+with its own state; the scaffold and its body are not rebuilt for that. Without it the shell is as
+before. In the gallery's bars section (Compare bar in place of tabs) and `app_shell_scaffold_test`.
+
+## Comparison column logo (added at implement, Maro 2026-11-12, C.1)
+
+`AppLogoTile.column`: a 40 logo tile, for the head of a comparison's column (C.1). It reuses the list
+row's tokens, `AppSizes.logoRow` (40) and `AppRadii.logo` (10), which are the size and corner the C.1
+export draws, so no new token. It replaces `AppLogoTile.bar` (36) in that head. In the gallery's tiles
+section and `app_logo_tile_test.dart`.
+Also `AppStrokes.dashedOutline` (4.5 and 2 at the design size, with `AppStrokes.outline`): the dash
+pattern of C.3's "Add a programme" box, drawn with `dotted_border` (feature-private widget).
+
+## Badge success tone and removed fade (added at implement, Maro 2026-11-12, AP.2)
+
+- `AppStatusTone.success`: the small badge (24 min height, 6 radius, 12 / 700, 8 padding) in
+  `colors.statusSuccess`, AP.2's "Kept" tag: `AppColors.successOnTint` (#0A7E46) on
+  `AppColors.successTint` (#E7F3EC). Text darkened to #0A7E46 for 4.5:1 (4.51; Success #0B874B is
+  4.02 on the tint) (Maro, 2026-11-12). `AppColorsExtension` carries it as `statusSuccess`.
+- `AppStatusTone.roseSmall`: the same small badge in Raspberry Deep on Blush (`colors.statusRose`),
+  AP.2's "Removed" tag. `rose` has the same colours at the larger badge size (26, 7 radius, 12.5),
+  which AP.2 doesn't draw, so it is a new tone, not a reuse.
+- `AppStateTokens.removedOpacity` (0.6): a row about to be removed is drawn whole at 60%, as AP.2
+  draws a removed university (logo, name, tag and the row's divider). `Opacity` only paints, so the
+  row is still read as one item ("name, Removed"). In the gallery's chips and badges section and its
+  state tokens.
+- The feature-private `_Tag` in `switch_programme_sheet.dart` is gone: both tags are `AppStatusChip`s.
+  Removed names are no longer muted; they stay Ink, and the whole removed row fades instead.
+- Contrast: in `test/audit/contrast_test.dart`'s 4.5 pass list, as `Success On Tint on Success Tint` and
+  `status success`. The tint itself is unchanged.
+
+## `AppBareIconButton` (added at implement, Maro 2026-11-12, F.1)
+
+`AppBareIconButton(icon, color, label, onPressed)`: a bare glyph (no circle) in `color` at
+`AppIconSizes.rowLarge`, taking taps across 48 × 48, announced as one button named `label`. A press
+paints the flat light overlay (`AppStateTokens.pressedOverlayOnLight`) over a circle, in its own
+transparent `Material` so it shows above a card's white; a null `onPressed` dims the glyph to
+`disabledOpacity` and announces it disabled. It is the Saved row's Raspberry heart (F.1), moved out
+of `features/saved/` (`SavedRemoveHeart`) with no change to its look or behaviour. `AppIconButton`
+keeps the navy glyph on a circle. In the gallery's buttons section and `app_bare_icon_button_test.dart`.

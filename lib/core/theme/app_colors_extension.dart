@@ -32,6 +32,7 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
     required this.statusApricot,
     required this.statusNeutral,
     required this.statusClosed,
+    required this.statusSuccess,
     required this.plumage,
     required this.shimmerBase,
     required this.shimmerHighlight,
@@ -68,6 +69,10 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
     statusClosed: AppToneColors(
       background: AppColors.line,
       foreground: AppColors.navy,
+    ),
+    statusSuccess: AppToneColors(
+      background: AppColors.successTint,
+      foreground: AppColors.successOnTint,
     ),
     plumage: [
       AppColors.plumage1,
@@ -138,6 +143,9 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
   /// Closed status badge: Navy on Line.
   final AppToneColors statusClosed;
 
+  /// Success status badge: Success On Tint on Success Tint (AP.2's "Kept").
+  final AppToneColors statusSuccess;
+
   /// The five tracker step colours, Plumage 1 to 5 in order. Only the
   /// tracker components may read them (FR-003); the token scan enforces it.
   final List<Color> plumage;
@@ -168,6 +176,7 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
     AppToneColors? statusApricot,
     AppToneColors? statusNeutral,
     AppToneColors? statusClosed,
+    AppToneColors? statusSuccess,
     List<Color>? plumage,
     Color? shimmerBase,
     Color? shimmerHighlight,
@@ -191,6 +200,7 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
       statusApricot: statusApricot ?? this.statusApricot,
       statusNeutral: statusNeutral ?? this.statusNeutral,
       statusClosed: statusClosed ?? this.statusClosed,
+      statusSuccess: statusSuccess ?? this.statusSuccess,
       plumage: plumage ?? this.plumage,
       shimmerBase: shimmerBase ?? this.shimmerBase,
       shimmerHighlight: shimmerHighlight ?? this.shimmerHighlight,
@@ -226,6 +236,7 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
       statusApricot: tone(statusApricot, other.statusApricot),
       statusNeutral: tone(statusNeutral, other.statusNeutral),
       statusClosed: tone(statusClosed, other.statusClosed),
+      statusSuccess: tone(statusSuccess, other.statusSuccess),
       // Blend step by step only when the lists line up; otherwise switch at
       // the midpoint, as ThemeExtension does for values it cannot blend.
       plumage: plumage.length == other.plumage.length

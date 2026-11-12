@@ -9,6 +9,7 @@ import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/saved/presentation/bloc/saved_cubit.dart';
 import 'package:apply_uni_app/features/saved/presentation/widgets/saved_list_view.dart';
+import 'package:apply_uni_app/features/saved/presentation/widgets/saved_pick_list.dart';
 import 'package:apply_uni_app/features/saved/presentation/widgets/saved_skeleton.dart';
 import 'package:apply_uni_app/features/saved/presentation/widgets/saved_status_view.dart';
 import 'package:apply_uni_app/features/saved/presentation/widgets/show_saved_effect.dart';
@@ -16,7 +17,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// The Saved tab for a signed-in student (F.1, F.3 – F.6; spec 006 US7).
+/// The Saved tab for a signed-in student (F.1, F.3 – F.6; spec 006 US7), and
+/// F.2's pick mode (US8).
 ///
 /// A large "Saved" title with the count (or "Your saved programmes" while
 /// there is no list), then the placeholders, the list, or the empty, error
@@ -25,16 +27,21 @@ import 'package:go_router/go_router.dart';
 /// programme, Undo and the failures show as snackbars through the root
 /// messenger.
 ///
-/// It reads the [SavedCubit] the tab provides, and the shell's
+/// F.1's Compare button (two or more saved) turns the page into pick mode:
+/// "{n} of {total} selected" and Cancel in the header, and checkbox rows.
+/// System back leaves pick mode before it leaves the tab.
+///
+/// F.2's "Compare {n} programmes" button is not here: F.2 draws no tab bar,
+/// so the shell hides it and hosts the `SavedCompareBar` in its place, over
+/// the same cubit. The page keeps no bottom bar, so the shell's bottom bar
+/// (tabs or Compare) alone owns the inset and a snackbar floats above it.
+///
+/// It reads the [SavedCubit] the shell provides, and the shell's
 /// `ConnectivityCubit`: the offline bar shows while the phone is offline,
 /// over the list too (spec Edge Cases).
 class SavedPage extends StatefulWidget {
-  /// Creates the page. [onCompare] starts picking programmes to compare
-  /// (F.2); with none, F.1's Compare button shows disabled.
-  const SavedPage({this.onCompare, super.key});
-
-  /// What the Compare button does, or null while F.2 isn't wired.
-  final VoidCallback? onCompare;
+  /// Creates the page.
+  const SavedPage({super.key});
 
   @override
   State<SavedPage> createState() => _SavedPageState();
@@ -55,12 +62,7 @@ class _SavedPageState extends State<SavedPage> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     final cubit = context.read<SavedCubit>();
-    // The phone's own connection, as every tab shows it.
-    final deviceOffline = context.select<ConnectivityCubit, bool>(
-      (cubit) => cubit.state.status == ConnectivityStatus.offline,
-    );
     return BlocListener<SavedCubit, SavedListState>(
       listenWhen: (before, after) =>
           after.effect != null && !identical(before.effect, after.effect),
@@ -68,32 +70,20 @@ class _SavedPageState extends State<SavedPage> {
         if (state.effect case final effect?) showSavedEffect(context, effect);
       },
       child: BlocBuilder<SavedCubit, SavedListState>(
-        builder: (context, state) {
-          final listed = state.status == SavedListStatus.loaded;
-          return Scaffold(
+        builder: (context, state) => PopScope<Object?>(
+          // Back leaves pick mode first; the shell sees it at the tab root
+          // only once nothing is being picked.
+          canPop: !state.picking,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) cubit.cancelPicking();
+          },
+          child: Scaffold(
             backgroundColor: AppColors.ghost,
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AppAppBar.large(
-                  title: l10n.savedTitle,
-                  subtitle: listed
-                      ? l10n.savedCount(state.programmes.length)
-                      : l10n.savedSubtitle,
-                ),
-                if (deviceOffline || state.status == SavedListStatus.offline)
-                  Padding(
-                    padding: EdgeInsetsDirectional.only(
-                      start: AppSpacing.screenMargin,
-                      end: AppSpacing.screenMargin,
-                      top: AppSpacing.s12,
-                    ),
-                    // F.6 draws the bar with the offline state even once the
-                    // phone is back online, until Try again loads.
-                    child: deviceOffline
-                        ? const OfflineBanner()
-                        : AppBanner.offline(body: l10n.offlineBanner),
-                  ),
+                _header(context, state),
+                _offlineBar(context, state),
                 Expanded(
                   child: state.status == SavedListStatus.loading
                       ? const SingleChildScrollView(
@@ -107,27 +97,81 @@ class _SavedPageState extends State<SavedPage> {
                 ),
               ],
             ),
-          );
-        },
+          ),
+        ),
       ),
+    );
+  }
+
+  // F.1's title and count; in pick mode F.2's "{n} of {total} selected"
+  // and Cancel, which waits while the hand-off runs.
+  Widget _header(BuildContext context, SavedListState state) {
+    final l10n = context.l10n;
+    final total = state.programmes.length;
+    if (state.picking) {
+      return AppAppBar.large(
+        title: l10n.savedTitle,
+        subtitle: l10n.savedSelectedCount(state.picked.length, total),
+        actionLabel: l10n.savedCancel,
+        onAction: state.comparing
+            ? null
+            : context.read<SavedCubit>().cancelPicking,
+      );
+    }
+    return AppAppBar.large(
+      title: l10n.savedTitle,
+      subtitle: state.status == SavedListStatus.loaded
+          ? l10n.savedCount(total)
+          : l10n.savedSubtitle,
+    );
+  }
+
+  // The phone's own connection, as every tab shows it; over the list too.
+  Widget _offlineBar(BuildContext context, SavedListState state) {
+    final deviceOffline = context.select<ConnectivityCubit, bool>(
+      (cubit) => cubit.state.status == ConnectivityStatus.offline,
+    );
+    if (!deviceOffline && state.status != SavedListStatus.offline) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: EdgeInsetsDirectional.only(
+        start: AppSpacing.screenMargin,
+        end: AppSpacing.screenMargin,
+        top: AppSpacing.s12,
+      ),
+      // F.6 draws the bar with the offline state even once the phone is
+      // back online, until Try again loads.
+      child: deviceOffline
+          ? const OfflineBanner()
+          : AppBanner.offline(body: context.l10n.offlineBanner),
     );
   }
 
   Widget _body(BuildContext context, SavedListState state) {
     final cubit = context.read<SavedCubit>();
-    return switch (state.status) {
-      SavedListStatus.loaded => SavedListView(
-        programmes: state.programmes,
-        pending: state.pending,
-        onOpen: _open,
-        onRemove: (id) => unawaited(cubit.remove(id)),
-        onCompare: widget.onCompare,
-      ),
-      _ => SavedStatusView(
+    if (state.status != SavedListStatus.loaded) {
+      return SavedStatusView(
         status: state.status,
         onExplore: () => context.go(AppRoutes.explorePath),
         onRetry: () => unawaited(cubit.retry()),
-      ),
-    };
+      );
+    }
+    if (state.picking) {
+      return SavedPickList(
+        programmes: state.programmes,
+        picked: state.picked,
+        limit: SavedCubit.maxPicks,
+        enabled: !state.comparing,
+        onToggle: cubit.togglePick,
+      );
+    }
+    return SavedListView(
+      programmes: state.programmes,
+      pending: state.pending,
+      onOpen: _open,
+      onRemove: (id) => unawaited(cubit.remove(id)),
+      onCompare: cubit.startPicking,
+    );
   }
 }

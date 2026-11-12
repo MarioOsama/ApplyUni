@@ -1,13 +1,15 @@
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
+import 'package:apply_uni_app/core/widgets/src/nav_action_link.dart';
 import 'package:apply_uni_app/core/widgets/src/nav_bar_frame.dart';
 import 'package:apply_uni_app/core/widgets/src/nav_bell_button.dart';
 import 'package:apply_uni_app/core/widgets/src/nav_title_block.dart';
 import 'package:flutter/material.dart';
 
 /// The body of `AppAppBar.large` (S:NavBar `isLarge`): a tab root's title
-/// and subtitle, with an optional bell that shows the unread count.
+/// and subtitle, with an optional bell that shows the unread count, or an
+/// optional text action at the end (spec 006, F.2's "Cancel").
 class AppBarLarge extends StatelessWidget {
   /// See `AppAppBar.large`.
   const AppBarLarge({
@@ -15,6 +17,8 @@ class AppBarLarge extends StatelessWidget {
     this.subtitle,
     this.onBell,
     this.unreadCount,
+    this.actionLabel,
+    this.onAction,
     super.key,
   });
 
@@ -35,9 +39,16 @@ class AppBarLarge extends StatelessWidget {
   /// See `AppAppBar.unreadCount`.
   final int? unreadCount;
 
+  /// See `AppAppBar.actionLabel`.
+  final String? actionLabel;
+
+  /// See `AppAppBar.onAction`.
+  final VoidCallback? onAction;
+
   @override
   Widget build(BuildContext context) {
     final onBell = this.onBell;
+    final actionLabel = this.actionLabel;
     return NavBarFrame(
       top: AppSizes.navTopRoot,
       horizontal: AppSpacing.screenMargin,
@@ -54,6 +65,10 @@ class AppBarLarge extends StatelessWidget {
             // long enough to touch the bell.
             SizedBox(width: AppSpacing.s8),
             _bell(context, onBell),
+          ],
+          if (actionLabel != null) ...[
+            SizedBox(width: AppSpacing.s8),
+            NavActionLink(label: actionLabel, onTap: onAction),
           ],
         ],
       ),

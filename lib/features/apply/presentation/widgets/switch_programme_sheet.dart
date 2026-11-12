@@ -2,9 +2,8 @@ import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_colors_extension.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
-import 'package:apply_uni_app/core/theme/app_radii.dart';
-import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
+import 'package:apply_uni_app/core/theme/app_state_tokens.dart';
 import 'package:apply_uni_app/core/theme/app_strokes.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
@@ -47,7 +46,8 @@ Future<bool?> showSwitchProgrammeSheet(
 }
 
 /// AP.2's list: each university of [current], in the order picked, tagged
-/// Kept or Removed as [preview] says. Removed names are muted.
+/// Kept or Removed as [preview] says. Removed rows fade to
+/// [AppStateTokens.removedOpacity].
 class SwitchProgrammeRows extends StatelessWidget {
   /// Creates the list.
   const SwitchProgrammeRows({
@@ -100,76 +100,42 @@ class _SwitchRow extends StatelessWidget {
     final colors = context.appColors;
     final logo = offering.logoUrl;
     return MergeSemantics(
-      child: Container(
-        decoration: BoxDecoration(
-          border: divider
-              ? Border(
-                  top: BorderSide(
-                    color: AppColors.line,
-                    width: AppStrokes.hairline,
+      // The whole row fades, divider included, as AP.2 draws a removed
+      // university. Opacity only paints: the row is still read as one item.
+      child: Opacity(
+        opacity: kept ? 1 : AppStateTokens.removedOpacity,
+        child: Container(
+          decoration: BoxDecoration(
+            border: divider
+                ? Border(
+                    top: BorderSide(
+                      color: AppColors.line,
+                      width: AppStrokes.hairline,
+                    ),
+                  )
+                : null,
+          ),
+          padding: EdgeInsetsDirectional.symmetric(vertical: AppSpacing.s10),
+          child: Row(
+            children: [
+              AppLogoTile.bar(
+                image: logo == null ? null : NetworkImage(logo.toString()),
+              ),
+              SizedBox(width: AppSpacing.s12),
+              Expanded(
+                child: Text(
+                  isolate(offering.universityName),
+                  style: context.appText.rowTitle.copyWith(
+                    color: colors.textPrimary,
                   ),
-                )
-              : null,
-        ),
-        padding: EdgeInsetsDirectional.symmetric(vertical: AppSpacing.s10),
-        child: Row(
-          children: [
-            AppLogoTile.bar(
-              image: logo == null ? null : NetworkImage(logo.toString()),
-            ),
-            SizedBox(width: AppSpacing.s12),
-            Expanded(
-              child: Text(
-                isolate(offering.universityName),
-                style: context.appText.rowTitle.copyWith(
-                  color: kept ? colors.textPrimary : colors.textSecondary,
                 ),
               ),
-            ),
-            SizedBox(width: AppSpacing.s8),
-            _Tag(
-              label: kept ? l10n.applySwitchKept : l10n.applySwitchRemovedTag,
-              kept: kept,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// "Kept" in Success on Success Tint, "Removed" in Raspberry Deep on Blush:
-// the small badge's size, as AP.2 draws both.
-class _Tag extends StatelessWidget {
-  const _Tag({required this.label, required this.kept});
-
-  final String label;
-  final bool kept;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final (background, foreground) = kept
-        ? (colors.successSurface, colors.success)
-        : (colors.statusRose.background, colors.statusRose.foreground);
-    return ConstrainedBox(
-      // A minimum, so a large text scale grows the tag instead of cutting it.
-      constraints: BoxConstraints(minHeight: AppSizes.badgeSmallHeight),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: AppRadii.badgeSmallBorder,
-        ),
-        child: Padding(
-          padding: EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.s8),
-          child: Center(
-            widthFactor: 1,
-            heightFactor: 1,
-            child: Text(
-              label,
-              maxLines: 1,
-              style: context.appText.badgeSmall.copyWith(color: foreground),
-            ),
+              SizedBox(width: AppSpacing.s8),
+              AppStatusChip(
+                label: kept ? l10n.applySwitchKept : l10n.applySwitchRemovedTag,
+                tone: kept ? AppStatusTone.success : AppStatusTone.roseSmall,
+              ),
+            ],
           ),
         ),
       ),

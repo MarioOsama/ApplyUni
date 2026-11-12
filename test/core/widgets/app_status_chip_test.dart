@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_colors_extension.dart';
 import 'package:apply_uni_app/core/theme/app_icon_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
@@ -72,6 +73,22 @@ _Expected _expected(BuildContext context, AppStatusTone tone) {
       minHeight: AppSizes.badgeClosedHeight,
       radius: AppRadii.tagBorder,
       paddingX: AppSpacing.s12,
+    ),
+    // Maro 2026-11-12, AP.2: the small badge in Success on Success Tint.
+    AppStatusTone.success => (
+      colors: colors.statusSuccess,
+      style: text.badgeSmall,
+      minHeight: AppSizes.badgeSmallHeight,
+      radius: AppRadii.badgeSmallBorder,
+      paddingX: AppSpacing.s8,
+    ),
+    // Maro 2026-11-12, AP.2: the rose colours at the small badge's size.
+    AppStatusTone.roseSmall => (
+      colors: colors.statusRose,
+      style: text.badgeSmall,
+      minHeight: AppSizes.badgeSmallHeight,
+      radius: AppRadii.badgeSmallBorder,
+      paddingX: AppSpacing.s8,
     ),
   };
 }
@@ -155,7 +172,48 @@ void main() {
     });
   });
 
-  testWidgets('the four tones render four distinct colour pairs', (
+  testWidgets('success and roseSmall draw AP.2 Kept and Removed tags: '
+      'the small badge in Success On Tint on Success Tint and in Raspberry '
+      'Deep on Blush', (tester) async {
+    await pumpComponent(tester, (context) => _allTones(context, _short));
+    final context = tester.element(find.byKey(_keyOf(AppStatusTone.success)));
+    final colors = context.appColors;
+    for (final (tone, background, foreground) in [
+      (
+        AppStatusTone.success,
+        colors.statusSuccess.background,
+        colors.statusSuccess.foreground,
+      ),
+      (
+        AppStatusTone.roseSmall,
+        colors.statusRose.background,
+        colors.statusRose.foreground,
+      ),
+    ]) {
+      final decoration =
+          tester
+                  .widget<DecoratedBox>(
+                    find.descendant(
+                      of: find.byKey(_keyOf(tone)),
+                      matching: find.byType(DecoratedBox),
+                    ),
+                  )
+                  .decoration
+              as BoxDecoration;
+      expect(decoration.color, background, reason: '$tone');
+      expect(tester.widget<Text>(labelOf(tone)).style?.color, foreground);
+      expect(
+        tester.getSize(find.byKey(_keyOf(tone))).height,
+        moreOrLessEquals(AppSizes.badgeSmallHeight),
+        reason: '$tone',
+      );
+    }
+    // Success On Tint (a darkened Success, 4.5:1) on Success Tint.
+    expect(colors.statusSuccess.background, AppColors.successTint);
+    expect(colors.statusSuccess.foreground, AppColors.successOnTint);
+  });
+
+  testWidgets('every tone renders its own colour pair, or its own size', (
     tester,
   ) async {
     // Read from the rendered tree, so a widget that maps two tones to the
@@ -177,7 +235,9 @@ void main() {
           tester.widget<Text>(labelOf(tone)).style?.color,
         ),
     };
-    expect(pairs, hasLength(AppStatusTone.values.length));
+    // roseSmall shares rose's colours (it differs in size, which the test
+    // above pins), so one pair fewer than tones.
+    expect(pairs, hasLength(AppStatusTone.values.length - 1));
   });
 
   testWidgets('hugs its label in an unbounded width, as an inflexible Row '

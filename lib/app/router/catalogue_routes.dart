@@ -6,6 +6,7 @@ import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/catalogue_slot_builders.dart';
 import 'package:apply_uni_app/app/router/notifications_placeholder_page.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/field_results_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/programme_details_cubit.dart';
@@ -19,6 +20,8 @@ import 'package:apply_uni_app/features/catalogue/presentation/pages/programme_de
 import 'package:apply_uni_app/features/catalogue/presentation/pages/universities_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/university_details_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/university_programmes_page.dart';
+import 'package:apply_uni_app/features/compare/presentation/bloc/compare_cubit.dart';
+import 'package:apply_uni_app/features/compare/presentation/pages/compare_page.dart';
 import 'package:apply_uni_app/features/saved/presentation/bloc/heart_cubit.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -32,6 +35,8 @@ import 'package:go_router/go_router.dart';
 /// (§2; P.6, the one account-only screen, went with spec 006). U.4, U.7,
 /// P.2 and P.1 sit inside `CatalogueSlotBuilders.wrap` (spec 006,
 /// routing-and-slots §2).
+/// The comparison (spec 006 US8) is one more root-navigator route here, open
+/// to guests; it is not wrapped in the slots.
 abstract final class CatalogueRoutes {
   /// Explore (U.1), the Explore branch's root, with its [ExploreCubit].
   ///
@@ -198,6 +203,31 @@ abstract final class CatalogueRoutes {
         ],
         child: CatalogueSlotBuilders.wrap(
           ProgrammeDetailsPage(levelId: _level(state)),
+        ),
+      ),
+    ),
+    GoRoute(
+      path: _relativeToExplore(AppRoutes.comparePath),
+      parentNavigatorKey: AppRouter.rootNavigatorKey,
+      // The comparison (spec 006 US8, routing-and-slots §1): on the root
+      // navigator, over the tabs, open to guests. The cubit shows the
+      // stored programmes at once and refreshes them in the background.
+      builder: (_, _) => BlocProvider<CompareCubit>(
+        create: (_) {
+          final cubit = sl<CompareCubit>();
+          unawaited(cubit.refresh());
+          return cubit;
+        },
+        // C.6's "Open Saved" is for signed-in students only: the app layer
+        // decides it from the session, as the heart does, and the page
+        // reads no session.
+        child: BlocBuilder<AuthBloc, AuthState>(
+          buildWhen: (before, after) => before.isSignedIn != after.isSignedIn,
+          builder: (context, auth) => ComparePage(
+            onOpenSaved: auth.isSignedIn
+                ? () => context.go(AppRoutes.savedPath)
+                : null,
+          ),
         ),
       ),
     ),

@@ -1,10 +1,10 @@
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
+import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/theme/app_strokes.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/saved/domain/entities/saved_programme.dart';
-import 'package:apply_uni_app/features/saved/presentation/widgets/saved_remove_heart.dart';
 import 'package:flutter/widgets.dart';
 
 /// A saved programme in F.1's list card: the university's logo, the
@@ -87,7 +87,9 @@ class SavedRow extends StatelessWidget implements AppListCardRow {
               onTap: onOpen,
             ),
           ),
-          SavedRemoveHeart(
+          AppBareIconButton(
+            icon: AppIcons.heart,
+            color: AppColors.raspberry,
             label: l10n.savedHeartRemove(ltr(programme.name)),
             onPressed: onRemove,
           ),

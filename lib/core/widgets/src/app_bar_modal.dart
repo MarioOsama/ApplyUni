@@ -1,14 +1,12 @@
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
-import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_colors_extension.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
-import 'package:apply_uni_app/core/theme/app_radii.dart';
 import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/widgets/src/content_text.dart';
-import 'package:apply_uni_app/core/widgets/src/interactive_surface.dart';
 import 'package:apply_uni_app/core/widgets/src/modal_bar_layout.dart';
+import 'package:apply_uni_app/core/widgets/src/nav_action_link.dart';
 import 'package:apply_uni_app/core/widgets/src/nav_bar_frame.dart';
 import 'package:apply_uni_app/core/widgets/src/nav_leading_button.dart';
 import 'package:flutter/material.dart';
@@ -82,7 +80,7 @@ class AppBarModal extends StatelessWidget {
         ),
         titleSpan: TextSpan(text: title, style: style),
         trailing: switch ((actionLabel, trailing)) {
-          (final String label, _) => _ActionLink(
+          (final String label, _) => NavActionLink(
             label: label,
             onTap: onAction,
           ),
@@ -97,34 +95,6 @@ class AppBarModal extends StatelessWidget {
           ),
           (null, null) => const SizedBox.shrink(),
         },
-      ),
-    );
-  }
-}
-
-/// The trailing Raspberry Deep text action, such as "Mark all read".
-///
-/// One line with an ellipsis; its hit area is at least
-/// `AppSizes.minTapTarget` (FR-041), and without [onTap] it is disabled
-/// (contract rule 3). The visible text is its screen-reader label.
-class _ActionLink extends StatelessWidget {
-  const _ActionLink({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InteractiveSurface(
-      shape: const RoundedRectangleBorder(borderRadius: AppRadii.pillBorder),
-      onTap: onTap,
-      child: ContentText(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: context.appText.navAction.copyWith(
-          color: AppColors.raspberryDeep,
-        ),
       ),
     );
   }

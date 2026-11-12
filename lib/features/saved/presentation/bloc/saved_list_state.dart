@@ -37,6 +37,9 @@ abstract class SavedListState with _$SavedListState {
     @Default(SavedListStatus.loading) SavedListStatus status,
     @Default(<SavedProgramme>[]) List<SavedProgramme> programmes,
     @Default(<int>{}) Set<int> pending,
+    @Default(false) bool picking,
+    @Default(<int>[]) List<int> picked,
+    @Default(false) bool comparing,
     SavedEffect? effect,
   }) = _SavedListState;
 
@@ -46,5 +49,6 @@ abstract class SavedListState with _$SavedListState {
   @override
   String toString() =>
       'SavedListState(status: $status, programmes: ${programmes.length}, '
-      'pending: ${pending.length})';
+      'pending: ${pending.length}, picking: $picking, '
+      'picked: ${picked.length})';
 }

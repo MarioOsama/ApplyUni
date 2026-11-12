@@ -18,7 +18,7 @@ class SavedListView extends StatelessWidget {
     required this.pending,
     required this.onOpen,
     required this.onRemove,
-    this.onCompare,
+    required this.onCompare,
     super.key,
   });
 
@@ -37,9 +37,8 @@ class SavedListView extends StatelessWidget {
   /// Removes a programme from the list, by its id.
   final ValueChanged<int> onRemove;
 
-  /// Starts picking programmes to compare (F.2), or null while that isn't
-  /// wired: the button then shows disabled.
-  final VoidCallback? onCompare;
+  /// Starts picking programmes to compare (F.2).
+  final VoidCallback onCompare;
 
   @override
   Widget build(BuildContext context) {

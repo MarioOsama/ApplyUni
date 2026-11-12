@@ -1638,7 +1638,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String compareRemove(String programme) {
-    return 'Remove $programme from compare';
+  String compareRemove(String programme, String university) {
+    return 'Remove $programme at $university from compare';
   }
 }

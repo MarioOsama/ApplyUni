@@ -61,7 +61,8 @@ merges; the PR targets `dev`.
 
 **Primary Dependencies**: the approved set in `pubspec.yaml` (`flutter_bloc`, `get_it`, `dio`,
 `go_router`, `freezed`, `json_serializable`, `fpdart`, `formz`, `flutter_secure_storage`,
-`flutter_screenutil`, `shimmer`, `intl`). **No package change.**
+`flutter_screenutil`, `shimmer`, `intl`). **One package added: `dotted_border ^3.1.0`** for
+C.3's dashed "Add a programme" box (Complexity Tracking).
 
 **Storage**: in memory (selection, draft, comparison, Saved cache); the student's phone added to
 the existing secure-storage session record. Nothing new on disk.
@@ -99,7 +100,8 @@ component changes; ~60 new strings.
 
 **Stack & dependencies**
 
-- [x] Pinned stack; no package added, removed or swapped.
+- [x] Pinned stack; no package removed or swapped. One added, approved: `dotted_border ^3.1.0`
+      (Complexity Tracking).
 
 **Architecture & state**
 
@@ -275,6 +277,9 @@ wishlist items, 3 applications.
 | **Frames drawn by Claude**, not Claude Design: every AP, F and C frame except C.1 EN | Built for this spec on 2026-11-10 | §8 v1.12: Maro reviews them on the emulator, EN and AR, before release |
 | **Token-drawn parts with no frame**: the "Already applied" notice on Review, the left-the-catalogue notice, "Removed from Saved · Undo", AP.3's loading / error / offline states, the snackbar's neutral tone and action, `AppCheckboxRow`, `AppSwitchRow` | The spec needs them; no frame draws them | Maro, 2026-11-10 (plan): "Yes, token-drawn"; reviewed on the emulator, strings in `strings-for-review.md` |
 | **Departures from the frames**: AP.3 / AP.4's City U "Diploma in Accountancy" row isn't listed (exact-name rule); P.1's share and U.7's heart stay hidden; the favourites README's "hidden when the endpoint is off" isn't built | Spec Clarifications 2026-11-10 | Maro, 2026-11-10 (specify, clarify) |
+| **Compare departures from C.1 / C.3**: the fees note also shows with two programmes (C.3 leaves it out); the column head's 48 × 48 remove area runs from the corner in and covers part of the logo (the glyph is the frame's 16, 6 in) | Maro's design decisions | Maro, 2026-11-12 |
+| **Package `dotted_border ^3.1.0` added in 006** for C.3's dashed add box (CLAUDE.md §3 already lists it for spec 007's upload drop zones) | C.3 draws "Add a programme" with a dashed outline; `DecoratedBox`/`Border` cannot dash. Published 2025-06-29, Dart `^3.7.2` (fits 3.9.2), no verified publisher, 160 pub points, ~880k downloads / 30 days | dotted_border ^3.1.0 added in 006 for C.3's dashed add box — Maro, 2026-11-12 |
+| **F.2 hides the tab bar; its Compare bar is hosted by the shell** (not by `SavedPage`). `SavedCubit` and `ComparePicksCubit` are provided by the shell route's `MultiBlocProvider` (`app_router.dart`), not by the Saved tab. `AppShellScaffold` gains `bottomBuilder` (`SavedPickBottom` in `app/router/` swaps the bar) | F.2 draws no tab bar; a snackbar ("Couldn't compare", the offline note) must float above the Compare button, and only the shell's scaffold, which holds the bottom slot, lays it out there. The shell must read pick mode, so the cubit moved up. Still route-scoped, not a third global bloc (§4): it is made lazily, only for a signed-in student on Saved (a guest never makes it, so no `Wishlist` request), and closes with the shell | Maro, 2026-11-12: "F.2 hides the tab bar; its Compare bar is hosted by the shell" |
 
 No other violations.
 

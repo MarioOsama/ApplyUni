@@ -2582,11 +2582,11 @@ abstract class AppLocalizations {
   /// **'Add {programme} to compare'**
   String compareAdd(String programme);
 
-  /// What a screen reader announces for the compare button on a programme's page when it is in the comparison, and for the remove button on a comparison column. Not shown on screen. programme is its name; keep {programme} unchanged.
+  /// What a screen reader announces for the compare button on a programme's page when it is in the comparison, and for the remove button on a comparison column. Not shown on screen. programme is its name and university the university it is at, so two columns with the same programme name read differently; keep {programme} and {university} unchanged.
   ///
   /// In en, this message translates to:
-  /// **'Remove {programme} from compare'**
-  String compareRemove(String programme);
+  /// **'Remove {programme} at {university} from compare'**
+  String compareRemove(String programme, String university);
 }
 
 class _AppLocalizationsDelegate

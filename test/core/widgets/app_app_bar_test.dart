@@ -11,6 +11,7 @@ import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/widgets/app_app_bar.dart';
 import 'package:apply_uni_app/core/widgets/src/forced_interaction_state.dart';
 import 'package:apply_uni_app/core/widgets/src/modal_bar_layout.dart';
+import 'package:apply_uni_app/core/widgets/src/nav_action_link.dart';
 import 'package:apply_uni_app/core/widgets/src/nav_bar_frame.dart';
 import 'package:apply_uni_app/core/widgets/src/nav_bell_button.dart';
 import 'package:apply_uni_app/core/widgets/src/nav_title_block.dart';
@@ -270,6 +271,70 @@ void main() {
         }
         expectMinTapTarget(tester, _bellSurface);
       }, gutter: false);
+    });
+
+    testWidgets("an action link ends the bar (spec 006, F.2's Cancel): "
+        'Raspberry Deep, a 48 target, and it calls onAction', (tester) async {
+      var taps = 0;
+      await forEachLayout(
+        tester,
+        (c) => AppAppBar.large(
+          key: appBarKey,
+          title: _text(c, _short).title,
+          subtitle: _text(c, _short).subtitle,
+          actionLabel: 'Cancel',
+          onAction: () => taps++,
+        ),
+        (layout) {
+          expectNoOverflow(tester);
+          expect(_bell, findsNothing);
+          final link = inBar(find.text('Cancel'));
+          expect(
+            tester.widget<Text>(link).style?.color,
+            AppColors.raspberryDeep,
+          );
+          expectMinTapTarget(tester, inBar(find.byType(NavActionLink)));
+          final bar = frameRect(tester);
+          final rect = tester.getRect(link);
+          // At the end of the bar, as the bell would be.
+          if (isRtl(layout)) {
+            expect(rect.left, lessThan(bar.left + AppSpacing.s20 + 48));
+          } else {
+            expect(rect.right, greaterThan(bar.right - AppSpacing.s20 - 48));
+          }
+          final before = taps;
+          tester.widget<NavActionLink>(find.byType(NavActionLink)).onTap!();
+          expect(taps, before + 1);
+        },
+        gutter: false,
+      );
+    });
+
+    testWidgets('an action link without onAction is disabled', (tester) async {
+      await forEachLayout(
+        tester,
+        (c) => AppAppBar.large(
+          key: appBarKey,
+          title: _text(c, _short).title,
+          actionLabel: 'Cancel',
+        ),
+        (_) => expect(
+          tester.widget<NavActionLink>(find.byType(NavActionLink)).onTap,
+          isNull,
+        ),
+        gutter: false,
+      );
+    });
+
+    test('a bell and an action link together are refused', () {
+      expect(
+        () => AppAppBar.large(
+          title: 'Saved',
+          onBell: () {},
+          actionLabel: 'Cancel',
+        ),
+        throwsAssertionError,
+      );
     });
 
     testWidgets('no bell without onBell, and no subtitle without one', (

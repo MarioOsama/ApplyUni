@@ -679,6 +679,28 @@ void main() {
     );
   });
 
+  testWidgets("icon (spec 006, F.2's compare icon): before the primary "
+      "button's label, which keeps its place", (tester) async {
+    await forEachLayout(
+      tester,
+      (context) => AppActionBar.primary(
+        label: 'Compare 2 programmes',
+        icon: AppIcons.columns3,
+        onPressed: () {},
+      ),
+      gutter: false,
+      (_) {
+        expectNoOverflow(tester);
+        final icon = tester.getCenter(find.byIcon(AppIcons.columns3));
+        final label = tester.getCenter(find.text('Compare 2 programmes'));
+        expect(
+          _rtl(tester) ? icon.dx > label.dx : icon.dx < label.dx,
+          isTrue,
+        );
+      },
+    );
+  });
+
   test('leading and onSave together are refused', () {
     expect(
       () => AppActionBar.primary(

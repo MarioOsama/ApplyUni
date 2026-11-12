@@ -68,20 +68,28 @@ class AppAppBar extends StatelessWidget {
   ///
   /// The bell's badge shows [unreadCount] when it is above zero, printed
   /// "99+" above 99; screen readers still hear the real count.
+  ///
+  /// With [actionLabel] the header ends with a text action instead (the
+  /// Saved tab's "Cancel" while picking programmes to compare, spec 006
+  /// F.2), calling [onAction]; it is not drawn together with a bell.
   const AppAppBar.large({
     required String this.title,
     this.subtitle,
     this.onBell,
     this.unreadCount,
+    this.actionLabel,
+    this.onAction,
     super.key,
-  }) : languageLabel = null,
+  }) : assert(
+         actionLabel == null || onBell == null,
+         'A large bar ends with a bell or an action link, not both.',
+       ),
+       languageLabel = null,
        onLanguage = null,
        hasUnread = false,
        onBack = null,
        trailing = null,
        close = false,
-       actionLabel = null,
-       onAction = null,
        photo = null,
        photoLabel = null,
        onShare = null,
@@ -223,7 +231,8 @@ class AppAppBar extends StatelessWidget {
   /// Whether [AppAppBar.modal] leads with close (an X) instead of back.
   final bool close;
 
-  /// [AppAppBar.modal]'s trailing action link text, or null for none.
+  /// The trailing action link text of [AppAppBar.modal] and
+  /// [AppAppBar.large], or null for none.
   final String? actionLabel;
 
   /// Called by the action link. Null disables it.
@@ -276,6 +285,8 @@ class AppAppBar extends StatelessWidget {
         subtitle: subtitle,
         onBell: onBell,
         unreadCount: unreadCount,
+        actionLabel: actionLabel,
+        onAction: onAction,
       ),
       _AppAppBarVariant.back => AppBarBack(
         title: title!,

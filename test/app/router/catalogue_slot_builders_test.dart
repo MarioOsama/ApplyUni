@@ -13,6 +13,7 @@ import 'package:apply_uni_app/features/apply/presentation/widgets/apply_action.d
 import 'package:apply_uni_app/features/apply/presentation/widgets/in_application_card.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/selection_bar.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/catalogue_slots.dart';
+import 'package:apply_uni_app/features/compare/presentation/bloc/compare_button_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +21,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../features/apply/apply_mocks.dart';
 import '../../features/apply/apply_samples.dart';
+import '../../helpers/no_compare.dart';
 import '../../helpers/pump_app.dart';
 
 void main() {
@@ -36,6 +38,7 @@ void main() {
     selection = SelectionRepositoryImpl(SelectionStore());
     final labels = MockGetProgrammeLabelsUseCase();
     when(labels.call).thenAnswer((_) async => ProgrammeLabels.none);
+    registerNoCompare();
     sl
       ..registerFactory<ApplyStarterCubit>(() => starter)
       ..registerFactory<SelectionCubit>(
@@ -67,15 +70,15 @@ void main() {
 
   testWidgets("P.1's Apply is startApplying (US1); the bottom overlay is the "
       "selection bar and U.7's card the application card (US2); the heart and "
-      'its pending save fill their slots (US7); the compare slot stays empty '
-      'until its story fills it', (tester) async {
+      'its pending save fill their slots (US7); the compare button fills '
+      "P.1's hero slot (US8)", (tester) async {
     selection.start(ApplySamples.selection());
     final slots = await pumpSlots(tester);
     expect(slots, isNotNull);
     expect(slots?.onApply, same(startApplying));
     expect(slots?.bottomOverlay, same(selectionBar));
     expect(slots?.universityCard, same(inApplicationCard));
-    expect(slots?.programmeHeroAction, isNull);
+    expect(slots?.programmeHeroAction, same(compareButton));
     expect(slots?.programmeBarLeading, same(programmeHeart));
     expect(slots?.onProgrammeOpened, same(savePendingProgramme));
   });
@@ -105,6 +108,32 @@ void main() {
     expect(made, 1);
   });
 
+  testWidgets('the compare cubit is provided above the page, made only when '
+      'the compare button reads it, and it is the same one for every '
+      'reader below', (tester) async {
+    late BuildContext page;
+    var made = 0;
+    await unregisterNoCompare();
+    sl.registerFactory<CompareButtonCubit>(() {
+      made++;
+      return noCompareCubit();
+    });
+    await tester.pumpWidget(
+      CatalogueSlotBuilders.wrap(
+        Builder(
+          builder: (context) {
+            page = context;
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    expect(made, 0);
+    final cubit = page.read<CompareButtonCubit>();
+    expect(page.read<CompareButtonCubit>(), same(cubit));
+    expect(made, 1);
+  });
+
   testWidgets('no selection: no bottom overlay at all', (tester) async {
     final slots = await pumpSlots(tester);
     expect(slots?.bottomOverlay, isNull);
@@ -119,6 +148,7 @@ void main() {
     expect(second?.onApply, same(first?.onApply));
     expect(second?.bottomOverlay, same(first?.bottomOverlay));
     expect(second?.universityCard, same(first?.universityCard));
+    expect(second?.programmeHeroAction, same(first?.programmeHeroAction));
     expect(second?.programmeBarLeading, same(first?.programmeBarLeading));
     expect(second?.onProgrammeOpened, same(first?.onProgrammeOpened));
     expect(second?.updateShouldNotify(first!), isFalse);

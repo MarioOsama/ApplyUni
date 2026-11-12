@@ -2,6 +2,7 @@
 // standard (tasks.md, PTS).
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
+import 'package:apply_uni_app/core/theme/app_state_tokens.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/selection.dart';
@@ -130,7 +131,8 @@ void main() {
     );
   });
 
-  testWidgets('removed names are muted, kept ones in Ink', (tester) async {
+  testWidgets('removed rows fade to 60%, kept ones are opaque, and every '
+      'name is in Ink', (tester) async {
     await openSheet(tester);
     Color? colorOf(int id) => tester
         .widget<Text>(
@@ -141,8 +143,27 @@ void main() {
         )
         .style
         ?.color;
+    double opacityOf(int id) => tester
+        .widget<Opacity>(
+          find.descendant(of: _row(id), matching: find.byType(Opacity)).first,
+        )
+        .opacity;
+    expect(AppStateTokens.removedOpacity, 0.6);
+    expect(opacityOf(1), 1);
+    expect(opacityOf(2), AppStateTokens.removedOpacity);
+    expect(opacityOf(3), AppStateTokens.removedOpacity);
     expect(colorOf(1), AppColors.ink);
-    expect(colorOf(2), isNot(AppColors.ink));
+    expect(colorOf(2), AppColors.ink);
+  });
+
+  testWidgets('the tags are the shared badge: Kept in success, Removed in '
+      'rose, at the small size', (tester) async {
+    await openSheet(tester);
+    AppStatusChip chipIn(int id) => tester.widget<AppStatusChip>(
+      find.descendant(of: _row(id), matching: find.byType(AppStatusChip)),
+    );
+    expect(chipIn(1).tone, AppStatusTone.success);
+    expect(chipIn(2).tone, AppStatusTone.roseSmall);
   });
 
   testWidgets('each row reads as one item: the name and its tag', (

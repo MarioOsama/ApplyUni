@@ -11,6 +11,7 @@ export 'package:apply_uni_app/core/widgets/app_account_prompt_sheet.dart';
 export 'package:apply_uni_app/core/widgets/app_action_bar.dart';
 export 'package:apply_uni_app/core/widgets/app_app_bar.dart';
 export 'package:apply_uni_app/core/widgets/app_banner.dart';
+export 'package:apply_uni_app/core/widgets/app_bare_icon_button.dart';
 export 'package:apply_uni_app/core/widgets/app_button.dart';
 export 'package:apply_uni_app/core/widgets/app_card.dart';
 export 'package:apply_uni_app/core/widgets/app_checkbox_row.dart';

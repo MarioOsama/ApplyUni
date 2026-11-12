@@ -29,6 +29,13 @@ export 'saved_list_state.dart';
 /// request puts the row back, and the effect becomes F.8's text with Retry.
 /// Undo waits for a removal still in flight, so its add can never overtake
 /// the remove on the server.
+///
+/// It also holds F.2's pick mode (spec 006 US8): which programmes are
+/// ticked, in tick order, and whether the hand-off to the comparison is
+/// running. The hand-off itself is the page's callback, so this feature
+/// never meets the compare feature. A list that changes under pick mode (a
+/// refresh, the sign-out wipe) drops the ticks that left it, and ends pick
+/// mode when fewer than two programmes remain.
 class SavedCubit extends Cubit<SavedListState> {
   /// Creates the cubit. Call [start] to load the list.
   SavedCubit({
@@ -43,6 +50,14 @@ class SavedCubit extends Cubit<SavedListState> {
        super(_stateOf(watchSaved.current, const SavedListState())) {
     _subscription = watchSaved(const NoParams()).listen(_onSaved);
   }
+
+  /// The most programmes the comparison holds, and so the most that can be
+  /// ticked (spec 006 FR-026). Compare's own limit, kept here because the
+  /// features do not import each other.
+  static const int maxPicks = 3;
+
+  /// The fewest programmes worth comparing.
+  static const int minPicks = 2;
 
   final WatchSavedUseCase _watchSaved;
   final LoadSavedUseCase _loadSaved;
@@ -169,6 +184,86 @@ class SavedCubit extends Cubit<SavedListState> {
     }
   }
 
+  /// F.1's Compare button: starts picking, with nothing ticked.
+  ///
+  /// Ignored unless the list is showing at least [minPicks] programmes.
+  void startPicking() {
+    if (state.picking ||
+        state.status != SavedListStatus.loaded ||
+        state.programmes.length < minPicks) {
+      return;
+    }
+    emit(state.copyWith(picking: true, picked: const []));
+  }
+
+  /// Cancel, or system back: leaves pick mode, forgetting the ticks.
+  ///
+  /// Ignored while the hand-off runs.
+  void cancelPicking() {
+    if (!state.picking || state.comparing) return;
+    emit(state.copyWith(picking: false, picked: const []));
+  }
+
+  /// Ticks programme [programmeId], or unticks it when it is ticked.
+  ///
+  /// A fourth tick is refused ([maxPicks]); so is one for a programme that
+  /// is not in the list, and any change while the hand-off runs.
+  void togglePick(int programmeId) {
+    if (!state.picking || state.comparing) return;
+    if (state.picked.contains(programmeId)) {
+      emit(
+        state.copyWith(
+          picked: [
+            for (final id in state.picked)
+              if (id != programmeId) id,
+          ],
+        ),
+      );
+      return;
+    }
+    final inList = state.programmes.any((p) => p.programmeId == programmeId);
+    if (!inList || state.picked.length >= maxPicks) return;
+    emit(state.copyWith(picked: [...state.picked, programmeId]));
+  }
+
+  /// "Compare {n} programmes": hands the ticked programmes, in tick order,
+  /// to [handOff], and leaves pick mode when it answers true. On false the
+  /// ticks stay, so the student can try again.
+  ///
+  /// Ignored with fewer than [minPicks] ticked, and while a hand-off is
+  /// already running, so a double tap hands over once.
+  Future<void> compare(
+    Future<bool> Function(List<SavedProgramme> picked) handOff,
+  ) async {
+    if (!state.picking ||
+        state.comparing ||
+        state.picked.length < minPicks ||
+        state.picked.length > maxPicks) {
+      return;
+    }
+    final byId = {for (final p in state.programmes) p.programmeId: p};
+    final picked = [
+      for (final id in state.picked) ?byId[id],
+    ];
+    emit(state.copyWith(comparing: true));
+    var handedOver = false;
+    try {
+      handedOver = await handOff(picked);
+    } finally {
+      if (!isClosed) {
+        emit(
+          handedOver
+              ? state.copyWith(
+                  comparing: false,
+                  picking: false,
+                  picked: const [],
+                )
+              : state.copyWith(comparing: false),
+        );
+      }
+    }
+  }
+
   Future<void> _load() async {
     await _loadSaved(const LoadSavedParams());
     if (!isClosed) _sync();
@@ -192,8 +287,30 @@ class SavedCubit extends Cubit<SavedListState> {
     emit(effect == null ? next : next.copyWith(effect: effect));
   }
 
-  // [saved] as the page shows it, keeping [base]'s effect.
+  // [saved] as the page shows it, keeping [base]'s effect and its pick mode,
+  // less what the list no longer holds.
   static SavedListState _stateOf(SavedState saved, SavedListState base) =>
+      _picksOf(_listOf(saved, base));
+
+  // Pick mode follows the list: ticks for programmes that left are dropped,
+  // and fewer than two programmes end it.
+  static SavedListState _picksOf(SavedListState next) {
+    if (!next.picking) return next;
+    if (next.status != SavedListStatus.loaded ||
+        next.programmes.length < minPicks) {
+      return next.copyWith(picking: false, picked: const []);
+    }
+    final ids = {for (final p in next.programmes) p.programmeId};
+    final kept = [
+      for (final id in next.picked)
+        if (ids.contains(id)) id,
+    ];
+    return kept.length == next.picked.length
+        ? next
+        : next.copyWith(picked: kept);
+  }
+
+  static SavedListState _listOf(SavedState saved, SavedListState base) =>
       switch (saved) {
         SavedIdle() || SavedLoading() => base.copyWith(
           status: SavedListStatus.loading,

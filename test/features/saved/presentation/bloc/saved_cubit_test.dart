@@ -511,6 +511,232 @@ void main() {
     });
   });
 
+  group('pick mode (F.2)', () {
+    final four = SavedSamples.row(4, name: 'Four');
+
+    SavedCubit picking(List<SavedProgramme> rows) {
+      final cubit = openWith(rows)..startPicking();
+      return cubit;
+    }
+
+    test('starts with nothing ticked, and only over two or more', () {
+      final alone = openWith([one])..startPicking();
+      expect(alone.state.picking, isFalse);
+
+      final cubit = openWith([one, two])..startPicking();
+      expect(cubit.state.picking, isTrue);
+      expect(cubit.state.picked, isEmpty);
+    });
+
+    test('is not started from the placeholders, an error or an empty list', () {
+      current = const SavedLoading();
+      final loading = build()..startPicking();
+      addTearDown(loading.close);
+      expect(loading.state.picking, isFalse);
+
+      current = const SavedFailed(_server);
+      final failed = build()..startPicking();
+      addTearDown(failed.close);
+      expect(failed.state.picking, isFalse);
+    });
+
+    test('ticks come in tick order, and a second tap unticks', () {
+      final cubit = picking([one, two, three])
+        ..togglePick(3)
+        ..togglePick(1)
+        ..togglePick(2);
+      expect(cubit.state.picked, [3, 1, 2]);
+
+      cubit.togglePick(1);
+      expect(cubit.state.picked, [3, 2]);
+      cubit.togglePick(1);
+      expect(cubit.state.picked, [3, 2, 1]);
+    });
+
+    test('a fourth tick is refused until one is unticked', () {
+      final cubit = picking([one, two, three, four])
+        ..togglePick(1)
+        ..togglePick(2)
+        ..togglePick(3)
+        ..togglePick(4);
+      expect(cubit.state.picked, [1, 2, 3]);
+
+      cubit
+        ..togglePick(2)
+        ..togglePick(4);
+      expect(cubit.state.picked, [1, 3, 4]);
+    });
+
+    test('a programme that is not in the list cannot be ticked', () {
+      final cubit = picking([one, two])..togglePick(99);
+      expect(cubit.state.picked, isEmpty);
+    });
+
+    test('nothing is ticked outside pick mode', () {
+      final cubit = openWith([one, two])..togglePick(1);
+      expect(cubit.state.picked, isEmpty);
+    });
+
+    test('cancel leaves pick mode and forgets the ticks', () {
+      final cubit = picking([one, two])
+        ..togglePick(1)
+        ..cancelPicking();
+      expect(cubit.state.picking, isFalse);
+      expect(cubit.state.picked, isEmpty);
+
+      cubit.startPicking();
+      expect(cubit.state.picked, isEmpty);
+    });
+
+    test('a list that changes drops the ticks that left it', () {
+      final cubit = picking([one, two, three])
+        ..togglePick(1)
+        ..togglePick(2)
+        ..togglePick(3);
+      setList([three, two]);
+      expect(cubit.state.picking, isTrue);
+      expect(cubit.state.picked, [2, 3]);
+    });
+
+    test('fewer than two programmes end pick mode', () {
+      final cubit = picking([one, two, three])..togglePick(1);
+      setList([three]);
+      expect(cubit.state.picking, isFalse);
+      expect(cubit.state.picked, isEmpty);
+      // A new list does not bring it back.
+      setList([one, two, three]);
+      expect(cubit.state.picking, isFalse);
+    });
+
+    test('a wiped list (sign-out) or a failed one ends pick mode', () {
+      final wiped = picking([one, two])..togglePick(1);
+      store.add(const SavedIdle());
+      expect(wiped.state.picking, isFalse);
+      expect(wiped.state.picked, isEmpty);
+
+      current = SavedLoaded([one, two]);
+      final failed = build()..startPicking();
+      addTearDown(failed.close);
+      store.add(const SavedFailed(_server));
+      expect(failed.state.picking, isFalse);
+    });
+
+    group('compare', () {
+      test('hands over the ticked programmes in tick order and leaves '
+          'pick mode on true', () async {
+        final cubit = picking([one, two, three])
+          ..togglePick(3)
+          ..togglePick(1);
+        List<SavedProgramme>? seen;
+
+        await cubit.compare((picked) async {
+          seen = picked;
+          return true;
+        });
+
+        expect(seen, [three, one]);
+        expect(cubit.state.picking, isFalse);
+        expect(cubit.state.picked, isEmpty);
+        expect(cubit.state.comparing, isFalse);
+      });
+
+      test('keeps pick mode and the ticks on false', () async {
+        final cubit = picking([one, two, three])
+          ..togglePick(2)
+          ..togglePick(3);
+
+        await cubit.compare((_) async => false);
+
+        expect(cubit.state.picking, isTrue);
+        expect(cubit.state.picked, [2, 3]);
+        expect(cubit.state.comparing, isFalse);
+      });
+
+      test('keeps pick mode when the hand-off throws', () async {
+        final cubit = picking([one, two])
+          ..togglePick(1)
+          ..togglePick(2);
+
+        await expectLater(
+          cubit.compare((_) => Future<bool>.error(StateError('x'))),
+          throwsStateError,
+        );
+
+        expect(cubit.state.picking, isTrue);
+        expect(cubit.state.comparing, isFalse);
+      });
+
+      test('needs two ticks', () async {
+        final cubit = picking([one, two])..togglePick(1);
+        var calls = 0;
+        await cubit.compare((_) async => ++calls > 0);
+        expect(calls, 0);
+        expect(cubit.state.comparing, isFalse);
+      });
+
+      test(
+        'is comparing while it runs, and a second call does nothing',
+        () async {
+          final cubit = picking([one, two])
+            ..togglePick(1)
+            ..togglePick(2);
+          final answer = Completer<bool>();
+          var calls = 0;
+          Future<bool> handOff(List<SavedProgramme> _) {
+            calls++;
+            return answer.future;
+          }
+
+          final first = cubit.compare(handOff);
+          final second = cubit.compare(handOff);
+          expect(cubit.state.comparing, isTrue);
+
+          // Nothing moves meanwhile.
+          cubit
+            ..togglePick(1)
+            ..cancelPicking();
+          expect(cubit.state.picked, [1, 2]);
+          expect(cubit.state.picking, isTrue);
+
+          answer.complete(true);
+          await Future.wait([first, second]);
+          expect(calls, 1);
+          expect(cubit.state.picking, isFalse);
+        },
+      );
+
+      test('a list that shrank meanwhile does not hand over a programme '
+          'that left', () async {
+        final cubit = picking([one, two, three])
+          ..togglePick(1)
+          ..togglePick(2)
+          ..togglePick(3);
+        setList([one, two]);
+        List<SavedProgramme>? seen;
+
+        await cubit.compare((picked) async {
+          seen = picked;
+          return false;
+        });
+
+        expect(seen, [one, two]);
+      });
+
+      test('closing while it runs emits nothing more', () async {
+        final cubit = picking([one, two])
+          ..togglePick(1)
+          ..togglePick(2);
+        final answer = Completer<bool>();
+        final running = cubit.compare((_) => answer.future);
+
+        await cubit.close();
+        answer.complete(true);
+
+        await expectLater(running, completes);
+      });
+    });
+  });
+
   test('closing stops listening: a later change does nothing', () async {
     final cubit = openWith([one]);
     await cubit.close();

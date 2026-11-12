@@ -16,6 +16,8 @@ import 'package:apply_uni_app/features/apply/presentation/widgets/selection_bar.
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/programme.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/catalogue_slots.dart';
+import 'package:apply_uni_app/features/compare/presentation/bloc/compare_button_cubit.dart';
+import 'package:apply_uni_app/features/compare/presentation/widgets/compare_button.dart';
 import 'package:apply_uni_app/features/saved/presentation/bloc/heart_cubit.dart';
 import 'package:apply_uni_app/features/saved/presentation/widgets/heart_button.dart';
 import 'package:flutter/widgets.dart';
@@ -33,8 +35,9 @@ import 'package:go_router/go_router.dart';
 ///
 /// Filled so far: P.1's Apply ([startApplying], US1), the selection bar
 /// (while there is a selection) and U.7's "In your application" card
-/// (US2), and P.1's heart ([programmeHeart]) with its pending save
-/// ([savePendingProgramme], US7). The slot builders are top-level
+/// (US2), P.1's heart ([programmeHeart]) with its pending save
+/// ([savePendingProgramme], US7), and P.1's compare button
+/// ([compareButton], US8). The slot builders are top-level
 /// functions, so the slots stay identical across rebuilds.
 abstract final class CatalogueSlotBuilders {
   /// [page] inside the slots: U.4, U.7, P.2 and P.1.
@@ -45,6 +48,12 @@ abstract final class CatalogueSlotBuilders {
         create: (_) => sl<ApplyStarterCubit>(),
       ),
       BlocProvider<SelectionCubit>(create: (_) => sl<SelectionCubit>()),
+      // Lazy: only P.1's compare button reads it. It follows the app-wide
+      // comparison, so one above U.4, U.7, P.2 and P.1 is as good as one
+      // per page.
+      BlocProvider<CompareButtonCubit>(
+        create: (_) => sl<CompareButtonCubit>(),
+      ),
     ],
     // The bar's slot is filled only while there is a selection: a scaffold
     // with any bottom bar, even an empty one, drops its body's bottom
@@ -56,6 +65,7 @@ abstract final class CatalogueSlotBuilders {
         onApply: startApplying,
         bottomOverlay: state.selection == null ? null : selectionBar,
         universityCard: inApplicationCard,
+        programmeHeroAction: compareButton,
         programmeBarLeading: programmeHeart,
         onProgrammeOpened: savePendingProgramme,
         child: page,
@@ -73,6 +83,20 @@ Widget selectionBar(BuildContext context) =>
 /// U.7's "In your application" card for [universityId] (AP.5).
 Widget inApplicationCard(BuildContext context, int universityId) =>
     InApplicationCard(universityId: universityId);
+
+/// P.1's compare button (C.4, C.5, spec 006 US8), the catalogue's
+/// `programmeHeroAction` slot.
+///
+/// There is no guest gate: the comparison lives on the phone, so a guest
+/// compares like a student. "View" opens the comparison.
+Widget compareButton(BuildContext context, Programme programme) {
+  // Captured here: C.4 outlives the page, and "View" runs later.
+  final router = GoRouter.of(context);
+  return CompareButton(
+    programme: programme,
+    onViewComparison: () => unawaited(router.push(AppRoutes.comparePath)),
+  );
+}
 
 /// P.1's heart (F.7 – F.9, spec 006 US7), the catalogue's
 /// `programmeBarLeading` slot.

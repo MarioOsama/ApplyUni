@@ -31,6 +31,7 @@ import 'package:apply_uni_app/features/auth/domain/entities/session.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter/widgets.dart' show Locale, Size;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
@@ -184,10 +185,14 @@ final class ApplyFlowHarness {
   void startSelection([List<int> universityIds = const [1, 2, 3]]) =>
       repository.start(ApplySamples.selection(universityIds));
 
-  /// Pumps the app's router with the session guard, as [initial].
+  /// Pumps the app's router with the session guard, as [initial], in
+  /// [locale], on a screen of [size] with text at [textScale].
   Future<void> pump(
     WidgetTester tester, {
     AuthState initial = const AuthState.guest(),
+    Locale locale = const Locale('en'),
+    Size size = const Size(402, 874),
+    double textScale = 1.0,
   }) async {
     // In the test body, so the stream lives in the test's fake-async zone.
     expiry = StreamController<void>.broadcast();
@@ -212,6 +217,9 @@ final class ApplyFlowHarness {
     addTearDown(router.dispose);
     await tester.pumpRouterApp(
       router,
+      locale: locale,
+      size: size,
+      textScale: textScale,
       wrap: (app) => BlocProvider<AuthBloc>.value(value: authBloc, child: app),
     );
   }

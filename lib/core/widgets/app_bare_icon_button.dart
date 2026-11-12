@@ -1,32 +1,42 @@
-import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_icon_sizes.dart';
-import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_state_tokens.dart';
 import 'package:flutter/material.dart';
 
-/// The Raspberry heart at the end of a Saved row: a tap removes the
-/// programme (F.1; spec 006 US7 #2).
+/// A bare glyph that takes taps: an icon in [color] with no circle behind
+/// it, such as the Raspberry heart at the end of a Saved row (F.1; spec 006
+/// US7 #2).
 ///
 /// It takes taps across [AppSizes.minTapTarget] and is announced as one
-/// button named [label]. Without [onPressed] (a write for the programme is
-/// in flight) it is dimmed and announced as disabled.
+/// button named [label]. Without [onPressed] it is dimmed to
+/// [AppStateTokens.disabledOpacity] and announced as disabled. A press
+/// paints the flat light overlay the other light controls use
+/// ([AppStateTokens.pressedOverlayOnLight]) in a circle over the target.
 ///
-/// The design system's icon buttons draw a navy glyph on a circle; F.1
-/// draws the bare Raspberry heart, so this feature draws it with the same
-/// flat pressed overlay.
-class SavedRemoveHeart extends StatelessWidget {
-  /// Creates the heart; [label] is what a screen reader announces.
-  const SavedRemoveHeart({
+/// `AppIconButton` draws a navy glyph on a circle; use this one where the
+/// design draws the glyph alone, in its own colour. The glyph is drawn at
+/// [AppIconSizes.rowLarge].
+class AppBareIconButton extends StatelessWidget {
+  /// Creates the button; [label] is what a screen reader announces.
+  const AppBareIconButton({
+    required this.icon,
+    required this.color,
     required this.label,
     required this.onPressed,
     super.key,
   });
 
-  /// What the heart does, for screen readers.
+  /// The glyph.
+  final IconData icon;
+
+  /// The glyph's colour while enabled; a disabled button draws it at
+  /// [AppStateTokens.disabledOpacity].
+  final Color color;
+
+  /// What the button does, for screen readers.
   final String label;
 
-  /// Called on tap, or null to disable the heart.
+  /// Called on tap, or null to disable the button.
   final VoidCallback? onPressed;
 
   @override
@@ -39,7 +49,7 @@ class SavedRemoveHeart extends StatelessWidget {
       label: label,
       onTap: onPressed,
       excludeSemantics: true,
-      // Its own Material, so the pressed overlay paints above the card's
+      // Its own Material, so the pressed overlay paints above a card's
       // white instead of under it.
       child: Material(
         type: MaterialType.transparency,
@@ -54,13 +64,11 @@ class SavedRemoveHeart extends StatelessWidget {
             dimension: AppSizes.minTapTarget,
             child: Center(
               child: Icon(
-                AppIcons.heart,
+                icon,
                 size: AppIconSizes.rowLarge,
                 color: enabled
-                    ? AppColors.raspberry
-                    : AppColors.raspberry.withValues(
-                        alpha: AppStateTokens.disabledOpacity,
-                      ),
+                    ? color
+                    : color.withValues(alpha: AppStateTokens.disabledOpacity),
               ),
             ),
           ),

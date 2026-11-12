@@ -136,6 +136,12 @@ Widget _allComponents(ErrorReporter reporter) {
               semanticLabel: 'Close',
               onPressed: () {},
             ),
+            AppBareIconButton(
+              icon: Icons.favorite,
+              color: Colors.pink,
+              label: 'Bare',
+              onPressed: () {},
+            ),
           ],
         ),
         AppEmptyState(
@@ -277,6 +283,7 @@ void main() {
       AppChip,
       AppStatusChip,
       AppIconButton,
+      AppBareIconButton,
       AppEmptyState,
       AppErrorState,
       AppOfflineState,

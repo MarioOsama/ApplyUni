@@ -25,6 +25,15 @@ enum AppStatusTone {
 
   /// A closed application: Navy on Line, with a leading "ban" icon.
   closed,
+
+  /// Success On Tint (a darkened Success, 4.5:1) on Success Tint, the small
+  /// badge's size: AP.2's "Kept" tag
+  /// (Maro 2026-11-12).
+  success,
+
+  /// Raspberry Deep on Blush, the small badge's size: AP.2's "Removed" tag
+  /// (Maro 2026-11-12). [rose] draws the same colours one size larger.
+  roseSmall,
 }
 
 /// A small, non-interactive status badge (C:StatusBadge, FR-018).
@@ -57,7 +66,9 @@ class AppStatusChip extends StatelessWidget {
         AppRadii.badgeBorder,
         AppSpacing.s10,
       ),
-      AppStatusTone.neutral => (
+      AppStatusTone.neutral ||
+      AppStatusTone.success ||
+      AppStatusTone.roseSmall => (
         AppSizes.badgeSmallHeight,
         AppRadii.badgeSmallBorder,
         AppSpacing.s8,
@@ -116,11 +127,15 @@ class AppStatusChip extends StatelessWidget {
     AppStatusTone.apricot => colors.statusApricot,
     AppStatusTone.neutral => colors.statusNeutral,
     AppStatusTone.closed => colors.statusClosed,
+    AppStatusTone.success => colors.statusSuccess,
+    AppStatusTone.roseSmall => colors.statusRose,
   };
 
   TextStyle _textStyle(AppTextStyles text) => switch (tone) {
     AppStatusTone.rose || AppStatusTone.apricot => text.badge,
-    AppStatusTone.neutral => text.badgeSmall,
+    AppStatusTone.neutral ||
+    AppStatusTone.success ||
+    AppStatusTone.roseSmall => text.badgeSmall,
     // T030 names no style for closed; the export's 13 / 700 is the tag
     // style.
     AppStatusTone.closed => text.tag,

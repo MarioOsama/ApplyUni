@@ -97,7 +97,9 @@ class ChipsBadgesSection extends StatelessWidget {
           ]),
         ),
         GallerySpecimen(
-          label: 'AppStatusChip: rose, apricot, neutral, closed',
+          label:
+              'AppStatusChip: rose, apricot, neutral, closed, success, '
+              'roseSmall',
           child: _wrap([
             for (final tone in AppStatusTone.values)
               AppStatusChip(label: tone.name, tone: tone),

@@ -625,6 +625,9 @@ bar is gone; offline → AP.12 with nothing lost.
     feature-private. The small-screen sweep's bold-text check caught that a rich body set its
     weight on the span, which overrides the phone's bold-text setting; the style now goes on the
     `Text`, here and in Sent's body (T048), which had the same fault.
+  - Changed 2026-11-12 (Maro): Kept/Removed use the shared `AppStatusChip` (new `success` and
+    `roseSmall` tones; `_Tag` deleted); removed rows fade whole at `AppStateTokens.removedOpacity`
+    (0.6) as AP.2 draws, the name in its normal colour.
 
 - [X] T053 [US3] `startApplying` handles `differentProgramme`: AP.2 → Switch → replace, push AP.3,
   neutral snackbar with the removed count; Keep / dismiss → nothing. AP.6's Change → close +
@@ -837,6 +840,8 @@ sign in → saved.
     heart is feature-local (`saved_remove_heart.dart`). `AppIcons.cloud` (U+E08C) added. Compare
     shows at 2 or more, disabled until T076 passes `onCompare`. F.5/F.6 use `AppEmptyState` with
     the frames' icons. The live offline bar shows over any state, one bar at most.
+  - Changed 2026-11-12 (Maro): the row heart is the shared `AppBareIconButton`
+    (`lib/core/widgets/app_bare_icon_button.dart`).
 
 - [X] T070 [US7] Saved tab: signed in → `SavedPage`, guest → G.4 (005), in
   `lib/app/router/tab_root_page.dart`; register saved in `lib/app/di/saved_dependencies.dart`
@@ -858,14 +863,21 @@ sign in → saved.
 **Independent test**: spec US8 — guest adds 3 → View → C.1 → only differences → remove → C.3 →
 C.6.
 
-- [ ] T071 [P] [US8] `Comparison` entity (DM §4.1: "0–3, unique by `id`, in the order added";
+- [X] T071 [P] [US8] `Comparison` entity (DM §4.1: "0–3, unique by `id`, in the order added";
   `add` → `full` at 3, `remove`, `replaceWith`) in `lib/features/compare/domain/entities/comparison.dart`,
   `ComparisonStore` in `lib/features/compare/data/comparison_store.dart`, repository contract + impl,
   use cases `add_to_comparison_usecase.dart`, `remove_from_comparison_usecase.dart`,
   `replace_comparison_usecase.dart`, `watch_comparison_usecase.dart`. Tests mirrored under
   `test/features/compare/`.
+  - Implement notes: Entries are `ComparedProgramme(programme, logoUrl)`, not bare `Programme` (DM
+    §4.1): `UniversityRef` has no logo, so P.1 adds with none and the replace and the page's
+    refresh fill it. `add` → `AddToComparisonResult {added, full, alreadyIn}`. The repository is
+    synchronous (nothing can fail). Extra `UpdateComparedProgrammeUseCase` for T073.
+    `ReplaceComparisonUseCase(List<ComparisonPick>)` looks each pick up through catalogue's
+    `GetProgrammeUseCase`; any failure leaves the comparison unchanged, not-found ones are skipped
+    and named in `ReplaceOutcome.goneNames`. The store is not a `UserDataScope` (public data).
 
-- [ ] T072 [P] [US8] `ComparisonTable` builder (DM §4.2: rows programme, fee, duration, level,
+- [X] T072 [P] [US8] `ComparisonTable` builder (DM §4.2: rows programme, fee, duration, level,
   study mode, intakes, and scholarship "only when some programme has one"; each row hidden when
   `allMissing`, or when "only differences" is on and `allSame`; values formatted as P.1 does, by
   compare's own small formatter over the `Programme` entity and `core/utils/`, since compare can't
@@ -873,30 +885,67 @@ C.6.
   `shortUniversityName` in `lib/features/compare/presentation/widgets/`. Tests:
   `comparison_table_test.dart`, `short_university_name_test.dart` (all missing → hidden; all same
   → grey; "Not listed").
+  - Implement notes: Programme names through `ltr()` (rule 6; P.1 uses `isolate()`). The fee row
+    prints the bare fee (its label says per year). `ComparisonTable` takes optional `levels` so
+    Arabic shows Arabic level names. A single column is never `allSame`; blank values count as
+    missing. `comparison_parity_test.dart` checks compare's strings against P.1's real widgets in
+    en and ar.
 
-- [ ] T073 [US8] `CompareCubit`: the stored `Programme`s render at once (offline too: spec Edge
+- [X] T073 [US8] `CompareCubit`: the stored `Programme`s render at once (offline too: spec Edge
   Cases); a refresh through catalogue's `GetProgrammeUseCase` updates them, a network or timeout
   failure keeps them, and only a confirmed not-found removes one with the notice (FR-034);
   `onlyDifferences` toggle; in `lib/features/compare/presentation/bloc/compare_cubit.dart`. Test:
   `test/features/compare/presentation/bloc/compare_cubit_test.dart`.
+  - Implement notes: Refresh uses `GetProgrammeUseCase(refresh: true)`, keeps the old logo when the
+    university is unlisted, and only a confirmed not-found removes (with `leftCatalogueNotice`).
+    Levels from `GetExploreOverviewUseCase`. Removing a column shows no message (no frame draws
+    one). States converted to freezed (also `heart_state` and `compare_button_state`); effects stay
+    identity-compared.
 
-- [ ] T074 [US8] Compare page `lib/features/compare/presentation/pages/compare_page.dart` with
+- [X] T074 [US8] Compare page `lib/features/compare/presentation/pages/compare_page.dart` with
   `compare_table_view.dart` (label column pinned at the start, programme columns scrolling
   sideways when 3 don't fit, RTL mirrored, column header logo + short name + remove, a tap opens
   P.1) and C.6 (`compare_needs_more_view.dart`: "Open Saved" for signed-in students only). Route
   `AppRoutes.comparePath` (root, guest) in `lib/app/router/catalogue_routes.dart`. Tests:
   `test/features/compare/presentation/pages/compare_page_test.dart` (PTS; 360 × 640 scrolls),
   extend `apply_routes_test.dart` or `catalogue_routes_test.dart`.
+  - Implement notes: One horizontal scroller; each row pins its label by offsetting it with the
+    scroll and clipping the cells at its edge (mutation-tested at 360 in en and ar). Unscaled
+    tokens `AppSizes.compareLabelWidth` (86) and `compareColumnMin` (88): 3 columns fit at 402,
+    scroll at 360. Header logo 36 (`AppLogoTile.bar`; frame 40); the remove button has its own 48
+    band; C.3's add button is solid, not dashed (`dotted_border` isn't in pubspec). C.6 draws the
+    remaining card; "Open Saved" only with `onOpenSaved`, which the route passes for a signed-in
+    student. Router test: `compare_routes_test.dart`.
+  - Changed 2026-11-12 (Maro): headers match C.1 (`AppLogoTile.column`, 40; the X's 48 area
+    overlaps the logo's top-end corner; reading order university, then remove); `dotted_border
+    ^3.1.0` added for C.3's dashed add box (`AppStrokes.dashedOutline`); the fees note shows with 2
+    too; `compareRemove` names the university (EN + AR, strings-for-review.md).
 
-- [ ] T075 [US8] `CompareButton` (hero, `selected` when in the comparison; C.4 snackbar with View;
+- [X] T075 [US8] `CompareButton` (hero, `selected` when in the comparison; C.4 snackbar with View;
   C.5 at 3) in `lib/features/compare/presentation/widgets/compare_button.dart`, plugged into
   `programmeHeroAction`; register compare in `lib/app/di/compare_dependencies.dart`. Tests:
   `compare_button_test.dart`, `test/app/di/compare_dependencies_test.dart`.
+  - Implement notes: `AppIconButton.floating(selected:)` already draws C.4's navy fill. C.5 also
+    shows View, as the frame draws. Removing from P.1 shows `compareRemoved` (done tone; no frame).
+    Guests aren't gated; no `Wishlist` call (tested). `registerNoSelection` now also registers a
+    compare cubit stand-in (`test/helpers/no_compare.dart`).
 
-- [ ] T076 [US8] F.2 pick-to-compare mode in `saved_page.dart` (header "{n} of {total} selected",
+- [X] T076 [US8] F.2 pick-to-compare mode in `saved_page.dart` (header "{n} of {total} selected",
   Cancel, `AppCheckboxRow`s, a fourth can't be picked, "Compare {n} programmes" enabled at 2 →
   `ReplaceComparisonUseCase` through a cubit created in the Saved route builder → push compare).
   Test: extend `saved_page_test.dart`.
+  - Implement notes: Pick mode lives in `SavedCubit` (`picking`, `picked` in order, `comparing`);
+    F.1's Compare enters it. `SavedPage.onCompare` is now `Future<bool>
+    Function(List<SavedProgramme>)`; the app layer (`saved_compare_handoff.dart`) runs the replace
+    through `ComparePicksCubit`, provided lazily by the Saved tab, then pushes Compare (C.6 under
+    2); a failure keeps pick mode. A fourth pick is a disabled checkbox row (announced disabled).
+    System back leaves pick mode first. Core: `AppAppBar.large` gains an action link
+    (`NavActionLink` extracted), `AppActionBar.primary` an icon (shared-components.md, gallery).
+    The tab bar stays visible (the frame hides it).
+  - Changed 2026-11-12 (Maro): pick mode hides the tab bar; the shell hosts `SavedCompareBar`
+    through `AppShellScaffold.bottomBuilder` (`saved_pick_bottom.dart`), so messages float above
+    it. `SavedCubit` and `ComparePicksCubit` are provided by the shell route (lazy; never for a
+    guest); `SavedPage` no longer takes `onCompare`.
 
 **Checkpoint**: US8 independent test passes, as a guest and signed in.
 

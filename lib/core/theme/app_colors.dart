@@ -84,6 +84,12 @@ abstract final class AppColors {
   /// Success Tint (`color.successTint`): the success icon bubble.
   static const Color successTint = Color(0xFFE7F3EC);
 
+  /// Success On Tint: [success] darkened (same hue, lower lightness) to 4.51:1
+  /// on [successTint], where [success] itself measures 4.02:1. The text of
+  /// the success status badge, AP.2's "Kept" tag. Not in the design export:
+  /// derived by Maro's decision of 2026-11-12.
+  static const Color successOnTint = Color(0xFF0A7E46);
+
   /// Apricot Tint (`color.apricotTint`): action-needed rows, the tracker
   /// note and the current-step halo.
   static const Color apricotTint = Color(0xFFFEF4EE);

@@ -39,4 +39,4 @@ languages. Strings marked "semantics" are read by screen readers only.
 | `compareRowScholarship` | Scholarship | المنحة | C.1, scholarship row |
 | `compareRemoved` | Removed from compare | أُزيل من المقارنة | P.1, compare off |
 | `compareAdd` | Add {programme} to compare | إضافة {programme} إلى المقارنة | compare off (semantics) |
-| `compareRemove` | Remove {programme} from compare | إزالة {programme} من المقارنة | compare on, column remove (semantics) |
+| `compareRemove` | Remove {programme} at {university} from compare | إزالة {programme} في {university} من المقارنة | compare on, column remove (semantics); changed 2026-11-12 (Maro: name the university) |

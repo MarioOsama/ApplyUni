@@ -10,6 +10,7 @@ import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../features/apply/apply_mocks.dart';
+import 'no_compare.dart';
 
 /// Registers a [SelectionCubit] in [locator] (the app's `sl` by default)
 /// over a store of its own with no selection, so the selection bar (spec
@@ -19,8 +20,13 @@ import '../features/apply/apply_mocks.dart';
 /// something else. The selection itself is tested under
 /// `test/features/apply/`. Nothing is registered when a [SelectionCubit]
 /// already is. Undo it with [unregisterNoSelection].
+///
+/// It also registers the empty compare button cubit ([registerNoCompare]):
+/// every page that shows the selection bar sits in the same slots, which
+/// also read P.1's compare button.
 void registerNoSelection([GetIt? locator]) {
   final l = locator ?? sl;
+  registerNoCompare(l);
   if (l.isRegistered<SelectionCubit>()) return;
   l.registerFactory<SelectionCubit>(() {
     final repository = SelectionRepositoryImpl(SelectionStore());
@@ -38,5 +44,6 @@ void registerNoSelection([GetIt? locator]) {
 /// Removes what [registerNoSelection] registered, if it is there.
 Future<void> unregisterNoSelection([GetIt? locator]) async {
   final l = locator ?? sl;
+  await unregisterNoCompare(l);
   if (l.isRegistered<SelectionCubit>()) await l.unregister<SelectionCubit>();
 }

@@ -19,11 +19,16 @@ import 'package:go_router/go_router.dart';
 /// [exploreBar] sits above the tab bar while Explore's branch is current
 /// (its root and the field results): spec 006's selection bar (AP.5,
 /// FR-006 names Explore among the tab screens).
+///
+/// [savedBottom] decides the bottom slot while the Saved tab is current: spec
+/// 006's F.2 swaps the tab bar for its Compare bar there (`SavedPickBottom`).
+/// The other tabs always keep the tab bar.
 class ShellPage extends StatelessWidget {
   /// Creates the shell page around [navigationShell].
   const ShellPage({
     required this.navigationShell,
     this.exploreBar,
+    this.savedBottom,
     super.key,
   });
 
@@ -32,6 +37,10 @@ class ShellPage extends StatelessWidget {
 
   /// A bar above the tab bar on Explore, or null for none.
   final Widget? exploreBar;
+
+  /// Builds the bottom slot on the Saved tab from the tab bar it is given,
+  /// or null to keep the tab bar there.
+  final Widget Function(BuildContext context, Widget tabBar)? savedBottom;
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +67,9 @@ class ShellPage extends StatelessWidget {
         ],
         aboveTabBar: AppTab.values[currentIndex] == AppTab.explore
             ? exploreBar
+            : null,
+        bottomBuilder: AppTab.values[currentIndex] == AppTab.saved
+            ? savedBottom
             : null,
         child: navigationShell,
       ),

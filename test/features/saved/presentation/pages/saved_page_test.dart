@@ -13,6 +13,7 @@ import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/src/logo_tile.dart';
+import 'package:apply_uni_app/core/widgets/src/nav_action_link.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/saved/domain/entities/save_outcome.dart';
 import 'package:apply_uni_app/features/saved/domain/entities/saved_programme.dart';
@@ -21,7 +22,7 @@ import 'package:apply_uni_app/features/saved/domain/usecases/load_saved_usecase.
 import 'package:apply_uni_app/features/saved/domain/usecases/save_programme_usecase.dart';
 import 'package:apply_uni_app/features/saved/presentation/bloc/saved_cubit.dart';
 import 'package:apply_uni_app/features/saved/presentation/pages/saved_page.dart';
-import 'package:apply_uni_app/features/saved/presentation/widgets/saved_remove_heart.dart';
+import 'package:apply_uni_app/features/saved/presentation/widgets/saved_compare_bar.dart';
 import 'package:apply_uni_app/features/saved/presentation/widgets/saved_skeleton.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
@@ -77,7 +78,7 @@ final List<SavedProgramme> _longNames = [
 Finder _rowOf(int id) => find.byKey(ValueKey(id));
 
 Finder _heart(int id) =>
-    find.descendant(of: _rowOf(id), matching: find.byType(SavedRemoveHeart));
+    find.descendant(of: _rowOf(id), matching: find.byType(AppBareIconButton));
 
 Finder _text(String text) => find.text(text);
 
@@ -117,10 +118,16 @@ void main() {
 
   /// Pumps the tab over stand-ins for Explore and P.1 (they show their
   /// location), in the state [saved] is.
+  ///
+  /// The page has no bottom bar of its own: F.2's Compare bar is the shell's
+  /// (`SavedPickBottom`). So the page sits in a scaffold whose bottom slot
+  /// holds the [SavedCompareBar] while picking, as the shell's does; with
+  /// [shellBar] false the slot stays empty.
   Future<void> pumpSaved(
     WidgetTester tester, {
     SavedState? saved,
-    VoidCallback? onCompare,
+    Future<bool> Function(List<SavedProgramme> picked)? onCompare,
+    bool shellBar = true,
     Locale locale = const Locale('en'),
     Size size = ComponentLayout.designSize,
     double textScale = 1,
@@ -150,7 +157,19 @@ void main() {
           path: '/saved',
           builder: (_, _) => BlocProvider.value(
             value: cubit,
-            child: SavedPage(onCompare: onCompare),
+            child: Scaffold(
+              body: const SavedPage(),
+              bottomNavigationBar: shellBar
+                  ? BlocSelector<SavedCubit, SavedListState, bool>(
+                      selector: (state) => state.picking,
+                      builder: (context, picking) => picking
+                          ? SavedCompareBar(
+                              onCompare: onCompare ?? (_) async => true,
+                            )
+                          : const SizedBox.shrink(),
+                    )
+                  : null,
+            ),
           ),
         ),
         GoRoute(
@@ -201,7 +220,6 @@ void main() {
           await pumpSaved(
             tester,
             saved: saved,
-            onCompare: () {},
             locale: locale,
             size: ComponentLayout.smallSize,
             textScale: ComponentLayout.largeTextScale,
@@ -246,7 +264,7 @@ void main() {
       expect(_text(_en.savedSubtitle), findsOneWidget);
       expect(find.byType(SavedSkeleton), findsOneWidget);
       expect(find.bySemanticsLabel(_en.loadingLabel), findsOneWidget);
-      expect(find.byType(SavedRemoveHeart), findsNothing);
+      expect(find.byType(AppBareIconButton), findsNothing);
       expect(find.byType(RefreshIndicator), findsNothing);
       semantics.dispose();
     });
@@ -272,7 +290,6 @@ void main() {
         await pumpSaved(
           tester,
           saved: SavedLoaded(_three),
-          onCompare: () {},
           locale: locale,
         );
         expect(_text(l10n.savedTitle), findsOneWidget);
@@ -365,8 +382,8 @@ void main() {
     testWidgets('hearts take taps across 48 and rows are at least that tall', (
       tester,
     ) async {
-      await pumpSaved(tester, saved: SavedLoaded(_three), onCompare: () {});
-      expectMinTapTarget(tester, find.byType(SavedRemoveHeart));
+      await pumpSaved(tester, saved: SavedLoaded(_three));
+      expectMinTapTarget(tester, find.byType(AppBareIconButton));
       expectMinTapTarget(tester, find.byType(AppListRow));
       expectMinTapTarget(tester, find.byType(AppButton));
     });
@@ -410,7 +427,7 @@ void main() {
 
   group('PTS 2: Compare', () {
     testWidgets('hidden with one programme, shown with two', (tester) async {
-      await pumpSaved(tester, saved: SavedLoaded([_row(1)]), onCompare: () {});
+      await pumpSaved(tester, saved: SavedLoaded([_row(1)]));
       expect(_text(_en.savedCompare), findsNothing);
       setList([_row(1), _row(2)]);
       await tester.pumpAndSettle();
@@ -418,23 +435,17 @@ void main() {
       expect(find.byIcon(AppIcons.columns3), findsOneWidget);
     });
 
-    testWidgets('it calls what the tab gives it', (tester) async {
-      var taps = 0;
-      await pumpSaved(
-        tester,
-        saved: SavedLoaded(_three),
-        onCompare: () => taps++,
-      );
-      await tester.tap(_text(_en.savedCompare));
-      expect(taps, 1);
-    });
-
-    testWidgets('with nothing wired it shows disabled', (tester) async {
+    testWidgets('it enters pick mode itself, with nothing ticked', (
+      tester,
+    ) async {
       await pumpSaved(tester, saved: SavedLoaded(_three));
       final button = tester.widget<AppButton>(
         find.widgetWithText(AppButton, _en.savedCompare),
       );
-      expect(button.onPressed, isNull);
+      expect(button.onPressed, isNotNull);
+      await tester.tap(_text(_en.savedCompare));
+      await tester.pumpAndSettle();
+      expect(_text(_en.savedSelectedCount(0, 3)), findsOneWidget);
     });
   });
 
@@ -741,8 +752,8 @@ void main() {
 
     testWidgets('a heart with a write in flight is disabled', (tester) async {
       await pumpSaved(tester, saved: SavedLoaded(_three, const {2}));
-      expect(tester.widget<SavedRemoveHeart>(_heart(2)).onPressed, isNull);
-      expect(tester.widget<SavedRemoveHeart>(_heart(1)).onPressed, isNotNull);
+      expect(tester.widget<AppBareIconButton>(_heart(2)).onPressed, isNull);
+      expect(tester.widget<AppBareIconButton>(_heart(1)).onPressed, isNotNull);
       await tester.tap(_heart(2));
       await tester.pump();
       verifyNever(() => remove(any()));
@@ -774,5 +785,438 @@ void main() {
       expect(find.textContaining('at /explore'), findsNothing);
       await dismissSnack(tester);
     });
+  });
+
+  group('F.2: pick to compare', () {
+    /// F.1's Compare button, then the page in pick mode.
+    Future<void> enterPicking(WidgetTester tester) async {
+      await tester.tap(_text(_en.savedCompare));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tick(WidgetTester tester, int id) async {
+      // A row under the bottom bar would hand the tap to the button.
+      await tester.ensureVisible(_rowOf(id));
+      await tester.tap(_rowOf(id));
+      await tester.pumpAndSettle();
+    }
+
+    final bar = find.byType(AppActionBar);
+    Finder barButton() =>
+        find.descendant(of: bar, matching: find.byType(AppButton));
+    AppButton barButtonWidget(WidgetTester tester) =>
+        tester.widget<AppButton>(barButton());
+    final cancel = find.byType(NavActionLink);
+    AppCheckboxRow checkbox(WidgetTester tester, int id) =>
+        tester.widget<AppCheckboxRow>(_rowOf(id));
+    final five = [for (var id = 1; id <= 5; id++) _row(id)];
+
+    testWidgets('Compare enters pick mode and Cancel leaves it', (
+      tester,
+    ) async {
+      await pumpSaved(tester, saved: SavedLoaded(_three));
+      expect(bar, findsNothing);
+      await enterPicking(tester);
+
+      // F.2: the header, the hint, rows to tick, no hearts, the button.
+      expect(_text(_en.savedTitle), findsOneWidget);
+      expect(_text(_en.savedSelectedCount(0, 3)), findsOneWidget);
+      expect(_text(_en.savedCancel), findsOneWidget);
+      expect(_text(_en.savedPickHint), findsOneWidget);
+      expect(find.byType(AppCheckboxRow), findsNWidgets(3));
+      expect(find.byType(AppBareIconButton), findsNothing);
+      expect(_text(_en.savedAccountNote), findsNothing);
+      expect(_text(_en.savedCount(3)), findsNothing);
+      expect(bar, findsOneWidget);
+      expect(find.byIcon(AppIcons.columns3), findsOneWidget);
+
+      await tester.tap(cancel);
+      await tester.pumpAndSettle();
+
+      expect(_text(_en.savedCount(3)), findsOneWidget);
+      expect(_text(_en.savedCancel), findsNothing);
+      expect(bar, findsNothing);
+      expect(find.byType(AppCheckboxRow), findsNothing);
+      expect(find.byType(AppBareIconButton), findsNWidgets(3));
+      // Entering again starts clean.
+      await enterPicking(tester);
+      expect(_text(_en.savedSelectedCount(0, 3)), findsOneWidget);
+    });
+
+    testWidgets('the page itself has no bottom bar: the shell hosts it', (
+      tester,
+    ) async {
+      await pumpSaved(tester, saved: SavedLoaded(_three), shellBar: false);
+      await enterPicking(tester);
+
+      expect(_text(_en.savedSelectedCount(0, 3)), findsOneWidget);
+      expect(find.byType(AppCheckboxRow), findsNWidgets(3));
+      expect(bar, findsNothing);
+      expect(_text(_en.savedCompareCount(0)), findsNothing);
+    });
+
+    testWidgets('the header counts the ticks, and the button follows: off '
+        'with 0 and 1, on with 2', (tester) async {
+      await pumpSaved(tester, saved: SavedLoaded(_three));
+      await enterPicking(tester);
+      expect(_text(_en.savedCompareCount(0)), findsOneWidget);
+      expect(barButtonWidget(tester).onPressed, isNull);
+
+      await tick(tester, 1);
+      expect(_text(_en.savedSelectedCount(1, 3)), findsOneWidget);
+      expect(_text(_en.savedCompareCount(1)), findsOneWidget);
+      expect(barButtonWidget(tester).onPressed, isNull);
+      expect(checkbox(tester, 1).checked, isTrue);
+      expect(checkbox(tester, 2).checked, isFalse);
+
+      await tick(tester, 3);
+      expect(_text(_en.savedSelectedCount(2, 3)), findsOneWidget);
+      expect(_text(_en.savedCompareCount(2)), findsOneWidget);
+      expect(barButtonWidget(tester).onPressed, isNotNull);
+
+      await tick(tester, 3);
+      expect(_text(_en.savedSelectedCount(1, 3)), findsOneWidget);
+      expect(barButtonWidget(tester).onPressed, isNull);
+    });
+
+    testWidgets('a fourth programme cannot be ticked, and a screen reader '
+        'hears the rows past the limit as disabled', (tester) async {
+      final semantics = tester.ensureSemantics();
+      var handed = 0;
+      await pumpSaved(
+        tester,
+        saved: SavedLoaded(five),
+        onCompare: (_) async {
+          handed++;
+          return true;
+        },
+      );
+      await enterPicking(tester);
+      for (final id in [1, 2]) {
+        await tick(tester, id);
+      }
+      // Two ticked: the others can still be ticked.
+      expect(checkbox(tester, 4).onChanged, isNotNull);
+
+      await tick(tester, 3);
+      expect(_text(_en.savedSelectedCount(3, 5)), findsOneWidget);
+      expect(_text(_en.savedCompareCount(3)), findsOneWidget);
+      // Disabled for the eye and for the ear.
+      for (final id in [4, 5]) {
+        expect(checkbox(tester, id).onChanged, isNull);
+        final flags = tester.getSemantics(_rowOf(id)).flagsCollection;
+        expect(flags.hasEnabledState, isTrue);
+        expect(flags.isEnabled, isFalse);
+        expect(flags.hasCheckedState, isTrue);
+        expect(flags.isChecked, isFalse);
+      }
+      // The ticked ones stay live, and are announced as checked.
+      for (final id in [1, 2, 3]) {
+        final flags = tester.getSemantics(_rowOf(id)).flagsCollection;
+        expect(flags.isEnabled, isTrue);
+        expect(flags.isChecked, isTrue);
+      }
+
+      await tester.tap(_rowOf(4));
+      await tester.pumpAndSettle();
+      expect(_text(_en.savedSelectedCount(3, 5)), findsOneWidget);
+      expect(checkbox(tester, 4).checked, isFalse);
+
+      // Unticking one frees the rest.
+      await tick(tester, 2);
+      expect(_text(_en.savedSelectedCount(2, 5)), findsOneWidget);
+      expect(checkbox(tester, 4).onChanged, isNotNull);
+      await tick(tester, 4);
+      expect(_text(_en.savedSelectedCount(3, 5)), findsOneWidget);
+      expect(handed, 0);
+      semantics.dispose();
+    });
+
+    testWidgets('the callback gets the ticked programmes in tick order, and '
+        'pick mode ends when it answers true', (tester) async {
+      final handOffs = <List<int>>[];
+      await pumpSaved(
+        tester,
+        saved: SavedLoaded(five),
+        onCompare: (picked) async {
+          handOffs.add([for (final p in picked) p.programmeId]);
+          return true;
+        },
+      );
+      await enterPicking(tester);
+      for (final id in [4, 1, 3]) {
+        await tick(tester, id);
+      }
+
+      await tester.tap(barButton());
+      await tester.pumpAndSettle();
+
+      expect(handOffs, [
+        [4, 1, 3],
+      ]);
+      expect(bar, findsNothing);
+      expect(_text(_en.savedCount(5)), findsOneWidget);
+      expect(find.byType(AppBareIconButton), findsNWidgets(5));
+    });
+
+    testWidgets('while the hand-off runs the button loads and takes one '
+        'press, and the rows and Cancel hold still', (tester) async {
+      final answer = Completer<bool>();
+      var handed = 0;
+      await pumpSaved(
+        tester,
+        saved: SavedLoaded(_three),
+        onCompare: (_) {
+          handed++;
+          return answer.future;
+        },
+      );
+      await enterPicking(tester);
+      await tick(tester, 1);
+      await tick(tester, 2);
+
+      await tester.tap(barButton());
+      await tester.pump();
+      await tester.tap(barButton(), warnIfMissed: false);
+      await tester.pump();
+
+      expect(handed, 1);
+      expect(barButtonWidget(tester).isLoading, isTrue);
+      await tester.tap(_rowOf(3));
+      await tester.pump();
+      expect(_text(_en.savedSelectedCount(2, 3)), findsOneWidget);
+      await tester.tap(_rowOf(1));
+      await tester.pump();
+      expect(_text(_en.savedSelectedCount(2, 3)), findsOneWidget);
+      expect(tester.widget<NavActionLink>(cancel).onTap, isNull);
+      expect(find.byType(AppCheckboxRow), findsNWidgets(3));
+
+      answer.complete(true);
+      await tester.pumpAndSettle();
+      expect(bar, findsNothing);
+    });
+
+    testWidgets('on false it stays in pick mode with the ticks, and the '
+        'button works again', (tester) async {
+      final answers = [false, true];
+      var handed = 0;
+      await pumpSaved(
+        tester,
+        saved: SavedLoaded(_three),
+        onCompare: (_) async => answers[handed++],
+      );
+      await enterPicking(tester);
+      await tick(tester, 2);
+      await tick(tester, 3);
+
+      await tester.tap(barButton());
+      await tester.pumpAndSettle();
+
+      expect(handed, 1);
+      expect(_text(_en.savedSelectedCount(2, 3)), findsOneWidget);
+      expect(checkbox(tester, 2).checked, isTrue);
+      expect(checkbox(tester, 3).checked, isTrue);
+      expect(barButtonWidget(tester).isLoading, isFalse);
+      expect(barButtonWidget(tester).onPressed, isNotNull);
+      expect(tester.widget<NavActionLink>(cancel).onTap, isNotNull);
+
+      await tester.tap(barButton());
+      await tester.pumpAndSettle();
+      expect(handed, 2);
+      expect(bar, findsNothing);
+    });
+
+    testWidgets('a list that shrinks under pick mode drops the ticks that '
+        'left, then ends pick mode below two programmes', (tester) async {
+      await pumpSaved(tester, saved: SavedLoaded(_three));
+      await enterPicking(tester);
+      await tick(tester, 1);
+      await tick(tester, 2);
+
+      // A refresh that no longer has programme 1.
+      setList([_three[1], _three[2]]);
+      await tester.pumpAndSettle();
+      expect(_text(_en.savedSelectedCount(1, 2)), findsOneWidget);
+      expect(_rowOf(1), findsNothing);
+      expect(checkbox(tester, 2).checked, isTrue);
+      expect(barButtonWidget(tester).onPressed, isNull);
+
+      setList([_three[2]]);
+      await tester.pumpAndSettle();
+      expect(bar, findsNothing);
+      expect(find.byType(AppCheckboxRow), findsNothing);
+      expect(_text(_en.savedCount(1)), findsOneWidget);
+      expect(_text(_en.savedCompare), findsNothing);
+    });
+
+    testWidgets('a list wiped under pick mode (sign-out) ends it', (
+      tester,
+    ) async {
+      await pumpSaved(tester, saved: SavedLoaded(_three));
+      await enterPicking(tester);
+      await tick(tester, 1);
+
+      current = const SavedIdle();
+      store.add(current);
+      await tester.pump();
+      await tester.pump();
+      expect(bar, findsNothing);
+      expect(find.byType(AppCheckboxRow), findsNothing);
+    });
+
+    testWidgets('system back leaves pick mode first, keeping the tab', (
+      tester,
+    ) async {
+      await pumpSaved(tester, saved: SavedLoaded(_three));
+      await enterPicking(tester);
+      await tick(tester, 1);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(bar, findsNothing);
+      expect(_text(_en.savedCount(3)), findsOneWidget);
+      expect(find.byType(AppBareIconButton), findsNWidgets(3));
+    });
+
+    testWidgets('system back waits while the hand-off runs', (tester) async {
+      final answer = Completer<bool>();
+      await pumpSaved(
+        tester,
+        saved: SavedLoaded(_three),
+        onCompare: (_) => answer.future,
+      );
+      await enterPicking(tester);
+      await tick(tester, 1);
+      await tick(tester, 2);
+      await tester.tap(barButton());
+      await tester.pump();
+
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(_text(_en.savedSelectedCount(2, 3)), findsOneWidget);
+
+      answer.complete(false);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('the rows read as checkboxes and tap across 48', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpSaved(
+        tester,
+        saved: SavedLoaded([_row(1, name: 'Diploma in Accounting'), _row(2)]),
+      );
+      await enterPicking(tester);
+      await tick(tester, 1);
+
+      expect(
+        find.bySemanticsLabel(
+          RegExp('Diploma in Accounting.*APU.*5800', dotAll: true),
+        ),
+        findsOneWidget,
+      );
+      expectMinTapTarget(tester, find.byType(AppCheckboxRow));
+      expectMinTapTarget(tester, cancel);
+      expectMinTapTarget(tester, barButton());
+      semantics.dispose();
+    });
+
+    for (final (locale, l10n) in [
+      (const Locale('en'), _en),
+      (const Locale('ar'), _ar),
+    ]) {
+      final rtl = locale.languageCode == 'ar';
+
+      testWidgets('${locale.languageCode}: the checkbox leads the row, the '
+          'logo follows it, and Cancel ends the header', (tester) async {
+        await pumpSaved(tester, saved: SavedLoaded(_three), locale: locale);
+        await tester.tap(_text(l10n.savedCompare));
+        await tester.pumpAndSettle();
+        await tick(tester, 1);
+
+        expect(_text(l10n.savedSelectedCount(1, 3)), findsOneWidget);
+        expect(_text(l10n.savedPickHint), findsOneWidget);
+        expect(_text(l10n.savedCompareCount(1)), findsOneWidget);
+
+        final row = tester.getRect(_rowOf(1));
+        final box = tester.getCenter(
+          find.descendant(of: _rowOf(1), matching: find.byIcon(AppIcons.check)),
+        );
+        final logo = tester.getCenter(
+          find.descendant(of: _rowOf(1), matching: find.byType(LogoTile)),
+        );
+        final title = tester.getRect(
+          find.descendant(of: _rowOf(1), matching: _text(isolate('Diploma 1'))),
+        );
+        if (rtl) {
+          expect(box.dx, greaterThan(logo.dx));
+          expect(logo.dx, greaterThan(title.right - 1));
+          expect(box.dx, greaterThan(row.center.dx));
+        } else {
+          expect(box.dx, lessThan(logo.dx));
+          expect(logo.dx, lessThan(title.left + 1));
+          expect(box.dx, lessThan(row.center.dx));
+        }
+        final action = tester.getCenter(cancel);
+        final heading = tester.getCenter(_text(l10n.savedTitle));
+        expect(rtl ? action.dx < heading.dx : action.dx > heading.dx, isTrue);
+      });
+
+      for (final ticks in [
+        <int>[],
+        [1, 2, 3],
+      ]) {
+        testWidgets('${locale.languageCode}: no overflow at 360 x 640 @1.3 '
+            'with ${ticks.length} ticked and the longest names', (
+          tester,
+        ) async {
+          await pumpSaved(
+            tester,
+            saved: SavedLoaded(_longNames),
+            locale: locale,
+            size: ComponentLayout.smallSize,
+            textScale: ComponentLayout.largeTextScale,
+          );
+          // Below the fold at this size.
+          await tester.ensureVisible(_text(l10n.savedCompare));
+          await tester.tap(_text(l10n.savedCompare));
+          await tester.pumpAndSettle();
+          for (final id in ticks) {
+            await tick(tester, id);
+          }
+          expectNoOverflow(tester);
+          expect(bar, findsOneWidget);
+          expect(
+            tester.getRect(bar).bottom,
+            lessThanOrEqualTo(ComponentLayout.smallSize.height),
+          );
+        });
+      }
+
+      testWidgets('${locale.languageCode}: no overflow while the hand-off '
+          'runs', (tester) async {
+        final answer = Completer<bool>();
+        await pumpSaved(
+          tester,
+          saved: SavedLoaded(_longNames),
+          locale: locale,
+          size: ComponentLayout.smallSize,
+          textScale: ComponentLayout.largeTextScale,
+          onCompare: (_) => answer.future,
+        );
+        await tester.ensureVisible(_text(l10n.savedCompare));
+        await tester.tap(_text(l10n.savedCompare));
+        await tester.pumpAndSettle();
+        await tick(tester, 1);
+        await tick(tester, 2);
+        await tester.tap(barButton());
+        await tester.pump();
+        expectNoOverflow(tester);
+        answer.complete(true);
+        await tester.pumpAndSettle();
+      });
+    }
   });
 }

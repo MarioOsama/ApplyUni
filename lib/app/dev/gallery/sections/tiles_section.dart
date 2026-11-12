@@ -125,12 +125,15 @@ class TilesSection extends StatelessWidget {
         // Spec 005: U.7's header logo and P.2's bar logo (Maro 2026-11-08),
         // and P.1's header logo (2026-11-09), all on the placeholder here.
         GallerySpecimen(
-          label: 'AppLogoTile.header, .compact and .bar',
+          label: 'AppLogoTile.header, .compact, .column and .bar',
           child: Row(
             children: [
               const AppLogoTile.header(image: null),
               SizedBox(width: AppSpacing.s16),
               const AppLogoTile.compact(image: null),
+              SizedBox(width: AppSpacing.s16),
+              // C.1's comparison column head (spec 006, Maro 2026-11-12).
+              const AppLogoTile.column(image: null),
               SizedBox(width: AppSpacing.s16),
               const AppLogoTile.bar(image: null),
             ],

@@ -414,5 +414,5 @@
   "compareExploreProgrammes": "استكشف البرامج",
   "compareOpenSaved": "فتح المحفوظة",
   "compareAdd": "إضافة {programme} إلى المقارنة",
-  "compareRemove": "إزالة {programme} من المقارنة"
+  "compareRemove": "إزالة {programme} في {university} من المقارنة"
 }

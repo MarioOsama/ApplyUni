@@ -21,12 +21,18 @@ String _childText(AppTab tab) => '${tab.name} child';
 /// It stands alone rather than using `AppRouter.create`, so these tests pin
 /// [ShellPage]'s own binding; the full shell suite runs against the real
 /// router (T067).
-GoRouter _router({Widget? exploreBar}) => GoRouter(
+GoRouter _router({
+  Widget? exploreBar,
+  Widget Function(BuildContext, Widget)? savedBottom,
+}) => GoRouter(
   initialLocation: AppTab.explore.path,
   routes: [
     StatefulShellRoute.indexedStack(
-      builder: (context, state, shell) =>
-          ShellPage(navigationShell: shell, exploreBar: exploreBar),
+      builder: (context, state, shell) => ShellPage(
+        navigationShell: shell,
+        exploreBar: exploreBar,
+        savedBottom: savedBottom,
+      ),
       branches: [
         for (final tab in AppTab.values)
           StatefulShellBranch(
@@ -53,8 +59,9 @@ Future<GoRouter> _pumpShell(
   WidgetTester tester, {
   Locale locale = const Locale('en'),
   Widget? exploreBar,
+  Widget Function(BuildContext, Widget)? savedBottom,
 }) async {
-  final router = _router(exploreBar: exploreBar);
+  final router = _router(exploreBar: exploreBar, savedBottom: savedBottom);
   addTearDown(router.dispose);
   await tester.pumpRouterApp(router, locale: locale);
   return router;
@@ -190,6 +197,55 @@ void main() {
     testWidgets('without one, nothing above the tab bar', (tester) async {
       await _pumpShell(tester);
       expect(shell(tester).aboveTabBar, isNull);
+    });
+  });
+
+  group("Saved's bottom slot (spec 006, F.2)", () {
+    // Stands in for the Compare bar.
+    Widget replacing(BuildContext context, Widget tabBar) =>
+        const SizedBox(key: Key('compare'), height: 60);
+
+    testWidgets('replaces the tab bar on Saved, and only on Saved', (
+      tester,
+    ) async {
+      await _pumpShell(tester, savedBottom: replacing);
+      expect(find.byType(AppTabBar), findsOneWidget);
+      expect(find.byKey(const Key('compare')), findsNothing);
+
+      await tester.tap(find.text(en.tabSaved));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('compare')), findsOneWidget);
+      expect(find.byType(AppTabBar), findsNothing);
+      expect(find.text(_rootText(AppTab.saved)), findsOneWidget);
+    });
+
+    testWidgets('the other tabs keep the tab bar', (tester) async {
+      final router = await _pumpShell(tester, savedBottom: replacing);
+      for (final tab in AppTab.values.where((t) => t != AppTab.saved)) {
+        router.go(tab.path);
+        await tester.pumpAndSettle();
+        expect(find.byType(AppTabBar), findsOneWidget, reason: tab.name);
+        expect(find.byKey(const Key('compare')), findsNothing);
+      }
+    });
+
+    testWidgets('one that returns the tab bar leaves Saved as without it, '
+        'and the tab bar still switches tabs', (tester) async {
+      await _pumpShell(tester, savedBottom: (_, tabBar) => tabBar);
+      await tester.tap(find.text(en.tabSaved));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppTabBar), findsOneWidget);
+
+      await tester.tap(find.text(en.tabExplore));
+      await tester.pumpAndSettle();
+      expect(find.text(_rootText(AppTab.explore)), findsOneWidget);
+    });
+
+    testWidgets('without one, Saved shows the tab bar', (tester) async {
+      await _pumpShell(tester);
+      await tester.tap(find.text(en.tabSaved));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppTabBar), findsOneWidget);
     });
   });
 }
