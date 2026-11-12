@@ -114,7 +114,7 @@ void main() {
     test('are labelled in the app language', () {
       expect(_table(three).rows.map((row) => row.label), [
         'Programme',
-        'Fee / year',
+        'Fee / year',
         'Duration',
         'Level',
         'Study mode',
@@ -124,7 +124,7 @@ void main() {
         _table(three, locale: _ar).rows.map((row) => row.label),
         [
           'البرنامج',
-          'الرسوم / سنة',
+          'الرسوم / سنة',
           'المدة',
           'المرحلة',
           'نظام الدراسة',

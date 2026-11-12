@@ -1015,7 +1015,7 @@ C.6.
   Per feature (domain + data / blocs): apply 98.1 / 99.7, saved 98.3 / 100, compare 97.9 / 98.0.
   After the T084 fixes: 7238 tests + 8 goldens pass.
 
-- [ ] T084 Device checks on the emulator (quickstart scenarios 1–8), EN and AR, text scale 1.3,
+- [X] T084 Device checks on the emulator (quickstart scenarios 1–8), EN and AR, text scale 1.3,
   360 × 640, **after asking Maro for the account** (his or a throwaway); masked UI dumps where the
   name, email or phone shows. Record results in `specs/006-apply-saved-compare/quickstart.md`.
   iOS simulator: not available on Linux (recorded as open, as 004/005).
@@ -1029,6 +1029,11 @@ C.6.
     the apply/compare ARB values; `test/l10n/no_break_separator_test.dart`);
   - preview fee samples now use the server's formats (`7000$`, `6000 $`, `5800`).
   Results are in quickstart.md. Rerun scenarios 1–8 when the server is back.
+  *Rerun (2026-11-12, server back at 15:25)*: scenarios 1–8 PASS in EN and AR (AR at 360 × 640,
+  text scale 1.3) with one new throwaway; 3 of the 4 approved sends used. The confirm list passed
+  (C.4's count, Arabic fees, Compare columns with real names; Review's "·" inferred from the same
+  row on AP.6). "{fee} / year" now keeps together with no-break spaces. iOS: open (no simulator on
+  Linux). Results in quickstart.md.
 
 - [ ] T085 Maro reviews the Claude-drawn and token-drawn frames and `strings-for-review.md` on the
   emulator; apply his changes.

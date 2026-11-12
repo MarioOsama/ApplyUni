@@ -1422,7 +1422,7 @@
   "@notificationsSoonBody": {
     "description": "Body of the Notifications placeholder (N.1)."
   },
-  "programmeFeePerYear": "{fee} / year",
+  "programmeFeePerYear": "{fee} / year",
   "@programmeFeePerYear": {
     "description": "A programme's yearly fee in a programme row: on the field results cards (U.2), a university's Programmes section (U.7) and its programmes list (P.2), after the duration ('2 years · 5800 / year'). fee is the amount exactly as the server sends it (5800, 5800$); keep {fee} unchanged.",
     "placeholders": {
@@ -1523,7 +1523,7 @@
   "@applyYourPick": {
     "description": "Tag on the university the student started from on Pick universities (AP.3)."
   },
-  "applyOfferingLine": "{place} · {fee} / year",
+  "applyOfferingLine": "{place} · {fee} / year",
   "@applyOfferingLine": {
     "description": "Second line of a university row on Pick universities (AP.3): its country (or its own spelling of the programme name) and its yearly fee. place and fee are as the server sends them; keep {place} and {fee} unchanged.",
     "placeholders": {
@@ -2026,7 +2026,7 @@
   "@compareRowProgramme": {
     "description": "Row label in the comparison (C.1): the programme's name."
   },
-  "compareRowFee": "Fee / year",
+  "compareRowFee": "Fee / year",
   "@compareRowFee": {
     "description": "Row label in the comparison (C.1): the yearly fee."
   },

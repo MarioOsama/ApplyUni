@@ -59,10 +59,94 @@ fvm flutter run --flavor dev -t lib/main_dev.dart --dart-define-from-file=env/de
 
 ## Device check results (2026-11-12, Android emulator)
 
-**Status: PARTIAL. Scenarios 1-8 could not run: the dev server was down for the whole session.**
-Build: dev flavor, profile APK, x64, built from the working tree on 2026-11-12. Emulator
-`Medium_Phone_API_37.0`; the "small" setup was 360 x 640 dp (`wm size 1080x1920`, density 480) with
-`font_scale` 1.3.
+**Status: DONE on Android (EN and AR). Scenarios 1-8 PASS on the real dev server; no functional
+defects; five cosmetic observations (see "Rerun" below). iOS is still open (no simulator on Linux).**
+Two runs on 2026-11-12: the first (about 13:35 to 14:50 EET) was blocked by the server, the rerun
+(from about 15:30, after the server answered `200` again at 15:25) ran everything. The earlier
+record is kept below as history.
+
+### Rerun (2026-11-12, server back)
+
+Build: dev flavor, profile APK, x64, built from commit `0c76fbf` (clean tree) on 2026-11-12, installed
+with `adb install -r` (Success). Emulator `Medium_Phone_API_37.0`. The full flow ran once in EN at the
+default size (1080 x 2400, 1.0), then the key screens were revisited in AR at 360 x 640
+(`wm size 1080x1920`, density 480) with `font_scale` 1.3. EN was also checked at 360 x 640 @ 1.3 for
+Compare, P.1, AP.13 and the guest steps. Account: one new throwaway student made through the app's
+Create account flow (the credentials file was shredded at the end; nothing about the account is
+recorded here). Navigation used masked `uiautomator` dumps; screenshots were taken only on screens
+that cannot show the email, phone or name.
+
+**Real `Application/apply` sends: 3 of 4** (the spare was not needed). Offline attempts never reached
+the server and are not counted. Wishlist add/remove calls were made (allowed).
+1. Scenario 1: INTI, UCSI, APU, "Diploma in Accounting", 200, AP.13.
+2. Scenario 4 resend: INTI, UCSI, Taylor's, MMU (INTI and UCSI already applied), 200.
+3. Scenario 5: INTI, UCSI, Taylor's, all three already applied ("send anyway"), 200.
+
+| Scenario | EN (1080x2400, 1.0) | AR @1.3 360x640 | Result | Notes |
+| --- | --- | --- | --- | --- |
+| 1 Pick and send | done | AP.3, AP.6, AP.9 (Review) seen, no send | PASS | Guest picked 3 for "Diploma in Accounting" (13 universities offer it in the dev catalogue, as in this file) from INTI; AP.3 "Your pick"; bar "3 of 5" on P.1 and Explore; AP.6 sheet, Continue, AP.7 pre-filled, Review, Send, AP.13 "Sent to 3 universities"; bar gone on Explore. The Applications tab is still the "Coming soon" placeholder (spec 007). |
+| 2 Limit and switch | done | AP.2, AP.3 notice in AR | PASS | 5 picked: "That's 5, the most for one application. Remove one to pick another." AP.4 and the rest greyed out. Switch from Accounting to "Diploma in Digital Business" (offered only by MMU): all 5 removed, notice "Programme switched. 5 universities were removed.", AP.3 "No other university offers it". Switch back to Accounting: MMU "Kept", AP.2 "All of them offer ... so they all stay". AR: Accounting to "Diploma in Aquaculture with Entrepreneurship": 2 removed, UCSI "kept" (AP.2 shows both lists). |
+| 3 Guest to sign in | Create account and Sign in done | Sign in path done (AR) | PASS | Create account: G.3 -> Create an account -> form (validation checklist all done) -> success screen -> Start exploring -> AP.7 with the same 3 universities. Sign in: after clearing the data and as a guest again (EN, 360 @1.3), G.3 -> Sign in -> AP.7 with the same 3; in AR the same path ends on AP.7 with 2 universities. |
+| 4 Failures | done | AP.12 offline in AR | PASS | Airplane mode -> Send: banner "You're offline. Connect to send; your application is kept.", button "Try again", the form and selection intact (AR: "أنت غير متصل. اتصل بالإنترنت للإرسال؛ طلبك محفوظ."). Back online -> Try again -> 200 (send 2). |
+| 5 Duplicate | done | AP.9 marks in AR | PASS | Review shows "You already applied to ..., ... for this programme. Remove them, or send anyway." and "Already applied" on each such row (AR: "قدّمت عليها سابقاً"). After the sends, a fresh Review (and after clear-data + sign-in) marks every university already sent: the server's `mine` list keeps them. A pure duplicate send (all 3 already applied) is accepted (200). |
+| 6 Saved | heart, Saved, remove, Undo, offline remove, clear-data | guest heart + F.9 + sign-in; Saved cards | PASS | Heart on P.1 -> "Saved to your programmes" (F.7); Saved lists it; remove -> "Removed from Saved" -> Undo restores it (Undo must be tapped within the snackbar's few seconds; a slow tap that missed it is not a defect). Offline: removing from Saved shows the "You're offline" banner and changes nothing (the heart on P.1 offline was not separately tried). Guest heart (AR) -> F.9 "سجّل الدخول للحفظ" -> Sign in -> back on P.1 with the programme saved. `pm clear` then sign in: Saved shows the same 2 programmes. |
+| 7 Compare | guest: 3 added, C.5 at the 4th, View, C.1, remove two, C.6 | C.4, C.1, C.6 in AR at 360 | PASS | C.4 "Added to compare . 1 of 3", C.5 "You can compare 3 at a time. Remove one first.". C.1 scrolls sideways at 360; AR columns run right to left with labels at the start (right) side. |
+| 8 Sign-out | sign-out done; bar and Saved not re-inspected | done (AR) | PASS | Signed in with a selection and 2 saved, then signed out in AR: no selection bar on Explore, Saved shows G.4 ("سجّل الدخول لحفظ قائمتك" with Sign in and Create account), and the comparison list is still there (P.1 shows it as added). |
+
+Not testable on the real server: **the notice that names the university removed at the send** (a
+university leaving the catalogue between Review and Send); not triggered, noted only. Also noted:
+**Review now looks the programme up when it opens**: nothing visibly changes when the programme
+still exists (no flash, no extra spinner, same content), in EN and AR.
+
+Confirm list (all three ticked in "To confirm on the device" below):
+- Arabic wrap fixes at 1.3: **C.4's snackbar** wraps as "أُضيف إلى" / "المقارنة . 1 من 3" and "... 2 من 3"
+  (number kept with its "من" and total; no lone number). **The programme card's "field . level"
+  line:** on Review the line breaks are not visible in a masked dump and the screen can't be
+  screenshotted (name and phone). The same row component on the AP.6 sheet, with a long field
+  ("Architecture & built environment") wraps as "Architecture & built" / "environment . دبلومه",
+  the separator stays mid-line, never first. Review's card bounds are consistent with the same wrap.
+- The Arabic fee line with real server fees: values are bare numbers or strings such as `USD8,967`
+  and read in the right order, "Malaysia . 2622 / سنة" and "Malaysia . USD8,967 / سنة", in AP.3, AP.6,
+  Review and Saved. See observation 6 for the wrap.
+- Compare columns at 360 with real programme names ("Bachelor of Accountancy (Honours)", "Bachelor of
+  Accounting & Finance (Honours)", "Bachelor of Science (Hons) in Accounting and Finance"), EN and
+  AR @1.3: no word is split mid-word; the columns widen for the longest word, "Programme" in the
+  label column stays whole, and the table scrolls sideways. A column that looks cut at the right edge
+  while scrolling (e.g. "Accountin") is only the scroll viewport.
+
+#### Rerun observations (most important first; none blocks 006)
+
+6. **Cosmetic, AR @1.3 360 x 640: the "university . fee / year" line wraps awkwardly.** Order is
+   right, but on Saved cards the separator is left at the end of line 1 ("TAYLOR'S جامعة تايلورز .")
+   and the fee goes to line 2; on AP.3's INTI row "سنة" sits alone on the last line; on SUNWAY the "."
+   ends line 1. A trailing separator, not the leading one the fix targeted. Steps: AR, 360 x 640,
+   1.3, sign in, Saved, or Apply on "Diploma in Accounting" -> AP.3.
+   **Fixed 2026-11-12 (the " / " part):** the spaces around "/" in "{fee} / year" are no-break
+   spaces now, so "سنة" no longer sits alone. The trailing "." at a line end is accepted: only a
+   leading "." was a defect.
+7. **Cosmetic, AR @1.3 360 x 640: Compare's label "الرسوم / سنة"** wraps as "الرسوم" / "/ سنة",
+   so the "/" starts line 2.
+   **Fixed 2026-11-12:** the spaces around "/" in `compareRowFee` are no-break spaces now (in Arabic
+   only the one before the "/": with both, the label is one word and the column needs 7 pt more,
+   so three columns no longer fit at 402).
+8. **Observation: the comparison list is in memory only.** It survived sign-out and sign-in, but is
+   gone after the app is killed and relaunched (P.1 showed "Add to compare" again). Matches "the
+   comparison remains" on sign-out; noted in case persistence across launches was expected.
+   **Maro, 2026-11-12: keep it for the session only**, as the spec says. No change.
+9. **Observation (spec 003, not 006): at 360 x 640 with 1.3 the welcome page needs a scroll** to
+   reach "Start exploring" / "I already have an account"; it scrolls, so nothing is lost.
+   **Maro, 2026-11-12: fine as is.** No change to spec 003.
+10. **Observation: P.1 is not marked "already applied"** and AP.3 doesn't mark them either; only
+    Review does, as the spec says.
+    **Maro, 2026-11-12: Review only**, as the spec says. No change.
+11. Logcat: no `FATAL EXCEPTION`, no "RenderFlex overflowed", no unhandled exceptions during the
+    rerun. No overflow stripes seen on any screen.
+
+Restored afterwards: `wm size` and density reset (1080x2400, 420), `font_scale` 1.0, airplane mode
+off, `accelerometer_rotation` 1, `user_rotation` 0, the app's data cleared, the emulator shut down
+(`emu kill`), the Gradle daemon stopped, the credentials file shredded.
+
+### Earlier attempt (2026-11-12, blocked by the server): kept as history
 
 **Blocker.** From about 13:35 to 14:50 (EET) every request to `http://93.127.138.18:2222` (the
 API, Swagger and the root) answered `503 Service Unavailable` from IIS (`Microsoft-HTTPAPI/2.0`),
@@ -72,6 +156,8 @@ was possible: the Create account call returned the app's "Something went wrong o
 banner (three taps; the server never created anything), and Explore showed its error state.
 No account was created, so no credentials were kept (the throwaway credentials file was shredded
 unused). Real `Application/apply` sends used: **0 of 4**. No Wishlist calls were made.
+
+**All rows below are from the earlier, blocked attempt; the Rerun above replaced the BLOCKED results (scenarios 1-8 all PASS).**
 
 ### What was checked without the server
 
@@ -132,19 +218,16 @@ No crashes, no yellow/black overflow stripes and no exceptions in logcat during 
 
 ### Open
 
-- **Scenarios 1-8 on a real session, EN and AR, and the 4 real sends** (1, 4 resend, 5 duplicate, 1
-  spare): to be redone when the dev server answers again. Start with a fresh throwaway account made
-  through Create account (also covers scenario 3's Create account path), keep the credentials file
-  until scenario 3's Sign in path, and use `pm clear` for scenario 6's "second device". The send
-  budget is still 4.
-- Defect 2 live check (fee strings from the server in AR).
+- ~~Scenarios 1-8 on a real session, EN and AR, and the real sends~~ Done in the rerun (3 of 4 sends).
+- ~~Defect 2 live check (fee strings from the server in AR)~~ Done in the rerun.
 - **iOS: no simulator on Linux**, as for 004 and 005. Open until Maro runs it on a Mac.
 
 ### To confirm on the device when the server is back
 
-- The Arabic wrap fixes at text scale 1.3 (only the strings are tested, not the rendered wrap).
-- The Arabic fee line with real server fees.
-- The Compare columns at 360 with real programme names.
-- Quickstart scenarios 1-8.
+- [x] The Arabic wrap fixes at text scale 1.3 (C.4 checked on the device; the Review card's wrap
+  inferred from the same row on AP.6, see the rerun).
+- [x] The Arabic fee line with real server fees (order right; cosmetic wrap, observation 6).
+- [x] The Compare columns at 360 with real programme names (no mid-word split).
+- [x] Quickstart scenarios 1-8 (rerun above).
 - Restored after the session: screen size and density, `font_scale` 1.0, airplane mode off,
-  rotation settings; the emulator was shut down; the app's data was cleared.
+  rotation settings; the emulator was shut down; the app's data was cleared (both runs).

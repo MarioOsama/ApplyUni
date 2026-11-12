@@ -1847,7 +1847,7 @@ abstract class AppLocalizations {
   /// A programme's yearly fee in a programme row: on the field results cards (U.2), a university's Programmes section (U.7) and its programmes list (P.2), after the duration ('2 years · 5800 / year'). fee is the amount exactly as the server sends it (5800, 5800$); keep {fee} unchanged.
   ///
   /// In en, this message translates to:
-  /// **'{fee} / year'**
+  /// **'{fee} / year'**
   String programmeFeePerYear(String fee);
 
   /// Small line under "Apply for this programme" on a programme's page (AP.1): what happens after the tap.
@@ -1937,7 +1937,7 @@ abstract class AppLocalizations {
   /// Second line of a university row on Pick universities (AP.3): its country (or its own spelling of the programme name) and its yearly fee. place and fee are as the server sends them; keep {place} and {fee} unchanged.
   ///
   /// In en, this message translates to:
-  /// **'{place} · {fee} / year'**
+  /// **'{place} · {fee} / year'**
   String applyOfferingLine(String place, String fee);
 
   /// Row at the end of the first five universities on Pick universities (AP.3): shows the rest. keep {count} unchanged, it is shown with Western digits (0-9) in every language.
@@ -2459,7 +2459,7 @@ abstract class AppLocalizations {
   /// Row label in the comparison (C.1): the yearly fee.
   ///
   /// In en, this message translates to:
-  /// **'Fee / year'**
+  /// **'Fee / year'**
   String get compareRowFee;
 
   /// Row label in the comparison (C.1).

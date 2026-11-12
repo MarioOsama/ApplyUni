@@ -389,10 +389,9 @@ on Windows), Maro's design review of A.10–A.13 (T077) and the `Universities` g
 stopwatch timing of a real password change (SC-006).
 005 waits on Maro's review of the Claude-drawn frames, the strings and the plan-time decisions
 (T075), its iOS simulator run (T076; no iOS simulator on Linux) and the prod catalogue blocker
-below. 006 waits on its device checks (T084: the dev server answered 503 from 13:35 on 2026-11-12,
-so quickstart scenarios 1–8 have not run; the dev previews passed; no iOS simulator on Linux),
-Maro's review of the Claude-drawn and token-drawn frames and the strings (T085) and the release
-blocker below.
+below. 006 waits on its iOS simulator run (T084; the Android checks passed on 2026-11-12; no iOS
+simulator on Linux), Maro's review of the Claude-drawn and token-drawn frames and the strings
+(T085) and the release blocker below.
 
 Blocker for 003's guest mode: `GET Universities` answers `401` without a session on prod
 (checked 2026-11-05). The dev server answers it without a session since 2026-11-05, so guests

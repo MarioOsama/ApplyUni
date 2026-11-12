@@ -1091,7 +1091,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String programmeFeePerYear(String fee) {
-    return '$fee / year';
+    return '$fee / year';
   }
 
   @override
@@ -1177,7 +1177,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String applyOfferingLine(String place, String fee) {
-    return '$place · $fee / year';
+    return '$place · $fee / year';
   }
 
   @override
@@ -1569,7 +1569,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get compareRowProgramme => 'Programme';
 
   @override
-  String get compareRowFee => 'Fee / year';
+  String get compareRowFee => 'Fee / year';
 
   @override
   String get compareRowDuration => 'Duration';

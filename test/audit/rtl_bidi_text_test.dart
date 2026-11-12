@@ -249,7 +249,7 @@ void main() {
       );
       expect(find.text(isolate(mixedName)), findsOneWidget);
       expect(
-        find.text('${ltr(durationText)} · ${ltr(fee)} / سنة'),
+        find.text('${ltr(durationText)} · ${ltr(fee)} / سنة'),
         findsOneWidget,
       );
     });
