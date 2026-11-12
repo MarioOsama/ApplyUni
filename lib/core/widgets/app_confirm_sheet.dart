@@ -8,6 +8,7 @@ import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/widgets/app_button.dart';
 import 'package:apply_uni_app/core/widgets/app_sheet_handle.dart';
+import 'package:apply_uni_app/core/widgets/src/emphasised_body.dart';
 import 'package:apply_uni_app/core/widgets/src/icon_bubble.dart';
 import 'package:flutter/material.dart';
 
@@ -146,7 +147,7 @@ class AppConfirmSheet extends StatelessWidget {
                     ),
                   ),
                   SizedBox(height: AppSpacing.s10),
-                  _Body(
+                  EmphasisedBody(
                     body: body,
                     emphasis: emphasis,
                     style: text.body.copyWith(color: AppColors.navy),
@@ -176,43 +177,6 @@ class AppConfirmSheet extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-// The body, with its first [emphasis] in [emphasisStyle].
-class _Body extends StatelessWidget {
-  const _Body({
-    required this.body,
-    required this.emphasis,
-    required this.style,
-    required this.emphasisStyle,
-  });
-
-  final String body;
-  final String? emphasis;
-  final TextStyle style;
-  final TextStyle emphasisStyle;
-
-  @override
-  Widget build(BuildContext context) {
-    final emphasis = this.emphasis;
-    final at = emphasis == null || emphasis.isEmpty
-        ? -1
-        : body.indexOf(emphasis);
-    if (emphasis == null || at < 0) return Text(body, style: style);
-    final end = at + emphasis.length;
-    // The style goes on the Text, not the span, so the phone's bold-text
-    // setting still applies to it.
-    return Text.rich(
-      style: style,
-      TextSpan(
-        children: [
-          TextSpan(text: body.substring(0, at)),
-          TextSpan(text: emphasis, style: emphasisStyle),
-          TextSpan(text: body.substring(end)),
-        ],
       ),
     );
   }

@@ -739,7 +739,7 @@ selection.
 **Independent test**: spec US7 — save 3, Saved lists them; remove + Undo; guest heart → F.9 →
 sign in → saved.
 
-- [ ] T060 [P] [US7] DTOs in `lib/features/saved/data/models/`: `WishlistItemModel` (`id`,
+- [X] T060 [P] [US7] DTOs in `lib/features/saved/data/models/`: `WishlistItemModel` (`id`,
   `programId`, `createdDate` with or without offset, `program` nullable) with
   `WishlistProgramModel` (DM §3.1 fields), `WishlistEntryModel` (add reply); `toEntity` →
   `SavedProgramme` (`lib/features/saved/domain/entities/saved_programme.dart`); an item with
@@ -749,56 +749,103 @@ sign in → saved.
   `test/core/network/image_url_test.dart`) so saved doesn't import catalogue `data/`. Test:
   `test/features/saved/data/models/wishlist_models_test.dart` (every saved fixture; the
   PROVISIONAL null one).
+  - Implement notes: `git mv` kept history; the class is still `CatalogueImageUrl`.
+    `SavedProgramme.entryId` is `int?` (null for an optimistic row until the add reply; DM §3.1
+    says `int`). `SavedProgramme.fromProgramme` builds P.1's optimistic row, with no logo (the
+    catalogue `Programme` has none). `createdDate` with no offset is read as UTC
+    (`wishlist_date.dart`).
 
-- [ ] T061 [US7] `SavedRemoteDataSource` (`list`, `add(programmeId)`, `remove(programmeId)`) in
+- [X] T061 [US7] `SavedRemoteDataSource` (`list`, `add(programmeId)`, `remove(programmeId)`) in
   `lib/features/saved/data/datasources/saved_remote_data_source.dart`. Test:
   `test/features/saved/data/datasources/saved_remote_data_source_test.dart`.
+  - Implement notes: `add` returns null for 400 "Program not found." (`AppException` is sealed, so
+    no new exception type); `remove` treats 400 "Program is not in the wishlist." as done. Messages
+    trimmed, case-insensitive.
 
-- [ ] T062 [US7] `SavedStore` in `lib/features/saved/data/saved_store.dart` (`SavedState`: idle /
+- [X] T062 [US7] `SavedStore` in `lib/features/saved/data/saved_store.dart` (`SavedState`: idle /
   loading / loaded(list, pending ids) / failed; one shared load future; optimistic add to the top
   and remove with restore-at-index; broadcast stream; `UserDataScope`: cleared on sign-out **and**
   expiry). Test: `test/features/saved/data/saved_store_test.dart`.
+  - Implement notes: `load(fetch)` runs the repository's request (the store makes no calls itself).
+    A generation counter, bumped by clear, drops any load or write that resolves after sign-out or
+    expiry. A load landing during a write merges: the optimistic add stays on top and a pending
+    removal stays removed. A refresh of a loaded list stays `SavedLoaded`.
 
-- [ ] T063 [US7] `SavedRepository` + impl (`lib/features/saved/domain/repositories/`,
+- [X] T063 [US7] `SavedRepository` + impl (`lib/features/saved/domain/repositories/`,
   `lib/features/saved/data/repositories/`): `load({refresh})`, `watch()`, `save(id)` → `SaveOutcome`
   (400 "Program not found." → `programmeGone`), `remove(id)` → `RemoveOutcome` (200 or 400
   "Program is not in the wishlist." → `removed`); failures roll the store back. Test:
   `test/features/saved/data/repositories/saved_repository_impl_test.dart` (each fixture, rollback).
+  - Implement notes: A confirmed add of a logo-less row (from P.1) starts a quiet `load(refresh:
+    true)`, so F.1 gets the logo. Writes while the list isn't loaded still call the server and
+    leave the store alone. Tested over the fixtures (`AuthApiHarness`) and over a mocked data
+    source.
 
-- [ ] T064 [US7] Use cases in `lib/features/saved/domain/usecases/`: `load_saved_usecase.dart`,
+- [X] T064 [US7] Use cases in `lib/features/saved/domain/usecases/`: `load_saved_usecase.dart`,
   `watch_saved_usecase.dart`, `save_programme_usecase.dart`, `remove_saved_programme_usecase.dart`
   (connectivity first: offline → `NetworkFailure`, nothing changes: FR-023). Tests in
   `test/features/saved/domain/usecases/`.
+  - Implement notes: Load has no connectivity pre-check: a loaded list answers from memory offline.
+    Store registered with `registerSingleton` (the cleaner needs the instance), as
+    `SelectionStore`. Mocks in `test/features/saved/saved_mocks.dart`, samples in
+    `saved_samples.dart`.
 
-- [ ] T065 [US7] `HeartCubit` (one programme: saved / pending; toggle; effects `saved` → F.7,
+- [X] T065 [US7] `HeartCubit` (one programme: saved / pending; toggle; effects `saved` → F.7,
   `failed` → F.8 with Retry, `offline`, `programmeGone` → notice) in
   `lib/features/saved/presentation/bloc/heart_cubit.dart`. Test:
   `test/features/saved/presentation/bloc/heart_cubit_test.dart`.
+  - Implement notes: `HeartCubit` is keyed by programme id and takes the `Programme` at tap time.
+    F.7 shows when the watched list first shows the optimistic row (before the reply; never
+    offline). Offline → `offlineBanner` (neutral). A 401 shows nothing (Sign in takes over). A
+    failed load leaves the heart enabled; the next tap retries it.
 
-- [ ] T066 [US7] `HeartButton` in `lib/features/saved/presentation/widgets/heart_button.dart`
+- [X] T066 [US7] `HeartButton` in `lib/features/saved/presentation/widgets/heart_button.dart`
   (`AppIconButton` outlined, `selected`; guest → `requireAccount` with F.9's prompt and `returnTo`
   = P.1's location + `save=1`), plugged into `programmeBarLeading` in
   `lib/app/router/catalogue_slot_builders.dart`. Test:
   `test/features/saved/presentation/widgets/heart_button_test.dart`.
+  - Implement notes: Guest gate in the app layer, as Phase 8 did: `programmeHeart` in
+    `catalogue_slot_builders.dart` reads `AuthBloc` and gives a guest `HeartButton.guest` →
+    `requireAccount`. `HeartCubit` is provided lazily by P.1's route, so a guest never asks
+    `Wishlist` (router-tested). F.9: `AccountPrompt` and the account sheet gain optional `icon`,
+    `emphasis` and `stayLabel` ("Not now"); `AppConfirmSheet`'s bold body moved to the shared
+    `src/emphasised_body.dart`; shared-components.md and the gallery updated. P.1's action bar (and
+    the selection overlay) moved into the scaffold's `bottomNavigationBar`
+    (`programme_details_bar.dart`), so F.7/F.8 float above Apply as drawn; goldens unchanged.
 
-- [ ] T067 [US7] Pending save: `onProgrammeOpened` reads `save=1` once; signed in → save, F.7,
+- [X] T067 [US7] Pending save: `onProgrammeOpened` reads `save=1` once; signed in → save, F.7,
   then `replace` the location without the flag (R9). Files: `lib/app/router/catalogue_slot_builders.dart`,
   `lib/app/router/catalogue_routes.dart`. Test: `test/app/router/guest_save_flow_test.dart` (Sign
   in and Create account paths; back doesn't save twice).
+  - Implement notes: `savePendingProgramme` reads `save=1`, saves, then `replace`s without the
+    flag; `replace` keeps the page key, so F.8 and Retry still work (tested with a 500). Router
+    tests: Sign in and Create account paths (exactly GET, POST, GET), level kept, back doesn't save
+    twice, "Not now" saves nothing, F.7's View → `/saved`.
 
-- [ ] T068 [US7] `SavedCubit` (list states, refresh, `remove` with Undo, failed removal restores)
+- [X] T068 [US7] `SavedCubit` (list states, refresh, `remove` with Undo, failed removal restores)
   in `lib/features/saved/presentation/bloc/saved_cubit.dart`. Test:
   `test/features/saved/presentation/bloc/saved_cubit_test.dart`.
+  - Implement notes: State is `SavedListState` (domain has `SavedState`). Only `NetworkFailure`
+    maps to offline, as the catalogue cubits do. Undo waits for the in-flight removal before saving
+    again at the old index. Effects compared by identity.
 
-- [ ] T069 [US7] Saved page F.1, F.3–F.6 in `lib/features/saved/presentation/pages/saved_page.dart`
+- [X] T069 [US7] Saved page F.1, F.3–F.6 in `lib/features/saved/presentation/pages/saved_page.dart`
   + widgets (`saved_row.dart`: logo, name, "{university} · {fee} / year", heart; the account note;
   Compare button shown with 2 or more; pull to refresh; "Removed from Saved" + Undo snackbar).
   Test: `test/features/saved/presentation/pages/saved_page_test.dart` (PTS, every state).
+  - Implement notes: Rows are `AppListRow` with `AppRowLeading.logo` (40; the frame draws 44); the
+    heart is feature-local (`saved_remove_heart.dart`). `AppIcons.cloud` (U+E08C) added. Compare
+    shows at 2 or more, disabled until T076 passes `onCompare`. F.5/F.6 use `AppEmptyState` with
+    the frames' icons. The live offline bar shows over any state, one bar at most.
 
-- [ ] T070 [US7] Saved tab: signed in → `SavedPage`, guest → G.4 (005), in
+- [X] T070 [US7] Saved tab: signed in → `SavedPage`, guest → G.4 (005), in
   `lib/app/router/tab_root_page.dart`; register saved in `lib/app/di/saved_dependencies.dart`
   (store's scope too). Tests: `test/app/router/tab_root_page_test.dart`,
   `test/app/di/saved_dependencies_test.dart`.
+  - Implement notes: `TabRootPage` gives a signed-in student `SavedPage` with
+    `sl<SavedCubit>()..start()`. `test/helpers/no_saved.dart` (`registerNoSaved`) added to the
+    signed-in router harnesses. Router test: row → P.1 over the tab bar → back to Saved with no
+    reload; sign-out on Saved makes no request.
 
 **Checkpoint**: US7 independent test passes (two emulators or clear data for "another phone").
 

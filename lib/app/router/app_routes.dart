@@ -164,7 +164,7 @@ abstract final class AppRoutes {
   static const String programme = 'programme';
 
   /// Path of a programme's details, on the root navigator. Takes
-  /// [levelQuery]. Build it with [programmeLocation].
+  /// [levelQuery] and [saveQuery]. Build it with [programmeLocation].
   static const String programmePath = '/explore/programme/:$programmeIdParam';
 
   /// Path of Pick universities (AP.3 / AP.4; spec 006), on the root
@@ -239,8 +239,18 @@ abstract final class AppRoutes {
       _location('/explore/university/$id/programmes', {levelQuery: levelId});
 
   /// The location of programme [id]'s details, at [levelId] if any.
-  static String programmeLocation(int id, {int? levelId}) =>
-      _location('/explore/programme/$id', {levelQuery: levelId});
+  ///
+  /// With [save] it carries [saveQuery]`=1`: P.1 saves the programme once
+  /// when it opens (the pending save of a guest who signed in from F.9,
+  /// spec 006 research R9).
+  static String programmeLocation(
+    int id, {
+    int? levelId,
+    bool save = false,
+  }) => _location('/explore/programme/$id', {
+    levelQuery: levelId,
+    saveQuery: save ? 1 : null,
+  });
 
   // [path] with the non-null [query] values; no `?` when there are none.
   static String _location(String path, Map<String, Object?> query) {

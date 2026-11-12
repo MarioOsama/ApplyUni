@@ -10,6 +10,7 @@ import 'package:apply_uni_app/features/catalogue/presentation/bloc/programme_det
 import 'package:apply_uni_app/features/catalogue/presentation/catalogue_slots.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/catalogue_status_view.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/not_found_view.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/widgets/programme_details_bar.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/programme_details_view.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/push_once.dart';
 import 'package:flutter/material.dart';
@@ -123,6 +124,10 @@ class _ProgrammeDetailsPageState extends State<ProgrammeDetailsPage>
               onRefresh: _cubit.refresh,
               onUniversity: _openUniversity,
               onSeeEvery: _openEvery,
+            ),
+            // Outside the body, so floating messages sit above it.
+            bottomNavigationBar: ProgrammeDetailsBar(
+              programme: programme,
               onApply: () => unawaited(_apply()),
             ),
           );
@@ -154,6 +159,7 @@ class _ProgrammeDetailsPageState extends State<ProgrammeDetailsPage>
           _ => Scaffold(
             backgroundColor: AppColors.white,
             body: ProgrammeDetailsView.loading(onBack: _back),
+            bottomNavigationBar: const ProgrammeDetailsBar.loading(),
           ),
         };
       },

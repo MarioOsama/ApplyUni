@@ -107,3 +107,18 @@ Without them both bars are as before.
   Tint) has no core badge tone. Removed names are muted (Slate) instead of the frame's 60%
   opacity, which has no token.
 
+## Heart sheet (added at implement, T066)
+
+F.9 ("Sign in to save") is G.3's sheet with three parts changed, so `AppAccountPromptSheet` /
+`showAppAccountPromptSheet` and the app layer's `AccountPrompt` take three optional values:
+
+- `icon`: the glyph in the bubble (`AppIcons.heart`); default `AppIcons.logIn`.
+- `emphasis`: a part of the message set in bold Ink (the programme's name); default none. Its first
+  occurrence is bolded, text the message lacks bolds nothing. The base style is on the `Text.rich`,
+  not on a span, so the phone's bold-text setting still applies.
+- `stayLabel` (on `AccountPrompt`; the sheet already took one): the last button's text, "Not now"
+  (`savedPromptNotNow`); default `accountPromptStay`.
+
+`requireAccount` passes them through. The bold-part widget moved out of `AppConfirmSheet` into
+`core/widgets/src/emphasised_body.dart` and both sheets use it (no change to AP.2's look). Without
+the three values the sheet is as before. In the gallery's account-prompt section (F.9 preview).

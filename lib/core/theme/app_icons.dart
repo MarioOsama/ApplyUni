@@ -225,6 +225,9 @@ abstract final class AppIcons {
   /// Lucide `repeat` (U+E149): "Switch programme?" (spec 006, AP.2).
   static const IconData repeat = IconData(0xe149, fontFamily: _family);
 
+  /// Lucide `cloud` (U+E08C): Saved's account note (spec 006, F.1).
+  static const IconData cloud = IconData(0xe08c, fontFamily: _family);
+
   /// Every icon above, in data-model §6 order, for the gallery's icon grid.
   ///
   /// A `const` list, so the gallery never builds an [IconData] at runtime.
@@ -293,6 +296,7 @@ abstract final class AppIcons {
     keyRound,
     badgePercent,
     repeat,
+    cloud,
   ];
 
   /// The Lucide name of each entry in [all], at the same index.
@@ -361,5 +365,6 @@ abstract final class AppIcons {
     'key-round',
     'badge-percent',
     'repeat',
+    'cloud',
   ];
 }

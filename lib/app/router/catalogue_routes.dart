@@ -19,6 +19,7 @@ import 'package:apply_uni_app/features/catalogue/presentation/pages/programme_de
 import 'package:apply_uni_app/features/catalogue/presentation/pages/universities_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/university_details_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/university_programmes_page.dart';
+import 'package:apply_uni_app/features/saved/presentation/bloc/heart_cubit.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -175,6 +176,19 @@ abstract final class CatalogueRoutes {
             create: (_) {
               final cubit = sl<ProgrammeDetailsCubit>();
               unawaited(cubit.load(_id(state, AppRoutes.programmeIdParam)));
+              return cubit;
+            },
+          ),
+          // The heart's cubit (spec 006 US7) is lazy: only a signed-in
+          // student's heart and pending save read it. A guest's page never
+          // makes it, so nothing of a guest's asks `Wishlist`, which answers
+          // 401 without a session.
+          BlocProvider<HeartCubit>(
+            create: (_) {
+              final cubit = sl<HeartCubit>(
+                param1: _id(state, AppRoutes.programmeIdParam) ?? 0,
+              );
+              unawaited(cubit.init());
               return cubit;
             },
           ),

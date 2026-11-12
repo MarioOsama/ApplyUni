@@ -66,8 +66,9 @@ void main() {
   }
 
   testWidgets("P.1's Apply is startApplying (US1); the bottom overlay is the "
-      "selection bar and U.7's card the application card (US2); the other "
-      'slots stay empty until their stories fill them', (tester) async {
+      "selection bar and U.7's card the application card (US2); the heart and "
+      'its pending save fill their slots (US7); the compare slot stays empty '
+      'until its story fills it', (tester) async {
     selection.start(ApplySamples.selection());
     final slots = await pumpSlots(tester);
     expect(slots, isNotNull);
@@ -75,8 +76,8 @@ void main() {
     expect(slots?.bottomOverlay, same(selectionBar));
     expect(slots?.universityCard, same(inApplicationCard));
     expect(slots?.programmeHeroAction, isNull);
-    expect(slots?.programmeBarLeading, isNull);
-    expect(slots?.onProgrammeOpened, isNull);
+    expect(slots?.programmeBarLeading, same(programmeHeart));
+    expect(slots?.onProgrammeOpened, same(savePendingProgramme));
   });
 
   testWidgets('the starter cubit is provided above the page, made only when '
@@ -118,6 +119,8 @@ void main() {
     expect(second?.onApply, same(first?.onApply));
     expect(second?.bottomOverlay, same(first?.bottomOverlay));
     expect(second?.universityCard, same(first?.universityCard));
+    expect(second?.programmeBarLeading, same(first?.programmeBarLeading));
+    expect(second?.onProgrammeOpened, same(first?.onProgrammeOpened));
     expect(second?.updateShouldNotify(first!), isFalse);
   });
 

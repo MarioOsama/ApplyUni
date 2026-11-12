@@ -46,6 +46,7 @@ import '../../features/auth/sign_up_test_setup.dart';
 import '../../helpers/fake_explore.dart';
 import '../../helpers/fake_url_launcher.dart';
 import '../../helpers/mocks.dart';
+import '../../helpers/no_saved.dart';
 import '../../helpers/pump_app.dart';
 
 /// A guard whose decision is supplied by the test, and which records every
@@ -110,11 +111,13 @@ void main() {
     );
     sl.registerFactory<ConnectivityCubit>(() => connectivityCubit);
     registerFakeExplore();
+    registerNoSaved();
   });
 
   tearDown(() async {
     await sl.unregister<ConnectivityCubit>();
     await unregisterFakeExplore();
+    await unregisterNoSaved();
   });
 
   // One router per test: rootNavigatorKey is a static GlobalKey, so two

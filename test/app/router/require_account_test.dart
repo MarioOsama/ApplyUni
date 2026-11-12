@@ -1,6 +1,7 @@
 import 'package:apply_uni_app/app/router/account_prompt.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/require_account.dart';
+import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
@@ -29,8 +30,12 @@ const _prompt = AccountPrompt(
 void main() {
   late GoRouter router;
   late List<bool> answers;
+  late AccountPrompt prompt;
 
-  setUp(() => answers = []);
+  setUp(() {
+    answers = [];
+    prompt = _prompt;
+  });
 
   /// A screen with a button that asks for an account, and Sign in and
   /// Create account stand-ins that show their location.
@@ -49,7 +54,7 @@ void main() {
                   await requireAccount(
                     context,
                     returnTo: _returnTo,
-                    prompt: _prompt,
+                    prompt: prompt,
                   ),
                 ),
                 child: const Text('Save'),
@@ -154,5 +159,65 @@ void main() {
     expect(find.byType(AppAccountPromptSheet), findsNothing);
     expect(top(), _screen);
     expect(router.canPop(), isFalse);
+  });
+
+  testWidgets("the prompt's icon, emphasis and last label reach the sheet "
+      '(F.9); the last label closes it like "Stay as a guest"', (
+    tester,
+  ) async {
+    prompt = AccountPrompt(
+      title: _en.savedPromptTitle,
+      message: _en.savedPromptMessage('Diploma'),
+      icon: AppIcons.heart,
+      emphasis: 'Diploma',
+      stayLabel: _en.savedPromptNotNow,
+    );
+    await pumpScreen(tester, const AuthState.guest());
+    await tapSave(tester);
+
+    final sheet = tester.widget<AppAccountPromptSheet>(
+      find.byType(AppAccountPromptSheet),
+    );
+    expect(sheet.icon, AppIcons.heart);
+    expect(sheet.emphasis, 'Diploma');
+    expect(sheet.stayLabel, _en.savedPromptNotNow);
+    expect(find.widgetWithText(AppButton, _en.accountPromptStay), findsNothing);
+
+    await tester.tap(find.widgetWithText(AppButton, _en.savedPromptNotNow));
+    await tester.pumpAndSettle();
+    expect(answers, [false]);
+    expect(top(), _screen);
+    expect(router.canPop(), isFalse);
+  });
+
+  testWidgets('a prompt without them gets the sign-in glyph and "Stay as a '
+      'guest"', (tester) async {
+    await pumpScreen(tester, const AuthState.guest());
+    await tapSave(tester);
+    final sheet = tester.widget<AppAccountPromptSheet>(
+      find.byType(AppAccountPromptSheet),
+    );
+    expect(sheet.icon, AppIcons.logIn);
+    expect(sheet.emphasis, isNull);
+    expect(sheet.stayLabel, _en.accountPromptStay);
+  });
+
+  test('AccountPrompt compares by all its parts', () {
+    const base = AccountPrompt(title: 't', message: 'm');
+    expect(base, const AccountPrompt(title: 't', message: 'm'));
+    expect(
+      base,
+      isNot(const AccountPrompt(title: 't', message: 'm', emphasis: 'm')),
+    );
+    expect(
+      base,
+      isNot(const AccountPrompt(title: 't', message: 'm', stayLabel: 's')),
+    );
+    expect(
+      base,
+      isNot(
+        const AccountPrompt(title: 't', message: 'm', icon: AppIcons.heart),
+      ),
+    );
   });
 }

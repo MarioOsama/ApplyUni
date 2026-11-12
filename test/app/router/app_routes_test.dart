@@ -1,5 +1,6 @@
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/route_access.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -227,6 +228,37 @@ void main() {
         '/explore/university/7/programmes',
       );
       expect(AppRoutes.programmeLocation(42), '/explore/programme/42');
+    });
+
+    test('a pending save adds save=1 after the level (spec 006, R9)', () {
+      expect(
+        AppRoutes.programmeLocation(42, save: true),
+        '/explore/programme/42?save=1',
+      );
+      expect(
+        AppRoutes.programmeLocation(42, levelId: 6, save: true),
+        '/explore/programme/42?level=6&save=1',
+      );
+      expect(
+        AppRoutes.programmeLocation(42, levelId: 6),
+        '/explore/programme/42?level=6',
+      );
+    });
+
+    test("F.9's return location survives `from`, and is a valid return "
+        'path with its query', () {
+      final returnTo = AppRoutes.programmeLocation(42, levelId: 6, save: true);
+      final signIn = Uri.parse(
+        AppRoutes.withFrom(AppRoutes.signInPath, returnTo),
+      );
+      expect(signIn.queryParameters[AppRoutes.fromQuery], returnTo);
+      expect(
+        isValidReturnPath(
+          signIn.queryParameters[AppRoutes.fromQuery],
+          (path) => Uri.parse(path).path == '/explore/programme/42',
+        ),
+        isTrue,
+      );
     });
   });
 

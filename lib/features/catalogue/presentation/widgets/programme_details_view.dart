@@ -1,11 +1,4 @@
-import 'dart:math' as math;
-
-import 'package:apply_uni_app/core/extensions/context_l10n.dart';
-import 'package:apply_uni_app/core/theme/app_colors.dart';
-import 'package:apply_uni_app/core/theme/app_radii.dart';
-import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
-import 'package:apply_uni_app/core/theme/app_strokes.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/programme_details_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/catalogue_slots.dart';
@@ -20,11 +13,12 @@ import 'package:flutter/material.dart';
 /// The hero scrolls with the page, as on U.7: the programme's image, else
 /// its university's photo, else the placeholder, with back and, from
 /// [CatalogueSlots], another feature's hero action (compare, spec 006).
-/// The Apply bar stays at the bottom, outside the scroll, so it never
-/// covers the last part (FR-021); the slots' leading button (the heart)
-/// sits before Apply, and their bottom overlay above the bar. A pull
-/// reloads; what is on screen stays if that fails. Once the hero has
-/// scrolled away, `AppHeroStatusBand` keeps the status bar readable.
+/// The Apply bar is not part of this body: the page puts
+/// `ProgrammeDetailsBar` in its scaffold's bottom bar, outside the scroll,
+/// so it never covers the last part (FR-021) and floating messages (F.7,
+/// F.8) sit above it. A pull reloads; what is on screen stays if that
+/// fails. Once the hero has scrolled away, `AppHeroStatusBand` keeps the
+/// status bar readable.
 class ProgrammeDetailsView extends StatelessWidget {
   /// The loaded programme [state].
   const ProgrammeDetailsView({
@@ -33,7 +27,6 @@ class ProgrammeDetailsView extends StatelessWidget {
     required Future<void> Function() this.onRefresh,
     required VoidCallback this.onUniversity,
     required VoidCallback this.onSeeEvery,
-    required VoidCallback this.onApply,
     super.key,
   });
 
@@ -43,8 +36,7 @@ class ProgrammeDetailsView extends StatelessWidget {
     : state = null,
       onRefresh = null,
       onUniversity = null,
-      onSeeEvery = null,
-      onApply = null;
+      onSeeEvery = null;
 
   /// The page's state; null while loading.
   final ProgrammeDetailsState? state;
@@ -61,25 +53,12 @@ class ProgrammeDetailsView extends StatelessWidget {
   /// Opens every programme at the university (P.2).
   final VoidCallback? onSeeEvery;
 
-  /// Applies (the slots' `onApply`; spec 006).
-  final VoidCallback? onApply;
-
   @override
   Widget build(BuildContext context) {
     final state = this.state;
     final programme = state?.programme;
     final onRefresh = this.onRefresh;
     final slots = CatalogueSlots.maybeOf(context);
-    // P.1's action bar below it pads the bottom inset, so the overlay
-    // mustn't again.
-    final overlay = switch (slots?.bottomOverlay?.call(context)) {
-      null => null,
-      final bar => MediaQuery.removePadding(
-        context: context,
-        removeBottom: true,
-        child: bar,
-      ),
-    };
     if (state == null || programme == null || onRefresh == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -97,8 +76,6 @@ class ProgrammeDetailsView extends StatelessWidget {
               ],
             ),
           ),
-          ?overlay,
-          const _BarSkeleton(),
         ],
       );
     }
@@ -107,7 +84,7 @@ class ProgrammeDetailsView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          // The bar below owns the bottom inset.
+          // The page's bottom bar owns the bottom inset.
           child: MediaQuery.removePadding(
             context: context,
             removeBottom: true,
@@ -161,13 +138,6 @@ class ProgrammeDetailsView extends StatelessWidget {
             ),
           ),
         ),
-        ?overlay,
-        AppActionBar.primary(
-          label: context.l10n.programmeApply,
-          onPressed: onApply,
-          leading: slots?.programmeBarLeading?.call(context, programme),
-          caption: context.l10n.programmeApplyHint,
-        ),
       ],
     );
   }
@@ -179,47 +149,4 @@ class ProgrammeDetailsView extends StatelessWidget {
     end: AppSpacing.screenMargin,
     bottom: AppSpacing.sectionGap,
   );
-}
-
-/// P.5's bar: the Apply button's placeholder over the bar's white and
-/// hairline. The frame's heart circle isn't drawn, as the real bar hides
-/// it in 005.
-class _BarSkeleton extends StatelessWidget {
-  const _BarSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        border: Border(
-          top: BorderSide(color: AppColors.line, width: AppStrokes.hairline),
-        ),
-      ),
-      child: Padding(
-        padding: EdgeInsetsDirectional.only(
-          start: AppSpacing.screenMargin,
-          end: AppSpacing.screenMargin,
-          top: AppStrokes.hairline + AppSpacing.s12,
-          bottom: math.max(
-            MediaQuery.paddingOf(context).bottom,
-            AppSpacing.s12,
-          ),
-        ),
-        child: ExcludeSemantics(
-          child: AppShimmer(
-            child: SizedBox(
-              height: AppSizes.buttonHeight,
-              child: const DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.line,
-                  borderRadius: AppRadii.pillBorder,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

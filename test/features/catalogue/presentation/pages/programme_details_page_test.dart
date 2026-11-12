@@ -633,6 +633,42 @@ void main() {
       );
     });
 
+    for (final (name, size, scale) in [
+      ('402 × 874', ComponentLayout.designSize, 1.0),
+      ('360 × 640 @1.3', ComponentLayout.smallSize, 1.3),
+    ]) {
+      testWidgets('a floating message sits above the action bar, covering '
+          'nothing of it ($name)', (tester) async {
+        await pumpDetails(
+          tester,
+          _loaded(),
+          size: size,
+          textScale: scale,
+          slots: widgets(),
+        );
+        showAppSnackbar(
+          tester.element(find.byType(ProgrammeDetailsPage)),
+          message: _en.savedAdded,
+          tone: AppSnackbarTone.done,
+          actionLabel: _en.savedView,
+          onAction: () {},
+        );
+        await tester.pumpAndSettle();
+
+        final message = tester.getRect(find.byType(SnackBar));
+        // The bar is the overlay and the Apply bar together: the message
+        // clears both.
+        final overlay = tester.getRect(find.byKey(overlayKey));
+        expect(find.text(_en.savedAdded), findsOneWidget);
+        expect(message.bottom, lessThanOrEqualTo(overlay.top));
+        expect(
+          message.bottom,
+          lessThanOrEqualTo(tester.getRect(find.byType(AppActionBar)).top),
+        );
+        expectNoOverflow(tester);
+      });
+    }
+
     testWidgets('the overlay shows while loading and on the framed states', (
       tester,
     ) async {

@@ -201,20 +201,25 @@ void main() {
     );
   });
 
-  testWidgets('signed in: the placeholders, and Profile is the sign-out '
-      'page', (tester) async {
-    await pumpTabs(
-      tester,
-      authState: const AuthState.authenticated(student: sampleStudent),
-    );
-    expect(find.byType(TabPlaceholderPage), findsOneWidget);
-    expect(find.byType(GuestTabPrompt), findsNothing);
+  testWidgets(
+    'signed in: the Applications placeholder, and Profile is the sign-out '
+    'page',
+    (tester) async {
+      // Saved is its own page since spec 006 (tab_root_page_test.dart).
+      await pumpTabs(
+        tester,
+        authState: const AuthState.authenticated(student: sampleStudent),
+        start: AppTab.applications,
+      );
+      expect(find.byType(TabPlaceholderPage), findsOneWidget);
+      expect(find.byType(GuestTabPrompt), findsNothing);
 
-    router.go(AppTab.profile.path);
-    await tester.pumpAndSettle();
-    expect(find.byType(ProfileSignOutPage), findsOneWidget);
-    expect(find.byType(GuestProfilePage), findsNothing);
-  });
+      router.go(AppTab.profile.path);
+      await tester.pumpAndSettle();
+      expect(find.byType(ProfileSignOutPage), findsOneWidget);
+      expect(find.byType(GuestProfilePage), findsNothing);
+    },
+  );
 
   test('Explore and Profile have no prompt', () {
     expect(() => GuestTabPrompt(tab: AppTab.explore), throwsAssertionError);

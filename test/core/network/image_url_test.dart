@@ -1,4 +1,4 @@
-import 'package:apply_uni_app/features/catalogue/data/catalogue_image_url.dart';
+import 'package:apply_uni_app/core/network/image_url.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

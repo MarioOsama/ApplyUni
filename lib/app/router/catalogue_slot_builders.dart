@@ -1,13 +1,26 @@
+import 'dart:async';
+
 import 'package:apply_uni_app/app/di/injection.dart';
+import 'package:apply_uni_app/app/router/account_prompt.dart';
+import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/apply_routes.dart';
+import 'package:apply_uni_app/app/router/require_account.dart';
+import 'package:apply_uni_app/core/extensions/context_l10n.dart';
+import 'package:apply_uni_app/core/theme/app_icons.dart';
+import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/apply_starter_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/selection_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/apply_action.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/in_application_card.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/selection_bar.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/catalogue/domain/entities/programme.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/catalogue_slots.dart';
+import 'package:apply_uni_app/features/saved/presentation/bloc/heart_cubit.dart';
+import 'package:apply_uni_app/features/saved/presentation/widgets/heart_button.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 /// Builds the [CatalogueSlots] around the catalogue's pages (spec 006,
 /// contracts/routing-and-slots.md §2).
@@ -18,10 +31,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// cubits come from `getIt`: this runs in the route builders) and its slot
 /// builders, which only read those cubits from context.
 ///
-/// Filled so far: P.1's Apply ([startApplying], US1), and the selection bar
+/// Filled so far: P.1's Apply ([startApplying], US1), the selection bar
 /// (while there is a selection) and U.7's "In your application" card
-/// (US2). The slot builders are top-level functions, so the slots stay
-/// identical across rebuilds.
+/// (US2), and P.1's heart ([programmeHeart]) with its pending save
+/// ([savePendingProgramme], US7). The slot builders are top-level
+/// functions, so the slots stay identical across rebuilds.
 abstract final class CatalogueSlotBuilders {
   /// [page] inside the slots: U.4, U.7, P.2 and P.1.
   static Widget wrap(Widget page) => MultiBlocProvider(
@@ -42,6 +56,8 @@ abstract final class CatalogueSlotBuilders {
         onApply: startApplying,
         bottomOverlay: state.selection == null ? null : selectionBar,
         universityCard: inApplicationCard,
+        programmeBarLeading: programmeHeart,
+        onProgrammeOpened: savePendingProgramme,
         child: page,
       ),
     ),
@@ -57,3 +73,82 @@ Widget selectionBar(BuildContext context) =>
 /// U.7's "In your application" card for [universityId] (AP.5).
 Widget inApplicationCard(BuildContext context, int universityId) =>
     InApplicationCard(universityId: universityId);
+
+/// P.1's heart (F.7 – F.9, spec 006 US7), the catalogue's
+/// `programmeBarLeading` slot.
+///
+/// The guest gate is decided here, in the app layer, from the session. A
+/// guest's heart reads no `HeartCubit`, so nothing of a guest's reaches
+/// `Wishlist` (it answers 401 without a session, which would run the
+/// session-expiry flow): its tap asks for an account, and the programme is
+/// saved after signing in ([savePendingProgramme]). A signed-in student's
+/// heart reads the cubit P.1's route provides, which is made, and asks for
+/// the Saved list, only then.
+Widget programmeHeart(BuildContext context, Programme programme) =>
+    BlocBuilder<AuthBloc, AuthState>(
+      buildWhen: (before, after) => before.isSignedIn != after.isSignedIn,
+      builder: (context, auth) {
+        // Captured here: F.7 outlives the page, and "View" runs later.
+        final router = GoRouter.of(context);
+        return auth.isSignedIn
+            ? HeartButton(
+                programme: programme,
+                onViewSaved: () => router.go(AppRoutes.savedPath),
+              )
+            : HeartButton.guest(
+                programme: programme,
+                onGuestTap: () => unawaited(_askToSave(context, programme)),
+              );
+      },
+    );
+
+// F.9: sign in, or create an account, and come back to this programme with
+// the pending save (`save=1`), keeping the level P.1 was opened with.
+Future<void> _askToSave(BuildContext context, Programme programme) async {
+  final l10n = context.l10n;
+  final level = int.tryParse(
+    GoRouterState.of(context).uri.queryParameters[AppRoutes.levelQuery] ?? '',
+  );
+  final name = ltr(programme.name);
+  await requireAccount(
+    context,
+    returnTo: AppRoutes.programmeLocation(
+      programme.id,
+      levelId: level != null && level > 0 ? level : null,
+      save: true,
+    ),
+    prompt: AccountPrompt(
+      title: l10n.savedPromptTitle,
+      message: l10n.savedPromptMessage(name),
+      icon: AppIcons.heart,
+      emphasis: name,
+      stayLabel: l10n.savedPromptNotNow,
+    ),
+  );
+}
+
+/// P.1's pending save (research R9), the catalogue's `onProgrammeOpened`
+/// slot: a location with `save=1` is a guest's F.9 round trip coming back
+/// signed in.
+///
+/// A signed-in student's programme is saved, and F.7 shows through the
+/// heart. The flag is then taken off the location with `replace`, which
+/// reuses the page's key: the page, its cubits and any F.8 that follows
+/// stay, and back or a refresh doesn't save again. A guest who somehow
+/// opens such a link gets nothing saved and no request.
+void savePendingProgramme(BuildContext context, Programme programme) {
+  final uri = GoRouterState.of(context).uri;
+  if (uri.queryParameters[AppRoutes.saveQuery] != '1') return;
+  if (!context.read<AuthBloc>().state.isSignedIn) return;
+  final router = GoRouter.of(context);
+  unawaited(context.read<HeartCubit>().save(programme));
+  final rest = {...uri.queryParameters}..remove(AppRoutes.saveQuery);
+  unawaited(
+    router.replace(
+      Uri(
+        path: uri.path,
+        queryParameters: rest.isEmpty ? null : rest,
+      ).toString(),
+    ),
+  );
+}
