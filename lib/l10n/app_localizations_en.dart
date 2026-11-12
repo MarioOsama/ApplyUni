@@ -1025,9 +1025,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get programmeApply => 'Apply for this programme';
 
   @override
-  String get programmeApplyHint => 'Free · about 3 minutes';
-
-  @override
   String programmeImageLabel(String programme) {
     return 'Image of $programme';
   }
@@ -1180,7 +1177,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String applyOfferingLine(String place, String fee) {
-    return '$place · $fee / year';
+    return '$place · $fee / year';
   }
 
   @override
@@ -1196,7 +1193,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String applyDoneSelected(int count) {
-    return 'Done · $count of 5 selected';
+    return 'Done · $count of 5 selected';
   }
 
   @override
@@ -1262,7 +1259,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String applyProgrammeMeta(String field, String level) {
-    return '$field · $level';
+    return '$field · $level';
   }
 
   @override
@@ -1273,8 +1270,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Continue · $count universities',
-      one: 'Continue · 1 university',
+      other: 'Continue · $count universities',
+      one: 'Continue · 1 university',
     );
     return '$_temp0';
   }
@@ -1343,9 +1340,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Enter a phone number so the universities can reach you.';
 
   @override
-  String get applyErrorNoUniversities => 'Pick at least one university.';
-
-  @override
   String get applyReviewTitle => 'Review';
 
   @override
@@ -1361,7 +1355,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String applyUniversitiesCount(int count) {
-    return 'Universities · $count';
+    return 'Universities · $count';
   }
 
   @override
@@ -1378,9 +1372,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get applySending => 'Sending…';
 
   @override
   String get applySendFailedTitle => 'We couldn’t send your application';
@@ -1568,7 +1559,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String compareTitle(int count) {
-    return 'Compare · $count';
+    return 'Compare · $count';
   }
 
   @override
@@ -1607,7 +1598,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String compareAdded(int count) {
-    return 'Added to compare · $count of 3';
+    return 'Added to compare · $count of 3';
   }
 
   @override

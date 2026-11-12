@@ -6,6 +6,7 @@ import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
 import 'package:apply_uni_app/features/saved/data/datasources/saved_remote_data_source.dart';
 import 'package:apply_uni_app/features/saved/data/repositories/saved_repository_impl.dart';
 import 'package:apply_uni_app/features/saved/data/saved_store.dart';
+import 'package:apply_uni_app/features/saved/domain/entities/saved_fetch.dart';
 import 'package:apply_uni_app/features/saved/domain/entities/saved_state.dart';
 import 'package:apply_uni_app/features/saved/domain/repositories/saved_repository.dart';
 import 'package:apply_uni_app/features/saved/domain/usecases/load_saved_usecase.dart';
@@ -71,7 +72,7 @@ void main() {
 
     // The store's list reaches it: loaded with the programme → filled.
     await locator<SavedStore>().load(
-      () async => Right([SavedSamples.row(23)]),
+      () async => Right(SavedFetch([SavedSamples.row(23)])),
     );
     await pumpEventQueue();
     expect(first.state, const HeartState(saved: true, enabled: true));
@@ -88,7 +89,7 @@ void main() {
     expect(first.state.status, SavedListStatus.loading);
 
     await locator<SavedStore>().load(
-      () async => Right([SavedSamples.row(23)]),
+      () async => Right(SavedFetch([SavedSamples.row(23)])),
     );
     await pumpEventQueue();
     expect(first.state.status, SavedListStatus.loaded);
@@ -102,7 +103,7 @@ void main() {
       locator<UserDataCleaner>().signedOut,
       locator<UserDataCleaner>().sessionExpired,
     ]) {
-      await store.load(() async => Right([SavedSamples.row(1)]));
+      await store.load(() async => Right(SavedFetch([SavedSamples.row(1)])));
       expect(store.current, isA<SavedLoaded>());
       await clear();
       expect(store.current, isA<SavedIdle>());

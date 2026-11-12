@@ -99,6 +99,21 @@ void main() {
       expect(rows, hasLength(2));
       expect(rows.map((r) => r.programmeId), isNot(contains(272)));
     });
+
+    test('its programme id is reported as left the catalogue', () {
+      final body =
+          savedFixtureBody('wishlist_item_null_program_PROVISIONAL')!
+              as Map<String, dynamic>;
+      final items = WishlistItemModel.listFromData(body['data']);
+      expect(WishlistItemModel.leftCatalogueIds(items), [272]);
+    });
+
+    test('a list with every programme reports none', () {
+      final body =
+          savedFixtureBody('wishlist_list_three_200')! as Map<String, dynamic>;
+      final items = WishlistItemModel.listFromData(body['data']);
+      expect(WishlistItemModel.leftCatalogueIds(items), isEmpty);
+    });
   });
 
   group('listFromData', () {

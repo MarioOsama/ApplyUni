@@ -626,6 +626,7 @@ void main() {
     );
     expect(find.textContaining('null'), findsNothing);
     expect(find.textContaining(' · '), findsNothing);
+    expect(find.textContaining('\u00A0· '), findsNothing);
     final texts = tester
         .widgetList<Text>(find.byType(Text))
         .map((t) => t.data ?? t.textSpan?.toPlainText() ?? '');

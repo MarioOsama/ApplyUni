@@ -5,6 +5,14 @@ No Claude Design frame draws the strings below. They are token-drawn copy, appro
 them with the frames on the emulator (tasks T085). Every other 006 string is copied from the
 frames in `docs/design/apply/`, `docs/design/favourites/` and `docs/design/compare/`.
 
+Checked 2026-11-12 (T082) against `lib/l10n/app_en.arb` and `app_ar.arb`: spec 006 added 121 keys
+(and removed 7 of 005's Apply placeholder and prompt: `applyBackToProgramme`, `applyChoiceKept`,
+`applyChoiceSelected`, `applyPromptMessage`, `applySoonBody`, `applySoonTitle`, `applyTitle`). 27
+of the 121 are listed below; the other 94 appear word for word, in both languages, on the frames.
+Texts and keys below were compared with the ARB files and match. The unused keys `applyErrorNoUniversities`
+and `applySending` were deleted on 2026-11-12 (Maro): the app checks the list before sending, and AP.10
+shows a spinner, not "Sending…".
+
 Placeholders in `{braces}` are filled by the app; counts use Western digits (0–9) in both
 languages. Strings marked "semantics" are read by screen readers only.
 
@@ -24,13 +32,12 @@ languages. Strings marked "semantics" are read by screen readers only.
 | `applyFixFields` | Check the marked fields. Everything else is kept. | راجع الحقول المحدّدة. كل ما عداها محفوظ. | AP.8, other errors |
 | `applyErrorNameEmpty` | Enter your full name. | أدخل اسمك الكامل. | AP.8, name |
 | `applyErrorNameTooLong` | Use at most 101 characters. | استخدم 101 حرف على الأكثر. | AP.8, name |
-| `applyErrorNoUniversities` | Pick at least one university. | اختر جامعة واحدة على الأقل. | Review, server check |
 | `applyEditSection` | Edit {section} | تعديل {section} | AP.9 (semantics) |
 | `applyAlreadyAppliedTag` | Already applied | قدّمت عليها سابقاً | Review, duplicate warning |
 | `applyAlreadyAppliedNotice` | {count, plural, =1{You already applied to {universities} for this programme. Remove it, or send anyway.} other{You already applied to {universities} for this programme. Remove them, or send anyway.}} | {count, plural, =1{سبق أن قدّمت على هذا البرنامج في {universities}. احذفها، أو أرسل على أي حال.} other{سبق أن قدّمت على هذا البرنامج في {universities}. احذفها، أو أرسل على أي حال.}} | Review, duplicate warning |
 | `listSeparator` | `, ` (comma, space) | `، ` (Arabic comma, space) | joins names in a sentence (the already-applied notice); keep the trailing space |
-| `applyUniversitiesGone` | {count, plural, =1{1 university is no longer available and was removed. Check and send again.} other{{count} universities are no longer available and were removed. Check and send again.}} | {count, plural, =1{لم تعد جامعة واحدة متاحة فأُزيلت. راجع طلبك وأرسله مجدداً.} =2{لم تعد جامعتان متاحتين فأُزيلتا. راجع طلبك وأرسله مجدداً.} few{لم تعد {count} جامعات متاحة فأُزيلت. راجع طلبك وأرسله مجدداً.} many{لم تعد {count} جامعة متاحة فأُزيلت. راجع طلبك وأرسله مجدداً.} other{لم تعد {count} جامعة متاحة فأُزيلت. راجع طلبك وأرسله مجدداً.}} | Review, universities gone |
-| `leftCatalogueNotice` | {name} is no longer in the catalogue, so it was removed. | {name} لم يعد في الكتالوج، لذا أُزيل. | application, compare, Saved |
+| `applyUniversitiesGone` | {count, plural, =1{1 university is no longer available and was removed. Check and send again.} other{{count} universities are no longer available and were removed. Check and send again.}} | {count, plural, =1{لم تعد جامعة واحدة متاحة فأُزيلت. راجع طلبك وأرسله مجدداً.} =2{لم تعد جامعتان متاحتين فأُزيلتا. راجع طلبك وأرسله مجدداً.} few{لم تعد {count} جامعات متاحة فأُزيلت. راجع طلبك وأرسله مجدداً.} many{لم تعد {count} جامعة متاحة فأُزيلت. راجع طلبك وأرسله مجدداً.} other{لم تعد {count} جامعة متاحة فأُزيلت. راجع طلبك وأرسله مجدداً.}} | Review, several universities gone; one removed university shows `leftCatalogueNotice` with its name instead, so the `=1` forms are not shown today (Maro, 2026-11-12: name one, count many) |
+| `leftCatalogueNotice` | {name} is no longer in the catalogue, so it was removed. | {name} لم يعد في الكتالوج، لذا أُزيل. | application, compare, Saved; Review when one university is gone (named) |
 | `savedRemoveFailed` | Couldn’t remove this programme. Try again. | تعذّر إزالة هذا البرنامج. حاول مجدداً. | F.8 style, removal |
 | `savedRemoved` | Removed from Saved | أُزيل من المحفوظة | Saved, removal |
 | `savedUndo` | Undo | تراجع | Saved, removal |
@@ -40,3 +47,12 @@ languages. Strings marked "semantics" are read by screen readers only.
 | `compareRemoved` | Removed from compare | أُزيل من المقارنة | P.1, compare off |
 | `compareAdd` | Add {programme} to compare | إضافة {programme} إلى المقارنة | compare off (semantics) |
 | `compareRemove` | Remove {programme} at {university} from compare | إزالة {programme} في {university} من المقارنة | compare on, column remove (semantics); changed 2026-11-12 (Maro: name the university) |
+
+## Plural forms the frames don't draw
+
+The frames draw each counted string with one count (3 universities, 15 universities, 2 programmes).
+The other forms below use the frame's wording with the number agreed: English `=1` ("1 university"),
+Arabic `=1`, `=2`, `few` (3–10) and `many` (11–99). They are in the ARB files; Maro may check the
+Arabic ones. Keys: `applyContinue`, `applyFixCount`, `applyOfferCount`, `applySendTo`,
+`applySendingTo`, `applySentTitle`, `applyShowMore`, `applySwitchCurrent`, `savedCompareCount`,
+`savedCount`. The `=0` form of `applySwitchRemoved` and `applySwitchedNotice` is listed above.

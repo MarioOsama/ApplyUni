@@ -1341,10 +1341,6 @@
   "@programmeApply": {
     "description": "Main button in the bar fixed at the bottom of a programme's page (P.1)."
   },
-  "programmeApplyHint": "Free · about 3 minutes",
-  "@programmeApplyHint": {
-    "description": "Line under the Apply button (P.1). The 3 is shown with Western digits (0-9) in every language."
-  },
   "programmeImageLabel": "Image of {programme}",
   "@programmeImageLabel": {
     "description": "Read by screen readers for a programme's own image at the top of its page (P.10). programme is the programme's name as the server sends it; keep {programme} unchanged.",
@@ -1527,7 +1523,7 @@
   "@applyYourPick": {
     "description": "Tag on the university the student started from on Pick universities (AP.3)."
   },
-  "applyOfferingLine": "{place} · {fee} / year",
+  "applyOfferingLine": "{place} · {fee} / year",
   "@applyOfferingLine": {
     "description": "Second line of a university row on Pick universities (AP.3): its country (or its own spelling of the programme name) and its yearly fee. place and fee are as the server sends them; keep {place} and {fee} unchanged.",
     "placeholders": {
@@ -1548,7 +1544,7 @@
       }
     }
   },
-  "applyDoneSelected": "Done · {count} of 5 selected",
+  "applyDoneSelected": "Done · {count} of 5 selected",
   "@applyDoneSelected": {
     "description": "Button at the bottom of Pick universities (AP.3): closes it with the universities ticked. count is how many are ticked (0 to 5); keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
     "placeholders": {
@@ -1648,7 +1644,7 @@
       }
     }
   },
-  "applyProgrammeMeta": "{field} · {level}",
+  "applyProgrammeMeta": "{field} · {level}",
   "@applyProgrammeMeta": {
     "description": "Line under the programme name in the application sheet (AP.6) and on Review (AP.9): its field and level, as the app shows them elsewhere; keep {field} and {level} unchanged.",
     "placeholders": {
@@ -1664,7 +1660,7 @@
   "@applyAddUniversities": {
     "description": "Row in the application sheet (AP.6) that opens Pick universities. Hidden when 5 are chosen."
   },
-  "applyContinue": "{count, plural, =1{Continue · 1 university} other{Continue · {count} universities}}",
+  "applyContinue": "{count, plural, =1{Continue · 1 university} other{Continue · {count} universities}}",
   "@applyContinue": {
     "description": "Main button of the application sheet (AP.6): opens the form. keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
     "placeholders": {
@@ -1745,10 +1741,6 @@
   "@applyErrorPhoneEmpty": {
     "description": "Error under the phone field when it is empty (AP.8)."
   },
-  "applyErrorNoUniversities": "Pick at least one university.",
-  "@applyErrorNoUniversities": {
-    "description": "Message when the server answers that the application has no university (should not happen; the app checks first)."
-  },
   "applyReviewTitle": "Review",
   "@applyReviewTitle": {
     "description": "Title of the Review screen (AP.9), the last step before sending."
@@ -1770,7 +1762,7 @@
       }
     }
   },
-  "applyUniversitiesCount": "Universities · {count}",
+  "applyUniversitiesCount": "Universities · {count}",
   "@applyUniversitiesCount": {
     "description": "Heading of the universities section on Review (AP.9). keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
     "placeholders": {
@@ -1791,10 +1783,6 @@
         "type": "int"
       }
     }
-  },
-  "applySending": "Sending…",
-  "@applySending": {
-    "description": "Label of the send button while the application is being sent (AP.10); everything else is disabled."
   },
   "applySendFailedTitle": "We couldn’t send your application",
   "@applySendFailedTitle": {
@@ -2021,7 +2009,7 @@
       }
     }
   },
-  "compareTitle": "Compare · {count}",
+  "compareTitle": "Compare · {count}",
   "@compareTitle": {
     "description": "Title of the comparison (C.1). count is how many programmes it holds (1 to 3); keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
     "placeholders": {
@@ -2074,7 +2062,7 @@
   "@compareAddProgramme": {
     "description": "Empty third column of the comparison with 2 programmes (C.3): goes to Explore."
   },
-  "compareAdded": "Added to compare · {count} of 3",
+  "compareAdded": "Added to compare · {count} of 3",
   "@compareAdded": {
     "description": "Message after adding a programme to the comparison (C.4). count is how many it now holds (1 to 3); keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
     "placeholders": {

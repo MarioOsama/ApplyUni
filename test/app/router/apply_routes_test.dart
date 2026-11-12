@@ -241,6 +241,7 @@ void main() {
             refreshSelection: RefreshSelectionUseCase(repository),
             checkDuplicates: checkDuplicates,
             findArrived: MockFindArrivedApplicationUseCase(),
+            getProgramme: programmeStillListed(),
           );
         });
       // SelectionCubit is the fake Explore's (registerFakeExplore).
@@ -389,7 +390,7 @@ void main() {
       // Through the form, which keeps the draft Review shows.
       await tester.tap(find.widgetWithText(AppButton, 'Review'));
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Edit Universities · 2'));
+      await tester.tap(find.bySemanticsLabel('Edit Universities\u00A0· 2'));
       await tester.pumpAndSettle();
       expect(find.byType(PickUniversitiesPage), findsOneWidget);
       expect(find.byType(ShellPage, skipOffstage: false), findsOneWidget);

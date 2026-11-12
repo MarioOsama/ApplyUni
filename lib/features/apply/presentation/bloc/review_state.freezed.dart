@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ReviewState {
 
- Selection? get selection; ApplicationDraft? get draft; ProgrammeLabels get labels; ReviewStatus get status; SentApplication? get sent; Set<ApplyField>? get backToForm; UniversitiesRemovedNotice? get notice; DuplicateCheck get duplicates;
+ Selection? get selection; ApplicationDraft? get draft; ProgrammeLabels get labels; ReviewStatus get status; SentApplication? get sent; Set<ApplyField>? get backToForm; ReviewNotice? get notice; DuplicateCheck get duplicates;
 /// Create a copy of ReviewState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -41,7 +41,7 @@ abstract mixin class $ReviewStateCopyWith<$Res>  {
   factory $ReviewStateCopyWith(ReviewState value, $Res Function(ReviewState) _then) = _$ReviewStateCopyWithImpl;
 @useResult
 $Res call({
- Selection? selection, ApplicationDraft? draft, ProgrammeLabels labels, ReviewStatus status, SentApplication? sent, Set<ApplyField>? backToForm, UniversitiesRemovedNotice? notice, DuplicateCheck duplicates
+ Selection? selection, ApplicationDraft? draft, ProgrammeLabels labels, ReviewStatus status, SentApplication? sent, Set<ApplyField>? backToForm, ReviewNotice? notice, DuplicateCheck duplicates
 });
 
 
@@ -67,7 +67,7 @@ as ProgrammeLabels,status: null == status ? _self.status : status // ignore: cas
 as ReviewStatus,sent: freezed == sent ? _self.sent : sent // ignore: cast_nullable_to_non_nullable
 as SentApplication?,backToForm: freezed == backToForm ? _self.backToForm : backToForm // ignore: cast_nullable_to_non_nullable
 as Set<ApplyField>?,notice: freezed == notice ? _self.notice : notice // ignore: cast_nullable_to_non_nullable
-as UniversitiesRemovedNotice?,duplicates: null == duplicates ? _self.duplicates : duplicates // ignore: cast_nullable_to_non_nullable
+as ReviewNotice?,duplicates: null == duplicates ? _self.duplicates : duplicates // ignore: cast_nullable_to_non_nullable
 as DuplicateCheck,
   ));
 }
@@ -153,7 +153,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Selection? selection,  ApplicationDraft? draft,  ProgrammeLabels labels,  ReviewStatus status,  SentApplication? sent,  Set<ApplyField>? backToForm,  UniversitiesRemovedNotice? notice,  DuplicateCheck duplicates)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Selection? selection,  ApplicationDraft? draft,  ProgrammeLabels labels,  ReviewStatus status,  SentApplication? sent,  Set<ApplyField>? backToForm,  ReviewNotice? notice,  DuplicateCheck duplicates)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ReviewState() when $default != null:
 return $default(_that.selection,_that.draft,_that.labels,_that.status,_that.sent,_that.backToForm,_that.notice,_that.duplicates);case _:
@@ -174,7 +174,7 @@ return $default(_that.selection,_that.draft,_that.labels,_that.status,_that.sent
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Selection? selection,  ApplicationDraft? draft,  ProgrammeLabels labels,  ReviewStatus status,  SentApplication? sent,  Set<ApplyField>? backToForm,  UniversitiesRemovedNotice? notice,  DuplicateCheck duplicates)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Selection? selection,  ApplicationDraft? draft,  ProgrammeLabels labels,  ReviewStatus status,  SentApplication? sent,  Set<ApplyField>? backToForm,  ReviewNotice? notice,  DuplicateCheck duplicates)  $default,) {final _that = this;
 switch (_that) {
 case _ReviewState():
 return $default(_that.selection,_that.draft,_that.labels,_that.status,_that.sent,_that.backToForm,_that.notice,_that.duplicates);case _:
@@ -194,7 +194,7 @@ return $default(_that.selection,_that.draft,_that.labels,_that.status,_that.sent
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Selection? selection,  ApplicationDraft? draft,  ProgrammeLabels labels,  ReviewStatus status,  SentApplication? sent,  Set<ApplyField>? backToForm,  UniversitiesRemovedNotice? notice,  DuplicateCheck duplicates)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Selection? selection,  ApplicationDraft? draft,  ProgrammeLabels labels,  ReviewStatus status,  SentApplication? sent,  Set<ApplyField>? backToForm,  ReviewNotice? notice,  DuplicateCheck duplicates)?  $default,) {final _that = this;
 switch (_that) {
 case _ReviewState() when $default != null:
 return $default(_that.selection,_that.draft,_that.labels,_that.status,_that.sent,_that.backToForm,_that.notice,_that.duplicates);case _:
@@ -226,7 +226,7 @@ class _ReviewState extends ReviewState {
   return EqualUnmodifiableSetView(value);
 }
 
-@override final  UniversitiesRemovedNotice? notice;
+@override final  ReviewNotice? notice;
 @override@JsonKey() final  DuplicateCheck duplicates;
 
 /// Create a copy of ReviewState
@@ -255,7 +255,7 @@ abstract mixin class _$ReviewStateCopyWith<$Res> implements $ReviewStateCopyWith
   factory _$ReviewStateCopyWith(_ReviewState value, $Res Function(_ReviewState) _then) = __$ReviewStateCopyWithImpl;
 @override @useResult
 $Res call({
- Selection? selection, ApplicationDraft? draft, ProgrammeLabels labels, ReviewStatus status, SentApplication? sent, Set<ApplyField>? backToForm, UniversitiesRemovedNotice? notice, DuplicateCheck duplicates
+ Selection? selection, ApplicationDraft? draft, ProgrammeLabels labels, ReviewStatus status, SentApplication? sent, Set<ApplyField>? backToForm, ReviewNotice? notice, DuplicateCheck duplicates
 });
 
 
@@ -281,7 +281,7 @@ as ProgrammeLabels,status: null == status ? _self.status : status // ignore: cas
 as ReviewStatus,sent: freezed == sent ? _self.sent : sent // ignore: cast_nullable_to_non_nullable
 as SentApplication?,backToForm: freezed == backToForm ? _self._backToForm : backToForm // ignore: cast_nullable_to_non_nullable
 as Set<ApplyField>?,notice: freezed == notice ? _self.notice : notice // ignore: cast_nullable_to_non_nullable
-as UniversitiesRemovedNotice?,duplicates: null == duplicates ? _self.duplicates : duplicates // ignore: cast_nullable_to_non_nullable
+as ReviewNotice?,duplicates: null == duplicates ? _self.duplicates : duplicates // ignore: cast_nullable_to_non_nullable
 as DuplicateCheck,
   ));
 }

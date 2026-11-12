@@ -410,7 +410,7 @@ void main() {
 
         expect(
           textsOf('named').last.data,
-          '\u2068${s.name}\u2069 · ${s.subtitle}',
+          '\u2068${s.name}\u2069\u00A0· ${s.subtitle}',
         );
         expect(textsOf('nameOnly').last.data, '\u2068${s.name}\u2069');
         expect(textsOf('noSubtitle'), hasLength(1));

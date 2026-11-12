@@ -41,16 +41,25 @@ class CompareValueCell extends StatelessWidget {
   /// Opens the programme, for the programme row; null for a plain value.
   final VoidCallback? onOpen;
 
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
+  /// The space the cell keeps at both sides of its text.
+  static double get horizontalPadding => AppSpacing.s8 * 2;
+
+  /// The text style of programme [index]'s value in [row]: bold when the
+  /// values differ, grey when they are the same or missing.
+  ///
+  /// Public so the table can measure its longest words in the very style
+  /// they are drawn in.
+  static TextStyle styleOf(
+    BuildContext context,
+    ComparisonRow row,
+    int index,
+  ) {
     final text = context.appText;
     final colors = context.appColors;
-    final value = row.values[index];
     final isFee = row.kind == ComparisonRowKind.fee;
     // The fee row sits on Blush, where Slate misses AA (R6).
     final grey = isFee ? colors.textSecondaryOnTint : colors.textSecondary;
-    final style = switch (value) {
+    return switch (row.values[index]) {
       null => text.label.copyWith(
         fontWeight: AppFontWeights.regular,
         color: grey,
@@ -64,6 +73,13 @@ class CompareValueCell extends StatelessWidget {
         color: colors.textPrimary,
       ),
     };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final value = row.values[index];
+    final style = styleOf(context, row, index);
     final shown = value ?? l10n.compareNotListed;
     final cell = Padding(
       padding: EdgeInsetsDirectional.symmetric(

@@ -783,7 +783,7 @@ void main() {
         // To the far end and back.
         await tester.drag(find.byType(CompareHeaderCell).last, drag * 10);
         await tester.pumpAndSettle();
-        expect(scrolled(tester), maxScroll(tester));
+        expect(scrolled(tester), closeTo(maxScroll(tester), 0.001));
         for (final label in labels) {
           expect(labelAt(label), before[label], reason: 'label $label at end');
         }

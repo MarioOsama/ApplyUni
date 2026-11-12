@@ -17,8 +17,14 @@ import 'package:apply_uni_app/features/apply/domain/usecases/toggle_university_u
 import 'package:apply_uni_app/features/apply/domain/usecases/watch_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/pick_universities_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/selection_cubit.dart';
+import 'package:apply_uni_app/features/catalogue/domain/entities/catalogue_params.dart';
+import 'package:apply_uni_app/features/catalogue/domain/entities/programme_lookup.dart';
 import 'package:bloc_test/bloc_test.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
+
+import '../catalogue/catalogue_mocks.dart';
+import 'apply_samples.dart';
 
 /// Mocks of the apply feature's contracts and use cases (spec 006).
 class MockSelectionRepository extends Mock implements SelectionRepository {}
@@ -88,3 +94,14 @@ class MockCheckDuplicatesUseCase extends Mock
 /// See [FindArrivedApplicationUseCase].
 class MockFindArrivedApplicationUseCase extends Mock
     implements FindArrivedApplicationUseCase {}
+
+/// A programme lookup for Review (FR-034) that finds every programme, so a
+/// test that isn't about a programme leaving the catalogue is unaffected.
+MockGetProgrammeUseCase programmeStillListed() {
+  registerFallbackValue(const ProgrammeParams(programmeId: 0));
+  final getProgramme = MockGetProgrammeUseCase();
+  when(() => getProgramme(any())).thenAnswer(
+    (_) async => Right(ProgrammeFound(ApplySamples.programme(), null)),
+  );
+  return getProgramme;
+}

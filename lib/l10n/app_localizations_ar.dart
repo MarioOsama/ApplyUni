@@ -1047,9 +1047,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get programmeApply => 'قدّم على هذا البرنامج';
 
   @override
-  String get programmeApplyHint => 'مجاناً · 3 دقائق تقريباً';
-
-  @override
   String programmeImageLabel(String programme) {
     return 'صورة $programme';
   }
@@ -1214,7 +1211,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String applyOfferingLine(String place, String fee) {
-    return '$place · $fee / سنة';
+    return '$place · $fee / سنة';
   }
 
   @override
@@ -1233,7 +1230,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String applyDoneSelected(int count) {
-    return 'تم · $count من 5';
+    return 'تم · $count من 5';
   }
 
   @override
@@ -1299,7 +1296,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String applyProgrammeMeta(String field, String level) {
-    return '$field · $level';
+    return '$field · $level';
   }
 
   @override
@@ -1310,11 +1307,11 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'متابعة · $count جامعة',
-      many: 'متابعة · $count جامعة',
-      few: 'متابعة · $count جامعات',
-      two: 'متابعة · جامعتان',
-      one: 'متابعة · جامعة واحدة',
+      other: 'متابعة · $count جامعة',
+      many: 'متابعة · $count جامعة',
+      few: 'متابعة · $count جامعات',
+      two: 'متابعة · جامعتان',
+      one: 'متابعة · جامعة واحدة',
     );
     return '$_temp0';
   }
@@ -1387,9 +1384,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'أدخل رقم هاتف لتتمكّن الجامعات من التواصل معك.';
 
   @override
-  String get applyErrorNoUniversities => 'اختر جامعة واحدة على الأقل.';
-
-  @override
   String get applyReviewTitle => 'مراجعة';
 
   @override
@@ -1405,7 +1399,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String applyUniversitiesCount(int count) {
-    return 'الجامعات · $count';
+    return 'الجامعات · $count';
   }
 
   @override
@@ -1425,9 +1419,6 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get applySending => 'جارٍ الإرسال…';
 
   @override
   String get applySendFailedTitle => 'تعذّر إرسال طلبك';
@@ -1624,7 +1615,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String compareTitle(int count) {
-    return 'مقارنة · $count';
+    return 'مقارنة · $count';
   }
 
   @override
@@ -1663,7 +1654,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String compareAdded(int count) {
-    return 'أُضيف إلى المقارنة · $count من 3';
+    return 'أُضيف إلى المقارنة · $count من 3';
   }
 
   @override

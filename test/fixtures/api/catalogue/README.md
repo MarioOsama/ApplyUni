@@ -69,3 +69,7 @@ search tests (`contracts/apply-saved-api.md` §3). None is provisional.
 | `programs_q_two_pages_p1_200.json` | `GET /api/programs?q=Bachelor+of+Mechanical+Engineering+with+Honours&degree=5&page=1` | 17 hits, page 1 of 2 |
 | `programs_q_two_pages_p2_200.json` | `GET /api/programs?q=Bachelor+of+Mechanical+Engineering+with+Honours&degree=5&page=2` | the same, last page |
 | `programs_q_spaces_200.json` | `GET /api/programs?q=++diploma++in+accounting+&degree=6&page=1` | `q` with extra spaces: 0 hits, so the app sends the name trimmed |
+
+The search captures are listed in `test/features/catalogue/catalogue_fixtures.dart` and used by
+`test/features/apply/domain/usecases/find_offerings_usecase_test.dart` (finding the universities
+that offer a programme).

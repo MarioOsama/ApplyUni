@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
 import 'package:apply_uni_app/features/saved/data/saved_store.dart';
+import 'package:apply_uni_app/features/saved/domain/entities/saved_fetch.dart';
 import 'package:apply_uni_app/features/saved/domain/entities/saved_programme.dart';
 import 'package:apply_uni_app/features/saved/domain/entities/saved_state.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,7 +12,7 @@ import 'package:fpdart/fpdart.dart';
 import '../../apply/apply_samples.dart';
 import '../saved_samples.dart';
 
-SavedLoadResult _ok(List<SavedProgramme> rows) => Right(rows);
+SavedFetchResult _ok(List<SavedProgramme> rows) => Right(SavedFetch(rows));
 
 SavedLoaded _loaded(SavedStore store) => store.current as SavedLoaded;
 
@@ -48,9 +49,9 @@ void main() {
     });
 
     test('concurrent calls share one request', () async {
-      final completer = Completer<SavedLoadResult>();
+      final completer = Completer<SavedFetchResult>();
       var calls = 0;
-      Future<SavedLoadResult> fetch() {
+      Future<SavedFetchResult> fetch() {
         calls++;
         return completer.future;
       }
@@ -79,7 +80,7 @@ void main() {
       await loadRows([1]);
       final seen = <SavedState>[];
       store.changes.listen(seen.add);
-      final completer = Completer<SavedLoadResult>();
+      final completer = Completer<SavedFetchResult>();
 
       final refreshing = store.load(() => completer.future, refresh: true);
       expect(store.current, isA<SavedLoaded>());
@@ -92,8 +93,8 @@ void main() {
 
     test('a refresh while one is in flight starts a new one; the older '
         'answer is not applied', () async {
-      final first = Completer<SavedLoadResult>();
-      final second = Completer<SavedLoadResult>();
+      final first = Completer<SavedFetchResult>();
+      final second = Completer<SavedFetchResult>();
       final a = store.load(() => first.future);
       final b = store.load(() => second.future, refresh: true);
       expect(identical(a, b), isFalse);
@@ -130,6 +131,88 @@ void main() {
         expect(_ids(store), [1]);
       },
     );
+  });
+
+  group('left the catalogue (FR-034, PROVISIONAL shape)', () {
+    SavedFetchResult fetch(List<int> rows, List<int> left) => Right(
+      SavedFetch(
+        [for (final id in rows) SavedSamples.row(id, name: 'Name $id')],
+        leftCatalogueIds: left,
+      ),
+    );
+
+    List<int> leftOf(SavedStore s) => [
+      for (final row in _loaded(s).leftCatalogue) row.programmeId,
+    ];
+
+    test('a refresh that reports a held programme drops it and names it from '
+        'the previous list, once', () async {
+      await loadRows([1, 2, 3]);
+      final seen = <SavedState>[];
+      store.changes.listen(seen.add);
+
+      await store.load(() async => fetch([1, 3], [2]), refresh: true);
+
+      expect(_ids(store), [1, 3]);
+      expect(leftOf(store), [2]);
+      expect(_loaded(store).leftCatalogue.single.name, 'Diploma in Accounting');
+      expect(seen, hasLength(1), reason: 'one change carries it');
+      // Any later change no longer carries it.
+      store.removeOptimistic(1);
+      expect(leftOf(store), isEmpty);
+    });
+
+    test('several are named in the order the server reported them', () async {
+      await loadRows([1, 2, 3]);
+      await store.load(() async => fetch([2], [3, 1]), refresh: true);
+      expect(leftOf(store), [3, 1]);
+    });
+
+    test('a first load has no previous list: dropped silently', () async {
+      await store.load(() async => fetch([1], [2]));
+      expect(_ids(store), [1]);
+      expect(leftOf(store), isEmpty);
+    });
+
+    test('an id the previous list did not hold is dropped silently', () async {
+      await loadRows([1, 2]);
+      await store.load(() async => fetch([1, 2], [99]), refresh: true);
+      expect(leftOf(store), isEmpty);
+    });
+
+    test('a programme merely missing from the reply is not reported', () async {
+      await loadRows([1, 2, 3]);
+      await store.load(() async => fetch([1, 3], const []), refresh: true);
+      expect(_ids(store), [1, 3]);
+      expect(leftOf(store), isEmpty);
+    });
+
+    test('a failed refresh reports nothing and keeps the list', () async {
+      await loadRows([1, 2]);
+      await store.load(
+        () async => const Left(Failure.network()),
+        refresh: true,
+      );
+      expect(_ids(store), [1, 2]);
+      expect(leftOf(store), isEmpty);
+    });
+
+    test('a programme the student is removing is not "left"', () async {
+      await loadRows([1, 2]);
+      store.removeOptimistic(2);
+      await store.load(() async => fetch([1], [2]), refresh: true);
+      expect(leftOf(store), isEmpty);
+    });
+
+    test('a load that lands after a sign-out reports nothing', () async {
+      await loadRows([1, 2]);
+      final late = Completer<SavedFetchResult>();
+      final pending = store.load(() => late.future, refresh: true);
+      store.clear();
+      late.complete(fetch([1], [2]));
+      await pending;
+      expect(store.current, const SavedIdle());
+    });
   });
 
   group('optimistic add', () {
@@ -284,7 +367,7 @@ void main() {
   group('race guard: nothing started before a clear changes the store after '
       'it', () {
     test('a load that resolves after sign-out does not refill', () async {
-      final completer = Completer<SavedLoadResult>();
+      final completer = Completer<SavedFetchResult>();
       final pending = store.load(() => completer.future);
 
       await store.onSignedOut();
@@ -296,7 +379,7 @@ void main() {
 
     test('a failed load that resolves after expiry does not fail the '
         'store', () async {
-      final completer = Completer<SavedLoadResult>();
+      final completer = Completer<SavedFetchResult>();
       final pending = store.load(() => completer.future);
 
       await store.onSessionExpired();
@@ -309,7 +392,7 @@ void main() {
     test(
       "the next student's load is not overwritten by the old one",
       () async {
-        final old = Completer<SavedLoadResult>();
+        final old = Completer<SavedFetchResult>();
         final oldLoad = store.load(() => old.future);
         await store.onSignedOut();
         await loadRows([5]);

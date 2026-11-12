@@ -27,8 +27,11 @@ Notes
 - G.1: A.1's "Start exploring" is unchanged; the guest link sits under "I already have an account".
   **Dropped** (Maro, 2026-11-05): guests enter only from Sign in (G.2) and Create account.
 - G.3 actions: Sign in · Create an account · Stay as a guest. After signing in or signing up the
-  student returns to the same programme's Apply (P.6 until spec 007), with its P.1 behind it. Closing
-  the app in between forgets it. The sheet names the programme and university.
+  student returns to the application form (AP.7) with the universities they picked (spec 006;
+  until then it was P.6). The sheet opens at Continue on the selection sheet
+  ([`../apply/`](../apply/README.md) AP.6), and names the programme. Closing the app in between
+  forgets the selection. A guest's heart on P.1 opens F.9 in
+  [`../favourites/`](../favourites/README.md) instead, and returns to P.1 with the programme saved.
 - G.4–G.7 keep the tab visible and active, with Sign in (primary) and Create an account (outline).
   G.7 also keeps the language setting, which guests can change. G.6 opens from the bell on Explore
   (U.1); a signed-in student gets N.1 there instead

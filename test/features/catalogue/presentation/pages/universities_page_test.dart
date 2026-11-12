@@ -212,7 +212,7 @@ void main() {
       expect(find.byType(AppListRow), findsNWidgets(2));
       expect(
         find.text(
-          '${isolate('Kuala Lumpur')} · '
+          '${isolate('Kuala Lumpur')}\u00A0· '
           '${_en.universityFromFee(ltr('7000'))}',
         ),
         findsNWidgets(2),
@@ -746,6 +746,7 @@ void main() {
     expect(find.text(_en.universitiesCount(2)), findsOneWidget);
     expect(find.textContaining('null'), findsNothing);
     expect(find.textContaining(' · '), findsNothing);
+    expect(find.textContaining('\u00A0· '), findsNothing);
     expect(find.textContaining(RegExp(r'(^|\D)0(\D|$)')), findsNothing);
     expect(
       find.descendant(

@@ -185,3 +185,24 @@ transparent `Material` so it shows above a card's white; a null `onPressed` dims
 `disabledOpacity` and announces it disabled. It is the Saved row's Raspberry heart (F.1), moved out
 of `features/saved/` (`SavedRemoveHeart`) with no change to its look or behaviour. `AppIconButton`
 keeps the navy glyph on a circle. In the gallery's buttons section and `app_bare_icon_button_test.dart`.
+
+## Comparison column widths (Maro, 2026-11-12: fit the longest word; device check, C.1)
+
+`AppSizes.compareLabelWidth` (86) and `compareColumnMin` (88) are the minimums, still unscaled tokens, not
+the widths. Each column is widened just enough for its longest single word (every label, in the label
+column) to fit on one line at the current text scale and style, plus the cell's own padding (12 each
+side for a label, 8 for a value): no word is split across lines, at 360 pt or at text scale 1.3. The
+words are measured with `TextPainter` in the style the cell draws (`CompareValueCell.styleOf`), the
+`MediaQuery` text scaler and the text direction, in `compare_column_widths.dart`
+(`CompareColumnWidths.widestWord` and `.fit`). With room to spare the columns share the card's
+width equally, as before; otherwise the table is as wide as the words need and scrolls sideways, the
+labels pinned. The label column therefore reads about 95 at 1.0 ("Programme" needs 71 plus 24), and
+three columns still fit the 360 pt card at the 402 frame. Tests: `compare_column_widths_test.dart`.
+
+## `AppListRow` subtitle separator (Maro, 2026-11-12, device checks)
+
+`AppListRow`'s subtitle line joins its name and second value with ` · `; the space before the dot is
+now a no-break space (`\u00A0·`), so a wrapped line never starts with the dot (seen in Arabic at text
+scale 1.3, AP.9's programme card). Nothing else about the row changes. This is a core widget, so it
+also reaches spec 005's lists, which use `AppListRow` (Maro, 2026-11-12, from the T084 device checks).
+Covered by `test/core/widgets/app_list_row_test.dart`.

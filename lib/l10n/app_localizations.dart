@@ -1730,12 +1730,6 @@ abstract class AppLocalizations {
   /// **'Apply for this programme'**
   String get programmeApply;
 
-  /// Line under the Apply button (P.1). The 3 is shown with Western digits (0-9) in every language.
-  ///
-  /// In en, this message translates to:
-  /// **'Free · about 3 minutes'**
-  String get programmeApplyHint;
-
   /// Read by screen readers for a programme's own image at the top of its page (P.10). programme is the programme's name as the server sends it; keep {programme} unchanged.
   ///
   /// In en, this message translates to:
@@ -1943,7 +1937,7 @@ abstract class AppLocalizations {
   /// Second line of a university row on Pick universities (AP.3): its country (or its own spelling of the programme name) and its yearly fee. place and fee are as the server sends them; keep {place} and {fee} unchanged.
   ///
   /// In en, this message translates to:
-  /// **'{place} · {fee} / year'**
+  /// **'{place} · {fee} / year'**
   String applyOfferingLine(String place, String fee);
 
   /// Row at the end of the first five universities on Pick universities (AP.3): shows the rest. keep {count} unchanged, it is shown with Western digits (0-9) in every language.
@@ -1955,7 +1949,7 @@ abstract class AppLocalizations {
   /// Button at the bottom of Pick universities (AP.3): closes it with the universities ticked. count is how many are ticked (0 to 5); keep {count} unchanged, it is shown with Western digits (0-9) in every language.
   ///
   /// In en, this message translates to:
-  /// **'Done · {count} of 5 selected'**
+  /// **'Done · {count} of 5 selected'**
   String applyDoneSelected(int count);
 
   /// Bold line of the note on Pick universities when 5 are ticked (AP.4); the other rows are disabled.
@@ -2063,7 +2057,7 @@ abstract class AppLocalizations {
   /// Line under the programme name in the application sheet (AP.6) and on Review (AP.9): its field and level, as the app shows them elsewhere; keep {field} and {level} unchanged.
   ///
   /// In en, this message translates to:
-  /// **'{field} · {level}'**
+  /// **'{field} · {level}'**
   String applyProgrammeMeta(String field, String level);
 
   /// Row in the application sheet (AP.6) that opens Pick universities. Hidden when 5 are chosen.
@@ -2075,7 +2069,7 @@ abstract class AppLocalizations {
   /// Main button of the application sheet (AP.6): opens the form. keep {count} unchanged, it is shown with Western digits (0-9) in every language.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Continue · 1 university} other{Continue · {count} universities}}'**
+  /// **'{count, plural, =1{Continue · 1 university} other{Continue · {count} universities}}'**
   String applyContinue(int count);
 
   /// What a screen reader announces for the remove button on a university row (AP.6). Not shown on screen. university is its name; keep {university} unchanged.
@@ -2156,12 +2150,6 @@ abstract class AppLocalizations {
   /// **'Enter a phone number so the universities can reach you.'**
   String get applyErrorPhoneEmpty;
 
-  /// Message when the server answers that the application has no university (should not happen; the app checks first).
-  ///
-  /// In en, this message translates to:
-  /// **'Pick at least one university.'**
-  String get applyErrorNoUniversities;
-
   /// Title of the Review screen (AP.9), the last step before sending.
   ///
   /// In en, this message translates to:
@@ -2189,7 +2177,7 @@ abstract class AppLocalizations {
   /// Heading of the universities section on Review (AP.9). keep {count} unchanged, it is shown with Western digits (0-9) in every language.
   ///
   /// In en, this message translates to:
-  /// **'Universities · {count}'**
+  /// **'Universities · {count}'**
   String applyUniversitiesCount(int count);
 
   /// Note above the send button on Review (AP.9): what happens after sending.
@@ -2203,12 +2191,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{Send to 1 university} other{Send to {count} universities}}'**
   String applySendTo(int count);
-
-  /// Label of the send button while the application is being sent (AP.10); everything else is disabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Sending…'**
-  String get applySending;
 
   /// Title of the banner on Review when sending failed (AP.11).
   ///
@@ -2459,7 +2441,7 @@ abstract class AppLocalizations {
   /// Title of the comparison (C.1). count is how many programmes it holds (1 to 3); keep {count} unchanged, it is shown with Western digits (0-9) in every language.
   ///
   /// In en, this message translates to:
-  /// **'Compare · {count}'**
+  /// **'Compare · {count}'**
   String compareTitle(int count);
 
   /// Switch at the top of the comparison (C.1, C.2): hides the rows that are the same for every programme.
@@ -2531,7 +2513,7 @@ abstract class AppLocalizations {
   /// Message after adding a programme to the comparison (C.4). count is how many it now holds (1 to 3); keep {count} unchanged, it is shown with Western digits (0-9) in every language.
   ///
   /// In en, this message translates to:
-  /// **'Added to compare · {count} of 3'**
+  /// **'Added to compare · {count} of 3'**
   String compareAdded(int count);
 
   /// Message after taking a programme out of the comparison from its page.

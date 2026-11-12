@@ -26,7 +26,11 @@ final class SavedLoading extends SavedState {
 /// The list is loaded.
 final class SavedLoaded extends SavedState {
   /// Creates a [SavedLoaded].
-  const SavedLoaded(this.programmes, [this.pending = const {}]);
+  const SavedLoaded(
+    this.programmes, [
+    this.pending = const {},
+    this.leftCatalogue = const [],
+  ]);
 
   /// The saved programmes, newest first.
   final List<SavedProgramme> programmes;
@@ -34,6 +38,12 @@ final class SavedLoaded extends SavedState {
   /// The programme ids with a save or remove in flight: their hearts are
   /// disabled.
   final Set<int> pending;
+
+  /// The rows the previous list held that this list lost because their
+  /// programme left the catalogue (spec 006 FR-034): carried by the one
+  /// state a load made, so a listener can say so once. Empty in every state
+  /// after it, and when there was no previous list to name them from.
+  final List<SavedProgramme> leftCatalogue;
 
   /// Whether programme [programmeId] is in the list.
   bool contains(int programmeId) =>
@@ -43,7 +53,7 @@ final class SavedLoaded extends SavedState {
   bool isPending(int programmeId) => pending.contains(programmeId);
 
   @override
-  List<Object?> get props => [programmes, pending];
+  List<Object?> get props => [programmes, pending, leftCatalogue];
 }
 
 /// The first load failed; asking again retries.

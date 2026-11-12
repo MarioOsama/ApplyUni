@@ -53,6 +53,7 @@ Rules applied to every 005 string:
 |---|---|---|---|
 | "Log in" | "Log in to apply", "Log in to keep a shortlist", … | "Sign in to apply", "Sign in to keep a shortlist", … | Spec Clarifications 2026-11-07: the app says "Sign in" everywhere, as in 003–004 |
 | Digits in Arabic copy | Eastern Arabic: "٢٥٦٥ برنامجاً", "عرض الكل ٢٨", "٣ دقائق" | Western: "2,565 برنامجاً", "عرض الكل 28", "3 دقائق" | FR-037, 002's decision kept by 003–004. Explore's count has a thousands comma in both languages |
+| P.1 caption "Free · about 3 minutes" (`programmeApplyHint`) | drawn in 005 | replaced 2026-11-12 by spec 006 AP.1: "Next: pick up to 5 universities that offer it" (`applyNextHint`); the old key is removed | Spec 006 AP.1 |
 | Catalogue names in Arabic (university, programme, field, level, country) | translated: "٢٨ جامعة في ماليزيا", "تقدّم دبلومه في هذا المجال" | as the server sends them: "28 جامعة في Malaysia", "تقدّم Diploma في هذا المجال" | The catalogue has no Arabic names yet (G.8's note says so); the `{country}`, `{level}` and `{field}` placeholders print the server's text |
 | "Open Saved" (U.9), "Ask a counsellor" (U.3), sentences about saved items working offline | shown | hidden or dropped; no key | FR-036: 005 keeps nothing offline, Saved is spec 006 and contact is spec 011 |
 | P.4 Compare | drawn | no keys | Spec 006 |

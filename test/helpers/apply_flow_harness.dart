@@ -173,6 +173,7 @@ final class ApplyFlowHarness {
           refreshSelection: RefreshSelectionUseCase(repository),
           checkDuplicates: checkDuplicates,
           findArrived: MockFindArrivedApplicationUseCase(),
+          getProgramme: programmeStillListed(),
         ),
       );
     registerFakeExplore();

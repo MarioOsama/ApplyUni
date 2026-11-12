@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_colors_extension.dart';
 import 'package:apply_uni_app/core/theme/app_radii.dart';
@@ -8,6 +9,7 @@ import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_strokes.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/features/compare/domain/entities/compared_programme.dart';
+import 'package:apply_uni_app/features/compare/presentation/widgets/compare_column_widths.dart';
 import 'package:apply_uni_app/features/compare/presentation/widgets/compare_header_cell.dart';
 import 'package:apply_uni_app/features/compare/presentation/widgets/compare_pinned_row.dart';
 import 'package:apply_uni_app/features/compare/presentation/widgets/compare_value_cell.dart';
@@ -25,8 +27,10 @@ import 'package:flutter/material.dart';
 /// table scrolls sideways with the labels fixed at the start (FR-031). In
 /// Arabic the label is at the right and the columns run right to left.
 ///
-/// The label and column minimum widths follow the text scale, so a label
-/// like "Programme" never wraps mid-word.
+/// The label and column minimum widths follow the text scale, and each
+/// column is widened just enough for its longest word to fit on one line
+/// (`CompareColumnWidths`; Maro, 2026-11-12), so "Programme" or "Software"
+/// is never split across lines.
 ///
 /// For a screen reader each row reads as its label, then each programme's
 /// value prefixed with its university ("APU, 5800"), so the columns stay
@@ -72,8 +76,8 @@ class _CompareTableViewState extends State<CompareTableView> {
     final scaler = MediaQuery.textScalerOf(context);
     final labelWidth = scaler.scale(AppSizes.compareLabelWidth);
     final minColumn = scaler.scale(AppSizes.compareColumnMin);
-    final count = math.max(1, widget.programmes.length);
     final rows = widget.table.visibleRows;
+    final needs = _needs(context, rows);
     return Container(
       decoration: BoxDecoration(
         color: AppColors.white,
@@ -84,11 +88,14 @@ class _CompareTableViewState extends State<CompareTableView> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           // The card's width when the columns fit; else as wide as they need.
-          final width = math.max(
-            constraints.maxWidth,
-            labelWidth + count * minColumn,
+          final widths = CompareColumnWidths.fit(
+            available: constraints.maxWidth,
+            labelMin: labelWidth,
+            columnMin: minColumn,
+            labelNeed: needs.label,
+            columnNeeds: needs.columns,
           );
-          final columnWidth = (width - labelWidth) / count;
+          final width = math.max(constraints.maxWidth, widths.total);
           return SingleChildScrollView(
             controller: _controller,
             scrollDirection: Axis.horizontal,
@@ -101,8 +108,8 @@ class _CompareTableViewState extends State<CompareTableView> {
                 children: [
                   ComparePinnedRow(
                     controller: _controller,
-                    labelWidth: labelWidth,
-                    columnWidth: columnWidth,
+                    labelWidth: widths.label,
+                    columnWidths: widths.columns,
                     label: const SizedBox.shrink(),
                     cells: [
                       for (final entry in widget.programmes)
@@ -115,7 +122,7 @@ class _CompareTableViewState extends State<CompareTableView> {
                     ],
                   ),
                   for (var r = 0; r < rows.length; r++)
-                    _row(context, rows[r], labelWidth, columnWidth, r),
+                    _row(context, rows[r], widths, r),
                 ],
               ),
             ),
@@ -125,11 +132,44 @@ class _CompareTableViewState extends State<CompareTableView> {
     );
   }
 
+  // The space around a row label, which its column's width must leave.
+  double get _labelPadding => AppSpacing.s12;
+
+  /// What the longest word of each column asks for, padding included.
+  ({double label, List<double> columns}) _needs(
+    BuildContext context,
+    List<ComparisonRow> rows,
+  ) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    final notListed = context.l10n.compareNotListed;
+    double word(String text, TextStyle style) => CompareColumnWidths.widestWord(
+      text,
+      style,
+      scaler: scaler,
+      direction: direction,
+    );
+    final labelStyle = context.appText.label;
+    var label = 0.0;
+    for (final row in rows) {
+      label = math.max(label, word(row.label, labelStyle));
+    }
+    final columns = <double>[];
+    for (var i = 0; i < widget.programmes.length; i++) {
+      var widest = 0.0;
+      for (final row in rows) {
+        final style = CompareValueCell.styleOf(context, row, i);
+        widest = math.max(widest, word(row.values[i] ?? notListed, style));
+      }
+      columns.add(widest + CompareValueCell.horizontalPadding);
+    }
+    return (label: label + 2 * _labelPadding, columns: columns);
+  }
+
   Widget _row(
     BuildContext context,
     ComparisonRow row,
-    double labelWidth,
-    double columnWidth,
+    CompareColumnWidths widths,
     int position,
   ) {
     final isFee = row.kind == ComparisonRowKind.fee;
@@ -137,8 +177,8 @@ class _CompareTableViewState extends State<CompareTableView> {
     return ComparePinnedRow(
       key: ValueKey(row.kind),
       controller: _controller,
-      labelWidth: labelWidth,
-      columnWidth: columnWidth,
+      labelWidth: widths.label,
+      columnWidths: widths.columns,
       // The table's last row has the card's own border under it.
       divider: position < widget.table.visibleRows.length - 1,
       // Blush in every frame: the fee is what students compare first.
@@ -146,7 +186,7 @@ class _CompareTableViewState extends State<CompareTableView> {
       label: Semantics(
         container: true,
         child: Padding(
-          padding: EdgeInsetsDirectional.all(AppSpacing.s12),
+          padding: EdgeInsetsDirectional.all(_labelPadding),
           child: Align(
             alignment: AlignmentDirectional.centerStart,
             child: Text(

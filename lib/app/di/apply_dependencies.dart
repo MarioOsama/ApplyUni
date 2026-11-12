@@ -160,6 +160,7 @@ void registerApplyDependencies(GetIt sl) {
         refreshSelection: sl(),
         checkDuplicates: sl(),
         findArrived: sl(),
+        getProgramme: sl(),
       ),
     );
   sl<UserDataCleaner>().register(store);

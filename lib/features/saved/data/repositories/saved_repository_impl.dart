@@ -8,6 +8,7 @@ import 'package:apply_uni_app/features/saved/data/datasources/saved_remote_data_
 import 'package:apply_uni_app/features/saved/data/models/wishlist_item_model.dart';
 import 'package:apply_uni_app/features/saved/data/saved_store.dart';
 import 'package:apply_uni_app/features/saved/domain/entities/save_outcome.dart';
+import 'package:apply_uni_app/features/saved/domain/entities/saved_fetch.dart';
 import 'package:apply_uni_app/features/saved/domain/entities/saved_programme.dart';
 import 'package:apply_uni_app/features/saved/domain/entities/saved_state.dart';
 import 'package:apply_uni_app/features/saved/domain/repositories/saved_repository.dart';
@@ -46,11 +47,18 @@ class SavedRepositoryImpl implements SavedRepository {
   Future<Either<Failure, List<SavedProgramme>>> load({bool refresh = false}) =>
       _store.load(_fetch, refresh: refresh);
 
-  // An item whose programme is gone is dropped (data-model §3.1).
-  Future<Either<Failure, List<SavedProgramme>>> _fetch() async {
+  // An item whose programme is gone is dropped (data-model §3.1) and
+  // reported by id, so the store can name it from the previous list
+  // (FR-034). PROVISIONAL: it rests on the never-captured `program: null`.
+  Future<Either<Failure, SavedFetch>> _fetch() async {
     try {
       final items = await _remote.list();
-      return Right(WishlistItemModel.toEntities(items));
+      return Right(
+        SavedFetch(
+          WishlistItemModel.toEntities(items),
+          leftCatalogueIds: WishlistItemModel.leftCatalogueIds(items),
+        ),
+      );
     } on Object catch (e) {
       _logger.warning('Saved list failed: ${e.runtimeType}');
       return Left(_failureOf(e));

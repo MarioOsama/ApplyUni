@@ -1,0 +1,220 @@
+import 'dart:convert';
+
+import 'package:apply_uni_app/core/logging/redactor.dart';
+import 'package:apply_uni_app/core/utils/country_option.dart';
+import 'package:apply_uni_app/core/utils/phone_input.dart';
+import 'package:apply_uni_app/features/apply/data/models/apply_request_model.dart';
+import 'package:apply_uni_app/features/apply/data/models/past_application_model.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/applicant_prefill.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/application_draft.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/apply_params.dart';
+import 'package:apply_uni_app/features/apply/presentation/bloc/apply_form_state.dart';
+import 'package:apply_uni_app/features/apply/presentation/bloc/full_name_input.dart';
+import 'package:apply_uni_app/features/apply/presentation/bloc/review_state.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'apply_fixtures.dart';
+import 'apply_samples.dart';
+
+/// Spec 006 FR-033 / research R14: the student's name and phone never reach
+/// a log line or Sentry, neither through the redactor (the request body and
+/// `mine` replies) nor through `toString` of the values that hold them.
+void main() {
+  const redactor = Redactor();
+
+  const name = 'Test Learner';
+  const phoneDigits = '1000000000';
+  const phoneE164 = '+201000000000';
+  const email = 'student@example.com';
+  const userId = '11111111-2222-3333-4444-555555555555';
+
+  final secrets = [name, 'Test', 'Learner', phoneDigits, phoneE164, email];
+
+  void expectNoSecret(String text, Iterable<String> values) {
+    for (final secret in values) {
+      expect(text, isNot(contains(secret)), reason: 'leaked "$secret"');
+    }
+  }
+
+  group('Redactor on the apply traffic (R14)', () {
+    final params = ApplyParams(
+      fullName: name,
+      phoneE164: phoneE164,
+      programmeId: 29,
+      programmeName: 'Diploma in Accounting',
+      universityIds: const [1, 5],
+    );
+
+    test('the request body shows no name and no phone', () {
+      final body = ApplyRequestModel.fromParams(params).toJson();
+
+      final redacted = redactor.redact(body)! as Map<Object?, Object?>;
+
+      expect(redacted['fullName'], Redactor.placeholder);
+      expect(redacted['phone'], Redactor.placeholder);
+      expect(redacted['programName'], Redactor.placeholder);
+      expectNoSecret('$redacted', secrets);
+      // What is not personal stays readable for debugging.
+      expect(redacted['programId'], '29');
+      expect(redacted['universityIds'], [1, 5]);
+    });
+
+    test('the raw JSON text of the body keeps no name or phone word', () {
+      final text = jsonEncode(ApplyRequestModel.fromParams(params).toJson());
+
+      expectNoSecret(redactor.redactText(text), secrets);
+    });
+
+    test('the request body as the interceptor logs it shows no name', () {
+      // The logging interceptor decodes a JSON text and redacts by key, so a
+      // name with a space cannot be cut at the space.
+      final text = jsonEncode(ApplyRequestModel.fromParams(params).toJson());
+
+      final logged = jsonEncode(redactor.redact(jsonDecode(text)));
+
+      expectNoSecret(logged, secrets);
+    });
+
+    for (final fixtureName in [
+      'mine_one_200',
+      'mine_one_two_universities_200',
+      'mine_list_PROVISIONAL',
+    ]) {
+      test('a `mine` reply ($fixtureName) shows no name and no phone', () {
+        final body = applyFixtureBody(fixtureName)! as Map<String, Object?>;
+        final data = body['data'];
+        final records = [
+          if (data is List) ...data.cast<Map<String, Object?>>(),
+          if (data is Map<String, Object?>) data,
+        ];
+        expect(records, isNotEmpty);
+
+        // The interceptor decodes a JSON text and redacts by key.
+        final logged = jsonEncode(
+          redactor.redact(jsonDecode(jsonEncode(body))),
+        );
+
+        for (final record in records) {
+          final personal = [
+            for (final key in ['fullName', 'phone', 'uniName'])
+              // Per word: a cut at a space must not leave a name readable.
+              ...(record[key]! as String).split(RegExp(r'[\s,]+')),
+          ];
+          expect(personal, isNotEmpty);
+          expectNoSecret(logged, personal.where((w) => w.length > 2));
+        }
+      });
+    }
+  });
+
+  group('toString hides the name, the phone and the email (R14)', () {
+    const country = CountryOption(
+      iso: 'EG',
+      dialCode: '20',
+      nameEn: 'Egypt',
+      nameAr: 'مصر',
+    );
+
+    test('ApplicationDraft', () {
+      const draft = ApplicationDraft(
+        ownerUserId: userId,
+        fullName: name,
+        phoneDigits: phoneDigits,
+      );
+
+      expectNoSecret(draft.toString(), [...secrets, userId]);
+    });
+
+    test('ApplicantPrefill', () {
+      const prefill = ApplicantPrefill(
+        ownerUserId: userId,
+        fullName: name,
+        countryIso: 'EG',
+        phoneDigits: phoneDigits,
+      );
+
+      expectNoSecret(prefill.toString(), [...secrets, userId]);
+    });
+
+    test('ApplyParams and the request model', () {
+      final params = ApplyParams(
+        fullName: name,
+        phoneE164: phoneE164,
+        programmeId: 29,
+        programmeName: 'Diploma in Accounting',
+        universityIds: const [1],
+      );
+
+      expectNoSecret(params.toString(), secrets);
+      expectNoSecret(ApplyRequestModel.fromParams(params).toString(), secrets);
+    });
+
+    test('PastApplicationModel', () {
+      const model = PastApplicationModel(
+        id: 'record-1',
+        fullName: name,
+        phone: phoneE164,
+        programName: 'Diploma in Accounting',
+      );
+
+      expectNoSecret(model.toString(), secrets);
+    });
+
+    test('the form inputs and the form state', () {
+      const nameInput = FullNameInput.dirty(name);
+      const phoneInput = PhoneInput.dirty(PhoneValue(digits: phoneDigits));
+      const state = ApplyFormState(
+        ownerUserId: userId,
+        fullName: nameInput,
+        phone: phoneInput,
+        country: country,
+        showErrors: true,
+      );
+
+      expectNoSecret(nameInput.toString(), secrets);
+      expectNoSecret(phoneInput.toString(), secrets);
+      expectNoSecret(state.toString(), [...secrets, userId]);
+      expectNoSecret(
+        state.copyWith(selection: ApplySamples.selection([1, 5])).toString(),
+        [...secrets, userId],
+      );
+    });
+
+    test('the review state, with and without a draft', () {
+      const draft = ApplicationDraft(
+        ownerUserId: userId,
+        fullName: name,
+        phoneDigits: phoneDigits,
+      );
+
+      for (final state in [
+        const ReviewState(draft: draft),
+        ReviewState(
+          selection: ApplySamples.selection([1, 5]),
+          draft: draft,
+          status: ReviewStatus.failed,
+        ),
+        ReviewState(
+          selection: ApplySamples.selection(),
+          draft: draft,
+          status: ReviewStatus.sending,
+        ),
+      ]) {
+        expectNoSecret(state.toString(), [...secrets, userId]);
+      }
+    });
+
+    test('Student', () {
+      const student = Student(
+        firstName: 'Test',
+        lastName: 'Learner',
+        email: email,
+        phoneNumber: phoneE164,
+        userId: userId,
+      );
+
+      expectNoSecret(student.toString(), [...secrets, userId]);
+    });
+  });
+}

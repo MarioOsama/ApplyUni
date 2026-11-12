@@ -23,6 +23,11 @@ import 'package:go_router/go_router.dart';
 ///   without a real email;
 /// - a link to the Catalogue screens, spec 005's screens in every state
 ///   without the server;
+/// - a link to the Apply screens, spec 006's apply flow in every state
+///   without an account or the server;
+/// - a link to the Saved screens and one to the Compare screens, spec 006's
+///   Saved tab, heart and comparison in every state without an account or
+///   the server;
 /// - "Open location", which goes to any app location, as opening a
 ///   university or programme by its identifier would (spec 005, US6);
 /// - "Simulate session expiry", which ends the session as a 401 on the
@@ -113,6 +118,27 @@ class DevToolsPage extends StatelessWidget {
                   leading: const AppRowLeading.icon(AppIcons.building2),
                   trailing: AppRowTrailing.chevron,
                   onTap: () => context.pushNamed(AppRoutes.devCatalogue),
+                ),
+                AppListRow(
+                  title: 'Apply screens',
+                  subtitle: 'Every 006 apply screen and state, no server',
+                  leading: const AppRowLeading.icon(AppIcons.fileText),
+                  trailing: AppRowTrailing.chevron,
+                  onTap: () => context.pushNamed(AppRoutes.devApply),
+                ),
+                AppListRow(
+                  title: 'Saved screens',
+                  subtitle: 'Every 006 Saved screen and state, no server',
+                  leading: const AppRowLeading.icon(AppIcons.heart),
+                  trailing: AppRowTrailing.chevron,
+                  onTap: () => context.pushNamed(AppRoutes.devSaved),
+                ),
+                AppListRow(
+                  title: 'Compare screens',
+                  subtitle: 'Every 006 Compare screen and state, no server',
+                  leading: const AppRowLeading.icon(AppIcons.columns3),
+                  trailing: AppRowTrailing.chevron,
+                  onTap: () => context.pushNamed(AppRoutes.devCompare),
                 ),
               ],
             ),

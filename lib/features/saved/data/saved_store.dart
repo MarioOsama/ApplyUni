@@ -2,12 +2,16 @@ import 'dart:async';
 
 import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
+import 'package:apply_uni_app/features/saved/domain/entities/saved_fetch.dart';
 import 'package:apply_uni_app/features/saved/domain/entities/saved_programme.dart';
 import 'package:apply_uni_app/features/saved/domain/entities/saved_state.dart';
 import 'package:fpdart/fpdart.dart';
 
 /// What a load hands back.
 typedef SavedLoadResult = Either<Failure, List<SavedProgramme>>;
+
+/// What the request a load runs answers.
+typedef SavedFetchResult = Either<Failure, SavedFetch>;
 
 /// Holds the student's Saved list in memory for the session (spec 006,
 /// research R4 and R9), and tells listeners about each change.
@@ -21,6 +25,13 @@ typedef SavedLoadResult = Either<Failure, List<SavedProgramme>>;
 /// resolves, so it can never refill or change the list of whoever signs in
 /// next. Writes read [generation] before their optimistic step and hand it
 /// back with their closing step.
+///
+/// **Left the catalogue** (FR-034). When a load lands over a loaded list,
+/// the programmes the server reports without details (`SavedFetch`) are
+/// named from that previous list, and the new `SavedLoaded` carries them
+/// once in `leftCatalogue`. With no previous list, or an id it doesn't hold,
+/// the item is dropped silently. A programme merely missing from the reply
+/// (removed on another phone) is never reported.
 class SavedStore implements UserDataScope {
   final StreamController<SavedState> _changes =
       StreamController<SavedState>.broadcast(sync: true);
@@ -52,7 +63,7 @@ class SavedStore implements UserDataScope {
   /// is no longer current (the store was cleared, or a newer load started)
   /// is returned to its caller but never applied.
   Future<SavedLoadResult> load(
-    Future<SavedLoadResult> Function() fetch, {
+    Future<SavedFetchResult> Function() fetch, {
     bool refresh = false,
   }) {
     final state = _state;
@@ -72,22 +83,25 @@ class SavedStore implements UserDataScope {
   }
 
   Future<SavedLoadResult> _run(
-    Future<SavedLoadResult> Function() fetch,
+    Future<SavedFetchResult> Function() fetch,
     int generation,
     int seq,
   ) async {
-    final result = await fetch();
+    final fetched = await fetch();
+    final result = fetched.map((f) => f.programmes);
     if (generation != _generation || seq != _loadSeq) return result;
-    return result.match(
+    return fetched.match(
       (failure) {
         final state = _state;
         if (state is! SavedLoaded) _setState(SavedFailed(failure));
-        return result;
+        return Left(failure);
       },
-      (rows) {
-        _setState(_merge(rows));
+      (fetch) {
+        _setState(_merge(fetch.programmes, fetch.leftCatalogueIds));
         final state = _state;
-        return Right(state is SavedLoaded ? state.programmes : rows);
+        return Right(
+          state is SavedLoaded ? state.programmes : fetch.programmes,
+        );
       },
     );
   }
@@ -95,10 +109,13 @@ class SavedStore implements UserDataScope {
   // The server's list, with the writes still in flight kept on top of it:
   // an add the server may not list yet stays, a removal it may not have
   // applied yet stays removed. Their rollbacks then still find their place.
-  SavedLoaded _merge(List<SavedProgramme> rows) {
+  SavedLoaded _merge(List<SavedProgramme> rows, List<int> leftIds) {
     final before = _state;
     final pending = before is SavedLoaded ? before.pending : const <int>{};
-    if (pending.isEmpty) return SavedLoaded(List.unmodifiable(rows));
+    final left = _named(before, leftIds);
+    if (pending.isEmpty) {
+      return SavedLoaded(List.unmodifiable(rows), const {}, left);
+    }
     final local = (before as SavedLoaded).programmes;
     final merged = [
       for (final row in local)
@@ -110,7 +127,22 @@ class SavedStore implements UserDataScope {
             local.any((l) => l.programmeId == row.programmeId))
           row,
     ];
-    return SavedLoaded(List.unmodifiable(merged), Set.unmodifiable(pending));
+    return SavedLoaded(
+      List.unmodifiable(merged),
+      Set.unmodifiable(pending),
+      left,
+    );
+  }
+
+  // The rows of [before] that [leftIds] name, in the server's order. A row
+  // with a write in flight is the student's own doing, so it is not one.
+  List<SavedProgramme> _named(SavedState before, List<int> leftIds) {
+    if (before is! SavedLoaded || leftIds.isEmpty) return const [];
+    return List.unmodifiable([
+      for (final id in leftIds)
+        for (final row in before.programmes)
+          if (row.programmeId == id && !before.isPending(id)) row,
+    ]);
   }
 
   /// Puts [row] into the loaded list at [at] (0 is the top; clamped to the

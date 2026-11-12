@@ -93,6 +93,35 @@ void main() {
       );
       await repository.load();
       expect(_ids(store), [367, 29]);
+      // A first load has no previous list to name it from.
+      expect(_loaded(store).leftCatalogue, isEmpty);
+    });
+
+    test('the PROVISIONAL null-programme item of a held programme: dropped '
+        'and named from the list before the refresh (FR-034)', () async {
+      await loadThree();
+      api.adapter.enqueue(
+        savedResponse('wishlist_item_null_program_PROVISIONAL'),
+      );
+
+      await repository.load(refresh: true);
+
+      expect(_ids(store), [367, 29]);
+      final left = _loaded(store).leftCatalogue;
+      expect(left.map((r) => r.programmeId), [272]);
+      // The name is the one the previous list had, not the reply's.
+      expect(left.single.name, 'Diploma in Accounting');
+    });
+
+    test('a programme missing from the reply (removed elsewhere) is dropped '
+        'with no notice', () async {
+      await loadThree();
+      api.adapter.enqueue(savedResponse('wishlist_list_empty_200'));
+
+      await repository.load(refresh: true);
+
+      expect(_ids(store), isEmpty);
+      expect(_loaded(store).leftCatalogue, isEmpty);
     });
 
     test('wishlist_no_token_401: UnauthorizedFailure, state failed', () async {

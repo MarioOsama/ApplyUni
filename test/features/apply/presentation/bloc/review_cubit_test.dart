@@ -19,11 +19,15 @@ import 'package:apply_uni_app/features/apply/domain/usecases/remove_university_u
 import 'package:apply_uni_app/features/apply/domain/usecases/watch_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/apply_form_state.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/review_cubit.dart';
+import 'package:apply_uni_app/features/catalogue/domain/entities/catalogue_params.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/level.dart';
+import 'package:apply_uni_app/features/catalogue/domain/entities/programme_lookup.dart';
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../../catalogue/catalogue_mocks.dart';
 import '../../apply_mocks.dart';
 import '../../apply_samples.dart';
 
@@ -53,12 +57,14 @@ void main() {
   late MockFindOfferingsUseCase findOfferings;
   late MockCheckDuplicatesUseCase checkDuplicates;
   late MockFindArrivedApplicationUseCase findArrived;
+  late MockGetProgrammeUseCase getProgramme;
 
   setUpAll(() {
     registerFallbackValue(_expected);
     registerFallbackValue(<Offering>[]);
     registerFallbackValue(ApplySamples.selection());
     registerFallbackValue(<String>{});
+    registerFallbackValue(const ProgrammeParams(programmeId: 0));
     registerFallbackValue(
       FindOfferingsParams(
         subject: ApplySamples.programme(),
@@ -77,6 +83,12 @@ void main() {
     findOfferings = MockFindOfferingsUseCase();
     checkDuplicates = MockCheckDuplicatesUseCase();
     findArrived = MockFindArrivedApplicationUseCase();
+    getProgramme = MockGetProgrammeUseCase();
+    when(
+      () => getProgramme(any()),
+    ).thenAnswer(
+      (_) async => Right(ProgrammeFound(ApplySamples.programme(), null)),
+    );
     when(
       () => checkDuplicates(any()),
     ).thenAnswer((_) async => DuplicateCheck.unchecked);
@@ -106,6 +118,7 @@ void main() {
       refreshSelection: RefreshSelectionUseCase(repository),
       checkDuplicates: checkDuplicates,
       findArrived: findArrived,
+      getProgramme: getProgramme,
     );
     addTearDown(cubit.close);
     return cubit;
@@ -163,6 +176,70 @@ void main() {
       expect(repository.current, before);
       expect(cubit.state.status, ReviewStatus.ready);
     });
+  });
+
+  group('the programme left the catalogue (FR-034)', () {
+    ProgrammeParams params() => const ProgrammeParams(
+      programmeId: 29,
+      refresh: true,
+    );
+
+    blocTest<ReviewCubit, ReviewState>(
+      'not found: the notice names the programme, then the selection and '
+      'the draft are cleared',
+      setUp: () => when(
+        () => getProgramme(any()),
+      ).thenAnswer((_) async => const Right(ProgrammeNotFound())),
+      build: build,
+      act: (cubit) => cubit.init(),
+      expect: () => [
+        isA<ReviewState>().having((s) => s.notice, 'notice', isNull),
+        isA<ReviewState>().having(
+          (s) => s.notice,
+          'notice',
+          isA<ProgrammeLeftNotice>().having(
+            (n) => n.name,
+            'name',
+            'Diploma in Accounting',
+          ),
+        ),
+        isA<ReviewState>()
+            .having((s) => s.selection, 'selection', isNull)
+            .having((s) => s.notice, 'notice', isA<ProgrammeLeftNotice>()),
+      ],
+      verify: (cubit) {
+        verify(() => getProgramme(params())).called(1);
+        expect(repository.current, isNull);
+        expect(repository.draft, isNull);
+      },
+    );
+
+    blocTest<ReviewCubit, ReviewState>(
+      'a network failure: the selection is kept and nothing is said',
+      setUp: () => when(
+        () => getProgramme(any()),
+      ).thenAnswer((_) async => const Left(Failure.network())),
+      build: build,
+      act: (cubit) => cubit.init(),
+      verify: (cubit) {
+        expect(cubit.state.notice, isNull);
+        expect(cubit.state.selection?.count, 3);
+        expect(repository.current?.count, 3);
+        expect(repository.draft, _draft);
+      },
+    );
+
+    blocTest<ReviewCubit, ReviewState>(
+      'found: nothing changes',
+      build: build,
+      act: (cubit) => cubit.init(),
+      verify: (cubit) {
+        verify(() => getProgramme(params())).called(1);
+        expect(cubit.state.notice, isNull);
+        expect(repository.current?.count, 3);
+        expect(repository.draft, _draft);
+      },
+    );
   });
 
   group('send (FR-014)', () {
@@ -320,7 +397,12 @@ void main() {
         await cubit.send();
         await pumpEventQueue();
         expect(cubit.state.status, ReviewStatus.ready);
-        expect(cubit.state.notice?.count, 1);
+        expect(
+          cubit.state.notice,
+          isA<UniversitiesRemovedNotice>()
+              .having((n) => n.count, 'count', 1)
+              .having((n) => n.names, 'names', ['University 2']),
+        );
         expect(
           [for (final o in repository.current!.universities) o.universityId],
           [1, 3],
@@ -338,7 +420,16 @@ void main() {
         final cubit = build();
         await cubit.send();
         await pumpEventQueue();
-        expect(cubit.state.notice?.count, 3);
+        expect(
+          cubit.state.notice,
+          isA<UniversitiesRemovedNotice>()
+              .having((n) => n.count, 'count', 3)
+              .having(
+                (n) => n.names,
+                'names',
+                ['University 1', 'University 2', 'University 3'],
+              ),
+        );
         expect(repository.current, isNull);
         expect(cubit.state.selection, isNull);
       },

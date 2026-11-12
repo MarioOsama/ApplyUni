@@ -42,3 +42,18 @@ the test sends on dev). Credentials, tokens and the sign-in requests are not kep
 | File | Why |
 |---|---|
 | `mine_list_PROVISIONAL.json` | Today `Application/mine` returns **one object**, because the server keeps one application per student and replaces it on every send. The backend team is asked to keep one record per send and list them (`specs/006-apply-saved-compare/backend-note.md`). This file is the two captured `data` objects of `mine_one_200.json` and `mine_one_two_universities_200.json` put in an array: the shape the app expects after that change. The app reads `data` as a list **or** one object. Replace this file with a real capture once the change is live; spec 006 can't ship to the stores before that (CLAUDE.md §15). |
+
+## Tests that use them
+
+`test/features/apply/apply_fixtures.dart` lists every file (the 11 captures in
+`applyFixtureNames`, the PROVISIONAL one in `applyProvisionalFixtureNames`);
+`apply_fixtures_test.dart` checks the folder and the list agree (12 files, README excepted), that
+each file has `status`, `headers` and `body`, and that a capture's status matches its name.
+Parsed and replayed by `data/models/apply_models_test.dart`, `data/models/past_application_model_test.dart`,
+`data/datasources/apply_remote_data_source_test.dart` and `data/repositories/apply_repository_impl_test.dart`
+(all under `test/features/apply/`); `no_pii_in_logs_test.dart` pushes the send and `mine` bodies
+through the redactor.
+
+**Release blocker (CLAUDE.md §15, row 006):** `mine_list_PROVISIONAL.json` is the only file here
+that is not a real capture. Spec 006 can't ship to the stores until the backend keeps one record per
+send, `Application/mine` returns them as a list, and this file is replaced by that capture.

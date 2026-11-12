@@ -60,6 +60,19 @@ final class SavedProgrammeGoneEffect extends SavedEffect {
   final String name;
 }
 
+/// The list was read again and the programmes called [names] are no longer
+/// in the catalogue, so they left it (FR-034).
+///
+/// **PROVISIONAL**: the server's way of saying so (a wishlist item with
+/// `program: null`) was never captured; re-check it when it is.
+final class SavedLeftCatalogueEffect extends SavedEffect {
+  /// Creates the effect for the programmes called [names], in list order.
+  SavedLeftCatalogueEffect(this.names);
+
+  /// The names of the programmes that left, as the list last showed them.
+  final List<String> names;
+}
+
 /// A pull to refresh failed; the list on screen stays.
 final class SavedRefreshFailedEffect extends SavedEffect {
   /// Creates the effect for [failure].

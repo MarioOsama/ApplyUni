@@ -54,6 +54,15 @@ void showSavedEffect(BuildContext context, SavedEffect effect) {
         message: l10n.leftCatalogueNotice(ltr(name)),
         tone: AppSnackbarTone.neutral,
       );
+    case SavedLeftCatalogueEffect(:final names):
+      // One notice for each; the last stays on screen.
+      for (final name in names) {
+        showAppSnackbar(
+          context,
+          message: l10n.leftCatalogueNotice(ltr(name)),
+          tone: AppSnackbarTone.neutral,
+        );
+      }
     case SavedRefreshFailedEffect(:final failure):
       showAppSnackbar(
         context,

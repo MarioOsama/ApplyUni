@@ -306,7 +306,8 @@ void main() {
             find.descendant(
               of: _rowOf(id),
               matching: _text(
-                '${isolate('APU')} · ${l10n.programmeFeePerYear(ltr('5800'))}',
+                '${isolate('APU')}\u00A0· '
+                '${l10n.programmeFeePerYear(ltr('5800'))}',
               ),
             ),
             findsOneWidget,

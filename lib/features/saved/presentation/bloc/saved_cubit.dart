@@ -285,6 +285,17 @@ class SavedCubit extends Cubit<SavedListState> {
     }
     final next = _stateOf(saved, state);
     emit(effect == null ? next : next.copyWith(effect: effect));
+    // A load that lost rows to the catalogue says so once (FR-034), after
+    // the state that shows the list without them.
+    if (saved is SavedLoaded && saved.leftCatalogue.isNotEmpty) {
+      emit(
+        state.copyWith(
+          effect: SavedLeftCatalogueEffect([
+            for (final row in saved.leftCatalogue) row.name,
+          ]),
+        ),
+      );
+    }
   }
 
   // [saved] as the page shows it, keeping [base]'s effect and its pick mode,

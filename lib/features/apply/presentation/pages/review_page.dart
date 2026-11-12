@@ -4,6 +4,7 @@ import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
+import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/utils/phone_rules.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/application_draft.dart';
@@ -108,9 +109,18 @@ class _ReviewPageState extends State<ReviewPage> {
   void _showNotice(BuildContext context, ReviewState state) {
     final notice = state.notice;
     if (notice == null) return;
+    final l10n = context.l10n;
     showAppSnackbar(
       context,
-      message: context.l10n.applyUniversitiesGone(notice.count),
+      message: switch (notice) {
+        UniversitiesRemovedNotice(:final count, :final names) =>
+          count == 1
+              ? l10n.leftCatalogueNotice(ltr(names.single))
+              : l10n.applyUniversitiesGone(count),
+        ProgrammeLeftNotice(:final name) => l10n.leftCatalogueNotice(
+          ltr(name),
+        ),
+      },
       tone: AppSnackbarTone.neutral,
     );
   }
@@ -119,8 +129,9 @@ class _ReviewPageState extends State<ReviewPage> {
   Widget build(BuildContext context) {
     return MultiBlocListener(
       listeners: [
-        // The notice first: removing the last university also ends the
-        // selection, and the notice must still show (FR-034).
+        // The notice first: removing the last university, or a programme
+        // that left, also ends the selection, and the notice must still
+        // show (FR-034).
         BlocListener<ReviewCubit, ReviewState>(
           listenWhen: (before, after) =>
               !identical(before.notice, after.notice),

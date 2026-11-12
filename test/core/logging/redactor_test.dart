@@ -473,6 +473,54 @@ void main() {
       }
     });
 
+    test('a quoted value is masked whole, spaces included', () {
+      expect(
+        redactor.redactText('{"fullName":"Test Learner"}'),
+        '{"fullName":"$redacted"}',
+      );
+      expect(
+        redactor.redactText("{'fullName': 'Test Al Learner'}"),
+        "{'fullName': '$redacted'}",
+      );
+    });
+
+    test('an escaped quote does not end a quoted value', () {
+      const input = r'{"fullName":"Test \"Nick\" Learner","step":2}';
+      expect(
+        redactor.redactText(input),
+        '{"fullName":"$redacted","step":2}',
+      );
+    });
+
+    test('a multi-word value next to other keys keeps them readable', () {
+      expect(
+        redactor.redactText(
+          '{"programId":"29","fullName":"Test Learner","phone":"+20 100",'
+          ' "universityIds":[1,5]}',
+        ),
+        '{"programId":"29","fullName":"$redacted","phone":"$redacted",'
+        ' "universityIds":[1,5]}',
+      );
+    });
+
+    test('an unterminated quote masks the rest of the text', () {
+      expect(
+        redactor.redactText('name="Test Learner and more'),
+        'name="$redacted',
+      );
+    });
+
+    test('an unquoted value still ends at whitespace', () {
+      expect(
+        redactor.redactText('fullName=Test Learner later'),
+        'fullName=$redacted Learner later',
+      );
+      expect(
+        redactor.redactText('token: abc def'),
+        'token: $redacted def',
+      );
+    });
+
     test('a value inside a redacted value is not scanned again', () {
       expect(
         redactor.redactText('password=a:b:c done'),

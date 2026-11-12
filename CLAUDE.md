@@ -375,7 +375,7 @@ fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-fr
 | 003 | Auth & session (login, student register, guest, logout)    | `Auth/login`, `Auth/create`, `Auth/logout`                                         | 🟡     |
 | 004 | Password recovery & change password                        | `Auth/forgot-password`, `verify-otp`, `reset-password`, `change-password`          | 🟡     |
 | 005 | University & programme discovery                           | `Universities`; dev only (see below): `departments`, `degrees`, `programs`        | 🟡     |
-| 006 | Multi-select apply, favourite programmes & compare         | `Application/apply`, `Application/mine` (read only: duplicate warning), `Wishlist` (list, add, remove), `Dropdowns/Countries`; reuses 005's `programs` (with `q`), `programs/{id}`, `Universities` | ⬜     |
+| 006 | Multi-select apply, favourite programmes & compare         | `Application/apply`, `Application/mine` (read only: duplicate warning), `Wishlist` (list, add, remove), `Dropdowns/Countries`; reuses 005's `programs` (with `q`), `programs/{id}`, `Universities` | 🟡     |
 | 007 | My applications & status, and my documents (upload, list, delete) | `Application/mine`, `Dropdowns/ClientStatuses`, `RequestStatuses`, `Data/upload`, `Data/files`, `Data/delete-file` | ⬜     |
 | 008 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`) | ⬜     |
 | 009 | Profile, settings, contact us & account deletion           | `ContactUs/PostContactUs`, account-deletion endpoint (being built by backend)      | ⬜     |
@@ -389,7 +389,10 @@ on Windows), Maro's design review of A.10–A.13 (T077) and the `Universities` g
 stopwatch timing of a real password change (SC-006).
 005 waits on Maro's review of the Claude-drawn frames, the strings and the plan-time decisions
 (T075), its iOS simulator run (T076; no iOS simulator on Linux) and the prod catalogue blocker
-below.
+below. 006 waits on its device checks (T084: the dev server answered 503 from 13:35 on 2026-11-12,
+so quickstart scenarios 1–8 have not run; the dev previews passed; no iOS simulator on Linux),
+Maro's review of the Claude-drawn and token-drawn frames and the strings (T085) and the release
+blocker below.
 
 Blocker for 003's guest mode: `GET Universities` answers `401` without a session on prod
 (checked 2026-11-05). The dev server answers it without a session since 2026-11-05, so guests
@@ -413,6 +416,8 @@ endpoint.
 
 ## Changelog
 
+- 2026-11-12 — status only, no rule change (stays v1.15): §15 row 006 → 🟡, with what it waits on.
+  Spec 006, T086, approved by Maro.
 - 2026-11-10 — status only, no rule change (stays v1.15): §15 gains the 006 release blocker (one
   application per student on the server; `countryCode` fails). Maro chose "backend changes to
   one record per send" during spec 006's plan. Row 006 also lists the reuse of 005's `programs`

@@ -40,3 +40,15 @@ Every endpoint needs a session: without one the server answers 401 with no body.
 | File | Why |
 |---|---|
 | `wishlist_item_null_program_PROVISIONAL.json` | Hand-made from `wishlist_list_three_200.json` with the oldest item's `program` set to `null`. Never captured: it pins the rule "an item whose programme is gone is dropped" (data-model §3.1). Replace it with a capture if the server ever sends one. |
+
+## Tests that use them
+
+`test/features/saved/saved_fixtures.dart` lists every file and `saved_fixtures_test.dart` checks
+the folder and the list agree. Parsed and replayed by
+`test/features/saved/data/models/wishlist_models_test.dart`,
+`data/datasources/saved_remote_data_source_test.dart` and
+`data/repositories/saved_repository_impl_test.dart`; the router flow tests
+(`test/app/router/guest_save_flow_test.dart`, `tab_root_page_test.dart`,
+`saved_compare_flow_test.dart`) answer their `Wishlist` requests with them.
+`wishlist_item_null_program_PROVISIONAL.json` is not a capture, but it blocks nothing: it only pins
+the rule for an item whose programme is gone.

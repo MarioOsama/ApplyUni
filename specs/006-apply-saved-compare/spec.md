@@ -417,7 +417,9 @@ C.6. Signed in, open Saved → Compare, pick 2: C.3 with those 2.
   working with data already loaded.
 - **Duplicate taps** on Apply, Continue, Send, a heart or a compare button act once.
 - **A university or programme leaves the catalogue** (not found when next loaded): it is removed
-  from the selection, the comparison and the Saved view, with a short notice naming it. A saved
+  from the selection, the comparison and the Saved view, with a short notice naming it (on Review, when a
+  send's check removes several universities at once, the notice counts them instead of naming them; Maro,
+  2026-11-12: name one, count many). A saved
   programme the catalogue no longer has is shown with what the account holds, or dropped with the
   notice if nothing can be shown; it never crashes.
 - **The selected programme leaves the catalogue**: the selection is cleared with a notice.
@@ -567,7 +569,9 @@ C.6. Signed in, open Saved → Compare, pick 2: C.3 with those 2.
 - **FR-033**: The full name, phone, application contents and saved programmes MUST NOT appear in
   logs or crash reports.
 - **FR-034**: A university or programme missing from the catalogue when next loaded MUST be removed
-  from the selection and the comparison with a notice, and handled in Saved as the Edge Cases say.
+  from the selection and the comparison with a notice, and handled in Saved as the Edge Cases say. On
+  Review, one removed university is named and several are counted (Maro, 2026-11-12: name one, count
+  many).
 
 ### Key Entities
 

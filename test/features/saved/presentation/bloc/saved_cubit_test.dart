@@ -272,6 +272,44 @@ void main() {
     });
   });
 
+  group('left the catalogue (FR-034)', () {
+    test('a list that lost rows to the catalogue shows one effect with '
+        'their names, after the list without them', () async {
+      final cubit = openWith([one, two, three]);
+      final states = <SavedListState>[];
+      cubit.stream.listen(states.add);
+
+      current = SavedLoaded([one], const {}, [two, three]);
+      store.add(current);
+      await pumpEventQueue();
+
+      expect(states.first.programmes, [one]);
+      expect(states.first.effect, isNull);
+      expect(states.last.programmes, [one]);
+      expect(
+        states.last.effect,
+        isA<SavedLeftCatalogueEffect>().having(
+          (e) => e.names,
+          'names',
+          ['Two', 'Three'],
+        ),
+      );
+    });
+
+    test('a list that lost none shows no effect', () {
+      final cubit = openWith([one, two]);
+      setList([one]);
+      expect(cubit.state.effect, isNull);
+    });
+
+    test('a cubit opened after the load does not replay it', () {
+      current = SavedLoaded([one], const {}, [two]);
+      final cubit = build();
+      addTearDown(cubit.close);
+      expect(cubit.state.effect, isNull);
+    });
+  });
+
   group('remove', () {
     test('the row goes at once and "Removed" carries it and its index, while '
         'the request is still out', () async {

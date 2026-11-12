@@ -178,12 +178,14 @@ class AppListRow extends StatelessWidget implements AppListCardRow {
     final colors = context.appColors;
     final name = subtitleName;
     final sub = subtitle;
-    // The export's ` · ` separator, between two values of any language.
+    // The export's ` · ` separator, between two values of any language. The
+    // space before the dot is a no-break space, so a wrapped line never
+    // starts with the dot (Arabic at text scale 1.3).
     final subtitleLine = switch ((name, sub)) {
       (null, null) => null,
       (final String n, null) => isolate(n),
       (null, final String s) => s,
-      (final String n, final String s) => '${isolate(n)} · $s',
+      (final String n, final String s) => '${isolate(n)}\u00A0· $s',
     };
 
     final texts = Column(

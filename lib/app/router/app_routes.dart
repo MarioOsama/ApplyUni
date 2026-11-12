@@ -333,6 +333,24 @@ abstract final class AppRoutes {
   /// Path of the dev-only Catalogue screens, on the root navigator.
   static const String devCataloguePath = '/dev/catalogue';
 
+  /// Name of the dev-only Apply screens (spec 006, T079).
+  static const String devApply = 'devApply';
+
+  /// Path of the dev-only Apply screens, on the root navigator.
+  static const String devApplyPath = '/dev/apply';
+
+  /// Name of the dev-only Saved screens (spec 006, T079).
+  static const String devSaved = 'devSaved';
+
+  /// Path of the dev-only Saved screens, on the root navigator.
+  static const String devSavedPath = '/dev/saved';
+
+  /// Name of the dev-only Compare screens (spec 006, T079).
+  static const String devCompare = 'devCompare';
+
+  /// Path of the dev-only Compare screens, on the root navigator.
+  static const String devComparePath = '/dev/compare';
+
   /// Name stem of the dev-only sample sub-screen nested in each tab.
   ///
   /// go_router rejects two routes with the same name, and this sub-screen

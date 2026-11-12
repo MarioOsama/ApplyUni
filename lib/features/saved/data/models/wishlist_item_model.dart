@@ -70,6 +70,14 @@ abstract class WishlistItemModel with _$WishlistItemModel {
     for (final item in items) ?item.toEntity(),
   ];
 
+  /// The programme ids of the items in [items] whose programme is gone
+  /// (`program` is null), in the server's order: the rows [toEntities]
+  /// drops. **PROVISIONAL**, like the shape itself.
+  static List<int> leftCatalogueIds(List<WishlistItemModel> items) => [
+    for (final item in items)
+      if (item.program == null) item.programId,
+  ];
+
   static String? _trimmedOrNull(String? value) {
     final trimmed = value?.trim();
     return trimmed == null || trimmed.isEmpty ? null : trimmed;

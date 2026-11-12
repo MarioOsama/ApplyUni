@@ -26,15 +26,37 @@ enum ReviewStatus {
   sent,
 }
 
-/// "{n} universities are no longer available and were removed" (FR-034).
+/// A notice Review shows once, when something the application named has
+/// left the catalogue (FR-034).
 ///
-/// Compared by identity, so the same count twice still shows twice.
-class UniversitiesRemovedNotice {
-  /// Creates the notice for [count] removed universities.
-  UniversitiesRemovedNotice(this.count);
+/// Compared by identity, so the same notice twice still shows twice.
+sealed class ReviewNotice {
+  const ReviewNotice();
+}
+
+/// Universities left the catalogue and were removed (FR-034).
+///
+/// One removed university is named; several are only counted (Maro,
+/// 2026-11-12: name one, count many).
+final class UniversitiesRemovedNotice extends ReviewNotice {
+  /// Creates the notice for the universities called [names].
+  UniversitiesRemovedNotice(this.names);
+
+  /// The removed universities' names, as the selection spelled them.
+  final List<String> names;
 
   /// How many were removed.
-  final int count;
+  int get count => names.length;
+}
+
+/// "{name} is no longer in the catalogue": the selection ends with it
+/// (FR-034).
+final class ProgrammeLeftNotice extends ReviewNotice {
+  /// Creates the notice for the programme called [name].
+  ProgrammeLeftNotice(this.name);
+
+  /// The programme's name, as the catalogue spelled it.
+  final String name;
 }
 
 /// Review (AP.9 – AP.12; spec 006 US4, FR-013 – FR-016).
@@ -47,7 +69,7 @@ abstract class ReviewState with _$ReviewState {
   /// page then goes back to the form). [sent] is set with
   /// [ReviewStatus.sent]. [backToForm] holds the fields the server
   /// rejected: the page returns them to the form (FR-016). [notice] is the
-  /// last "removed" notice to show. [duplicates] is what the duplicate
+  /// last notice to show. [duplicates] is what the duplicate
   /// check found (FR-017); use [alreadyApplied] to read the marks.
   const factory ReviewState({
     Selection? selection,
@@ -56,7 +78,7 @@ abstract class ReviewState with _$ReviewState {
     @Default(ReviewStatus.ready) ReviewStatus status,
     SentApplication? sent,
     Set<ApplyField>? backToForm,
-    UniversitiesRemovedNotice? notice,
+    ReviewNotice? notice,
     @Default(DuplicateCheck.unchecked) DuplicateCheck duplicates,
   }) = _ReviewState;
 

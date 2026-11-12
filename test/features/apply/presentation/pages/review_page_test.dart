@@ -133,6 +133,7 @@ void main() {
       refreshSelection: RefreshSelectionUseCase(repository),
       checkDuplicates: checkDuplicates,
       findArrived: findArrived,
+      getProgramme: programmeStillListed(),
     );
     addTearDown(cubit.close);
     await cubit.init();
@@ -284,7 +285,10 @@ void main() {
       await pumpReview(tester);
       await tester.tap(_button(_en.applySendTo(3)));
       await tester.pumpAndSettle();
-      expect(find.text(_en.applyUniversitiesGone(1)), findsOneWidget);
+      expect(
+        find.text(_en.leftCatalogueNotice(ltr('University 2'))),
+        findsOneWidget,
+      );
       expect(find.text(isolate('University 2')), findsNothing);
       expect(find.text(_en.applyUniversitiesCount(2)), findsOneWidget);
       expect(_button(_en.applySendTo(2)), findsOneWidget);

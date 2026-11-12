@@ -15,8 +15,9 @@ import 'package:flutter/material.dart';
 /// the label's edge instead of drawn under it. Both follow the controller
 /// without rebuilding the cells.
 ///
-/// The label's slot takes [labelWidth]; each cell takes [columnWidth]. In
-/// Arabic the label sits at the right, and the first programme next to it.
+/// The label's slot takes [labelWidth]; each cell takes its entry of
+/// [columnWidths]. In Arabic the label sits at the right, and the first
+/// programme next to it.
 class ComparePinnedRow extends StatelessWidget {
   /// Creates a row of [label] and [cells].
   const ComparePinnedRow({
@@ -24,7 +25,7 @@ class ComparePinnedRow extends StatelessWidget {
     required this.label,
     required this.labelWidth,
     required this.cells,
-    required this.columnWidth,
+    required this.columnWidths,
     this.background,
     this.divider = true,
     super.key,
@@ -39,11 +40,11 @@ class ComparePinnedRow extends StatelessWidget {
   /// The width of the label's slot.
   final double labelWidth;
 
-  /// One widget per programme, each given [columnWidth].
+  /// One widget per programme, each given its width from [columnWidths].
   final List<Widget> cells;
 
-  /// The width of each programme's column.
-  final double columnWidth;
+  /// The width of each programme's column, one per cell.
+  final List<double> columnWidths;
 
   /// The row's fill (the fee row's Blush), or null for the card's white.
   final Color? background;
@@ -101,7 +102,7 @@ class ComparePinnedRow extends StatelessWidget {
                   children: [
                     for (var i = 0; i < cells.length; i++)
                       SizedBox(
-                        width: columnWidth,
+                        width: columnWidths[i],
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             border: i == 0

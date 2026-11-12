@@ -63,7 +63,8 @@ class ProgrammeDetailsBar extends StatelessWidget {
             label: context.l10n.programmeApply,
             onPressed: onApply,
             leading: slots?.programmeBarLeading?.call(context, programme),
-            caption: context.l10n.programmeApplyHint,
+            // AP.1 (spec 006) replaced 005's caption.
+            caption: context.l10n.applyNextHint,
           ),
       ],
     );

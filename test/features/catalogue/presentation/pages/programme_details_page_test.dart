@@ -278,7 +278,7 @@ void main() {
       expect(find.byType(AppBanner), findsOneWidget);
       expect(find.byType(EveryProgrammeLink), findsOneWidget);
       expect(apply(), findsOneWidget);
-      expect(find.text(_en.programmeApplyHint), findsOneWidget);
+      expect(find.text(_en.applyNextHint), findsOneWidget);
       expect(find.byIcon(AppIcons.heart), findsNothing);
 
       // In order down the page.

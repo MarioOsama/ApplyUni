@@ -22,6 +22,9 @@ import 'package:apply_uni_app/features/apply/domain/usecases/watch_selection_use
 import 'package:apply_uni_app/features/apply/presentation/bloc/apply_form_state.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/full_name_input.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/review_state.dart';
+import 'package:apply_uni_app/features/catalogue/domain/entities/catalogue_params.dart';
+import 'package:apply_uni_app/features/catalogue/domain/entities/programme_lookup.dart';
+import 'package:apply_uni_app/features/catalogue/domain/usecases/get_programme_usecase.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -53,6 +56,7 @@ class ReviewCubit extends Cubit<ReviewState> {
     required RefreshSelectionUseCase refreshSelection,
     required CheckDuplicatesUseCase checkDuplicates,
     required FindArrivedApplicationUseCase findArrived,
+    required GetProgrammeUseCase getProgramme,
   }) : _submit = submitApplication,
        _clearSelection = clearSelection,
        _removeUniversity = removeUniversity,
@@ -62,6 +66,7 @@ class ReviewCubit extends Cubit<ReviewState> {
        _refreshSelection = refreshSelection,
        _checkDuplicates = checkDuplicates,
        _findArrived = findArrived,
+       _getProgramme = getProgramme,
        super(
          ReviewState(
            selection: watchSelection.current,
@@ -80,6 +85,7 @@ class ReviewCubit extends Cubit<ReviewState> {
   final RefreshSelectionUseCase _refreshSelection;
   final CheckDuplicatesUseCase _checkDuplicates;
   final FindArrivedApplicationUseCase _findArrived;
+  final GetProgrammeUseCase _getProgramme;
   late final StreamSubscription<Selection?> _selection;
 
   // Set before the first await of a send, so a tap in the same frame sees
@@ -108,12 +114,36 @@ class ReviewCubit extends Cubit<ReviewState> {
   /// (T027's note under T040). Neither blocks the send; failures are
   /// ignored. It also runs the duplicate check (FR-017), which never
   /// holds the send back: a slow or failed check leaves nothing marked.
+  ///
+  /// It also looks the programme up again: one the catalogue no longer has
+  /// ends the selection with a notice (FR-034). It never holds the send
+  /// back either, and any other answer keeps everything.
   Future<void> init() async {
     await Future.wait([
       _loadLabels(),
       _refreshOfferings(),
       _runDuplicateCheck(),
+      _checkProgramme(),
     ]);
+  }
+
+  Future<void> _checkProgramme() async {
+    final selection = state.selection;
+    if (selection == null) return;
+    final subject = selection.subject;
+    final result = await _getProgramme(
+      ProgrammeParams(programmeId: subject.id, refresh: true),
+    );
+    if (isClosed || _sending || state.status == ReviewStatus.sent) return;
+    // Only a confirmed "not found"; a network, timeout or server failure
+    // proves nothing, so the selection stays and nothing is said.
+    if (result.toNullable() is! ProgrammeNotFound) return;
+    // The student may have switched programme while the lookup ran.
+    if (state.selection?.subject.id != subject.id) return;
+    // The notice first: clearing the selection leaves the page, which must
+    // still show it (FR-034, as in _onUniversitiesGone).
+    emit(state.copyWith(notice: ProgrammeLeftNotice(subject.name)));
+    _clearSelection();
   }
 
   Future<void> _runDuplicateCheck() async {
@@ -221,12 +251,17 @@ class ReviewCubit extends Cubit<ReviewState> {
       emit(state.copyWith(status: ReviewStatus.failed));
       return;
     }
+    // The names come from the offerings, which removing them drops.
+    final names = [
+      for (final o in selection.universities)
+        if (missing.contains(o.universityId)) o.universityName,
+    ];
     // The notice first: removing the last one ends the selection, and the
     // page then leaves with the notice shown (FR-034).
     emit(
       state.copyWith(
         status: ReviewStatus.ready,
-        notice: UniversitiesRemovedNotice(missing.length),
+        notice: UniversitiesRemovedNotice(names),
       ),
     );
     missing.forEach(_removeUniversity.call);

@@ -36,3 +36,34 @@ Notes
 - Values are illustrative (names, fees, study modes, the sixth university "INTI" and its
   placeholder logo). Universities offer different programme ids, so "the same programme" at
   several universities is matched by name; how is spec 006's research question.
+
+## As built (spec 006): where the app differs from the frames
+
+- C.1/C.3: the column head is `AppLogoTile.column` (40 pt logo, short university name); the
+  remove button's 48 x 48 tap area runs from the corner inward and overlaps the logo's top-end
+  corner (the glyph stays the frame's 16). Reading order is university, then remove.
+- C.3: the fees note shows with two programmes too (the frame leaves it out). The "Add a
+  programme" box is dashed through `dotted_border` (`AppStrokes.dashedOutline`; Maro approved the
+  package, 2026-11-12).
+- C.1 (3 columns) fits a 402 pt screen; at 360 pt the table scrolls sideways with the labels
+  pinned (`AppSizes.compareLabelWidth` 86, `compareColumnMin` 88).
+- C.4/C.5: the button is `AppIconButton.floating` with `selected`; C.5 also shows "View". Removing
+  from P.1 shows "Removed from compare" (no frame; strings in
+  `specs/006-apply-saved-compare/strings-for-review.md`). Removing a column shows no message.
+- C.6: "Open Saved" shows only for a signed-in student. Guests compare like students and never
+  trigger a `Wishlist` call.
+
+## Implemented by (spec 006)
+
+EN and AR alike. All paths are under `lib/`; features: `features/compare/presentation/`.
+
+| # | Files |
+|---|---|
+| C.1, C.3 | `features/compare/presentation/pages/compare_page.dart`, `features/compare/presentation/widgets/compare_table_view.dart`, `compare_pinned_row.dart`, `compare_header_cell.dart`, `compare_value_cell.dart`, `compare_remove_button.dart`, `compare_tap_area.dart`, `short_university_name.dart`, `comparison_text.dart`, `features/compare/presentation/bloc/compare_cubit.dart`, `compare_state.dart`, `core/widgets/app_logo_tile.dart` |
+| C.3's "Add a programme" | `features/compare/presentation/widgets/compare_add_programme_button.dart` |
+| C.2 (differences only) | `features/compare/presentation/widgets/comparison_table.dart` (the rows), `features/compare/presentation/pages/compare_page.dart` with `core/widgets/app_switch_row.dart` |
+| C.4, C.5 | `features/compare/presentation/widgets/compare_button.dart`, `features/compare/presentation/bloc/compare_button_cubit.dart`, `compare_button_state.dart`, `core/widgets/app_icon_button.dart`, `core/widgets/app_snackbar.dart`; plugged into P.1 by `app/router/catalogue_slot_builders.dart` (the `programmeHeroAction` slot) |
+| C.6 | `features/compare/presentation/widgets/compare_needs_more_view.dart` |
+| Route `/explore/compare` | `app/router/catalogue_routes.dart`, `app/router/app_routes.dart` (`comparePath`) |
+| From Saved (F.2) | `app/router/saved_compare_handoff.dart`, `features/compare/presentation/bloc/compare_picks_cubit.dart` |
+| Comparison data, in memory (no frame) | `features/compare/data/comparison_store.dart`, `features/compare/domain/`, `app/di/compare_dependencies.dart` |

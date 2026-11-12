@@ -54,7 +54,7 @@ Checked off only when all hold; not repeated per task.
 8. Generated files (`*.g.dart`, `*.freezed.dart`, `lib/l10n/app_localizations*.dart`) regenerated
    and left in the working tree.
 9. **No request to a real server** from tests or tools: `test/helpers/fake_http_client_adapter.dart`
-   and the fixtures only. Real requests happen only in the device checks (T091), with Maro's OK
+   and the fixtures only. Real requests happen only in the device checks (T084), with Maro's OK
    for the account first.
 10. No package added (plan, Technical Context). Nothing committed unless Maro asks.
 
@@ -911,8 +911,9 @@ C.6.
   extend `apply_routes_test.dart` or `catalogue_routes_test.dart`.
   - Implement notes: One horizontal scroller; each row pins its label by offsetting it with the
     scroll and clipping the cells at its edge (mutation-tested at 360 in en and ar). Unscaled
-    tokens `AppSizes.compareLabelWidth` (86) and `compareColumnMin` (88): 3 columns fit at 402,
-    scroll at 360. Header logo 36 (`AppLogoTile.bar`; frame 40); the remove button has its own 48
+    tokens `AppSizes.compareLabelWidth` (86) and `compareColumnMin` (88) are the minimums: each
+    column is widened for its longest word (Maro, 2026-11-12: fit the longest word;
+    `compare_column_widths.dart`), 3 columns still fit at 402, scroll at 360. Header logo 36 (`AppLogoTile.bar`; frame 40); the remove button has its own 48
     band; C.3's add button is solid, not dashed (`dotted_border` isn't in pubspec). C.6 draws the
     remaining card; "Open Saved" only with `onOpenSaved`, which the route passes for a signed-in
     student. Router test: `compare_routes_test.dart`.
@@ -953,38 +954,81 @@ C.6.
 
 ## Phase 11: Polish & cross-cutting
 
-- [ ] T077 FR-034 end to end: a programme or university missing on the next load is removed from
+- [X] T077 FR-034 end to end: a programme or university missing on the next load is removed from
   the selection, the comparison and the Saved view with the notice. Test:
   `test/features/left_the_catalogue_flow_test.dart`.
+  *Notes (implement)*: audit — the comparison (refresh and the Saved hand-off) and the
+  universities (at the send, R7) already removed with the notice. Two gaps closed:
+  - **Selected programme gone** (Edge Cases): `ReviewCubit.init` looks the programme up again
+    (`GetProgrammeUseCase`, `refresh: true`); a confirmed `ProgrammeNotFound` shows
+    `leftCatalogueNotice` (`ProgrammeLeftNotice`, now a sealed `ReviewNotice` beside
+    `UniversitiesRemovedNotice`), then clears the selection and draft and leaves for Explore. Other
+    failures keep everything; it never holds the send back.
+  - **Saved** (Maro, 2026-11-12: "notice when the name is known"): a refresh where a held programme
+    comes back with `program: null` drops it and names it from the previous list
+    (`SavedFetch.leftCatalogueIds`, `SavedLoaded.leftCatalogue`, `SavedLeftCatalogueEffect`); a
+    first load drops it silently, a programme missing from the reply goes silently. PROVISIONAL
+    with `wishlist_item_null_program_PROVISIONAL.json`.
+  - Decided by Maro, 2026-11-12: name one, count many. The notice names the university when one
+    is removed (`leftCatalogueNotice`) and counts when several are (`applyUniversitiesGone`).
 
-- [ ] T078 [P] Privacy (FR-033, R14): the apply body and a `mine` reply through `Redactor` show no
+- [X] T078 [P] Privacy (FR-033, R14): the apply body and a `mine` reply through `Redactor` show no
   name or phone; `toString` of the draft, prefill, form and review states, `Student` hides them.
   Test: `test/features/apply/no_pii_in_logs_test.dart`.
+  *Notes (implement)*: no `toString` leaked. Found and fixed a `Redactor.redactText` gap: a
+  quoted multi-word value (`"fullName":"Test Learner"`) was masked only to its first space; a
+  quoted value is now masked to its closing quote (escapes handled; unterminated masks the rest).
+  Only the repositories log, and only the failure type or status code.
 
-- [ ] T079 [P] Dev previews of every state for Maro's review (AP.1–AP.13, F.1–F.9, C.1–C.6 and
+- [X] T079 [P] Dev previews of every state for Maro's review (AP.1–AP.13, F.1–F.9, C.1–C.6 and
   the token-drawn ones) in `lib/app/dev/apply/`, `lib/app/dev/saved/`, `lib/app/dev/compare/`, linked
   from `lib/app/dev/dev_tools_page.dart`, as 005's catalogue previews. Test:
   `test/app/dev/previews_smoke_test.dart`.
+  *Notes (implement)*: `ApplyPreviewPage`, `SavedPreviewPage`, `ComparePreviewPage` at
+  `/dev/apply`, `/dev/saved`, `/dev/compare` (rows in Dev tools); shared host in
+  `lib/app/dev/saved_compare/`. Each entry runs the real cubits over stubs, with its own session
+  and stores (nothing from get_it). Not previewable: U.1's bar above the tab bar, the compare
+  table at 360 pt, logos. AP.9 "programme left the catalogue" added with T077.
 
-- [ ] T080 [P] Router flows from RT §1 in one suite: `test/app/router/spec006_routing_test.dart`
+- [X] T080 [P] Router flows from RT §1 in one suite: `test/app/router/spec006_routing_test.dart`
   (guest Continue → sign in / create account → `/apply`; F.9 → P.1 saved, flag gone; Sent → back →
   Explore; `accessOf` for each new path; cold `/apply` with no selection → Explore).
+  *Notes (implement)*: all RT §1 flows behaved as described; no router change.
 
-- [ ] T081 [P] Docs: `docs/design/programs/README.md` (P.6 rows → removed, AP flow), the code maps
+- [X] T081 [P] Docs: `docs/design/programs/README.md` (P.6 rows → removed, AP flow), the code maps
   in `docs/design/apply/README.md`, `favourites/README.md`, `compare/README.md`;
   `specs/005-university-discovery/contracts/catalogue-routing.md` note (P.6 removed, slots);
   the fixture READMEs.
+  *Notes (implement)*: also `docs/design/guest/README.md` (G.3 no longer P.6). AP.1's caption:
+  P.1's bar showed 005's "Free · about 3 minutes"; it now shows `applyNextHint` as the frame does,
+  and `programmeApplyHint` is removed (005 docs noted).
 
-- [ ] T082 Finish `specs/006-apply-saved-compare/strings-for-review.md` with every no-frame string
+- [X] T082 Finish `specs/006-apply-saved-compare/strings-for-review.md` with every no-frame string
   (key, EN, AR, where).
+  *Notes (implement)*: 123 keys added by 006; 28 no-frame strings were listed already, the other
+  95 appear on frames. The unused `applyErrorNoUniversities` and `applySending` (AP.10 shows a
+  spinner) were deleted on 2026-11-12 (Maro); 121 keys added, 27 listed, 94 on frames.
 
-- [ ] T083 Coverage: `fvm flutter test --coverage` then `fvm dart run tool/check_coverage.dart`:
+- [X] T083 Coverage: `fvm flutter test --coverage` then `fvm dart run tool/check_coverage.dart`:
   domain + data ≥ 80%, blocs/cubits ≥ 80% for `features/apply`, `saved`, `compare`.
+  *Notes (implement)*: 7218 tests + 8 goldens pass. Gate: domain + data 98.7 %, blocs 99.5 %.
+  Per feature (domain + data / blocs): apply 98.1 / 99.7, saved 98.3 / 100, compare 97.9 / 98.0.
+  After the T084 fixes: 7238 tests + 8 goldens pass.
 
 - [ ] T084 Device checks on the emulator (quickstart scenarios 1–8), EN and AR, text scale 1.3,
   360 × 640, **after asking Maro for the account** (his or a throwaway); masked UI dumps where the
   name, email or phone shows. Record results in `specs/006-apply-saved-compare/quickstart.md`.
   iOS simulator: not available on Linux (recorded as open, as 004/005).
+  *Notes (2026-11-12, open)*: Maro chose a new throwaway, up to 4 real sends, and a data clear
+  for scenario 6. Blocked: the dev server answered 503 from about 13:35 and still did at the end of the
+  session, so scenarios 1–8 have not run (no account made, 0 sends used). Done without the server: P.1's
+  caption, and every 006 dev preview in AR at 360 × 640 and text scale 1.3. Defects found and fixed:
+  - compare columns split words → each column widens for its longest word (Maro, "fit the longest
+    word"; the label column is 95 at scale 1.0, the frame's 86 couldn't hold "Programme");
+  - "·" starting a line, and a lone "3" in C.4's snackbar → no-break spaces (`app_list_row.dart`,
+    the apply/compare ARB values; `test/l10n/no_break_separator_test.dart`);
+  - preview fee samples now use the server's formats (`7000$`, `6000 $`, `5800`).
+  Results are in quickstart.md. Rerun scenarios 1–8 when the server is back.
 
 - [ ] T085 Maro reviews the Claude-drawn and token-drawn frames and `strings-for-review.md` on the
   emulator; apply his changes.
@@ -993,6 +1037,8 @@ C.6.
   backend blocker); PR into `dev` with spec link, what changed, EN + AR screenshots (no personal
   data), test notes, the PROVISIONAL list and `countryCode` as release blockers; no Claude
   signature line in the PR body. ✅ only once the blockers clear and Maro approves.
+  *Notes (2026-11-12, partly done)*: §15 row 006 → 🟡 with what it waits on (Maro: "edit §15,
+  stop before the PR"). The PR waits for Maro.
 
 ---
 

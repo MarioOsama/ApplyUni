@@ -23,8 +23,15 @@ Approach:
 - **Applying** sends `{fullName, phone (+international), programId, programName,
   universityIds}`, never `countryCode` (R2, R7). Past applications are read for the duplicate
   warning and the lost-reply check; their **list shape is PROVISIONAL** (R8).
+  Review checks the programme on open; `ProgrammeNotFound` clears the selection with the notice
+  (FR-034 edge case; added 2026-11-12). When the send's check removes universities, the notice
+  names the university if exactly one went (`leftCatalogueNotice`, name taken from the selection's
+  offering before it is removed) and counts them if several did (`applyUniversitiesGone`) (Maro,
+  2026-11-12: name one, count many).
 - **Saved** loads the wishlist once per session (its items carry a programme summary), with
-  optimistic add / remove / undo and the named 400s mapped (R9).
+  optimistic add / remove / undo and the named 400s mapped (R9). A refresh that brings a held
+  programme back with `program: null` drops it and names it from the previous list in the
+  left-the-catalogue notice (FR-034; PROVISIONAL, the shape was never captured; Maro, 2026-11-12).
 - **Sign-out cleanup**: a new `UserDataCleaner` in `core/storage/` that auth calls; apply and
   saved register (R5).
 - **Shared components**: `AppSnackbar` gains a neutral tone and an action; new `AppCheckboxRow`,
@@ -279,6 +286,7 @@ wishlist items, 3 applications.
 | **Departures from the frames**: AP.3 / AP.4's City U "Diploma in Accountancy" row isn't listed (exact-name rule); P.1's share and U.7's heart stay hidden; the favourites README's "hidden when the endpoint is off" isn't built | Spec Clarifications 2026-11-10 | Maro, 2026-11-10 (specify, clarify) |
 | **Compare departures from C.1 / C.3**: the fees note also shows with two programmes (C.3 leaves it out); the column head's 48 × 48 remove area runs from the corner in and covers part of the logo (the glyph is the frame's 16, 6 in) | Maro's design decisions | Maro, 2026-11-12 |
 | **Package `dotted_border ^3.1.0` added in 006** for C.3's dashed add box (CLAUDE.md §3 already lists it for spec 007's upload drop zones) | C.3 draws "Add a programme" with a dashed outline; `DecoratedBox`/`Border` cannot dash. Published 2025-06-29, Dart `^3.7.2` (fits 3.9.2), no verified publisher, 160 pub points, ~880k downloads / 30 days | dotted_border ^3.1.0 added in 006 for C.3's dashed add box — Maro, 2026-11-12 |
+| **C.1–C.3 label column 95 pt in English (frame 86)**: the column fits its longest word, "Programme"; Arabic stays 86; three columns still fit at 402 | The frame's 86 pt cuts "Programme" | Maro, 2026-11-12: accepted |
 | **F.2 hides the tab bar; its Compare bar is hosted by the shell** (not by `SavedPage`). `SavedCubit` and `ComparePicksCubit` are provided by the shell route's `MultiBlocProvider` (`app_router.dart`), not by the Saved tab. `AppShellScaffold` gains `bottomBuilder` (`SavedPickBottom` in `app/router/` swaps the bar) | F.2 draws no tab bar; a snackbar ("Couldn't compare", the offline note) must float above the Compare button, and only the shell's scaffold, which holds the bottom slot, lays it out there. The shell must read pick mode, so the cubit moved up. Still route-scoped, not a third global bloc (§4): it is made lazily, only for a signed-in student on Saved (a guest never makes it, so no `Wishlist` request), and closes with the shell | Maro, 2026-11-12: "F.2 hides the tab bar; its Compare bar is hosted by the shell" |
 
 No other violations.
