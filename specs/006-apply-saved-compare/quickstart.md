@@ -54,8 +54,11 @@ fvm flutter run --flavor dev -t lib/main_dev.dart --dart-define-from-file=env/de
 ## Release gate
 
 - `mine_list_PROVISIONAL.json` replaced by a real capture after the backend change (research R8,
-  backend-note §1); `countryCode` answered (§2).
-- Prod answers the `Wishlist` and `programs` endpoints (spec Dependencies).
+  backend-note §1); `countryCode` answered (§2). Rechecked on dev 2026-11-13: neither is live yet
+  (backend-note, recheck section).
+- Prod answers the `Wishlist` and `programs` endpoints (spec Dependencies). **Checked 2026-11-13
+  (read-only):** `programs` and the catalogue answer; `Wishlist` answers 401 without a session, so
+  it exists; saving on prod is untested with an account.
 
 ## Device check results (2026-11-12, Android emulator)
 

@@ -288,20 +288,23 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   | 002 | Design system & app shell                                  | —                                                                                  |
   | 003 | Auth & session (login, student register, guest, logout)    | `Auth/login`, `Auth/create`, `Auth/logout`                                         |
   | 004 | Password recovery & change password                        | `Auth/forgot-password`, `verify-otp`, `reset-password`, `change-password`          |
-  | 005 | University & programme discovery                           | `Universities`; dev only (see below): `departments`, `degrees`, `programs`        |
+  | 005 | University & programme discovery                           | `Universities`, `departments`, `degrees`, `programs`                               |
   | 006 | Multi-select apply, favourite programmes & compare         | `Application/apply`, `Application/mine` (read only: duplicate warning), `Wishlist` (list, add, remove), `Dropdowns/Countries`; reuses 005's `programs` (with `q`), `programs/{id}`, `Universities` |
   | 007 | My applications & status, and my documents (upload, list, delete) | `Application/mine`, `Dropdowns/ClientStatuses`, `RequestStatuses`, `Data/upload`, `Data/files`, `Data/delete-file` |
   | 008 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`) |
   | 009 | Profile, settings, contact us & account deletion           | `ContactUs/PostContactUs`, account-deletion endpoint (being built by backend)      |
   | 010 | Release readiness (stores)                                 | —                                                                                  |
 
-- Blocker for 003's guest mode: `GET Universities` answers `401` without a session (checked
-  2026-10-26). The backend team will make it public; until then guests can't load Explore.
-- Blocker for 005's prod release: `departments`, `degrees` and `programs` exist only on the
-  dev server (2026-11-05); 005 MUST NOT ship to the stores until prod serves them.
+- 003's guest-mode blocker is cleared: prod answers `GET Universities` without a session since at
+  least 2026-11-13 (read-only check; it answered `401` on 2026-11-05).
+- 005's prod catalogue blocker is cleared: prod serves `departments`, `degrees` and `programs`
+  (read-only check, 2026-11-13).
 - Blocker for 006's prod release: the server keeps one application per student and replaces it
   on every `Application/apply`, and `countryCode` fails with 500 (dev, 2026-11-10). 006 MUST NOT
   ship until the backend keeps one application per send and the replies are captured again.
+  Rechecked on dev 2026-11-13: still one application per student (a second programme replaces
+  the first), and every `countryCode` value fails with 500, letter codes included. Prod's
+  `Wishlist` exists (`401` without a session) but is untested with an account.
 - Blocker for 009/010: Apple requires in-app account deletion for any app that allows sign-up.
   The backend team is building the endpoint; 010 MUST NOT ship without it.
 
@@ -400,4 +403,4 @@ other violation requires amending `CLAUDE.md` first.*
 5. **Compliance review.** Every `plan.md` MUST pass the Constitution Check before Phase 0 and after
    Phase 1. Every PR MUST be reviewed against the Definition of Done (Principle XIV).
 
-**Version**: 1.15.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-11-10
+**Version**: 1.15.1 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-11-13

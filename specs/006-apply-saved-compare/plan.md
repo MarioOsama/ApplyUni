@@ -263,7 +263,7 @@ search method; `core/` gains files only in existing folders.
 
 | Question | Default if not answered |
 |---|---|
-| Prod's Swagger lists `Wishlist` and `programs` since 2026-11-10: check them on prod and clear 005's blocker? | Blockers stay as written |
+| Prod's Swagger lists `Wishlist` and `programs` since 2026-11-10: check them on prod and clear 005's blocker? | Answered 2026-11-13: checked read-only; prod serves them and `Wishlist` exists (401). 003's and 005's §15 blockers cleared (Maro). |
 
 Decided at tasks (2026-11-10): the form draft's owner is `Student.userId`, a new field copied
 from the session's user id (no new storage), because `AuthState.authenticated` carries only the
@@ -295,8 +295,8 @@ No other violations.
 
 | Item | Why | Handling |
 |---|---|---|
-| `Application/mine` returning a **list** | Today it returns one object; the backend change is pending | Parser accepts both; `mine_list_PROVISIONAL.json`; **release blocker** until a real list is captured |
+| `Application/mine` returning a **list** | Today it returns one object; the backend change is pending; still one object on dev 2026-11-13 (a second programme replaces the first) | Parser accepts both; `mine_list_PROVISIONAL.json`; **release blocker** until a real list is captured |
 | Wishlist item with `program: null` | Never captured (no deleted programme) | Item dropped with the notice; a test with a hand-made item, marked PROVISIONAL |
-| `countryCode` | Its meaning is unknown; sending it fails | Not sent; backend-note §2 |
+| `countryCode` | A letter code for the student's country (Maro, 2026-11-13; team's examples "KSA", "EG"), but every value fails with 500 on dev (2026-11-13) | Not sent; a new country field on the form is specced once the server accepts a value and the code list is known (Maro, 2026-11-13); backend-note §2 and its 2026-11-13 recheck |
 | Server-side `phone` validation | Not exercised (no bad-phone send reached it) | The app validates on the device (003's rules); a `Phone` error maps to the field |
 | Application `status`, dates | Not in today's reply | Not used in 006 (spec 007) |

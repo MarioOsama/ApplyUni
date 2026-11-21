@@ -54,3 +54,25 @@ number in `phone` (`+201012345678`), the format `Auth/create` receives.
   answer clear 400 messages, and the list embeds a programme summary with the university name and
   logo, so the Saved screen needs no extra calls.
 - Validation errors on apply come as standard problem details keyed by field.
+
+## Recheck on dev, 2026-11-13
+
+- **Asked**: the team said both fixes (§1 one application per send, §2 `countryCode`) were done, so
+  we tried them again on dev with two throwaway accounts.
+- **§1 is not live**: `Application/mine` still returns one object. A second send with a different
+  programme answers "Application updated successfully" (`updated: true`, same id) and replaces the
+  first. With no application it answers 400 "No application yet.".
+- **§2 is not live**: all seven `countryCode` values tried (`EG`, `KSA`, `SA`, `SAU`, `eg`, `XX`,
+  `+20`) fail with 500 and an empty body. `Dropdowns/Countries` still returns `[]`.
+- **Questions back**:
+  - (a) Did the change reach the dev server at 93.127.138.18:2222, or another environment?
+  - (b) What are the exact accepted `countryCode` values (we understand a letter code such as
+    "KSA" or "EG"), and where does the list come from, for example `Dropdowns/Countries`, which is
+    empty on dev?
+  - (c) For our next spec (my applications), can each application carry a created date and a
+    status?
+  - (d) The server accepts a `programId` that belongs to a different university than the
+    `universityIds` sent. Programme ids are per university ("Diploma in Accounting" is 29 at APU
+    and 272 at MMU), so should the request carry one programme id per university?
+- Thank you: prod's catalogue (`departments`, `degrees`, `programs`) and `Universities` now answer
+  without a session.

@@ -374,7 +374,7 @@ fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-fr
 | 002 | Design system & app shell                                  | —                                                                                  | 🟡     |
 | 003 | Auth & session (login, student register, guest, logout)    | `Auth/login`, `Auth/create`, `Auth/logout`                                         | 🟡     |
 | 004 | Password recovery & change password                        | `Auth/forgot-password`, `verify-otp`, `reset-password`, `change-password`          | 🟡     |
-| 005 | University & programme discovery                           | `Universities`; dev only (see below): `departments`, `degrees`, `programs`        | 🟡     |
+| 005 | University & programme discovery                           | `Universities`, `departments`, `degrees`, `programs`                               | 🟡     |
 | 006 | Multi-select apply, favourite programmes & compare         | `Application/apply`, `Application/mine` (read only: duplicate warning), `Wishlist` (list, add, remove), `Dropdowns/Countries`; reuses 005's `programs` (with `q`), `programs/{id}`, `Universities` | 🟡     |
 | 007 | My applications & status, and my documents (upload, list, delete) | `Application/mine`, `Dropdowns/ClientStatuses`, `RequestStatuses`, `Data/upload`, `Data/files`, `Data/delete-file` | ⬜     |
 | 008 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`) | ⬜     |
@@ -384,27 +384,28 @@ fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-fr
 Status: ⬜ not started · 🟡 implemented, in review or waiting on an open check · ✅ done (Definition of
 done met). 001 waits on its iOS simulator run (T075). 002 waits on Maro's gallery sign-off and
 the real-device checks (T102, T103). 003 waits on its device checks (T076; no iOS simulator
-on Windows), Maro's design review of A.10–A.13 (T077) and the `Universities` guest blocker below.
+on Windows) and Maro's design review of A.10–A.13 (T077).
 004 waits on its iOS simulator run (T051; no iOS simulator on Windows or Linux) and Maro's
 stopwatch timing of a real password change (SC-006).
 005 waits on Maro's review of the Claude-drawn frames, the strings and the plan-time decisions
-(T075), its iOS simulator run (T076; no iOS simulator on Linux) and the prod catalogue blocker
-below. 006 waits on its iOS simulator run (T084; the Android checks passed on 2026-11-12; no iOS
+(T075) and its iOS simulator run (T076; no iOS simulator on Linux).
+006 waits on its iOS simulator run (T084; the Android checks passed on 2026-11-12; no iOS
 simulator on Linux), Maro's review of the Claude-drawn and token-drawn frames and the strings
 (T085) and the release blocker below.
 
-Blocker for 003's guest mode: `GET Universities` answers `401` without a session on prod
-(checked 2026-11-05). The dev server answers it without a session since 2026-11-05, so guests
-can load Explore in dev builds only. The backend team will make it public on prod too.
+003's guest-mode blocker is cleared: prod answers `GET Universities` without a session since at
+least 2026-11-13 (read-only check; it answered `401` on 2026-11-05).
 
-Blocker for 005's prod release: the fields, levels and programmes it shows come from
-`departments`, `degrees` and `programs`, which only the dev server has (2026-11-05). 005 can
-ship to the stores only once prod serves them too.
+005's prod catalogue blocker is cleared: prod serves `departments`, `degrees` and `programs`
+(read-only check, 2026-11-13).
 
 Blocker for 006's prod release: the server keeps one application per student and replaces it on
 every `Application/apply` (dev, 2026-11-10), and any send carrying `countryCode` fails with 500.
 The backend team is asked to keep one application per send, listed by `Application/mine`; 006
 builds against that list as `PROVISIONAL` and ships only once it is live and captured again.
+Rechecked on dev 2026-11-13: still one application per student (a second programme replaces the
+first), and every `countryCode` value fails with 500, letter codes included. Prod's `Wishlist`
+exists (`401` without a session) but is untested with an account.
 
 Blocker for 009/010: Apple requires in-app account deletion for any app that allows sign-up.
 The backend team is building the endpoint; 010 can't ship without it. Since 2026-11-05 the dev
@@ -415,6 +416,10 @@ endpoint.
 
 ## Changelog
 
+- 2026-11-13 — status only, no rule change (stays v1.15): §15 clears 003's guest blocker (prod
+  answers `Universities` without a session) and 005's prod catalogue blocker (prod serves
+  `departments`, `degrees`, `programs`), both checked read-only on prod; row 005 lists them
+  without "dev only"; 006's blocker notes the dev recheck. Approved by Maro.
 - 2026-11-12 — status only, no rule change (stays v1.15): §15 row 006 → 🟡, with what it waits on.
   Spec 006, T086, approved by Maro.
 - 2026-11-10 — status only, no rule change (stays v1.15): §15 gains the 006 release blocker (one
