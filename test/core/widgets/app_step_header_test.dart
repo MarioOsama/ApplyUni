@@ -1,6 +1,7 @@
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
+import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/app_step_header.dart';
 import 'package:apply_uni_app/core/widgets/src/interactive_surface.dart';
 import 'package:apply_uni_app/l10n/app_localizations_ar.dart';
@@ -9,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/component_harness.dart';
+import '../../helpers/step_counter_expect.dart';
 
 final Finder _header = find.byType(AppStepHeader);
 final Finder _back = find.descendant(
@@ -32,7 +34,7 @@ void main() {
     var backs = 0;
     await pumpComponent(tester, (_) => AppStepHeader(onBack: () => backs++));
 
-    expect(find.text('1 / 3'), findsNothing);
+    expect(find.text(ltr('1 / 3')), findsNothing);
     expect(_fill, findsNothing);
 
     await tester.tap(_back);
@@ -50,7 +52,7 @@ void main() {
       ),
     );
 
-    expect(find.text('2 / 3'), findsOneWidget);
+    expect(find.text(ltr('2 / 3')), findsOneWidget);
     final track = tester.getSize(
       find.ancestor(
         of: _fill,
@@ -73,7 +75,7 @@ void main() {
         child: AppStepHeader(onBack: () {}, step: 4, total: 3),
       ),
     );
-    expect(find.text('3 / 3'), findsOneWidget);
+    expect(find.text(ltr('3 / 3')), findsOneWidget);
   });
 
   testWidgets('no onBack: the control is disabled', (tester) async {
@@ -98,7 +100,7 @@ void main() {
         );
         expectLocalizedLabel(
           tester,
-          find.text('2 / 3'),
+          find.text(ltr('2 / 3')),
           en: AppLocalizationsEn().stepOfTotal(2, 3),
           ar: AppLocalizationsAr().stepOfTotal(2, 3),
         );
@@ -107,7 +109,10 @@ void main() {
         final box = tester.getRect(_header);
         // Back at the start, the count at the end; Western digits in both.
         expect(tester.getCenter(_back).dx < box.center.dx, !rtl);
-        expect(tester.getCenter(find.text('2 / 3')).dx < box.center.dx, rtl);
+        expect(
+          tester.getCenter(find.text(ltr('2 / 3'))).dx < box.center.dx,
+          rtl,
+        );
         // The chevron mirrors, so it points right in Arabic.
         final chevron = tester.widget<Icon>(
           find.byWidgetPredicate(
@@ -125,6 +130,49 @@ void main() {
         }
       },
     );
+  });
+
+  group('the count reads "n / m" left to right (T115)', () {
+    for (final locale in const [Locale('en'), Locale('ar')]) {
+      testWidgets('${locale.languageCode}: 1 / 2 is drawn 1 then 2, and the '
+          'label has no control characters', (tester) async {
+        final handle = tester.ensureSemantics();
+        await pumpComponent(
+          tester,
+          (_) => SizedBox(
+            width: 402,
+            child: AppStepHeader(onBack: () {}, step: 1, total: 2),
+          ),
+          locale: locale,
+        );
+        expectCounterDrawnLeftToRight(tester, _header, first: 1, second: 2);
+        final l10n = locale.languageCode == 'ar'
+            ? AppLocalizationsAr()
+            : AppLocalizationsEn();
+        // Words, not "1 / 2", for screen readers; never the isolate marks.
+        expect(find.bySemanticsLabel(l10n.stepOfTotal(1, 2)), findsOneWidget);
+        expect(
+          find.bySemanticsLabel(RegExp(r'[\u2066-\u2069]')),
+          findsNothing,
+        );
+        handle.dispose();
+      });
+    }
+
+    testWidgets('the check catches the bug: plain "1 / 2" in Arabic is drawn '
+        '2 / 1', (tester) async {
+      await pumpComponent(
+        tester,
+        (context) => Text(AppLocalizationsAr().stepCounter(1, 2)),
+        locale: const Locale('ar'),
+      );
+      expectCounterDrawnRightToLeft(
+        tester,
+        find.byType(Scaffold),
+        first: 1,
+        second: 2,
+      );
+    });
   });
 
   group('end label (004, A.15)', () {
@@ -186,5 +234,5 @@ Future<TextStyle?> _countStyle(WidgetTester tester) async {
     tester,
     (_) => AppStepHeader(onBack: () {}, step: 1, total: 3),
   );
-  return tester.widget<Text>(find.text('1 / 3')).style;
+  return tester.widget<Text>(find.text(ltr('1 / 3'))).style;
 }

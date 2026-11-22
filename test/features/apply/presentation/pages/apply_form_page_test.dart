@@ -2,6 +2,7 @@
 // test standard (tasks.md, PTS).
 import 'dart:async';
 
+import 'package:apply_uni_app/core/extensions/step_counter_l10n.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/utils/country_catalog.dart';
@@ -26,6 +27,7 @@ import 'package:mocktail/mocktail.dart';
 import '../../../../helpers/component_harness.dart';
 import '../../../../helpers/mocks.dart';
 import '../../../../helpers/pump_app.dart';
+import '../../../../helpers/step_counter_expect.dart';
 import '../../apply_mocks.dart';
 import '../../apply_samples.dart';
 import '../selection_harness.dart';
@@ -127,7 +129,7 @@ void main() {
   ) async {
     await pumpForm(tester);
     expect(find.text(_en.applyYourApplication), findsOneWidget);
-    expect(find.text(_en.stepCounter(1, 2)), findsOneWidget);
+    expect(find.text(_en.stepCounterLtr(1, 2)), findsOneWidget);
     expect(find.text(ltr('Diploma in Accounting')), findsOneWidget);
     expect(find.text(_en.applySendingTo(3)), findsOneWidget);
     expect(find.text(_en.applyYourDetails), findsOneWidget);
@@ -272,7 +274,21 @@ void main() {
   testWidgets('ar: the × at the right, the step at the left', (tester) async {
     await pumpForm(tester, locale: const Locale('ar'));
     final close = tester.getCenter(find.bySemanticsLabel(_ar.actionClose)).dx;
-    final step = tester.getCenter(find.text(_ar.stepCounter(1, 2))).dx;
+    final step = tester.getCenter(find.text(_ar.stepCounterLtr(1, 2))).dx;
     expect(close, greaterThan(step));
+  });
+
+  testWidgets('ar: the step reads 1 / 2 left to right, with a clean label '
+      '(T115)', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpForm(tester, locale: const Locale('ar'));
+    expectCounterDrawnLeftToRight(
+      tester,
+      find.byType(AppAppBar),
+      first: 1,
+      second: 2,
+    );
+    expect(find.bySemanticsLabel('1 / 2'), findsOneWidget);
+    handle.dispose();
   });
 }

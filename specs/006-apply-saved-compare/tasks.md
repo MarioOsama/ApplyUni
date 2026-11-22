@@ -1379,6 +1379,17 @@ the catalogue's code is accepted (the server is lenient) and the list never hold
   Maro approves; CLAUDE.md is the source of truth); T086's blocker text matches this phase.
   *Notes (2026-11-22)*: docs only, no `lib/` or `test/` change. Done: the code map of AP.7 / AP.8 / AP.9 in `docs/design/apply/README.md` (Country field, `AppSelectField`, `AppCountryCodeSheet` with `AppCountrySheetStatus`, `country_choices.dart`, Review's row); plan.md Complexity Tracking (`AppSelectField`, `ReviewCubit` loading the names, the whole-catalogue fallback); data-model §2.4a and the spec's edge case say the same about the fallback; backend-note question 6 (13 countries with `iso` "0  ") and the emulator result; quickstart's release gate (prod capture, prod Wishlist, iOS T084, Maro's review T085) and "Still open after Phase 13"; `strings-for-review.md`'s Phase 13 section matched to the ARB files, with the reused keys. CLAUDE.md §15 and `.specify/memory/constitution.md` (v1.15.3) agree with these docs and T086. Ticking is left to the lead.
 
+- [X] T115 Fix: the Arabic step counter is drawn "2 / 1"; it must read "1 / 2" in both languages
+  (found by T113, quickstart "Recheck after Phase 13", observation 4). The spaced slash is neutral,
+  so in an RTL paragraph the bidi algorithm lays "1 / 2" out as "2 / 1" (the accessibility tree
+  still reads "1 / 2"). One helper builds the count left to right, and the three places that show it
+  use it: the step header (A.2, A.3, A.5) and the apply form's and Review's modal bars (AP.7, AP.9).
+  The row's own RTL layout does not change. The auth frames draw "1 / 3" left to right; the apply
+  frames draw "1/2" (README, AP.7), so both follow the same order. Tests: Arabic and English
+  widget tests of `AppStepHeader`, the form and Review that read the paragraph's glyph boxes (the
+  first number is at the left), and that the semantics label has no control characters.
+  *Notes (2026-11-22)*: `AppLocalizations.stepCounterLtr(step, total)` (`lib/core/extensions/step_counter_l10n.dart`) wraps `stepCounter` with `ltr()` (LRI to PDI, `core/utils/bidi.dart`). `AppStepHeader`, `ApplyFormPage` and `ReviewPage` call it; the ARB strings are unchanged (EN draws as before). `withoutIsolates()` (new in `bidi.dart`) is the semantics label of the modal bar's trailing text and of the back bar's, so screen readers read "1 / 2" and never the marks; the step header keeps its "1 of 2" words label. Tests: `test/helpers/step_counter_expect.dart` (glyph-box order, with a self-check that a plain Arabic "1 / 2" is drawn reversed), `app_step_header_test.dart` (EN and AR), `apply_form_page_test.dart` and `review_page_test.dart` (AR, label "1 / 2" and "2 / 2"); existing tests that find the count use `stepCounterLtr`. No golden covers the step header. Not rechecked on the emulator.
+
 ---
 
 ## Dependencies & execution order

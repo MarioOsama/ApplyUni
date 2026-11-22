@@ -1,4 +1,5 @@
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
+import 'package:apply_uni_app/core/extensions/step_counter_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_colors_extension.dart';
 import 'package:apply_uni_app/core/theme/app_icon_sizes.dart';
@@ -102,7 +103,7 @@ class AppStepHeader extends StatelessWidget {
                     label: l10n.stepOfTotal(step, total),
                     excludeSemantics: true,
                     child: Text(
-                      l10n.stepCounter(step, total),
+                      l10n.stepCounterLtr(step, total),
                       style: endStyle,
                     ),
                   ),

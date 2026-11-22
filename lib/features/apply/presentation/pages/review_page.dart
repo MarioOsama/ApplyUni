@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
+import 'package:apply_uni_app/core/extensions/step_counter_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
@@ -187,7 +188,10 @@ class _ReviewView extends StatelessWidget {
       navBar: AppAppBar.modal(
         title: l10n.applyReviewTitle,
         onBack: locked ? null : onBack,
-        trailing: l10n.stepCounter(ApplyFormPage.steps, ApplyFormPage.steps),
+        trailing: l10n.stepCounterLtr(
+          ApplyFormPage.steps,
+          ApplyFormPage.steps,
+        ),
       ),
       actionBar: AppActionBar.primary(
         label: retry ? l10n.applyTryAgain : l10n.applySendTo(count),

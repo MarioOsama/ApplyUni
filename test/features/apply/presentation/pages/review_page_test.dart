@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:apply_uni_app/core/error/failures.dart';
+import 'package:apply_uni_app/core/extensions/step_counter_l10n.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/application_draft.dart';
@@ -32,6 +33,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../../helpers/component_harness.dart';
+import '../../../../helpers/step_counter_expect.dart';
 import '../../apply_mocks.dart';
 import '../../apply_samples.dart';
 import '../selection_harness.dart';
@@ -162,7 +164,7 @@ void main() {
       '"Send to 3 universities" (FR-013)', (tester) async {
     await pumpReview(tester);
     expect(find.text(_en.applyReviewTitle), findsOneWidget);
-    expect(find.text(_en.stepCounter(2, 2)), findsOneWidget);
+    expect(find.text(_en.stepCounterLtr(2, 2)), findsOneWidget);
     expect(find.text(_en.applyProgrammeHeading), findsOneWidget);
     expect(find.text(ltr('Diploma in Accounting')), findsOneWidget);
     expect(find.text(_en.applyUniversitiesCount(3)), findsOneWidget);
@@ -573,8 +575,23 @@ void main() {
   testWidgets('ar: back at the right, the step at the left', (tester) async {
     await pumpReview(tester, locale: const Locale('ar'));
     final back = tester.getCenter(find.bySemanticsLabel(_ar.actionBack)).dx;
-    final step = tester.getCenter(find.text(_ar.stepCounter(2, 2))).dx;
+    final step = tester.getCenter(find.text(_ar.stepCounterLtr(2, 2))).dx;
     expect(back, greaterThan(step));
+  });
+
+  testWidgets('ar: the step reads 2 / 2, with a clean label (T115)', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpReview(tester, locale: const Locale('ar'));
+    expectCounterDrawnLeftToRight(
+      tester,
+      find.byType(AppAppBar),
+      first: 2,
+      second: 2,
+    );
+    expect(find.bySemanticsLabel('2 / 2'), findsOneWidget);
+    handle.dispose();
   });
 
   group('the Country row (T108, FR-012a, FR-013)', () {

@@ -4,6 +4,7 @@ import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
+import 'package:apply_uni_app/core/extensions/step_counter_l10n.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_source.dart';
@@ -153,7 +154,7 @@ void main() {
         await pumpPage(tester, lang);
         expect(tester.takeException(), isNull);
         expect(find.text(l10n.resetCodeTitle), findsOneWidget);
-        expect(find.text(l10n.stepCounter(2, 3)), findsOneWidget);
+        expect(find.text(l10n.stepCounterLtr(2, 3)), findsOneWidget);
         expect(find.text(l10n.resetCodeSpamHint), findsOneWidget);
         expect(
           find.textContaining(email, findRichText: true),
@@ -425,7 +426,7 @@ void main() {
           'email; a pasted code is checked and A.8 opens', (tester) async {
         await pumpPage(tester, lang, mode: RecoveryMode.ownAccount);
         expect(tester.takeException(), isNull);
-        expect(find.text(l10n.stepCounter(2, 3)), findsOneWidget);
+        expect(find.text(l10n.stepCounterLtr(2, 3)), findsOneWidget);
         expect(
           find.textContaining(email, findRichText: true),
           findsOneWidget,

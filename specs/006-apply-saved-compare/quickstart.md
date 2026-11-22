@@ -256,7 +256,7 @@ account data) at text scale 1.3 and 360 x 640.
    values; `test/l10n/no_break_separator_test.dart`).
 4. **Observation: in AR the step indicator reads "2 / 1" and "2 / 2" at the start side** (on screen
    left-to-right it is "step / total" reversed), which in RTL reads as "1 of 2" right to left.
-   Probably correct bidi, noted because it looks odd; compare with the frame.
+   Probably correct bidi, noted because it looks odd; compare with the frame. (It was not: fixed by T115, 2026-11-22.)
 5. Dev only: after the Review preview "programme left the catalogue" the app leaves to Explore, so
    a second Back exits the app; expected from the design, noted so nobody reads it as a crash.
 
@@ -367,7 +367,7 @@ overwrites it (backend-note: this matches the open question "stored once per stu
 1. **No 400 and no rejected body**: both sends were accepted with `countryCode` (alpha-2, upper case). Nothing for `Apply failed` or `ServerException` in logcat after send 1 (cleared just before it) and in the offline session.
 2. **`mine.countryCode` is one value per student**: send 2's "EG" replaced send 1's "SA" (the app has no screen that shows it yet; spec 007).
 3. **The server's country list loads when the form opens, not when the sheet opens** (the cubit's `loadCountries`): an offline sheet needs a form opened offline. Offline from a cold start can't reach the form at all (Explore needs the network), so check 8(b) used the sequence above.
-4. **Not caused by Phase 13 (to fix; noted for T085)**: in AR the form's step indicator reads "1 / 2" in the accessibility tree but is drawn "2 / 1" (bidi: the spaced slash resolves to the right-to-left order). EN draws "1 / 2". It is the same thing the 2026-11-12 run noted as "2 / 1" and thought might be correct bidi (observation 4 there); the accessibility tree shows it is not.
+4. **Fixed by T115 (2026-11-22)** (not caused by Phase 13): in AR the form's step indicator reads "1 / 2" in the accessibility tree but is drawn "2 / 1" (bidi: the spaced slash resolves to the right-to-left order). EN draws "1 / 2". It is the same thing the 2026-11-12 run noted as "2 / 1" and thought might be correct bidi (observation 4 there); the accessibility tree shows it is not.
 5. **Emulator**: the AVD process died once while airplane mode was on (between check 8's first run and its restart; cause unknown, memory was 12 of 15 GB used). Settings persisted on relaunch. Logcat before that point was lost, so the overflow check for the AR form and send 2 rests on the dump bounds and a logcat read made just after send 1 and the AR form (0 hits).
 6. Not rechecked here: the +381 (Serbia) case, "the field follows the phone while untouched", EN at 360 x 640, iOS (no simulator on Linux).
 
@@ -380,7 +380,7 @@ credentials file shredded; nothing about the account is recorded here.
 
 - The release gate above (prod capture of the new contract, prod `Wishlist` with an account, the
   iOS run T084, Maro's review T085).
-- The Arabic step indicator drawn "2 / 1" (observation 4): fix it, and note it when Maro reviews
-  at T085.
+- The Arabic step indicator drawn "2 / 1" (observation 4): fixed by T115 (2026-11-22); recheck it
+  on the emulator at T085.
 - Not run in T113: the +381 (Serbia) case, the Country field following the phone while untouched,
   EN at 360 x 640, iOS.

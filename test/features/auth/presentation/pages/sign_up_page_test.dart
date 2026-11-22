@@ -5,6 +5,7 @@ import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
+import 'package:apply_uni_app/core/extensions/step_counter_l10n.dart';
 import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:apply_uni_app/core/l10n/locale_state.dart';
@@ -501,7 +502,7 @@ void main() {
           page(isRoot: false, step: SignUpPage.onboardingSteps),
           locale: lang,
         );
-        expect(find.text(l10n.stepCounter(3, 3)), findsOneWidget);
+        expect(find.text(l10n.stepCounterLtr(3, 3)), findsOneWidget);
         expect(find.byType(AppLanguagePill), findsNothing);
         await tester.tap(find.bySemanticsLabel(l10n.actionBack));
         expect(backs, 1);
@@ -512,7 +513,7 @@ void main() {
       ) async {
         await pumpAuthPage(tester, page(isRoot: false), locale: lang);
         expect(find.bySemanticsLabel(l10n.actionBack), findsOneWidget);
-        expect(find.text(l10n.stepCounter(3, 3)), findsNothing);
+        expect(find.text(l10n.stepCounterLtr(3, 3)), findsNothing);
       });
 
       testWidgets('root: the language pill, no back, and it switches the '

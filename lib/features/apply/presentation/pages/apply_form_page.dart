@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
+import 'package:apply_uni_app/core/extensions/step_counter_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_colors_extension.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
@@ -123,7 +124,7 @@ class _ApplyFormPageState extends State<ApplyFormPage> {
             title: l10n.applyYourApplication,
             close: true,
             onBack: widget.onClose,
-            trailing: l10n.stepCounter(
+            trailing: l10n.stepCounterLtr(
               ApplyFormPage.step,
               ApplyFormPage.steps,
             ),
