@@ -11,6 +11,7 @@ import 'package:apply_uni_app/features/apply/data/repositories/selection_reposit
 import 'package:apply_uni_app/features/apply/data/selection_store.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/applicant_prefill.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_application_draft_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/get_apply_countries_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/save_application_draft_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/watch_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/apply_form_cubit.dart';
@@ -25,6 +26,7 @@ import 'package:mocktail/mocktail.dart';
 import '../../../../helpers/component_harness.dart';
 import '../../../../helpers/mocks.dart';
 import '../../../../helpers/pump_app.dart';
+import '../../apply_mocks.dart';
 import '../../apply_samples.dart';
 import '../selection_harness.dart';
 
@@ -56,6 +58,7 @@ Finder _input(String label) =>
 void main() {
   late SelectionRepositoryImpl repository;
   late MockLoadCountriesUseCase loadCountries;
+  late FakeApplyCountriesRepository countries;
   late List<int> closed;
   late int reviews;
   late Set<ApplyField>? reviewAnswer;
@@ -68,6 +71,7 @@ void main() {
     repository = SelectionRepositoryImpl(SelectionStore())
       ..start(sampleSelection());
     loadCountries = MockLoadCountriesUseCase();
+    countries = FakeApplyCountriesRepository();
     when(() => loadCountries(any())).thenAnswer((_) async => Right(_catalog));
     closed = [];
     reviews = 0;
@@ -90,6 +94,7 @@ void main() {
       getDraft: GetApplicationDraftUseCase(repository),
       saveDraft: SaveApplicationDraftUseCase(repository),
       loadCountries: loadCountries,
+      getApplyCountries: GetApplyCountriesUseCase(countries),
     );
     addTearDown(cubit.close);
     await cubit.init();

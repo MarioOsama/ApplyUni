@@ -2102,6 +2102,42 @@ abstract class AppLocalizations {
   /// **'Full name'**
   String get applyFullName;
 
+  /// Label of the Country field on the form (AP.7 / AP.8), and of the country on Review (AP.9).
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get applyCountry;
+
+  /// Title of the sheet that lists the countries the student can pick for the application (AP.7 / AP.8).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your country'**
+  String get applyCountrySheetTitle;
+
+  /// Hint of the search field in the country sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Search countries'**
+  String get applyCountrySearchHint;
+
+  /// Error under the Country field when it is empty or its country is not in the server's list (AP.8).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your country'**
+  String get applyErrorCountry;
+
+  /// Error under the Country field after the server rejected the country that was sent (AP.8).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your country again'**
+  String get applyErrorCountryRejected;
+
+  /// Title of the country sheet's error state when the list of countries could not be loaded; the Try again button follows.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load the countries'**
+  String get applyCountriesLoadError;
+
   /// Label of the phone field on the form (AP.7), and of the phone on Review (AP.9).
   ///
   /// In en, this message translates to:

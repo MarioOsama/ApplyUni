@@ -13,8 +13,8 @@ import 'package:equatable/equatable.dart';
 /// refuses a programme that belongs to another one ("program does not
 /// belong to department N"). So the same name under another department
 /// is a different programme for apply (Maro, 2026-11-21: "same department
-/// only"). PROVISIONAL: it holds until the backend accepts one department
-/// per item.
+/// only"). The rule is final for V1 (Maro, 2026-11-22); a later spec may
+/// lift it.
 ///
 /// The "already applied" and lost-reply checks do not use the department:
 /// they match past applications by [normalisedName] alone (R16).

@@ -21,12 +21,14 @@ Approach:
   other feature (R3). P.6 is removed.
 - **Finding offerings**: `programs?q={name}&degree={level}`, every page through 005's pool, then
   the exact-name rule and one record per university (first with a fee) (R6).
-- **Applying** sends `{fullName, phone (+international), departmentId, items: [{programId,
-  universityId}]}`, one programme record per university, never `countryCode` (R2, R16; the body
-  changed on 2026-11-21, Phase 12). Past applications are read, as a real list, for the duplicate
-  warning and the lost-reply check (R16; no longer PROVISIONAL). The department is the subject's,
-  and AP.3 lists only universities whose record is in it (**PROVISIONAL** until the backend checks
-  each item against its own programme's department).
+- **Applying** sends `{fullName, phone (+international), countryCode, departmentId, items:
+  [{programId, universityId}]}`, one programme record per university (R2, R16; the body changed on
+  2026-11-21, Phase 12; `countryCode` is sent since 2026-11-22, Phase 13, R17). The form has a
+  required **Country** field (after the phone, starting on the phone's country) that lists the
+  server's `Dropdowns/Countries` named by the app's catalogue; its data lives in `features/apply`.
+  Past applications are read, as a real list, for the duplicate warning and the lost-reply check
+  (R16; no longer PROVISIONAL). The department is the subject's, and AP.3 lists only universities
+  whose record is in it: **final for V1** (Maro, 2026-11-22).
   Review checks the programme on open; `ProgrammeNotFound` clears the selection with the notice
   (FR-034 edge case; added 2026-11-12). When the send's check removes universities, the notice
   names the university if exactly one went (`leftCatalogueNotice`, name taken from the selection's
@@ -61,6 +63,11 @@ department and one programme record per university. Decisions: update 006 now (t
 being PROVISIONAL); `departmentId` is the selection subject's; AP.3 lists "same department only"
 (PROVISIONAL); `countryCode` stays unsent (every value answers 400 "Unknown country code"); the
 device check's scenarios 1, 4 and 5 are rerun.
+
+**Update of 2026-11-22 (Maro)**: the dev server now accepts a country code and lists its countries
+(research R17, tasks Phase 13). Decisions: the form gets a required, token-drawn Country field
+("Token frame, reuse phone sheet"); `countryCode` is always sent; the department rule is kept as
+the final V1 rule ("Keep it as the final rule"). Neither blocks release any more.
 
 **Baseline**: stacked on `005-university-discovery` (PR #6, open); rebased onto `dev` once 005
 merges; the PR targets `dev`.
@@ -111,10 +118,11 @@ component changes; ~60 new strings.
 
 - [x] Next spec in the roadmap (006, CLAUDE.md v1.15).
 - [x] `spec.md` has no packages, classes or paths (endpoint names only in research/contracts).
-- [x] Nothing guessed: every reply captured; a null wishlist `program` and the department rule
-      (2026-11-21) are **PROVISIONAL** (below).
+- [x] Nothing guessed: every reply captured; a null wishlist `program` is **PROVISIONAL** (below).
+      The department rule and `countryCode` are resolved (2026-11-22).
 - [x] Endpoints: all in row 006 (v1.15, incl. the catalogue reuse approved 2026-11-10).
-      `Dropdowns/Countries` is listed but not used (empty on dev).
+      `Dropdowns/Countries` is used since 2026-11-22 (Phase 13): it is listed in CLAUDE.md §15
+      row 006 (not a back-office or agent endpoint).
 - [x] Registration untouched (only `Student` reads one more field from the sign-in reply).
 
 **Stack & dependencies**
@@ -180,7 +188,7 @@ Re-check after Phase 1: **pass**, with the exceptions in Complexity Tracking.
 specs/006-apply-saved-compare/
 ├── spec.md
 ├── plan.md                      # this file
-├── research.md                  # R0–R15, captures
+├── research.md                  # R0–R17, captures
 ├── data-model.md
 ├── quickstart.md
 ├── backend-note.md              # for the backend team
@@ -224,7 +232,9 @@ lib/
     apply/
       data/{datasources,models,repositories,selection_store.dart}
       domain/{entities,repositories,usecases}         # FindOfferings, Select…, Switch…, Apply,
-                                                      # GetPastApplications, CheckDuplicates
+                                                      # GetPastApplications, CheckDuplicates,
+                                                      # GetApplyCountries (Phase 13: the server's
+                                                      # country list; data in features/apply)
       presentation/{bloc,pages,widgets}               # AP.1–AP.13
     saved/
       data/{datasources,models,repositories,saved_store.dart}
@@ -273,6 +283,11 @@ search method; `core/` gains files only in existing folders.
 10. **The new application contract (2026-11-21)**: fixtures, data layer, domain, error mapping,
     the department in the programme key, per-item duplicate checks, previews and the device
     recheck (tasks Phase 12, research R16).
+11. **The student's country and the final department rule (2026-11-22)**: fixtures, the Countries
+    data source / model / repository (session cache, `UserDataScope`), the entity and use case,
+    `countryCode` in the send, the form's Country field and its names-only sheet, the Review row, the
+    400 "Unknown country code" mapping, strings, previews, the department rule's cleanup, checks and
+    the device recheck (tasks Phase 13, research R17).
 
 ## Open questions for Maro
 
@@ -294,8 +309,12 @@ wishlist items, 3 applications.
 | Exception | Why needed | Approved |
 |---|---|---|
 | ~~PROVISIONAL list of past applications~~ (`Application/mine` as a list): **resolved 2026-11-21** | The backend now keeps one application per send and lists them newest first; captured on dev (research R16) | Maro, 2026-11-10 (plan): "Backend changes to many"; Maro, 2026-11-21: update 006 to the new contract |
-| **Offerings limited to the subject's department; `departmentId` = the subject's** | The server checks every item against one department (400 "program does not belong to department N"), while 458 of 493 shared programmes sit in different departments at different universities | Maro, 2026-11-21: "Same department only"; PROVISIONAL until the backend checks each item against its own programme's department (or drops `departmentId`) |
-| **`countryCode` not sent** (the key is left out); the code goes in `phone` | Any send with it fails: 500 on 2026-11-13, now 400 "Unknown country code" (2026-11-21) | Maro, 2026-11-10 (plan): "Code inside phone" |
+| **Offerings limited to the subject's department; `departmentId` = the subject's**: **final for V1** | The server checks every item against one department (400 "program does not belong to department N"), while 458 of 493 shared programmes sit in different departments at different universities. A later spec may lift it if the backend checks each item against its own programme's department (or drops `departmentId`) | Maro, 2026-11-21: "Same department only"; Maro, 2026-11-22: "Keep it as the final rule" (no longer PROVISIONAL) |
+| ~~`countryCode` not sent~~ (the code went in `phone`): **resolved 2026-11-22**, the code is sent from the Country field below | It failed on 2026-11-13 (500) and 2026-11-21 (400 "Unknown country code"); on 2026-11-22 the server accepts it and lists its countries (research R17) | Maro, 2026-11-10 (plan): "Code inside phone"; superseded by Maro, 2026-11-22 |
+| **Token-drawn Country field on the apply form (AP.7 / AP.8)**, shown after the phone, and its sheet: the phone's country sheet (search and rows) reused with names only (no dialling codes), loading, error and offline states; plus a "Country" row on Review (AP.9) | Every application now carries the student's country; the server's list of countries is the only valid set. No Claude Design frame draws it | §8 v1.12 (a frame drawn from the design tokens, approved by Maro): Maro, 2026-11-22: "Token frame, reuse phone sheet"; Maro reviews it with T085, strings in `strings-for-review.md` |
+| **New shared component `AppSelectField`** (`lib/core/widgets/app_select_field.dart`; the §8 "dropdown and picker"), used by the Country field | Features may import only the `core/widgets/widgets.dart` barrel, and the field row needs private `src/` pieces, so it can't be built inside the apply feature. Built under the token frame Maro approved for the Country field | Maro, 2026-11-22: "Keep both" (build-time decision) |
+| **`ReviewCubit` takes `loadCountries`; `ReviewState.countryNames`**, loaded without awaiting in `init` | Review's Country row names the country in the shown language. Awaiting the load in `init` hung the preview tests, so it runs beside `init`: the row can show the code for a moment before the names arrive (in the app the form has usually loaded them already) | Maro, 2026-11-22: "Keep both" (build-time decision) |
+| **Whole-catalogue fallback in the country sheet**: when the server's list loaded but is empty, or holds no country the app can name, the sheet offers the whole catalogue (the same rule as validation: failed, offline, empty or unnamed lists never hold a send back; data-model §2.4a, spec FR-012a's edge case) | The sheet would otherwise be empty while Review accepts the phone's country; offering the catalogue keeps the field usable and matches the validation rule | Maro, 2026-11-22: "Keep both" (build-time decision) |
 | **Catalogue endpoints reused** (`programs` with `q`, `programs/{id}`, `Universities`) | Finding offerings, compare, the selection | Maro, 2026-11-10 (plan); listed in §15 row 006 |
 | **Frames drawn by Claude**, not Claude Design: every AP, F and C frame except C.1 EN | Built for this spec on 2026-11-10 | §8 v1.12: Maro reviews them on the emulator, EN and AR, before release |
 | **Token-drawn parts with no frame**: the "Already applied" notice on Review, the left-the-catalogue notice, "Removed from Saved · Undo", AP.3's loading / error / offline states, the snackbar's neutral tone and action, `AppCheckboxRow`, `AppSwitchRow` | The spec needs them; no frame draws them | Maro, 2026-11-10 (plan): "Yes, token-drawn"; reviewed on the emulator, strings in `strings-for-review.md` |
@@ -312,8 +331,8 @@ No other violations.
 | Item | Why | Handling |
 |---|---|---|
 | `Application/mine` returning a **list** | Resolved by the 2026-11-21 capture: `data.applications`, newest first, `[]` when none (research R16) | Parsed from the real fixtures (`mine_empty_200`, `mine_one_200`, `mine_three_200`); still to be captured on prod (release blocker) |
-| **Department rule**: AP.3 lists only universities whose programme record is in the subject's department; `departmentId` is the subject's | The server refuses a send whose items span departments ("program does not belong to department N"); the catalogue files the same programme under different departments at different universities | Followed in the app meanwhile (data-model §1.1); the backend is asked to check each item against its own programme's department or drop `departmentId` (`backend-note.md`); the rule is lifted if they do. **Release blocker** until answered or accepted by Maro |
+| ~~**Department rule**~~: AP.3 lists only universities whose programme record is in the subject's department; `departmentId` is the subject's | **Resolved 2026-11-22**: the final V1 rule (Maro: "Keep it as the final rule"). The server refuses a send whose items span departments; the catalogue files the same programme under different departments at different universities | Data-model §1.1. The backend-note question stays, as a nice-to-have, not blocking; a later spec may lift the rule if the backend checks each item against its own programme's department |
 | Wishlist item with `program: null` | Never captured (no deleted programme) | Item dropped with the notice; a test with a hand-made item, marked PROVISIONAL |
-| `countryCode` | A letter code for the student's country (Maro, 2026-11-13; team's examples "KSA", "EG"), but every value answers 400 "Unknown country code '<v>'" on dev (2026-11-21; 500 before), and `Dropdowns/Countries` is empty | Not sent (the key is left out); a new country field on the form is specced once the server accepts a value and the code list is known (Maro, 2026-11-13); backend-note §2 and its 2026-11-13 recheck |
+| ~~`countryCode`~~ | **Resolved 2026-11-22** (research R17): dev accepts the alpha-2 `id` of `Dropdowns/Countries` (239 entries) and several other forms | Sent from the Country field. Open questions to the backend (not blocking): which code form to send, what the server still rejects (`KSA` is accepted though not listed), that the code is stored once per student, and the missing countries (backend-note, 2026-11-22) |
 | Server-side `phone` validation | Not exercised (no bad-phone send reached it) | The app validates on the device (003's rules); a `Phone` error maps to the field |
 | Application `status`, dates | Not in today's reply | Not used in 006 (spec 007) |

@@ -11,7 +11,8 @@ import 'package:apply_uni_app/features/apply/domain/repositories/apply_repositor
 import 'package:fpdart/fpdart.dart';
 
 /// The [ApplyRepository] over the application endpoints (spec 006,
-/// research R16; contracts/apply-saved-api.md §2.1, captured 2026-11-21).
+/// research R16, R17; contracts/apply-saved-api.md §2.1, captured
+/// 2026-11-21 and 2026-11-22).
 ///
 /// Errors are the plain envelope `{success: false, message}`, so a 400 is
 /// told apart by its message, which is matched and never shown:
@@ -21,9 +22,10 @@ import 'package:fpdart/fpdart.dart';
 /// - "Full name is required." → `ValidationFailure` keyed `fullName`;
 /// - "Select at least one program and university." → `ValidationFailure`
 ///   keyed `universities`;
-/// - every other 400 ("does not belong to …", "Unknown country code …"),
-///   5xx and any other status → `ServerFailure`; no connection, timeouts
-///   and 401 as 003 maps them;
+/// - "Unknown country code '…'." (matched by its prefix) →
+///   `ValidationFailure` keyed `country`;
+/// - every other 400 ("does not belong to …"), 5xx and any other status →
+///   `ServerFailure`; no connection, timeouts and 401 as 003 maps them;
 /// - a 400 problem+json (not seen since the change) keeps its
 ///   `ValidationFailure`, keys lower-camel.
 ///
@@ -45,6 +47,7 @@ class ApplyRepositoryImpl implements ApplyRepository {
     'university not found.',
     'program not found.',
   ];
+  static const String _unknownCountryPrefix = 'Unknown country code';
   static const String _fullNameMessage = 'Full name is required.';
   static const String _noItemsMessage =
       'Select at least one program and university.';
@@ -92,6 +95,9 @@ class ApplyRepositoryImpl implements ApplyRepository {
       }
       if (lower == _noItemsMessage.toLowerCase()) {
         return Left(_invalid('universities', message));
+      }
+      if (lower.startsWith(_unknownCountryPrefix.toLowerCase())) {
+        return Left(_invalid('country', message));
       }
     }
     return Left(mapExceptionToFailure(e));

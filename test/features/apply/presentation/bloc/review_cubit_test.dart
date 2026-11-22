@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apply_uni_app/core/error/failures.dart';
+import 'package:apply_uni_app/core/utils/load_countries_usecase.dart';
 import 'package:apply_uni_app/features/apply/data/repositories/selection_repository_impl.dart';
 import 'package:apply_uni_app/features/apply/data/selection_store.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/application_draft.dart';
@@ -46,6 +47,7 @@ final ApplyParams _expected = ApplyParams(
   fullName: 'Layla Hassan',
   phoneE164: '+201012345678',
   departmentId: 1,
+  countryCode: 'EG',
   items: const [
     ApplyItem(programmeId: 29, universityId: 1),
     ApplyItem(programmeId: 102, universityId: 2),
@@ -123,10 +125,45 @@ void main() {
       checkDuplicates: checkDuplicates,
       findArrived: findArrived,
       getProgramme: getProgramme,
+      loadCountries: ApplySamples.loadCountries(),
     );
     addTearDown(cubit.close);
     return cubit;
   }
+
+  group("the country names (the details' Country row, T108)", () {
+    test('init loads them without holding back, and keeps them in the '
+        'state', () async {
+      final cubit = build();
+      expect(cubit.state.countryNames, isNull);
+      await cubit.init();
+      await pumpEventQueue();
+      expect(cubit.state.countryNames?.byIso('EG')?.nameEn, 'Egypt');
+    });
+
+    test('a catalogue that fails to load leaves them out', () async {
+      final cubit = ReviewCubit(
+        ownerUserId: 'user-1',
+        watchSelection: WatchSelectionUseCase(repository),
+        getDraft: GetApplicationDraftUseCase(repository),
+        submitApplication: submit,
+        clearSelection: ClearSelectionUseCase(repository),
+        removeUniversity: RemoveUniversityUseCase(repository),
+        findMissing: findMissing,
+        getLabels: getLabels,
+        findOfferings: findOfferings,
+        refreshSelection: RefreshSelectionUseCase(repository),
+        checkDuplicates: checkDuplicates,
+        findArrived: findArrived,
+        getProgramme: getProgramme,
+        loadCountries: LoadCountriesUseCase(() async => throw StateError('x')),
+      );
+      addTearDown(cubit.close);
+      await cubit.init();
+      await pumpEventQueue();
+      expect(cubit.state.countryNames, isNull);
+    });
+  });
 
   group('opens with', () {
     test("the selection and the signed-in student's draft", () {
@@ -197,6 +234,8 @@ void main() {
       build: build,
       act: (cubit) => cubit.init(),
       expect: () => [
+        // The labels, and the country names.
+        isA<ReviewState>().having((s) => s.notice, 'notice', isNull),
         isA<ReviewState>().having((s) => s.notice, 'notice', isNull),
         isA<ReviewState>().having(
           (s) => s.notice,
@@ -376,6 +415,59 @@ void main() {
       expect(cubit.state.status, ReviewStatus.ready);
     });
 
+    test('the server rejects the country: back to the form with it marked, '
+        'the selection and the draft kept (T109)', () async {
+      for (final key in ['country', 'countryCode']) {
+        when(() => submit(any())).thenAnswer(
+          (_) async => Left(
+            Failure.validation(
+              fieldErrors: {
+                key: const ['Unknown country code.'],
+              },
+            ),
+          ),
+        );
+        final cubit = build();
+        await cubit.send();
+        expect(cubit.state.backToForm, {ApplyField.country}, reason: key);
+        expect(cubit.state.status, ReviewStatus.ready, reason: key);
+        expect(repository.current?.count, 3);
+        expect(repository.draft, _draft);
+      }
+    });
+
+    test('a country and a phone rejected together are both marked', () async {
+      when(() => submit(any())).thenAnswer(
+        (_) async => const Left(
+          Failure.validation(
+            fieldErrors: {
+              'phone': ['x'],
+              'country': ['y'],
+            },
+          ),
+        ),
+      );
+      final cubit = build();
+      await cubit.send();
+      expect(cubit.state.backToForm, {ApplyField.phone, ApplyField.country});
+    });
+
+    test('a draft with no country at all goes back to the form with the '
+        'country, and nothing is sent (T109)', () async {
+      repository.saveDraft(
+        const ApplicationDraft(
+          ownerUserId: 'user-1',
+          fullName: 'Layla Hassan',
+          phoneDigits: '1012345678',
+          homeCountryIso: ' ',
+        ),
+      );
+      final cubit = build();
+      await cubit.send();
+      verifyNever(() => submit(any()));
+      expect(cubit.state.backToForm, contains(ApplyField.country));
+    });
+
     test('the server rejects only the universities: AP.11 (the app checked '
         'them, so it is the generic send error, not a field)', () async {
       when(() => submit(any())).thenAnswer(
@@ -405,6 +497,25 @@ void main() {
         expect(repository.current, isNotNull);
       },
     );
+
+    test("the submitted params carry the picked country over the phone's "
+        '(research R17)', () async {
+      repository.saveDraft(
+        const ApplicationDraft(
+          ownerUserId: 'user-1',
+          fullName: 'Layla Hassan',
+          phoneDigits: '1012345678',
+          homeCountryIso: 'SA',
+        ),
+      );
+      final cubit = build();
+      await cubit.send();
+      await pumpEventQueue();
+      final sent =
+          verify(() => submit(captureAny())).captured.single as ApplyParams;
+      expect(sent.countryCode, 'SA');
+      expect(sent.phoneE164, '+201012345678');
+    });
 
     test('a draft whose phone is no longer valid: back to the form, nothing '
         'sent', () async {

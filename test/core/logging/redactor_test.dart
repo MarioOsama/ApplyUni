@@ -282,6 +282,38 @@ void main() {
       expect(result['sheetId'], '12');
     });
 
+    test('matches countryCode exactly, whatever its case, at any depth', () {
+      final input = <String, Object?>{
+        'data': <String, Object?>{
+          'countryCode': 'EG',
+          'statusCode': 200,
+          'applications': [
+            <String, Object?>{'COUNTRYCODE': 'SA', 'applicationId': 6},
+          ],
+        },
+      };
+
+      final result = redactor.redact(input)! as Map<Object?, Object?>;
+
+      final data = result['data']! as Map<Object?, Object?>;
+      expect(data['countryCode'], redacted);
+      expect(data['statusCode'], 200);
+      final application =
+          (data['applications']! as List<Object?>).single!
+              as Map<Object?, Object?>;
+      expect(application['COUNTRYCODE'], redacted);
+      expect(application['applicationId'], 6);
+    });
+
+    test('hides the value of countryCode in free text and JSON text', () {
+      final text = redactor.redactText(
+        '{"countryCode":"EG","departmentId":1} and countryCode=SA',
+      );
+      expect(text, isNot(contains('EG')));
+      expect(text, isNot(contains('SA')));
+      expect(text, contains('"departmentId":1'));
+    });
+
     test('redacts inside nested maps and lists', () {
       final result =
           redactor.redact(<String, Object?>{

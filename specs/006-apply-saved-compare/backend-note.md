@@ -102,3 +102,45 @@ Requests and questions:
 6. The department name "Buissness Administration" is misspelt.
 7. **Repeats**: a second identical send creates a new application (no server-side check). Is that
    intended? The app warns the student before sending a repeat.
+
+## Recheck, 2026-11-22: countryCode works
+
+Thank you: `countryCode` and `Dropdowns/Countries` now work on dev, and we have updated the app. We
+checked with one throwaway student and 8 sends.
+
+What we saw:
+- `GET Dropdowns/Countries` answers 200 with 239 entries `{id, name, iso, phoneCode}`: `id` is the
+  two-letter code ("EG"), `iso` the three-letter code ("EGY"), `name` English in capitals, `phoneCode`
+  without "+".
+- `POST Application/apply` with `countryCode` `AND`, `ARE`, `EG`, `EGY`, `KSA`, `SA`, `SAU` and `eg`:
+  all 200 "Application submitted successfully" (on 2026-11-21 every value answered 400 "Unknown
+  country code").
+- `GET Application/mine` shows `data.countryCode` once per student: null before the first send, "EG"
+  after the last send ("eg"), so it is stored in capitals and each send overwrites it.
+
+The app now asks the student for a country (starting on their phone's) and sends the list's two-letter
+`id`. Questions and requests:
+
+1. **Which code form should we send?** The server accepted the two-letter and three-letter codes and
+   `KSA`. We send the two-letter `id` from `Dropdowns/Countries` (for example "EG", "SA"). Please
+   confirm.
+2. **`KSA` is accepted although it is not in the list** (the list has "SA"). What does the server
+   still reject, and which values must we avoid?
+3. **`countryCode` is stored once per student and overwritten by each send.** Is that intended, or
+   should each application keep its own country (so "My applications" can show it)?
+4. **The list lacks Serbia (RS), Montenegro (ME), South Sudan (SS), Kosovo (XK), Curacao (CW) and Sint
+   Maarten (SX)**, and has dissolved entries (CS, Serbia and Montenegro; AN, Netherlands Antilles).
+   Please update it. Until then the app doesn't offer the missing countries, and a student whose phone
+   is from one of them has to choose another country.
+5. **Departments** (question 2 of 2026-11-21): this stays open, but it no longer blocks us. We keep
+   "same department only" for V1 (the app lists only universities whose record of the programme is in
+   the department of the programme the student started from). If you start checking each item against
+   its own programme's department, or drop `departmentId`, we can lift the rule in a later release.
+6. **Odd `iso` values in `Dropdowns/Countries`**: 13 entries have `iso` `"0  "` (a zero and two
+   spaces) instead of a three-letter code: AQ, BV, CC, CS, CX, GS, HM, IO, PS, TF, TL, UM, YT. The app
+   uses only `id`, so nothing breaks, but the field looks broken for them. Please fix or confirm.
+
+Emulator check from the app, 2026-11-22 (one throwaway student, two sends): `Application/mine`
+showed `countryCode` "SA" after the first send (the student picked Saudi Arabia) and "EG" after the
+second (left on the phone's Egypt), with two applications. One value per student, overwritten by
+each send: this is question 3 above.

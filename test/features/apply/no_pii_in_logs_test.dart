@@ -18,9 +18,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'apply_fixtures.dart';
 import 'apply_samples.dart';
 
-/// Spec 006 FR-033 / research R14: the student's name and phone never reach
-/// a log line or Sentry, neither through the redactor (the request body and
-/// `mine` replies) nor through `toString` of the values that hold them.
+/// Spec 006 FR-033 / research R14, R17: the student's name, phone and country
+/// never reach a log line or Sentry, neither through the redactor (the
+/// request body and `mine` replies) nor through `toString` of the values that
+/// hold them.
 void main() {
   const redactor = Redactor();
 
@@ -43,6 +44,7 @@ void main() {
       fullName: name,
       phoneE164: phoneE164,
       departmentId: 1,
+      countryCode: 'EG',
       items: const [
         ApplyItem(programmeId: 29, universityId: 1),
         ApplyItem(programmeId: 272, universityId: 5),
@@ -63,6 +65,46 @@ void main() {
         {'programId': 29, 'universityId': 1},
         {'programId': 272, 'universityId': 5},
       ]);
+    });
+
+    test('the request body shows no country (R17)', () {
+      final jordan = ApplyParams(
+        fullName: name,
+        phoneE164: phoneE164,
+        departmentId: 1,
+        countryCode: 'JO',
+        items: const [ApplyItem(programmeId: 29, universityId: 1)],
+      );
+      final body = ApplyRequestModel.fromParams(jordan).toJson();
+      expect(body['countryCode'], 'JO');
+
+      final redacted = redactor.redact(body)! as Map<Object?, Object?>;
+      expect(redacted['countryCode'], Redactor.placeholder);
+      expect(redacted['departmentId'], 1);
+      expect(jsonEncode(redacted), isNot(contains('JO')));
+      expect(
+        redactor.redactText(jsonEncode(body)),
+        isNot(contains('"JO"')),
+      );
+      expect(
+        jsonEncode(redactor.redact(jsonDecode(jsonEncode(body)))),
+        isNot(contains('JO')),
+      );
+    });
+
+    test('a `mine` reply with a country shows no country (R17)', () {
+      final body = Map<String, Object?>.from(
+        applyFixtureBody('mine_one_200')! as Map<String, Object?>,
+      );
+      final data = Map<String, Object?>.from(
+        body['data']! as Map<String, Object?>,
+      )..['countryCode'] = 'JO';
+      body['data'] = data;
+
+      final logged = jsonEncode(redactor.redact(jsonDecode(jsonEncode(body))));
+
+      expect(logged, isNot(contains('JO')));
+      expect(logged, contains('"applicationId":6'));
     });
 
     test('the raw JSON text of the body keeps no name or phone word', () {
@@ -135,6 +177,18 @@ void main() {
       expectNoSecret(draft.toString(), [...secrets, userId]);
     });
 
+    test('ApplicationDraft with a picked country names no country', () {
+      const draft = ApplicationDraft(
+        ownerUserId: userId,
+        fullName: name,
+        phoneDigits: phoneDigits,
+        countryIso: 'KW',
+        homeCountryIso: 'JO',
+      );
+
+      expectNoSecret(draft.toString(), [...secrets, userId, 'KW', 'JO', 'EG']);
+    });
+
     test('ApplicantPrefill', () {
       const prefill = ApplicantPrefill(
         ownerUserId: userId,
@@ -151,11 +205,15 @@ void main() {
         fullName: name,
         phoneE164: phoneE164,
         departmentId: 1,
+        countryCode: 'EG',
         items: const [ApplyItem(programmeId: 29, universityId: 1)],
       );
 
-      expectNoSecret(params.toString(), secrets);
-      expectNoSecret(ApplyRequestModel.fromParams(params).toString(), secrets);
+      expectNoSecret(params.toString(), [...secrets, 'EG']);
+      expectNoSecret(ApplyRequestModel.fromParams(params).toString(), [
+        ...secrets,
+        'EG',
+      ]);
     });
 
     test('PastApplicationModel', () {

@@ -30,6 +30,7 @@ import 'package:apply_uni_app/features/apply/domain/entities/sent_application.da
 import 'package:apply_uni_app/features/apply/domain/usecases/clear_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/find_offerings_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_application_draft_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/get_apply_countries_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/refresh_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/remove_university_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/save_application_draft_usecase.dart';
@@ -225,6 +226,9 @@ void main() {
             getDraft: GetApplicationDraftUseCase(repository),
             saveDraft: SaveApplicationDraftUseCase(repository),
             loadCountries: loadCountries,
+            getApplyCountries: GetApplyCountriesUseCase(
+              FakeApplyCountriesRepository(),
+            ),
           );
         })
         ..registerFactoryParam<ReviewCubit, String, void>((owner, _) {
@@ -243,6 +247,7 @@ void main() {
             checkDuplicates: checkDuplicates,
             findArrived: MockFindArrivedApplicationUseCase(),
             getProgramme: programmeStillListed(),
+            loadCountries: ApplySamples.loadCountries(),
           );
         });
       // SelectionCubit is the fake Explore's (registerFakeExplore).
@@ -256,6 +261,7 @@ void main() {
           fullName: 'x',
           phoneE164: '+20',
           departmentId: 1,
+          countryCode: 'EG',
           items: const [ApplyItem(programmeId: 1, universityId: 1)],
         ),
       );

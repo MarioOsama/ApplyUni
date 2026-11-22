@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:apply_uni_app/app/dev/apply/apply_preview_kinds.dart';
 import 'package:apply_uni_app/app/dev/apply/apply_preview_samples.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/apply_country.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_outcome.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_params.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/past_application.dart';
+import 'package:apply_uni_app/features/apply/domain/repositories/apply_countries_repository.dart';
 import 'package:apply_uni_app/features/apply/domain/repositories/apply_repository.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -69,4 +71,33 @@ final class ApplyPreviewRepository implements ApplyRepository {
           ),
         ]),
       };
+}
+
+/// An in-memory [ApplyCountriesRepository] for the Apply screens: answers
+/// as [kind] says, with [ApplyPreviewSamples.serverCountries]. Nothing leaves
+/// the phone.
+final class ApplyPreviewCountriesRepository
+    implements ApplyCountriesRepository {
+  /// Creates the stub.
+  ApplyPreviewCountriesRepository([this.kind = ApplyPreviewCountries.ok]);
+
+  /// How the list answers.
+  final ApplyPreviewCountries kind;
+
+  // A read that never ends, for the sheet's loading state.
+  final Completer<Never> _never = Completer<Never>();
+
+  @override
+  Future<Either<Failure, List<ApplyCountry>>> getCountries() => switch (kind) {
+    ApplyPreviewCountries.ok => Future.value(
+      const Right(ApplyPreviewSamples.serverCountries),
+    ),
+    ApplyPreviewCountries.loading => _never.future,
+    ApplyPreviewCountries.failed => Future.value(
+      const Left(Failure.server(statusCode: 500)),
+    ),
+    ApplyPreviewCountries.offline => Future.value(
+      const Left(Failure.network()),
+    ),
+  };
 }

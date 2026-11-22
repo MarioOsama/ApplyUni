@@ -20,7 +20,8 @@ fvm flutter run --flavor dev -t lib/main_dev.dart --dart-define-from-file=env/de
 
 - DTO parsing against every fixture in `test/fixtures/api/saved/`, `apply/` and the new catalogue
   search fixtures (contracts/apply-saved-api.md); the apply and `mine` fixtures are the
-  2026-11-21 captures (the earlier ones are retired).
+  2026-11-21 captures (the earlier ones are retired), plus `countries_200` and
+  `apply_country_code_200` from 2026-11-22.
 - Repositories: each success and failure mapping, including the named 400 messages.
 - Stores and cubits (`bloc_test`): selection limits and switching, optimistic save / remove /
   undo / rollback, comparison limits, the form draft's owner rule, the user-data cleaner.
@@ -51,19 +52,51 @@ fvm flutter run --flavor dev -t lib/main_dev.dart --dart-define-from-file=env/de
    360 × 640 it scrolls sideways.
 8. **Sign-out**: with a selection and saved programmes, sign out → no bar; Saved shows G.4; the
    comparison remains.
+9. **Country field** (Phase 13, tasks T113; the account is asked of Maro first, at most 2 sends):
+   - AP.7 shows "Country" after the phone, on the phone's country (an Egyptian account: Egypt).
+   - Change the phone's country with the Country field untouched: the field moves with it. Pick a
+     country in the field, then change the phone's country: the field stays where it was put.
+   - Open the field: a sheet of country names in the shown language (EN and AR), searchable, no
+     dialling codes, no "Netherlands Antilles" or "Serbia and Montenegro".
+   - Airplane mode, open the field: the sheet shows the offline state and Try again; Review and
+     Send still work with the phone's (or the picked) country.
+   - A phone from a country the server doesn't list (+381, Serbia): the field starts empty; Review
+     shows "Choose your country" until one is picked.
+   - Review: the "Country" row shows the name. **Send: the application is accepted (200) and carries
+     `countryCode`** (no 400 "Unknown country code"). The app can't show what the server stored;
+     the check is the 200 and a clean logcat.
+   - EN and AR (RTL) at text scale 1.3 and 360 × 640: no overflow; the row is at least 48 × 48;
+     masked UI dumps where the name or phone shows; no country in logcat.
 
 ## Release gate
 
-- The `Application/mine` list is live on dev (2026-11-21, research R16); the new application
-  contract is still to be captured on prod.
-- `countryCode` is still blocked: every value answers 400 "Unknown country code" and
-  `Dropdowns/Countries` is empty (2026-11-21); the app leaves it out.
-- The department rule (AP.3 lists only universities in the subject's department) is
-  **PROVISIONAL** until the backend checks each item against its own programme's department
-  (backend-note, 2026-11-21).
-- Prod answers the `Wishlist` and `programs` endpoints (spec Dependencies). **Checked 2026-11-13
-  (read-only):** `programs` and the catalogue answer; `Wishlist` answers 401 without a session, so
-  it exists; saving on prod is untested with an account.
+**Blocks the store release (as of 2026-11-22):**
+
+1. **Capture the new application contract on prod** (`Application/apply` with `departmentId`, items
+   and `countryCode`; `Application/mine` as a list; `Dropdowns/Countries` with an account). It is
+   live and captured on dev only (2026-11-21 and 2026-11-22, research R16, R17).
+2. **Prod's `Wishlist` is untested with an account.** Checked 2026-11-13 (read-only): `Wishlist`
+   answers 401 without a session, so it exists; `programs` and the catalogue answer.
+3. **The iOS run (T084)**: no simulator on Linux; Maro runs it on a Mac.
+4. **Maro's review (T085)** of the Claude-drawn and token-drawn frames, the Country field and the
+   strings.
+
+**No longer blocks:**
+- `countryCode` (2026-11-22, research R17): dev accepts it and `Dropdowns/Countries` lists 239
+  countries; the form's Country field sends the alpha-2 code. Open questions to the backend, not
+  blocking: the code form to send, what it still rejects, that it is stored once per student, the
+  countries missing from its list and the 13 odd `iso` values (backend-note, 2026-11-22).
+- The department rule (AP.3 lists only universities in the subject's department) is **final for
+  V1** (Maro, 2026-11-22). The question to the backend stays as a nice-to-have.
+
+## Maro's decisions
+
+1. **The department rule is final for V1** (Maro, 2026-11-22: "Keep it as the final rule"). It no
+   longer blocks release; a later spec may lift it.
+2. **The form gets a required Country field**, starting on the phone's country, listing the server's
+   countries with the app's names, drawn from the tokens and reusing the phone's country sheet
+   (Maro, 2026-11-22: "Token frame, reuse phone sheet"); `countryCode` is always sent. He reviews the
+   field with T085.
 
 ## Device check results (2026-11-12, Android emulator)
 
@@ -295,3 +328,59 @@ off, `accelerometer_rotation` 1, `user_rotation` 0, the app's data cleared (the 
 with it), `/sdcard/u.xml` removed from the device, the emulator shut down (`emu kill`), the Gradle
 daemon stopped. The credentials file was shredded (mode 600 file, `shred -u`); nothing about the
 account is recorded here.
+
+### Recheck after Phase 13 (2026-11-22, Android emulator)
+
+Task T113. Build: dev flavor, profile APK, x64, built on 2026-11-22 from branch
+`006-apply-saved-compare` with the uncommitted Phase 13 changes (the Country field), installed with
+`adb install -r` (Success). Emulator `Medium_Phone_API_37.0`. EN ran at the default size (1080 x 2400,
+density 420, font scale 1.0); AR ran at 360 x 640 (`wm size 1080x1920`, density 480) with
+`font_scale` 1.3. One new throwaway student (Maro approved one account and at most 3 sends today),
+made by `POST Auth/create` from a script and signed in through the app's own form; the credentials
+lived in a mode-600 file, shredded at the end. Navigation used masked `uiautomator` dumps; the only
+screenshots were of the country sheet, the offline sheet and the Gboard setup (no name, email or
+phone). The same session (logged in from a script) read `GET Application/mine` after each send.
+
+**Real `Application/apply` sends: 2 of 3** (send 3 not needed). Offline attempts never reach the
+server and none was made (the offline checks stopped before Send).
+1. EN: "Diploma in Accounting" from INTI and Taylor's, Country picked Saudi Arabia; 200, AP.13
+   "Sent to 2 universities".
+2. AR (360 x 640, 1.3): INTI and UCSI, Country left on the phone's country (Egypt); 200, AP.13
+   "أُرسل إلى جامعتين".
+
+`GET Application/mine` after send 1: **`data.countryCode` "SA"**, 1 application. After send 2:
+**"EG"**, 2 applications. So the server keeps the country once per student and the latest send
+overwrites it (backend-note: this matches the open question "stored once per student").
+
+| # | Check | Language | Result | Notes |
+| --- | --- | --- | --- | --- |
+| 1 | Form starts on the phone's country and shows its name | EN, AR | PASS | +20: "Country: Egypt" in EN and "الدولة: مصر" in AR, after the phone, before the helper text. Not run: a country the server doesn't list (+381). |
+| 2 | Country sheet: names only, selected first, search, Serbia | EN, AR | PASS | EN: title "Choose your country", search, "Selected" with Egypt (check mark), then "All countries" from Afghanistan; no dial codes. Search "sau" lists Guinea-Bissau and Saudi Arabia; "ser" lists only Montserrat (no Serbia, no "Serbia and Montenegro"). AR: title "اختر دولتك", "المحدّدة" with مصر first, then "كل الدول" from إثيوبيا; search "السع" lists "المملكة العربية السعودية" (typed with Gboard's Arabic layout; `adb input text` can't type Arabic). The phone's own code sheet still shows names with codes. |
+| 3 | Country no longer follows the phone | EN | PASS | Picked Saudi Arabia; changed the phone's country to Afghanistan (+93): the Country field stayed "Saudi Arabia". Phone set back to Egypt (+20): still Saudi Arabia. Not run: the opposite case (field untouched, phone changed: it moves with the phone). |
+| 4 | Review shows a Country row with the name | EN, AR | PASS | EN "Country / Saudi Arabia"; AR "الدولة / مصر". The AR row is 193 px high at density 480 (about 64 dp, above 48). |
+| 5 | Send 1 succeeds; `mine` has "SA" | EN | PASS | AP.13 "Sent to 2 universities"; `mine` `countryCode` "SA". |
+| 6 | AR form, sheet and Review at 360 x 640, 1.3 | AR | PASS | All bounds inside 54..1026 of 1080 on the form, the sheet and Review; the field (144 px = 48 dp) and the sheet's rows are at least 48 dp high; the sheet screenshot shows no clipping. Logcat: no "RenderFlex overflowed". Send 2 (Country untouched) accepted, AP.13 shown; `mine` `countryCode` "EG". |
+| 8 | Offline | AR | PASS | (a) Airplane mode on with the form open in the same session: the sheet still opens with the full list (it was loaded online), Review and its Country row work. (b) Cold start offline: Explore shows its offline state, so the form can't be reached; instead the app was restarted online, a selection built (no form opened yet), then airplane on and the form opened: the Country field shows the phone's country (مصر), the sheet shows the offline state ("أنت غير متصل بالإنترنت", "لا يوجد اتصال بالإنترنت. تحقّق من اتصالك وحاول مرة أخرى.", "حاول مجدداً"); Review opens with the Country row (مصر) and Send is offered (not pressed). Back online, "حاول مجدداً" loads the list. |
+
+#### Recheck observations (none blocks 006)
+
+1. **No 400 and no rejected body**: both sends were accepted with `countryCode` (alpha-2, upper case). Nothing for `Apply failed` or `ServerException` in logcat after send 1 (cleared just before it) and in the offline session.
+2. **`mine.countryCode` is one value per student**: send 2's "EG" replaced send 1's "SA" (the app has no screen that shows it yet; spec 007).
+3. **The server's country list loads when the form opens, not when the sheet opens** (the cubit's `loadCountries`): an offline sheet needs a form opened offline. Offline from a cold start can't reach the form at all (Explore needs the network), so check 8(b) used the sequence above.
+4. **Not caused by Phase 13 (to fix; noted for T085)**: in AR the form's step indicator reads "1 / 2" in the accessibility tree but is drawn "2 / 1" (bidi: the spaced slash resolves to the right-to-left order). EN draws "1 / 2". It is the same thing the 2026-11-12 run noted as "2 / 1" and thought might be correct bidi (observation 4 there); the accessibility tree shows it is not.
+5. **Emulator**: the AVD process died once while airplane mode was on (between check 8's first run and its restart; cause unknown, memory was 12 of 15 GB used). Settings persisted on relaunch. Logcat before that point was lost, so the overflow check for the AR form and send 2 rests on the dump bounds and a logcat read made just after send 1 and the AR form (0 hits).
+6. Not rechecked here: the +381 (Serbia) case, "the field follows the phone while untouched", EN at 360 x 640, iOS (no simulator on Linux).
+
+Restored afterwards: `wm size` and density reset (1080x2400, 420), `font_scale` 1.0, airplane mode off,
+`accelerometer_rotation` 1, `user_rotation` 0; the app signed out and its data cleared; Gboard's data
+cleared (an Arabic keyboard had been added to type the search); `/sdcard/u.xml` removed; the
+credentials file shredded; nothing about the account is recorded here.
+
+#### Still open after Phase 13
+
+- The release gate above (prod capture of the new contract, prod `Wishlist` with an account, the
+  iOS run T084, Maro's review T085).
+- The Arabic step indicator drawn "2 / 1" (observation 4): fix it, and note it when Maro reviews
+  at T085.
+- Not run in T113: the +381 (Serbia) case, the Country field following the phone while untouched,
+  EN at 360 x 640, iOS.

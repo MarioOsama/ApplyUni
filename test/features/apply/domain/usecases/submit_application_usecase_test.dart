@@ -16,6 +16,7 @@ final ApplyParams _params = ApplyParams(
   fullName: 'Layla Hassan',
   phoneE164: '+201012345678',
   departmentId: 1,
+  countryCode: 'EG',
   items: const [
     ApplyItem(programmeId: 29, universityId: 1),
     ApplyItem(programmeId: 272, universityId: 5),

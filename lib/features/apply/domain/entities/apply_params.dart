@@ -11,6 +11,7 @@ class ApplyParams extends Equatable {
     required this.fullName,
     required this.phoneE164,
     required this.departmentId,
+    required this.countryCode,
     required List<ApplyItem> items,
   }) : items = List.unmodifiable(items);
 
@@ -18,9 +19,12 @@ class ApplyParams extends Equatable {
   final String fullName;
 
   /// The full international number with its country code, such as
-  /// `+201012345678`: the code goes inside the phone, and the separate
-  /// country code is never sent (research R16; Maro, 2026-11-21).
+  /// `+201012345678`: the code goes inside the phone.
   final String phoneE164;
+
+  /// The student's country, alpha-2 in capitals (`EG`): the draft's
+  /// effective country. Always sent as `countryCode` (research R17).
+  final String countryCode;
 
   /// The department of the selection's subject programme; the server checks
   /// every item against it (contracts §2.1).
@@ -30,7 +34,13 @@ class ApplyParams extends Equatable {
   final List<ApplyItem> items;
 
   @override
-  List<Object?> get props => [fullName, phoneE164, departmentId, items];
+  List<Object?> get props => [
+    fullName,
+    phoneE164,
+    departmentId,
+    countryCode,
+    items,
+  ];
 
   @override
   String toString() =>

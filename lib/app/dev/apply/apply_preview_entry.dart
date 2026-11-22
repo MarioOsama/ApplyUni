@@ -20,6 +20,7 @@ final class ApplyPreviewEntry {
     this.offline = false,
     this.send = ApplyPreviewSend.ok,
     this.past = ApplyPreviewPast.none,
+    this.countries = ApplyPreviewCountries.ok,
     this.form = ApplyPreviewForm.account,
     this.opening = ApplyPreviewOpening.none,
     this.guest = false,
@@ -57,6 +58,9 @@ final class ApplyPreviewEntry {
   /// What the student's past applications hold.
   final ApplyPreviewPast past;
 
+  /// How the server's list of countries answers.
+  final ApplyPreviewCountries countries;
+
   /// What the form starts with.
   final ApplyPreviewForm form;
 
@@ -74,7 +78,9 @@ final class ApplyPreviewEntry {
   /// never settles.
   bool get animates =>
       offerings == ApplyPreviewOfferings.loading ||
-      send == ApplyPreviewSend.hang;
+      send == ApplyPreviewSend.hang ||
+      (opening == ApplyPreviewOpening.countrySheet &&
+          countries == ApplyPreviewCountries.loading);
 
   /// Whether the phone's back can't leave the entry (Review is locked
   /// while it sends).

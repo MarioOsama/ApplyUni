@@ -33,10 +33,12 @@ Continue → form (AP.7, AP.8) → Review (AP.9) → Send (AP.10 sending, AP.11 
 offline) → Sent (AP.13). Guests get the "Sign in to apply" sheet (`../guest/` G.3) at Continue.
 
 Notes
-- The form matches `Application/apply`: full name and phone. The phone's code picker is shown like
-  A.3 (+20 by default, A.13's sheet), but the code goes **inside `phone`** (E.164) and
-  `countryCode` is never sent: any send with it answers 500 (Maro, 2026-11-10, plan). 4.1's
-  Documents section and email line are not part of this flow (documents are spec 007).
+- The form matches `Application/apply`: full name, phone and country. The phone's code picker is
+  shown like A.3 (+20 by default, A.13's sheet), and the code goes **inside `phone`** (E.164). The
+  student's country is its own required field after the phone (no frame: drawn from the design
+  tokens, Maro 2026-11-22), starting on the phone's country; it is always sent as `countryCode`
+  (the server's list of countries is the only valid set). 4.1's Documents section and email line
+  are not part of this flow (documents are spec 007).
 - AP.2: choosing a different programme while a selection exists asks first, naming which
   universities stay and which are removed. Switching applies at once; Keep closes the sheet.
 - AP.4: at 5 the other rows are disabled with a note; removing one enables them again. 5 is the
@@ -59,8 +61,9 @@ Notes
 ## As built (spec 006): where the app differs from the frames
 
 - **AP.3 / AP.4**: the frames' extra "Diploma in Accountancy" row at City U is not listed: the
-  universities offering "the same programme" are those with the same level and the same name (case
-  and spacing ignored), so a near name doesn't count.
+  universities offering "the same programme" are those with the same level, the same department
+  and the same name (case and spacing ignored), so a near name doesn't count. "Same department
+  only" is final for V1 (Maro, 2026-11-22); a later spec may lift it.
 - **AP.2**: the "Kept" and "Removed" tags are the shared `AppStatusChip`; removed rows fade as a
   whole (60%), their names in the normal colour (Maro, 2026-11-12). The university the switch
   *adds* (the one the new programme was opened at) isn't listed; AP.3 shows it ticked right after.
@@ -95,8 +98,9 @@ EN and AR alike. All paths are under `lib/`; features: `features/apply/presentat
 | AP.3 loading, error, offline (token-drawn) | `features/apply/presentation/widgets/pick_universities_loading.dart`, `pick_universities_state_layout.dart` |
 | AP.5 | `features/apply/presentation/widgets/selection_bar.dart` (bottom of U.4, U.7, P.2, P.1 through the `bottomOverlay` slot), `features/apply/presentation/widgets/in_application_card.dart` (U.7, `universityCard` slot), `app/router/shell_page.dart` and `core/widgets/app_shell_scaffold.dart` (above the tab bar) |
 | AP.6 | `features/apply/presentation/widgets/selection_sheet.dart`, `selection_sheet_programme.dart`, `selection_sheet_row.dart`, `programme_meta.dart`, `core/widgets/app_sheet_handle.dart` |
-| AP.7, AP.8 | `features/apply/presentation/pages/apply_form_page.dart`, `features/apply/presentation/widgets/apply_form_fields.dart`, `apply_programme_card.dart`, `features/apply/presentation/bloc/apply_form_cubit.dart`, `full_name_input.dart`, `core/widgets/pick_country_code.dart` |
-| AP.9 | `features/apply/presentation/pages/review_page.dart`, `features/apply/presentation/widgets/review_section.dart`, `review_programme_section.dart`, `review_universities_section.dart`, `review_details_section.dart`, `features/apply/presentation/bloc/review_cubit.dart` |
+| AP.7, AP.8 | `features/apply/presentation/pages/apply_form_page.dart`, `features/apply/presentation/widgets/apply_form_fields.dart`, `apply_programme_card.dart`, `features/apply/presentation/bloc/apply_form_cubit.dart`, `full_name_input.dart`, `core/widgets/pick_country_code.dart` (the phone's code sheet) |
+| AP.7, AP.8 · Country field and its sheet (token-drawn, no frame) | `features/apply/presentation/widgets/apply_country_field.dart` (the field row, built on `core/widgets/app_select_field.dart`, `AppSelectField`, the §8 dropdown and picker), `pick_home_country.dart` (opens the sheet over the form cubit), `features/apply/presentation/bloc/country_choices.dart` (the server's list joined with the app's names, and the validation); the sheet is `core/widgets/app_country_code_sheet.dart` (`AppCountryCodeSheet`, names only: `AppCountryItem.dialCode` is optional) with its loading / error / offline states supplied through `core/widgets/app_country_sheet_status.dart` (`AppCountrySheetStatus`) and `showAppCountrySheetBuilt`; data side: `features/apply/domain/entities/apply_country.dart`, `domain/repositories/apply_countries_repository.dart`, `domain/usecases/get_apply_countries_usecase.dart`, `data/models/apply_country_model.dart`, `data/repositories/apply_countries_repository_impl.dart` |
+| AP.9 | `features/apply/presentation/pages/review_page.dart`, `features/apply/presentation/widgets/review_section.dart`, `review_programme_section.dart`, `review_universities_section.dart`, `review_details_section.dart` (the details rows, with the Country row after the phone: the name from the app's catalogue in the shown language, the code until the names load), `features/apply/presentation/bloc/review_cubit.dart` (`loadCountries` and `ReviewState.countryNames`) |
 | AP.10, AP.11, AP.12 | the same page and cubit; `features/apply/presentation/widgets/send_failed_banner.dart` (AP.11 failed, AP.12 offline) |
 | Review · "Already applied" (no frame) | `features/apply/presentation/widgets/already_applied_notice.dart`, the tag in `review_universities_section.dart` |
 | AP.13 | `features/apply/presentation/pages/application_sent_page.dart`, `core/widgets/success_bubble.dart` |

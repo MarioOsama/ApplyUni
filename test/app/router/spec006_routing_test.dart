@@ -50,6 +50,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../features/apply/apply_mocks.dart';
+import '../../features/apply/apply_samples.dart';
 import '../../features/auth/auth_api_harness.dart';
 import '../../features/auth/auth_samples.dart';
 import '../../features/catalogue/catalogue_fixtures.dart';
@@ -72,6 +73,7 @@ void main() {
         fullName: 'x',
         phoneE164: '+20',
         departmentId: 1,
+        countryCode: 'EG',
         items: const [ApplyItem(programmeId: 1, universityId: 1)],
       ),
     );
@@ -160,6 +162,7 @@ void main() {
           checkDuplicates: checkDuplicates,
           findArrived: MockFindArrivedApplicationUseCase(),
           getProgramme: programmeStillListed(),
+          loadCountries: ApplySamples.loadCountries(),
         ),
       );
     });

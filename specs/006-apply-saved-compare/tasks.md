@@ -1039,9 +1039,11 @@ C.6.
   emulator; apply his changes.
 
 - [ ] T086 At the PR: CLAUDE.md §15 row 006 → 🟡 with what it waits on (T084 iOS, T085, the
-  backend blocker); PR into `dev` with spec link, what changed, EN + AR screenshots (no personal
-  data), test notes, the PROVISIONAL list and `countryCode` as release blockers; no Claude
-  signature line in the PR body. ✅ only once the blockers clear and Maro approves.
+  release blockers); PR into `dev` with spec link, what changed, EN + AR screenshots (no personal
+  data), test notes, and the release blockers (since 2026-11-22 only: capture the new application
+  contract on prod, and prod's `Wishlist` untested with an account; `countryCode` and the
+  department rule no longer block); no Claude signature line in the PR body. ✅ only once the
+  blockers clear and Maro approves.
   *Notes (2026-11-12, partly done)*: §15 row 006 → 🟡 with what it waits on (Maro: "edit §15,
   stop before the PR"). The PR waits for Maro.
 
@@ -1134,6 +1136,251 @@ Phase 11.
 
 ---
 
+## Phase 13: the student's country, and the department rule made final (2026-11-22)
+
+**Purpose**: the dev server now accepts `countryCode` and lists its countries ([research
+R17](research.md)), and Maro made "same department only" the final V1 rule. The apply form gets a
+required **Country** field (AP.7 / AP.8, after the phone) that starts on the phone's country, lists
+the server's countries with the app's names, and is always sent; Review (AP.9) shows it. Maro's
+decisions (2026-11-22): "Keep it as the final rule" (department); "Token frame, reuse phone sheet"
+(the field, CLAUDE.md §8 v1.12: no Claude Design frame, recorded in plan.md Complexity Tracking,
+reviewed with T085). Contracts: API §2.1, §2.3; data model §1.1, §2.3, §2.4, §2.4a. Run after Phase
+12. **Every task leaves the build and the tests green**: a task that changes a signature updates its
+call sites and tests in the same task (CLAUDE.md §12). The page tests follow the PTS above.
+
+**The country rule, one place**: the effective country is the draft's `homeCountryIso` when set, else
+the phone's country. It is required. When the server's list is *usable* (loaded with at least one
+country the app has a name for) the code must be in it; when the list failed, is offline or is empty,
+the catalogue's code is accepted (the server is lenient) and the list never holds the send back.
+
+- [X] T096 Fixtures: add `countries_200` (the full captured reply, all 239 entries) and
+  `apply_country_code_200` (from `apply_cc_EG.json`; the request used the fake name "Devcheck
+  Tester" and phone "+201012345678") in the file shape of `test/fixtures/api/core/`
+  (`{status, headers, body}`; body unchanged), from
+  `~/Projects/apply_uni/api-captures/2026-11-22/dev-country/raw/` (`countries.json`,
+  `apply_cc_EG.json`). Keep `apply_country_code_400` (a real captured shape). Do not add a Countries
+  401 fixture (the 401 was seen on prod on 2026-11-13, read-only; not kept). Update
+  `test/fixtures/api/apply/README.md` (the 2026-11-22 source, two table rows, 14 → 16 files, what
+  `apply_country_code_400` and `_200` show) and `test/features/apply/apply_fixtures.dart`
+  (`applyFixtureNames`). Test: `test/features/apply/apply_fixtures_test.dart` (16 files, envelope,
+  status and name agree; `countries_200` has 239 entries with a two-letter upper-case `id`, an
+  alpha-3 `iso`, a `name` and a `phoneCode`; `AD` is first, `KSA` is not an `id`; the 400 message is
+  "Unknown country code 'EG'."; the 200 is "Application submitted successfully").
+
+- [X] T097 [P] Strings, EN + AR, in `lib/l10n/app_en.arb` and `app_ar.arb` (regenerate with
+  `fvm flutter gen-l10n`; first, so the widgets can use them), proposed in `strings-for-review.md`
+  ("Phase 13", to be confirmed when built): label `applyCountry` "Country" / "الدولة" (also Review's
+  row, as `applyFullName` is); `applyCountrySheetTitle` "Choose your country" / "اختر دولتك";
+  `applyCountrySearchHint` "Search countries" / "ابحث عن دولة"; `applyErrorCountry` "Choose your
+  country" / "اختر دولتك"; `applyErrorCountryRejected` "Choose your country again" / "اختر دولتك مرة
+  أخرى"; `applyCountriesLoadError` "Couldn't load the countries" / "تعذّر تحميل الدول". Not added (the
+  phone sheet already has equivalents): "Selected", "All countries" and the no-results title and body
+  (T105 reuses them). Update `strings-for-review.md`'s counts if the new keys change them. Tests:
+  `test/l10n/arb_parity_test.dart` (EN/AR parity) and the no-break-separator test still pass.
+
+- [X] T098 Domain (DM §2.3, §2.4, §2.4a), in `features/apply/domain/`: `ApplyCountry(code,
+  serverName)` in `entities/apply_country.dart`; the contract `ApplyCountriesRepository`
+  (`Future<Either<Failure, List<ApplyCountry>>> getCountries()`) in
+  `repositories/apply_countries_repository.dart`; `GetApplyCountriesUseCase` in
+  `usecases/get_apply_countries_usecase.dart` (not `LoadCountriesUseCase`, which loads the app's own
+  names in `core/utils/`); `ApplyParams.countryCode` (`String`, required, alpha-2 upper case; its doc
+  comment replaces "never sent"); `ApplicationDraft.homeCountryIso` (`String?`, default `null` =
+  follows the phone's country; in `props`; `toString` stays `<redacted>`) with a getter for the
+  effective country (`homeCountryIso ?? countryIso`). Call sites updated in this task:
+  `ReviewCubit._paramsOf` passes the draft's effective country, and every test or sample that builds
+  an `ApplyParams` (`test/features/apply/apply_samples.dart`, the use-case, repository, cubit and
+  preview tests) gets a country; the existing `const ApplicationDraft(...)` calls compile unchanged.
+  Tests under `test/features/apply/domain/` (entity equality, `toString` hides the country, the
+  effective country, the use case's pass-through and failure) and `review_cubit_test.dart` (the
+  submitted params carry the code: the picked one over the phone's).
+
+- [X] T099 [P] Countries data source and model, in `features/apply/data/` (after T098, for
+  `toEntity()`): `models/apply_country_model.dart` (`freezed` + `json_serializable`, written from
+  `countries_200`: `id`, `name`, `iso`, `phoneCode`; the last two read, not mapped; an entry without a
+  string `id` is dropped; `data: []` → empty list); `ApplyRemoteDataSource.getCountries` on
+  `ApiEndpoints.dropdownCountries` (the constant already exists; check, don't add one) through the
+  existing client and envelope handling in `core/network/`. Tests:
+  `test/features/apply/data/models/apply_country_model_test.dart` and
+  `test/features/apply/data/datasources/apply_remote_data_source_test.dart` against `countries_200`
+  (239 entries, the first and last, `KSA` absent) and an empty `data`.
+
+- [X] T100 [P] `ApplyRequestModel` sends `countryCode` again, always (API §2.1; after T098): the key
+  is in the body for every send, copied from `ApplyParams.countryCode`. The class's doc comment ("no
+  `countryCode` key at all") is rewritten (`toString` still names no value). Tests that asserted the
+  key's absence are flipped: `test/features/apply/data/models/apply_models_test.dart` (the key is
+  there, `"EG"`), `test/features/apply/data/datasources/apply_remote_data_source_test.dart` (line 54:
+  the body has `countryCode`), and the `apply_country_code_200` replay.
+
+- [X] T101 Countries repository and session cache (after T098, T099): `features/apply/data/
+  repositories/apply_countries_repository_impl.dart` (`ApplyCountriesRepositoryImpl`) keeps the
+  parsed list in memory for the session; a failed load is not kept (the next call retries);
+  concurrent calls share one request; implements `UserDataScope` (`core/storage/
+  user_data_cleaner.dart`): `onSignedOut` drops the list, `onSessionExpired` keeps it (the list
+  isn't personal data; the same student returns). Registered in `app/di/apply_dependencies.dart`
+  beside the other repositories, with `sl<UserDataCleaner>().register(…)` as the selection store
+  does; the use case is a lazy singleton (the form cubit's factory takes it in T106). Errors are
+  mapped like the other apply calls (`NetworkFailure`, `TimeoutFailure`, `UnauthorizedFailure`,
+  `ServerFailure`, never a throw). Tests: `test/features/apply/data/repositories/
+  apply_countries_repository_impl_test.dart` (success, each failure, cache hit, failure not kept
+  and retried, sign-out drops it, expiry keeps it) and `test/app/di/apply_dependencies_test.dart`
+  (the registrations; the cleaner holds the scope).
+
+- [X] T102 [P] Apply error mapping for the country, in `features/apply/data/repositories/
+  apply_repository_impl.dart` (after T096): 400 "Unknown country code '…'." (matched
+  case-insensitively by its prefix, never shown) → `ValidationFailure` keyed `country`. The class's
+  doc comment (line 24, which lists it under `ServerFailure`) is rewritten; contracts §2.1 and
+  research R16 already say so. Test: `test/features/apply/data/repositories/
+  apply_repository_impl_test.dart`: `apply_country_code_400` now gives `ValidationFailure{country}`
+  (moved out of the `ServerFailure` list), and `apply_country_code_200` gives `ApplicationSent`.
+
+- [X] T103 [P] Privacy for the country (FR-033, R17; after T098): `Redactor` masks the exact key
+  `countrycode` (it has neither "name" nor "phone" in it, and the exact key `code` doesn't cover it),
+  so the apply body and a `mine` reply with a non-null `countryCode` show no country in logs or
+  Sentry (`SentryScrubber` delegates to `Redactor`, `lib/core/logging/sentry_scrubber.dart`: check
+  it, no second key list). `toString` of `ApplicationDraft`, `ApplyParams`, `ApplyRequestModel` and
+  (T106) the form state names no country. File: `lib/core/logging/redactor.dart`. Tests:
+  `test/core/logging/redactor_test.dart` (the key, in a nested body), `sentry_scrubber_test.dart`
+  (an event carrying `countryCode`) and `test/features/apply/no_pii_in_logs_test.dart` (the send
+  body and `mine_one_200` with a country, then the `toString`s).
+
+- [X] T104 [P] The country choices (pure, no widget; after T098), in
+  `features/apply/presentation/bloc/country_choices.dart`: from the server's `ApplyCountry` list and
+  the app's `CountryCatalog` (`core/utils/`; its `dart:ui` import keeps it out of domain), build the
+  options the sheet shows: the server's `code` joined with the catalogue's `iso`; codes with no
+  catalogue name are dropped (the 9: AN, AQ, BV, CS, GS, HM, PN, TF, UM); catalogue countries the
+  server doesn't list are not offered (the 15 in R17, RS among them); a sub-`CountryCatalog` of the
+  matched options gives the sort and the search in the shown language. Also the validation of the
+  effective country (the rule above): empty → required; list usable → must be in the matched list;
+  list failed, offline or empty → accepted when the catalogue knows the code. Test:
+  `test/features/apply/presentation/bloc/country_choices_test.dart` against `countries_200` and the
+  real `assets/data/countries.json` (239 listed → 230 offered; RS, ME, SS, XK, CW, SX not offered;
+  AN not listed; EG, SA offered; EN and AR sort and search; the four validation cases, an empty list
+  included).
+
+- [X] T105 [P] The names-only country sheet, in `core/widgets/app_country_code_sheet.dart` (and
+  `pick_country_code.dart` for the phone, unchanged in behaviour): `AppCountryItem.dialCode` becomes
+  optional (null shows no code, no empty column); the sheet gains the states **loading** (shimmer
+  rows from `core/widgets/`), **error with Try again** and **offline** (the app's offline state),
+  chosen by a status the caller supplies and can change while the sheet is open (the list arrives
+  after it opens). Search, the selected row first, "All countries" and the no-results state are the
+  phone sheet's: **reuse** `countrySheetSelected`, `countrySheetAll`, `countrySheetNoResultsTitle`
+  and `countrySheetNoResults` ("No countries match your search.") rather than a text with the query,
+  which would need a sheet API change. RTL (`EdgeInsetsDirectional`), tokens only, 48 × 48 rows,
+  text scale 1.3 without overflow, semantic labels. Gallery entries (loading, error, offline, names
+  only) in `lib/app/dev/gallery/sections/sheets_section.dart`. Tests:
+  `test/core/widgets/app_country_code_sheet_test.dart` (the new states, no dial code, search in EN
+  and AR, the phone's use unchanged; the PTS) and the gallery test for the section; if a golden
+  covers this sheet, regenerate it (none under `test/core/widgets/goldens/` does today).
+  *Notes (2026-11-22)*: the sheet's status type is its own file, `core/widgets/app_country_sheet_status.dart` (`AppCountrySheetStatus`: ready, loading, error, offline), with a `country_row_skeleton.dart` in `core/widgets/src/`. A helper `showAppCountrySheetBuilt` opens the sheet from a builder, so a caller can rebuild it while open (the form's `pick_home_country.dart` wraps it in a `BlocBuilder`); `showAppCountrySheet` for the phone is unchanged in behaviour.
+
+- [X] T106 The form's state and cubit (after T098, T101, T104), in
+  `features/apply/presentation/bloc/`: `ApplyField.country` (after `phone`; `fieldsToFix`,
+  `onlyPhoneMissing`, AP.8's count banner and `isFormValid` follow; every exhaustive use of
+  `ApplyField` in `apply_form_page.dart` and `apply_form_fields.dart` is updated so the build
+  passes); `ApplyFormState` gains the draft's `homeCountryIso`, the country choices with a status
+  (`loading` / `loaded` / `failed` / `offline`), the effective country with its name from the
+  catalogue at once (no wait for the server), and `countryError` (once shown: required, not in the
+  usable list). `ApplyFormCubit`: takes `GetApplyCountriesUseCase` (the DI factory at
+  `app/di/apply_dependencies.dart:140` and the preview kit's `formCubit()` at
+  `lib/app/dev/apply/apply_preview_kit.dart:197`, with a minimal stub, are updated here; T111 adds the
+  previews); `init()` loads the server list besides the catalogue, `reloadCountries()` is the
+  sheet's Try again; the phone's `selectCountry` moves the Country field only while `homeCountryIso`
+  is `null`; `homeCountrySelected(CountryOption)` sets it; `serverRejected` accepts
+  `ApplyField.country`; an edit of the country clears its server error; `_keepDraft` stores
+  `homeCountryIso`; `_initial` reads it from the same student's draft (a draft without it, and a
+  fresh pre-fill, start on the phone's country). `toString` names no country. Tests:
+  `test/features/apply/presentation/bloc/apply_form_cubit_test.dart` (follows the phone until picked
+  and not after; starts empty for a phone country the server doesn't list, e.g. RS; list failed,
+  offline and empty accept the phone's country; Review blocked only by an empty or not-listed
+  country with a usable list; Try again after a failure; a rejected country is marked and cleared by
+  an edit; the draft round trip with and without the country) and the state's getters.
+  *Notes (2026-11-22)*: the sheet's options follow the same rule as the validation (`ApplyFormState.countryOptions`): a list that loaded but is empty, or holds no country the app can name, makes the sheet offer the whole catalogue, as do the failed, offline and loading states (plan.md Complexity Tracking; data-model §2.4a; spec FR-012a's edge case; Maro, 2026-11-22: "Keep both").
+
+- [X] T107 The Country field and its sheet on the form (AP.7 / AP.8; Maro, 2026-11-22: "Token frame,
+  reuse phone sheet"; after T097, T105, T106):
+  `features/apply/presentation/widgets/apply_country_field.dart` (one public widget: a token-drawn
+  field row after the phone, label, the name, a trailing chevron that mirrors in Arabic, the error
+  text, 48 × 48 minimum, semantic label and value, tokens only) and `pick_home_country.dart` (opens
+  T105's sheet over a `BlocBuilder` on the form cubit, so the list arriving after the sheet opens,
+  and Try again, update it). Wired into `apply_form_fields.dart` (`ApplyFieldControls` gets the
+  country's key and focus node so the first field to fix scrolls into view) and `apply_form_page.dart`.
+  Messages: "Choose your country" (required, not in the list), "Choose your country again" (rejected
+  by the server). Tests (PTS): `test/features/apply/presentation/pages/apply_form_page_test.dart`:
+  after the phone; starts on the phone's country (EG, and a +381 account shows an empty field with
+  the error once Review is tapped); follows the phone until picked; the sheet shows names only,
+  search in EN and AR, loading, error and Try again, offline; an empty list still lets Review open;
+  the pick shows and is kept after Review and back; the rejected state; EN and AR (RTL), text scale
+  1.3 and 360 × 640 without overflow; the 48 × 48 target.
+  *Notes (2026-11-22)*: the field row is a new shared component, `AppSelectField` (`lib/core/widgets/app_select_field.dart`, the §8 "dropdown and picker"): features may import only the widgets barrel and the row needs private `src/` pieces (plan.md Complexity Tracking; Maro: "Keep both"; test `test/core/widgets/app_select_field_test.dart`). `apply_form_page.dart` scrolls the first field to fix into view with `Scrollable.ensureVisible` (unawaited), using the country's key and focus node.
+
+- [X] T108 [P] Review's details row (AP.9; after T097, T098), in
+  `features/apply/presentation/widgets/review_details_section.dart` and `review_page.dart`: a
+  "Country" row after the phone, showing the country's name in the shown language from the catalogue
+  (the effective country; the code if the catalogue lacks it), wrapping in two lines, never the
+  server's name. Test (PTS): `test/features/apply/presentation/pages/review_page_test.dart` (EN and
+  AR, the row's name, the Edit that returns to the form, text scale 1.3).
+  *Notes (2026-11-22)*: `ReviewCubit` takes `loadCountries` (`LoadCountriesUseCase`, the app's own names) and `ReviewState` holds `countryNames`; `init` starts the load without awaiting it (awaiting hung the preview tests), so the row can show the code for a moment before the names arrive (in the app the form has usually loaded them already). Plan.md Complexity Tracking; Maro: "Keep both".
+
+- [X] T109 Review sends the country back to the form when the server rejects it (after T102, T106),
+  in `features/apply/presentation/bloc/review_cubit.dart`: `_invalidFields` and the guard include a
+  blank country; `_fieldOf` maps the keys `country` / `countrycode` to `ApplyField.country`, so
+  `ValidationFailure{country}` (T102) sets `backToForm` to `{ApplyField.country}` and the form marks
+  it "Choose your country again" (as "Full name is required." → `fullName`). Tests:
+  `test/features/apply/presentation/bloc/review_cubit_test.dart` (a country rejection goes back to
+  the form with the field; the selection and the draft are kept) and an end-to-end case through the
+  real repository with `apply_country_code_400.json` in `test/features/` beside
+  `test/features/apply/domain/usecases/duplicates_end_to_end_test.dart`'s style.
+  *Notes (2026-11-22)*: no deviation from the text above.
+
+- [X] T110 [P] The department rule is final (Maro, 2026-11-22): in `lib/`, the PROVISIONAL note in
+  `features/apply/domain/entities/programme_key.dart`'s doc comment is replaced by "final for V1
+  (Maro, 2026-11-22); a later spec may lift it"; no other `lib/` or `test/` text calls the
+  department rule provisional (grep `PROVISIONAL` and "department" under `lib/features/apply`,
+  `lib/app/dev/apply`, `test/features/apply`; the Saved `program: null` items stay PROVISIONAL, they
+  are unrelated). Docs: `docs/design/apply/README.md` (line 38's "countryCode is never sent" note
+  and the AP.3 department note), the 005 contracts note if it says so; the 006 docs were updated with
+  this phase (recheck at T114).
+  *Notes (2026-11-22)*: no deviation. `docs/design/apply/README.md` (the country note and the AP.3 department note) was updated; T114 rechecked the 006 docs.
+
+- [X] T111 [P] Dev previews for Maro's review (as T079; after T106, T107, T108), in
+  `lib/app/dev/apply/`: a countries stub (`apply_preview_repository.dart` or a sibling) with kinds
+  in `apply_preview_kinds.dart` (ok, loading, failed, offline), samples in
+  `apply_preview_samples.dart` (the server's list with RS missing; an account with a +381 phone), the
+  kit (`apply_preview_kit.dart`: the stub from T106 becomes real, and the seeded draft for Review
+  carries `homeCountryIso`), and entries in `apply_preview_entries_flow.dart`: "AP.7 Apply form,
+  country (starts on the phone's)", "AP.7 token-drawn: country sheet" (loading, error, offline,
+  names only), "AP.8 Apply form, phone's country not listed", "AP.8 Apply form, country rejected",
+  "AP.9 Review, country row". Test: `test/app/dev/previews_smoke_test.dart`.
+  *Notes (2026-11-22)*: no deviation from the text above.
+
+- [X] T112 Full checks (T083's gates): `fvm flutter analyze --fatal-infos --fatal-warnings`;
+  `fvm dart format --output=none --set-exit-if-changed lib test tool`;
+  `fvm dart run tool/check_design_tokens.dart`; `fvm flutter test --exclude-tags golden
+  -r failures-only`; `fvm flutter test --tags golden`; `fvm flutter test --coverage
+  --exclude-tags golden`; `fvm dart run tool/check_coverage.dart`. Record the test and golden counts
+  and the coverage (domain + data, blocs, apply) in this task. No new file without its test; no
+  apply golden exists, so the golden run is the core widgets' only.
+  *Notes (2026-11-22)*: no deviation known. All seven pass: analyze clean, format 0 changed,
+  design tokens 0 violations, 7436 tests, 8 goldens, coverage domain + data 98.8 %, blocs 99.6 %
+  (apply alone: 98.8 % overall, domain + data 98.5 %, blocs 99.5 %).
+
+- [X] T113 Device recheck on the Android emulator (as T094): **Claude asks Maro for a throwaway
+  account first** (his or a new one; at most 2 real sends; masked UI dumps where the name or phone
+  shows; EN and AR, AR at 360 × 640 with text scale 1.3). Checks: quickstart scenario 9. Record the
+  results in `specs/006-apply-saved-compare/quickstart.md` ("Recheck after Phase 13"). iOS stays open
+  (no simulator on Linux).
+  *Notes (2026-11-22)*: done on the emulator, PASS; results in quickstart.md ("Recheck after Phase 13"): 2 real sends (the third not needed); `mine.countryCode` "SA" after the first, "EG" after the second. Not run: the +381 (Serbia) case, the field following the phone while untouched, EN at 360 x 640, iOS. Open observation: the AR step indicator is drawn "2 / 1" (not from Phase 13).
+
+- [X] T114 Final docs: tick Phase 13 here; `quickstart.md` (the results of T113); the code map of
+  AP.7 / AP.8 / AP.9 in `docs/design/apply/README.md` (the new widgets, `country_choices.dart`); the
+  fixtures README (T096); `backend-note.md` ("Recheck, 2026-11-22: countryCode works", written with
+  this phase; add the answers when the backend replies); CLAUDE.md §15's 006 paragraph and its
+  changelog line and `.specify/memory/constitution.md` stay in sync (status only, no rule change;
+  Maro approves; CLAUDE.md is the source of truth); T086's blocker text matches this phase.
+  *Notes (2026-11-22)*: docs only, no `lib/` or `test/` change. Done: the code map of AP.7 / AP.8 / AP.9 in `docs/design/apply/README.md` (Country field, `AppSelectField`, `AppCountryCodeSheet` with `AppCountrySheetStatus`, `country_choices.dart`, Review's row); plan.md Complexity Tracking (`AppSelectField`, `ReviewCubit` loading the names, the whole-catalogue fallback); data-model §2.4a and the spec's edge case say the same about the fallback; backend-note question 6 (13 countries with `iso` "0  ") and the emulator result; quickstart's release gate (prod capture, prod Wishlist, iOS T084, Maro's review T085) and "Still open after Phase 13"; `strings-for-review.md`'s Phase 13 section matched to the ARB files, with the reused keys. CLAUDE.md §15 and `.specify/memory/constitution.md` (v1.15.3) agree with these docs and T086. Ticking is left to the lead.
+
+---
+
 ## Dependencies & execution order
 
 ### Phases
@@ -1150,6 +1397,11 @@ Phase 11.
 - **Polish (Phase 11)**: after the stories it covers.
 - **Phase 12 (the new application contract)**: after Phase 11; T087 → T088 → T089/T090 → T091 →
   T092 → T093 → T094.
+- **Phase 13 (the student's country, and the department rule made final)**: after Phase 12; T096
+  and T097 first; T098 (domain) → T099 / T100 / T102 / T103 / T104 (data models, request body, error
+  mapping, privacy, choices: different files) → T101 (repository, after T099) and T105 (the sheet,
+  [P] from the start) → T106 (cubit; after T101, T104) → T107 (the field; after T105, T106) → T108 /
+  T109 / T110 / T111 → T112 → T113 (needs Maro's account) → T114. T085 and T086 stay open after it.
 
 ### Within a story
 
@@ -1179,9 +1431,10 @@ Phases 1–5 (US1, US2, US4). Stop and validate quickstart scenario 1 on dev.
 
 ## Notes
 
-- Release blockers (CLAUDE.md §15), as of 2026-11-21: `countryCode` (no valid code list), the
-  one-department-per-application rule (PROVISIONAL), and capturing the new application contract
-  on prod; prod answering `Wishlist` (untested with an account). The one-application-per-send
-  change and the `mine` list are live on dev (Phase 12).
+- Release blockers (CLAUDE.md §15), as of 2026-11-22: capturing the new application contract on
+  prod, and prod answering `Wishlist` (untested with an account). `countryCode` is sent from the
+  form's Country field (the dev server accepts it, Phase 13) and the one-department-per-application
+  rule is final for V1 (Maro, 2026-11-22): neither blocks. The one-application-per-send change and
+  the `mine` list are live on dev (Phase 12).
 - Commit only when Maro asks; Conventional Commits (`feat(apply): …`, `feat(saved): …`,
   `feat(compare): …`, `test(…)`, `docs(006): …`).

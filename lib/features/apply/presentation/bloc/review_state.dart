@@ -1,3 +1,4 @@
+import 'package:apply_uni_app/core/utils/country_catalog.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/application_draft.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/duplicate_check.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/programme_labels.dart';
@@ -71,6 +72,8 @@ abstract class ReviewState with _$ReviewState {
   /// rejected: the page returns them to the form (FR-016). [notice] is the
   /// last notice to show. [duplicates] is what the duplicate
   /// check found (FR-017); use [alreadyApplied] to read the marks.
+  /// [countryNames] is the app's catalogue, for the Country row; null until
+  /// it loads.
   const factory ReviewState({
     Selection? selection,
     ApplicationDraft? draft,
@@ -80,6 +83,7 @@ abstract class ReviewState with _$ReviewState {
     Set<ApplyField>? backToForm,
     ReviewNotice? notice,
     @Default(DuplicateCheck.unchecked) DuplicateCheck duplicates,
+    CountryCatalog? countryNames,
   }) = _ReviewState;
 
   const ReviewState._();

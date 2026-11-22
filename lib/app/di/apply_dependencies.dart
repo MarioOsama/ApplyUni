@@ -1,9 +1,11 @@
 import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
 import 'package:apply_uni_app/features/apply/data/datasources/apply_remote_data_source.dart';
+import 'package:apply_uni_app/features/apply/data/repositories/apply_countries_repository_impl.dart';
 import 'package:apply_uni_app/features/apply/data/repositories/apply_repository_impl.dart';
 import 'package:apply_uni_app/features/apply/data/repositories/selection_repository_impl.dart';
 import 'package:apply_uni_app/features/apply/data/selection_store.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/applicant_prefill.dart';
+import 'package:apply_uni_app/features/apply/domain/repositories/apply_countries_repository.dart';
 import 'package:apply_uni_app/features/apply/domain/repositories/apply_repository.dart';
 import 'package:apply_uni_app/features/apply/domain/repositories/selection_repository.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/check_duplicates_usecase.dart';
@@ -12,6 +14,7 @@ import 'package:apply_uni_app/features/apply/domain/usecases/find_arrived_applic
 import 'package:apply_uni_app/features/apply/domain/usecases/find_missing_universities_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/find_offerings_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_application_draft_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/get_apply_countries_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_past_applications_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_programme_labels_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/preview_switch_usecase.dart';
@@ -89,6 +92,14 @@ void registerApplyDependencies(GetIt sl) {
     ..registerLazySingleton<ApplyRepository>(
       () => ApplyRepositoryImpl(remote: sl(), logger: sl()),
     )
+    // A singleton: it keeps the server's countries for the session
+    // (research R17).
+    ..registerLazySingleton<ApplyCountriesRepository>(
+      () => ApplyCountriesRepositoryImpl(remote: sl(), logger: sl()),
+    )
+    ..registerLazySingleton<GetApplyCountriesUseCase>(
+      () => GetApplyCountriesUseCase(sl()),
+    )
     ..registerLazySingleton<SubmitApplicationUseCase>(
       () => SubmitApplicationUseCase(sl(), sl()),
     )
@@ -143,6 +154,7 @@ void registerApplyDependencies(GetIt sl) {
         getDraft: sl(),
         saveDraft: sl(),
         loadCountries: sl(),
+        getApplyCountries: sl(),
       ),
     )
     // The param is the signed-in student's user id.
@@ -161,7 +173,12 @@ void registerApplyDependencies(GetIt sl) {
         checkDuplicates: sl(),
         findArrived: sl(),
         getProgramme: sl(),
+        loadCountries: sl(),
       ),
     );
-  sl<UserDataCleaner>().register(store);
+  sl<UserDataCleaner>()
+    ..register(store)
+    // The list is dropped on sign-out and kept on expiry; the cleaner needs
+    // the instance, so it is built here.
+    ..register(sl<ApplyCountriesRepository>() as UserDataScope);
 }

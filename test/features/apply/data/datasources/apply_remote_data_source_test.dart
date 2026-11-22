@@ -8,12 +8,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 // The real API stack over a scripted adapter (no real network, rule 9).
+import '../../../../helpers/fake_http_client_adapter.dart';
 import '../../../auth/auth_api_harness.dart';
 import '../../apply_fixtures.dart';
 
 const _request = ApplyRequestModel(
   fullName: 'Devcheck Tester',
   phone: '+201012345678',
+  countryCode: 'EG',
   departmentId: 1,
   items: [
     ApplyRequestItemModel(programId: 29, universityId: 1),
@@ -50,8 +52,16 @@ void main() {
         ? jsonDecode(sent.data as String)
         : sent.data;
     expect(body, _request.toJson());
-    // The key is absent, not null (research R16).
-    expect((body as Map<String, Object?>).containsKey('countryCode'), isFalse);
+    // The key is always there (research R17).
+    expect((body as Map<String, Object?>)['countryCode'], 'EG');
+  });
+
+  test('apply_country_code_200: the send with countryCode EG is accepted and '
+      'its reply parses', () async {
+    api.adapter.enqueue(applyResponse('apply_country_code_200'));
+    final reply = await remote.submit(_request);
+    expect(reply.applicationId, 17);
+    expect(reply.universityIds, [1]);
   });
 
   test('apply_duplicate_200 parses too: a new application', () async {
@@ -153,6 +163,47 @@ void main() {
       api.adapter.enqueue(applyResponse('apply_no_token_401'));
       return expectLater(
         remote.getPastApplications(),
+        throwsA(isA<UnauthorizedException>()),
+      );
+    });
+  });
+
+  group('getCountries (research R17)', () {
+    test('countries_200: GET Dropdowns/Countries with the token; 239 '
+        'countries', () async {
+      api.adapter.enqueue(applyResponse('countries_200'));
+
+      final countries = await remote.getCountries();
+
+      expect(countries, hasLength(239));
+      expect(countries.first.id, 'AD');
+      expect(countries.last.id, 'ZW');
+      expect(countries.any((c) => c.id == 'KSA'), isFalse);
+      final sent = api.adapter.requests.single;
+      expect(sent.method, 'GET');
+      expect(sent.path, ApiEndpoints.dropdownCountries);
+      expect(sent.headers['Authorization'], 'Bearer token');
+    });
+
+    test('an empty data is an empty list, not a failure', () async {
+      api.adapter.enqueue(
+        FakeResponse.json({'success': true, 'message': '', 'data': <Object>[]}),
+      );
+      expect(await remote.getCountries(), isEmpty);
+    });
+
+    test('a data that is not a list is a ParseException', () {
+      api.adapter.enqueue(applyResponse('apply_country_code_200'));
+      return expectLater(
+        remote.getCountries(),
+        throwsA(isA<ParseException>()),
+      );
+    });
+
+    test('401 → UnauthorizedException', () {
+      api.adapter.enqueue(applyResponse('apply_no_token_401'));
+      return expectLater(
+        remote.getCountries(),
         throwsA(isA<UnauthorizedException>()),
       );
     });

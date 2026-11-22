@@ -20,6 +20,7 @@ import 'package:apply_uni_app/features/apply/domain/entities/programme_labels.da
 import 'package:apply_uni_app/features/apply/domain/usecases/clear_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/find_offerings_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_application_draft_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/get_apply_countries_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/refresh_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/remove_university_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/save_application_draft_usecase.dart';
@@ -157,6 +158,9 @@ final class ApplyFlowHarness {
           getDraft: GetApplicationDraftUseCase(repository),
           saveDraft: SaveApplicationDraftUseCase(repository),
           loadCountries: loadCountries,
+          getApplyCountries: GetApplyCountriesUseCase(
+            FakeApplyCountriesRepository(),
+          ),
         );
       })
       ..registerFactoryParam<ReviewCubit, String, void>(
@@ -174,6 +178,7 @@ final class ApplyFlowHarness {
           checkDuplicates: checkDuplicates,
           findArrived: MockFindArrivedApplicationUseCase(),
           getProgramme: programmeStillListed(),
+          loadCountries: ApplySamples.loadCountries(),
         ),
       );
     registerFakeExplore();

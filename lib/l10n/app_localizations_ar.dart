@@ -1347,6 +1347,24 @@ class AppLocalizationsAr extends AppLocalizations {
   String get applyFullName => 'الاسم الكامل';
 
   @override
+  String get applyCountry => 'الدولة';
+
+  @override
+  String get applyCountrySheetTitle => 'اختر دولتك';
+
+  @override
+  String get applyCountrySearchHint => 'ابحث عن دولة';
+
+  @override
+  String get applyErrorCountry => 'اختر دولتك';
+
+  @override
+  String get applyErrorCountryRejected => 'اختر دولتك مرة أخرى';
+
+  @override
+  String get applyCountriesLoadError => 'تعذّر تحميل الدول';
+
+  @override
   String get applyPhone => 'رقم الهاتف';
 
   @override

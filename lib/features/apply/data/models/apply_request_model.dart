@@ -4,20 +4,21 @@ import 'package:json_annotation/json_annotation.dart';
 part 'apply_request_model.g.dart';
 
 /// The body of `POST /api/Application/apply` (spec 006, contracts/
-/// apply-saved-api.md §2.1; research R16), as captured on 2026-11-21
-/// (`apply_success_200`): `fullName`, `phone`, `departmentId` and one
-/// [ApplyRequestItemModel] per university.
+/// apply-saved-api.md §2.1; research R16, R17), as captured on 2026-11-21 and
+/// 2026-11-22 (`apply_success_200`, `apply_country_code_200`): `fullName`,
+/// `phone`, `countryCode`, `departmentId` and one [ApplyRequestItemModel]
+/// per university.
 ///
-/// There is **no `countryCode` key at all**, not even a null: every value
-/// the server was given answered 400 "Unknown country code", and
-/// `Dropdowns/Countries` is empty, so the code goes inside [phone] (R16;
-/// Maro, 2026-11-21).
+/// [countryCode] is in every body: the dev server accepts the alpha-2 code
+/// in capitals since 2026-11-22 (it answered 400 "Unknown country code" for
+/// every value before). The code also stays inside [phone].
 @JsonSerializable(createFactory: false, explicitToJson: true)
 class ApplyRequestModel {
   /// Creates an [ApplyRequestModel].
   const ApplyRequestModel({
     required this.fullName,
     required this.phone,
+    required this.countryCode,
     required this.departmentId,
     required this.items,
   });
@@ -26,6 +27,7 @@ class ApplyRequestModel {
   factory ApplyRequestModel.fromParams(ApplyParams params) => ApplyRequestModel(
     fullName: params.fullName.trim(),
     phone: params.phoneE164,
+    countryCode: params.countryCode,
     departmentId: params.departmentId,
     items: [
       for (final item in params.items)
@@ -42,6 +44,9 @@ class ApplyRequestModel {
   /// The full international number, `+{code}{digits}`.
   final String phone;
 
+  /// The student's country, alpha-2 in capitals (`EG`).
+  final String countryCode;
+
   /// The department of the programme the student started from; the server
   /// checks every item against it (R16).
   final int departmentId;
@@ -52,7 +57,7 @@ class ApplyRequestModel {
   /// The JSON body.
   Map<String, dynamic> toJson() => _$ApplyRequestModelToJson(this);
 
-  // The name and the phone are personal data (FR-033).
+  // The name, the phone and the country are personal data (FR-033).
   @override
   String toString() => 'ApplyRequestModel(items: ${items.length})';
 }

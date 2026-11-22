@@ -8,6 +8,7 @@ import 'package:apply_uni_app/features/apply/data/selection_store.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/applicant_prefill.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/application_draft.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_application_draft_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/get_apply_countries_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/save_application_draft_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/watch_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/apply_form_cubit.dart';
@@ -17,6 +18,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../../helpers/mocks.dart';
+import '../../apply_mocks.dart';
 import '../../apply_samples.dart';
 
 const _prefill = ApplicantPrefill(
@@ -42,6 +44,7 @@ final CountryCatalog _catalog = CountryCatalog(const [
 void main() {
   late SelectionRepositoryImpl repository;
   late MockLoadCountriesUseCase loadCountries;
+  late FakeApplyCountriesRepository countries;
 
   setUpAll(() => registerFallbackValue(const NoParams()));
 
@@ -49,6 +52,7 @@ void main() {
     repository = SelectionRepositoryImpl(SelectionStore())
       ..start(ApplySamples.selection([1, 2, 3]));
     loadCountries = MockLoadCountriesUseCase();
+    countries = FakeApplyCountriesRepository();
     when(() => loadCountries(any())).thenAnswer((_) async => Right(_catalog));
   });
 
@@ -58,6 +62,7 @@ void main() {
     getDraft: GetApplicationDraftUseCase(repository),
     saveDraft: SaveApplicationDraftUseCase(repository),
     loadCountries: loadCountries,
+    getApplyCountries: GetApplyCountriesUseCase(countries),
   );
 
   group('starts from (FR-011, spec Edge Cases)', () {

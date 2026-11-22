@@ -1,0 +1,1446 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": [
+      {
+        "id": "AD",
+        "name": "ANDORRA",
+        "iso": "AND",
+        "phoneCode": "376"
+      },
+      {
+        "id": "AE",
+        "name": "UNITED ARAB EMIRATES",
+        "iso": "ARE",
+        "phoneCode": "971"
+      },
+      {
+        "id": "AF",
+        "name": "AFGHANISTAN",
+        "iso": "AFG",
+        "phoneCode": "93"
+      },
+      {
+        "id": "AG",
+        "name": "ANTIGUA AND BARBUDA",
+        "iso": "ATG",
+        "phoneCode": "1268"
+      },
+      {
+        "id": "AI",
+        "name": "ANGUILLA",
+        "iso": "AIA",
+        "phoneCode": "1264"
+      },
+      {
+        "id": "AL",
+        "name": "ALBANIA",
+        "iso": "ALB",
+        "phoneCode": "355"
+      },
+      {
+        "id": "AM",
+        "name": "ARMENIA",
+        "iso": "ARM",
+        "phoneCode": "374"
+      },
+      {
+        "id": "AN",
+        "name": "NETHERLANDS ANTILLES",
+        "iso": "ANT",
+        "phoneCode": "599"
+      },
+      {
+        "id": "AO",
+        "name": "ANGOLA",
+        "iso": "AGO",
+        "phoneCode": "244"
+      },
+      {
+        "id": "AQ",
+        "name": "ANTARCTICA",
+        "iso": "0  ",
+        "phoneCode": "0"
+      },
+      {
+        "id": "AR",
+        "name": "ARGENTINA",
+        "iso": "ARG",
+        "phoneCode": "54"
+      },
+      {
+        "id": "AS",
+        "name": "AMERICAN SAMOA",
+        "iso": "ASM",
+        "phoneCode": "1684"
+      },
+      {
+        "id": "AT",
+        "name": "AUSTRIA",
+        "iso": "AUT",
+        "phoneCode": "43"
+      },
+      {
+        "id": "AU",
+        "name": "AUSTRALIA",
+        "iso": "AUS",
+        "phoneCode": "61"
+      },
+      {
+        "id": "AW",
+        "name": "ARUBA",
+        "iso": "ABW",
+        "phoneCode": "297"
+      },
+      {
+        "id": "AZ",
+        "name": "AZERBAIJAN",
+        "iso": "AZE",
+        "phoneCode": "994"
+      },
+      {
+        "id": "BA",
+        "name": "BOSNIA AND HERZEGOVINA",
+        "iso": "BIH",
+        "phoneCode": "387"
+      },
+      {
+        "id": "BB",
+        "name": "BARBADOS",
+        "iso": "BRB",
+        "phoneCode": "1246"
+      },
+      {
+        "id": "BD",
+        "name": "BANGLADESH",
+        "iso": "BGD",
+        "phoneCode": "880"
+      },
+      {
+        "id": "BE",
+        "name": "BELGIUM",
+        "iso": "BEL",
+        "phoneCode": "32"
+      },
+      {
+        "id": "BF",
+        "name": "BURKINA FASO",
+        "iso": "BFA",
+        "phoneCode": "226"
+      },
+      {
+        "id": "BG",
+        "name": "BULGARIA",
+        "iso": "BGR",
+        "phoneCode": "359"
+      },
+      {
+        "id": "BH",
+        "name": "BAHRAIN",
+        "iso": "BHR",
+        "phoneCode": "973"
+      },
+      {
+        "id": "BI",
+        "name": "BURUNDI",
+        "iso": "BDI",
+        "phoneCode": "257"
+      },
+      {
+        "id": "BJ",
+        "name": "BENIN",
+        "iso": "BEN",
+        "phoneCode": "229"
+      },
+      {
+        "id": "BM",
+        "name": "BERMUDA",
+        "iso": "BMU",
+        "phoneCode": "1441"
+      },
+      {
+        "id": "BN",
+        "name": "BRUNEI DARUSSALAM",
+        "iso": "BRN",
+        "phoneCode": "673"
+      },
+      {
+        "id": "BO",
+        "name": "BOLIVIA",
+        "iso": "BOL",
+        "phoneCode": "591"
+      },
+      {
+        "id": "BR",
+        "name": "BRAZIL",
+        "iso": "BRA",
+        "phoneCode": "55"
+      },
+      {
+        "id": "BS",
+        "name": "BAHAMAS",
+        "iso": "BHS",
+        "phoneCode": "1242"
+      },
+      {
+        "id": "BT",
+        "name": "BHUTAN",
+        "iso": "BTN",
+        "phoneCode": "975"
+      },
+      {
+        "id": "BV",
+        "name": "BOUVET ISLAND",
+        "iso": "0  ",
+        "phoneCode": "0"
+      },
+      {
+        "id": "BW",
+        "name": "BOTSWANA",
+        "iso": "BWA",
+        "phoneCode": "267"
+      },
+      {
+        "id": "BY",
+        "name": "BELARUS",
+        "iso": "BLR",
+        "phoneCode": "375"
+      },
+      {
+        "id": "BZ",
+        "name": "BELIZE",
+        "iso": "BLZ",
+        "phoneCode": "501"
+      },
+      {
+        "id": "CA",
+        "name": "CANADA",
+        "iso": "CAN",
+        "phoneCode": "1"
+      },
+      {
+        "id": "CC",
+        "name": "COCOS (KEELING) ISLANDS",
+        "iso": "0  ",
+        "phoneCode": "672"
+      },
+      {
+        "id": "CD",
+        "name": "CONGO, THE DEMOCRATIC REPUBLIC OF THE",
+        "iso": "COD",
+        "phoneCode": "242"
+      },
+      {
+        "id": "CF",
+        "name": "CENTRAL AFRICAN REPUBLIC",
+        "iso": "CAF",
+        "phoneCode": "236"
+      },
+      {
+        "id": "CG",
+        "name": "CONGO",
+        "iso": "COG",
+        "phoneCode": "242"
+      },
+      {
+        "id": "CH",
+        "name": "SWITZERLAND",
+        "iso": "CHE",
+        "phoneCode": "41"
+      },
+      {
+        "id": "CI",
+        "name": "COTE D`IVOIRE",
+        "iso": "CIV",
+        "phoneCode": "225"
+      },
+      {
+        "id": "CK",
+        "name": "COOK ISLANDS",
+        "iso": "COK",
+        "phoneCode": "682"
+      },
+      {
+        "id": "CL",
+        "name": "CHILE",
+        "iso": "CHL",
+        "phoneCode": "56"
+      },
+      {
+        "id": "CM",
+        "name": "CAMEROON",
+        "iso": "CMR",
+        "phoneCode": "237"
+      },
+      {
+        "id": "CN",
+        "name": "CHINA",
+        "iso": "CHN",
+        "phoneCode": "86"
+      },
+      {
+        "id": "CO",
+        "name": "COLOMBIA",
+        "iso": "COL",
+        "phoneCode": "57"
+      },
+      {
+        "id": "CR",
+        "name": "COSTA RICA",
+        "iso": "CRI",
+        "phoneCode": "506"
+      },
+      {
+        "id": "CS",
+        "name": "SERBIA AND MONTENEGRO",
+        "iso": "0  ",
+        "phoneCode": "381"
+      },
+      {
+        "id": "CU",
+        "name": "CUBA",
+        "iso": "CUB",
+        "phoneCode": "53"
+      },
+      {
+        "id": "CV",
+        "name": "CAPE VERDE",
+        "iso": "CPV",
+        "phoneCode": "238"
+      },
+      {
+        "id": "CX",
+        "name": "CHRISTMAS ISLAND",
+        "iso": "0  ",
+        "phoneCode": "61"
+      },
+      {
+        "id": "CY",
+        "name": "CYPRUS",
+        "iso": "CYP",
+        "phoneCode": "357"
+      },
+      {
+        "id": "CZ",
+        "name": "CZECH REPUBLIC",
+        "iso": "CZE",
+        "phoneCode": "420"
+      },
+      {
+        "id": "DE",
+        "name": "GERMANY",
+        "iso": "DEU",
+        "phoneCode": "49"
+      },
+      {
+        "id": "DJ",
+        "name": "DJIBOUTI",
+        "iso": "DJI",
+        "phoneCode": "253"
+      },
+      {
+        "id": "DK",
+        "name": "DENMARK",
+        "iso": "DNK",
+        "phoneCode": "45"
+      },
+      {
+        "id": "DM",
+        "name": "DOMINICA",
+        "iso": "DMA",
+        "phoneCode": "1767"
+      },
+      {
+        "id": "DO",
+        "name": "DOMINICAN REPUBLIC",
+        "iso": "DOM",
+        "phoneCode": "1809"
+      },
+      {
+        "id": "DZ",
+        "name": "ALGERIA",
+        "iso": "DZA",
+        "phoneCode": "213"
+      },
+      {
+        "id": "EC",
+        "name": "ECUADOR",
+        "iso": "ECU",
+        "phoneCode": "593"
+      },
+      {
+        "id": "EE",
+        "name": "ESTONIA",
+        "iso": "EST",
+        "phoneCode": "372"
+      },
+      {
+        "id": "EG",
+        "name": "EGYPT",
+        "iso": "EGY",
+        "phoneCode": "20"
+      },
+      {
+        "id": "EH",
+        "name": "WESTERN SAHARA",
+        "iso": "ESH",
+        "phoneCode": "212"
+      },
+      {
+        "id": "ER",
+        "name": "ERITREA",
+        "iso": "ERI",
+        "phoneCode": "291"
+      },
+      {
+        "id": "ES",
+        "name": "SPAIN",
+        "iso": "ESP",
+        "phoneCode": "34"
+      },
+      {
+        "id": "ET",
+        "name": "ETHIOPIA",
+        "iso": "ETH",
+        "phoneCode": "251"
+      },
+      {
+        "id": "FI",
+        "name": "FINLAND",
+        "iso": "FIN",
+        "phoneCode": "358"
+      },
+      {
+        "id": "FJ",
+        "name": "FIJI",
+        "iso": "FJI",
+        "phoneCode": "679"
+      },
+      {
+        "id": "FK",
+        "name": "FALKLAND ISLANDS (MALVINAS)",
+        "iso": "FLK",
+        "phoneCode": "500"
+      },
+      {
+        "id": "FM",
+        "name": "MICRONESIA, FEDERATED STATES OF",
+        "iso": "FSM",
+        "phoneCode": "691"
+      },
+      {
+        "id": "FO",
+        "name": "FAROE ISLANDS",
+        "iso": "FRO",
+        "phoneCode": "298"
+      },
+      {
+        "id": "FR",
+        "name": "FRANCE",
+        "iso": "FRA",
+        "phoneCode": "33"
+      },
+      {
+        "id": "GA",
+        "name": "GABON",
+        "iso": "GAB",
+        "phoneCode": "241"
+      },
+      {
+        "id": "GB",
+        "name": "UNITED KINGDOM",
+        "iso": "GBR",
+        "phoneCode": "44"
+      },
+      {
+        "id": "GD",
+        "name": "GRENADA",
+        "iso": "GRD",
+        "phoneCode": "1473"
+      },
+      {
+        "id": "GE",
+        "name": "GEORGIA",
+        "iso": "GEO",
+        "phoneCode": "995"
+      },
+      {
+        "id": "GF",
+        "name": "FRENCH GUIANA",
+        "iso": "GUF",
+        "phoneCode": "594"
+      },
+      {
+        "id": "GH",
+        "name": "GHANA",
+        "iso": "GHA",
+        "phoneCode": "233"
+      },
+      {
+        "id": "GI",
+        "name": "GIBRALTAR",
+        "iso": "GIB",
+        "phoneCode": "350"
+      },
+      {
+        "id": "GL",
+        "name": "GREENLAND",
+        "iso": "GRL",
+        "phoneCode": "299"
+      },
+      {
+        "id": "GM",
+        "name": "GAMBIA",
+        "iso": "GMB",
+        "phoneCode": "220"
+      },
+      {
+        "id": "GN",
+        "name": "GUINEA",
+        "iso": "GIN",
+        "phoneCode": "224"
+      },
+      {
+        "id": "GP",
+        "name": "GUADELOUPE",
+        "iso": "GLP",
+        "phoneCode": "590"
+      },
+      {
+        "id": "GQ",
+        "name": "EQUATORIAL GUINEA",
+        "iso": "GNQ",
+        "phoneCode": "240"
+      },
+      {
+        "id": "GR",
+        "name": "GREECE",
+        "iso": "GRC",
+        "phoneCode": "30"
+      },
+      {
+        "id": "GS",
+        "name": "SOUTH GEORGIA AND THE SOUTH SANDWICH ISLANDS",
+        "iso": "0  ",
+        "phoneCode": "0"
+      },
+      {
+        "id": "GT",
+        "name": "GUATEMALA",
+        "iso": "GTM",
+        "phoneCode": "502"
+      },
+      {
+        "id": "GU",
+        "name": "GUAM",
+        "iso": "GUM",
+        "phoneCode": "1671"
+      },
+      {
+        "id": "GW",
+        "name": "GUINEA-BISSAU",
+        "iso": "GNB",
+        "phoneCode": "245"
+      },
+      {
+        "id": "GY",
+        "name": "GUYANA",
+        "iso": "GUY",
+        "phoneCode": "592"
+      },
+      {
+        "id": "HK",
+        "name": "HONG KONG",
+        "iso": "HKG",
+        "phoneCode": "852"
+      },
+      {
+        "id": "HM",
+        "name": "HEARD ISLAND AND MCDONALD ISLANDS",
+        "iso": "0  ",
+        "phoneCode": "0"
+      },
+      {
+        "id": "HN",
+        "name": "HONDURAS",
+        "iso": "HND",
+        "phoneCode": "504"
+      },
+      {
+        "id": "HR",
+        "name": "CROATIA",
+        "iso": "HRV",
+        "phoneCode": "385"
+      },
+      {
+        "id": "HT",
+        "name": "HAITI",
+        "iso": "HTI",
+        "phoneCode": "509"
+      },
+      {
+        "id": "HU",
+        "name": "HUNGARY",
+        "iso": "HUN",
+        "phoneCode": "36"
+      },
+      {
+        "id": "ID",
+        "name": "INDONESIA",
+        "iso": "IDN",
+        "phoneCode": "62"
+      },
+      {
+        "id": "IE",
+        "name": "IRELAND",
+        "iso": "IRL",
+        "phoneCode": "353"
+      },
+      {
+        "id": "IL",
+        "name": "ISRAEL",
+        "iso": "ISR",
+        "phoneCode": "972"
+      },
+      {
+        "id": "IN",
+        "name": "INDIA",
+        "iso": "IND",
+        "phoneCode": "91"
+      },
+      {
+        "id": "IO",
+        "name": "BRITISH INDIAN OCEAN TERRITORY",
+        "iso": "0  ",
+        "phoneCode": "246"
+      },
+      {
+        "id": "IQ",
+        "name": "IRAQ",
+        "iso": "IRQ",
+        "phoneCode": "964"
+      },
+      {
+        "id": "IR",
+        "name": "IRAN, ISLAMIC REPUBLIC OF",
+        "iso": "IRN",
+        "phoneCode": "98"
+      },
+      {
+        "id": "IS",
+        "name": "ICELAND",
+        "iso": "ISL",
+        "phoneCode": "354"
+      },
+      {
+        "id": "IT",
+        "name": "ITALY",
+        "iso": "ITA",
+        "phoneCode": "39"
+      },
+      {
+        "id": "JM",
+        "name": "JAMAICA",
+        "iso": "JAM",
+        "phoneCode": "1876"
+      },
+      {
+        "id": "JO",
+        "name": "JORDAN",
+        "iso": "JOR",
+        "phoneCode": "962"
+      },
+      {
+        "id": "JP",
+        "name": "JAPAN",
+        "iso": "JPN",
+        "phoneCode": "81"
+      },
+      {
+        "id": "KE",
+        "name": "KENYA",
+        "iso": "KEN",
+        "phoneCode": "254"
+      },
+      {
+        "id": "KG",
+        "name": "KYRGYZSTAN",
+        "iso": "KGZ",
+        "phoneCode": "996"
+      },
+      {
+        "id": "KH",
+        "name": "CAMBODIA",
+        "iso": "KHM",
+        "phoneCode": "855"
+      },
+      {
+        "id": "KI",
+        "name": "KIRIBATI",
+        "iso": "KIR",
+        "phoneCode": "686"
+      },
+      {
+        "id": "KM",
+        "name": "COMOROS",
+        "iso": "COM",
+        "phoneCode": "269"
+      },
+      {
+        "id": "KN",
+        "name": "SAINT KITTS AND NEVIS",
+        "iso": "KNA",
+        "phoneCode": "1869"
+      },
+      {
+        "id": "KP",
+        "name": "KOREA, DEMOCRATIC PEOPLE`S REPUBLIC OF",
+        "iso": "PRK",
+        "phoneCode": "850"
+      },
+      {
+        "id": "KR",
+        "name": "KOREA, REPUBLIC OF",
+        "iso": "KOR",
+        "phoneCode": "82"
+      },
+      {
+        "id": "KW",
+        "name": "KUWAIT",
+        "iso": "KWT",
+        "phoneCode": "965"
+      },
+      {
+        "id": "KY",
+        "name": "CAYMAN ISLANDS",
+        "iso": "CYM",
+        "phoneCode": "1345"
+      },
+      {
+        "id": "KZ",
+        "name": "KAZAKHSTAN",
+        "iso": "KAZ",
+        "phoneCode": "7"
+      },
+      {
+        "id": "LA",
+        "name": "LAO PEOPLE`S DEMOCRATIC REPUBLIC",
+        "iso": "LAO",
+        "phoneCode": "856"
+      },
+      {
+        "id": "LB",
+        "name": "LEBANON",
+        "iso": "LBN",
+        "phoneCode": "961"
+      },
+      {
+        "id": "LC",
+        "name": "SAINT LUCIA",
+        "iso": "LCA",
+        "phoneCode": "1758"
+      },
+      {
+        "id": "LI",
+        "name": "LIECHTENSTEIN",
+        "iso": "LIE",
+        "phoneCode": "423"
+      },
+      {
+        "id": "LK",
+        "name": "SRI LANKA",
+        "iso": "LKA",
+        "phoneCode": "94"
+      },
+      {
+        "id": "LR",
+        "name": "LIBERIA",
+        "iso": "LBR",
+        "phoneCode": "231"
+      },
+      {
+        "id": "LS",
+        "name": "LESOTHO",
+        "iso": "LSO",
+        "phoneCode": "266"
+      },
+      {
+        "id": "LT",
+        "name": "LITHUANIA",
+        "iso": "LTU",
+        "phoneCode": "370"
+      },
+      {
+        "id": "LU",
+        "name": "LUXEMBOURG",
+        "iso": "LUX",
+        "phoneCode": "352"
+      },
+      {
+        "id": "LV",
+        "name": "LATVIA",
+        "iso": "LVA",
+        "phoneCode": "371"
+      },
+      {
+        "id": "LY",
+        "name": "LIBYAN ARAB JAMAHIRIYA",
+        "iso": "LBY",
+        "phoneCode": "218"
+      },
+      {
+        "id": "MA",
+        "name": "MOROCCO",
+        "iso": "MAR",
+        "phoneCode": "212"
+      },
+      {
+        "id": "MC",
+        "name": "MONACO",
+        "iso": "MCO",
+        "phoneCode": "377"
+      },
+      {
+        "id": "MD",
+        "name": "MOLDOVA, REPUBLIC OF",
+        "iso": "MDA",
+        "phoneCode": "373"
+      },
+      {
+        "id": "MG",
+        "name": "MADAGASCAR",
+        "iso": "MDG",
+        "phoneCode": "261"
+      },
+      {
+        "id": "MH",
+        "name": "MARSHALL ISLANDS",
+        "iso": "MHL",
+        "phoneCode": "692"
+      },
+      {
+        "id": "MK",
+        "name": "MACEDONIA, THE FORMER YUGOSLAV REPUBLIC OF",
+        "iso": "MKD",
+        "phoneCode": "389"
+      },
+      {
+        "id": "ML",
+        "name": "MALI",
+        "iso": "MLI",
+        "phoneCode": "223"
+      },
+      {
+        "id": "MM",
+        "name": "MYANMAR",
+        "iso": "MMR",
+        "phoneCode": "95"
+      },
+      {
+        "id": "MN",
+        "name": "MONGOLIA",
+        "iso": "MNG",
+        "phoneCode": "976"
+      },
+      {
+        "id": "MO",
+        "name": "MACAO",
+        "iso": "MAC",
+        "phoneCode": "853"
+      },
+      {
+        "id": "MP",
+        "name": "NORTHERN MARIANA ISLANDS",
+        "iso": "MNP",
+        "phoneCode": "1670"
+      },
+      {
+        "id": "MQ",
+        "name": "MARTINIQUE",
+        "iso": "MTQ",
+        "phoneCode": "596"
+      },
+      {
+        "id": "MR",
+        "name": "MAURITANIA",
+        "iso": "MRT",
+        "phoneCode": "222"
+      },
+      {
+        "id": "MS",
+        "name": "MONTSERRAT",
+        "iso": "MSR",
+        "phoneCode": "1664"
+      },
+      {
+        "id": "MT",
+        "name": "MALTA",
+        "iso": "MLT",
+        "phoneCode": "356"
+      },
+      {
+        "id": "MU",
+        "name": "MAURITIUS",
+        "iso": "MUS",
+        "phoneCode": "230"
+      },
+      {
+        "id": "MV",
+        "name": "MALDIVES",
+        "iso": "MDV",
+        "phoneCode": "960"
+      },
+      {
+        "id": "MW",
+        "name": "MALAWI",
+        "iso": "MWI",
+        "phoneCode": "265"
+      },
+      {
+        "id": "MX",
+        "name": "MEXICO",
+        "iso": "MEX",
+        "phoneCode": "52"
+      },
+      {
+        "id": "MY",
+        "name": "MALAYSIA",
+        "iso": "MYS",
+        "phoneCode": "60"
+      },
+      {
+        "id": "MZ",
+        "name": "MOZAMBIQUE",
+        "iso": "MOZ",
+        "phoneCode": "258"
+      },
+      {
+        "id": "NA",
+        "name": "NAMIBIA",
+        "iso": "NAM",
+        "phoneCode": "264"
+      },
+      {
+        "id": "NC",
+        "name": "NEW CALEDONIA",
+        "iso": "NCL",
+        "phoneCode": "687"
+      },
+      {
+        "id": "NE",
+        "name": "NIGER",
+        "iso": "NER",
+        "phoneCode": "227"
+      },
+      {
+        "id": "NF",
+        "name": "NORFOLK ISLAND",
+        "iso": "NFK",
+        "phoneCode": "672"
+      },
+      {
+        "id": "NG",
+        "name": "NIGERIA",
+        "iso": "NGA",
+        "phoneCode": "234"
+      },
+      {
+        "id": "NI",
+        "name": "NICARAGUA",
+        "iso": "NIC",
+        "phoneCode": "505"
+      },
+      {
+        "id": "NL",
+        "name": "NETHERLANDS",
+        "iso": "NLD",
+        "phoneCode": "31"
+      },
+      {
+        "id": "NO",
+        "name": "NORWAY",
+        "iso": "NOR",
+        "phoneCode": "47"
+      },
+      {
+        "id": "NP",
+        "name": "NEPAL",
+        "iso": "NPL",
+        "phoneCode": "977"
+      },
+      {
+        "id": "NR",
+        "name": "NAURU",
+        "iso": "NRU",
+        "phoneCode": "674"
+      },
+      {
+        "id": "NU",
+        "name": "NIUE",
+        "iso": "NIU",
+        "phoneCode": "683"
+      },
+      {
+        "id": "NZ",
+        "name": "NEW ZEALAND",
+        "iso": "NZL",
+        "phoneCode": "64"
+      },
+      {
+        "id": "OM",
+        "name": "OMAN",
+        "iso": "OMN",
+        "phoneCode": "968"
+      },
+      {
+        "id": "PA",
+        "name": "PANAMA",
+        "iso": "PAN",
+        "phoneCode": "507"
+      },
+      {
+        "id": "PE",
+        "name": "PERU",
+        "iso": "PER",
+        "phoneCode": "51"
+      },
+      {
+        "id": "PF",
+        "name": "FRENCH POLYNESIA",
+        "iso": "PYF",
+        "phoneCode": "689"
+      },
+      {
+        "id": "PG",
+        "name": "PAPUA NEW GUINEA",
+        "iso": "PNG",
+        "phoneCode": "675"
+      },
+      {
+        "id": "PH",
+        "name": "PHILIPPINES",
+        "iso": "PHL",
+        "phoneCode": "63"
+      },
+      {
+        "id": "PK",
+        "name": "PAKISTAN",
+        "iso": "PAK",
+        "phoneCode": "92"
+      },
+      {
+        "id": "PL",
+        "name": "POLAND",
+        "iso": "POL",
+        "phoneCode": "48"
+      },
+      {
+        "id": "PM",
+        "name": "SAINT PIERRE AND MIQUELON",
+        "iso": "SPM",
+        "phoneCode": "508"
+      },
+      {
+        "id": "PN",
+        "name": "PITCAIRN",
+        "iso": "PCN",
+        "phoneCode": "0"
+      },
+      {
+        "id": "PR",
+        "name": "PUERTO RICO",
+        "iso": "PRI",
+        "phoneCode": "1787"
+      },
+      {
+        "id": "PS",
+        "name": "PALESTINIAN TERRITORY, OCCUPIED",
+        "iso": "0  ",
+        "phoneCode": "970"
+      },
+      {
+        "id": "PT",
+        "name": "PORTUGAL",
+        "iso": "PRT",
+        "phoneCode": "351"
+      },
+      {
+        "id": "PW",
+        "name": "PALAU",
+        "iso": "PLW",
+        "phoneCode": "680"
+      },
+      {
+        "id": "PY",
+        "name": "PARAGUAY",
+        "iso": "PRY",
+        "phoneCode": "595"
+      },
+      {
+        "id": "QA",
+        "name": "QATAR",
+        "iso": "QAT",
+        "phoneCode": "974"
+      },
+      {
+        "id": "RE",
+        "name": "REUNION",
+        "iso": "REU",
+        "phoneCode": "262"
+      },
+      {
+        "id": "RO",
+        "name": "ROMANIA",
+        "iso": "ROM",
+        "phoneCode": "40"
+      },
+      {
+        "id": "RU",
+        "name": "RUSSIAN FEDERATION",
+        "iso": "RUS",
+        "phoneCode": "70"
+      },
+      {
+        "id": "RW",
+        "name": "RWANDA",
+        "iso": "RWA",
+        "phoneCode": "250"
+      },
+      {
+        "id": "SA",
+        "name": "SAUDI ARABIA",
+        "iso": "SAU",
+        "phoneCode": "966"
+      },
+      {
+        "id": "SB",
+        "name": "SOLOMON ISLANDS",
+        "iso": "SLB",
+        "phoneCode": "677"
+      },
+      {
+        "id": "SC",
+        "name": "SEYCHELLES",
+        "iso": "SYC",
+        "phoneCode": "248"
+      },
+      {
+        "id": "SD",
+        "name": "SUDAN",
+        "iso": "SDN",
+        "phoneCode": "249"
+      },
+      {
+        "id": "SE",
+        "name": "SWEDEN",
+        "iso": "SWE",
+        "phoneCode": "46"
+      },
+      {
+        "id": "SG",
+        "name": "SINGAPORE",
+        "iso": "SGP",
+        "phoneCode": "65"
+      },
+      {
+        "id": "SH",
+        "name": "SAINT HELENA",
+        "iso": "SHN",
+        "phoneCode": "290"
+      },
+      {
+        "id": "SI",
+        "name": "SLOVENIA",
+        "iso": "SVN",
+        "phoneCode": "386"
+      },
+      {
+        "id": "SJ",
+        "name": "SVALBARD AND JAN MAYEN",
+        "iso": "SJM",
+        "phoneCode": "47"
+      },
+      {
+        "id": "SK",
+        "name": "SLOVAKIA",
+        "iso": "SVK",
+        "phoneCode": "421"
+      },
+      {
+        "id": "SL",
+        "name": "SIERRA LEONE",
+        "iso": "SLE",
+        "phoneCode": "232"
+      },
+      {
+        "id": "SM",
+        "name": "SAN MARINO",
+        "iso": "SMR",
+        "phoneCode": "378"
+      },
+      {
+        "id": "SN",
+        "name": "SENEGAL",
+        "iso": "SEN",
+        "phoneCode": "221"
+      },
+      {
+        "id": "SO",
+        "name": "SOMALIA",
+        "iso": "SOM",
+        "phoneCode": "252"
+      },
+      {
+        "id": "SR",
+        "name": "SURINAME",
+        "iso": "SUR",
+        "phoneCode": "597"
+      },
+      {
+        "id": "ST",
+        "name": "SAO TOME AND PRINCIPE",
+        "iso": "STP",
+        "phoneCode": "239"
+      },
+      {
+        "id": "SV",
+        "name": "EL SALVADOR",
+        "iso": "SLV",
+        "phoneCode": "503"
+      },
+      {
+        "id": "SY",
+        "name": "SYRIAN ARAB REPUBLIC",
+        "iso": "SYR",
+        "phoneCode": "963"
+      },
+      {
+        "id": "SZ",
+        "name": "SWAZILAND",
+        "iso": "SWZ",
+        "phoneCode": "268"
+      },
+      {
+        "id": "TC",
+        "name": "TURKS AND CAICOS ISLANDS",
+        "iso": "TCA",
+        "phoneCode": "1649"
+      },
+      {
+        "id": "TD",
+        "name": "CHAD",
+        "iso": "TCD",
+        "phoneCode": "235"
+      },
+      {
+        "id": "TF",
+        "name": "FRENCH SOUTHERN TERRITORIES",
+        "iso": "0  ",
+        "phoneCode": "0"
+      },
+      {
+        "id": "TG",
+        "name": "TOGO",
+        "iso": "TGO",
+        "phoneCode": "228"
+      },
+      {
+        "id": "TH",
+        "name": "THAILAND",
+        "iso": "THA",
+        "phoneCode": "66"
+      },
+      {
+        "id": "TJ",
+        "name": "TAJIKISTAN",
+        "iso": "TJK",
+        "phoneCode": "992"
+      },
+      {
+        "id": "TK",
+        "name": "TOKELAU",
+        "iso": "TKL",
+        "phoneCode": "690"
+      },
+      {
+        "id": "TL",
+        "name": "TIMOR-LESTE",
+        "iso": "0  ",
+        "phoneCode": "670"
+      },
+      {
+        "id": "TM",
+        "name": "TURKMENISTAN",
+        "iso": "TKM",
+        "phoneCode": "7370"
+      },
+      {
+        "id": "TN",
+        "name": "TUNISIA",
+        "iso": "TUN",
+        "phoneCode": "216"
+      },
+      {
+        "id": "TO",
+        "name": "TONGA",
+        "iso": "TON",
+        "phoneCode": "676"
+      },
+      {
+        "id": "TR",
+        "name": "TURKEY",
+        "iso": "TUR",
+        "phoneCode": "90"
+      },
+      {
+        "id": "TT",
+        "name": "TRINIDAD AND TOBAGO",
+        "iso": "TTO",
+        "phoneCode": "1868"
+      },
+      {
+        "id": "TV",
+        "name": "TUVALU",
+        "iso": "TUV",
+        "phoneCode": "688"
+      },
+      {
+        "id": "TW",
+        "name": "TAIWAN, PROVINCE OF CHINA",
+        "iso": "TWN",
+        "phoneCode": "886"
+      },
+      {
+        "id": "TZ",
+        "name": "TANZANIA, UNITED REPUBLIC OF",
+        "iso": "TZA",
+        "phoneCode": "255"
+      },
+      {
+        "id": "UA",
+        "name": "UKRAINE",
+        "iso": "UKR",
+        "phoneCode": "380"
+      },
+      {
+        "id": "UG",
+        "name": "UGANDA",
+        "iso": "UGA",
+        "phoneCode": "256"
+      },
+      {
+        "id": "UM",
+        "name": "UNITED STATES MINOR OUTLYING ISLANDS",
+        "iso": "0  ",
+        "phoneCode": "1"
+      },
+      {
+        "id": "US",
+        "name": "UNITED STATES",
+        "iso": "USA",
+        "phoneCode": "1"
+      },
+      {
+        "id": "UY",
+        "name": "URUGUAY",
+        "iso": "URY",
+        "phoneCode": "598"
+      },
+      {
+        "id": "UZ",
+        "name": "UZBEKISTAN",
+        "iso": "UZB",
+        "phoneCode": "998"
+      },
+      {
+        "id": "VA",
+        "name": "HOLY SEE (VATICAN CITY STATE)",
+        "iso": "VAT",
+        "phoneCode": "39"
+      },
+      {
+        "id": "VC",
+        "name": "SAINT VINCENT AND THE GRENADINES",
+        "iso": "VCT",
+        "phoneCode": "1784"
+      },
+      {
+        "id": "VE",
+        "name": "VENEZUELA",
+        "iso": "VEN",
+        "phoneCode": "58"
+      },
+      {
+        "id": "VG",
+        "name": "VIRGIN ISLANDS, BRITISH",
+        "iso": "VGB",
+        "phoneCode": "1284"
+      },
+      {
+        "id": "VI",
+        "name": "VIRGIN ISLANDS, U.S.",
+        "iso": "VIR",
+        "phoneCode": "1340"
+      },
+      {
+        "id": "VN",
+        "name": "VIET NAM",
+        "iso": "VNM",
+        "phoneCode": "84"
+      },
+      {
+        "id": "VU",
+        "name": "VANUATU",
+        "iso": "VUT",
+        "phoneCode": "678"
+      },
+      {
+        "id": "WF",
+        "name": "WALLIS AND FUTUNA",
+        "iso": "WLF",
+        "phoneCode": "681"
+      },
+      {
+        "id": "WS",
+        "name": "SAMOA",
+        "iso": "WSM",
+        "phoneCode": "684"
+      },
+      {
+        "id": "YE",
+        "name": "YEMEN",
+        "iso": "YEM",
+        "phoneCode": "967"
+      },
+      {
+        "id": "YT",
+        "name": "MAYOTTE",
+        "iso": "0  ",
+        "phoneCode": "269"
+      },
+      {
+        "id": "ZA",
+        "name": "SOUTH AFRICA",
+        "iso": "ZAF",
+        "phoneCode": "27"
+      },
+      {
+        "id": "ZM",
+        "name": "ZAMBIA",
+        "iso": "ZMB",
+        "phoneCode": "260"
+      },
+      {
+        "id": "ZW",
+        "name": "ZIMBABWE",
+        "iso": "ZWE",
+        "phoneCode": "263"
+      }
+    ]
+  }
+}

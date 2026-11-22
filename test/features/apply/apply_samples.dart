@@ -1,3 +1,6 @@
+import 'package:apply_uni_app/core/utils/country_catalog.dart';
+import 'package:apply_uni_app/core/utils/country_option.dart';
+import 'package:apply_uni_app/core/utils/load_countries_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/offering.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/selection.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/level.dart';
@@ -7,6 +10,26 @@ import 'package:apply_uni_app/features/catalogue/domain/entities/university_ref.
 /// Small hand-made apply values for domain and presentation tests (spec
 /// 006).
 abstract final class ApplySamples {
+  /// The app's country names for Review's Country row: a few countries, with
+  /// both names each.
+  static LoadCountriesUseCase loadCountries() => LoadCountriesUseCase(
+    () async => CountryCatalog(const [
+      CountryOption(iso: 'EG', dialCode: '20', nameEn: 'Egypt', nameAr: 'مصر'),
+      CountryOption(
+        iso: 'JO',
+        dialCode: '962',
+        nameEn: 'Jordan',
+        nameAr: 'الأردن',
+      ),
+      CountryOption(
+        iso: 'SA',
+        dialCode: '966',
+        nameEn: 'Saudi Arabia',
+        nameAr: 'المملكة العربية السعودية',
+      ),
+    ]),
+  );
+
   /// "Diploma in Accounting" (or [name]) at university [universityId].
   static Programme programme({
     int id = 29,

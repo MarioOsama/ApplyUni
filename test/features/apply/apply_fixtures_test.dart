@@ -25,7 +25,7 @@ void main() {
   });
 
   test("the names are unique and a capture's status matches its name", () {
-    expect(applyFixtureNames.toSet(), hasLength(14));
+    expect(applyFixtureNames.toSet(), hasLength(16));
     for (final name in applyFixtureNames) {
       final status = int.parse(name.split('_').last);
       expect(applyFixture(name)['status'], status, reason: name);
@@ -108,6 +108,53 @@ void main() {
         });
       });
     }
+  });
+
+  test('apply_country_code_200: the send with countryCode EG was accepted', () {
+    final body = _body('apply_country_code_200');
+    expect(body['success'], isTrue);
+    expect(body['message'], 'Application submitted successfully');
+    final data = body['data']! as Map<String, Object?>;
+    expect(data['applicationId'], 17);
+    expect(data['items'], hasLength(1));
+  });
+
+  group('countries_200 (Dropdowns/Countries)', () {
+    List<Map<String, Object?>> countries() =>
+        (_body('countries_200')['data']! as List<Object?>)
+            .cast<Map<String, Object?>>();
+
+    test('the envelope and 239 entries', () {
+      expect(_body('countries_200')['success'], isTrue);
+      expect(countries(), hasLength(239));
+    });
+
+    test('every entry has id, iso, name and phoneCode', () {
+      final twoLetters = RegExp(r'^[A-Z]{2}$');
+      for (final country in countries()) {
+        expect(country['id'], matches(twoLetters), reason: '$country');
+        expect(country['iso'], isA<String>(), reason: '$country');
+        expect(country['name'], isNotEmpty, reason: '$country');
+        expect(country['phoneCode'], isA<String>(), reason: '$country');
+      }
+    });
+
+    test('iso is alpha-3, except 13 entries the server fills with "0  "', () {
+      // Real data: the app joins on `id`, never on `iso`.
+      final threeLetters = RegExp(r'^[A-Z]{3}$');
+      final odd = [
+        for (final country in countries())
+          if (!threeLetters.hasMatch(country['iso']! as String)) country['id'],
+      ];
+      expect(odd, hasLength(13));
+      expect(odd, containsAll(['AQ', 'BV', 'CS', 'GS', 'HM', 'TF', 'UM']));
+    });
+
+    test('AD is first and KSA is not an id', () {
+      final list = countries();
+      expect(list.first['id'], 'AD');
+      expect(list.any((country) => country['id'] == 'KSA'), isFalse);
+    });
   });
 
   test('the 401 has no body', () {

@@ -32,9 +32,16 @@ class Redactor {
   ];
 
   // `code` is matched exactly so statusCode and errorCode stay readable;
-  // the user id keys exactly so traceId and sheetId do.
+  // the user id keys exactly so traceId and sheetId do. `countryCode` is the
+  // student's country in the apply body and the `mine` reply: it has no
+  // fragment above in it, and `code` alone doesn't cover it.
   /// Keys that are sensitive only when the lower-cased key equals one.
-  static const Set<String> _sensitiveExactKeys = {'code', 'userid', 'user_id'};
+  static const Set<String> _sensitiveExactKeys = {
+    'code',
+    'userid',
+    'user_id',
+    'countrycode',
+  };
 
   // JWTs run first so a token is replaced whole; the digit rule alone would
   // mask only the digit runs inside it and leave the rest readable.
@@ -77,8 +84,8 @@ class Redactor {
   /// Maps (including dio [Headers]) and lists are walked recursively. A
   /// sensitive key's value is replaced by [placeholder] whatever its type.
   /// A key is sensitive when it contains a sensitive fragment (for example
-  /// `password` or `token`, case-insensitive) or equals `code`, `userId` or
-  /// `user_id`.
+  /// `password` or `token`, case-insensitive) or equals `code`, `userId`,
+  /// `user_id` or `countryCode`.
   /// Strings go through [redactText]. [FormData] is summarised and never
   /// serialised, because it carries document contents.
   Object? redact(Object? value) {

@@ -1,3 +1,4 @@
+import 'package:apply_uni_app/features/apply/domain/entities/apply_country.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/offering.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/selection.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
@@ -170,6 +171,51 @@ abstract final class ApplyPreviewSamples {
     phoneNumber: '+201012345678',
     userId: userId,
   );
+
+  /// A student with a Serbian phone: a country the sample server list
+  /// doesn't hold (AP.8's country message).
+  static const Student serbianStudent = Student(
+    firstName: 'Sample',
+    lastName: 'Student',
+    email: 'student@example.com',
+    phoneNumber: '+381601234567',
+    userId: userId,
+  );
+
+  /// The country Review's seeded draft was picked as: not the phone's
+  /// (Egypt), so the row shows the student's own pick.
+  static const String homeCountryIso = 'SA';
+
+  /// The server's list of countries as the previews serve it: the codes of
+  /// countries the app has names for, with Serbia missing (as on the dev
+  /// server, research R17). The server's own names are only a fallback.
+  static const List<ApplyCountry> serverCountries = [
+    ApplyCountry(code: 'AE', serverName: 'UNITED ARAB EMIRATES'),
+    ApplyCountry(code: 'BH', serverName: 'BAHRAIN'),
+    ApplyCountry(code: 'CA', serverName: 'CANADA'),
+    ApplyCountry(code: 'DE', serverName: 'GERMANY'),
+    ApplyCountry(code: 'EG', serverName: 'EGYPT'),
+    ApplyCountry(code: 'GB', serverName: 'UNITED KINGDOM'),
+    ApplyCountry(code: 'ID', serverName: 'INDONESIA'),
+    ApplyCountry(code: 'IN', serverName: 'INDIA'),
+    ApplyCountry(code: 'IQ', serverName: 'IRAQ'),
+    ApplyCountry(code: 'JO', serverName: 'JORDAN'),
+    ApplyCountry(code: 'KW', serverName: 'KUWAIT'),
+    ApplyCountry(code: 'LB', serverName: 'LEBANON'),
+    ApplyCountry(code: 'LY', serverName: 'LIBYA'),
+    ApplyCountry(code: 'MA', serverName: 'MOROCCO'),
+    ApplyCountry(code: 'MY', serverName: 'MALAYSIA'),
+    ApplyCountry(code: 'OM', serverName: 'OMAN'),
+    ApplyCountry(code: 'PK', serverName: 'PAKISTAN'),
+    ApplyCountry(code: 'PS', serverName: 'PALESTINE'),
+    ApplyCountry(code: 'QA', serverName: 'QATAR'),
+    ApplyCountry(code: 'SA', serverName: 'SAUDI ARABIA'),
+    ApplyCountry(code: 'SD', serverName: 'SUDAN'),
+    ApplyCountry(code: 'TN', serverName: 'TUNISIA'),
+    ApplyCountry(code: 'TR', serverName: 'TURKEY'),
+    ApplyCountry(code: 'US', serverName: 'UNITED STATES'),
+    ApplyCountry(code: 'YE', serverName: 'YEMEN'),
+  ];
 
   /// A student with a name and no phone (AP.8's phone message).
   static const Student nameOnlyStudent = Student(

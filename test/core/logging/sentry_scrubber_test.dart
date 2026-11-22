@@ -253,6 +253,41 @@ void main() {
     );
   });
 
+  test('spec 006 apply body and mine reply: no country in an event', () {
+    // Research R17: `countryCode` is the student's country. The scrubber
+    // delegates to the Redactor, so there is no second key list.
+    const body = <String, Object?>{
+      'fullName': 'Layla Hassan',
+      'phone': '+201012345678',
+      'countryCode': 'EG',
+      'departmentId': 1,
+    };
+    const mine = <String, Object?>{
+      'countryCode': 'JO',
+      'applications': [
+        {'applicationId': 6},
+      ],
+    };
+    final event = SentryEvent(
+      message: SentryMessage('apply failed: ${jsonEncode(body)}'),
+      request: SentryRequest(
+        url: 'https://api.example.com/api/Application/apply',
+        method: 'POST',
+        data: body,
+      ),
+      contexts: Contexts()..['mine'] = mine,
+      breadcrumbs: [Breadcrumb(message: 'apply', data: body)],
+    );
+
+    final json = jsonEncode(scrubber.beforeSend(event, Hint())?.toJson());
+
+    expect(json, isNot(contains('"EG"')));
+    expect(json, isNot(contains('"JO"')));
+    expect(json, isNot(contains('Layla')));
+    expect(json, contains('"applicationId":6'));
+    expect(json, contains('"departmentId":1'));
+  });
+
   test('spec 003 auth bodies in an event leave no personal value', () {
     // SC-008: the sign-up and sign-in bodies, wherever an event could carry
     // them (request data, a custom context, a breadcrumb).

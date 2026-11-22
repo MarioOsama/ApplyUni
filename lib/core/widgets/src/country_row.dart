@@ -38,7 +38,8 @@ enum CountryRowPosition {
 }
 
 /// A row of the country sheet (A.13): the name (15 / 700, one line), the
-/// dialling code (Slate, left to right) and, when [selected], a navy check.
+/// dialling code when there is one (Slate, left to right) and, when
+/// [selected], a navy check.
 ///
 /// The rows of one card are drawn one by one, so the list can build them
 /// lazily: each draws its share of the card's Line border from
@@ -48,18 +49,19 @@ class CountryRow extends StatelessWidget {
   /// Creates a row for the country [name] with [dialCode].
   const CountryRow({
     required this.name,
-    required this.dialCode,
     required this.position,
     required this.selected,
     required this.onTap,
+    this.dialCode,
     super.key,
   });
 
   /// The country's name.
   final String name;
 
-  /// The dialling code as shown, such as `+20`.
-  final String dialCode;
+  /// The dialling code as shown, such as `+20`; null shows no code and no
+  /// gap before the check.
+  final String? dialCode;
 
   /// Where the row sits in its card.
   final CountryRowPosition position;
@@ -110,11 +112,13 @@ class CountryRow extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          SizedBox(width: AppSpacing.s12),
-          Text(
-            ltr(dialCode),
-            style: text.input.copyWith(color: colors.textSecondary),
-          ),
+          if (dialCode case final code?) ...[
+            SizedBox(width: AppSpacing.s12),
+            Text(
+              ltr(code),
+              style: text.input.copyWith(color: colors.textSecondary),
+            ),
+          ],
           if (selected) ...[
             SizedBox(width: AppSpacing.s12),
             Container(

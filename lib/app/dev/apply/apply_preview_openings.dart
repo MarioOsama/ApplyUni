@@ -6,6 +6,7 @@ import 'package:apply_uni_app/app/router/apply_routes.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/apply_form_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/review_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/apply_action.dart';
+import 'package:apply_uni_app/features/apply/presentation/widgets/pick_home_country.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/selection_sheet.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/programme_details_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_details_cubit.dart';
@@ -33,17 +34,40 @@ Future<void> runApplyPreviewOpening(
       await _afterUniversity(context, continueToApply);
     case ApplyPreviewOpening.validate:
       final form = context.read<ApplyFormCubit>();
-      if (entry.form == ApplyPreviewForm.rejected) {
-        // A valid form the server then rejected (FR-016).
-        form.serverRejected({ApplyField.fullName, ApplyField.phone});
-      } else {
-        form.submit();
+      switch (entry.form) {
+        case ApplyPreviewForm.rejected:
+          // A valid form the server then rejected (FR-016).
+          form.serverRejected({ApplyField.fullName, ApplyField.phone});
+        case ApplyPreviewForm.countryRejected:
+          form.serverRejected({ApplyField.country});
+        case ApplyPreviewForm.countryNotListed:
+          // The country is only wrong once the server's list has loaded.
+          await _countriesSettled(form);
+          form.submit();
+        case ApplyPreviewForm.account ||
+            ApplyPreviewForm.invalid ||
+            ApplyPreviewForm.phoneMissing:
+          form.submit();
       }
+    case ApplyPreviewOpening.countrySheet:
+      final form = context.read<ApplyFormCubit>();
+      // Loading is the state to see; the others are shown once reached.
+      if (entry.countries != ApplyPreviewCountries.loading) {
+        await _countriesSettled(form);
+      }
+      if (context.mounted) await pickHomeCountry(context, cubit: form);
     case ApplyPreviewOpening.send:
       final review = context.read<ReviewCubit>();
       await review.init();
       await review.send();
   }
+}
+
+// The server's list has answered, however it did.
+Future<void> _countriesSettled(ApplyFormCubit form) async {
+  bool settled(ApplyFormState state) =>
+      state.countriesStatus != ApplyCountriesStatus.loading;
+  if (!settled(form.state)) await form.stream.firstWhere(settled);
 }
 
 // P.1 has loaded: Apply is tapped on its programme.

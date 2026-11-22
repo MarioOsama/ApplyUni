@@ -73,6 +73,7 @@ import 'package:mocktail/mocktail.dart';
 import '../helpers/mocks.dart';
 import '../helpers/pump_app.dart';
 import 'apply/apply_mocks.dart';
+import 'apply/apply_samples.dart';
 import 'apply/presentation/selection_harness.dart';
 import 'catalogue/catalogue_mocks.dart';
 import 'catalogue/catalogue_samples.dart';
@@ -105,6 +106,7 @@ void main() {
         fullName: 'x',
         phoneE164: '+20',
         departmentId: 1,
+        countryCode: 'EG',
         items: const [ApplyItem(programmeId: 1, universityId: 1)],
       ),
     );
@@ -182,6 +184,7 @@ void main() {
         checkDuplicates: checkDuplicates,
         findArrived: MockFindArrivedApplicationUseCase(),
         getProgramme: GetProgrammeUseCase(catalogue),
+        loadCountries: ApplySamples.loadCountries(),
       );
       addTearDown(cubit.close);
       final router = GoRouter(
@@ -367,6 +370,7 @@ void main() {
         checkDuplicates: checkDuplicates,
         findArrived: MockFindArrivedApplicationUseCase(),
         getProgramme: GetProgrammeUseCase(catalogue),
+        loadCountries: ApplySamples.loadCountries(),
       );
       addTearDown(cubit.close);
       final router = GoRouter(

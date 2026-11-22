@@ -22,6 +22,7 @@ import 'package:apply_uni_app/features/apply/domain/usecases/find_arrived_applic
 import 'package:apply_uni_app/features/apply/domain/usecases/find_missing_universities_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/find_offerings_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_application_draft_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/get_apply_countries_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_past_applications_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_programme_labels_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/preview_switch_usecase.dart';
@@ -52,6 +53,7 @@ import 'package:apply_uni_app/features/catalogue/domain/usecases/get_university_
 import 'package:apply_uni_app/features/catalogue/domain/usecases/get_university_programmes_usecase.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/programme_details_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_details_cubit.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// The world of one Apply screens entry (spec 006, T079): its own
@@ -111,16 +113,23 @@ final class ApplyPreviewKit {
   );
   late final GetConnectivityStatusUseCase _connectivity =
       GetConnectivityStatusUseCase(_connectivityService);
-  // The list is read from the bundle, as the app does: the picker shows
-  // every country.
+
+  /// Reads the app's country names: the app's bundle, as the app does, so
+  /// the pickers show every country. Tests replace it, because the bundle
+  /// is not served under a fake clock.
+  @visibleForTesting
+  static Future<CountryCatalog> Function() loadCountryNames = () =>
+      CountryCatalog.load(rootBundle);
+
   late final LoadCountriesUseCase _countries = LoadCountriesUseCase(
-    () => CountryCatalog.load(rootBundle),
+    loadCountryNames,
   );
 
   /// The student the entry is signed in as (the form's account).
   Student get student => switch (entry.form) {
     ApplyPreviewForm.invalid => ApplyPreviewSamples.shortPhoneStudent,
     ApplyPreviewForm.phoneMissing => ApplyPreviewSamples.nameOnlyStudent,
+    ApplyPreviewForm.countryNotListed => ApplyPreviewSamples.serbianStudent,
     _ => ApplyPreviewSamples.student,
   };
 
@@ -140,6 +149,7 @@ final class ApplyPreviewKit {
           ownerUserId: ApplyPreviewSamples.userId,
           fullName: 'Sample Student',
           phoneDigits: '1012345678',
+          homeCountryIso: ApplyPreviewSamples.homeCountryIso,
         ),
       );
     }
@@ -200,6 +210,9 @@ final class ApplyPreviewKit {
     getDraft: _draft,
     saveDraft: SaveApplicationDraftUseCase(_selection),
     loadCountries: _countries,
+    getApplyCountries: GetApplyCountriesUseCase(
+      ApplyPreviewCountriesRepository(entry.countries),
+    ),
   );
 
   /// Review (AP.9 – AP.12).
@@ -217,6 +230,7 @@ final class ApplyPreviewKit {
     checkDuplicates: CheckDuplicatesUseCase(_past, _catalogue),
     findArrived: FindArrivedApplicationUseCase(_past),
     getProgramme: GetProgrammeUseCase(_catalogue),
+    loadCountries: _countries,
   );
 
   /// P.1 (AP.1, AP.2), loading the entry's programme.

@@ -11,6 +11,7 @@ class ApplicationDraft extends Equatable {
     required this.fullName,
     required this.phoneDigits,
     this.countryIso = defaultCountryIso,
+    this.homeCountryIso,
   });
 
   /// The phone country the form starts on: Egypt, +20 (Maro, 2026-11-10).
@@ -31,8 +32,22 @@ class ApplicationDraft extends Equatable {
   /// The phone number without its dial code, as typed.
   final String phoneDigits;
 
+  /// The student's own country (the form's Country field), alpha-2 in
+  /// capitals. `null` follows the phone's country; a value was picked by the
+  /// student (spec 006, data-model §2.3).
+  final String? homeCountryIso;
+
+  /// The country the application is for: the picked one, else the phone's.
+  String get effectiveCountryIso => homeCountryIso ?? countryIso;
+
   @override
-  List<Object?> get props => [ownerUserId, fullName, countryIso, phoneDigits];
+  List<Object?> get props => [
+    ownerUserId,
+    fullName,
+    countryIso,
+    phoneDigits,
+    homeCountryIso,
+  ];
 
   @override
   String toString() => 'ApplicationDraft(<redacted>)';

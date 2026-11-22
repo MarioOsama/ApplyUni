@@ -6,22 +6,26 @@ import 'package:apply_uni_app/core/theme/app_radii.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/theme/app_typography.dart';
+import 'package:apply_uni_app/core/widgets/app_country_sheet_status.dart';
 import 'package:apply_uni_app/core/widgets/app_empty_state.dart';
+import 'package:apply_uni_app/core/widgets/app_error_state.dart';
+import 'package:apply_uni_app/core/widgets/app_offline_state.dart';
 import 'package:apply_uni_app/core/widgets/app_sheet_handle.dart';
 import 'package:apply_uni_app/core/widgets/src/country_row.dart';
+import 'package:apply_uni_app/core/widgets/src/country_row_skeleton.dart';
 import 'package:apply_uni_app/core/widgets/src/country_search_field.dart';
 import 'package:apply_uni_app/core/widgets/src/country_sheet_entry.dart';
 import 'package:apply_uni_app/core/widgets/src/nav_leading_button.dart';
 import 'package:flutter/material.dart';
 
 /// One country in an [AppCountryCodeSheet]: what picking it returns, its
-/// name and its dialling code.
+/// name and, when the sheet is for phone numbers, its dialling code.
 class AppCountryItem<T> {
   /// Creates an item that returns [value] when picked.
   const AppCountryItem({
     required this.value,
     required this.name,
-    required this.dialCode,
+    this.dialCode,
   });
 
   /// What [showAppCountryCodeSheet] returns when this item is picked.
@@ -30,16 +34,19 @@ class AppCountryItem<T> {
   /// The country's name in the shown language.
   final String name;
 
-  /// The dialling code as shown, such as `+20`. Always laid out left to
-  /// right.
-  final String dialCode;
+  /// The dialling code as shown, such as `+20`, always laid out left to
+  /// right. Null for a sheet of names only: the row shows no code and
+  /// leaves no empty column.
+  final String? dialCode;
 }
 
 /// Opens an [AppCountryCodeSheet] and returns the picked item's value, or
 /// null when the sheet is closed without a pick.
 ///
 /// The texts are shown as passed; they usually come from `context.l10n`.
-/// See [AppCountryCodeSheet] for the others.
+/// See [AppCountryCodeSheet] for the others. A sheet whose list or status
+/// changes while it is open (the list arrives after it opens) is opened
+/// with [showAppCountrySheetBuilt] instead.
 Future<T?> showAppCountryCodeSheet<T>(
   BuildContext context, {
   required String title,
@@ -49,17 +56,11 @@ Future<T?> showAppCountryCodeSheet<T>(
   required String noResultsTitle,
   required String noResultsBody,
   required List<AppCountryItem<T>> items,
-  required T selected,
+  required T? selected,
   required List<AppCountryItem<T>> Function(String query) search,
-}) => showModalBottomSheet<T>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  backgroundColor: AppColors.white,
-  shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: AppRadii.sheet),
-  ),
-  clipBehavior: Clip.antiAlias,
+  AppCountrySheetStatus status = const AppCountrySheetStatus.ready(),
+}) => showAppCountrySheetBuilt<T>(
+  context,
   builder: (_) => AppCountryCodeSheet<T>(
     title: title,
     searchHint: searchHint,
@@ -70,7 +71,30 @@ Future<T?> showAppCountryCodeSheet<T>(
     items: items,
     selected: selected,
     search: search,
+    status: status,
   ),
+);
+
+/// Opens the sheet [builder] returns, in the country sheet's modal frame,
+/// and returns the picked value or null.
+///
+/// For a sheet that must follow something while it is open: [builder]
+/// can return a `BlocBuilder` (or any listener) that rebuilds an
+/// [AppCountryCodeSheet] with a new list or [AppCountrySheetStatus]. The
+/// sheet keeps its search text across such a rebuild.
+Future<T?> showAppCountrySheetBuilt<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+}) => showModalBottomSheet<T>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  backgroundColor: AppColors.white,
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: AppRadii.sheet),
+  ),
+  clipBehavior: Clip.antiAlias,
+  builder: builder,
 );
 
 /// The country-code picker (A.13, spec 003 shared-components): a tall
@@ -82,6 +106,10 @@ Future<T?> showAppCountryCodeSheet<T>(
 /// the X pops it with null. Dialling codes read left to right in Arabic
 /// too. The rows are built as they scroll in, so a full country list
 /// stays cheap.
+///
+/// [status] replaces the list with shimmer rows, an error or the offline
+/// state; the caller can change it while the sheet is open. A sheet of
+/// names only leaves [AppCountryItem.dialCode] null.
 ///
 /// The component knows nothing about phone rules: the caller passes the
 /// list, already sorted, and the search.
@@ -97,6 +125,7 @@ class AppCountryCodeSheet<T> extends StatefulWidget {
     required this.items,
     required this.selected,
     required this.search,
+    this.status = const AppCountrySheetStatus.ready(),
     super.key,
   });
 
@@ -121,11 +150,16 @@ class AppCountryCodeSheet<T> extends StatefulWidget {
   /// Every country, in the order shown.
   final List<AppCountryItem<T>> items;
 
-  /// The value of the current country, shown first with a check.
-  final T selected;
+  /// The value of the current country, shown first with a check; null when
+  /// none is chosen yet.
+  final T? selected;
 
   /// The items matching a non-empty query, in the order shown.
   final List<AppCountryItem<T>> Function(String query) search;
+
+  /// What the list area shows: the list, shimmer rows, an error or the
+  /// offline state.
+  final AppCountrySheetStatus status;
 
   @override
   State<AppCountryCodeSheet<T>> createState() => _AppCountryCodeSheetState<T>();
@@ -145,6 +179,15 @@ class _AppCountryCodeSheetState<T> extends State<AppCountryCodeSheet<T>> {
       _query = query;
       _results = query.isEmpty ? null : widget.search(query);
     });
+  }
+
+  @override
+  void didUpdateWidget(AppCountryCodeSheet<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The list can arrive while a query is typed: its results follow.
+    if (_query.isNotEmpty && oldWidget.items != widget.items) {
+      _results = widget.search(_query);
+    }
   }
 
   void _pick(T value) => Navigator.of(context).pop(value);
@@ -204,6 +247,32 @@ class _AppCountryCodeSheetState<T> extends State<AppCountryCodeSheet<T>> {
   }
 
   Widget _list(BuildContext context) {
+    final status = widget.status;
+    switch (status.phase) {
+      case AppCountrySheetPhase.loading:
+        return const CountryRowSkeletons();
+      case AppCountrySheetPhase.error:
+        return _stateView(
+          AppErrorState(
+            // The constructor guarantees the texts for this phase.
+            title: status.title ?? '',
+            body: status.body ?? '',
+            retryLabel: status.retryLabel,
+            onRetry: status.onRetry ?? () {},
+          ),
+        );
+      case AppCountrySheetPhase.offline:
+        return _stateView(
+          AppOfflineState(
+            title: status.title ?? '',
+            body: status.body ?? '',
+            retryLabel: status.retryLabel,
+            onRetry: status.onRetry,
+          ),
+        );
+      case AppCountrySheetPhase.ready:
+        break;
+    }
     final results = _results;
     if (results != null && results.isEmpty) {
       return SingleChildScrollView(
@@ -254,6 +323,14 @@ class _AppCountryCodeSheetState<T> extends State<AppCountryCodeSheet<T>> {
       },
     );
   }
+
+  Widget _stateView(Widget state) => SingleChildScrollView(
+    padding: EdgeInsetsDirectional.symmetric(
+      horizontal: AppSpacing.screenMargin,
+      vertical: AppSpacing.sectionGap,
+    ),
+    child: state,
+  );
 
   static Iterable<CountrySheetEntry<AppCountryItem<V>>> rowEntries<V>(
     List<AppCountryItem<V>> items,

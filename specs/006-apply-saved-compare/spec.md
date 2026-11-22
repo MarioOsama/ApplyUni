@@ -62,7 +62,8 @@ the clarifications.)
 - Q: Any application that carries a country code fails on the server. What does the form send?
   → A: **The country code goes inside the phone number** (the full international number, as
   registration sends it); the separate country code is left out until the backend says what it
-  means.
+  means. *Superseded 2026-11-22: the separate country is now sent, from its own field (Session
+  2026-11-22). The phone still carries its code.*
 
 ### Session 2026-11-21 (Maro, after the backend's new application contract)
 
@@ -79,13 +80,33 @@ the clarifications.)
   same name, same level, same department. A university that files the programme elsewhere can be
   applied to in a separate application started from its own programme. **PROVISIONAL**: the
   backend team is asked to check each university against its own programme's department, or to
-  drop the department; the rule is lifted if they do.
+  drop the department; the rule is lifted if they do. *Made final for V1 on 2026-11-22 (Session
+  2026-11-22).*
 - Q: The country code still fails on the server (every value tried answers "Unknown country
   code"), and `Dropdowns/Countries` is empty. → A: **The country code stays unsent** (the key is
   left out; the number still carries its code) until the backend gives a valid list; a separate
-  country field waits for it.
+  country field waits for it. *Superseded 2026-11-22: the server accepts the code now and its list
+  of countries is filled; the form gets the country field (Session 2026-11-22).*
 - Q: How are the changes checked? → A: **The device check's scenarios 1, 4 and 5 are rerun**
   (English and Arabic) after the change, with a new throwaway account and about 3 real sends.
+
+### Session 2026-11-22 (Maro, after the country-code recheck)
+
+- Q: The department rule (the form offers only universities whose record of the programme is in
+  the same department) was PROVISIONAL and a release blocker. Keep it? → A: **Yes, it is the final
+  V1 rule** (Maro: "Keep it as the final rule"). It is no longer PROVISIONAL and no longer blocks
+  release. A later spec may lift it if the backend starts checking each university against its own
+  programme's department; the question to the backend stays, as a nice-to-have.
+- Q: The server now accepts a country code and its list of countries is filled (checked on the dev
+  server, 2026-11-22). How does the app send it? → A: **The application form gets a required
+  "Country" field**, shown after the phone, which **starts on the phone's country** and which the
+  student can change. It lists the **server's countries**, shown with **the app's own names** in the
+  chosen language (English or Arabic), and **always sends the chosen country's code**. The phone
+  keeps its own country picker and still carries its full international number. This supersedes
+  the earlier answers about leaving the country code out (Sessions 2026-11-10 and 2026-11-21).
+- Q: The field has no frame. → A: **Drawn from the design tokens**, reusing the phone's country
+  sheet (search and rows) with names only, no dialling codes; Maro reviews it with the other
+  token-drawn parts (CLAUDE.md §8, v1.12).
 
 ### Resolved from the brief and the designs (2026-11-10)
 
@@ -100,8 +121,9 @@ the clarifications.)
   creating an account and a session expiring; neither survives closing the app.
 - **Guests can compare and build a selection.** They are asked to sign in at the selection's
   Continue (AP.6), not before.
-- **The form's country code** is A.13's country-code picker, starting on +20 (Egypt), as on Create
-  account (spec 003); Maro, 2026-11-10 (apply README).
+- **The form's phone country code** is A.13's country-code picker, starting on +20 (Egypt), as on
+  Create account (spec 003); Maro, 2026-11-10 (apply README). The separate Country field is
+  Session 2026-11-22's.
 - **Hearts appear where the frames draw them**: P.1's bottom bar and the Saved list. Programme
   rows elsewhere (U.2, U.7, P.2) get none; there is no frame for one.
 - **Share** on P.1's hero stays hidden (sharing is out of scope, as in spec 005).
@@ -141,6 +163,7 @@ a decision above override it.
 | C.6 Compare · fewer than 2 | `docs/design/compare/en/C6-compare-needs-more.png`, `ar/…` |
 | G.3 / G.4 Sign-in sheet / Saved · guest | `docs/design/guest/` (spec 005, reused) |
 | Already applied (warning on Review) | No export: drawn from the design tokens and AP.9 / AP.11, for Maro's approval (CLAUDE.md §8) |
+| Country field on the form (AP.7 / AP.8) and its sheet | No export: drawn from the design tokens, reusing A.13's country sheet with names only, for Maro's approval (CLAUDE.md §8; Maro, 2026-11-22) |
 | A programme left the catalogue (notice) | No export: reuses the F.7 / C.4 message style |
 | Removed from Saved · Undo (message on F.1) | No export: reuses the F.7 / F.8 message style (Clarifications, 2026-11-10) |
 
@@ -259,8 +282,9 @@ programme with 1 university, and a short notice says 2 were removed.
 ### User Story 4 - Fill in the form, review and send (Priority: P1)
 
 From AP.6 the student taps Continue. A signed-in student gets the form (AP.7, step 1/2): the
-programme card ("Sending to {n} universities"), full name and phone (code picker + number), filled
-from their account, with the note that changes apply to this application only. Review (AP.9, step
+programme card ("Sending to {n} universities"), full name, phone (code picker + number) and
+country, filled from their account (the country starts on the phone's), with the note that changes
+apply to this application only. Review (AP.9, step
 2/2) shows the programme, the universities and the details, each with Edit, and "Send to {n}
 universities". While sending (AP.10) everything is disabled and the button shows progress. On
 success the Sent screen (AP.13) lists the universities and offers "Go to Applications" and "Keep
@@ -277,8 +301,8 @@ the bar is gone. Repeat with the connection off: AP.12, and the selection and fo
 **Acceptance Scenarios**:
 
 1. **Given** a signed-in student on AP.6, **When** they tap Continue, **Then** AP.7 opens with the
-   full name and phone from their account, and the country code from their account's phone (or
-   +20 when it can't be told).
+   full name and phone from their account, the phone's country code from their account's phone (or
+   +20 when it can't be told), and the Country field on the phone's country.
 2. **Given** AP.7, **When** the student taps Review with an invalid field, **Then** the field shows
    its error (AP.8) and Review doesn't open.
 3. **Given** AP.9, **When** the student taps an Edit, **Then** the programme Edit opens AP.6, the
@@ -295,6 +319,15 @@ the bar is gone. Repeat with the connection off: AP.12, and the selection and fo
    and the selection are kept, and "Try again" sends again.
 8. **Given** no connection when the student taps Send, **Then** AP.12's message shows, nothing is
    sent, and everything is kept.
+9. **Given** AP.7 and no country picked, **When** the student changes the phone's country, **Then**
+   the Country field moves with it; **When** they have picked a country themselves, **Then** it
+   stays where they put it when the phone's country changes later.
+10. **Given** AP.7, **When** the student opens the Country field, **Then** a sheet lists the
+   server's countries by name in the active language, with search; picking one closes the sheet and
+   shows the name. If the list can't be loaded the sheet shows an error with Try again (or the
+   offline state with no connection).
+11. **Given** a send the server answers with "unknown country", **Then** the app returns to AP.7
+   with the Country field marked "Choose your country again", and everything else kept.
 
 ---
 
@@ -479,6 +512,21 @@ C.6. Signed in, open Saved → Compare, pick 2: C.3 with those 2.
 - **Personal data** (name, phone, the application) never appears in logs or crash reports.
 - **The server rejects the details** (e.g. a phone format it doesn't accept): the field is marked
   with a localized message on the form, never the server's own text.
+- **The phone's country isn't in the server's list** (for example Serbia, which the server doesn't
+  list): the Country field starts empty, and Review shows "Choose your country" until the student
+  picks one. The phone is unaffected.
+- **The list of countries can't be loaded, there is no connection, or the list is empty (or holds no
+  country the app can name)**: the field still shows the phone's (or the picked) country's name, the
+  sheet shows the error with Try again or the offline state (an empty or unnamed list shows the whole
+  catalogue of the app's countries), and Review and Send are not held back: the phone's or picked
+  country is sent as it is.
+- **A form started before the Country field existed, or with no country picked**: the field
+  follows the phone's country.
+- **The server doesn't accept the country** (it answers "unknown country" although the list was
+  loaded): the app returns to the form with the field marked "Choose your country again"; the
+  other values and the selection are kept. The server's own text is never shown.
+- **The country is personal data**: it never appears in logs or crash reports (FR-033), like the
+  name and phone.
 
 ## Requirements *(mandatory)*
 
@@ -493,8 +541,9 @@ C.6. Signed in, open Saved → Compare, pick 2: C.3 with those 2.
   same department and their names are equal once case is ignored, leading and trailing spaces are
   removed and inner spaces are collapsed. The department is part of the rule because the server
   accepts one department per application: it checks every university's programme against that one
-  department (Maro, 2026-11-21; PROVISIONAL until the backend checks each university against its
-  own programme's department).
+  department. "Same department only" is the final rule for V1 (Maro, 2026-11-21 and 2026-11-22); a
+  later spec may lift it if the backend starts checking each university against its own
+  programme's department.
 - **FR-003**: AP.3 MUST list every university offering the selection's programme, the university
   the student started from first ("Your pick"), then the catalogue's university order, each with
   its location and that university's fee for the programme.
@@ -531,12 +580,25 @@ C.6. Signed in, open Saved → Compare, pick 2: C.3 with those 2.
   - phone number: required; digits only once spaces, dashes and brackets are removed; a valid
     length for the chosen country, and at most 15 digits including the country code (spec 003's
     rule);
-  - country code: optional for the student to change; the picker always holds a code (starting on
-    +20) and never shows an error of its own; the application carries it as part of the full
-    international phone number (Clarifications, plan);
+  - phone's country code: optional for the student to change; the phone's picker always holds a
+    code (starting on +20) and never shows an error of its own; the application carries it as part
+    of the full international phone number;
+  - country (FR-012a);
   - the selection: a programme and at least one university.
+- **FR-012a**: The form MUST have a required "Country" field, shown after the phone. It starts on
+  the phone's country and follows the phone's country until the student picks one; after that it
+  keeps the student's pick. It MUST show its name at once, without waiting for the server. Its
+  sheet MUST list the server's countries, with the app's names in the active language (English or
+  Arabic), sorted in that language, with search, and without dialling codes. A server country the
+  app has no name for MUST NOT be listed, and a country the server doesn't list MUST NOT be
+  offered. Opening the sheet while the list loads MUST show a loading state; a failed load MUST
+  show an error with Try again; no connection MUST show the offline state. On Review the country
+  MUST be required: when the list is loaded, a country that isn't in it (for example a phone from
+  a country the server doesn't list) leaves the field empty with a "Choose your country" message;
+  when the list could not be loaded, is offline or comes back empty, the phone's or picked country is
+  accepted, and the list never holds the send back. Every application MUST carry the chosen country's code.
 - **FR-013**: Review MUST show the programme (name, field, level), the universities (logo, name,
-  fee) and the details, each section with Edit, the note on what happens next, and "Send to {n}
+  fee) and the details (full name, phone and country), each section with Edit, the note on what happens next, and "Send to {n}
   universities".
 - **FR-014**: Send MUST submit one application containing the programme, every selected university
   and the details, sent once: while sending, Send, Edit, back and close MUST be disabled and the
@@ -546,7 +608,8 @@ C.6. Signed in, open Saved → Compare, pick 2: C.3 with those 2.
   the Applications tab; "Keep exploring" and close MUST open Explore.
 - **FR-016**: On failure the app MUST keep the selection and the form, show AP.11 (error) or AP.12
   (no connection) and offer Try again. Validation errors the server returns MUST mark the matching
-  field with a localized message.
+  field with a localized message; when the server doesn't accept the country, the app MUST return
+  to the form with the Country field marked "Choose your country again".
 - **FR-017**: Before Review, the app MUST load the student's past applications and mark each
   selected university already applied to for the same programme (FR-002's rule) "Already applied",
   with a notice and the option to remove it. Failing to load them MUST NOT block Review or Send.
@@ -598,8 +661,8 @@ C.6. Signed in, open Saved → Compare, pick 2: C.3 with those 2.
   scale 1.3 and on a 360 × 640 phone, without overflow; the comparison MUST scroll sideways with the
   labels fixed when it doesn't fit.
 - **FR-032**: Every message MUST be localized; the server's raw text MUST never show.
-- **FR-033**: The full name, phone, application contents and saved programmes MUST NOT appear in
-  logs or crash reports.
+- **FR-033**: The full name, phone, country, application contents and saved programmes MUST NOT
+  appear in logs or crash reports.
 - **FR-034**: A university or programme missing from the catalogue when next loaded MUST be removed
   from the selection and the comparison with a notice, and handled in Saved as the Edge Cases say. On
   Review, one removed university is named and several are counted (Maro, 2026-11-12: name one, count
@@ -610,7 +673,10 @@ C.6. Signed in, open Saved → Compare, pick 2: C.3 with those 2.
 - **Selection**: one programme (name, level, department, field, the record the student started from)
   and 1–5 universities, each with that university's own record of the programme (FR-003a picks it
   when there are several). Lives on the phone.
-- **Application draft**: the selection plus full name, country code and phone, for one send.
+- **Application draft**: the selection plus full name, phone (with its country code) and country,
+  for one send. The country follows the phone's until the student picks one.
+- **Country**: one of the server's countries that the app has a name for; the student's country is
+  required on every application.
 - **Saved programme**: a programme record on the student's account; shown with its university and
   fee.
 - **Comparison**: 0–3 programme records, in the order added. Lives on the phone.
@@ -638,6 +704,9 @@ C.6. Signed in, open Saved → Compare, pick 2: C.3 with those 2.
 - **SC-008**: Every loading, empty, error and offline state in this spec can be reached and shows
   its frame.
 - **SC-009**: No personal data from the form appears in any log line or crash report.
+- **SC-010**: In 100% of test sends, the application carries the country shown on the form and the
+  server accepts it; a country the server rejects returns the student to the form with the field
+  marked.
 
 ## Assumptions
 
@@ -669,16 +738,17 @@ C.6. Signed in, open Saved → Compare, pick 2: C.3 with those 2.
   programme. Since 2026-11-21 the application carries one department and, for every university,
   that university's own programme record; the server refuses a record outside the department
   (research R16).
-- **The country code's meaning** on the application is unconfirmed, and sending any value fails
-  today (400 "Unknown country code"; `Dropdowns/Countries` is empty, 2026-11-21); the application
-  carries the code inside the phone number and leaves the separate code out until the backend
-  gives a valid list (Clarifications, plan).
+- **The country**: since 2026-11-22 the dev server accepts a country code on the application and
+  lists its countries (capture of 2026-11-22; research R17). Which code form the server means
+  (it accepted several) and what it still rejects are open questions to the backend
+  (backend-note); the app sends the two-letter code from the server's own list. The list's reply
+  on prod is not captured with an account yet.
 - **One application per send** (Clarifications, plan): live on dev since 2026-11-21. Every send
   creates its own application (an exact repeat creates another; the server doesn't check) and
   `Application/mine` lists them newest first, an empty list when there are none. The list is no
-  longer PROVISIONAL. Remaining release blockers: the country code (no valid code list; stays
-  unsent), the one-department-per-application rule (PROVISIONAL, Clarifications 2026-11-21) and
-  capturing the new contract on prod.
+  longer PROVISIONAL. Remaining release blockers: capturing the new contract on prod, and prod's
+  `Wishlist` untested with an account. The country code and the one-department rule no longer
+  block (Clarifications, 2026-11-22).
 - **Prod**: the prod API documentation lists the favourites and programme endpoints since
   2026-11-10; whether prod answers them as dev does is unconfirmed. CLAUDE.md §15's 005 blocker
   stays until it is checked. If prod doesn't answer the favourites endpoint by release, 006 can't
@@ -688,7 +758,8 @@ C.6. Signed in, open Saved → Compare, pick 2: C.3 with those 2.
 - **Spec 003**: the sign-in and create-account flows, the country-code picker (A.13's sheet) and
   the phone rules are reused.
 - **Frame review**: Maro reviews the Claude-drawn frames, and approves frames for the parts with
-  none (the "Already applied" warning, the left-the-catalogue notice), before release.
+  none (the "Already applied" warning, the left-the-catalogue notice, the Country field and its
+  sheet), before release.
 - **Spec 007** replaces the Applications placeholder that "Go to Applications" opens.
 
 ## Out of Scope

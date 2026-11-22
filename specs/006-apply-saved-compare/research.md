@@ -107,7 +107,8 @@ The plan brief names some pieces by other names. What exists (checked 2026-11-10
   itself is built from the real captures.
 - **`countryCode` is left out.** The phone goes as the full international number
   (`+201012345678`), the shape registration sends (003 `phoneE164`). `backend-note.md` asks what
-  `countryCode` means and reports the 500.
+  `countryCode` means and reports the 500. *Superseded 2026-11-22 by R17: the code is sent from a
+  separate Country field.*
 
 ## R3. Features and how they reach the catalogue screens
 
@@ -413,21 +414,23 @@ longer yields a set of universities the server accepts in one application.
    (FR-002's key) is now same name + same level + same department. Other universities can be
    applied to in a separate application started from their own programme. **PROVISIONAL**: the
    backend team is asked to check each item against its own programme's department, or drop
-   `departmentId`; the rule is lifted if they do.
+   `departmentId`; the rule is lifted if they do. *Made final for V1 on 2026-11-22 (Maro: "Keep it
+   as the final rule"; R17).*
 4. `countryCode` stays unsent (the key is left out of the body) until the backend gives a valid
-   code list; a country field on the form waits for it.
+   code list; a country field on the form waits for it. *Superseded 2026-11-22 by R17.*
 5. After the code change, rerun the device check's scenarios 1, 4 and 5 (EN + AR) with a new
    throwaway, about 3 sends (tasks T094).
 
 **Mapping decisions**
 - Send: `departmentId` = `selection.subject.departmentId`; `items` = one
   `ApplyItem(programmeId, universityId)` per picked university, from the offering's own
-  programme record, in selection order. `fullName` trimmed, `phone` as before, no `countryCode`.
+  programme record, in selection order. `fullName` trimmed, `phone` as before, no `countryCode` (*sent since 2026-11-22, R17*).
 - Replies: 200 → `ApplicationSent(applicationId, universityIds from items)`; 400 "Invalid items:
   (…): university not found." or "…: program not found." → `UniversitiesGone` (Review refreshes
   and names what went, FR-034); "Full name is required." → `ValidationFailure` keyed `fullName`;
   "Select at least one program and university." → `ValidationFailure` keyed `universities`;
-  other 400s ("does not belong to …", "Unknown country code …") and 5xx → `ServerFailure`;
+  other 400s ("does not belong to …", "Unknown country code …") and 5xx → `ServerFailure`
+  (*"Unknown country code" → `ValidationFailure{country}` since 2026-11-22, R17*);
   the old problem+json 400 mapping is kept (not seen since the change). Messages are matched by
   status 400 plus a message prefix or suffix, never shown to the student.
 - Past applications: `PastApplication{id: int, items[{programmeId, programmeName, universityId}]}`
@@ -446,4 +449,79 @@ longer yields a set of universities the server accepts in one application.
   universities whose record sits in another department are dropped before FR-003a's pick.
 
 **Not captured**: prod (the new contract is unchecked there, and CLAUDE.md §15 keeps it as a
-blocker), and a send with a valid `countryCode` (none exists to try).
+blocker), and a send with a valid `countryCode` (none existed to try; R17 captured it on 2026-11-22).
+
+## R17. Countries and `countryCode` (2026-11-22)
+
+R16's rule "the department is the subject's, same department only" is **now final for V1** (Maro,
+2026-11-22: "Keep it as the final rule"): no longer PROVISIONAL, no longer a release blocker. A later
+spec may lift it if the backend checks each item against its own programme's department or drops
+`departmentId`. R16's `countryCode` part is superseded here.
+
+Captured on the dev server with one throwaway student (Maro approved 8 test sends); raw files stay
+outside the repo in `~/Projects/apply_uni/api-captures/2026-11-22/dev-country/raw/` (`countries.json`,
+`apply_cc_*.json`, `mine_before.json`, `mine_after.json`, `_log.json`).
+
+**`GET Dropdowns/Countries`** (needs a session; Swagger documents no body)
+- 200, `data`: **239** entries `{id, name, iso, phoneCode}`. `id` is the **ISO alpha-2** code ("EG"),
+  `iso` the alpha-3 ("EGY"), `name` English in capitals ("EGYPT"), `phoneCode` without "+" ("20").
+  It was `[]` on 2026-11-13 and 2026-11-21.
+- 401 without a session: seen on prod, read-only, 2026-11-13 (`2026-11-13/prod/raw/countries.json`);
+  not captured again, and prod's list with an account is not captured yet.
+
+**`POST Application/apply` with `countryCode`**
+- `AND`, `ARE`, `EG`, `EGY`, `KSA`, `SA`, `SAU` and `eg` all answered 200 "Application submitted
+  successfully" (on 2026-11-21 every value answered 400 "Unknown country code '<v>'."; that fixture,
+  `apply_country_code_400.json`, is a real captured shape and stays).
+- `KSA` is **not** in the list, yet it was accepted, so we can't tell what the server still rejects.
+  The apply reply carries no `countryCode`.
+- `Application/mine`: `data.countryCode` is **one value per student**, not per application: null
+  before the first send, "EG" after the last send ("eg"), so the server stores it in capitals and each
+  send overwrites it.
+
+**Matching the server's list with the app's names** (checked 2026-11-22). The app already names
+countries from `assets/data/countries.json` (CLDR, EN and AR) through `CountryCatalog`. The join is
+the server's `id` with the catalogue's `iso` (both alpha-2).
+- **9** server codes have no name in the catalogue: AN (Netherlands Antilles, dissolved), AQ, BV, CS
+  (Serbia and Montenegro, dissolved), GS, HM, PN, TF, UM. They are **dropped** from the sheet
+  (obsolete or uninhabited).
+- **15** catalogue codes are not in the server's list: AC, AX, BL, BQ, CW, GG, IM, JE, ME, MF, RS,
+  SS, SX, TA, XK. They are **not offered**; backend-note asks to add at least RS, ME, SS, XK, CW, SX.
+- The sheet's list is the server codes that have a catalogue name, named and sorted in the shown
+  language (the catalogue's own sort and search, over the matched options only).
+
+**Decision (Maro, 2026-11-22)**
+1. The form gets a **required Country field** (after the phone), separate from the phone's country.
+   It **starts on the phone's country** and the student can change it. The app always sends
+   `countryCode` = the chosen country's alpha-2 code in capitals (the `id` from the list).
+2. The field is **token-drawn** ("Token frame, reuse phone sheet", CLAUDE.md §8 v1.12): a field row
+   that opens the phone's country sheet pattern with names only. Maro reviews it with T085.
+3. Validation on Review: required; with a usable list (loaded, with at least one country the app
+   names), the code must be in the matched list (a phone from a country the server doesn't list, such
+   as RS, leaves the field empty with "Choose your country"); with the list failed, offline or empty,
+   the phone's or picked catalogue code is accepted and the list never holds the send back (the server
+   is lenient).
+4. The list loads when the form opens (it is signed-in only), once per session; a failed load is not
+   kept, the next call retries.
+5. 400 "Unknown country code …" maps to `ValidationFailure{country}` and returns the student to the
+   form with the field marked (like "Full name is required." → `fullName`).
+
+**Mapping decisions**
+- Layering: the Countries data source, model and repository live in `features/apply/data/`, the
+  entity and use case in `features/apply/domain/` (only the apply form uses them). `CountryCatalog`
+  imports `dart:ui` and Flutter services, so **domain can't use it**: the join, the sort and the
+  search happen in the form cubit, which builds a sub-catalogue from the matched options.
+- Cache: the repository keeps the parsed list in memory, and registers as a `UserDataScope` so
+  sign-out drops it (the list isn't personal data; it needs a session, so it is refetched after the
+  next sign-in). On session expiry it is kept (the same student comes back; a failed load never held
+  anything back).
+- Privacy: the country is personal data (FR-033). Neither `ApplicationDraft`, `ApplyParams`,
+  `ApplyRequestModel` nor the form state prints it, and `Redactor` will mask the `countryCode` key
+  (T103; it has no "name" or "phone" in it, and the exact-match key `code` doesn't cover it).
+- `ApplicationDraft.homeCountryIso` (nullable): `null` = follows the phone's country. The draft lives
+  only in memory (`SelectionStore`), so there is no stored form to migrate; the default `null` keeps
+  every existing construction valid.
+
+**Not captured**: prod's list with an account; a rejected country on a loaded list (KSA is accepted
+though not listed); the server's behaviour for countries missing from its list (RS, ME, SS, XK, CW,
+SX).

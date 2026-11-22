@@ -1704,6 +1704,30 @@
   "@applyFullName": {
     "description": "Label of the full name field on the form (AP.7), and of the name on Review (AP.9)."
   },
+  "applyCountry": "Country",
+  "@applyCountry": {
+    "description": "Label of the Country field on the form (AP.7 / AP.8), and of the country on Review (AP.9)."
+  },
+  "applyCountrySheetTitle": "Choose your country",
+  "@applyCountrySheetTitle": {
+    "description": "Title of the sheet that lists the countries the student can pick for the application (AP.7 / AP.8)."
+  },
+  "applyCountrySearchHint": "Search countries",
+  "@applyCountrySearchHint": {
+    "description": "Hint of the search field in the country sheet."
+  },
+  "applyErrorCountry": "Choose your country",
+  "@applyErrorCountry": {
+    "description": "Error under the Country field when it is empty or its country is not in the server's list (AP.8)."
+  },
+  "applyErrorCountryRejected": "Choose your country again",
+  "@applyErrorCountryRejected": {
+    "description": "Error under the Country field after the server rejected the country that was sent (AP.8)."
+  },
+  "applyCountriesLoadError": "Couldn’t load the countries",
+  "@applyCountriesLoadError": {
+    "description": "Title of the country sheet's error state when the list of countries could not be loaded; the Try again button follows."
+  },
   "applyPhone": "Phone",
   "@applyPhone": {
     "description": "Label of the phone field on the form (AP.7), and of the phone on Review (AP.9)."

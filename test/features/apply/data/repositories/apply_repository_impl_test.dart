@@ -25,6 +25,7 @@ final ApplyParams _params = ApplyParams(
   fullName: 'Devcheck Tester',
   phoneE164: '+201012345678',
   departmentId: 1,
+  countryCode: 'EG',
   items: const [
     ApplyItem(programmeId: 29, universityId: 1),
     ApplyItem(programmeId: 272, universityId: 7),
@@ -124,7 +125,6 @@ void main() {
       'apply_mixed_department_400':
           'Invalid items: (programId 1784, universityId 19): '
           'program does not belong to department 6.',
-      'apply_country_code_400': "Unknown country code 'EG'.",
     };
     for (final MapEntry(key: name, value: message) in serverMessages.entries) {
       test('$name → ServerFailure(400), kept as a failure', () async {
@@ -136,6 +136,45 @@ void main() {
         );
       });
     }
+
+    test('apply_country_code_400 → ValidationFailure keyed country', () async {
+      expect(
+        await reply('apply_country_code_400'),
+        const Left<Failure, ApplyOutcome>(
+          ValidationFailure(
+            fieldErrors: {
+              'country': ["Unknown country code 'EG'."],
+            },
+          ),
+        ),
+      );
+    });
+
+    test('the unknown-country message is matched by its prefix, in any '
+        'case', () async {
+      api.adapter.enqueue(
+        FakeResponse.json(
+          {
+            'success': false,
+            'message': "UNKNOWN COUNTRY CODE 'XX'.",
+            'data': null,
+          },
+          statusCode: 400,
+        ),
+      );
+      final failure = (await repository.submit(_params)).getLeft().toNullable();
+      expect(failure, isA<ValidationFailure>());
+      expect((failure! as ValidationFailure).fieldErrors.keys, ['country']);
+    });
+
+    test('apply_country_code_200 → ApplicationSent', () async {
+      expect(
+        await reply('apply_country_code_200'),
+        Right<Failure, ApplyOutcome>(
+          ApplicationSent(applicationId: 17, universityIds: const [1]),
+        ),
+      );
+    });
 
     test('the "Invalid items" rule needs the whole reason: other reasons '
         'are failures', () async {

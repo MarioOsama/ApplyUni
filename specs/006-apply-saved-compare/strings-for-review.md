@@ -56,3 +56,33 @@ Arabic `=1`, `=2`, `few` (3–10) and `many` (11–99). They are in the ARB file
 Arabic ones. Keys: `applyContinue`, `applyFixCount`, `applyOfferCount`, `applySendTo`,
 `applySendingTo`, `applySentTitle`, `applyShowMore`, `applySwitchCurrent`, `savedCompareCount`,
 `savedCount`. The `=0` form of `applySwitchRemoved` and `applySwitchedNotice` is listed above.
+
+## Phase 13: the Country field (2026-11-22)
+
+**Added to the ARB files by T097 (2026-11-22), checked against `lib/l10n/app_en.arb` and `app_ar.arb`
+on 2026-11-22 (T114): the six keys below exist, with these texts, in both languages; still to be
+confirmed by Maro at T085.** Spec 006 now has 127 keys (the 121 counted above are the 2026-11-12
+check). The Country field and its sheet are token-drawn (Maro, 2026-11-22: "Token frame, reuse
+phone sheet"); Maro reviews them with T085.
+
+| Key | English | Arabic | Where |
+|---|---|---|---|
+| `applyCountry` | Country | الدولة | the form's Country field label (AP.7 / AP.8); Review's row label (AP.9) |
+| `applyCountrySheetTitle` | Choose your country | اختر دولتك | the country sheet's title |
+| `applyCountrySearchHint` | Search countries | ابحث عن دولة | the sheet's search field (the phone sheet's hint, "Search country or code", mentions codes) |
+| `applyErrorCountry` | Choose your country | اختر دولتك | the field's error: empty, or the phone's country isn't in the server's list |
+| `applyErrorCountryRejected` | Choose your country again | اختر دولتك مرة أخرى | the field's error after the server rejected the country |
+| `applyCountriesLoadError` | Couldn’t load the countries | تعذّر تحميل الدول | the sheet's error title, with Try again (`catalogueTryAgain`, reused) |
+
+Reused existing keys, not new:
+- From the phone's sheet: `countrySheetSelected` ("Selected"), `countrySheetAll` ("All countries"),
+  `countrySheetNoResultsTitle` ("No matches") and `countrySheetNoResults` ("No countries match your
+  search.").
+- Error state of the sheet: title `applyCountriesLoadError` (new), body `errorUnknown`, button
+  `catalogueTryAgain` ("Try again").
+- Offline state of the sheet: title `offlineBanner` ("You're offline"), body `errorNetwork` ("No
+  internet connection. Check your connection and try again."), button `catalogueTryAgain`.
+
+The text with the query ("No country matches \"{query}\"" / "لا توجد دولة تطابق \"{query}\"") was
+considered; the sheet's fixed title and body can't hold it without changing the sheet's API, so the
+existing texts are used. Maro may prefer the query text; say so at T085.

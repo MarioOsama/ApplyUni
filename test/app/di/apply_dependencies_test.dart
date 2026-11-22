@@ -5,11 +5,13 @@ import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
 import 'package:apply_uni_app/core/utils/load_countries_usecase.dart';
+import 'package:apply_uni_app/features/apply/data/repositories/apply_countries_repository_impl.dart';
 import 'package:apply_uni_app/features/apply/data/repositories/apply_repository_impl.dart';
 import 'package:apply_uni_app/features/apply/data/repositories/selection_repository_impl.dart';
 import 'package:apply_uni_app/features/apply/data/selection_store.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/applicant_prefill.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/application_draft.dart';
+import 'package:apply_uni_app/features/apply/domain/repositories/apply_countries_repository.dart';
 import 'package:apply_uni_app/features/apply/domain/repositories/apply_repository.dart';
 import 'package:apply_uni_app/features/apply/domain/repositories/selection_repository.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/check_duplicates_usecase.dart';
@@ -18,6 +20,7 @@ import 'package:apply_uni_app/features/apply/domain/usecases/find_arrived_applic
 import 'package:apply_uni_app/features/apply/domain/usecases/find_missing_universities_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/find_offerings_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_application_draft_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/get_apply_countries_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_past_applications_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_programme_labels_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/preview_switch_usecase.dart';
@@ -137,6 +140,21 @@ void main() {
     expect(locator<FindMissingUniversitiesUseCase>(), isNotNull);
     expect(locator<GetApplicationDraftUseCase>(), isNotNull);
     expect(locator<SaveApplicationDraftUseCase>(), isNotNull);
+  });
+
+  test("the server's countries: one repository for the session, a lazy use "
+      'case, and the cleaner holds the repository as a scope (R17)', () {
+    final repository = locator<ApplyCountriesRepository>();
+    expect(repository, isA<ApplyCountriesRepositoryImpl>());
+    expect(repository, isA<UserDataScope>());
+    expect(identical(repository, locator<ApplyCountriesRepository>()), isTrue);
+    expect(
+      identical(
+        locator<GetApplyCountriesUseCase>(),
+        locator<GetApplyCountriesUseCase>(),
+      ),
+      isTrue,
+    );
   });
 
   test('the duplicate warning: its use cases resolve (US5)', () {

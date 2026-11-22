@@ -1304,6 +1304,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get applyFullName => 'Full name';
 
   @override
+  String get applyCountry => 'Country';
+
+  @override
+  String get applyCountrySheetTitle => 'Choose your country';
+
+  @override
+  String get applyCountrySearchHint => 'Search countries';
+
+  @override
+  String get applyErrorCountry => 'Choose your country';
+
+  @override
+  String get applyErrorCountryRejected => 'Choose your country again';
+
+  @override
+  String get applyCountriesLoadError => 'Couldn’t load the countries';
+
+  @override
   String get applyPhone => 'Phone';
 
   @override

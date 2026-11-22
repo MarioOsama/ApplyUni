@@ -9,6 +9,7 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/apply_form_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/apply_form_fields.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/apply_programme_card.dart';
+import 'package:apply_uni_app/features/apply/presentation/widgets/pick_home_country.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -19,11 +20,12 @@ typedef OpenReview = Future<Set<ApplyField>?> Function();
 
 /// The application form (AP.7, step 1 of 2; AP.8 with its messages): the
 /// programme card, the full name, the phone with its country code, the
-/// account note, and Review (spec 006 US4, FR-011, FR-012).
+/// student's country, the account note, and Review (spec 006 US4, FR-011,
+/// FR-012, FR-012a).
 ///
 /// It reads [ApplyFormCubit] from its route. Navigation is passed in, so
 /// the page depends on no router: [onClose] is the ×, [onReview] opens
-/// Review once both fields are valid.
+/// Review once every field is valid.
 class ApplyFormPage extends StatefulWidget {
   /// Creates the page.
   const ApplyFormPage({
@@ -83,7 +85,17 @@ class _ApplyFormPageState extends State<ApplyFormPage> {
 
   void _focusFirstToFix() {
     final field = _cubit.state.fieldsToFix.firstOrNull;
-    if (field != null) _controls.focus[field]?.requestFocus();
+    if (field == null) return;
+    _controls.focus[field]?.requestFocus();
+    // A text field scrolls itself into view when focused; the Country
+    // field is not one, so every field is kept in view the same way.
+    final target = _controls.keys[field]?.currentContext;
+    if (target != null) unawaited(Scrollable.ensureVisible(target));
+  }
+
+  Future<void> _pickHomeCountry() async {
+    final picked = await pickHomeCountry(context, cubit: _cubit);
+    if (picked != null && mounted) _cubit.homeCountrySelected(picked);
   }
 
   Future<void> _pickCountry() async {
@@ -158,6 +170,7 @@ class _ApplyFormPageState extends State<ApplyFormPage> {
                   onCountryCode: state.catalog == null
                       ? null
                       : () => unawaited(_pickCountry()),
+                  onHomeCountry: () => unawaited(_pickHomeCountry()),
                 ),
                 SizedBox(height: AppSpacing.s16),
                 Text(

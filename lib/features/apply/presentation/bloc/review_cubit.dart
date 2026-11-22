@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
+import 'package:apply_uni_app/core/utils/load_countries_usecase.dart';
 import 'package:apply_uni_app/core/utils/phone_rules.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/application_draft.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_item.dart';
@@ -58,6 +59,7 @@ class ReviewCubit extends Cubit<ReviewState> {
     required CheckDuplicatesUseCase checkDuplicates,
     required FindArrivedApplicationUseCase findArrived,
     required GetProgrammeUseCase getProgramme,
+    required LoadCountriesUseCase loadCountries,
   }) : _submit = submitApplication,
        _clearSelection = clearSelection,
        _removeUniversity = removeUniversity,
@@ -68,6 +70,7 @@ class ReviewCubit extends Cubit<ReviewState> {
        _checkDuplicates = checkDuplicates,
        _findArrived = findArrived,
        _getProgramme = getProgramme,
+       _loadCountries = loadCountries,
        super(
          ReviewState(
            selection: watchSelection.current,
@@ -87,6 +90,7 @@ class ReviewCubit extends Cubit<ReviewState> {
   final CheckDuplicatesUseCase _checkDuplicates;
   final FindArrivedApplicationUseCase _findArrived;
   final GetProgrammeUseCase _getProgramme;
+  final LoadCountriesUseCase _loadCountries;
   late final StreamSubscription<Selection?> _selection;
 
   // Set before the first await of a send, so a tap in the same frame sees
@@ -110,7 +114,8 @@ class ReviewCubit extends Cubit<ReviewState> {
       ? draft
       : null;
 
-  /// Loads the level and field names, and swaps each picked university to
+  /// Loads the country names for the details' Country row, the level and
+  /// field names, and swaps each picked university to
   /// its record with a fee (FR-003a) when Pick universities never loaded
   /// (T027's note under T040). Neither blocks the send; failures are
   /// ignored. It also runs the duplicate check (FR-017), which never
@@ -120,6 +125,9 @@ class ReviewCubit extends Cubit<ReviewState> {
   /// ends the selection with a notice (FR-034). It never holds the send
   /// back either, and any other answer keeps everything.
   Future<void> init() async {
+    // Not waited for: the names only dress the Country row, and `init` is
+    // done when the checks are.
+    unawaited(_loadCountryNames());
     await Future.wait([
       _loadLabels(),
       _refreshOfferings(),
@@ -153,6 +161,15 @@ class ReviewCubit extends Cubit<ReviewState> {
     final found = await _checkDuplicates(selection);
     if (isClosed || _sendStarted) return;
     emit(state.copyWith(duplicates: found));
+  }
+
+  // The details' Country row names the country in the shown language; until
+  // the names load (or if they never do) it shows the code.
+  Future<void> _loadCountryNames() async {
+    final names = (await _loadCountries(const NoParams())).toNullable();
+    if (!isClosed && names != null) {
+      emit(state.copyWith(countryNames: names));
+    }
   }
 
   Future<void> _loadLabels() async {
@@ -298,18 +315,22 @@ class ReviewCubit extends Cubit<ReviewState> {
   static ApplyField? _fieldOf(String key) => switch (key.toLowerCase()) {
     'fullname' => ApplyField.fullName,
     'phone' => ApplyField.phone,
+    // The server's 400 "Unknown country code" is keyed `country` by the
+    // repository; the raw key is accepted too.
+    'country' || 'countrycode' => ApplyField.country,
     _ => null,
   };
 
   static ApplyParams? _paramsOf(Selection selection, ApplicationDraft draft) {
     final name = FullNameInput.dirty(draft.fullName);
     final phone = PhoneRules.toE164(draft.countryIso, draft.phoneDigits);
-    if (name.isNotValid || phone == null) return null;
+    if (name.isNotValid || phone == null || _countryBlank(draft)) return null;
     return ApplyParams(
       fullName: name.trimmed,
       phoneE164: phone,
       // Every item is checked against this one department (contracts §2.1).
       departmentId: selection.subject.departmentId,
+      countryCode: draft.effectiveCountryIso,
       items: [
         for (final o in selection.universities)
           ApplyItem(programmeId: o.programme.id, universityId: o.universityId),
@@ -321,7 +342,13 @@ class ReviewCubit extends Cubit<ReviewState> {
     if (FullNameInput.dirty(draft.fullName).isNotValid) ApplyField.fullName,
     if (PhoneRules.toE164(draft.countryIso, draft.phoneDigits) == null)
       ApplyField.phone,
+    if (_countryBlank(draft)) ApplyField.country,
   };
+
+  // A draft with no country at all: the form checks it first, so this only
+  // guards a draft that changed under it.
+  static bool _countryBlank(ApplicationDraft draft) =>
+      draft.effectiveCountryIso.trim().isEmpty;
 
   void _onSelection(Selection? selection) {
     // After a send the selection is cleared; the summary is what shows.

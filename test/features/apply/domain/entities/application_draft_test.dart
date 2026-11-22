@@ -34,10 +34,60 @@ void main() {
     );
   });
 
-  test('toString names no value (FR-033)', () {
-    final text = '$draft';
-    for (final value in ['user-1', 'Layla', 'Hassan', '1001234567', 'EG']) {
-      expect(text, isNot(contains(value)));
+  test('homeCountryIso is part of the equality', () {
+    expect(draft.homeCountryIso, isNull);
+    expect(
+      draft,
+      isNot(
+        const ApplicationDraft(
+          ownerUserId: 'user-1',
+          fullName: 'Layla Hassan',
+          phoneDigits: '1001234567',
+          homeCountryIso: 'SA',
+        ),
+      ),
+    );
+  });
+
+  test("the effective country: the picked one, else the phone's", () {
+    expect(draft.effectiveCountryIso, 'EG');
+    const phoneInKuwait = ApplicationDraft(
+      ownerUserId: 'user-1',
+      fullName: 'Layla Hassan',
+      phoneDigits: '1001234567',
+      countryIso: 'KW',
+    );
+    expect(phoneInKuwait.effectiveCountryIso, 'KW');
+    const picked = ApplicationDraft(
+      ownerUserId: 'user-1',
+      fullName: 'Layla Hassan',
+      phoneDigits: '1001234567',
+      countryIso: 'KW',
+      homeCountryIso: 'SA',
+    );
+    expect(picked.effectiveCountryIso, 'SA');
+  });
+
+  test('toString names no value, the country included (FR-033)', () {
+    const picked = ApplicationDraft(
+      ownerUserId: 'user-1',
+      fullName: 'Layla Hassan',
+      phoneDigits: '1001234567',
+      countryIso: 'KW',
+      homeCountryIso: 'SA',
+    );
+    for (final text in ['$draft', '$picked']) {
+      for (final value in [
+        'user-1',
+        'Layla',
+        'Hassan',
+        '1001234567',
+        'EG',
+        'KW',
+        'SA',
+      ]) {
+        expect(text, isNot(contains(value)));
+      }
     }
   });
 }

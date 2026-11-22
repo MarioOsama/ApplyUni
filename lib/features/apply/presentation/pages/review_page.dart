@@ -236,6 +236,7 @@ class _ReviewView extends StatelessWidget {
                   ReviewDetailsSection(
                     fullName: draft.fullName.trim(),
                     phone: _phone(draft),
+                    country: _country(context, state, draft),
                     onEdit: locked ? null : onBack,
                   ),
                   SizedBox(height: AppSpacing.s16),
@@ -249,6 +250,21 @@ class _ReviewView extends StatelessWidget {
               ),
             ),
     );
+  }
+
+  // The country the application is for, named in the shown language from
+  // the app's catalogue; its code until the catalogue has loaded, or when it
+  // has no name for it.
+  static String _country(
+    BuildContext context,
+    ReviewState state,
+    ApplicationDraft draft,
+  ) {
+    final iso = draft.effectiveCountryIso;
+    return state.countryNames
+            ?.byIso(iso)
+            ?.name(Localizations.localeOf(context)) ??
+        iso;
   }
 
   // As it will be sent, written for reading; the digits as typed when the

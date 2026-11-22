@@ -8,13 +8,14 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/review_section.dart';
 import 'package:flutter/widgets.dart';
 
-/// Review's "Your details" section (AP.9): the full name and the phone as
-/// they will be sent; Edit goes back to the form.
+/// Review's "Your details" section (AP.9): the full name, the phone and the
+/// country as they will be sent; Edit goes back to the form.
 class ReviewDetailsSection extends StatelessWidget {
-  /// Creates the section showing [fullName] and [phone].
+  /// Creates the section showing [fullName], [phone] and [country].
   const ReviewDetailsSection({
     required this.fullName,
     required this.phone,
+    required this.country,
     required this.onEdit,
     super.key,
   });
@@ -24,6 +25,10 @@ class ReviewDetailsSection extends StatelessWidget {
 
   /// The phone with its code, written for reading.
   final String phone;
+
+  /// The country's name in the shown language (its code when the app has no
+  /// name for it). Never the server's name.
+  final String country;
 
   /// Edit; null while sending.
   final VoidCallback? onEdit;
@@ -39,6 +44,7 @@ class ReviewDetailsSection extends StatelessWidget {
           _DetailRow(label: l10n.applyFullName, value: isolate(fullName)),
           // A phone number reads left to right in Arabic too.
           _DetailRow(label: l10n.applyPhone, value: ltr(phone)),
+          _DetailRow(label: l10n.applyCountry, value: isolate(country)),
         ],
       ),
     );

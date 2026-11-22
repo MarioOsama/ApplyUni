@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:apply_uni_app/app/dev/apply/apply_preview_entry.dart';
 import 'package:apply_uni_app/app/dev/apply/apply_preview_kinds.dart';
+import 'package:apply_uni_app/app/dev/apply/apply_preview_kit.dart';
 import 'package:apply_uni_app/app/dev/apply_preview_page.dart';
 import 'package:apply_uni_app/app/dev/catalogue/catalogue_preview_repository.dart';
 import 'package:apply_uni_app/app/dev/compare/compare_preview_entry.dart';
@@ -15,6 +17,8 @@ import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
+import 'package:apply_uni_app/core/utils/country_catalog.dart';
+import 'package:apply_uni_app/core/widgets/src/country_row_skeleton.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/apply/data/selection_store.dart';
 import 'package:apply_uni_app/features/apply/presentation/pages/application_sent_page.dart';
@@ -105,8 +109,20 @@ AuthState _authOf(WidgetTester tester, Type page) => tester
 void main() {
   final harness = DevAppHarness();
 
-  setUp(harness.setUp);
-  tearDown(harness.tearDown);
+  // The real names of the app's countries, read from the file: the asset
+  // bundle is not served under the tests' fake clock.
+  final names = CountryCatalog.fromJson(
+    File('assets/data/countries.json').readAsStringSync(),
+  );
+
+  setUp(() {
+    harness.setUp();
+    ApplyPreviewKit.loadCountryNames = () async => names;
+  });
+  tearDown(() async {
+    ApplyPreviewKit.loadCountryNames = () => CountryCatalog.load(rootBundle);
+    await harness.tearDown();
+  });
 
   group('apply', () {
     const pageOf = {
@@ -135,6 +151,13 @@ void main() {
       'AP.8 Apply form, validation': AppBanner,
       'AP.8 Apply form, phone missing': AppBanner,
       'AP.8 Apply form, server rejected': AppBanner,
+      'AP.7 token-drawn: country sheet, names only':
+          AppCountryCodeSheet<String>,
+      'AP.7 token-drawn: country sheet, loading': CountryRowSkeletons,
+      'AP.7 token-drawn: country sheet, error': AppErrorState,
+      'AP.7 token-drawn: country sheet, offline': AppOfflineState,
+      'AP.8 Apply form, phone’s country not listed': AppBanner,
+      'AP.8 Apply form, country rejected': AppBanner,
       'AP.9 Review, already applied': AlreadyAppliedNotice,
       'AP.11 Review, send failed': SendFailedBanner,
       'AP.12 Review, offline': SendFailedBanner,
@@ -273,6 +296,59 @@ void main() {
       testWidgets('a failed duplicate check marks nothing', (tester) async {
         await open(tester, 'AP.9 Review, duplicate check failed');
         expect(find.byType(AlreadyAppliedNotice), findsNothing);
+      });
+
+      testWidgets('the country field starts on the phone’s country (EG)', (
+        tester,
+      ) async {
+        await open(tester, 'AP.7 Apply form, country (starts on the phone’s)');
+        final field = tester.widget<AppSelectField>(
+          find.byType(AppSelectField),
+        );
+        expect(field.value, 'Egypt');
+        expect(find.byType(AppBanner), findsNothing);
+      });
+
+      testWidgets(
+        'the sheet lists the server’s countries by name, in the shown '
+        'language',
+        (tester) async {
+          await open(tester, 'AP.7 token-drawn: country sheet, names only');
+          expect(find.text(en.applyCountrySheetTitle), findsOneWidget);
+          // The list is lazy: the first rows are Bahrain and Canada.
+          expect(find.text('Bahrain'), findsOneWidget);
+          expect(find.text('Serbia'), findsNothing);
+        },
+      );
+
+      testWidgets('the error sheet has Try again', (tester) async {
+        await open(tester, 'AP.7 token-drawn: country sheet, error');
+        expect(find.text(en.applyCountriesLoadError), findsOneWidget);
+        expect(find.text(en.catalogueTryAgain), findsOneWidget);
+      });
+
+      testWidgets('a +381 phone: the field is empty and says to choose', (
+        tester,
+      ) async {
+        await open(tester, 'AP.8 Apply form, phone’s country not listed');
+        expect(
+          tester.widget<AppSelectField>(find.byType(AppSelectField)).value,
+          isNull,
+        );
+        expect(find.text(en.applyErrorCountry), findsOneWidget);
+        expect(find.text(en.applyFixCount(1)), findsOneWidget);
+      });
+
+      testWidgets('the rejected country says to choose again', (tester) async {
+        await open(tester, 'AP.8 Apply form, country rejected');
+        expect(find.text(en.applyErrorCountryRejected), findsOneWidget);
+        expect(find.text(en.applyFixCount(1)), findsOneWidget);
+      });
+
+      testWidgets('Review’s country row shows the seeded pick', (tester) async {
+        await open(tester, 'AP.9 Review, country row');
+        expect(find.text(en.applyCountry), findsOneWidget);
+        expect(find.text(isolate('Saudi Arabia')), findsOneWidget);
       });
 
       testWidgets('another university has no card', (tester) async {

@@ -63,6 +63,23 @@ enum ApplyPreviewPast {
   failed,
 }
 
+/// How the stub answers the server's list of countries (the form's Country
+/// field and its sheet).
+enum ApplyPreviewCountries {
+  /// With the sample list: the Arab countries and a few more, Serbia
+  /// missing.
+  ok,
+
+  /// Never: the sheet stays on its placeholders.
+  loading,
+
+  /// With a server error: the sheet shows its error and Try again.
+  failed,
+
+  /// With no connection: the sheet shows the offline state.
+  offline,
+}
+
 /// What the phone's form starts with.
 enum ApplyPreviewForm {
   /// The account's name and phone (AP.7).
@@ -76,6 +93,14 @@ enum ApplyPreviewForm {
 
   /// The account's details, which the server then rejected (FR-016).
   rejected,
+
+  /// An account with a Serbian phone (+381): a country the sample list
+  /// doesn't hold, tapped on Review (AP.8's country message).
+  countryNotListed,
+
+  /// The account's details, whose country the server then rejected
+  /// (FR-016: "Choose your country again").
+  countryRejected,
 }
 
 /// What an entry does by itself once its screen has loaded, so the state
@@ -98,4 +123,7 @@ enum ApplyPreviewOpening {
 
   /// Review's Send is tapped (AP.10 – AP.12).
   send,
+
+  /// The form's Country field is tapped: its sheet opens.
+  countrySheet,
 }

@@ -1,8 +1,13 @@
 import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
+import 'package:apply_uni_app/core/widgets/app_button.dart';
 import 'package:apply_uni_app/core/widgets/app_country_code_sheet.dart';
+import 'package:apply_uni_app/core/widgets/app_country_sheet_status.dart';
 import 'package:apply_uni_app/core/widgets/app_empty_state.dart';
+import 'package:apply_uni_app/core/widgets/app_error_state.dart';
+import 'package:apply_uni_app/core/widgets/app_offline_state.dart';
 import 'package:apply_uni_app/core/widgets/src/country_row.dart';
+import 'package:apply_uni_app/core/widgets/src/country_row_skeleton.dart';
 import 'package:apply_uni_app/core/widgets/src/country_search_field.dart';
 import 'package:apply_uni_app/core/widgets/src/interactive_surface.dart';
 import 'package:apply_uni_app/core/widgets/src/nav_leading_button.dart';
@@ -23,7 +28,7 @@ const List<AppCountryItem<String>> _items = [
 List<AppCountryItem<String>> _search(String query) => [
   for (final item in _items)
     if (item.name.toLowerCase().contains(query.toLowerCase()) ||
-        item.dialCode.contains(query))
+        (item.dialCode?.contains(query) ?? false))
       item,
 ];
 
@@ -31,7 +36,8 @@ const String _hint = 'Search country or code';
 
 AppCountryCodeSheet<String> _sheet({
   List<AppCountryItem<String>> items = _items,
-  String selected = 'EG',
+  String? selected = 'EG',
+  AppCountrySheetStatus status = const AppCountrySheetStatus.ready(),
 }) => AppCountryCodeSheet<String>(
   title: 'Country code',
   searchHint: _hint,
@@ -42,7 +48,63 @@ AppCountryCodeSheet<String> _sheet({
   items: items,
   selected: selected,
   search: _search,
+  status: status,
 );
+
+const List<AppCountryItem<String>> _names = [
+  AppCountryItem(value: 'EG', name: 'Egypt'),
+  AppCountryItem(value: 'SA', name: 'Saudi Arabia'),
+  AppCountryItem(value: 'AE', name: 'United Arab Emirates'),
+];
+
+const List<AppCountryItem<String>> _namesAr = [
+  AppCountryItem(value: 'EG', name: 'مصر'),
+  AppCountryItem(value: 'SA', name: 'المملكة العربية السعودية'),
+  AppCountryItem(value: 'AE', name: 'الإمارات العربية المتحدة'),
+];
+
+List<AppCountryItem<String>> _itemsFor(Locale locale) =>
+    locale.languageCode == 'ar' ? _namesAr : _names;
+
+/// A names-only sheet in [locale]'s language, searching names.
+AppCountryCodeSheet<String> _namesSheet(
+  Locale locale, {
+  AppCountrySheetStatus status = const AppCountrySheetStatus.ready(),
+  String? selected = 'EG',
+}) {
+  final items = _itemsFor(locale);
+  return AppCountryCodeSheet<String>(
+    title: 'Choose your country',
+    searchHint: 'Search countries',
+    selectedLabel: 'Selected',
+    allLabel: 'All countries',
+    noResultsTitle: 'No matches',
+    noResultsBody: 'No countries match your search.',
+    items: items,
+    selected: selected,
+    search: (query) => [
+      for (final item in items)
+        if (item.name.contains(query)) item,
+    ],
+    status: status,
+  );
+}
+
+AppCountrySheetStatus _error({VoidCallback? onRetry}) =>
+    AppCountrySheetStatus.error(
+      title: 'Couldn’t load the countries',
+      body: 'Something unexpected happened. Please try again.',
+      retryLabel: 'Try again',
+      onRetry: onRetry ?? () {},
+    );
+
+AppCountrySheetStatus _offline({VoidCallback? onRetry}) =>
+    AppCountrySheetStatus.offline(
+      title: 'You’re offline',
+      body: 'No internet connection. Check your connection and try again.',
+      retryLabel: 'Try again',
+      onRetry: onRetry ?? () {},
+    );
 
 final Finder _rows = find.byType(CountryRow);
 
@@ -273,5 +335,240 @@ void main() {
     final other = tester.getSemantics(_rowNamed('Albania')).getSemanticsData();
     expect(other.flagsCollection.isSelected, isFalse);
     handle.dispose();
+  });
+
+  group('names only (no dial code)', () {
+    testWidgets('rows show the name and a check, and no code', (tester) async {
+      await pumpComponent(
+        tester,
+        (_) => _namesSheet(const Locale('en')),
+        gutter: false,
+      );
+      expect(_rows, findsNWidgets(_names.length + 1));
+      expect(find.textContaining('+'), findsNothing);
+      final row = tester.getRect(_rowNamed('Saudi Arabia').first);
+      final name = tester.getRect(find.text('Saudi Arabia').first);
+      // The name takes the whole row: no empty code column beside it.
+      expect(row.right - name.right, lessThan(row.width * 0.5));
+    });
+
+    testWidgets('a row is one button with only the name', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpComponent(
+        tester,
+        (_) => _namesSheet(const Locale('en')),
+        gutter: false,
+      );
+      final data = tester
+          .getSemantics(_rowNamed('Egypt').first)
+          .getSemanticsData();
+      expect(data.label, 'Egypt');
+      expect(data.flagsCollection.isButton, isTrue);
+      expect(data.flagsCollection.isSelected, isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('searches by name in English and in Arabic', (tester) async {
+      await pumpComponent(
+        tester,
+        (_) => _namesSheet(const Locale('en')),
+        gutter: false,
+      );
+      await tester.enterText(find.byType(TextField), 'Saudi');
+      await tester.pump();
+      expect(_rows, findsOneWidget);
+      expect(_rowNamed('Saudi Arabia'), findsOneWidget);
+
+      await pumpComponent(
+        tester,
+        (_) => _namesSheet(const Locale('ar')),
+        locale: const Locale('ar'),
+        gutter: false,
+      );
+      await tester.enterText(find.byType(TextField), 'السعودية');
+      await tester.pump();
+      expect(_rows, findsOneWidget);
+      expect(_rowNamed('المملكة العربية السعودية'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'zzz');
+      await tester.pump();
+      expect(find.byType(AppEmptyState), findsOneWidget);
+      expect(find.text('No countries match your search.'), findsOneWidget);
+    });
+
+    testWidgets('nothing selected shows no Selected section', (tester) async {
+      await pumpComponent(
+        tester,
+        (_) => _namesSheet(const Locale('en'), selected: null),
+        gutter: false,
+      );
+      expect(find.text('Selected'), findsNothing);
+      expect(_rows, findsNWidgets(_names.length));
+    });
+  });
+
+  group('status', () {
+    testWidgets('loading shows shimmer rows and one Loading label, no '
+        'list', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpComponent(
+        tester,
+        (_) => _namesSheet(
+          const Locale('en'),
+          status: const AppCountrySheetStatus.loading(),
+        ),
+        gutter: false,
+        animated: true,
+      );
+      expect(find.byType(CountryRowSkeletons), findsOneWidget);
+      expect(_rows, findsNothing);
+      expect(find.text('Egypt'), findsNothing);
+      expect(find.bySemanticsLabel('Loading'), findsOneWidget);
+      expect(find.byType(CountrySearchField), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('error shows the texts and Try again calls onRetry', (
+      tester,
+    ) async {
+      var retries = 0;
+      await pumpComponent(
+        tester,
+        (_) => _namesSheet(
+          const Locale('en'),
+          status: _error(onRetry: () => retries++),
+        ),
+        gutter: false,
+      );
+      expect(find.byType(AppErrorState), findsOneWidget);
+      expect(find.text('Couldn’t load the countries'), findsOneWidget);
+      expect(_rows, findsNothing);
+      await tester.tap(find.text('Try again'));
+      expect(retries, 1);
+    });
+
+    testWidgets('offline shows the offline state and Try again calls '
+        'onRetry', (tester) async {
+      var retries = 0;
+      await pumpComponent(
+        tester,
+        (_) => _namesSheet(
+          const Locale('en'),
+          status: _offline(onRetry: () => retries++),
+        ),
+        gutter: false,
+      );
+      expect(find.byType(AppOfflineState), findsOneWidget);
+      expect(find.text('You’re offline'), findsOneWidget);
+      expect(_rows, findsNothing);
+      await tester.tap(find.text('Try again'));
+      expect(retries, 1);
+    });
+
+    testWidgets('the list can arrive while the sheet is open, keeping the '
+        'search text and its results', (tester) async {
+      final status = ValueNotifier<AppCountrySheetStatus>(
+        const AppCountrySheetStatus.loading(),
+      );
+      final items = ValueNotifier<List<AppCountryItem<String>>>(const []);
+      addTearDown(status.dispose);
+      addTearDown(items.dispose);
+      await pumpComponent(
+        tester,
+        (_) => ListenableBuilder(
+          listenable: Listenable.merge([status, items]),
+          builder: (_, _) => AppCountryCodeSheet<String>(
+            title: 'Choose your country',
+            searchHint: 'Search countries',
+            selectedLabel: 'Selected',
+            allLabel: 'All countries',
+            noResultsTitle: 'No matches',
+            noResultsBody: 'No countries match your search.',
+            items: items.value,
+            selected: 'EG',
+            search: (q) => [
+              for (final i in items.value)
+                if (i.name.contains(q)) i,
+            ],
+            status: status.value,
+          ),
+        ),
+        gutter: false,
+        animated: true,
+      );
+      await tester.enterText(find.byType(TextField), 'Saudi');
+      await tester.pump();
+
+      status.value = _error();
+      await tester.pump();
+      expect(find.byType(AppErrorState), findsOneWidget);
+
+      items.value = _names;
+      status.value = const AppCountrySheetStatus.ready();
+      await tester.pump();
+      expect(find.byType(AppErrorState), findsNothing);
+      // The query typed while loading now filters the arrived list.
+      expect(_rows, findsOneWidget);
+      expect(_rowNamed('Saudi Arabia'), findsOneWidget);
+    });
+
+    testWidgets('showAppCountrySheetBuilt opens the sheet it is given', (
+      tester,
+    ) async {
+      String? picked;
+      await pumpComponent(
+        tester,
+        (context) => TextButton(
+          onPressed: () async =>
+              picked = await showAppCountrySheetBuilt<String>(
+                context,
+                builder: (_) => _namesSheet(const Locale('en')),
+              ),
+          child: const Text('open'),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.tap(_rowNamed('Saudi Arabia'));
+      await tester.pumpAndSettle();
+      expect(picked, 'SA');
+    });
+
+    testWidgets('PTS: every status in EN and AR at every layout, no '
+        'overflow, 48 targets, semantics', (tester) async {
+      final statuses = <String, AppCountrySheetStatus>{
+        'ready': const AppCountrySheetStatus.ready(),
+        'loading': const AppCountrySheetStatus.loading(),
+        'error': _error(),
+        'offline': _offline(),
+      };
+      for (final entry in statuses.entries) {
+        await forEachLayout(
+          tester,
+          (context) => _namesSheet(
+            Localizations.localeOf(context),
+            status: entry.value,
+          ),
+          gutter: false,
+          animated: true,
+          (layout) {
+            expectNoOverflow(tester, reason: entry.key);
+            expectMinTapTarget(tester, find.byType(NavLeadingButton));
+            if (entry.key == 'ready') {
+              expectMinTapTarget(
+                tester,
+                find.descendant(
+                  of: _rows,
+                  matching: find.byType(InteractiveSurface),
+                ),
+              );
+            }
+            if (entry.key == 'error' || entry.key == 'offline') {
+              expectMinTapTarget(tester, find.byType(AppButton));
+            }
+          },
+        );
+      }
+    });
   });
 }

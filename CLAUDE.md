@@ -399,12 +399,11 @@ least 2026-11-13 (read-only check; it answered `401` on 2026-11-05).
 005's prod catalogue blocker is cleared: prod serves `departments`, `degrees` and `programs`
 (read-only check, 2026-11-13).
 
-Blocker for 006's prod release: the server now keeps one application per send and lists them in
-`Application/mine` (dev, 2026-11-21; the request takes a department and one programme per
-university). Still open: `countryCode` (every value answers 400 "Unknown country code";
-`Dropdowns/Countries` is empty), the one-department-per-application rule the app follows meanwhile
-(`PROVISIONAL`), and capturing the new contract on prod. Prod's `Wishlist` exists (`401` without a
-session) but is untested with an account.
+Blocker for 006's prod release: capturing the new application contract on prod (dev, 2026-11-21/22:
+one application per send, listed by `Application/mine`; the request takes a department and one
+programme per university; `countryCode` is accepted, from `Dropdowns/Countries`). Prod's `Wishlist`
+exists (`401` without a session) but is untested with an account. The one-department-per-application
+rule is final for V1 (Maro, 2026-11-22).
 
 Blocker for 009/010: Apple requires in-app account deletion for any app that allows sign-up.
 The backend team is building the endpoint; 010 can't ship without it. Since 2026-11-05 the dev
@@ -415,6 +414,10 @@ endpoint.
 
 ## Changelog
 
+- 2026-11-22 — status only, no rule change (stays v1.15): §15's 006 blocker drops `countryCode`
+  (dev accepts it since 2026-11-22, and `Dropdowns/Countries` lists the codes; the apply form gets
+  a country field) and the one-department rule, which Maro made final for V1. Capturing the new
+  contract on prod stays open. Approved by Maro.
 - 2026-11-21 — status only, no rule change (stays v1.15): §15's 006 blocker updated after the
   backend's new application contract (one application per send, listed by `mine`); what stays
   open. Approved by Maro.

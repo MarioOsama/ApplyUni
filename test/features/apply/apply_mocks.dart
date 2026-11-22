@@ -1,3 +1,8 @@
+import 'dart:async';
+
+import 'package:apply_uni_app/core/error/failures.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/apply_country.dart';
+import 'package:apply_uni_app/features/apply/domain/repositories/apply_countries_repository.dart';
 import 'package:apply_uni_app/features/apply/domain/repositories/apply_repository.dart';
 import 'package:apply_uni_app/features/apply/domain/repositories/selection_repository.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/check_duplicates_usecase.dart';
@@ -5,6 +10,7 @@ import 'package:apply_uni_app/features/apply/domain/usecases/clear_selection_use
 import 'package:apply_uni_app/features/apply/domain/usecases/find_arrived_application_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/find_missing_universities_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/find_offerings_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/get_apply_countries_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_past_applications_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_programme_labels_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/preview_switch_usecase.dart';
@@ -31,6 +37,40 @@ class MockSelectionRepository extends Mock implements SelectionRepository {}
 
 /// See [ApplyRepository].
 class MockApplyRepository extends Mock implements ApplyRepository {}
+
+/// See [ApplyCountriesRepository].
+class MockApplyCountriesRepository extends Mock
+    implements ApplyCountriesRepository {}
+
+/// See [GetApplyCountriesUseCase].
+class MockGetApplyCountriesUseCase extends Mock
+    implements GetApplyCountriesUseCase {}
+
+/// A countries repository whose answer a test sets and changes (Try again),
+/// counting the reads. Empty by default: the form accepts the phone's
+/// country then.
+class FakeApplyCountriesRepository implements ApplyCountriesRepository {
+  /// Creates it answering [result].
+  FakeApplyCountriesRepository([
+    this.result = const Right(<ApplyCountry>[]),
+  ]);
+
+  /// What the next read answers.
+  Either<Failure, List<ApplyCountry>> result;
+
+  /// How many reads were made.
+  int reads = 0;
+
+  /// When set, a read waits for it: the list is still loading.
+  Completer<void>? hold;
+
+  @override
+  Future<Either<Failure, List<ApplyCountry>>> getCountries() async {
+    reads++;
+    await hold?.future;
+    return result;
+  }
+}
 
 /// See [FindOfferingsUseCase].
 class MockFindOfferingsUseCase extends Mock implements FindOfferingsUseCase {}

@@ -1,5 +1,6 @@
 import 'package:apply_uni_app/core/network/api_client.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
+import 'package:apply_uni_app/features/apply/data/models/apply_country_model.dart';
 import 'package:apply_uni_app/features/apply/data/models/apply_request_model.dart';
 import 'package:apply_uni_app/features/apply/data/models/past_application_model.dart';
 import 'package:apply_uni_app/features/apply/data/models/submit_application_response_model.dart';
@@ -32,6 +33,14 @@ class ApplyRemoteDataSource {
   Future<List<PastApplicationModel>> getPastApplications() => _client.get(
     ApiEndpoints.applicationMine,
     parse: PastApplicationModel.listFromData,
+  );
+
+  /// The countries the server accepts (`GET Dropdowns/Countries`, contracts
+  /// §2.3; research R17): 239 entries on dev, `[]` before 2026-11-22. The
+  /// call carries the session's token (prod answers 401 without one).
+  Future<List<ApplyCountryModel>> getCountries() => _client.get(
+    ApiEndpoints.dropdownCountries,
+    parse: ApplyCountryModel.listFromData,
   );
 
   // The parser hands over `Object?`. Anything but a JSON object throws here,

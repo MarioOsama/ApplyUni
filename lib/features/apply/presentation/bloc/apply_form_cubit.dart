@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/core/utils/country_option.dart';
 import 'package:apply_uni_app/core/utils/load_countries_usecase.dart';
@@ -9,9 +10,11 @@ import 'package:apply_uni_app/features/apply/domain/entities/applicant_prefill.d
 import 'package:apply_uni_app/features/apply/domain/entities/application_draft.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/selection.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/get_application_draft_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/get_apply_countries_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/save_application_draft_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/watch_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/apply_form_state.dart';
+import 'package:apply_uni_app/features/apply/presentation/bloc/country_choices.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/full_name_input.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -25,6 +28,11 @@ export 'apply_form_state.dart';
 /// that is empty on either side, refills it, so one student's details never
 /// reach another's application (spec Edge Cases). Every change is kept as
 /// the draft, which Review reads. It only validates; Review sends.
+///
+/// The Country field follows the phone's country until the student picks
+/// one ([ApplyFormState.homeCountryIso]); the server's list of countries
+/// only holds the send back once it is loaded and has a country the app
+/// can name (data-model §2.4a).
 class ApplyFormCubit extends Cubit<ApplyFormState> {
   /// Creates the cubit for [prefill], the signed-in student's details.
   ApplyFormCubit({
@@ -33,14 +41,17 @@ class ApplyFormCubit extends Cubit<ApplyFormState> {
     required GetApplicationDraftUseCase getDraft,
     required SaveApplicationDraftUseCase saveDraft,
     required LoadCountriesUseCase loadCountries,
+    required GetApplyCountriesUseCase getApplyCountries,
   }) : _saveDraft = saveDraft,
        _loadCountries = loadCountries,
+       _getApplyCountries = getApplyCountries,
        super(_initial(prefill, getDraft(), watchSelection.current)) {
     _selection = watchSelection(const NoParams()).listen(_onSelection);
   }
 
   final SaveApplicationDraftUseCase _saveDraft;
   final LoadCountriesUseCase _loadCountries;
+  final GetApplyCountriesUseCase _getApplyCountries;
   late final StreamSubscription<Selection?> _selection;
 
   static ApplyFormState _initial(
@@ -68,6 +79,9 @@ class ApplyFormCubit extends Cubit<ApplyFormState> {
       fullName: name,
       phone: phone,
       country: _countryOf(phone.value.iso),
+      // Only the same student's own pick: a fresh pre-fill, or a draft
+      // made without one, follows the phone's country.
+      homeCountryIso: kept?.homeCountryIso,
       selection: selection,
     );
   }
@@ -81,15 +95,57 @@ class ApplyFormCubit extends Cubit<ApplyFormState> {
     nameAr: iso,
   );
 
-  /// Loads the country list for the picker. Without it the code keeps
-  /// what it shows and the picker has nothing to offer.
+  /// Loads the app's country names for the picker and the phone, and the
+  /// server's list for the Country field. Without the names the codes keep
+  /// what they show and the pickers have nothing to offer; without the
+  /// server's list the Country field accepts the app's own names (it never
+  /// holds the send back).
   Future<void> init() async {
     final result = (await _loadCountries(const NoParams())).toNullable();
-    if (isClosed || result == null) return;
+    if (isClosed) return;
+    // The names first: the field shows its country before the server
+    // answers.
+    if (result != null) {
+      emit(
+        state.copyWith(
+          catalog: result,
+          country: result.byIso(state.country.iso) ?? state.country,
+        ),
+      );
+    }
+    await _loadServerCountries();
+  }
+
+  /// Reads the server's countries again: the sheet's Try again.
+  Future<void> reloadCountries() async {
+    if (state.countriesStatus == ApplyCountriesStatus.loading) return;
+    emit(state.copyWith(countriesStatus: ApplyCountriesStatus.loading));
+    await _loadServerCountries();
+  }
+
+  Future<void> _loadServerCountries() async {
+    final result = await _getApplyCountries(const NoParams());
+    if (isClosed) return;
+    final names = state.catalog;
+    final countries = result.toNullable();
+    if (countries == null || names == null) {
+      final offline = result.fold((f) => f is NetworkFailure, (_) => false);
+      emit(
+        state.copyWith(
+          countriesStatus: offline
+              ? ApplyCountriesStatus.offline
+              : ApplyCountriesStatus.failed,
+        ),
+      );
+      return;
+    }
     emit(
       state.copyWith(
-        catalog: result,
-        country: result.byIso(state.country.iso) ?? state.country,
+        countryChoices: CountryChoices.from(
+          server: countries,
+          catalogue: names,
+        ),
+        countriesStatus: ApplyCountriesStatus.loaded,
       ),
     );
   }
@@ -110,7 +166,8 @@ class ApplyFormCubit extends Cubit<ApplyFormState> {
     ),
   );
 
-  /// Switches the phone's country and checks the number against it.
+  /// Switches the phone's country and checks the number against it. The
+  /// Country field moves with it while the student hasn't picked one.
   void selectCountry(CountryOption country) {
     if (country == state.country) return;
     final value = PhoneValue(
@@ -125,6 +182,19 @@ class ApplyFormCubit extends Cubit<ApplyFormState> {
             ? PhoneInput.pure(value)
             : PhoneInput.dirty(value),
       ),
+      // The Country field follows the phone's country until it is picked,
+      // so a server error about the old one no longer applies.
+      alsoClears: state.homeCountryIso == null ? ApplyField.country : null,
+    );
+  }
+
+  /// Picks the student's country: the field keeps it from now on, whatever
+  /// the phone's country becomes.
+  void homeCountrySelected(CountryOption country) {
+    if (country.iso == state.homeCountryIso) return;
+    _edited(
+      ApplyField.country,
+      state.copyWith(homeCountryIso: country.iso),
     );
   }
 
@@ -147,10 +217,16 @@ class ApplyFormCubit extends Cubit<ApplyFormState> {
   }
 
   // An edit clears that field's server error: it was about the value sent.
-  void _edited(ApplyField field, ApplyFormState next) {
+  void _edited(
+    ApplyField field,
+    ApplyFormState next, {
+    ApplyField? alsoClears,
+  }) {
     emit(
       next.copyWith(
-        serverFieldErrors: {...next.serverFieldErrors}..remove(field),
+        serverFieldErrors: {...next.serverFieldErrors}
+          ..remove(field)
+          ..remove(alsoClears),
       ),
     );
     _keepDraft();
@@ -162,6 +238,7 @@ class ApplyFormCubit extends Cubit<ApplyFormState> {
       fullName: state.fullName.value,
       countryIso: state.phone.value.iso,
       phoneDigits: state.phone.value.digits,
+      homeCountryIso: state.homeCountryIso,
     ),
   );
 

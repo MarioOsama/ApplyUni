@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ApplyFormState {
 
- String get ownerUserId; FullNameInput get fullName; PhoneInput get phone; CountryOption get country; CountryCatalog? get catalog; Selection? get selection; bool get showErrors; Set<ApplyField> get serverFieldErrors;
+ String get ownerUserId; FullNameInput get fullName; PhoneInput get phone; CountryOption get country; CountryCatalog? get catalog; String? get homeCountryIso; CountryChoices? get countryChoices; ApplyCountriesStatus get countriesStatus; Selection? get selection; bool get showErrors; Set<ApplyField> get serverFieldErrors;
 /// Create a copy of ApplyFormState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,12 +25,12 @@ $ApplyFormStateCopyWith<ApplyFormState> get copyWith => _$ApplyFormStateCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ApplyFormState&&(identical(other.ownerUserId, ownerUserId) || other.ownerUserId == ownerUserId)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.country, country) || other.country == country)&&(identical(other.catalog, catalog) || other.catalog == catalog)&&(identical(other.selection, selection) || other.selection == selection)&&(identical(other.showErrors, showErrors) || other.showErrors == showErrors)&&const DeepCollectionEquality().equals(other.serverFieldErrors, serverFieldErrors));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ApplyFormState&&(identical(other.ownerUserId, ownerUserId) || other.ownerUserId == ownerUserId)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.country, country) || other.country == country)&&(identical(other.catalog, catalog) || other.catalog == catalog)&&(identical(other.homeCountryIso, homeCountryIso) || other.homeCountryIso == homeCountryIso)&&(identical(other.countryChoices, countryChoices) || other.countryChoices == countryChoices)&&(identical(other.countriesStatus, countriesStatus) || other.countriesStatus == countriesStatus)&&(identical(other.selection, selection) || other.selection == selection)&&(identical(other.showErrors, showErrors) || other.showErrors == showErrors)&&const DeepCollectionEquality().equals(other.serverFieldErrors, serverFieldErrors));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,ownerUserId,fullName,phone,country,catalog,selection,showErrors,const DeepCollectionEquality().hash(serverFieldErrors));
+int get hashCode => Object.hash(runtimeType,ownerUserId,fullName,phone,country,catalog,homeCountryIso,countryChoices,countriesStatus,selection,showErrors,const DeepCollectionEquality().hash(serverFieldErrors));
 
 
 
@@ -41,7 +41,7 @@ abstract mixin class $ApplyFormStateCopyWith<$Res>  {
   factory $ApplyFormStateCopyWith(ApplyFormState value, $Res Function(ApplyFormState) _then) = _$ApplyFormStateCopyWithImpl;
 @useResult
 $Res call({
- String ownerUserId, FullNameInput fullName, PhoneInput phone, CountryOption country, CountryCatalog? catalog, Selection? selection, bool showErrors, Set<ApplyField> serverFieldErrors
+ String ownerUserId, FullNameInput fullName, PhoneInput phone, CountryOption country, CountryCatalog? catalog, String? homeCountryIso, CountryChoices? countryChoices, ApplyCountriesStatus countriesStatus, Selection? selection, bool showErrors, Set<ApplyField> serverFieldErrors
 });
 
 
@@ -58,14 +58,17 @@ class _$ApplyFormStateCopyWithImpl<$Res>
 
 /// Create a copy of ApplyFormState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? ownerUserId = null,Object? fullName = null,Object? phone = null,Object? country = null,Object? catalog = freezed,Object? selection = freezed,Object? showErrors = null,Object? serverFieldErrors = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? ownerUserId = null,Object? fullName = null,Object? phone = null,Object? country = null,Object? catalog = freezed,Object? homeCountryIso = freezed,Object? countryChoices = freezed,Object? countriesStatus = null,Object? selection = freezed,Object? showErrors = null,Object? serverFieldErrors = null,}) {
   return _then(_self.copyWith(
 ownerUserId: null == ownerUserId ? _self.ownerUserId : ownerUserId // ignore: cast_nullable_to_non_nullable
 as String,fullName: null == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
 as FullNameInput,phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
 as PhoneInput,country: null == country ? _self.country : country // ignore: cast_nullable_to_non_nullable
 as CountryOption,catalog: freezed == catalog ? _self.catalog : catalog // ignore: cast_nullable_to_non_nullable
-as CountryCatalog?,selection: freezed == selection ? _self.selection : selection // ignore: cast_nullable_to_non_nullable
+as CountryCatalog?,homeCountryIso: freezed == homeCountryIso ? _self.homeCountryIso : homeCountryIso // ignore: cast_nullable_to_non_nullable
+as String?,countryChoices: freezed == countryChoices ? _self.countryChoices : countryChoices // ignore: cast_nullable_to_non_nullable
+as CountryChoices?,countriesStatus: null == countriesStatus ? _self.countriesStatus : countriesStatus // ignore: cast_nullable_to_non_nullable
+as ApplyCountriesStatus,selection: freezed == selection ? _self.selection : selection // ignore: cast_nullable_to_non_nullable
 as Selection?,showErrors: null == showErrors ? _self.showErrors : showErrors // ignore: cast_nullable_to_non_nullable
 as bool,serverFieldErrors: null == serverFieldErrors ? _self.serverFieldErrors : serverFieldErrors // ignore: cast_nullable_to_non_nullable
 as Set<ApplyField>,
@@ -153,10 +156,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String ownerUserId,  FullNameInput fullName,  PhoneInput phone,  CountryOption country,  CountryCatalog? catalog,  Selection? selection,  bool showErrors,  Set<ApplyField> serverFieldErrors)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String ownerUserId,  FullNameInput fullName,  PhoneInput phone,  CountryOption country,  CountryCatalog? catalog,  String? homeCountryIso,  CountryChoices? countryChoices,  ApplyCountriesStatus countriesStatus,  Selection? selection,  bool showErrors,  Set<ApplyField> serverFieldErrors)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ApplyFormState() when $default != null:
-return $default(_that.ownerUserId,_that.fullName,_that.phone,_that.country,_that.catalog,_that.selection,_that.showErrors,_that.serverFieldErrors);case _:
+return $default(_that.ownerUserId,_that.fullName,_that.phone,_that.country,_that.catalog,_that.homeCountryIso,_that.countryChoices,_that.countriesStatus,_that.selection,_that.showErrors,_that.serverFieldErrors);case _:
   return orElse();
 
 }
@@ -174,10 +177,10 @@ return $default(_that.ownerUserId,_that.fullName,_that.phone,_that.country,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String ownerUserId,  FullNameInput fullName,  PhoneInput phone,  CountryOption country,  CountryCatalog? catalog,  Selection? selection,  bool showErrors,  Set<ApplyField> serverFieldErrors)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String ownerUserId,  FullNameInput fullName,  PhoneInput phone,  CountryOption country,  CountryCatalog? catalog,  String? homeCountryIso,  CountryChoices? countryChoices,  ApplyCountriesStatus countriesStatus,  Selection? selection,  bool showErrors,  Set<ApplyField> serverFieldErrors)  $default,) {final _that = this;
 switch (_that) {
 case _ApplyFormState():
-return $default(_that.ownerUserId,_that.fullName,_that.phone,_that.country,_that.catalog,_that.selection,_that.showErrors,_that.serverFieldErrors);case _:
+return $default(_that.ownerUserId,_that.fullName,_that.phone,_that.country,_that.catalog,_that.homeCountryIso,_that.countryChoices,_that.countriesStatus,_that.selection,_that.showErrors,_that.serverFieldErrors);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -194,10 +197,10 @@ return $default(_that.ownerUserId,_that.fullName,_that.phone,_that.country,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String ownerUserId,  FullNameInput fullName,  PhoneInput phone,  CountryOption country,  CountryCatalog? catalog,  Selection? selection,  bool showErrors,  Set<ApplyField> serverFieldErrors)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String ownerUserId,  FullNameInput fullName,  PhoneInput phone,  CountryOption country,  CountryCatalog? catalog,  String? homeCountryIso,  CountryChoices? countryChoices,  ApplyCountriesStatus countriesStatus,  Selection? selection,  bool showErrors,  Set<ApplyField> serverFieldErrors)?  $default,) {final _that = this;
 switch (_that) {
 case _ApplyFormState() when $default != null:
-return $default(_that.ownerUserId,_that.fullName,_that.phone,_that.country,_that.catalog,_that.selection,_that.showErrors,_that.serverFieldErrors);case _:
+return $default(_that.ownerUserId,_that.fullName,_that.phone,_that.country,_that.catalog,_that.homeCountryIso,_that.countryChoices,_that.countriesStatus,_that.selection,_that.showErrors,_that.serverFieldErrors);case _:
   return null;
 
 }
@@ -209,7 +212,7 @@ return $default(_that.ownerUserId,_that.fullName,_that.phone,_that.country,_that
 
 
 class _ApplyFormState extends ApplyFormState {
-  const _ApplyFormState({required this.ownerUserId, required this.fullName, required this.phone, required this.country, this.catalog, this.selection, this.showErrors = false, final  Set<ApplyField> serverFieldErrors = const <ApplyField>{}}): _serverFieldErrors = serverFieldErrors,super._();
+  const _ApplyFormState({required this.ownerUserId, required this.fullName, required this.phone, required this.country, this.catalog, this.homeCountryIso, this.countryChoices, this.countriesStatus = ApplyCountriesStatus.loading, this.selection, this.showErrors = false, final  Set<ApplyField> serverFieldErrors = const <ApplyField>{}}): _serverFieldErrors = serverFieldErrors,super._();
   
 
 @override final  String ownerUserId;
@@ -217,6 +220,9 @@ class _ApplyFormState extends ApplyFormState {
 @override final  PhoneInput phone;
 @override final  CountryOption country;
 @override final  CountryCatalog? catalog;
+@override final  String? homeCountryIso;
+@override final  CountryChoices? countryChoices;
+@override@JsonKey() final  ApplyCountriesStatus countriesStatus;
 @override final  Selection? selection;
 @override@JsonKey() final  bool showErrors;
  final  Set<ApplyField> _serverFieldErrors;
@@ -237,12 +243,12 @@ _$ApplyFormStateCopyWith<_ApplyFormState> get copyWith => __$ApplyFormStateCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ApplyFormState&&(identical(other.ownerUserId, ownerUserId) || other.ownerUserId == ownerUserId)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.country, country) || other.country == country)&&(identical(other.catalog, catalog) || other.catalog == catalog)&&(identical(other.selection, selection) || other.selection == selection)&&(identical(other.showErrors, showErrors) || other.showErrors == showErrors)&&const DeepCollectionEquality().equals(other._serverFieldErrors, _serverFieldErrors));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ApplyFormState&&(identical(other.ownerUserId, ownerUserId) || other.ownerUserId == ownerUserId)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.country, country) || other.country == country)&&(identical(other.catalog, catalog) || other.catalog == catalog)&&(identical(other.homeCountryIso, homeCountryIso) || other.homeCountryIso == homeCountryIso)&&(identical(other.countryChoices, countryChoices) || other.countryChoices == countryChoices)&&(identical(other.countriesStatus, countriesStatus) || other.countriesStatus == countriesStatus)&&(identical(other.selection, selection) || other.selection == selection)&&(identical(other.showErrors, showErrors) || other.showErrors == showErrors)&&const DeepCollectionEquality().equals(other._serverFieldErrors, _serverFieldErrors));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,ownerUserId,fullName,phone,country,catalog,selection,showErrors,const DeepCollectionEquality().hash(_serverFieldErrors));
+int get hashCode => Object.hash(runtimeType,ownerUserId,fullName,phone,country,catalog,homeCountryIso,countryChoices,countriesStatus,selection,showErrors,const DeepCollectionEquality().hash(_serverFieldErrors));
 
 
 
@@ -253,7 +259,7 @@ abstract mixin class _$ApplyFormStateCopyWith<$Res> implements $ApplyFormStateCo
   factory _$ApplyFormStateCopyWith(_ApplyFormState value, $Res Function(_ApplyFormState) _then) = __$ApplyFormStateCopyWithImpl;
 @override @useResult
 $Res call({
- String ownerUserId, FullNameInput fullName, PhoneInput phone, CountryOption country, CountryCatalog? catalog, Selection? selection, bool showErrors, Set<ApplyField> serverFieldErrors
+ String ownerUserId, FullNameInput fullName, PhoneInput phone, CountryOption country, CountryCatalog? catalog, String? homeCountryIso, CountryChoices? countryChoices, ApplyCountriesStatus countriesStatus, Selection? selection, bool showErrors, Set<ApplyField> serverFieldErrors
 });
 
 
@@ -270,14 +276,17 @@ class __$ApplyFormStateCopyWithImpl<$Res>
 
 /// Create a copy of ApplyFormState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? ownerUserId = null,Object? fullName = null,Object? phone = null,Object? country = null,Object? catalog = freezed,Object? selection = freezed,Object? showErrors = null,Object? serverFieldErrors = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? ownerUserId = null,Object? fullName = null,Object? phone = null,Object? country = null,Object? catalog = freezed,Object? homeCountryIso = freezed,Object? countryChoices = freezed,Object? countriesStatus = null,Object? selection = freezed,Object? showErrors = null,Object? serverFieldErrors = null,}) {
   return _then(_ApplyFormState(
 ownerUserId: null == ownerUserId ? _self.ownerUserId : ownerUserId // ignore: cast_nullable_to_non_nullable
 as String,fullName: null == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
 as FullNameInput,phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
 as PhoneInput,country: null == country ? _self.country : country // ignore: cast_nullable_to_non_nullable
 as CountryOption,catalog: freezed == catalog ? _self.catalog : catalog // ignore: cast_nullable_to_non_nullable
-as CountryCatalog?,selection: freezed == selection ? _self.selection : selection // ignore: cast_nullable_to_non_nullable
+as CountryCatalog?,homeCountryIso: freezed == homeCountryIso ? _self.homeCountryIso : homeCountryIso // ignore: cast_nullable_to_non_nullable
+as String?,countryChoices: freezed == countryChoices ? _self.countryChoices : countryChoices // ignore: cast_nullable_to_non_nullable
+as CountryChoices?,countriesStatus: null == countriesStatus ? _self.countriesStatus : countriesStatus // ignore: cast_nullable_to_non_nullable
+as ApplyCountriesStatus,selection: freezed == selection ? _self.selection : selection // ignore: cast_nullable_to_non_nullable
 as Selection?,showErrors: null == showErrors ? _self.showErrors : showErrors // ignore: cast_nullable_to_non_nullable
 as bool,serverFieldErrors: null == serverFieldErrors ? _self._serverFieldErrors : serverFieldErrors // ignore: cast_nullable_to_non_nullable
 as Set<ApplyField>,

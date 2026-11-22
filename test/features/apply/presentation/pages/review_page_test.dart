@@ -67,6 +67,7 @@ void main() {
         fullName: 'x',
         phoneE164: '+20',
         departmentId: 1,
+        countryCode: 'EG',
         items: const [ApplyItem(programmeId: 1, universityId: 1)],
       ),
     );
@@ -134,6 +135,7 @@ void main() {
       checkDuplicates: checkDuplicates,
       findArrived: findArrived,
       getProgramme: programmeStillListed(),
+      loadCountries: ApplySamples.loadCountries(),
     );
     addTearDown(cubit.close);
     await cubit.init();
@@ -573,5 +575,128 @@ void main() {
     final back = tester.getCenter(find.bySemanticsLabel(_ar.actionBack)).dx;
     final step = tester.getCenter(find.text(_ar.stepCounter(2, 2))).dx;
     expect(back, greaterThan(step));
+  });
+
+  group('the Country row (T108, FR-012a, FR-013)', () {
+    Finder detailsRow(String label) => find.ancestor(
+      of: find.text(label),
+      matching: find.byWidgetPredicate(
+        (w) => w.runtimeType.toString() == '_DetailRow',
+      ),
+    );
+
+    testWidgets("is after the phone and names the phone's country (the "
+        'draft follows it) in English', (tester) async {
+      await pumpReview(tester);
+      expect(find.text(_en.applyCountry), findsOneWidget);
+      expect(find.text(isolate('Egypt')), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text(_en.applyCountry)).dy,
+        greaterThan(tester.getBottomLeft(find.text(_en.applyPhone)).dy),
+      );
+      // Never the server's name, never a code.
+      expect(find.text('EG'), findsNothing);
+      expect(find.text('EGYPT'), findsNothing);
+    });
+
+    testWidgets('names it in Arabic', (tester) async {
+      await pumpReview(tester, locale: const Locale('ar'));
+      expect(find.text(_ar.applyCountry), findsOneWidget);
+      expect(find.text(isolate('مصر')), findsOneWidget);
+    });
+
+    testWidgets('shows the student’s own pick over the phone’s', (
+      tester,
+    ) async {
+      harness.repository.saveDraft(
+        const ApplicationDraft(
+          ownerUserId: 'user-1',
+          fullName: 'Layla Al-Sayed',
+          phoneDigits: '1012345678',
+          homeCountryIso: 'SA',
+        ),
+      );
+      await pumpReview(tester);
+      expect(find.text(isolate('Saudi Arabia')), findsOneWidget);
+      expect(find.text(isolate('Egypt')), findsNothing);
+    });
+
+    testWidgets('the code, when the catalogue has no name for it', (
+      tester,
+    ) async {
+      harness.repository.saveDraft(
+        const ApplicationDraft(
+          ownerUserId: 'user-1',
+          fullName: 'Layla Al-Sayed',
+          phoneDigits: '1012345678',
+          homeCountryIso: 'RS',
+        ),
+      );
+      await pumpReview(tester);
+      expect(find.text(isolate('RS')), findsOneWidget);
+    });
+
+    for (final locale in ComponentLayout.locales) {
+      testWidgets('a long name wraps without overflow at 360 x 640 @1.3 in '
+          '${locale.languageCode}', (tester) async {
+        harness.repository.saveDraft(
+          const ApplicationDraft(
+            ownerUserId: 'user-1',
+            fullName: 'Layla Al-Sayed',
+            phoneDigits: '1012345678',
+            homeCountryIso: 'SA',
+          ),
+        );
+        await pumpReview(
+          tester,
+          locale: locale,
+          size: ComponentLayout.smallSize,
+          textScale: ComponentLayout.largeTextScale,
+        );
+        final l10n = locale.languageCode == 'ar' ? _ar : _en;
+        final name = locale.languageCode == 'ar'
+            ? 'المملكة العربية السعودية'
+            : 'Saudi Arabia';
+        await tester.ensureVisible(find.text(isolate(name)));
+        await tester.pump();
+        expectNoOverflow(tester);
+        expect(find.text(l10n.applyCountry), findsOneWidget);
+        expect(find.text(isolate(name)), findsOneWidget);
+      });
+    }
+
+    testWidgets('the details’ Edit goes back to the form, with the country '
+        'kept in the draft', (tester) async {
+      harness.repository.saveDraft(
+        const ApplicationDraft(
+          ownerUserId: 'user-1',
+          fullName: 'Layla Al-Sayed',
+          phoneDigits: '1012345678',
+          homeCountryIso: 'JO',
+        ),
+      );
+      await pumpReview(tester);
+      final edit = find.bySemanticsLabel(
+        _en.applyEditSection(_en.applyYourDetails),
+      );
+      await tester.ensureVisible(edit);
+      await tester.tap(edit);
+      expect(toForm, [null]);
+      expect(harness.repository.draft?.homeCountryIso, 'JO');
+    });
+
+    testWidgets("the row is the details card's last, and a screen reader "
+        'hears its label and name together', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpReview(tester);
+      expect(detailsRow(_en.applyCountry), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          RegExp('${_en.applyCountry}.*Egypt', dotAll: true),
+        ),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
   });
 }
