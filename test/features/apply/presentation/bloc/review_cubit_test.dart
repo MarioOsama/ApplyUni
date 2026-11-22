@@ -4,6 +4,7 @@ import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/features/apply/data/repositories/selection_repository_impl.dart';
 import 'package:apply_uni_app/features/apply/data/selection_store.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/application_draft.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/apply_item.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_outcome.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_params.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/duplicate_check.dart';
@@ -44,9 +45,12 @@ const _labels = ProgrammeLabels(
 final ApplyParams _expected = ApplyParams(
   fullName: 'Layla Hassan',
   phoneE164: '+201012345678',
-  programmeId: 29,
-  programmeName: 'Diploma in Accounting',
-  universityIds: const [1, 2, 3],
+  departmentId: 1,
+  items: const [
+    ApplyItem(programmeId: 29, universityId: 1),
+    ApplyItem(programmeId: 102, universityId: 2),
+    ApplyItem(programmeId: 103, universityId: 3),
+  ],
 );
 
 void main() {
@@ -99,7 +103,7 @@ void main() {
     ).thenAnswer((_) async => const Left(Failure.network()));
     when(() => submit(any())).thenAnswer(
       (_) async => Right(
-        ApplicationSent(applicationId: 'a', universityIds: const [1, 2, 3]),
+        ApplicationSent(applicationId: 1, universityIds: const [1, 2, 3]),
       ),
     );
   });
@@ -243,6 +247,49 @@ void main() {
   });
 
   group('send (FR-014)', () {
+    test(
+      "a selection in department 6: the send carries the subject's "
+      "department and each university's own programme (research R16)",
+      () async {
+        ApplyParams? sent;
+        when(() => submit(any())).thenAnswer((invocation) async {
+          sent = invocation.positionalArguments.first as ApplyParams;
+          return Right(
+            ApplicationSent(applicationId: 1, universityIds: const [1, 19]),
+          );
+        });
+        final subject = ApplySamples.programme(
+          id: 45,
+          departmentId: 6,
+          levelId: 5,
+        );
+        final other = ApplySamples.programme(
+          id: 77,
+          universityId: 19,
+          departmentId: 6,
+          levelId: 5,
+        );
+        repository.start(
+          Selection(
+            subject: subject,
+            startUniversityId: 1,
+            universities: [
+              ApplySamples.offering(1, programme: subject),
+              ApplySamples.offering(19, programme: other),
+            ],
+          ),
+        );
+        final cubit = build();
+        await cubit.send();
+        await pumpEventQueue();
+        expect(sent?.departmentId, 6);
+        expect(sent?.items, const [
+          ApplyItem(programmeId: 45, universityId: 1),
+          ApplyItem(programmeId: 77, universityId: 19),
+        ]);
+      },
+    );
+
     test('one application with the programme, every university in order '
         'and the details; then Sent, and the selection and draft are '
         'cleared (FR-015)', () async {
@@ -329,12 +376,13 @@ void main() {
       expect(cubit.state.status, ReviewStatus.ready);
     });
 
-    test('the server rejects only the universities: AP.11', () async {
+    test('the server rejects only the universities: AP.11 (the app checked '
+        'them, so it is the generic send error, not a field)', () async {
       when(() => submit(any())).thenAnswer(
         (_) async => const Left(
           Failure.validation(
             fieldErrors: {
-              'universityIds': ['…'],
+              'universities': ['…'],
             },
           ),
         ),
@@ -454,7 +502,7 @@ void main() {
     const found = DuplicateCheck(
       alreadyApplied: {2},
       checked: true,
-      seenRecordIds: {'old-1'},
+      seenRecordIds: {1},
     );
 
     void checkGives(DuplicateCheck check) => when(
@@ -506,7 +554,7 @@ void main() {
           const DuplicateCheck(
             alreadyApplied: {1, 2},
             checked: true,
-            seenRecordIds: {'old-1'},
+            seenRecordIds: {1},
           ),
         );
         repository.start(ApplySamples.selection([1]));
@@ -558,7 +606,7 @@ void main() {
     const baseline = DuplicateCheck(
       alreadyApplied: {},
       checked: true,
-      seenRecordIds: {'old-1', 'old-2'},
+      seenRecordIds: {1, 2},
     );
 
     setUp(() {
@@ -594,7 +642,7 @@ void main() {
         verify(
           () => findArrived(
             any(that: isA<Selection>().having((s) => s.count, 'count', 3)),
-            {'old-1', 'old-2'},
+            {1, 2},
           ),
         ).called(1);
         expect(states.first.status, ReviewStatus.sending);
@@ -608,7 +656,7 @@ void main() {
         final cubit = await failedWith(failure);
         when(() => submit(any())).thenAnswer(
           (_) async => Right(
-            ApplicationSent(applicationId: 'a', universityIds: const [1, 2, 3]),
+            ApplicationSent(applicationId: 1, universityIds: const [1, 2, 3]),
           ),
         );
         await cubit.send();

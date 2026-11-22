@@ -299,12 +299,12 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   least 2026-11-13 (read-only check; it answered `401` on 2026-11-05).
 - 005's prod catalogue blocker is cleared: prod serves `departments`, `degrees` and `programs`
   (read-only check, 2026-11-13).
-- Blocker for 006's prod release: the server keeps one application per student and replaces it
-  on every `Application/apply`, and `countryCode` fails with 500 (dev, 2026-11-10). 006 MUST NOT
-  ship until the backend keeps one application per send and the replies are captured again.
-  Rechecked on dev 2026-11-13: still one application per student (a second programme replaces
-  the first), and every `countryCode` value fails with 500, letter codes included. Prod's
-  `Wishlist` exists (`401` without a session) but is untested with an account.
+- Blocker for 006's prod release: the server now keeps one application per send and lists them
+  in `Application/mine` (dev, 2026-11-21; the request takes a department and one programme per
+  university). Still open: `countryCode` (every value answers 400 "Unknown country code";
+  `Dropdowns/Countries` is empty), the one-department-per-application rule the app follows
+  meanwhile (`PROVISIONAL`), and capturing the new contract on prod. 006 MUST NOT ship until
+  they clear. Prod's `Wishlist` exists (`401` without a session) but is untested with an account.
 - Blocker for 009/010: Apple requires in-app account deletion for any app that allows sign-up.
   The backend team is building the endpoint; 010 MUST NOT ship without it.
 
@@ -403,4 +403,4 @@ other violation requires amending `CLAUDE.md` first.*
 5. **Compliance review.** Every `plan.md` MUST pass the Constitution Check before Phase 0 and after
    Phase 1. Every PR MUST be reviewed against the Definition of Done (Principle XIV).
 
-**Version**: 1.15.1 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-11-13
+**Version**: 1.15.2 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-11-21

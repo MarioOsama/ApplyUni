@@ -29,7 +29,8 @@ the clarifications.)
   2026-11-07 catalogue crawl (2,565 programmes): 1,732 name + level groups; 50.7% of programmes
   are offered by 2 or more universities, 9.7% by 5 or more; the largest groups are "Bachelor of
   Mechanical Engineering with Honours" (15 universities), "Foundation in Arts" and "Diploma in
-  Accounting" (13 each).
+  Accounting" (13 each). *Amended 2026-11-21: the same department is part of the rule (Session
+  2026-11-21).*
 - Q: The duplicate-application warning needs the student's past applications, which the roadmap
   gave to My applications. → A: **This spec reads the student's past applications** (read only)
   to warn about applying twice. CLAUDE.md v1.15 lists it for 006.
@@ -56,11 +57,35 @@ the clarifications.)
   **The backend changes to one record per send**, and the student's applications come back as a
   list. 006 builds against that list as PROVISIONAL; it can't ship to the stores until the
   backend ships it and the replies are captured again (CLAUDE.md §15 blocker). The duplicate
-  warning (US5) stays.
+  warning (US5) stays. *Done on dev 2026-11-21: one application per send, and the list is real
+  (Session 2026-11-21).*
 - Q: Any application that carries a country code fails on the server. What does the form send?
   → A: **The country code goes inside the phone number** (the full international number, as
   registration sends it); the separate country code is left out until the backend says what it
   means.
+
+### Session 2026-11-21 (Maro, after the backend's new application contract)
+
+- Q: The backend now creates one application per send, lists them in `Application/mine`, and takes
+  a department plus one programme record per university. Do we update 006 now, and what happens
+  to the PROVISIONAL list? → A: **Yes, update 006 to the new contract now.** The list of past
+  applications is real (captured on dev, 2026-11-21) and stops being PROVISIONAL (research R16).
+- Q: The application names one department. Which one? And the server refuses a send whose
+  universities' programmes sit in different departments ("program does not belong to department
+  N"), although 458 of the 493 shared programmes sit in different departments at different
+  universities. What does AP.3 list? → A: **The application's department is the subject
+  programme's** (the one the student started from), and **AP.3 lists only universities whose
+  record of the programme is in that department ("same department only")**. FR-002's key becomes
+  same name, same level, same department. A university that files the programme elsewhere can be
+  applied to in a separate application started from its own programme. **PROVISIONAL**: the
+  backend team is asked to check each university against its own programme's department, or to
+  drop the department; the rule is lifted if they do.
+- Q: The country code still fails on the server (every value tried answers "Unknown country
+  code"), and `Dropdowns/Countries` is empty. → A: **The country code stays unsent** (the key is
+  left out; the number still carries its code) until the backend gives a valid list; a separate
+  country field waits for it.
+- Q: How are the changes checked? → A: **The device check's scenarios 1, 4 and 5 are rerun**
+  (English and Arabic) after the change, with a new throwaway account and about 3 real sends.
 
 ### Resolved from the brief and the designs (2026-11-10)
 
@@ -129,7 +154,7 @@ and 007.
 
 ## User Scenarios & Testing *(mandatory)*
 
-The apply flow has one subject: **one programme** (by name and level), sent to **up to 5
+The apply flow has one subject: **one programme** (by name, level and department), sent to **up to 5
 universities** that offer it, in one application. The **selection** is that programme plus the
 chosen universities. **Saved** is the student's list of favourite programmes, kept on their
 account. The **comparison** is up to 3 programmes side by side, kept on the phone for the session.
@@ -139,9 +164,9 @@ account. The **comparison** is up to 3 programmes side by side, kept on the phon
 On a programme's details (P.1 / AP.1), the student taps "Apply for this programme". That programme
 becomes the subject of their selection, with this university already picked, and the "Pick
 universities" screen (AP.3) opens. It lists every university that offers the same programme (same
-level, same name), the starting one first and tagged "Your pick", each with its location and fee.
-The student ticks up to 5 in total; at 5 the others are disabled with a note (AP.4). "Done · {n}
-of 5 selected" closes the screen.
+level, same name, same department), the starting one first and tagged "Your pick", each with its
+location and fee. The student ticks up to 5 in total; at 5 the others are disabled with a note
+(AP.4). "Done · {n} of 5 selected" closes the screen.
 
 **Why this priority**: Applying to several universities for one programme is the reason for this
 spec; nothing else in the apply flow works without a selection.
@@ -155,9 +180,9 @@ disable with AP.4's note. Untick one: they enable again. Tap Done.
 1. **Given** no selection, **When** the student taps "Apply for this programme" on P.1, **Then** the
    selection holds that programme and that university, and AP.3 opens with it ticked and tagged
    "Your pick".
-2. **Given** AP.3, **Then** it lists only universities offering a programme of the same level with
-   the same name (case and spacing ignored), says how many offer it, and shows the first 5 with
-   "Show {n} more" for the rest.
+2. **Given** AP.3, **Then** it lists only universities offering a programme of the same level and
+   in the same department with the same name (case and spacing ignored), says how many offer it,
+   and shows the first 5 with "Show {n} more" for the rest.
 3. **Given** 5 universities ticked, **Then** AP.4's note shows and every unticked row is disabled;
    **When** one is unticked, **Then** the note goes and the rows enable.
 4. **Given** a programme only one university offers, **Then** AP.3 shows that university alone and
@@ -425,9 +450,13 @@ C.6. Signed in, open Saved → Compare, pick 2: C.3 with those 2.
 - **The selected programme leaves the catalogue**: the selection is cleared with a notice.
 - **A university that offers the programme but isn't in the universities list** (spec 005's
   university 37): it can be picked; its row shows the name with the neutral logo and no location.
-- **One university lists the same programme twice or more** (same name and level, e.g. three
-  "Foundation in Design" records, one with no fee): it shows once in AP.3 with the first record
-  that has a fee (FR-003a).
+- **A university offers the same programme under another department** (same name and level,
+  filed under a different department there; common in the catalogue): it isn't listed in AP.3,
+  because the server accepts one department per application. The student can apply to it in a
+  separate application started from its own programme (Maro, 2026-11-21).
+- **One university lists the same programme twice or more** (same name, level and department,
+  e.g. three "Foundation in Design" records, one with no fee): it shows once in AP.3 with the
+  first record that has a fee (FR-003a).
 - **Programme names that differ only in case or spacing** ("Diploma in accounting " and "Diploma
   in Accounting") count as the same programme.
 - **More than 5 universities offer the programme**: all are listed (with "Show {n} more"); only 5
@@ -460,9 +489,12 @@ C.6. Signed in, open Saved → Compare, pick 2: C.3 with those 2.
 - **FR-001**: P.1's "Apply for this programme" MUST start or extend a selection as User Stories 1
   and 3 describe, for guests and signed-in students alike. It replaces spec 005's Apply
   placeholder (P.6), which is removed.
-- **FR-002**: Two programmes MUST count as the same when their level is the same and their names
-  are equal once case is ignored, leading and trailing spaces are removed and inner spaces are
-  collapsed.
+- **FR-002**: Two programmes MUST count as the same when their level is the same, they sit in the
+  same department and their names are equal once case is ignored, leading and trailing spaces are
+  removed and inner spaces are collapsed. The department is part of the rule because the server
+  accepts one department per application: it checks every university's programme against that one
+  department (Maro, 2026-11-21; PROVISIONAL until the backend checks each university against its
+  own programme's department).
 - **FR-003**: AP.3 MUST list every university offering the selection's programme, the university
   the student started from first ("Your pick"), then the catalogue's university order, each with
   its location and that university's fee for the programme.
@@ -575,9 +607,9 @@ C.6. Signed in, open Saved → Compare, pick 2: C.3 with those 2.
 
 ### Key Entities
 
-- **Selection**: one programme (name, level, field, the record the student started from) and 1–5
-  universities, each with that university's own record of the programme (FR-003a picks it when
-  there are several). Lives on the phone.
+- **Selection**: one programme (name, level, department, field, the record the student started from)
+  and 1–5 universities, each with that university's own record of the programme (FR-003a picks it
+  when there are several). Lives on the phone.
 - **Application draft**: the selection plus full name, country code and phone, for one send.
 - **Saved programme**: a programme record on the student's account; shown with its university and
   fee.
@@ -633,17 +665,20 @@ C.6. Signed in, open Saved → Compare, pick 2: C.3 with those 2.
   for every scenario in this spec (success, already saved, not saved, unknown programme, no
   session, validation errors, duplicate application), before their data layer is written. Capturing
   needs a test account: Maro is asked first (his credentials or a throwaway account).
-- **What the server records as the programme**: one application names one programme record and
-  several universities, while each university has its own record of the programme. Which record
-  (and name) to send, and how the server treats universities whose record differs, MUST be
-  confirmed with a captured response (or with Abeer Education) during the plan.
-- **The country code's meaning** on the application is unconfirmed, and sending it fails today;
-  the application carries the code inside the phone number until the backend confirms
-  (Clarifications, plan).
-- **One application per send** (Clarifications, plan): the dev server keeps one application per
-  student today and replaces it on every send. 006 is built for one record per send, with the
-  list of past applications marked PROVISIONAL; it can't ship until the backend changes and the
-  replies are captured again. Until then, on dev, a second send replaces the first.
+- **What the server records as the programme**: each university has its own record of the
+  programme. Since 2026-11-21 the application carries one department and, for every university,
+  that university's own programme record; the server refuses a record outside the department
+  (research R16).
+- **The country code's meaning** on the application is unconfirmed, and sending any value fails
+  today (400 "Unknown country code"; `Dropdowns/Countries` is empty, 2026-11-21); the application
+  carries the code inside the phone number and leaves the separate code out until the backend
+  gives a valid list (Clarifications, plan).
+- **One application per send** (Clarifications, plan): live on dev since 2026-11-21. Every send
+  creates its own application (an exact repeat creates another; the server doesn't check) and
+  `Application/mine` lists them newest first, an empty list when there are none. The list is no
+  longer PROVISIONAL. Remaining release blockers: the country code (no valid code list; stays
+  unsent), the one-department-per-application rule (PROVISIONAL, Clarifications 2026-11-21) and
+  capturing the new contract on prod.
 - **Prod**: the prod API documentation lists the favourites and programme endpoints since
   2026-11-10; whether prod answers them as dev does is unconfirmed. CLAUDE.md §15's 005 blocker
   stays until it is checked. If prod doesn't answer the favourites endpoint by release, 006 can't

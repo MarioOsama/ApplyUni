@@ -4,67 +4,84 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'past_application_model.freezed.dart';
 part 'past_application_model.g.dart';
 
-/// One record of `Application/mine`, written from the captured object
-/// (`test/fixtures/api/apply/mine_one_200.json`, 2026-11-10; data-model
-/// §2.6; research R8).
+/// One application of `Application/mine`, written from the captured list
+/// (`test/fixtures/api/apply/mine_three_200.json`, 2026-11-21; data-model
+/// §2.6; research R16).
 ///
-/// The ids come as strings (`"programId": "29"`, `"uniId": "1,5"`). The
-/// name, phone and country code are personal data, read but never mapped.
+/// `fullName`, `phone` and `countryCode` (per student, at the top of
+/// `data`), `sheetId`, `department`, `createdDate` and each item's
+/// `universityName` and `universityLogoUrl` are not read: they are
+/// personal, or not needed here.
 @Freezed(toJson: false)
 abstract class PastApplicationModel with _$PastApplicationModel {
   /// Creates a [PastApplicationModel].
   const factory PastApplicationModel({
-    required String id,
-    String? fullName,
-    String? phone,
-    String? countryCode,
-    String? programId,
-    String? programName,
-    String? uniId,
-    String? uniName,
+    required int applicationId,
+    @Default(<PastApplicationItemModel>[]) List<PastApplicationItemModel> items,
   }) = _PastApplicationModel;
 
   const PastApplicationModel._();
 
-  /// Parses one record.
+  /// Parses one application.
   factory PastApplicationModel.fromJson(Map<String, dynamic> json) =>
       _$PastApplicationModelFromJson(json);
 
-  /// The records in the envelope's `data`: one object (what the server
-  /// sends today: one application per student) or a list (**PROVISIONAL**:
-  /// the shape after the backend change, research R8). `null` is no
-  /// record. Anything else throws a [FormatException], which the API
-  /// client turns into a parse failure.
-  static List<PastApplicationModel> listFromData(Object? data) =>
-      switch (data) {
-        null => const [],
-        final Map<String, dynamic> one => [PastApplicationModel.fromJson(one)],
-        final List<dynamic> many => [
-          for (final item in many)
-            if (item is Map<String, dynamic>)
-              PastApplicationModel.fromJson(item)
-            else
-              throw const FormatException('Expected a JSON object'),
-        ],
-        _ => throw const FormatException('Expected an object or a list'),
-      };
+  /// The applications in the envelope's `data`: `data.applications`, newest
+  /// first, `[]` when the student has none. A `data` that is not an object,
+  /// or `applications` missing or not a list, throws a [FormatException],
+  /// which the API client turns into a parse failure.
+  static List<PastApplicationModel> listFromData(Object? data) {
+    if (data is! Map<String, dynamic>) {
+      throw const FormatException('Expected a JSON object');
+    }
+    final applications = data['applications'];
+    if (applications is! List<dynamic>) {
+      throw const FormatException('Expected a list of applications');
+    }
+    return [
+      for (final application in applications)
+        if (application is Map<String, dynamic>)
+          PastApplicationModel.fromJson(application)
+        else
+          throw const FormatException('Expected a JSON object'),
+    ];
+  }
 
-  /// The record as the domain reads it: [programId] parsed (null when
-  /// missing or not a number), [programName] trimmed, and [uniId] split on
-  /// commas, each part trimmed and parsed, bad parts dropped. [uniName] is
-  /// not mapped: names can contain commas, so names come from the
-  /// catalogue.
+  /// The application as the domain reads it. An item without a programme or
+  /// a university id is dropped: it can't take part in a check.
   PastApplication toEntity() => PastApplication(
-    id: id,
-    programmeId: int.tryParse(programId?.trim() ?? ''),
-    programmeName: programName?.trim(),
-    universityIds: [
-      for (final part in (uniId ?? '').split(',')) ?int.tryParse(part.trim()),
+    id: applicationId,
+    items: [
+      for (final item in items)
+        if (item case PastApplicationItemModel(
+          :final programId?,
+          :final universityId?,
+          :final programName,
+        ))
+          PastApplicationItem(
+            programmeId: programId,
+            programmeName: programName?.trim(),
+            universityId: universityId,
+          ),
     ],
   );
 
-  // The name, phone, country code and university names are personal data
-  // (FR-033): nothing but the id is printed.
+  // Only the id: the rest is the student's application (FR-033).
   @override
-  String toString() => 'PastApplicationModel(id: $id)';
+  String toString() => 'PastApplicationModel(id: $applicationId)';
+}
+
+/// One university of a past application.
+@Freezed(toJson: false)
+abstract class PastApplicationItemModel with _$PastApplicationItemModel {
+  /// Creates a [PastApplicationItemModel].
+  const factory PastApplicationItemModel({
+    int? programId,
+    String? programName,
+    int? universityId,
+  }) = _PastApplicationItemModel;
+
+  /// Parses one item.
+  factory PastApplicationItemModel.fromJson(Map<String, dynamic> json) =>
+      _$PastApplicationItemModelFromJson(json);
 }

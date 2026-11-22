@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 /// What sending an application did, when it didn't fail (spec 006,
-/// data-model §2.5, research R7). Failures stay `Failure`s.
+/// data-model §2.5, research R7, R16). Failures stay `Failure`s.
 sealed class ApplyOutcome extends Equatable {
   const ApplyOutcome();
 
@@ -18,7 +18,7 @@ final class ApplicationSent extends ApplyOutcome {
   }) : universityIds = List.unmodifiable(universityIds);
 
   /// The server's id for the application.
-  final String applicationId;
+  final int applicationId;
 
   /// The universities the server says it went to.
   final List<int> universityIds;
@@ -27,9 +27,9 @@ final class ApplicationSent extends ApplyOutcome {
   List<Object?> get props => [applicationId, universityIds];
 }
 
-/// The server answered that some of the universities don't exist any more
-/// (400 "One or more selected universities were not found."). Nothing was
-/// recorded (FR-034).
+/// The server answered that a university or a programme in the send is not
+/// there any more (400 "Invalid items: …university not found." or "…program
+/// not found.", contracts §2.1). Nothing was recorded (FR-034).
 final class UniversitiesGone extends ApplyOutcome {
   /// Creates a [UniversitiesGone].
   const UniversitiesGone();

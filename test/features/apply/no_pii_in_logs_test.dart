@@ -7,6 +7,7 @@ import 'package:apply_uni_app/features/apply/data/models/apply_request_model.dar
 import 'package:apply_uni_app/features/apply/data/models/past_application_model.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/applicant_prefill.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/application_draft.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/apply_item.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_params.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/apply_form_state.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/full_name_input.dart';
@@ -41,9 +42,11 @@ void main() {
     final params = ApplyParams(
       fullName: name,
       phoneE164: phoneE164,
-      programmeId: 29,
-      programmeName: 'Diploma in Accounting',
-      universityIds: const [1, 5],
+      departmentId: 1,
+      items: const [
+        ApplyItem(programmeId: 29, universityId: 1),
+        ApplyItem(programmeId: 272, universityId: 5),
+      ],
     );
 
     test('the request body shows no name and no phone', () {
@@ -53,11 +56,13 @@ void main() {
 
       expect(redacted['fullName'], Redactor.placeholder);
       expect(redacted['phone'], Redactor.placeholder);
-      expect(redacted['programName'], Redactor.placeholder);
       expectNoSecret('$redacted', secrets);
       // What is not personal stays readable for debugging.
-      expect(redacted['programId'], '29');
-      expect(redacted['universityIds'], [1, 5]);
+      expect(redacted['departmentId'], 1);
+      expect(redacted['items'], [
+        {'programId': 29, 'universityId': 1},
+        {'programId': 272, 'universityId': 5},
+      ]);
     });
 
     test('the raw JSON text of the body keeps no name or phone word', () {
@@ -76,35 +81,39 @@ void main() {
       expectNoSecret(logged, secrets);
     });
 
-    for (final fixtureName in [
-      'mine_one_200',
-      'mine_one_two_universities_200',
-      'mine_list_PROVISIONAL',
-    ]) {
-      test('a `mine` reply ($fixtureName) shows no name and no phone', () {
-        final body = applyFixtureBody(fixtureName)! as Map<String, Object?>;
-        final data = body['data'];
-        final records = [
-          if (data is List) ...data.cast<Map<String, Object?>>(),
-          if (data is Map<String, Object?>) data,
-        ];
-        expect(records, isNotEmpty);
+    for (final fixtureName in ['mine_one_200', 'mine_three_200']) {
+      test(
+        'a `mine` reply ($fixtureName) shows no name, phone or sheet id',
+        () {
+          final body = applyFixtureBody(fixtureName)! as Map<String, Object?>;
+          final data = body['data']! as Map<String, Object?>;
+          final applications = (data['applications']! as List<Object?>)
+              .cast<Map<String, Object?>>();
+          expect(applications, isNotEmpty);
 
-        // The interceptor decodes a JSON text and redacts by key.
-        final logged = jsonEncode(
-          redactor.redact(jsonDecode(jsonEncode(body))),
-        );
+          // The interceptor decodes a JSON text and redacts by key.
+          final logged = jsonEncode(
+            redactor.redact(jsonDecode(jsonEncode(body))),
+          );
 
-        for (final record in records) {
-          final personal = [
-            for (final key in ['fullName', 'phone', 'uniName'])
-              // Per word: a cut at a space must not leave a name readable.
-              ...(record[key]! as String).split(RegExp(r'[\s,]+')),
+          final personal = <String>[
+            // Per word: a cut at a space must not leave a name readable.
+            for (final key in ['fullName', 'phone'])
+              ...(data[key]! as String).split(RegExp(r'\s+')),
+            for (final application in applications) ...[
+              application['sheetId']! as String,
+              for (final item
+                  in (application['items']! as List<Object?>)
+                      .cast<Map<String, Object?>>()) ...[
+                for (final key in ['programName', 'universityName'])
+                  ...(item[key]! as String).split(RegExp(r'[\s,]+')),
+              ],
+            ],
           ];
           expect(personal, isNotEmpty);
           expectNoSecret(logged, personal.where((w) => w.length > 2));
-        }
-      });
+        },
+      );
     }
   });
 
@@ -141,9 +150,8 @@ void main() {
       final params = ApplyParams(
         fullName: name,
         phoneE164: phoneE164,
-        programmeId: 29,
-        programmeName: 'Diploma in Accounting',
-        universityIds: const [1],
+        departmentId: 1,
+        items: const [ApplyItem(programmeId: 29, universityId: 1)],
       );
 
       expectNoSecret(params.toString(), secrets);
@@ -152,13 +160,18 @@ void main() {
 
     test('PastApplicationModel', () {
       const model = PastApplicationModel(
-        id: 'record-1',
-        fullName: name,
-        phone: phoneE164,
-        programName: 'Diploma in Accounting',
+        applicationId: 6,
+        items: [
+          PastApplicationItemModel(
+            programId: 29,
+            programName: 'Diploma in Accounting',
+            universityId: 1,
+          ),
+        ],
       );
 
       expectNoSecret(model.toString(), secrets);
+      expect(model.toString(), isNot(contains('Accounting')));
     });
 
     test('the form inputs and the form state', () {

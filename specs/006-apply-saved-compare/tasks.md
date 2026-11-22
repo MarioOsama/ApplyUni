@@ -1047,6 +1047,93 @@ C.6.
 
 ---
 
+## Phase 12: The new application contract (2026-11-21)
+
+**Purpose**: the backend changed `Application/*` and the app must follow ([research
+R16](research.md)): one application per send, a body with a department and one programme record per
+university, a real `Application/mine` list, and plain-envelope errors. Maro's decisions
+(2026-11-21): update 006 now; `departmentId` is the subject programme's; AP.3 lists only
+universities whose record is in that department (PROVISIONAL); `countryCode` stays unsent; scenarios
+1, 4 and 5 are rerun on the device. Contracts: API §2.1, §2.2; data model §1.1, §2.4–§2.6. Run after
+Phase 11.
+
+- [X] T087 Fixtures: replace the apply fixtures with the 2026-11-21 captures per API §2.1 and §2.2,
+  in the file shape of `test/fixtures/api/core/` (`{status, headers, body}`; body unchanged), from
+  `~/Projects/apply_uni/api-captures/2026-11-21/`. Add `apply_success_200`, `apply_duplicate_200`,
+  `apply_empty_items_400`, `apply_blank_name_400`, `apply_unknown_university_400`,
+  `apply_unknown_programme_400`, `apply_mismatch_400`, `apply_mixed_department_400`,
+  `apply_country_code_400`, `apply_old_body_400`, `mine_empty_200`, `mine_one_200`,
+  `mine_three_200`; keep `apply_no_token_401` (2026-11-10). Retire `apply_updated_200`,
+  `apply_country_code_500`, the problem+json 400s, `mine_none_400`, `mine_one_two_universities_200`
+  and `mine_list_PROVISIONAL`. Rewrite `test/fixtures/api/apply/README.md` (source 2026-11-21, a
+  table of fixtures, no PROVISIONAL list). Test: parsing tests in
+  `test/features/apply/apply_fixtures_test.dart` (status, envelope and the fields the app reads for
+  each fixture).
+  *Implement (2026-11-21)*: 14 fixtures from the 2026-11-21 captures (dev, dev-errors); 7 retired; README rewritten.
+
+- [X] T088 Data models and data source: `ApplyRequestModel` (the new body: `fullName`, `phone`,
+  `departmentId`, `items`; no `countryCode` key at all), `SubmitApplicationResponseModel`
+  (`applicationId: int`, `items[{programId, programName, universityId, universityName}]`; `sheetId`,
+  `departmentId`, `createdDate` read, not mapped), the `mine` models (`data.applications`, each with
+  `applicationId`, `items`), in `features/apply/data/models/`;
+  `ApplyRemoteDataSource.getPastApplications` parses `data.applications` and the 400 "No application
+  yet." branch is removed. `toString` of every model names no personal value (FR-033). Tests: model
+  tests and `test/features/apply/data/apply_remote_data_source_test.dart` against the new fixtures
+  (the request body has no `countryCode` key).
+  *Implement (2026-11-21)*: `countryCode` key absent; `mine` parsed from `data.applications`; the 400 "No application yet." branch removed.
+
+- [X] T089 Domain: `ApplyItem(programmeId, universityId)`, `ApplyParams` (`departmentId`, `items`),
+  `ApplicationSent.applicationId: int`, `PastApplication` with `PastApplicationItem` list,
+  `DuplicateCheck.seenRecordIds: Set<int>` (DM §2.4–§2.6), in `features/apply/domain/entities/`.
+  Tests: the entity and use-case tests under `test/features/apply/domain/` updated.
+  *Implement (2026-11-21)*: `ApplyItem`; int application ids throughout; `PastApplication` with items.
+
+- [X] T090 Repository error mapping per API §2.1 in
+  `features/apply/data/repositories/apply_repository_impl.dart`: 200 → `ApplicationSent`;
+  "Invalid items: …university not found." / "…program not found." → `UniversitiesGone`; "Full name
+  is required." → `ValidationFailure` keyed `fullName`; "Select at least one program and
+  university." → `ValidationFailure` keyed `universities`; other 400s and 5xx → `ServerFailure`; the
+  problem+json 400 mapping kept. Test: `test/features/apply/data/apply_repository_impl_test.dart`,
+  one case per captured fixture.
+  *Implement (2026-11-21)*: "Invalid items: … not found." → `UniversitiesGone`; "Full name is required." → `fullName`; "Select at least one …" → `universities` (Review shows the generic send error); the rest → `ServerFailure`.
+
+- [X] T091 The programme key gains the department (DM §1.1): `ProgrammeKey` in
+  `features/apply/domain/programme_key.dart`, `FindOfferingsUseCase`, `SelectionStore`, the refresh
+  and AP.2's switch follow; Review builds `ApplyParams` from `selection.subject.departmentId` and
+  each offering's own programme (`offering.programme.id`, `offering.universityId`). Tests in
+  `test/features/apply/`: a mixed-department pair (BSc (Hons) Computer Science: programme 45 at
+  university 1 in department 6 vs programme 1784 at university 19 in department 30) is not offered
+  together; switching to the same name in another department asks first (AP.2); the send body
+  carries the subject's department and one programme per university.
+  *Implement (2026-11-21)*: `ProgrammeKey` gains `departmentId`; offerings, refresh, start and switch follow; duplicate and lost-reply checks still match by name (and level) only.
+
+- [X] T092 Duplicate and lost-reply checks per item (R16, DM §2.6): "already applied" matches each
+  item's normalised programme name (and its level when the catalogue answers) with a selected
+  university; the lost-reply check opens Sent only for an application not in `seenRecordIds` whose
+  items cover every selected university with the selection's programme name. Tests: the use-case
+  and `ReviewCubit` tests updated, plus one through the real repository with `mine_three_200.json`
+  that shows "Already applied" for the right universities (not just that parsing works).
+  *Implement (2026-11-21)*: Per item; end-to-end test `duplicates_end_to_end_test.dart` from `mine_three_200.json`.
+
+- [X] T093 Dev previews and the remaining fallout: `lib/app/dev/apply/` stubs, the DI, strings that
+  mention the old rule, docs and READMEs (`docs/design/apply/README.md`). Full checks: analyze,
+  format, tokens, `fvm flutter test --exclude-tags golden`, goldens, coverage (T083's gates).
+  *Implement (2026-11-21)*: Analyze, format, tokens clean; 7276 tests and 8 goldens pass; coverage domain + data 98.2 %, blocs 99.5 % (apply blocs 100 %).
+
+- [X] T094 Device recheck: quickstart scenarios 1, 4 and 5 in EN and AR at 360 × 640 with text
+  scale 1.3, with a new throwaway account (Maro, 2026-11-21) and at most 3 real sends; masked
+  dumps where the name or phone shows (as T084). Record the results in `quickstart.md`. iOS stays
+  open (no simulator on Linux).
+  *Implement (2026-11-21)*: scenarios 1 (EN), 4 and 5 (AR, 360 × 640, 1.3) and the department check PASS; 3 of 3 sends accepted with the new body; no 400, crash or overflow in logcat (quickstart.md, "Recheck after Phase 12").
+
+- [X] T095 CLAUDE.md §15 and the constitution sync, and the backend note (status only, no rule
+  change): §15's 006 blocker paragraph and a changelog line (stays v1.15);
+  `.specify/memory/constitution.md` mirrors it (v1.15.2); `backend-note.md` gains "The new
+  contract, 2026-11-21".
+  *Notes*: done 2026-11-21 with the docs update.
+
+---
+
 ## Dependencies & execution order
 
 ### Phases
@@ -1061,6 +1148,8 @@ C.6.
 - **US7 (Phase 9)**: after Phase 2 only; independent of the apply stories.
 - **US8 (Phase 10)**: after Phase 2; T076 (F.2) needs US7.
 - **Polish (Phase 11)**: after the stories it covers.
+- **Phase 12 (the new application contract)**: after Phase 11; T087 → T088 → T089/T090 → T091 →
+  T092 → T093 → T094.
 
 ### Within a story
 
@@ -1090,8 +1179,9 @@ Phases 1–5 (US1, US2, US4). Stop and validate quickstart scenario 1 on dev.
 
 ## Notes
 
-- Release blockers (CLAUDE.md §15): the backend's one-application-per-send change with a real
-  `mine` list capture (replaces `mine_list_PROVISIONAL.json`), and `countryCode`'s meaning;
-  prod answering `Wishlist` and `programs`.
+- Release blockers (CLAUDE.md §15), as of 2026-11-21: `countryCode` (no valid code list), the
+  one-department-per-application rule (PROVISIONAL), and capturing the new application contract
+  on prod; prod answering `Wishlist` (untested with an account). The one-application-per-send
+  change and the `mine` list are live on dev (Phase 12).
 - Commit only when Maro asks; Conventional Commits (`feat(apply): …`, `feat(saved): …`,
   `feat(compare): …`, `test(…)`, `docs(006): …`).

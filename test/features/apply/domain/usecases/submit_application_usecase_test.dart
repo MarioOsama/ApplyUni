@@ -1,6 +1,7 @@
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/apply_item.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_outcome.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_params.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/submit_application_usecase.dart';
@@ -14,9 +15,11 @@ import '../../apply_mocks.dart';
 final ApplyParams _params = ApplyParams(
   fullName: 'Layla Hassan',
   phoneE164: '+201012345678',
-  programmeId: 29,
-  programmeName: 'Diploma in Accounting',
-  universityIds: const [1, 5],
+  departmentId: 1,
+  items: const [
+    ApplyItem(programmeId: 29, universityId: 1),
+    ApplyItem(programmeId: 272, universityId: 5),
+  ],
 );
 
 void main() {
@@ -35,7 +38,7 @@ void main() {
     submit = SubmitApplicationUseCase(repository, connectivity);
     when(() => repository.submit(_params)).thenAnswer(
       (_) async => Right(
-        ApplicationSent(applicationId: 'a', universityIds: const [1, 5]),
+        ApplicationSent(applicationId: 1, universityIds: const [1, 5]),
       ),
     );
   });

@@ -200,6 +200,50 @@ void main() {
     expect(_ids(offerings), isNot(contains(6)));
   });
 
+  group('one name in two departments (research R16)', () {
+    const name = 'Bachelor of Science (Honours) in Computer Science';
+    final at1 = ApplySamples.programme(
+      id: 45,
+      name: name,
+      levelId: 5,
+      departmentId: 6,
+    );
+    final at19 = ApplySamples.programme(
+      id: 1784,
+      universityId: 19,
+      name: name,
+      levelId: 5,
+      departmentId: 30,
+    );
+    final also6 = ApplySamples.programme(
+      id: 77,
+      universityId: 21,
+      name: name,
+      levelId: 5,
+      departmentId: 6,
+    );
+
+    setUp(() => search([at1, at19, also6]));
+
+    test('programme 45 (department 6): university 1 and the other '
+        'department 6 record, never 19', () async {
+      final offerings = found(
+        await useCase(FindOfferingsParams(subject: at1, startUniversityId: 1)),
+      );
+      expect(_ids(offerings), [1, 21]);
+    });
+
+    test('programme 1784 (department 30): university 19 alone', () async {
+      final offerings = found(
+        await useCase(
+          FindOfferingsParams(subject: at19, startUniversityId: 19),
+        ),
+      );
+      expect(_ids(offerings), [19]);
+      expect(offerings.single.programme.id, 1784);
+    });
+  });
+
   test("the subject's own university is listed even if the search missed "
       'it', () async {
     search([ApplySamples.programme(id: 92, universityId: 21)]);

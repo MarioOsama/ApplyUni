@@ -4,6 +4,7 @@ import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/core/utils/phone_rules.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/application_draft.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/apply_item.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_outcome.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_params.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/selection.dart';
@@ -282,7 +283,8 @@ class ReviewCubit extends Cubit<ReviewState> {
   };
 
   // The details go back to the form, marked (FR-016); a rejected list of
-  // universities is a failure here, the app having checked it (R7).
+  // universities (the `universities` key, R16) is a failure here, the app
+  // having checked it.
   ReviewState _rejected(Iterable<String> keys) {
     final fields = {
       for (final key in keys)
@@ -306,9 +308,12 @@ class ReviewCubit extends Cubit<ReviewState> {
     return ApplyParams(
       fullName: name.trimmed,
       phoneE164: phone,
-      programmeId: selection.subject.id,
-      programmeName: selection.subject.name,
-      universityIds: [for (final o in selection.universities) o.universityId],
+      // Every item is checked against this one department (contracts §2.1).
+      departmentId: selection.subject.departmentId,
+      items: [
+        for (final o in selection.universities)
+          ApplyItem(programmeId: o.programme.id, universityId: o.universityId),
+      ],
     );
   }
 

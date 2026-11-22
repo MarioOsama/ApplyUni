@@ -73,4 +73,23 @@ void main() {
     ]);
     expect(selection.current, before);
   });
+
+  test('a record that moved to another department is not taken: the '
+      'university keeps the record it had (research R16)', () {
+    selection.start(ApplySamples.selection([1, 2]));
+    final before = selection.current;
+    useCase([
+      ApplySamples.offering(
+        2,
+        programme: ApplySamples.programme(
+          id: 999,
+          universityId: 2,
+          universityName: 'University 2',
+          departmentId: 30,
+        ),
+      ),
+    ]);
+    expect(selection.current, before);
+    expect(selection.current!.universities[1].programme.id, 102);
+  });
 }

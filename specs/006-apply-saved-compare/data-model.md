@@ -8,10 +8,12 @@ Anything holding personal data overrides `toString` to hide it (FR-033).
 
 ### 1.1 Programme key (FR-002)
 
-`ProgrammeKey(normalisedName, levelId)`: `normalisedName` = name trimmed, inner whitespace runs
-collapsed to one space, lower-cased (`toLowerCase()`, no locale). Two programmes are "the same"
-when their keys are equal. Lives in `features/apply/domain/` (`programme_key.dart`); compare and
-saved don't need it.
+`ProgrammeKey(normalisedName, levelId, departmentId)`: `normalisedName` = name trimmed, inner
+whitespace runs collapsed to one space, lower-cased (`toLowerCase()`, no locale). Two programmes are
+"the same" when their keys are equal. The department is part of the key because the server accepts
+one department per application (Maro, 2026-11-21, **PROVISIONAL** until the backend checks each item
+against its own programme's department; research R16). Lives in `features/apply/domain/`
+(`programme_key.dart`); compare and saved don't need it.
 
 ## 2. Apply (`features/apply/`)
 
@@ -62,38 +64,46 @@ when `ownerUserId` ≠ the signed-in student.
 |---|---|---|
 | `fullName` | `fullName` | trimmed |
 | `phoneE164` | `phone` | `+{dial}{digits}`, digits per 003's `phone_rules` (leading 0 dropped) |
-| `programmeId` | `programId` | `subject.id.toString()`; always sent |
-| `programmeName` | `programName` | `subject.name`; always sent |
-| `universityIds` | `universityIds` | selection order |
-| — | `countryCode` | **never sent** (R2) |
+| `departmentId` | `departmentId` | `selection.subject.departmentId` |
+| `items` | `items` | one `ApplyItem(programmeId, universityId)` per picked university, from `offering.programme.id` and `offering.universityId`, in selection order |
+| — | `countryCode` | the key is left out (R16) |
 
 ### 2.5 `ApplyOutcome`
 
-`sent(applicationId, universityIds)` · `universitiesGone` · `notSentOffline` (implement, T042:
+`sent(applicationId: int, universityIds)` · `universitiesGone` · `notSentOffline` (implement, T042:
 offline before sending, nothing sent, AP.12; a `NetworkFailure` is a send that failed on the way,
-AP.11) · (failures stay `Failure`s:
-`ValidationFailure(fieldErrors)` with keys `fullName`, `phone`, `universityIds`; `ServerFailure`;
-`NetworkFailure`; `TimeoutFailure`; `UnauthorizedFailure`).
+AP.11) · (failures stay `Failure`s: `ValidationFailure(fieldErrors)` with keys `fullName`,
+`universities` (and the problem+json keys, kept); `ServerFailure`; `NetworkFailure`;
+`TimeoutFailure`; `UnauthorizedFailure`; the mapping is contracts §2.1).
 
-`SubmitApplicationResponseModel` (captured): `id: String`, `uniId: String`, `uniName: String?`,
-`updated: bool?`. Only `id` and `uniId` are used.
+`SubmitApplicationResponseModel` (captured 2026-11-21): `applicationId: int`, `items[{programId,
+programName, universityId, universityName}]`. Only `applicationId` and the items' `universityId`
+are used; `sheetId`, `departmentId` and `createdDate` are read but not mapped.
 
-### 2.6 `PastApplication` (PROVISIONAL list)
+### 2.6 `PastApplication`
 
-| Field | Type | From (captured object) |
+`PastApplication { id: int, items: List<PastApplicationItem> }`
+
+| Field | Type | From (`applications[]`) |
 |---|---|---|
-| `id` | `String` | `id` (GUID) |
-| `programmeId` | `int?` | `programId` (string) parsed; null if missing or not a number |
-| `programmeName` | `String?` | `programName`, trimmed |
-| `universityIds` | `List<int>` | `uniId` split on `,`, trimmed, parsed; bad parts dropped |
+| `id` | `int` | `applicationId` |
+| `items` | `List<PastApplicationItem>` | `items`; an item whose ids are missing is dropped |
 
-`fullName`, `phone`, `countryCode`, `uniName` are read by the DTO but not mapped (not needed;
-personal). `PastApplicationsModel`: `data` as a list **or** one object; 400 `"No application
-yet."` → `[]`. The list shape is PROVISIONAL (research R8).
+`PastApplicationItem { programmeId: int, programmeName: String?, universityId: int }`: `programId`,
+`programName` (trimmed), `universityId`.
+
+`fullName`, `phone`, `countryCode`, `sheetId`, `department`, `createdDate`, `universityName` and
+`universityLogoUrl` are not mapped (personal, or not needed; `sheetId` looks like a per-student
+identifier and is never logged). `PastApplicationsModel`: `data.applications` (`[]` when none).
 
 `DuplicateCheck`: `alreadyApplied: Set<int>` (university ids), `checked: bool` (false when the
-list couldn't load), `seenRecordIds: Set<String>` (the baseline for the lost-reply check: a
-record in it never counts as "the send arrived"; research R8).
+list couldn't load), `seenRecordIds: Set<int>` (the baseline for the lost-reply check: a record in
+it never counts as "the send arrived"; research R8, R16).
+
+The duplicate check matches per item: the item's normalised programme name equals the subject's
+(and the item programme's level matches when the catalogue answers) and its university is
+selected. The lost-reply check: a record not seen before whose items cover every selected
+university with the selection's programme name.
 
 ## 3. Saved (`features/saved/`)
 

@@ -110,6 +110,43 @@ void main() {
       ),
       StartOutcome.differentProgramme,
     );
+    // Same name and level in another department: another programme too
+    // (research R16).
+    expect(
+      await useCase(
+        ApplySamples.programme(id: 72, universityId: 2, departmentId: 30),
+      ),
+      StartOutcome.differentProgramme,
+    );
+    expect(ids(), [1]);
+  });
+
+  test('programme 45 (department 6) selected, programme 1784 (same name '
+      'and level, department 30) opened: asks first (AP.2)', () async {
+    const name = 'Bachelor of Science (Honours) in Computer Science';
+    expect(
+      await useCase(
+        ApplySamples.programme(
+          id: 45,
+          name: name,
+          levelId: 5,
+          departmentId: 6,
+        ),
+      ),
+      StartOutcome.started,
+    );
+    expect(
+      await useCase(
+        ApplySamples.programme(
+          id: 1784,
+          universityId: 19,
+          name: name,
+          levelId: 5,
+          departmentId: 30,
+        ),
+      ),
+      StartOutcome.differentProgramme,
+    );
     expect(ids(), [1]);
   });
 

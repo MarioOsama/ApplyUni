@@ -399,13 +399,12 @@ least 2026-11-13 (read-only check; it answered `401` on 2026-11-05).
 005's prod catalogue blocker is cleared: prod serves `departments`, `degrees` and `programs`
 (read-only check, 2026-11-13).
 
-Blocker for 006's prod release: the server keeps one application per student and replaces it on
-every `Application/apply` (dev, 2026-11-10), and any send carrying `countryCode` fails with 500.
-The backend team is asked to keep one application per send, listed by `Application/mine`; 006
-builds against that list as `PROVISIONAL` and ships only once it is live and captured again.
-Rechecked on dev 2026-11-13: still one application per student (a second programme replaces the
-first), and every `countryCode` value fails with 500, letter codes included. Prod's `Wishlist`
-exists (`401` without a session) but is untested with an account.
+Blocker for 006's prod release: the server now keeps one application per send and lists them in
+`Application/mine` (dev, 2026-11-21; the request takes a department and one programme per
+university). Still open: `countryCode` (every value answers 400 "Unknown country code";
+`Dropdowns/Countries` is empty), the one-department-per-application rule the app follows meanwhile
+(`PROVISIONAL`), and capturing the new contract on prod. Prod's `Wishlist` exists (`401` without a
+session) but is untested with an account.
 
 Blocker for 009/010: Apple requires in-app account deletion for any app that allows sign-up.
 The backend team is building the endpoint; 010 can't ship without it. Since 2026-11-05 the dev
@@ -416,6 +415,9 @@ endpoint.
 
 ## Changelog
 
+- 2026-11-21 — status only, no rule change (stays v1.15): §15's 006 blocker updated after the
+  backend's new application contract (one application per send, listed by `mine`); what stays
+  open. Approved by Maro.
 - 2026-11-13 — status only, no rule change (stays v1.15): §15 clears 003's guest blocker (prod
   answers `Universities` without a session) and 005's prod catalogue blocker (prod serves
   `departments`, `degrees`, `programs`), both checked read-only on prod; row 005 lists them

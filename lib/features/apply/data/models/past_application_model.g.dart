@@ -9,12 +9,20 @@ part of 'past_application_model.dart';
 _PastApplicationModel _$PastApplicationModelFromJson(
   Map<String, dynamic> json,
 ) => _PastApplicationModel(
-  id: json['id'] as String,
-  fullName: json['fullName'] as String?,
-  phone: json['phone'] as String?,
-  countryCode: json['countryCode'] as String?,
-  programId: json['programId'] as String?,
+  applicationId: (json['applicationId'] as num).toInt(),
+  items:
+      (json['items'] as List<dynamic>?)
+          ?.map(
+            (e) => PastApplicationItemModel.fromJson(e as Map<String, dynamic>),
+          )
+          .toList() ??
+      const <PastApplicationItemModel>[],
+);
+
+_PastApplicationItemModel _$PastApplicationItemModelFromJson(
+  Map<String, dynamic> json,
+) => _PastApplicationItemModel(
+  programId: (json['programId'] as num?)?.toInt(),
   programName: json['programName'] as String?,
-  uniId: json['uniId'] as String?,
-  uniName: json['uniName'] as String?,
+  universityId: (json['universityId'] as num?)?.toInt(),
 );

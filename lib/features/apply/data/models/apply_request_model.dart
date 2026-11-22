@@ -4,31 +4,36 @@ import 'package:json_annotation/json_annotation.dart';
 part 'apply_request_model.g.dart';
 
 /// The body of `POST /api/Application/apply` (spec 006, contracts/
-/// apply-saved-api.md §2.1), as captured on 2026-11-10
-/// (`apply_app_body_200`, research R1): exactly these five keys.
+/// apply-saved-api.md §2.1; research R16), as captured on 2026-11-21
+/// (`apply_success_200`): `fullName`, `phone`, `departmentId` and one
+/// [ApplyRequestItemModel] per university.
 ///
-/// There is **no `countryCode` key**: any send carrying it answers 500, so
-/// the code goes inside [phone] (research R2; Maro, 2026-11-10).
-/// [programId] and [programName] are always sent: the dev server keeps old
-/// values for fields left out (research R7).
-@JsonSerializable(createFactory: false, includeIfNull: true)
+/// There is **no `countryCode` key at all**, not even a null: every value
+/// the server was given answered 400 "Unknown country code", and
+/// `Dropdowns/Countries` is empty, so the code goes inside [phone] (R16;
+/// Maro, 2026-11-21).
+@JsonSerializable(createFactory: false, explicitToJson: true)
 class ApplyRequestModel {
   /// Creates an [ApplyRequestModel].
   const ApplyRequestModel({
     required this.fullName,
     required this.phone,
-    required this.programId,
-    required this.programName,
-    required this.universityIds,
+    required this.departmentId,
+    required this.items,
   });
 
   /// Builds the body from [params].
   factory ApplyRequestModel.fromParams(ApplyParams params) => ApplyRequestModel(
     fullName: params.fullName.trim(),
     phone: params.phoneE164,
-    programId: params.programmeId.toString(),
-    programName: params.programmeName,
-    universityIds: params.universityIds,
+    departmentId: params.departmentId,
+    items: [
+      for (final item in params.items)
+        ApplyRequestItemModel(
+          programId: item.programmeId,
+          universityId: item.universityId,
+        ),
+    ],
   );
 
   /// The full name, trimmed.
@@ -37,19 +42,37 @@ class ApplyRequestModel {
   /// The full international number, `+{code}{digits}`.
   final String phone;
 
-  /// The programme record's id, as a string (the server's type).
-  final String programId;
+  /// The department of the programme the student started from; the server
+  /// checks every item against it (R16).
+  final int departmentId;
 
-  /// The programme record's name.
-  final String programName;
-
-  /// The picked universities, in the order picked.
-  final List<int> universityIds;
+  /// One entry per university, in the order picked.
+  final List<ApplyRequestItemModel> items;
 
   /// The JSON body.
   Map<String, dynamic> toJson() => _$ApplyRequestModelToJson(this);
 
   // The name and the phone are personal data (FR-033).
   @override
-  String toString() => 'ApplyRequestModel(…)';
+  String toString() => 'ApplyRequestModel(items: ${items.length})';
+}
+
+/// One university in the send, with its own record of the programme
+/// (programme ids are per university; research R16).
+@JsonSerializable(createFactory: false)
+class ApplyRequestItemModel {
+  /// Creates an [ApplyRequestItemModel].
+  const ApplyRequestItemModel({
+    required this.programId,
+    required this.universityId,
+  });
+
+  /// This university's programme record.
+  final int programId;
+
+  /// The university's catalogue id.
+  final int universityId;
+
+  /// The JSON object.
+  Map<String, dynamic> toJson() => _$ApplyRequestItemModelToJson(this);
 }

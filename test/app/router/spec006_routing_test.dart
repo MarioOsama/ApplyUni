@@ -19,6 +19,7 @@ import 'package:apply_uni_app/core/network/api_endpoints.dart';
 import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/apply_item.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_outcome.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_params.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/duplicate_check.dart';
@@ -70,9 +71,8 @@ void main() {
       ApplyParams(
         fullName: 'x',
         phoneE164: '+20',
-        programmeId: 1,
-        programmeName: 'x',
-        universityIds: const [1],
+        departmentId: 1,
+        items: const [ApplyItem(programmeId: 1, universityId: 1)],
       ),
     );
   });
@@ -230,7 +230,7 @@ void main() {
     testWidgets('Sent → back exits to Explore, not Review', (tester) async {
       when(() => submit(any())).thenAnswer(
         (_) async => Right(
-          ApplicationSent(applicationId: 'a', universityIds: const [1, 2]),
+          ApplicationSent(applicationId: 1, universityIds: const [1, 2]),
         ),
       );
       app.startSelection([1, 2]);

@@ -5,7 +5,7 @@
   },
   "body": {
     "success": false,
-    "message": "One or more selected universities were not found.",
+    "message": "Invalid items: (programId 29, universityId 99999): university not found.",
     "data": null
   }
 }

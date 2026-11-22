@@ -1,4 +1,3 @@
-import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/network/api_client.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
 import 'package:apply_uni_app/features/apply/data/models/apply_request_model.dart';
@@ -18,7 +17,7 @@ class ApplyRemoteDataSource {
 
   /// Sends one application (`POST Application/apply`). The default 30 s
   /// wait is enough: every captured send answered in under 1.3 s (research
-  /// R7).
+  /// R7, R16).
   Future<SubmitApplicationResponseModel> submit(ApplyRequestModel request) =>
       _client.post(
         ApiEndpoints.applicationApply,
@@ -26,30 +25,14 @@ class ApplyRemoteDataSource {
         parse: (json) => SubmitApplicationResponseModel.fromJson(_asMap(json)),
       );
 
-  /// The server's message when the student has no application yet.
-  static const String noApplicationMessage = 'No application yet.';
-
-  /// The student's past applications (`GET Application/mine`).
-  ///
-  /// The server answers 400 "No application yet." when there is none; that
-  /// is an empty list, not a failure (research R8). Every other 400 and
-  /// every other failure is thrown as the client maps it. The list shape is
-  /// PROVISIONAL: `data` may be one object or a list.
-  Future<List<PastApplicationModel>> getPastApplications() async {
-    try {
-      return await _client.get(
-        ApiEndpoints.applicationMine,
-        parse: PastApplicationModel.listFromData,
-      );
-    } on ServerException catch (e) {
-      if (e.statusCode == 400 &&
-          e.message?.trim().toLowerCase() ==
-              noApplicationMessage.toLowerCase()) {
-        return const [];
-      }
-      rethrow;
-    }
-  }
+  /// The student's past applications, newest first (`GET Application/mine`,
+  /// contracts §2.2). A student with none gets 200 and an empty list (there
+  /// is no 400 "No application yet." any more; research R16). Every failure
+  /// is thrown as the client maps it.
+  Future<List<PastApplicationModel>> getPastApplications() => _client.get(
+    ApiEndpoints.applicationMine,
+    parse: PastApplicationModel.listFromData,
+  );
 
   // The parser hands over `Object?`. Anything but a JSON object throws here,
   // and the client turns that into a ParseException.

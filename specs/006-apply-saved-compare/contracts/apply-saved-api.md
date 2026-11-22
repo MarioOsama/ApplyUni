@@ -1,7 +1,8 @@
 # Contract: server calls for spec 006
 
-Every reply below was captured on the dev server on 2026-11-10 (`../api-samples-2026-11-10.json`)
-unless marked **PROVISIONAL**. Envelope handling stays in `core/network/` (003's
+Every reply below was captured on the dev server: the saved (wishlist) and catalogue ones on
+2026-11-10 (`../api-samples-2026-11-10.json`), the apply ones on 2026-11-21 (§2), unless marked
+**PROVISIONAL**. Envelope handling stays in `core/network/` (003's
 `ApiResponseParser`); repositories map failures and the named 400 messages below. All calls need
 a session (`401`, empty body, without one → 003's expiry handling).
 
@@ -31,47 +32,64 @@ Fixtures (`test/fixtures/api/saved/`): `wishlist_list_empty_200.json`,
 
 ## 2. Apply (`features/apply/data/`)
 
+The apply contract changed on 2026-11-21 (research R16): captured on the dev server in
+`~/Projects/apply_uni/api-captures/2026-11-21/` (dev, dev-by-id, dev-errors). Prod is not
+captured yet (release blocker).
+
 ### 2.1 Send
 
 `POST /api/Application/apply`, JSON:
 
 ```json
-{ "fullName": "…", "phone": "+201012345678", "programId": "29",
-  "programName": "Diploma in Accounting", "universityIds": [1, 5, 6] }
+{ "fullName": "…", "phone": "+201012345678", "departmentId": 1,
+  "items": [ { "programId": 29, "universityId": 1 }, { "programId": 272, "universityId": 7 } ] }
 ```
 
-`countryCode` is never sent (500 on the server, research R2).
+`departmentId` is the department of the programme the student started from (the selection's
+subject); each item names that university's own programme record, in selection order. The
+`countryCode` key is left out: every value answers 400 "Unknown country code '<v>'" and
+`Dropdowns/Countries` is empty (R16). The server checks every item against the one department
+(400 "program does not belong to department N"), which is why AP.3 lists only universities whose
+record is in the subject's department (data-model §1.1, PROVISIONAL).
 
-This exact body was captured on 2026-11-10 (`apply_app_body_200`, research R1): 200,
-`uniId: "1,5"`.
+Every send creates a new application, an exact repeat included.
 
 | Reply | Maps to |
 |---|---|
-| 200 `data: {id, uniId, uniName, updated}` | `ApplyOutcome.sent` |
-| 400 problem+json `errors: {FullName?, Phone?, UniversityIds?}` | `ValidationFailure`, keys lower-camel |
-| 400 `"One or more selected universities were not found."` | `ApplyOutcome.universitiesGone` |
-| 5xx | `ServerFailure` |
+| 200 `data: {applicationId, items[…]}` | `ApplicationSent(applicationId: int, universityIds from items)` |
+| 400 "Invalid items: (…): university not found." or "…: program not found." | `UniversitiesGone` (FR-034; Review refreshes and names what went) |
+| 400 "Full name is required." | `ValidationFailure` keyed `fullName` |
+| 400 "Select at least one program and university." | `ValidationFailure` keyed `universities` |
+| other 400s ("does not belong to …", "Unknown country code …") and 5xx | `ServerFailure` |
+| 400 problem+json (not seen since the change; kept) | `ValidationFailure`, keys lower-camel |
 
-Fixtures (`test/fixtures/api/apply/`): `apply_success_200.json` (from `apply_app_body_200`: the
-app's exact body, two universities), `apply_updated_200.json` (two, `updated: true`), `apply_empty_body_400.json`,
-`apply_no_universities_400.json`, `apply_blank_name_400.json`,
-`apply_unknown_university_400.json`, `apply_country_code_500.json`, `apply_no_token_401.json`.
+Errors are the plain envelope `{success: false, message, data: null}`; the message is matched,
+never shown (the UI shows its own localized text).
 
-### 2.2 Past applications — **PROVISIONAL list**
+Fixtures (`test/fixtures/api/apply/`, from the 2026-11-21 captures): `apply_success_200.json`,
+`apply_duplicate_200.json`, `apply_empty_items_400.json`, `apply_blank_name_400.json`,
+`apply_unknown_university_400.json`, `apply_unknown_programme_400.json`,
+`apply_mismatch_400.json`, `apply_mixed_department_400.json`, `apply_country_code_400.json`,
+`apply_old_body_400.json`, `apply_no_token_401.json` (kept from 2026-11-10).
+
+Retired with the old contract: `apply_updated_200`, `apply_country_code_500`, the problem+json
+400s, `mine_none_400`, `mine_one_two_universities_200`, `mine_list_PROVISIONAL`.
+
+### 2.2 Past applications
 
 `GET /api/Application/mine`
 
 | Reply | Maps to |
 |---|---|
-| 200 `data: {id, fullName, phone, countryCode, programId, programName, uniId, uniName}` (captured) | `[PastApplication]` |
-| 200 `data: [ {…same…} ]` (**PROVISIONAL**, after the backend change) | `[PastApplication, …]` |
-| 400 `"No application yet."` (captured) | `[]` |
-| other failures | `Failure` (the duplicate check is skipped) |
+| 200 `data: {fullName, phone, countryCode, applications: [ {applicationId, sheetId, department, createdDate, items[…]} ]}` | `[PastApplication]` (newest first) |
+| 200 `applications: []` | `[]` |
+| failures | `Failure` (the duplicate check is skipped) |
 
-Fixtures (`test/fixtures/api/apply/`): `mine_none_400.json`, `mine_one_200.json` (from
-`mine_after_app_body_200`),
-`mine_one_two_universities_200.json`, `mine_list_PROVISIONAL.json` (two captured objects in an
-array, with a `PROVISIONAL` note in `README.md`).
+Fixtures (`test/fixtures/api/apply/`): `mine_empty_200.json`, `mine_one_200.json`,
+`mine_three_200.json`.
+
+`GET /api/Application/{id}` (new, the same shape as one application) is not used by 006; spec 007
+will.
 
 ## 3. Catalogue: programme search (`features/catalogue/data/`)
 

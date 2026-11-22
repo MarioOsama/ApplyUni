@@ -15,15 +15,20 @@ import '../../apply_mocks.dart';
 import '../../apply_samples.dart';
 
 PastApplication _past(
-  String id, {
+  int id, {
   String? name = 'Diploma in Accounting',
-  int? programmeId,
+  int programmeId = 29,
   List<int> universities = const [1],
 }) => PastApplication(
   id: id,
-  programmeId: programmeId,
-  programmeName: name,
-  universityIds: universities,
+  items: [
+    for (final universityId in universities)
+      PastApplicationItem(
+        programmeId: programmeId,
+        programmeName: name,
+        universityId: universityId,
+      ),
+  ],
 );
 
 void main() {
@@ -59,10 +64,10 @@ void main() {
         ),
       );
 
-  test('a record with the same name contributes all its universities, '
+  test('an application with the same name contributes all its universities, '
       'selected or not', () async {
     loads([
-      _past('a', universities: [1, 7]),
+      _past(1, universities: [1, 7]),
     ]);
 
     final check = await useCase(ApplySamples.selection([1, 2]));
@@ -75,15 +80,15 @@ void main() {
 
   test('case and spacing in the name are ignored', () async {
     loads([
-      _past('a', name: '  diploma   IN accounting '),
+      _past(1, name: '  diploma   IN accounting '),
     ]);
     expect((await useCase(ApplySamples.selection())).alreadyApplied, {1});
   });
 
   test('another name does not count; a missing name neither', () async {
     loads([
-      _past('a', name: 'Diploma in Business'),
-      _past('b', name: null),
+      _past(1, name: 'Diploma in Business'),
+      _past(2, name: null),
     ]);
     expect((await useCase(ApplySamples.selection())).alreadyApplied, isEmpty);
   });
@@ -91,7 +96,7 @@ void main() {
   test('a record whose universities are all unselected still contributes '
       'its ids', () async {
     loads([
-      _past('a', universities: [5, 6]),
+      _past(1, universities: [5, 6]),
     ]);
     final check = await useCase(ApplySamples.selection([1, 2]));
     expect(check.checked, isTrue);
@@ -100,8 +105,8 @@ void main() {
 
   test('records add up: each university once', () async {
     loads([
-      _past('a', universities: [1]),
-      _past('b', universities: [1, 2]),
+      _past(1, universities: [1]),
+      _past(2, universities: [1, 2]),
     ]);
     final check = await useCase(ApplySamples.selection([1, 2, 3]));
     expect(check.alreadyApplied, {1, 2});
@@ -111,19 +116,19 @@ void main() {
 
   group('the level, through the catalogue', () {
     test('a programme at another level does not count', () async {
-      loads([_past('a', programmeId: 40)]);
+      loads([_past(1, programmeId: 40)]);
       programmeIsAtLevel(40, 3);
       expect((await useCase(ApplySamples.selection())).alreadyApplied, isEmpty);
     });
 
     test('a programme at the same level counts', () async {
-      loads([_past('a', programmeId: 40)]);
+      loads([_past(1, programmeId: 40)]);
       programmeIsAtLevel(40, 6);
       expect((await useCase(ApplySamples.selection())).alreadyApplied, {1});
     });
 
     test('a failed lookup: the name decides', () async {
-      loads([_past('a', programmeId: 40)]);
+      loads([_past(1, programmeId: 40)]);
       when(
         () => catalogue.getProgramme(40, refresh: any(named: 'refresh')),
       ).thenAnswer((_) async => const Left(NetworkFailure()));
@@ -131,7 +136,7 @@ void main() {
     });
 
     test('a lookup that throws: the name decides', () async {
-      loads([_past('a', programmeId: 40)]);
+      loads([_past(1, programmeId: 40)]);
       when(
         () => catalogue.getProgramme(40, refresh: any(named: 'refresh')),
       ).thenThrow(StateError('bug'));
@@ -139,23 +144,73 @@ void main() {
     });
 
     test('a programme the catalogue does not have: the name decides', () async {
-      loads([_past('a', programmeId: 40)]);
+      loads([_past(1, programmeId: 40)]);
       expect((await useCase(ApplySamples.selection())).alreadyApplied, {1});
     });
 
-    test('no programme id: no lookup, the name decides', () async {
-      loads([_past('a')]);
-      expect((await useCase(ApplySamples.selection())).alreadyApplied, {1});
-      verifyNever(
-        () => catalogue.getProgramme(any(), refresh: any(named: 'refresh')),
+    test(
+      "the level is checked per item, with each item's own programme",
+      () async {
+        loads([
+          PastApplication(
+            id: 1,
+            items: const [
+              PastApplicationItem(
+                programmeId: 40,
+                programmeName: 'Diploma in Accounting',
+                universityId: 1,
+              ),
+              PastApplicationItem(
+                programmeId: 41,
+                programmeName: 'Diploma in Accounting',
+                universityId: 2,
+              ),
+            ],
+          ),
+        ]);
+        programmeIsAtLevel(40, 6);
+        programmeIsAtLevel(41, 3);
+        expect((await useCase(ApplySamples.selection([1, 2]))).alreadyApplied, {
+          1,
+        });
+      },
+    );
+
+    test('items of one application with different names: only the matching '
+        'item counts', () async {
+      loads([
+        PastApplication(
+          id: 1,
+          items: const [
+            PastApplicationItem(
+              programmeId: 40,
+              programmeName: 'Diploma in Accounting',
+              universityId: 1,
+            ),
+            PastApplicationItem(
+              programmeId: 41,
+              programmeName: 'Diploma in Business',
+              universityId: 2,
+            ),
+            PastApplicationItem(
+              programmeId: 42,
+              programmeName: null,
+              universityId: 3,
+            ),
+          ],
+        ),
+      ]);
+      expect(
+        (await useCase(ApplySamples.selection([1, 2, 3]))).alreadyApplied,
+        {1},
       );
     });
 
     test('each distinct programme id is looked up once', () async {
       loads([
-        _past('a', programmeId: 40),
-        _past('b', programmeId: 40, universities: [2]),
-        _past('c', programmeId: 41),
+        _past(1, programmeId: 40),
+        _past(2, programmeId: 40, universities: [2]),
+        _past(3, programmeId: 41),
       ]);
       programmeIsAtLevel(40, 6);
       programmeIsAtLevel(41, 6);
@@ -169,7 +224,7 @@ void main() {
     });
 
     test('a record with another name is not looked up', () async {
-      loads([_past('a', name: 'Other', programmeId: 40)]);
+      loads([_past(1, name: 'Other', programmeId: 40)]);
       await useCase(ApplySamples.selection());
       verifyNever(
         () => catalogue.getProgramme(any(), refresh: any(named: 'refresh')),
@@ -179,7 +234,7 @@ void main() {
     test('a level mismatch drops all the ids of that record, selected or '
         'not', () async {
       loads([
-        _past('a', programmeId: 40, universities: [1, 9]),
+        _past(1, programmeId: 40, universities: [1, 9]),
       ]);
       programmeIsAtLevel(40, 3);
       expect((await useCase(ApplySamples.selection())).alreadyApplied, isEmpty);
@@ -188,12 +243,12 @@ void main() {
 
   test('seenRecordIds holds every record loaded, matching or not', () async {
     loads([
-      _past('a'),
-      _past('b', name: 'Other'),
-      _past('c', universities: [9]),
+      _past(1),
+      _past(2, name: 'Other'),
+      _past(3, universities: [9]),
     ]);
     final check = await useCase(ApplySamples.selection());
-    expect(check.seenRecordIds, {'a', 'b', 'c'});
+    expect(check.seenRecordIds, {1, 2, 3});
     expect(check.alreadyApplied, {1, 9});
   });
 
@@ -250,7 +305,7 @@ void main() {
 
     testWidgets('a catalogue lookup that makes it slower than that → '
         'unchecked', (tester) async {
-      loads([_past('a', programmeId: 40)]);
+      loads([_past(1, programmeId: 40)]);
       final slow = Completer<Either<Failure, ProgrammeLookup>>();
       when(
         () => catalogue.getProgramme(40, refresh: any(named: 'refresh')),
@@ -266,7 +321,7 @@ void main() {
       when(() => getPast(any())).thenAnswer(
         (_) => Future.delayed(
           const Duration(seconds: 3),
-          () => Right([_past('a')]),
+          () => Right([_past(1)]),
         ),
       );
       DuplicateCheck? result;

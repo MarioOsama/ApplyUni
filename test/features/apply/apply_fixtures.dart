@@ -6,27 +6,24 @@ import '../../helpers/fake_http_client_adapter.dart';
 import '../../helpers/fixture.dart';
 
 /// The apply fixtures (spec 006), by name: replies of `Application/apply`
-/// and `Application/mine`, captured on the dev server on 2026-11-10 with
-/// throwaway students (`test/fixtures/api/apply/README.md`,
-/// contracts/apply-saved-api.md §2).
+/// and `Application/mine`, captured on the dev server on 2026-11-21 with a
+/// throwaway student (`apply_no_token_401` is from 2026-11-10); see
+/// `test/fixtures/api/apply/README.md` and contracts/apply-saved-api.md §2.
 const List<String> applyFixtureNames = [
   'apply_success_200',
-  'apply_updated_200',
-  'apply_empty_body_400',
-  'apply_no_universities_400',
+  'apply_duplicate_200',
+  'apply_empty_items_400',
   'apply_blank_name_400',
   'apply_unknown_university_400',
-  'apply_country_code_500',
+  'apply_unknown_programme_400',
+  'apply_mismatch_400',
+  'apply_mixed_department_400',
+  'apply_country_code_400',
+  'apply_old_body_400',
   'apply_no_token_401',
-  'mine_none_400',
+  'mine_empty_200',
   'mine_one_200',
-  'mine_one_two_universities_200',
-];
-
-/// Fixtures standing in for replies never captured. Each is listed in the
-/// README's PROVISIONAL table and blocks the store release until replaced.
-const List<String> applyProvisionalFixtureNames = [
-  'mine_list_PROVISIONAL',
+  'mine_three_200',
 ];
 
 /// The captured `{status, headers, body}` of `apply/<name>.json`.

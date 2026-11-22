@@ -10,17 +10,17 @@ import 'package:apply_uni_app/features/catalogue/domain/entities/programme_looku
 import 'package:apply_uni_app/features/catalogue/domain/repositories/catalogue_repository.dart';
 
 /// Finds the universities the student already applied to for the
-/// selection's programme (spec 006, FR-017; research R8). The list shape
-/// behind it is PROVISIONAL.
+/// selection's programme (spec 006, FR-017; research R8, R16).
 ///
-/// A past record counts when its programme name matches the selection's
-/// (case and spacing ignored); every university in it is then "already
-/// applied". The selection's universities are not used to filter: the
-/// student can add universities from Review afterwards, so the caller
-/// intersects the result with the current selection. The record has no
-/// level, so when its programme id parses and the catalogue has that
-/// programme, the level must match too; when the lookup fails or finds
-/// nothing, the name alone decides.
+/// The check is per item: an item of a past application counts when its
+/// programme name matches the selection's (case and spacing ignored) and,
+/// when the catalogue answers for the item's programme id, its level
+/// matches too (the name alone decides when the lookup fails or finds
+/// nothing). Its university is then "already applied". The selection's
+/// universities are not used to filter: the student can add universities
+/// from Review afterwards, so the caller intersects the result with the
+/// current selection. Every application's id goes into
+/// [DuplicateCheck.seenRecordIds], the baseline for the lost-reply check.
 ///
 /// It never throws and never blocks Review: a failure, or more than
 /// [timeLimit], answers [DuplicateCheck.unchecked] and Review shows no
@@ -50,29 +50,29 @@ class CheckDuplicatesUseCase {
     if (past == null) return DuplicateCheck.unchecked;
 
     final candidates = [
-      for (final record in past)
-        if (_isSameProgramme(record, selection)) record,
+      for (final application in past)
+        for (final item in application.items)
+          if (_isSameProgramme(item, selection)) item,
     ];
     final levels = await _levelsOf(candidates);
 
     final applied = <int>{};
-    for (final record in candidates) {
-      final id = record.programmeId;
-      final level = id == null ? null : levels[id];
+    for (final item in candidates) {
+      final level = levels[item.programmeId];
       if (level != null && level != selection.key.levelId) continue;
-      applied.addAll(record.universityIds);
+      applied.add(item.universityId);
     }
     return DuplicateCheck(
       alreadyApplied: applied,
       checked: true,
-      seenRecordIds: {for (final record in past) record.id},
+      seenRecordIds: {for (final application in past) application.id},
     );
   }
 
   // The catalogue level of each distinct programme id, looked up once. An
   // id the catalogue can't answer for is missing from the map.
-  Future<Map<int, int>> _levelsOf(List<PastApplication> records) async {
-    final ids = {for (final record in records) ?record.programmeId}.toList();
+  Future<Map<int, int>> _levelsOf(List<PastApplicationItem> items) async {
+    final ids = {for (final item in items) item.programmeId}.toList();
     final found = await Future.wait([for (final id in ids) _levelOf(id)]);
     return {
       for (final (index, id) in ids.indexed) id: ?found[index],
@@ -88,8 +88,8 @@ class CheckDuplicatesUseCase {
     }
   }
 
-  static bool _isSameProgramme(PastApplication record, Selection selection) {
-    final name = record.programmeName;
+  static bool _isSameProgramme(PastApplicationItem item, Selection selection) {
+    final name = item.programmeName;
     return name != null &&
         ProgrammeKey.normalise(name) == selection.key.normalisedName;
   }

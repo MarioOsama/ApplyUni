@@ -179,6 +179,24 @@ void main() {
       verifyNever(() => findOfferings(any()));
     });
 
+    test('the same name and level in another department is another '
+        'programme: a switch is previewed (research R16)', () async {
+      selection.start(ApplySamples.selection([1, 2]));
+      final otherDepartment = ApplySamples.programme(
+        id: 1784,
+        universityId: 19,
+        departmentId: 30,
+      );
+      when(() => findOfferings(any())).thenAnswer(
+        (_) async => Right([
+          ApplySamples.offering(19, programme: otherDepartment),
+        ]),
+      );
+      final result = await previewOf(otherDepartment);
+      expect(ids(result.removed), [1, 2]);
+      expect(result.added?.universityId, 19);
+    });
+
     test(
       'the selection was cleared during the search: nothing to switch',
       () async {

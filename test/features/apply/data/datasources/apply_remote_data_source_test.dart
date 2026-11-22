@@ -14,9 +14,11 @@ import '../../apply_fixtures.dart';
 const _request = ApplyRequestModel(
   fullName: 'Devcheck Tester',
   phone: '+201012345678',
-  programId: '29',
-  programName: 'Diploma in Accounting',
-  universityIds: [1, 5],
+  departmentId: 1,
+  items: [
+    ApplyRequestItemModel(programId: 29, universityId: 1),
+    ApplyRequestItemModel(programId: 272, universityId: 7),
+  ],
 );
 
 void main() {
@@ -38,8 +40,8 @@ void main() {
 
     final reply = await remote.submit(_request);
 
-    expect(reply.id, '7324ca38-8512-4a58-963c-6a779ad0940a');
-    expect(reply.universityIds, [1, 5]);
+    expect(reply.applicationId, 6);
+    expect(reply.universityIds, [1, 7]);
     final sent = api.adapter.requests.single;
     expect(sent.method, 'POST');
     expect(sent.path, ApiEndpoints.applicationApply);
@@ -48,54 +50,47 @@ void main() {
         ? jsonDecode(sent.data as String)
         : sent.data;
     expect(body, _request.toJson());
+    // The key is absent, not null (research R16).
+    expect((body as Map<String, Object?>).containsKey('countryCode'), isFalse);
   });
 
-  test('apply_updated_200 parses too', () async {
-    api.adapter.enqueue(applyResponse('apply_updated_200'));
+  test('apply_duplicate_200 parses too: a new application', () async {
+    api.adapter.enqueue(applyResponse('apply_duplicate_200'));
     final reply = await remote.submit(_request);
-    expect(reply.universityIds, [5, 6]);
+    expect(reply.applicationId, 8);
   });
 
-  for (final name in [
-    'apply_empty_body_400',
-    'apply_no_universities_400',
-    'apply_blank_name_400',
-  ]) {
-    test('$name → ValidationException with the server keys', () {
+  const messages = {
+    'apply_empty_items_400': 'Select at least one program and university.',
+    'apply_old_body_400': 'Select at least one program and university.',
+    'apply_blank_name_400': 'Full name is required.',
+    'apply_unknown_university_400':
+        'Invalid items: (programId 29, universityId 99999): '
+        'university not found.',
+    'apply_unknown_programme_400':
+        'Invalid items: (programId 9999999, universityId 1): '
+        'program not found.',
+    'apply_mismatch_400':
+        'Invalid items: (programId 272, universityId 1): '
+        'program does not belong to this university.',
+    'apply_mixed_department_400':
+        'Invalid items: (programId 1784, universityId 19): '
+        'program does not belong to department 6.',
+    'apply_country_code_400': "Unknown country code 'EG'.",
+  };
+  for (final MapEntry(key: name, value: message) in messages.entries) {
+    test('$name → ServerException(400) with the server message', () {
       api.adapter.enqueue(applyResponse(name));
       return expectLater(
         remote.submit(_request),
-        throwsA(isA<ValidationException>()),
+        throwsA(
+          isA<ServerException>()
+              .having((e) => e.statusCode, 'statusCode', 400)
+              .having((e) => e.message, 'message', message),
+        ),
       );
     });
   }
-
-  test('apply_unknown_university_400 → ServerException(400) with its '
-      'message', () {
-    api.adapter.enqueue(applyResponse('apply_unknown_university_400'));
-    return expectLater(
-      remote.submit(_request),
-      throwsA(
-        isA<ServerException>()
-            .having((e) => e.statusCode, 'statusCode', 400)
-            .having(
-              (e) => e.message,
-              'message',
-              'One or more selected universities were not found.',
-            ),
-      ),
-    );
-  });
-
-  test('apply_country_code_500 → ServerException(500)', () {
-    api.adapter.enqueue(applyResponse('apply_country_code_500'));
-    return expectLater(
-      remote.submit(_request),
-      throwsA(
-        isA<ServerException>().having((e) => e.statusCode, 'statusCode', 500),
-      ),
-    );
-  });
 
   test(
     'apply_no_token_401 → UnauthorizedException, and the session ends',
@@ -110,38 +105,34 @@ void main() {
     },
   );
 
-  group('getPastApplications (research R8)', () {
-    test(
-      'mine_one_200: GET Application/mine with the token; one record',
-      () async {
-        api.adapter.enqueue(applyResponse('mine_one_200'));
+  group('getPastApplications (research R16)', () {
+    test('mine_one_200: GET Application/mine with the token; one '
+        'application', () async {
+      api.adapter.enqueue(applyResponse('mine_one_200'));
 
-        final records = await remote.getPastApplications();
+      final records = await remote.getPastApplications();
 
-        expect(records.single.programId, '29');
-        expect(records.single.uniId, '1,5');
-        final sent = api.adapter.requests.single;
-        expect(sent.method, 'GET');
-        expect(sent.path, ApiEndpoints.applicationMine);
-        expect(sent.headers['Authorization'], 'Bearer token');
-      },
-    );
+      expect(records.single.applicationId, 6);
+      expect(records.single.items.map((i) => i.universityId), [1, 7]);
+      final sent = api.adapter.requests.single;
+      expect(sent.method, 'GET');
+      expect(sent.path, ApiEndpoints.applicationMine);
+      expect(sent.headers['Authorization'], 'Bearer token');
+    });
 
-    test(
-      'mine_list_PROVISIONAL (PROVISIONAL list shape): two records',
-      () async {
-        api.adapter.enqueue(applyResponse('mine_list_PROVISIONAL'));
-        expect(await remote.getPastApplications(), hasLength(2));
-      },
-    );
+    test('mine_three_200: three applications, newest first', () async {
+      api.adapter.enqueue(applyResponse('mine_three_200'));
+      final records = await remote.getPastApplications();
+      expect(records.map((r) => r.applicationId), [8, 7, 6]);
+    });
 
-    test('mine_none_400 "No application yet." → an empty list', () async {
-      api.adapter.enqueue(applyResponse('mine_none_400'));
+    test('mine_empty_200: 200 and an empty list, not a failure', () async {
+      api.adapter.enqueue(applyResponse('mine_empty_200'));
       expect(await remote.getPastApplications(), isEmpty);
     });
 
-    test('another 400 stays a ServerException', () {
-      api.adapter.enqueue(applyResponse('apply_unknown_university_400'));
+    test('a 400 is a ServerException, whatever its message', () {
+      api.adapter.enqueue(applyResponse('apply_blank_name_400'));
       return expectLater(
         remote.getPastApplications(),
         throwsA(
@@ -150,13 +141,11 @@ void main() {
       );
     });
 
-    test('500 stays a ServerException', () {
-      api.adapter.enqueue(applyResponse('apply_country_code_500'));
+    test('a 200 without the applications list is a ParseException', () {
+      api.adapter.enqueue(applyResponse('apply_success_200'));
       return expectLater(
         remote.getPastApplications(),
-        throwsA(
-          isA<ServerException>().having((e) => e.statusCode, 'status', 500),
-        ),
+        throwsA(isA<ParseException>()),
       );
     });
 

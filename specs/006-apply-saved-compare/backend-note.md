@@ -76,3 +76,29 @@ number in `phone` (`+201012345678`), the format `Auth/create` receives.
     and 272 at MMU), so should the request carry one programme id per university?
 - Thank you: prod's catalogue (`departments`, `degrees`, `programs`) and `Universities` now answer
   without a session.
+
+## The new contract, 2026-11-21
+
+Thank you: the new application contract works on dev, and we have updated the app to it. What we
+saw: one application per send, `Application/mine` lists them newest first, an empty list instead
+of the 400 "No application yet.", per-university items (this answers our earlier question (d)),
+and `Application/{id}`.
+
+Requests and questions:
+
+1. **`countryCode`**: which exact values are accepted? Every value we tried answers 400 "Unknown
+   country code" (`"EG"`, `"KSA"`, `"SA"`, `"SAU"`, `"+20"`, `"XX"`). Could `Dropdowns/Countries`
+   return them (it is still empty on dev)? Until then the app leaves the key out.
+2. **Departments**: the same programme sits in different departments at different universities
+   (458 of 493 shared programmes in our 2026-11-07 crawl), and a send whose items span
+   departments is refused ("program does not belong to department 6"). Could each item be
+   checked against its own programme's department, or `departmentId` be dropped or derived?
+   Until then the app only offers universities in one department per application.
+3. **Status**: could each application carry a status (for the "My applications" screen)?
+4. **`sheetId`**: it is the same on all of a student's applications. Is it the `SheetId` that
+   `Data/upload` and `Data/files` use?
+5. **`createdDate`** has a `+02:00` offset in the apply reply but none in `mine` and
+   `Application/{id}`: could it always carry an offset, or be UTC?
+6. The department name "Buissness Administration" is misspelt.
+7. **Repeats**: a second identical send creates a new application (no server-side check). Is that
+   intended? The app warns the student before sending a repeat.

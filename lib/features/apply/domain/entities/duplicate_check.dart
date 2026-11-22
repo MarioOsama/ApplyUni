@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 /// What the duplicate check found for a selection (spec 006, FR-017;
-/// data-model §2.6; research R8).
+/// data-model §2.6; research R8, R16).
 class DuplicateCheck extends Equatable {
   /// Creates a [DuplicateCheck].
   const DuplicateCheck({
@@ -29,7 +29,7 @@ class DuplicateCheck extends Equatable {
   /// The ids of every record the check loaded: the baseline for the
   /// lost-reply check, where a record in it never counts as "the send
   /// arrived" (FR-018).
-  final Set<String> seenRecordIds;
+  final Set<int> seenRecordIds;
 
   @override
   List<Object?> get props => [alreadyApplied, checked, seenRecordIds];

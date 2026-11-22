@@ -20,6 +20,7 @@ import 'package:apply_uni_app/features/apply/data/repositories/selection_reposit
 import 'package:apply_uni_app/features/apply/data/selection_store.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/applicant_prefill.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/application_draft.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/apply_item.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_outcome.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_params.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/duplicate_check.dart';
@@ -254,9 +255,8 @@ void main() {
         ApplyParams(
           fullName: 'x',
           phoneE164: '+20',
-          programmeId: 1,
-          programmeName: 'x',
-          universityIds: const [1],
+          departmentId: 1,
+          items: const [ApplyItem(programmeId: 1, universityId: 1)],
         ),
       );
       registerFallbackValue(
@@ -339,7 +339,7 @@ void main() {
         'flow; Keep exploring opens Explore (FR-015)', (tester) async {
       when(() => submit(any())).thenAnswer(
         (_) async => Right(
-          ApplicationSent(applicationId: 'a', universityIds: const [1, 2]),
+          ApplicationSent(applicationId: 1, universityIds: const [1, 2]),
         ),
       );
       await pumpSignedIn(tester);

@@ -15,12 +15,13 @@ abstract final class ApplySamples {
     String name = 'Diploma in Accounting',
     int levelId = 6,
     String? fee = '5800',
+    int departmentId = 1,
   }) => Programme(
     id: id,
     name: name,
     university: UniversityRef(id: universityId, name: universityName),
     level: LevelRef(id: levelId, name: 'Diploma'),
-    departmentId: 1,
+    departmentId: departmentId,
     departmentName: 'ACCOUNTING, BANKING, FINANCE',
     fee: fee,
   );

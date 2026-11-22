@@ -5,12 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/fixture.dart';
 import 'apply_fixtures.dart';
 
+Map<String, Object?> _body(String name) =>
+    applyFixtureBody(name)! as Map<String, Object?>;
+
 void main() {
   const folder = '$fixturesRoot/apply';
-  const all = [...applyFixtureNames, ...applyProvisionalFixtureNames];
 
   test('every apply fixture loads as {status, headers, body}', () {
-    for (final name in all) {
+    for (final name in applyFixtureNames) {
       final data = applyFixture(name);
       expect(
         data.keys,
@@ -23,7 +25,7 @@ void main() {
   });
 
   test("the names are unique and a capture's status matches its name", () {
-    expect(all.toSet(), hasLength(12));
+    expect(applyFixtureNames.toSet(), hasLength(14));
     for (final name in applyFixtureNames) {
       final status = int.parse(name.split('_').last);
       expect(applyFixture(name)['status'], status, reason: name);
@@ -37,39 +39,123 @@ void main() {
         .map((file) => file.uri.pathSegments.last)
         .where((file) => file != 'README.md')
         .toSet();
-    expect(files, all.map((name) => '$name.json').toSet());
+    expect(files, applyFixtureNames.map((name) => '$name.json').toSet());
   });
 
   test('every listed file has a row in the README', () {
     final readme = File('$folder/README.md').readAsStringSync();
-    for (final name in all) {
+    for (final name in applyFixtureNames) {
       expect(readme, contains('| `$name.json` |'), reason: name);
     }
   });
 
-  test('the provisional list holds the two captured records', () {
-    Map<String, Object?> data(String name) =>
-        (applyFixtureBody(name)! as Map<String, Object?>)['data']!
-            as Map<String, Object?>;
-    final list =
-        (applyFixtureBody('mine_list_PROVISIONAL')!
-                as Map<String, Object?>)['data']!
-            as List<Object?>;
-    expect(list, [data('mine_one_200'), data('mine_one_two_universities_200')]);
+  group('the sends that were accepted (200)', () {
+    for (final (name, applicationId) in [
+      ('apply_success_200', 6),
+      ('apply_duplicate_200', 8),
+    ]) {
+      test(
+        '$name: the envelope, applicationId $applicationId and two items',
+        () {
+          final body = _body(name);
+          expect(body['success'], isTrue);
+          final data = body['data']! as Map<String, Object?>;
+          expect(data['applicationId'], applicationId);
+          final items = data['items']! as List<Object?>;
+          expect(items, hasLength(2));
+          for (final item in items.cast<Map<String, Object?>>()) {
+            expect(item.keys, containsAll(['programId', 'universityId']));
+            expect(item['programId'], isA<int>());
+            expect(item['universityId'], isA<int>());
+          }
+          expect(
+            [
+              for (final i in items.cast<Map<String, Object?>>())
+                i['universityId'],
+            ],
+            [1, 7],
+          );
+        },
+      );
+    }
   });
 
-  test('the 500 and the 401 have no body', () {
-    expect(applyFixtureBody('apply_country_code_500'), isNull);
+  group('the sends the server refused (400): a plain envelope, no data', () {
+    const messages = {
+      'apply_empty_items_400': 'Select at least one program and university.',
+      'apply_old_body_400': 'Select at least one program and university.',
+      'apply_blank_name_400': 'Full name is required.',
+      'apply_unknown_university_400':
+          'Invalid items: (programId 29, universityId 99999): '
+          'university not found.',
+      'apply_unknown_programme_400':
+          'Invalid items: (programId 9999999, universityId 1): '
+          'program not found.',
+      'apply_mismatch_400':
+          'Invalid items: (programId 272, universityId 1): '
+          'program does not belong to this university.',
+      'apply_mixed_department_400':
+          'Invalid items: (programId 1784, universityId 19): '
+          'program does not belong to department 6.',
+      'apply_country_code_400': "Unknown country code 'EG'.",
+    };
+    for (final MapEntry(key: name, value: message) in messages.entries) {
+      test(name, () {
+        expect(_body(name), {
+          'success': false,
+          'message': message,
+          'data': null,
+        });
+      });
+    }
+  });
+
+  test('the 401 has no body', () {
     expect(applyFixtureBody('apply_no_token_401'), isNull);
   });
 
+  group('Application/mine (200)', () {
+    List<Map<String, Object?>> applications(String name) =>
+        ((_body(name)['data']! as Map<String, Object?>)['applications']!
+                as List<Object?>)
+            .cast<Map<String, Object?>>();
+
+    test('mine_empty_200: applications is an empty list', () {
+      expect(applications('mine_empty_200'), isEmpty);
+    });
+
+    test('mine_one_200: application 6, two items with ids and names', () {
+      final list = applications('mine_one_200');
+      expect(list.single['applicationId'], 6);
+      final items = (list.single['items']! as List<Object?>)
+          .cast<Map<String, Object?>>();
+      expect([for (final i in items) i['universityId']], [1, 7]);
+      expect([for (final i in items) i['programId']], [29, 272]);
+      expect(items.first['programName'], 'Diploma in Accounting');
+    });
+
+    test('mine_three_200: applications 8, 7, 6, newest first', () {
+      final list = applications('mine_three_200');
+      expect([for (final a in list) a['applicationId']], [8, 7, 6]);
+      List<Object?> universities(Map<String, Object?> application) => [
+        for (final i
+            in (application['items']! as List<Object?>)
+                .cast<Map<String, Object?>>())
+          i['universityId'],
+      ];
+      expect(universities(list[0]), [1, 7]);
+      expect(universities(list[1]), [3, 11]);
+      expect(universities(list[2]), [1, 7]);
+    });
+  });
+
   test('applyResponse replays the status, headers and body', () {
-    final response = applyResponse('apply_empty_body_400');
+    final response = applyResponse('apply_blank_name_400');
     expect(response.statusCode, 400);
     expect(
       response.headers['content-type'],
-      ['application/problem+json; charset=utf-8'],
+      ['application/json; charset=utf-8'],
     );
-    expect(response.body, contains('UniversityIds'));
+    expect(response.body, contains('Full name is required.'));
   });
 }

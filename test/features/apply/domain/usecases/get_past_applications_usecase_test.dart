@@ -20,10 +20,14 @@ void main() {
   test("returns the repository's list", () async {
     final list = [
       PastApplication(
-        id: 'a',
-        programmeId: 29,
-        programmeName: 'Diploma in Accounting',
-        universityIds: const [1],
+        id: 1,
+        items: const [
+          PastApplicationItem(
+            programmeId: 29,
+            programmeName: 'Diploma in Accounting',
+            universityId: 1,
+          ),
+        ],
       ),
     ];
     when(

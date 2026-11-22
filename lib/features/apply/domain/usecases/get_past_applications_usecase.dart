@@ -5,7 +5,7 @@ import 'package:apply_uni_app/features/apply/domain/repositories/apply_repositor
 import 'package:fpdart/fpdart.dart';
 
 /// Reads the applications the student already sent (spec 006, research
-/// R8). No application at all is an empty list, not a failure.
+/// R8, R16). No application at all is an empty list, not a failure.
 class GetPastApplicationsUseCase
     implements UseCase<List<PastApplication>, NoParams> {
   /// Creates the use case.

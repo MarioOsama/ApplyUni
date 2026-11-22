@@ -1,0 +1,11 @@
+{
+  "status": 400,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": false,
+    "message": "Invalid items: (programId 9999999, universityId 1): program not found.",
+    "data": null
+  }
+}

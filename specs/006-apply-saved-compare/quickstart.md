@@ -19,7 +19,8 @@ fvm flutter run --flavor dev -t lib/main_dev.dart --dart-define-from-file=env/de
 ## Automated checks
 
 - DTO parsing against every fixture in `test/fixtures/api/saved/`, `apply/` and the new catalogue
-  search fixtures (contracts/apply-saved-api.md); `mine_list_PROVISIONAL.json` is flagged.
+  search fixtures (contracts/apply-saved-api.md); the apply and `mine` fixtures are the
+  2026-11-21 captures (the earlier ones are retired).
 - Repositories: each success and failure mapping, including the named 400 messages.
 - Stores and cubits (`bloc_test`): selection limits and switching, optimistic save / remove /
   undo / rollback, comparison limits, the form draft's owner rule, the user-data cleaner.
@@ -53,14 +54,23 @@ fvm flutter run --flavor dev -t lib/main_dev.dart --dart-define-from-file=env/de
 
 ## Release gate
 
-- `mine_list_PROVISIONAL.json` replaced by a real capture after the backend change (research R8,
-  backend-note §1); `countryCode` answered (§2). Rechecked on dev 2026-11-13: neither is live yet
-  (backend-note, recheck section).
+- The `Application/mine` list is live on dev (2026-11-21, research R16); the new application
+  contract is still to be captured on prod.
+- `countryCode` is still blocked: every value answers 400 "Unknown country code" and
+  `Dropdowns/Countries` is empty (2026-11-21); the app leaves it out.
+- The department rule (AP.3 lists only universities in the subject's department) is
+  **PROVISIONAL** until the backend checks each item against its own programme's department
+  (backend-note, 2026-11-21).
 - Prod answers the `Wishlist` and `programs` endpoints (spec Dependencies). **Checked 2026-11-13
   (read-only):** `programs` and the catalogue answer; `Wishlist` answers 401 without a session, so
   it exists; saving on prod is untested with an account.
 
 ## Device check results (2026-11-12, Android emulator)
+
+> **2026-11-21**: the application contract changed (research R16, tasks Phase 12). Scenarios 1, 4
+> and 5 below ran against the old contract; they were rerun after Phase 12 (see "Recheck after
+> Phase 12 (2026-11-21)" at the end), with
+> a new throwaway and about 3 sends (T094). The other scenarios are unaffected.
 
 **Status: DONE on Android (EN and AR). Scenarios 1-8 PASS on the real dev server; no functional
 defects; five cosmetic observations (see "Rerun" below). iOS is still open (no simulator on Linux).**
@@ -234,3 +244,54 @@ No crashes, no yellow/black overflow stripes and no exceptions in logcat during 
 - [x] Quickstart scenarios 1-8 (rerun above).
 - Restored after the session: screen size and density, `font_scale` 1.0, airplane mode off,
   rotation settings; the emulator was shut down; the app's data was cleared (both runs).
+
+### Recheck after Phase 12 (2026-11-21, Android emulator)
+
+Task T094. Build: dev flavor, profile APK, x64, built on 2026-11-21 from branch
+`006-apply-saved-compare` with the uncommitted Phase 12 changes (the new apply contract and the
+"same department" offering rule), installed with `adb install -r` (Success). Emulator
+`Medium_Phone_API_37.0`. EN ran at the default size (1080 x 2400, density 420, font scale 1.0); AR
+ran at 360 x 640 (`wm size 1080x1920`, density 480) with `font_scale` 1.3. The dev server answered
+`GET Universities` with 200 before and after. One new throwaway student, made through the app's
+Create account flow (the three-step welcome flow ended on its "Create your account" form; the
+success screen then "Start exploring"). Navigation used masked `uiautomator` dumps; screenshots were
+saved only of the AP.3 lists (no name, email or phone), and deleted afterwards without being needed; overflow was judged from logcat only.
+
+**Real `Application/apply` sends: 3 of 3.** Offline attempts never reach the server and are not
+counted. No Wishlist calls were made.
+1. Scenario 1 (EN): "Diploma in Accounting" from INTI, plus Taylor's and UCSI; 200, AP.13 "Sent to
+   3 universities".
+2. Scenario 4 (AR): INTI, UCSI, MMU; the first Send was made offline (not counted), then back
+   online "Try again" reached the server: 200, AP.13 "أُرسل إلى 3 جامعات".
+3. Scenario 5 (AR): INTI, Taylor's, MMU, all three already applied ("send anyway"): 200, AP.13.
+
+| Scenario | EN (1080x2400, 1.0) | AR @1.3 360x640 | Result | Notes |
+| --- | --- | --- | --- | --- |
+| 1 Pick and send | done, send 1 | AP.3 seen | PASS | Signed in, Explore, Accounting field, Diploma, INTI "Diploma in Accounting", Apply: AP.3 "13 universities offer it", INTI "Your pick". Picked 3, bar "3 of 5", AP.5 list, Continue, AP.7 pre-filled (name, phone), Review shows no "Already applied" on a fresh account, Send, AP.13 "Sent to 3 universities". The server reply was 200: no `ServerException` or "Apply failed" in logcat. |
+| Department rule (AP.3) | "Diploma in Accounting": 13 | "Diploma in Accounting": 13 (same list); BSc (Honours) Computer Science from APU: "offered by 1 university" | PASS | Diploma in Accounting: **13, the same count as on 2026-11-12**. A read-only `GET programs` check confirms why: every one of the 13 records (and the ODL and UTM variants, which have other names) is filed under department 1, so the rule removes nothing here. BSc (Honours) in Computer Science: APU is department 6; university 19 (record 1784) and university 32 (record 2662) are department 30. AP.3 listed only APU ("اختيارك") with "لا تقدّمه جامعة أخرى ما زال بإمكانك التقديم إلى جامعة APU وحدها", i.e. 1 instead of the 3 an unfiltered list would show. No send. |
+| 4 Failures | not run | PASS | PASS | Review with INTI, UCSI, MMU. Airplane mode on, Send: banner "أنت غير متصل. اتصل بالإنترنت للإرسال؛ طلبك محفوظ.", button became "حاول مجدداً", the form, selection and the "already applied" warning intact. Airplane mode off (ping to the server 0 % loss, API 200), "حاول مجدداً": 200, AP.13 (send 2). |
+| 5 Duplicate | not run | PASS | PASS | Before send 2, Review showed the warning "سبق أن قدّمت على هذا البرنامج في INTI International University، UCSI University. احذفها، أو أرسل على أي حال." and "قدّمت عليها سابقاً" on exactly INTI and UCSI (sent in send 1), none on MMU. After send 2, a fresh Review for INTI, Taylor's, MMU marked **all three**, including MMU, which only send 2 had covered: the new record is in `mine`. "Send anyway" (send 3, all three already applied): accepted, 200, AP.13. Whether send 3 made a fourth record can't be seen in the app (the Applications tab is still the placeholder); R16 says every send does. |
+
+#### Recheck observations (most important first; none blocks 006)
+
+1. **No 400 and no rejected body.** All three real sends were accepted (200) with the new body
+   (`departmentId` and one `items` entry per university). Nothing in logcat for `Apply failed` or
+   `ServerException`.
+2. **The department rule could not be seen to filter on "Diploma in Accounting"**: all 13 records
+   share department 1 on the dev catalogue, so the count stays 13. It did filter on BSc (Honours) in
+   Computer Science (1 listed, not 3). The rule stays PROVISIONAL as the Release gate says.
+3. **Duplicate marks come from the new records.** Review marks a university only after a send that
+   included it, per university (MMU unmarked before send 2, marked after).
+4. The "universities" count and the same 13-name list were identical in EN and AR (the list order is
+   the same: INTI, Taylor's, UCSI, Newcastle, APU, then the 8 behind "Show 8 more").
+5. Not rechecked here: EN scenarios 4 and 5 (ran in AR only), AR scenario 1's send, iOS (no
+   simulator on Linux).
+
+Logcat (cleared just before send 1, read after send 3): no `FATAL EXCEPTION`, no "RenderFlex
+overflowed", no `ServerException`, no "Apply failed", no unhandled exception from the app.
+
+Restored afterwards: `wm size` and density reset (1080x2400, 420), `font_scale` 1.0, airplane mode
+off, `accelerometer_rotation` 1, `user_rotation` 0, the app's data cleared (the app language went
+with it), `/sdcard/u.xml` removed from the device, the emulator shut down (`emu kill`), the Gradle
+daemon stopped. The credentials file was shredded (mode 600 file, `shred -u`); nothing about the
+account is recorded here.

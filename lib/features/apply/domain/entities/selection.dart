@@ -7,8 +7,10 @@ import 'package:equatable/equatable.dart';
 /// for it (spec 006, data-model §2.2).
 ///
 /// Invariants, checked in debug builds: 1 to [max] universities, each once,
-/// each offering a programme with the subject's [key]. No selection at all
-/// is a null one, never an empty one.
+/// each offering a programme with the subject's [key]. The key includes the
+/// department, so every offering shares the subject's department, the one
+/// `departmentId` of the send (research R16). No selection at all is a null
+/// one, never an empty one.
 class Selection extends Equatable {
   /// Creates a selection of [universities] for [subject].
   Selection({

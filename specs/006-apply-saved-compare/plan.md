@@ -7,8 +7,9 @@
 ## Summary
 
 Students pick **one programme** and send it to **up to 5 universities** that offer it (same level,
-same name), in one application, with a review step and a pre-filled form. They keep a **Saved**
-list of programmes on their account, and **compare** up to 3 programmes side by side (guests too).
+same name, same department), in one application, with a review step and a pre-filled form. They keep
+a **Saved** list of programmes on their account, and **compare** up to 3 programmes side by side
+(guests too).
 
 Approach:
 
@@ -20,9 +21,12 @@ Approach:
   other feature (R3). P.6 is removed.
 - **Finding offerings**: `programs?q={name}&degree={level}`, every page through 005's pool, then
   the exact-name rule and one record per university (first with a fee) (R6).
-- **Applying** sends `{fullName, phone (+international), programId, programName,
-  universityIds}`, never `countryCode` (R2, R7). Past applications are read for the duplicate
-  warning and the lost-reply check; their **list shape is PROVISIONAL** (R8).
+- **Applying** sends `{fullName, phone (+international), departmentId, items: [{programId,
+  universityId}]}`, one programme record per university, never `countryCode` (R2, R16; the body
+  changed on 2026-11-21, Phase 12). Past applications are read, as a real list, for the duplicate
+  warning and the lost-reply check (R16; no longer PROVISIONAL). The department is the subject's,
+  and AP.3 lists only universities whose record is in it (**PROVISIONAL** until the backend checks
+  each item against its own programme's department).
   Review checks the programme on open; `ProgrammeNotFound` clears the selection with the notice
   (FR-034 edge case; added 2026-11-12). When the send's check removes universities, the notice
   names the university if exactly one went (`leftCatalogueNotice`, name taken from the selection's
@@ -44,11 +48,19 @@ one confirmation send with the app's exact body), logged in
 **Plan-time answers from Maro (2026-11-10)**, recorded in the spec and CLAUDE.md §15:
 
 - the server keeps one application per student today: **the backend changes to one record per
-  send**; 006 builds the list PROVISIONAL and its release waits (new §15 blocker);
+  send**; 006 builds the list PROVISIONAL and its release waits (new §15 blocker; **live on dev
+  since 2026-11-21**, below);
 - `countryCode` gives 500: **the code goes inside the phone number**;
 - reuse of 005's `programs` (with `q`), `programs/{id}`, `Universities` approved and listed in row
   006;
 - the parts with no frame are **drawn from the tokens** for his review.
+
+**Update of 2026-11-21 (Maro)**: the backend's new application contract is live on dev (research
+R16, tasks Phase 12): one application per send, `Application/mine` lists them, the body carries a
+department and one programme record per university. Decisions: update 006 now (the list stops
+being PROVISIONAL); `departmentId` is the selection subject's; AP.3 lists "same department only"
+(PROVISIONAL); `countryCode` stays unsent (every value answers 400 "Unknown country code"); the
+device check's scenarios 1, 4 and 5 are rerun.
 
 **Baseline**: stacked on `005-university-discovery` (PR #6, open); rebased onto `dev` once 005
 merges; the PR targets `dev`.
@@ -99,8 +111,8 @@ component changes; ~60 new strings.
 
 - [x] Next spec in the roadmap (006, CLAUDE.md v1.15).
 - [x] `spec.md` has no packages, classes or paths (endpoint names only in research/contracts).
-- [x] Nothing guessed: every reply captured; the list shape of `Application/mine` and a null
-      wishlist `program` are **PROVISIONAL** (below).
+- [x] Nothing guessed: every reply captured; a null wishlist `program` and the department rule
+      (2026-11-21) are **PROVISIONAL** (below).
 - [x] Endpoints: all in row 006 (v1.15, incl. the catalogue reuse approved 2026-11-10).
       `Dropdowns/Countries` is listed but not used (empty on dev).
 - [x] Registration untouched (only `Student` reads one more field from the sign-in reply).
@@ -258,6 +270,9 @@ search method; `core/` gains files only in existing folders.
    1.3, 360 × 640), Maro's frame review, docs (design READMEs' P.6 → AP, 005 contracts note),
    CLAUDE.md §15 row 006 → 🟡 at the PR. **✅ only once the release blockers clear and Maro
    approves** (Maro, 2026-11-10).
+10. **The new application contract (2026-11-21)**: fixtures, data layer, domain, error mapping,
+    the department in the programme key, per-item duplicate checks, previews and the device
+    recheck (tasks Phase 12, research R16).
 
 ## Open questions for Maro
 
@@ -278,8 +293,9 @@ wishlist items, 3 applications.
 
 | Exception | Why needed | Approved |
 |---|---|---|
-| **PROVISIONAL list of past applications** (`Application/mine` as a list) | The server keeps one application per student; the backend is asked to keep one per send | Maro, 2026-11-10 (plan): "Backend changes to many". §15 release blocker |
-| **`countryCode` not sent**; the code goes in `phone` | Any send with it answers 500 | Maro, 2026-11-10 (plan): "Code inside phone" |
+| ~~PROVISIONAL list of past applications~~ (`Application/mine` as a list): **resolved 2026-11-21** | The backend now keeps one application per send and lists them newest first; captured on dev (research R16) | Maro, 2026-11-10 (plan): "Backend changes to many"; Maro, 2026-11-21: update 006 to the new contract |
+| **Offerings limited to the subject's department; `departmentId` = the subject's** | The server checks every item against one department (400 "program does not belong to department N"), while 458 of 493 shared programmes sit in different departments at different universities | Maro, 2026-11-21: "Same department only"; PROVISIONAL until the backend checks each item against its own programme's department (or drops `departmentId`) |
+| **`countryCode` not sent** (the key is left out); the code goes in `phone` | Any send with it fails: 500 on 2026-11-13, now 400 "Unknown country code" (2026-11-21) | Maro, 2026-11-10 (plan): "Code inside phone" |
 | **Catalogue endpoints reused** (`programs` with `q`, `programs/{id}`, `Universities`) | Finding offerings, compare, the selection | Maro, 2026-11-10 (plan); listed in §15 row 006 |
 | **Frames drawn by Claude**, not Claude Design: every AP, F and C frame except C.1 EN | Built for this spec on 2026-11-10 | §8 v1.12: Maro reviews them on the emulator, EN and AR, before release |
 | **Token-drawn parts with no frame**: the "Already applied" notice on Review, the left-the-catalogue notice, "Removed from Saved · Undo", AP.3's loading / error / offline states, the snackbar's neutral tone and action, `AppCheckboxRow`, `AppSwitchRow` | The spec needs them; no frame draws them | Maro, 2026-11-10 (plan): "Yes, token-drawn"; reviewed on the emulator, strings in `strings-for-review.md` |
@@ -295,8 +311,9 @@ No other violations.
 
 | Item | Why | Handling |
 |---|---|---|
-| `Application/mine` returning a **list** | Today it returns one object; the backend change is pending; still one object on dev 2026-11-13 (a second programme replaces the first) | Parser accepts both; `mine_list_PROVISIONAL.json`; **release blocker** until a real list is captured |
+| `Application/mine` returning a **list** | Resolved by the 2026-11-21 capture: `data.applications`, newest first, `[]` when none (research R16) | Parsed from the real fixtures (`mine_empty_200`, `mine_one_200`, `mine_three_200`); still to be captured on prod (release blocker) |
+| **Department rule**: AP.3 lists only universities whose programme record is in the subject's department; `departmentId` is the subject's | The server refuses a send whose items span departments ("program does not belong to department N"); the catalogue files the same programme under different departments at different universities | Followed in the app meanwhile (data-model §1.1); the backend is asked to check each item against its own programme's department or drop `departmentId` (`backend-note.md`); the rule is lifted if they do. **Release blocker** until answered or accepted by Maro |
 | Wishlist item with `program: null` | Never captured (no deleted programme) | Item dropped with the notice; a test with a hand-made item, marked PROVISIONAL |
-| `countryCode` | A letter code for the student's country (Maro, 2026-11-13; team's examples "KSA", "EG"), but every value fails with 500 on dev (2026-11-13) | Not sent; a new country field on the form is specced once the server accepts a value and the code list is known (Maro, 2026-11-13); backend-note §2 and its 2026-11-13 recheck |
+| `countryCode` | A letter code for the student's country (Maro, 2026-11-13; team's examples "KSA", "EG"), but every value answers 400 "Unknown country code '<v>'" on dev (2026-11-21; 500 before), and `Dropdowns/Countries` is empty | Not sent (the key is left out); a new country field on the form is specced once the server accepts a value and the code list is known (Maro, 2026-11-13); backend-note §2 and its 2026-11-13 recheck |
 | Server-side `phone` validation | Not exercised (no bad-phone send reached it) | The app validates on the device (003's rules); a `Phone` error maps to the field |
 | Application `status`, dates | Not in today's reply | Not used in 006 (spec 007) |

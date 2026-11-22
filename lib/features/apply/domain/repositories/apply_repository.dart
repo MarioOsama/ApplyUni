@@ -10,14 +10,15 @@ abstract interface class ApplyRepository {
   /// Sends one application.
   ///
   /// Right [ApplicationSent] when accepted, or [UniversitiesGone] when the
-  /// server says some of the universities don't exist. Left
-  /// `ValidationFailure` with the keys `fullName`, `phone` and
-  /// `universityIds` for the fields the server rejected; any other failure
-  /// as the data layer maps it (a 401 is an expiry).
+  /// server says a university or programme in the send isn't there. Left
+  /// `ValidationFailure` with the keys `fullName` and `universities` for
+  /// what the server rejected (and the problem+json keys, kept); any other
+  /// failure as the data layer maps it (a 401 is an expiry). Contracts
+  /// §2.1.
   Future<Either<Failure, ApplyOutcome>> submit(ApplyParams params);
 
   /// The applications the student already sent, in the server's order; an
-  /// empty list when there are none. The list shape is PROVISIONAL
-  /// (research R8). Left as the data layer maps failures.
+  /// empty list when there are none (contracts §2.2; research R16). Left as
+  /// the data layer maps failures.
   Future<Either<Failure, List<PastApplication>>> getPastApplications();
 }

@@ -1,19 +1,21 @@
 import 'package:apply_uni_app/features/apply/data/models/apply_request_model.dart';
 import 'package:apply_uni_app/features/apply/data/models/submit_application_response_model.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/apply_item.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_params.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../apply_fixtures.dart';
 
-/// The body the app sent in the confirmation capture, which the server
-/// accepted (`apply_app_body_200`, specs/006-apply-saved-compare/
-/// api-samples-2026-11-10.json; research R1).
-const Map<String, Object?> _capturedAppBody = {
+/// The body the app sent in the 2026-11-21 capture the server accepted
+/// (`apply_success_200`, research R16).
+const Map<String, Object?> _capturedBody = {
   'fullName': 'Devcheck Tester',
   'phone': '+201012345678',
-  'programId': '29',
-  'programName': 'Diploma in Accounting',
-  'universityIds': [1, 5],
+  'departmentId': 1,
+  'items': [
+    {'programId': 29, 'universityId': 1},
+    {'programId': 272, 'universityId': 7},
+  ],
 };
 
 Map<String, dynamic> _data(String name) =>
@@ -25,33 +27,43 @@ void main() {
     final params = ApplyParams(
       fullName: '  Devcheck Tester ',
       phoneE164: '+201012345678',
-      programmeId: 29,
-      programmeName: 'Diploma in Accounting',
-      universityIds: const [1, 5],
+      departmentId: 1,
+      items: const [
+        ApplyItem(programmeId: 29, universityId: 1),
+        ApplyItem(programmeId: 272, universityId: 7),
+      ],
     );
 
-    test("equals the captured app body: the same keys, the server's types", () {
-      expect(ApplyRequestModel.fromParams(params).toJson(), _capturedAppBody);
+    test('equals the captured body: the same keys, the server types', () {
+      expect(ApplyRequestModel.fromParams(params).toJson(), _capturedBody);
     });
 
-    test('never carries countryCode, which makes the server answer 500 '
-        '(research R2)', () {
+    test('has no countryCode key at all, not even a null (research R16)', () {
       final json = ApplyRequestModel.fromParams(params).toJson();
       expect(json.containsKey('countryCode'), isFalse);
-      expect(json.keys.toSet(), _capturedAppBody.keys.toSet());
+      expect(json.keys.toSet(), _capturedBody.keys.toSet());
     });
 
-    test('universities in the order picked', () {
+    test('one item per university, in the order picked, each with its own '
+        'programme', () {
       final json = ApplyRequestModel.fromParams(
         ApplyParams(
           fullName: 'A',
           phoneE164: '+201012345678',
-          programmeId: 29,
-          programmeName: 'Diploma in Accounting',
-          universityIds: const [6, 1, 5],
+          departmentId: 6,
+          items: const [
+            ApplyItem(programmeId: 45, universityId: 6),
+            ApplyItem(programmeId: 29, universityId: 1),
+            ApplyItem(programmeId: 272, universityId: 7),
+          ],
         ),
       ).toJson();
-      expect(json['universityIds'], [6, 1, 5]);
+      expect(json['departmentId'], 6);
+      expect(json['items'], [
+        {'programId': 45, 'universityId': 6},
+        {'programId': 29, 'universityId': 1},
+        {'programId': 272, 'universityId': 7},
+      ]);
     });
 
     test('toString names nothing personal (FR-033)', () {
@@ -64,38 +76,47 @@ void main() {
   });
 
   group('SubmitApplicationResponseModel (data-model §2.5)', () {
-    test('apply_success_200: the id and both universities', () {
+    test('apply_success_200: the id and both universities, in order', () {
       final model = SubmitApplicationResponseModel.fromJson(
         _data('apply_success_200'),
       );
-      expect(model.id, '7324ca38-8512-4a58-963c-6a779ad0940a');
-      expect(model.uniId, '1,5');
-      expect(model.universityIds, [1, 5]);
-      expect(model.updated, isFalse);
+      expect(model.applicationId, 6);
+      expect(model.universityIds, [1, 7]);
+      expect(model.items.first.programId, 29);
+      expect(model.items.first.programName, 'Diploma in Accounting');
+      expect(model.items.last.universityId, 7);
     });
 
-    test('apply_updated_200: read the same way; updated is only kept', () {
+    test('apply_duplicate_200: a new application of its own', () {
       final model = SubmitApplicationResponseModel.fromJson(
-        _data('apply_updated_200'),
+        _data('apply_duplicate_200'),
       );
-      expect(model.id, 'dcd80d79-cf8a-44e3-919c-9387eacbac1e');
-      expect(model.universityIds, [5, 6]);
-      expect(model.updated, isTrue);
+      expect(model.applicationId, 8);
+      expect(model.universityIds, [1, 7]);
     });
 
-    test('no uniName or updated: still read', () {
+    test('only the id and the university ids are needed', () {
       final model = SubmitApplicationResponseModel.fromJson({
-        'id': 'x',
-        'uniId': '10',
+        'applicationId': 3,
+        'items': [
+          {'universityId': 10},
+        ],
       });
       expect(model.universityIds, [10]);
-      expect(model.uniName, isNull);
-      expect(model.updated, isNull);
+      expect(model.items.single.programName, isNull);
+      expect(
+        SubmitApplicationResponseModel.fromJson({
+          'applicationId': 3,
+        }).universityIds,
+        isEmpty,
+      );
     });
 
-    test('uniId parts are trimmed; parts that are not numbers are dropped', () {
-      const model = SubmitApplicationResponseModel(id: 'x', uniId: '5, x,6,');
-      expect(model.universityIds, [5, 6]);
+    test('a missing applicationId is a parse error', () {
+      expect(
+        () => SubmitApplicationResponseModel.fromJson({'items': <Object?>[]}),
+        throwsA(anything),
+      );
     });
   });
 }

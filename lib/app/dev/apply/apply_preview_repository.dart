@@ -34,8 +34,10 @@ final class ApplyPreviewRepository implements ApplyRepository {
         ApplyPreviewSend.ok => Future.value(
           Right(
             ApplicationSent(
-              applicationId: 'preview',
-              universityIds: params.universityIds,
+              applicationId: 0,
+              universityIds: [
+                for (final item in params.items) item.universityId,
+              ],
             ),
           ),
         ),
@@ -53,10 +55,17 @@ final class ApplyPreviewRepository implements ApplyRepository {
         ApplyPreviewPast.failed => const Left(Failure.server(statusCode: 500)),
         ApplyPreviewPast.applied => Right([
           PastApplication(
-            id: 'earlier',
-            programmeId: ApplyPreviewSamples.computerScienceAt(1).id,
-            programmeName: ApplyPreviewSamples.computerScience,
-            universityIds: const [1, 3],
+            id: 1,
+            items: [
+              for (final universityId in const [1, 3])
+                PastApplicationItem(
+                  programmeId: ApplyPreviewSamples.computerScienceAt(
+                    universityId,
+                  ).id,
+                  programmeName: ApplyPreviewSamples.computerScience,
+                  universityId: universityId,
+                ),
+            ],
           ),
         ]),
       };

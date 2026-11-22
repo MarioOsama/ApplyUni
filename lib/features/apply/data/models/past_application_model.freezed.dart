@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$PastApplicationModel {
 
- String get id; String? get fullName; String? get phone; String? get countryCode; String? get programId; String? get programName; String? get uniId; String? get uniName;
+ int get applicationId; List<PastApplicationItemModel> get items;
 /// Create a copy of PastApplicationModel
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -26,12 +26,12 @@ $PastApplicationModelCopyWith<PastApplicationModel> get copyWith => _$PastApplic
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PastApplicationModel&&(identical(other.id, id) || other.id == id)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.countryCode, countryCode) || other.countryCode == countryCode)&&(identical(other.programId, programId) || other.programId == programId)&&(identical(other.programName, programName) || other.programName == programName)&&(identical(other.uniId, uniId) || other.uniId == uniId)&&(identical(other.uniName, uniName) || other.uniName == uniName));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PastApplicationModel&&(identical(other.applicationId, applicationId) || other.applicationId == applicationId)&&const DeepCollectionEquality().equals(other.items, items));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,fullName,phone,countryCode,programId,programName,uniId,uniName);
+int get hashCode => Object.hash(runtimeType,applicationId,const DeepCollectionEquality().hash(items));
 
 
 
@@ -42,7 +42,7 @@ abstract mixin class $PastApplicationModelCopyWith<$Res>  {
   factory $PastApplicationModelCopyWith(PastApplicationModel value, $Res Function(PastApplicationModel) _then) = _$PastApplicationModelCopyWithImpl;
 @useResult
 $Res call({
- String id, String? fullName, String? phone, String? countryCode, String? programId, String? programName, String? uniId, String? uniName
+ int applicationId, List<PastApplicationItemModel> items
 });
 
 
@@ -59,17 +59,11 @@ class _$PastApplicationModelCopyWithImpl<$Res>
 
 /// Create a copy of PastApplicationModel
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? fullName = freezed,Object? phone = freezed,Object? countryCode = freezed,Object? programId = freezed,Object? programName = freezed,Object? uniId = freezed,Object? uniName = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? applicationId = null,Object? items = null,}) {
   return _then(_self.copyWith(
-id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String,fullName: freezed == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
-as String?,phone: freezed == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
-as String?,countryCode: freezed == countryCode ? _self.countryCode : countryCode // ignore: cast_nullable_to_non_nullable
-as String?,programId: freezed == programId ? _self.programId : programId // ignore: cast_nullable_to_non_nullable
-as String?,programName: freezed == programName ? _self.programName : programName // ignore: cast_nullable_to_non_nullable
-as String?,uniId: freezed == uniId ? _self.uniId : uniId // ignore: cast_nullable_to_non_nullable
-as String?,uniName: freezed == uniName ? _self.uniName : uniName // ignore: cast_nullable_to_non_nullable
-as String?,
+applicationId: null == applicationId ? _self.applicationId : applicationId // ignore: cast_nullable_to_non_nullable
+as int,items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
+as List<PastApplicationItemModel>,
   ));
 }
 
@@ -154,10 +148,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? fullName,  String? phone,  String? countryCode,  String? programId,  String? programName,  String? uniId,  String? uniName)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int applicationId,  List<PastApplicationItemModel> items)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PastApplicationModel() when $default != null:
-return $default(_that.id,_that.fullName,_that.phone,_that.countryCode,_that.programId,_that.programName,_that.uniId,_that.uniName);case _:
+return $default(_that.applicationId,_that.items);case _:
   return orElse();
 
 }
@@ -175,10 +169,10 @@ return $default(_that.id,_that.fullName,_that.phone,_that.countryCode,_that.prog
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? fullName,  String? phone,  String? countryCode,  String? programId,  String? programName,  String? uniId,  String? uniName)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int applicationId,  List<PastApplicationItemModel> items)  $default,) {final _that = this;
 switch (_that) {
 case _PastApplicationModel():
-return $default(_that.id,_that.fullName,_that.phone,_that.countryCode,_that.programId,_that.programName,_that.uniId,_that.uniName);case _:
+return $default(_that.applicationId,_that.items);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -195,10 +189,10 @@ return $default(_that.id,_that.fullName,_that.phone,_that.countryCode,_that.prog
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? fullName,  String? phone,  String? countryCode,  String? programId,  String? programName,  String? uniId,  String? uniName)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int applicationId,  List<PastApplicationItemModel> items)?  $default,) {final _that = this;
 switch (_that) {
 case _PastApplicationModel() when $default != null:
-return $default(_that.id,_that.fullName,_that.phone,_that.countryCode,_that.programId,_that.programName,_that.uniId,_that.uniName);case _:
+return $default(_that.applicationId,_that.items);case _:
   return null;
 
 }
@@ -210,17 +204,17 @@ return $default(_that.id,_that.fullName,_that.phone,_that.countryCode,_that.prog
 @JsonSerializable(createToJson: false)
 
 class _PastApplicationModel extends PastApplicationModel {
-  const _PastApplicationModel({required this.id, this.fullName, this.phone, this.countryCode, this.programId, this.programName, this.uniId, this.uniName}): super._();
+  const _PastApplicationModel({required this.applicationId, final  List<PastApplicationItemModel> items = const <PastApplicationItemModel>[]}): _items = items,super._();
   factory _PastApplicationModel.fromJson(Map<String, dynamic> json) => _$PastApplicationModelFromJson(json);
 
-@override final  String id;
-@override final  String? fullName;
-@override final  String? phone;
-@override final  String? countryCode;
-@override final  String? programId;
-@override final  String? programName;
-@override final  String? uniId;
-@override final  String? uniName;
+@override final  int applicationId;
+ final  List<PastApplicationItemModel> _items;
+@override@JsonKey() List<PastApplicationItemModel> get items {
+  if (_items is EqualUnmodifiableListView) return _items;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_items);
+}
+
 
 /// Create a copy of PastApplicationModel
 /// with the given fields replaced by the non-null parameter values.
@@ -232,12 +226,12 @@ _$PastApplicationModelCopyWith<_PastApplicationModel> get copyWith => __$PastApp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PastApplicationModel&&(identical(other.id, id) || other.id == id)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.countryCode, countryCode) || other.countryCode == countryCode)&&(identical(other.programId, programId) || other.programId == programId)&&(identical(other.programName, programName) || other.programName == programName)&&(identical(other.uniId, uniId) || other.uniId == uniId)&&(identical(other.uniName, uniName) || other.uniName == uniName));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PastApplicationModel&&(identical(other.applicationId, applicationId) || other.applicationId == applicationId)&&const DeepCollectionEquality().equals(other._items, _items));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,fullName,phone,countryCode,programId,programName,uniId,uniName);
+int get hashCode => Object.hash(runtimeType,applicationId,const DeepCollectionEquality().hash(_items));
 
 
 
@@ -248,7 +242,7 @@ abstract mixin class _$PastApplicationModelCopyWith<$Res> implements $PastApplic
   factory _$PastApplicationModelCopyWith(_PastApplicationModel value, $Res Function(_PastApplicationModel) _then) = __$PastApplicationModelCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String? fullName, String? phone, String? countryCode, String? programId, String? programName, String? uniId, String? uniName
+ int applicationId, List<PastApplicationItemModel> items
 });
 
 
@@ -265,17 +259,275 @@ class __$PastApplicationModelCopyWithImpl<$Res>
 
 /// Create a copy of PastApplicationModel
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? fullName = freezed,Object? phone = freezed,Object? countryCode = freezed,Object? programId = freezed,Object? programName = freezed,Object? uniId = freezed,Object? uniName = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? applicationId = null,Object? items = null,}) {
   return _then(_PastApplicationModel(
-id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String,fullName: freezed == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
-as String?,phone: freezed == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
-as String?,countryCode: freezed == countryCode ? _self.countryCode : countryCode // ignore: cast_nullable_to_non_nullable
-as String?,programId: freezed == programId ? _self.programId : programId // ignore: cast_nullable_to_non_nullable
-as String?,programName: freezed == programName ? _self.programName : programName // ignore: cast_nullable_to_non_nullable
-as String?,uniId: freezed == uniId ? _self.uniId : uniId // ignore: cast_nullable_to_non_nullable
-as String?,uniName: freezed == uniName ? _self.uniName : uniName // ignore: cast_nullable_to_non_nullable
-as String?,
+applicationId: null == applicationId ? _self.applicationId : applicationId // ignore: cast_nullable_to_non_nullable
+as int,items: null == items ? _self._items : items // ignore: cast_nullable_to_non_nullable
+as List<PastApplicationItemModel>,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$PastApplicationItemModel {
+
+ int? get programId; String? get programName; int? get universityId;
+/// Create a copy of PastApplicationItemModel
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PastApplicationItemModelCopyWith<PastApplicationItemModel> get copyWith => _$PastApplicationItemModelCopyWithImpl<PastApplicationItemModel>(this as PastApplicationItemModel, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PastApplicationItemModel&&(identical(other.programId, programId) || other.programId == programId)&&(identical(other.programName, programName) || other.programName == programName)&&(identical(other.universityId, universityId) || other.universityId == universityId));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,programId,programName,universityId);
+
+@override
+String toString() {
+  return 'PastApplicationItemModel(programId: $programId, programName: $programName, universityId: $universityId)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PastApplicationItemModelCopyWith<$Res>  {
+  factory $PastApplicationItemModelCopyWith(PastApplicationItemModel value, $Res Function(PastApplicationItemModel) _then) = _$PastApplicationItemModelCopyWithImpl;
+@useResult
+$Res call({
+ int? programId, String? programName, int? universityId
+});
+
+
+
+
+}
+/// @nodoc
+class _$PastApplicationItemModelCopyWithImpl<$Res>
+    implements $PastApplicationItemModelCopyWith<$Res> {
+  _$PastApplicationItemModelCopyWithImpl(this._self, this._then);
+
+  final PastApplicationItemModel _self;
+  final $Res Function(PastApplicationItemModel) _then;
+
+/// Create a copy of PastApplicationItemModel
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? programId = freezed,Object? programName = freezed,Object? universityId = freezed,}) {
+  return _then(_self.copyWith(
+programId: freezed == programId ? _self.programId : programId // ignore: cast_nullable_to_non_nullable
+as int?,programName: freezed == programName ? _self.programName : programName // ignore: cast_nullable_to_non_nullable
+as String?,universityId: freezed == universityId ? _self.universityId : universityId // ignore: cast_nullable_to_non_nullable
+as int?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [PastApplicationItemModel].
+extension PastApplicationItemModelPatterns on PastApplicationItemModel {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _PastApplicationItemModel value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _PastApplicationItemModel() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _PastApplicationItemModel value)  $default,){
+final _that = this;
+switch (_that) {
+case _PastApplicationItemModel():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _PastApplicationItemModel value)?  $default,){
+final _that = this;
+switch (_that) {
+case _PastApplicationItemModel() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int? programId,  String? programName,  int? universityId)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _PastApplicationItemModel() when $default != null:
+return $default(_that.programId,_that.programName,_that.universityId);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int? programId,  String? programName,  int? universityId)  $default,) {final _that = this;
+switch (_that) {
+case _PastApplicationItemModel():
+return $default(_that.programId,_that.programName,_that.universityId);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int? programId,  String? programName,  int? universityId)?  $default,) {final _that = this;
+switch (_that) {
+case _PastApplicationItemModel() when $default != null:
+return $default(_that.programId,_that.programName,_that.universityId);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable(createToJson: false)
+
+class _PastApplicationItemModel implements PastApplicationItemModel {
+  const _PastApplicationItemModel({this.programId, this.programName, this.universityId});
+  factory _PastApplicationItemModel.fromJson(Map<String, dynamic> json) => _$PastApplicationItemModelFromJson(json);
+
+@override final  int? programId;
+@override final  String? programName;
+@override final  int? universityId;
+
+/// Create a copy of PastApplicationItemModel
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PastApplicationItemModelCopyWith<_PastApplicationItemModel> get copyWith => __$PastApplicationItemModelCopyWithImpl<_PastApplicationItemModel>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PastApplicationItemModel&&(identical(other.programId, programId) || other.programId == programId)&&(identical(other.programName, programName) || other.programName == programName)&&(identical(other.universityId, universityId) || other.universityId == universityId));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,programId,programName,universityId);
+
+@override
+String toString() {
+  return 'PastApplicationItemModel(programId: $programId, programName: $programName, universityId: $universityId)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PastApplicationItemModelCopyWith<$Res> implements $PastApplicationItemModelCopyWith<$Res> {
+  factory _$PastApplicationItemModelCopyWith(_PastApplicationItemModel value, $Res Function(_PastApplicationItemModel) _then) = __$PastApplicationItemModelCopyWithImpl;
+@override @useResult
+$Res call({
+ int? programId, String? programName, int? universityId
+});
+
+
+
+
+}
+/// @nodoc
+class __$PastApplicationItemModelCopyWithImpl<$Res>
+    implements _$PastApplicationItemModelCopyWith<$Res> {
+  __$PastApplicationItemModelCopyWithImpl(this._self, this._then);
+
+  final _PastApplicationItemModel _self;
+  final $Res Function(_PastApplicationItemModel) _then;
+
+/// Create a copy of PastApplicationItemModel
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? programId = freezed,Object? programName = freezed,Object? universityId = freezed,}) {
+  return _then(_PastApplicationItemModel(
+programId: freezed == programId ? _self.programId : programId // ignore: cast_nullable_to_non_nullable
+as int?,programName: freezed == programName ? _self.programName : programName // ignore: cast_nullable_to_non_nullable
+as String?,universityId: freezed == universityId ? _self.universityId : universityId // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 

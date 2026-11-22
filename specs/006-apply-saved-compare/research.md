@@ -191,6 +191,10 @@ Mechanical Engineering, 17 hits, 2 pages.
 
 ## R7. Applying (FR-010 – FR-016)
 
+*Superseded in part by R16 (2026-11-21): the body (a department and one programme record per
+university), the 200 reply (`applicationId` and per-university items) and the error messages (the
+plain envelope, no problem+json) changed. The mapping table below is the 2026-11-10 contract.*
+
 **Send** (`POST Application/apply`, captured): `{fullName, phone, programId, programName,
 universityIds}`.
 - `fullName` trimmed; `phone` = `+{code}{digits}` (R2); no `countryCode`.
@@ -216,6 +220,11 @@ universityIds}`.
 under 1.3 s.
 
 ## R8. Past applications and the duplicate warning (FR-017, FR-018) — PROVISIONAL list
+
+*Superseded in part by R16 (2026-11-21): the list shape is no longer PROVISIONAL (captured on dev:
+`data.applications`, newest first, one entry per send, each with its own items), and there is no
+400 "No application yet." any more (an empty `applications: []` answers with 200). The duplicate
+and lost-reply rules are redone per item in R16.*
 
 **Captured**: `GET Application/mine` → 400 `"No application yet."` when there is none; 200 with
 one object `{id, fullName, phone, countryCode, programId, programName, uniId, uniName}` otherwise.
@@ -348,3 +357,93 @@ left-the-catalogue notice, "Removed from Saved") need Maro's approval (Complexit
 
 003's `GetConnectivityStatusUseCase` before every write (send, save, remove) and before AP.3's
 first load. Reads already done keep working (selection, comparison from the cache).
+
+## R16. The new application contract (2026-11-21)
+
+The backend changed `Application/*` (dev and prod Swagger, 2026-11-21). Captured on the dev
+server with a new throwaway student (Maro, 2026-11-21); raw files stay outside the repo in
+`~/Projects/apply_uni/api-captures/2026-11-21/{dev,dev-by-id,dev-errors}/raw/`.
+
+**`POST Application/apply`**
+- Body: `{fullName, phone, countryCode?, departmentId: int, items: [{programId: int,
+  universityId: int}]}`. Each university is sent with **its own** programme record id
+  (programme ids are per university).
+- The old body (`programId` string, `programName`, `universityIds`) is rejected: 400 "Select at
+  least one program and university.".
+- 200, "Application submitted successfully": `data: {applicationId: int, sheetId: guid,
+  departmentId, createdDate (with a +02:00 offset), items: [{programId, programName,
+  universityId, universityName}]}`.
+- **Every send creates a new application.** An exact duplicate made a third one; the server
+  doesn't check for repeats.
+- Errors are the plain envelope `{success: false, message, data: null}` with content-type
+  `application/json` (no problem-details seen):
+  - empty items → "Select at least one program and university."
+  - blank name → "Full name is required."
+  - unknown university → "Invalid items: (programId 29, universityId 99999): university not
+    found."
+  - unknown programme → "Invalid items: (programId 9999999, universityId 1): program not
+    found."
+  - programme of another university → "Invalid items: (programId 272, universityId 1): program
+    does not belong to this university."
+  - mixed departments → "Invalid items: (programId 1784, universityId 19): program does not
+    belong to department 6." (the server checks every item against the one `departmentId`).
+  - any `countryCode` ("EG", "KSA", "SA", "SAU", "+20", "XX") → 400 "Unknown country code
+    '<v>'." `Dropdowns/Countries` still answers `[]`.
+
+**`GET Application/mine`** → 200 `data: {fullName, phone, countryCode, applications: [
+{applicationId, sheetId, department: {id, name}, createdDate (no offset), items: [{programId,
+programName, universityId, universityName, universityLogoUrl}]} ]}`, newest first. With none:
+200 `applications: []` (no more 400 "No application yet."). `fullName` and `phone` are per
+student (the latest send). There is no status field anywhere. 401 without a token.
+
+**`GET Application/{id}`** (new): the same shape as one `mine` application. Not used by 006;
+spec 007 will use it.
+
+**The department finding** (2026-11-07 catalogue crawl): of 493 programmes (same name and level)
+offered by more than one university, 458 have at least one university filing it under a different
+department id; 35 of 39 department names exist under several ids. So "same name and level" no
+longer yields a set of universities the server accepts in one application.
+
+**Maro's decisions (2026-11-21)**
+1. Update 006 to the new contract now; the PROVISIONAL `mine` list goes away (it is real).
+2. `departmentId` is the department of the programme the student started from (the selection's
+   subject).
+3. Because the server rejects mixed departments, AP.3 lists only universities whose programme
+   record is in the subject's department ("same department only"). "The same programme"
+   (FR-002's key) is now same name + same level + same department. Other universities can be
+   applied to in a separate application started from their own programme. **PROVISIONAL**: the
+   backend team is asked to check each item against its own programme's department, or drop
+   `departmentId`; the rule is lifted if they do.
+4. `countryCode` stays unsent (the key is left out of the body) until the backend gives a valid
+   code list; a country field on the form waits for it.
+5. After the code change, rerun the device check's scenarios 1, 4 and 5 (EN + AR) with a new
+   throwaway, about 3 sends (tasks T094).
+
+**Mapping decisions**
+- Send: `departmentId` = `selection.subject.departmentId`; `items` = one
+  `ApplyItem(programmeId, universityId)` per picked university, from the offering's own
+  programme record, in selection order. `fullName` trimmed, `phone` as before, no `countryCode`.
+- Replies: 200 → `ApplicationSent(applicationId, universityIds from items)`; 400 "Invalid items:
+  (…): university not found." or "…: program not found." → `UniversitiesGone` (Review refreshes
+  and names what went, FR-034); "Full name is required." → `ValidationFailure` keyed `fullName`;
+  "Select at least one program and university." → `ValidationFailure` keyed `universities`;
+  other 400s ("does not belong to …", "Unknown country code …") and 5xx → `ServerFailure`;
+  the old problem+json 400 mapping is kept (not seen since the change). Messages are matched by
+  status 400 plus a message prefix or suffix, never shown to the student.
+- Past applications: `PastApplication{id: int, items[{programmeId, programmeName, universityId}]}`
+  from `applications`; `fullName`, `phone`, `countryCode`, `sheetId`, `department`,
+  `createdDate`, `universityName` and `universityLogoUrl` are not mapped (personal, or not
+  needed). `sheetId` looks like a per-student identifier (the same on every application of one
+  student): never logged.
+- Duplicate check, per item: an item is "already applied" when its university is selected and
+  its normalised programme name equals the subject's (and its programme's level matches when the
+  catalogue answers for that programme id). The baseline is the set of application ids seen
+  (`Set<int>`).
+- Lost-reply check (FR-018): an application not in the baseline whose items cover every selected
+  university with the selection's programme name opens Sent without sending again. Now that
+  every send makes its own record, an older application still never counts.
+- Offerings: R6's grouping gains the department (the programme's `departmentId`) in the key;
+  universities whose record sits in another department are dropped before FR-003a's pick.
+
+**Not captured**: prod (the new contract is unchecked there, and CLAUDE.md §15 keeps it as a
+blocker), and a send with a valid `countryCode` (none exists to try).

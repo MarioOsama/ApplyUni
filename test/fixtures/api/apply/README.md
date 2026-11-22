@@ -2,9 +2,9 @@
 
 Real responses from the Abeer System API **dev server** for spec 006's apply flow: sending one
 application to several universities (`POST /api/Application/apply`) and reading the student's
-past applications for the duplicate warning (`GET /api/Application/mine`)
-(`specs/006-apply-saved-compare/contracts/apply-saved-api.md` §2, research R2, R7, R8). The apply
-DTO, data source and repository tests parse and replay them.
+applications for the duplicate warning (`GET /api/Application/mine`)
+(`specs/006-apply-saved-compare/contracts/apply-saved-api.md` §2.1 and §2.2, research R16). The
+apply DTO, data source and repository tests parse and replay them.
 
 Each file has the shape of `test/fixtures/api/core/`:
 
@@ -18,42 +18,42 @@ Each file has the shape of `test/fixtures/api/core/`:
 
 ## Source
 
-`specs/006-apply-saved-compare/api-samples-2026-11-10.json`, captured 2026-11-10T14:30+02:00 on
-the dev server (`API_BASE_URL` in `env/dev.json`) with throwaway student accounts (Maro approved
-the test sends on dev). Credentials, tokens and the sign-in requests are not kept. The name
-("Devcheck Tester") and phone numbers in the bodies are the throwaway values, not a real person's.
+Captured on the dev server (`API_BASE_URL` in `env/dev.json`) on 2026-11-21 with a throwaway
+student account (Maro approved the test sends on dev); the raw captures stay outside the repo in
+`~/Projects/apply_uni/api-captures/2026-11-21/{dev,dev-errors}/raw/`. Credentials, tokens and the
+sign-in requests are not kept. The name ("Devcheck Tester") and the phone number in the bodies are
+throwaway values, not a real person's, and `sheetId` is a per-student id of that throwaway account.
+`apply_no_token_401.json` is the one older file, from 2026-11-10 (the 401 did not change).
 
 | File | Request (capture name) | Case |
 |---|---|---|
-| `apply_success_200.json` | `POST /api/Application/apply` (`apply_app_body_200`) | the app's exact body (name, `phone` with its code, `programId`, `programName`, two universities, no `countryCode`): "Application submitted successfully", `uniId` "1,5", `updated` false |
-| `apply_updated_200.json` | `POST /api/Application/apply` (`apply_two_unis_plain_B`) | a second send by the same student: "Application updated successfully", `updated` true (the server replaces the student's one record) |
-| `apply_empty_body_400.json` | `POST /api/Application/apply` (`apply_empty_body_400`) | `{}`: problem+json with `Phone`, `FullName`, `UniversityIds` errors |
-| `apply_no_universities_400.json` | `POST /api/Application/apply` (`apply_no_universities_400`) | `universityIds` []: problem+json `UniversityIds` |
-| `apply_blank_name_400.json` | `POST /api/Application/apply` (`apply_blank_name_400`) | `fullName` "": problem+json `FullName` |
-| `apply_unknown_university_400.json` | `POST /api/Application/apply` (`apply_unknown_university`) | university 99999: 400 wrapper "One or more selected universities were not found." |
-| `apply_country_code_500.json` | `POST /api/Application/apply` (`apply_one_uni_country_code_B`) | any body with `countryCode`: 500, no body (why the app never sends it) |
-| `apply_no_token_401.json` | `POST /api/Application/apply` (`apply_no_token_401`) | no session: 401, `www-authenticate: Bearer`, no body |
-| `mine_none_400.json` | `GET /api/Application/mine` (`mine_empty_200`) | no application yet: 400 wrapper "No application yet." (read as an empty list) |
-| `mine_one_200.json` | `GET /api/Application/mine` (`mine_after_app_body_200`) | the record `apply_success_200` made: one object, `uniId` "1,5", `countryCode` null |
-| `mine_one_two_universities_200.json` | `GET /api/Application/mine` (`mine_B_after_all`) | another student's record after the update: `uniId` "5,6", the earlier `programName` kept |
+| `apply_success_200.json` | `POST /api/Application/apply` (`apply_1_A_nocc`) | the app's body (`fullName`, `phone` with its code, `departmentId` 1, `items` for universities 1 and 7, no `countryCode`): "Application submitted successfully", `applicationId` 6 and one item per university |
+| `apply_duplicate_200.json` | `POST /api/Application/apply` (`apply_dup_of_1`) | the same body sent again: a new application (`applicationId` 8); the server does not check for repeats |
+| `apply_empty_items_400.json` | `POST /api/Application/apply` (`apply_empty_items`) | `items` []: 400 "Select at least one program and university." |
+| `apply_blank_name_400.json` | `POST /api/Application/apply` (`apply_blank_name`) | `fullName` "": 400 "Full name is required." |
+| `apply_unknown_university_400.json` | `POST /api/Application/apply` (`apply_unknown_university`) | university 99999: 400 "Invalid items: (programId 29, universityId 99999): university not found." |
+| `apply_unknown_programme_400.json` | `POST /api/Application/apply` (`apply_unknown_programme`) | programme 9999999: 400 "Invalid items: (…): program not found." |
+| `apply_mismatch_400.json` | `POST /api/Application/apply` (`apply_mismatch`) | programme 272 sent for university 1: 400 "Invalid items: (…): program does not belong to this university." |
+| `apply_mixed_department_400.json` | `POST /api/Application/apply` (`apply_mixed_department`) | programmes of two departments in one send: 400 "Invalid items: (…): program does not belong to department 6." |
+| `apply_country_code_400.json` | `POST /api/Application/apply` (`apply_cc_EG`) | any `countryCode` ("EG", "KSA", "SA", "SAU", "+20", "XX"): 400 "Unknown country code 'EG'." (why the app never sends the key) |
+| `apply_old_body_400.json` | `POST /api/Application/apply` (`apply_old_shape`) | the 2026-11-10 body (`programId` string, `programName`, `universityIds`): 400 "Select at least one program and university." |
+| `apply_no_token_401.json` | `POST /api/Application/apply` (`apply_no_token_401`, 2026-11-10) | no session: 401, `www-authenticate: Bearer`, no body |
+| `mine_empty_200.json` | `GET /api/Application/mine` (`mine_none`) | a student with no application: 200, `applications` [] |
+| `mine_one_200.json` | `GET /api/Application/mine` (`mine_after_1`) | the application `apply_success_200` made: `applications` with `applicationId` 6 and its two items |
+| `mine_three_200.json` | `GET /api/Application/mine` (`mine_after_dup`) | three applications, newest first: 8 and 6 (Diploma in Accounting at universities 1 and 7), 7 (Bachelor of Business Administration (Hons) at 3 and 11) |
 
-## PROVISIONAL (release blocker)
-
-| File | Why |
-|---|---|
-| `mine_list_PROVISIONAL.json` | Today `Application/mine` returns **one object**, because the server keeps one application per student and replaces it on every send. The backend team is asked to keep one record per send and list them (`specs/006-apply-saved-compare/backend-note.md`). This file is the two captured `data` objects of `mine_one_200.json` and `mine_one_two_universities_200.json` put in an array: the shape the app expects after that change. The app reads `data` as a list **or** one object. Replace this file with a real capture once the change is live; spec 006 can't ship to the stores before that (CLAUDE.md §15). |
+Every error is the plain envelope `{ "success": false, "message": "…", "data": null }`; the app
+matches the message and never shows it.
 
 ## Tests that use them
 
-`test/features/apply/apply_fixtures.dart` lists every file (the 11 captures in
-`applyFixtureNames`, the PROVISIONAL one in `applyProvisionalFixtureNames`);
-`apply_fixtures_test.dart` checks the folder and the list agree (12 files, README excepted), that
-each file has `status`, `headers` and `body`, and that a capture's status matches its name.
-Parsed and replayed by `data/models/apply_models_test.dart`, `data/models/past_application_model_test.dart`,
-`data/datasources/apply_remote_data_source_test.dart` and `data/repositories/apply_repository_impl_test.dart`
-(all under `test/features/apply/`); `no_pii_in_logs_test.dart` pushes the send and `mine` bodies
-through the redactor.
+`test/features/apply/apply_fixtures.dart` lists every file (`applyFixtureNames`);
+`apply_fixtures_test.dart` checks the folder and the list agree (14 files, README excepted), that
+each file has `status`, `headers` and `body`, that a file's status matches its name, and the
+envelope and fields of each fixture. Parsed and replayed by `data/models/apply_models_test.dart`,
+`data/models/past_application_model_test.dart`, `data/datasources/apply_remote_data_source_test.dart`,
+`data/repositories/apply_repository_impl_test.dart` and
+`domain/usecases/duplicates_end_to_end_test.dart` (all under `test/features/apply/`);
+`no_pii_in_logs_test.dart` pushes the send and `mine` bodies through the redactor.
 
-**Release blocker (CLAUDE.md §15, row 006):** `mine_list_PROVISIONAL.json` is the only file here
-that is not a real capture. Spec 006 can't ship to the stores until the backend keeps one record per
-send, `Application/mine` returns them as a list, and this file is replaced by that capture.
+Prod has not been captured yet: that is a release blocker for spec 006 (CLAUDE.md §15).

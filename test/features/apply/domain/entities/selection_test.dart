@@ -9,7 +9,7 @@ import '../../apply_samples.dart';
 void main() {
   test('holds the subject, its key, the start and the picks', () {
     final selection = ApplySamples.selection([1, 2, 3]);
-    expect(selection.key, ProgrammeKey('diploma in accounting', 6));
+    expect(selection.key, ProgrammeKey('diploma in accounting', 6, 1));
     expect(selection.startUniversityId, 1);
     expect(selection.count, 3);
     expect(selection.contains(2), isTrue);

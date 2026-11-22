@@ -4,6 +4,7 @@ import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/features/apply/data/datasources/apply_remote_data_source.dart';
 import 'package:apply_uni_app/features/apply/data/models/apply_request_model.dart';
 import 'package:apply_uni_app/features/apply/data/repositories/apply_repository_impl.dart';
+import 'package:apply_uni_app/features/apply/domain/entities/apply_item.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_outcome.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_params.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/past_application.dart';
@@ -11,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../../../helpers/fake_http_client_adapter.dart';
 import '../../../../helpers/mocks.dart';
 import '../../../auth/auth_api_harness.dart';
 import '../../apply_fixtures.dart';
@@ -22,15 +24,17 @@ class _FakeRequest extends Fake implements ApplyRequestModel {}
 final ApplyParams _params = ApplyParams(
   fullName: 'Devcheck Tester',
   phoneE164: '+201012345678',
-  programmeId: 29,
-  programmeName: 'Diploma in Accounting',
-  universityIds: const [1, 5],
+  departmentId: 1,
+  items: const [
+    ApplyItem(programmeId: 29, universityId: 1),
+    ApplyItem(programmeId: 272, universityId: 7),
+  ],
 );
 
 void main() {
   setUpAll(() => registerFallbackValue(_FakeRequest()));
 
-  group('over the captured replies (research R7)', () {
+  group('over the captured replies (research R16)', () {
     late AuthApiHarness api;
     late ApplyRepositoryImpl repository;
     late MockAppLogger logger;
@@ -52,62 +56,130 @@ void main() {
       return repository.submit(_params);
     }
 
-    test('200 → ApplicationSent with the id and the universities', () async {
+    test('apply_success_200 → ApplicationSent with the id and the '
+        'universities', () async {
       expect(
         await reply('apply_success_200'),
         Right<Failure, ApplyOutcome>(
-          ApplicationSent(
-            applicationId: '7324ca38-8512-4a58-963c-6a779ad0940a',
-            universityIds: const [1, 5],
+          ApplicationSent(applicationId: 6, universityIds: const [1, 7]),
+        ),
+      );
+    });
+
+    test('apply_duplicate_200 → ApplicationSent, a new id', () async {
+      expect(
+        await reply('apply_duplicate_200'),
+        Right<Failure, ApplyOutcome>(
+          ApplicationSent(applicationId: 8, universityIds: const [1, 7]),
+        ),
+      );
+    });
+
+    for (final name in [
+      'apply_unknown_university_400',
+      'apply_unknown_programme_400',
+    ]) {
+      test('$name → UniversitiesGone', () async {
+        expect(
+          await reply(name),
+          const Right<Failure, ApplyOutcome>(UniversitiesGone()),
+        );
+      });
+    }
+
+    test('apply_blank_name_400 → ValidationFailure keyed fullName', () async {
+      expect(
+        await reply('apply_blank_name_400'),
+        const Left<Failure, ApplyOutcome>(
+          ValidationFailure(
+            fieldErrors: {
+              'fullName': ['Full name is required.'],
+            },
           ),
         ),
       );
     });
 
-    test('200 "updated" → ApplicationSent the same way', () async {
-      final result = await reply('apply_updated_200');
-      expect(result.getRight().toNullable(), isA<ApplicationSent>());
+    for (final name in ['apply_empty_items_400', 'apply_old_body_400']) {
+      test('$name → ValidationFailure keyed universities', () async {
+        expect(
+          await reply(name),
+          const Left<Failure, ApplyOutcome>(
+            ValidationFailure(
+              fieldErrors: {
+                'universities': [
+                  'Select at least one program and university.',
+                ],
+              },
+            ),
+          ),
+        );
+      });
+    }
+
+    const serverMessages = {
+      'apply_mismatch_400':
+          'Invalid items: (programId 272, universityId 1): '
+          'program does not belong to this university.',
+      'apply_mixed_department_400':
+          'Invalid items: (programId 1784, universityId 19): '
+          'program does not belong to department 6.',
+      'apply_country_code_400': "Unknown country code 'EG'.",
+    };
+    for (final MapEntry(key: name, value: message) in serverMessages.entries) {
+      test('$name → ServerFailure(400), kept as a failure', () async {
+        expect(
+          await reply(name),
+          Left<Failure, ApplyOutcome>(
+            ServerFailure(statusCode: 400, message: message),
+          ),
+        );
+      });
+    }
+
+    test('the "Invalid items" rule needs the whole reason: other reasons '
+        'are failures', () async {
+      api.adapter.enqueue(
+        FakeResponse.json(
+          {
+            'success': false,
+            'message':
+                'Invalid items: (programId 1, universityId 2): university '
+                'not found. Try later.',
+            'data': null,
+          },
+          statusCode: 400,
+        ),
+      );
+      final result = await repository.submit(_params);
+      expect(result.getLeft().toNullable(), isA<ServerFailure>());
     });
 
-    test('problem details → ValidationFailure keyed as the app names the '
-        'fields', () async {
-      final result = await reply('apply_empty_body_400');
-      final failure = result.getLeft().toNullable();
+    test('a 400 problem+json keeps its ValidationFailure, keys '
+        'lower-camel', () async {
+      api.adapter.enqueue(
+        const FakeResponse(
+          statusCode: 400,
+          headers: {
+            'content-type': ['application/problem+json; charset=utf-8'],
+          },
+          body:
+              '{"errors":{"FullName":["Required"],"Phone":["Bad"]},'
+              '"traceId":"t"}',
+        ),
+      );
+      final failure = (await repository.submit(_params)).getLeft().toNullable();
       expect(failure, isA<ValidationFailure>());
       expect((failure! as ValidationFailure).fieldErrors.keys.toSet(), {
         'fullName',
         'phone',
-        'universityIds',
       });
     });
 
-    test('a blank name → only fullName', () async {
-      final result = await reply('apply_blank_name_400');
-      expect(
-        (result.getLeft().toNullable()! as ValidationFailure).fieldErrors.keys,
-        ['fullName'],
-      );
-    });
-
-    test('no universities → only universityIds', () async {
-      final result = await reply('apply_no_universities_400');
-      expect(
-        (result.getLeft().toNullable()! as ValidationFailure).fieldErrors.keys,
-        ['universityIds'],
-      );
-    });
-
-    test('400 "One or more selected universities were not found." → '
-        'UniversitiesGone', () async {
-      expect(
-        await reply('apply_unknown_university_400'),
-        const Right<Failure, ApplyOutcome>(UniversitiesGone()),
-      );
-    });
-
     test('500 → ServerFailure(500)', () async {
+      api.adapter.enqueue(const FakeResponse(statusCode: 500));
       expect(
-        await reply('apply_country_code_500'),
+        await repository.submit(_params),
         const Left<Failure, ApplyOutcome>(ServerFailure(statusCode: 500)),
       );
     });
@@ -131,17 +203,21 @@ void main() {
       expect(api.adapter.requests, isEmpty);
     });
 
-    test('nothing personal is logged (FR-033)', () async {
-      await reply('apply_country_code_500');
+    test('only the exception type and status are logged (FR-033)', () async {
+      await reply('apply_blank_name_400');
+      await reply('apply_unknown_university_400');
       final logged = verify(
         () => logger.warning(captureAny()),
       ).captured.join();
+      expect(logged, contains('ServerException(400)'));
       expect(logged, isNot(contains('Devcheck')));
       expect(logged, isNot(contains('1012345678')));
+      expect(logged, isNot(contains('Full name')));
+      expect(logged, isNot(contains('99999')));
     });
   });
 
-  group('getPastApplications over the captured replies (research R8)', () {
+  group('getPastApplications over the captured replies (research R16)', () {
     late AuthApiHarness api;
     late ApplyRepositoryImpl repository;
     late MockAppLogger logger;
@@ -164,34 +240,48 @@ void main() {
       return result.getRight().toNullable()!; // A Left fails the test.
     }
 
-    test('400 "No application yet." → Right []', () async {
-      expect(await read('mine_none_400'), isEmpty);
+    test('mine_empty_200 → Right []', () async {
+      expect(await read('mine_empty_200'), isEmpty);
     });
 
-    test('one object → one PastApplication', () async {
+    test('mine_one_200 → one PastApplication with its two items', () async {
       expect(
         await read('mine_one_200'),
         [
           PastApplication(
-            id: '7324ca38-8512-4a58-963c-6a779ad0940a',
-            programmeId: 29,
-            programmeName: 'Diploma in Accounting',
-            universityIds: const [1, 5],
+            id: 6,
+            items: const [
+              PastApplicationItem(
+                programmeId: 29,
+                programmeName: 'Diploma in Accounting',
+                universityId: 1,
+              ),
+              PastApplicationItem(
+                programmeId: 272,
+                programmeName: 'Diploma in Accounting',
+                universityId: 7,
+              ),
+            ],
           ),
         ],
       );
     });
 
-    test('mine_list_PROVISIONAL (PROVISIONAL list shape) → two', () async {
-      final list = await read('mine_list_PROVISIONAL');
-      expect(list.map((e) => e.universityIds), [
-        [1, 5],
-        [5, 6],
-      ]);
+    test('mine_three_200 → three, newest first', () async {
+      final list = await read('mine_three_200');
+      expect(list.map((e) => e.id), [8, 7, 6]);
+      expect(
+        list.map((e) => [for (final i in e.items) i.universityId]),
+        [
+          [1, 7],
+          [3, 11],
+          [1, 7],
+        ],
+      );
     });
 
     test('500 → ServerFailure(500); 401 → UnauthorizedFailure', () async {
-      api.adapter.enqueue(applyResponse('apply_country_code_500'));
+      api.adapter.enqueue(const FakeResponse(statusCode: 500));
       expect(
         await repository.getPastApplications(),
         const Left<Failure, List<PastApplication>>(
@@ -205,14 +295,20 @@ void main() {
       );
     });
 
-    test('another 400 stays a failure', () async {
-      api.adapter.enqueue(applyResponse('apply_unknown_university_400'));
+    test('a 400 is a failure (no more "No application yet.")', () async {
+      api.adapter.enqueue(applyResponse('apply_blank_name_400'));
       final result = await repository.getPastApplications();
       expect(result.getLeft().toNullable(), isA<ServerFailure>());
     });
 
+    test('a 200 without applications → a failure, not a crash', () async {
+      api.adapter.enqueue(applyResponse('apply_success_200'));
+      final result = await repository.getPastApplications();
+      expect(result.isLeft(), isTrue);
+    });
+
     test('nothing personal is logged (FR-033)', () async {
-      api.adapter.enqueue(applyResponse('apply_country_code_500'));
+      api.adapter.enqueue(const FakeResponse(statusCode: 500));
       await repository.getPastApplications();
       final logged = verify(
         () => logger.warning(captureAny()),
