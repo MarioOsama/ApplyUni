@@ -1035,8 +1035,11 @@ C.6.
   row on AP.6). "{fee} / year" now keeps together with no-break spaces. iOS: open (no simulator on
   Linux). Results in quickstart.md.
 
-- [ ] T085 Maro reviews the Claude-drawn and token-drawn frames and `strings-for-review.md` on the
+- [X] T085 Maro reviews the Claude-drawn and token-drawn frames and `strings-for-review.md` on the
   emulator; apply his changes.
+  *Notes (2026-11-23)*: reviewed on the Android emulator (dev profile build of `956992f`), with
+  Phase 13's Country field, its sheet, Review's Country row and the Arabic step counter (T115).
+  Maro: "every thing is okay"; no changes.
 
 - [ ] T086 At the PR: CLAUDE.md §15 row 006 → 🟡 with what it waits on (T084 iOS, T085, the
   release blockers); PR into `dev` with spec link, what changed, EN + AR screenshots (no personal

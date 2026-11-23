@@ -389,9 +389,9 @@ on Windows) and Maro's design review of A.10–A.13 (T077).
 stopwatch timing of a real password change (SC-006).
 005 waits on Maro's review of the Claude-drawn frames, the strings and the plan-time decisions
 (T075) and its iOS simulator run (T076; no iOS simulator on Linux).
-006 waits on its iOS simulator run (T084; the Android checks passed on 2026-11-12; no iOS
-simulator on Linux), Maro's review of the Claude-drawn and token-drawn frames and the strings
-(T085) and the release blocker below.
+006 waits on its iOS simulator run (T084; the Android checks passed on 2026-11-12 and
+2026-11-22; no iOS simulator on Linux) and the release blocker below; Maro reviewed its frames
+and strings on 2026-11-23 (T085).
 
 003's guest-mode blocker is cleared: prod answers `GET Universities` without a session since at
 least 2026-11-13 (read-only check; it answered `401` on 2026-11-05).
@@ -414,6 +414,8 @@ endpoint.
 
 ## Changelog
 
+- 2026-11-23 — status only, no rule change (stays v1.15): §15's 006 line drops Maro's review
+  (T085, done); 006 waits on its iOS run and the prod release blocker. Approved by Maro.
 - 2026-11-22 — status only, no rule change (stays v1.15): §15's 006 blocker drops `countryCode`
   (dev accepts it since 2026-11-22, and `Dropdowns/Countries` lists the codes; the apply form gets
   a country field) and the one-department rule, which Maro made final for V1. Capturing the new
