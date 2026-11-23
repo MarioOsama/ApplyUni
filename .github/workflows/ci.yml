@@ -79,14 +79,22 @@ jobs:
       - name: Check design tokens
         run: dart run tool/check_design_tokens.dart
 
+      # Two test isolates at a time: with the default, the runner once failed
+      # to start a thread for a test file (PR #7, 2026-11-23).
       - name: Run tests with coverage
-        run: flutter test --coverage
+        run: flutter test --coverage --concurrency=2
 
       - name: Check coverage thresholds
         run: dart run tool/check_coverage.dart
 
+      # Gradle's heap is 4 GB on CI only: the 2 GB in android/gradle.properties
+      # (sized for the 14 GB workstation) ran out in the Jetifier on PR #7.
+      # The Gradle user home's gradle.properties overrides the project's.
       - name: Build Android APK (dev, debug)
-        run: flutter build apk --debug --flavor dev -t lib/main_dev.dart --dart-define-from-file=env/example.json
+        run: |
+          mkdir -p ~/.gradle
+          echo "org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=256m -XX:+HeapDumpOnOutOfMemoryError" >> ~/.gradle/gradle.properties
+          flutter build apk --debug --flavor dev -t lib/main_dev.dart --dart-define-from-file=env/example.json
 
   ios-build:
     name: ios-build
