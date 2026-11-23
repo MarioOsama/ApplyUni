@@ -1041,7 +1041,7 @@ C.6.
   Phase 13's Country field, its sheet, Review's Country row and the Arabic step counter (T115).
   Maro: "every thing is okay"; no changes.
 
-- [ ] T086 At the PR: CLAUDE.md §15 row 006 → 🟡 with what it waits on (T084 iOS, T085, the
+- [X] T086 At the PR: CLAUDE.md §15 row 006 → 🟡 with what it waits on (T084 iOS, T085, the
   release blockers); PR into `dev` with spec link, what changed, EN + AR screenshots (no personal
   data), test notes, and the release blockers (since 2026-11-22 only: capture the new application
   contract on prod, and prod's `Wishlist` untested with an account; `countryCode` and the
@@ -1049,6 +1049,9 @@ C.6.
   blockers clear and Maro approves.
   *Notes (2026-11-12, partly done)*: §15 row 006 → 🟡 with what it waits on (Maro: "edit §15,
   stop before the PR"). The PR waits for Maro.
+  *Notes (2026-11-23)*: PR #7 into `dev` opened (Maro: "Update §15, commit, open PR"), with the
+  spec links, EN + AR screenshots from Dev tools' previews on `pr-assets`, test notes and the two
+  release blockers (prod capture of the new contract; prod `Wishlist` untested). §15 row 006 stays 🟡.
 
 ---
 
