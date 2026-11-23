@@ -1,11 +1,71 @@
 # Note for the backend team: applications and the wishlist (Apply Uni app)
 
-While building multi-university applying, saved programmes and compare (2026-11-10), we called
-`Application/apply`, `Application/mine`, the `Wishlist` endpoints and `Dropdowns/Countries` on the
-dev server with two test student accounts. The wishlist works well. Applications need two changes
-before the app can ship. Ordered by impact.
+This note started on 2026-11-10, while we were building multi-university applying, saved programmes
+and compare. The dated sections below record each recheck on the dev server, in order. The "Status,
+2026-11-23" section right below is the current list and the one to read first.
+
+## Status, 2026-11-23
+
+### Resolved
+
+- One application per send, and `Application/mine` as a list, newest first, empty list when none
+  (dev, 2026-11-21).
+- Per-university items instead of comma-joined `uniId` / `uniName` (2026-11-21).
+- `Application/{id}` (2026-11-21).
+- Clear validation messages (2026-11-21).
+- `countryCode` accepted, and `Dropdowns/Countries` lists 239 countries (2026-11-22).
+- Prod serves the catalogue and `Universities` without a session, and `Wishlist` exists
+  (2026-11-13).
+
+### Open questions
+
+The pointer after each question is the dated section where it was first raised.
+
+*Countries and applications*
+
+1. **Code form**: we send the two-letter `id` from `Dropdowns/Countries` ("EG", "SA"). The server
+   also accepts three-letter codes ("EGY"). Is the two-letter code right? (2026-11-22, Q1)
+2. **Validation**: "KSA" is accepted although the list has only "SA". Which values does the server
+   still reject? (2026-11-22, Q2)
+3. **One country per student**: `Application/mine` keeps one `countryCode` per student, and each
+   send overwrites it. Intended, or should each application keep its own country? (2026-11-22, Q3)
+4. **Missing countries**: the list lacks Serbia (RS), Montenegro (ME), South Sudan (SS), Kosovo
+   (XK), Curaçao (CW) and Sint Maarten (SX), and still has dissolved entries CS (Serbia and
+   Montenegro) and AN (Netherlands Antilles). Please update it. (2026-11-22, Q4)
+5. **Broken three-letter codes**: 13 entries have `iso` "0  " instead of a code: AQ, BV, CC, CS, CX,
+   GS, HM, IO, PS, TF, TL, UM, YT. (2026-11-22, Q6)
+6. **Departments**: a send whose programmes sit in different departments is refused. The app offers
+   only universities in one department, so this no longer blocks us. Could each programme be
+   checked against its own department, or `departmentId` be dropped? (2026-11-21, Q2; 2026-11-22,
+   Q5)
+7. **Created date**: "+02:00" in the apply reply, no offset in `mine` and `Application/{id}`. Could
+   it always carry an offset, or be UTC? (2026-11-21, Q5)
+8. **Repeat sends**: the same application sent twice creates a second one. Intended? (2026-11-21,
+   Q7)
+9. **Typo**: a department comes back as "Buissness Administration". (2026-11-21, Q6)
+10. **Prod**: is the new apply contract (`departmentId`, `items`, `countryCode`, `mine` as a list,
+    `Application/{id}`) live on prod too? This is the app's remaining release blocker. (new)
+
+*Needed for the next feature (my applications and documents)*
+
+11. **Status**: neither `mine` nor `Application/{id}` has a status. Could each application carry
+    one, with its list of values (for example from `Dropdowns/ClientStatuses` or
+    `RequestStatuses`)? (2026-11-21, Q3)
+12. **`sheetId`**: all of a student's applications share one `sheetId`. Is it the `SheetId` that
+    `Data/upload` and `Data/files?sheetId=` need? (2026-11-21, Q4)
+
+### Not rechecked since 2026-11-10
+
+No answer yet on these from section 3. They are low priority.
+
+- **Phone validation**: is `phone` checked, and in which format?
+- **Duplicate programme records**: 77 repeated programme records at the same university and level.
+- **Programme search**: `programs?q=` finds nothing when the text has extra spaces.
+- **Slow first request**: 14.5 s after a quiet period, then 0.4-0.5 s.
 
 ## 1. One application per send (blocking)
+
+*Resolved on dev, 2026-11-21: one application per send; `mine` lists them.*
 
 Today each student has **one** application. A second `POST Application/apply` replaces it: same
 `id`, `"Application updated successfully"`, `updated: true`, the new `universityIds` overwrite the
@@ -27,6 +87,8 @@ The app is built for the list now and is held back from the stores until this sh
 
 ## 2. `countryCode` makes the send fail (blocking)
 
+*Resolved on dev, 2026-11-22: accepted; codes from `Dropdowns/Countries`.*
+
 Any send that includes `countryCode` (for example `"+20"`) answers **500** with an empty body, and
 nothing is saved. Sends without it work. `Dropdowns/Countries` returns an empty list on dev.
 
@@ -38,6 +100,7 @@ number in `phone` (`+201012345678`), the format `Auth/create` receives.
 
 - **`uniId` / `uniName` are comma-joined strings** (`"5,6"`, `"جامعة Mahsa, جامعة MSU"`). An array
   of ids would be safer; university names can contain commas.
+  *Resolved 2026-11-21 (per-university items).*
 - **Phone validation**: we couldn't tell whether `phone` is checked; please confirm the accepted
   format.
 - **Duplicate programme records**: 77 times a university lists the same programme name at the same
@@ -56,6 +119,8 @@ number in `phone` (`+201012345678`), the format `Auth/create` receives.
 - Validation errors on apply come as standard problem details keyed by field.
 
 ## Recheck on dev, 2026-11-13
+
+*Both points were resolved later (2026-11-21, 2026-11-22).*
 
 - **Asked**: the team said both fixes (§1 one application per send, §2 `countryCode`) were done, so
   we tried them again on dev with two throwaway accounts.
@@ -89,11 +154,13 @@ Requests and questions:
 1. **`countryCode`**: which exact values are accepted? Every value we tried answers 400 "Unknown
    country code" (`"EG"`, `"KSA"`, `"SA"`, `"SAU"`, `"+20"`, `"XX"`). Could `Dropdowns/Countries`
    return them (it is still empty on dev)? Until then the app leaves the key out.
+   *Resolved 2026-11-22.*
 2. **Departments**: the same programme sits in different departments at different universities
    (458 of 493 shared programmes in our 2026-11-07 crawl), and a send whose items span
    departments is refused ("program does not belong to department 6"). Could each item be
    checked against its own programme's department, or `departmentId` be dropped or derived?
    Until then the app only offers universities in one department per application.
+   *No longer blocking (2026-11-22): see Status, question 6.*
 3. **Status**: could each application carry a status (for the "My applications" screen)?
 4. **`sheetId`**: it is the same on all of a student's applications. Is it the `SheetId` that
    `Data/upload` and `Data/files` use?
@@ -102,6 +169,8 @@ Requests and questions:
 6. The department name "Buissness Administration" is misspelt.
 7. **Repeats**: a second identical send creates a new application (no server-side check). Is that
    intended? The app warns the student before sending a repeat.
+
+*Still open on 2026-11-23: see Status, questions 7-9, 11, 12.*
 
 ## Recheck, 2026-11-22: countryCode works
 
