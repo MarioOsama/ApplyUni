@@ -22,7 +22,7 @@ import 'package:go_router/go_router.dart';
 ///
 /// The bar's back pops, or opens Explore when the page is the first one
 /// (a cold start at this location). The bar is the frames' centred-title
-/// one (`AppAppBar.modal`), as on P.1 and P.6.
+/// one (`AppAppBar.modal`), as on P.1's not-found and error states.
 class NotificationsPlaceholderPage extends StatelessWidget {
   /// Creates the page.
   const NotificationsPlaceholderPage({super.key});

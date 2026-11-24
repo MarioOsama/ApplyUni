@@ -91,7 +91,10 @@ void main() {
         ),
         locale: _ar,
       );
-      expect(find.text('${isolate('جامعة APU')} · London'), findsOneWidget);
+      expect(
+        find.text('${isolate('جامعة APU')}\u00A0· London'),
+        findsOneWidget,
+      );
     });
   });
 
@@ -246,7 +249,7 @@ void main() {
       );
       expect(find.text(isolate(mixedName)), findsOneWidget);
       expect(
-        find.text('${ltr(durationText)} · ${ltr(fee)} / سنة'),
+        find.text('${ltr(durationText)} · ${ltr(fee)} / سنة'),
         findsOneWidget,
       );
     });

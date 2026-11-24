@@ -164,15 +164,28 @@ abstract final class AppRoutes {
   static const String programme = 'programme';
 
   /// Path of a programme's details, on the root navigator. Takes
-  /// [levelQuery]. Build it with [programmeLocation].
+  /// [levelQuery] and [saveQuery]. Build it with [programmeLocation].
   static const String programmePath = '/explore/programme/:$programmeIdParam';
 
-  /// Name of the Apply placeholder (P.6). Account-only.
-  static const String apply = 'apply';
+  /// Path of Pick universities (AP.3 / AP.4; spec 006), on the root
+  /// navigator. Guest-allowed; with no selection it goes to Explore.
+  static const String pickUniversitiesPath = '/explore/pick-universities';
 
-  /// Path of the Apply placeholder, a child of [programmePath]. Takes
-  /// [universityQuery]. Build it with [applyLocation].
-  static const String applyPath = '$programmePath/apply';
+  /// Path of the comparison (C.1 – C.3, C.6; spec 006), on the root
+  /// navigator. Guest-allowed.
+  static const String comparePath = '/explore/compare';
+
+  /// Path of the application form (AP.7 / AP.8; spec 006), on the root
+  /// navigator. Account-only; with no selection it goes to Explore.
+  static const String applyFormPath = '/apply';
+
+  /// Path of the application's Review (AP.9 – AP.12; spec 006).
+  /// Account-only.
+  static const String applyReviewPath = '$applyFormPath/review';
+
+  /// Path of "Application sent" (AP.13; spec 006), opened with `go` so
+  /// back leaves the flow. Account-only.
+  static const String applySentPath = '$applyFormPath/sent';
 
   /// Name of the notifications screen (G.6 for a guest, N.1 signed in).
   static const String notifications = 'notifications';
@@ -197,8 +210,9 @@ abstract final class AppRoutes {
   /// search entry; its value is `1`.
   static const String focusQuery = 'focus';
 
-  /// Query key of the university id on the Apply location (spec 007).
-  static const String universityQuery = 'university';
+  /// Query key on P.1 that saves the programme once it opens, after a
+  /// guest signed in from F.9 (spec 006); its value is `1`.
+  static const String saveQuery = 'save';
 
   /// The location of field [fieldId]'s results, at [levelId] if any.
   static String fieldLocation(int fieldId, {int? levelId}) =>
@@ -225,15 +239,18 @@ abstract final class AppRoutes {
       _location('/explore/university/$id/programmes', {levelQuery: levelId});
 
   /// The location of programme [id]'s details, at [levelId] if any.
-  static String programmeLocation(int id, {int? levelId}) =>
-      _location('/explore/programme/$id', {levelQuery: levelId});
-
-  /// The location of the Apply placeholder for [programmeId] at
-  /// [universityId]: also the return location of a guest's Apply.
-  static String applyLocation(int programmeId, int universityId) => _location(
-    '/explore/programme/$programmeId/apply',
-    {universityQuery: universityId},
-  );
+  ///
+  /// With [save] it carries [saveQuery]`=1`: P.1 saves the programme once
+  /// when it opens (the pending save of a guest who signed in from F.9,
+  /// spec 006 research R9).
+  static String programmeLocation(
+    int id, {
+    int? levelId,
+    bool save = false,
+  }) => _location('/explore/programme/$id', {
+    levelQuery: levelId,
+    saveQuery: save ? 1 : null,
+  });
 
   // [path] with the non-null [query] values; no `?` when there are none.
   static String _location(String path, Map<String, Object?> query) {
@@ -315,6 +332,24 @@ abstract final class AppRoutes {
 
   /// Path of the dev-only Catalogue screens, on the root navigator.
   static const String devCataloguePath = '/dev/catalogue';
+
+  /// Name of the dev-only Apply screens (spec 006, T079).
+  static const String devApply = 'devApply';
+
+  /// Path of the dev-only Apply screens, on the root navigator.
+  static const String devApplyPath = '/dev/apply';
+
+  /// Name of the dev-only Saved screens (spec 006, T079).
+  static const String devSaved = 'devSaved';
+
+  /// Path of the dev-only Saved screens, on the root navigator.
+  static const String devSavedPath = '/dev/saved';
+
+  /// Name of the dev-only Compare screens (spec 006, T079).
+  static const String devCompare = 'devCompare';
+
+  /// Path of the dev-only Compare screens, on the root navigator.
+  static const String devComparePath = '/dev/compare';
 
   /// Name stem of the dev-only sample sub-screen nested in each tab.
   ///

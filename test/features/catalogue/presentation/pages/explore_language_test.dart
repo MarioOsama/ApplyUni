@@ -35,6 +35,7 @@ import 'package:intl/intl.dart' show Intl;
 import 'package:mocktail/mocktail.dart';
 
 import '../../../../helpers/mocks.dart';
+import '../../../../helpers/no_selection.dart';
 import '../../../auth/auth_bloc_setup.dart';
 import '../../../auth/auth_samples.dart';
 import '../../catalogue_mocks.dart';
@@ -79,6 +80,7 @@ void main() {
       ..registerFactory<ExploreCubit>(
         () => ExploreCubit(getOverview: sl(), getConnectivity: sl()),
       );
+    registerNoSelection();
   });
 
   tearDown(() async {

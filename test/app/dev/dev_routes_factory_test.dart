@@ -40,6 +40,9 @@ void main() {
           (AppRoutes.devFlow, AppRoutes.devFlowPath),
           (AppRoutes.devRecovery, AppRoutes.devRecoveryPath),
           (AppRoutes.devCatalogue, AppRoutes.devCataloguePath),
+          (AppRoutes.devApply, AppRoutes.devApplyPath),
+          (AppRoutes.devSaved, AppRoutes.devSavedPath),
+          (AppRoutes.devCompare, AppRoutes.devComparePath),
         ],
       );
       for (final route in routes) {

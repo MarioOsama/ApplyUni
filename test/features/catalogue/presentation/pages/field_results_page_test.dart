@@ -522,6 +522,7 @@ void main() {
     );
     expect(find.textContaining('null'), findsNothing);
     expect(find.textContaining(' · '), findsNothing);
+    expect(find.textContaining('\u00A0· '), findsNothing);
     final header = tester.widget<AppListRow>(inCard(9, 'university-header'));
     expect(header.onTap, isNull);
     final texts = tester

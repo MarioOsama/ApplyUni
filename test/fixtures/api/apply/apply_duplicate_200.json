@@ -1,0 +1,30 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "Application submitted successfully",
+    "data": {
+      "applicationId": 8,
+      "sheetId": "6691f50c-b182-4b67-aae5-a65cc6bb0d52",
+      "departmentId": 1,
+      "createdDate": "2026-11-21T12:42:39.2363663+02:00",
+      "items": [
+        {
+          "programId": 29,
+          "programName": "Diploma in Accounting",
+          "universityId": 1,
+          "universityName": "جامعة APU"
+        },
+        {
+          "programId": 272,
+          "programName": "Diploma in Accounting",
+          "universityId": 7,
+          "universityName": "جامعة MMU"
+        }
+      ]
+    }
+  }
+}

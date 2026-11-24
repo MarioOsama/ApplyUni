@@ -645,4 +645,70 @@ void main() {
       );
     });
   });
+
+  testWidgets("leading (spec 006, F.7): in the save button's place, s10 "
+      'before the main button', (tester) async {
+    const leadingKey = Key('leading');
+    await forEachLayout(
+      tester,
+      (context) => AppActionBar.primary(
+        label: 'Apply for this programme',
+        onPressed: () {},
+        leading: AppIconButton.outlined(
+          key: leadingKey,
+          icon: AppIcons.heart,
+          semanticLabel: 'Remove from Saved',
+          onPressed: () {},
+          selected: true,
+        ),
+      ),
+      gutter: false,
+      (_) {
+        expectNoOverflow(tester);
+        final leading = tester.getRect(find.byKey(leadingKey));
+        final main = tester.getRect(_main(_V.primary));
+        final content = tester.getRect(_content);
+        if (_rtl(tester)) {
+          expect(leading.right, moreOrLessEquals(content.right));
+          expect(leading.left - main.right, moreOrLessEquals(AppSpacing.s10));
+        } else {
+          expect(leading.left, moreOrLessEquals(content.left));
+          expect(main.left - leading.right, moreOrLessEquals(AppSpacing.s10));
+        }
+      },
+    );
+  });
+
+  testWidgets("icon (spec 006, F.2's compare icon): before the primary "
+      "button's label, which keeps its place", (tester) async {
+    await forEachLayout(
+      tester,
+      (context) => AppActionBar.primary(
+        label: 'Compare 2 programmes',
+        icon: AppIcons.columns3,
+        onPressed: () {},
+      ),
+      gutter: false,
+      (_) {
+        expectNoOverflow(tester);
+        final icon = tester.getCenter(find.byIcon(AppIcons.columns3));
+        final label = tester.getCenter(find.text('Compare 2 programmes'));
+        expect(
+          _rtl(tester) ? icon.dx > label.dx : icon.dx < label.dx,
+          isTrue,
+        );
+      },
+    );
+  });
+
+  test('leading and onSave together are refused', () {
+    expect(
+      () => AppActionBar.primary(
+        label: 'Apply',
+        onSave: () {},
+        leading: const SizedBox.shrink(),
+      ),
+      throwsAssertionError,
+    );
+  });
 }

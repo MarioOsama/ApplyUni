@@ -13,14 +13,12 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/domain/repositories/catalogue_repository.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/all_fields_page.dart';
-import 'package:apply_uni_app/features/catalogue/presentation/pages/apply_placeholder_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/field_results_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/programme_details_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/universities_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/university_details_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/university_programmes_page.dart';
-import 'package:apply_uni_app/features/catalogue/presentation/widgets/apply_placeholder_view.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/catalogue_skeleton.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/fee_card.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/field_grid.dart';
@@ -137,11 +135,6 @@ const Map<CataloguePreviewEntry, (Type, Type)> _expected = {
     ProgrammeDetailsPage,
     NotFoundView,
   ),
-  CataloguePreviewEntry.accountSheet: (
-    ProgrammeDetailsPage,
-    AppAccountPromptSheet,
-  ),
-  CataloguePreviewEntry.apply: (ApplyPlaceholderPage, ApplyPlaceholderView),
 };
 
 /// The dev-only Catalogue screens (spec 005, T074): each entry opens its

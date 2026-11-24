@@ -21,14 +21,15 @@ enum _ActionBarVariant { primary, navy, contact }
 /// The bar pinned at the bottom of a flow or detail screen (S:ActionBar,
 /// FR-029), holding the screen's main action.
 ///
-/// - [AppActionBar.primary]: the primary gradient button.
+/// - [AppActionBar.primary]: the primary gradient button, with an optional
+///   [icon] before its label (spec 006, F.2's compare icon).
 /// - [AppActionBar.navy]: a navy button, to confirm a picker.
 /// - [AppActionBar.contact]: a 56-tall navy outline with a message icon,
 ///   for "Contact ApplyUni".
 ///
 /// Optional parts, each shown only when given:
 /// - a save button (an outlined heart, announced "Save") before the main
-///   button, when [onSave] is set;
+///   button, when [onSave] is set, or the [leading] widget in its place;
 /// - a secondary outline action below it, when [secondaryLabel] is set;
 /// - a centred Slate caption at the bottom, when [caption] is set.
 ///
@@ -45,13 +46,19 @@ class AppActionBar extends StatelessWidget {
   const AppActionBar.primary({
     required this.label,
     this.onPressed,
+    this.icon,
     this.isLoading = false,
     this.onSave,
+    this.leading,
     this.secondaryLabel,
     this.onSecondary,
     this.caption,
     super.key,
-  }) : _variant = _ActionBarVariant.primary;
+  }) : assert(
+         leading == null || onSave == null,
+         'Pass leading or onSave, not both',
+       ),
+       _variant = _ActionBarVariant.primary;
 
   /// A bar whose main action is a navy button, for confirming a picker.
   const AppActionBar.navy({
@@ -59,11 +66,17 @@ class AppActionBar extends StatelessWidget {
     this.onPressed,
     this.isLoading = false,
     this.onSave,
+    this.leading,
     this.secondaryLabel,
     this.onSecondary,
     this.caption,
     super.key,
-  }) : _variant = _ActionBarVariant.navy;
+  }) : assert(
+         leading == null || onSave == null,
+         'Pass leading or onSave, not both',
+       ),
+       icon = null,
+       _variant = _ActionBarVariant.navy;
 
   /// A bar whose main action is the navy outline contact button.
   const AppActionBar.contact({
@@ -71,17 +84,27 @@ class AppActionBar extends StatelessWidget {
     this.onPressed,
     this.isLoading = false,
     this.onSave,
+    this.leading,
     this.secondaryLabel,
     this.onSecondary,
     this.caption,
     super.key,
-  }) : _variant = _ActionBarVariant.contact;
+  }) : assert(
+         leading == null || onSave == null,
+         'Pass leading or onSave, not both',
+       ),
+       icon = null,
+       _variant = _ActionBarVariant.contact;
 
   /// The main button's label.
   final String label;
 
   /// Called when the main button is tapped. Null disables it.
   final VoidCallback? onPressed;
+
+  /// An icon before the main button's label, or null for none. Only the
+  /// primary and navy bars show it.
+  final IconData? icon;
 
   /// Whether the main action is running: a spinner replaces its content and
   /// taps are ignored.
@@ -90,6 +113,11 @@ class AppActionBar extends StatelessWidget {
   /// Called when the save button is tapped. The save button shows only when
   /// this is set.
   final VoidCallback? onSave;
+
+  /// A widget before the main button in place of the save button, such as
+  /// another feature's own heart (spec 006, F.7), or null for none. Pass
+  /// it or [onSave], not both.
+  final Widget? leading;
 
   /// The secondary outline action's label. The action shows only when this
   /// is set.
@@ -106,16 +134,19 @@ class AppActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final onSave = this.onSave;
+    final leading = this.leading;
     final secondaryLabel = this.secondaryLabel;
     final caption = this.caption;
     final main = switch (_variant) {
       _ActionBarVariant.primary => AppButton.primary(
         label: label,
+        icon: icon,
         onPressed: onPressed,
         isLoading: isLoading,
       ),
       _ActionBarVariant.navy => AppButton.navy(
         label: label,
+        icon: icon,
         onPressed: onPressed,
         isLoading: isLoading,
       ),
@@ -158,7 +189,9 @@ class AppActionBar extends StatelessWidget {
                     icon: AppIcons.heart,
                     semanticLabel: context.l10n.actionSave,
                     onPressed: onSave,
-                  ),
+                  )
+                else
+                  ?leading,
                 Expanded(child: main),
               ],
             ),

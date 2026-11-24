@@ -1,5 +1,6 @@
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/route_access.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -152,7 +153,6 @@ void main() {
         AppRoutes.universityPath,
         AppRoutes.universityProgrammesPath,
         AppRoutes.programmePath,
-        AppRoutes.applyPath,
         AppRoutes.notificationsPath,
       ];
       expect(paths.toSet(), hasLength(paths.length));
@@ -170,7 +170,6 @@ void main() {
         '/explore/university/:universityId/programmes',
       );
       expect(AppRoutes.programmePath, '/explore/programme/:programmeId');
-      expect(AppRoutes.applyPath, '/explore/programme/:programmeId/apply');
       expect(AppRoutes.notificationsPath, '/notifications');
     });
 
@@ -181,7 +180,6 @@ void main() {
         AppRoutes.university,
         AppRoutes.universityProgrammes,
         AppRoutes.programme,
-        AppRoutes.apply,
         AppRoutes.notifications,
         AppRoutes.explore,
       ];
@@ -191,7 +189,6 @@ void main() {
     test('the query keys', () {
       expect(AppRoutes.levelQuery, 'level');
       expect(AppRoutes.focusQuery, 'focus');
-      expect(AppRoutes.universityQuery, 'university');
     });
 
     test('the location helpers carry the level when set', () {
@@ -233,11 +230,46 @@ void main() {
       expect(AppRoutes.programmeLocation(42), '/explore/programme/42');
     });
 
-    test('the Apply location carries the university', () {
+    test('a pending save adds save=1 after the level (spec 006, R9)', () {
       expect(
-        AppRoutes.applyLocation(42, 7),
-        '/explore/programme/42/apply?university=7',
+        AppRoutes.programmeLocation(42, save: true),
+        '/explore/programme/42?save=1',
       );
+      expect(
+        AppRoutes.programmeLocation(42, levelId: 6, save: true),
+        '/explore/programme/42?level=6&save=1',
+      );
+      expect(
+        AppRoutes.programmeLocation(42, levelId: 6),
+        '/explore/programme/42?level=6',
+      );
+    });
+
+    test("F.9's return location survives `from`, and is a valid return "
+        'path with its query', () {
+      final returnTo = AppRoutes.programmeLocation(42, levelId: 6, save: true);
+      final signIn = Uri.parse(
+        AppRoutes.withFrom(AppRoutes.signInPath, returnTo),
+      );
+      expect(signIn.queryParameters[AppRoutes.fromQuery], returnTo);
+      expect(
+        isValidReturnPath(
+          signIn.queryParameters[AppRoutes.fromQuery],
+          (path) => Uri.parse(path).path == '/explore/programme/42',
+        ),
+        isTrue,
+      );
+    });
+  });
+
+  group('spec 006 routes (routing-and-slots §1)', () {
+    test('sit at their contract paths', () {
+      expect(AppRoutes.pickUniversitiesPath, '/explore/pick-universities');
+      expect(AppRoutes.comparePath, '/explore/compare');
+      expect(AppRoutes.applyFormPath, '/apply');
+      expect(AppRoutes.applyReviewPath, '/apply/review');
+      expect(AppRoutes.applySentPath, '/apply/sent');
+      expect(AppRoutes.saveQuery, 'save');
     });
   });
 }

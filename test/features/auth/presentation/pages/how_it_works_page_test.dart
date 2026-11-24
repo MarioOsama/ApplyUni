@@ -1,3 +1,4 @@
+import 'package:apply_uni_app/core/extensions/step_counter_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/how_it_works_page.dart';
@@ -34,7 +35,7 @@ void main() {
           find.byType(AppStepHeader),
         );
         expect((header.step, header.total), (2, 3));
-        expect(find.text(l10n.stepCounter(2, 3)), findsOneWidget);
+        expect(find.text(l10n.stepCounterLtr(2, 3)), findsOneWidget);
         expect(find.text(l10n.howItWorksTitle), findsOneWidget);
         expect(find.text(l10n.howItWorksSubtitle), findsOneWidget);
         final steps = [

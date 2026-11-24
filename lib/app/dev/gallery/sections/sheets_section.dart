@@ -47,6 +47,19 @@ class SheetsSection extends StatelessWidget {
     ),
   ];
 
+  // Names only, as the application form's Country sheet draws them.
+  static List<AppCountryItem<String>> _names(bool arabic) => [
+    AppCountryItem(value: 'EG', name: arabic ? 'مصر' : 'Egypt'),
+    AppCountryItem(
+      value: 'SA',
+      name: arabic ? 'المملكة العربية السعودية' : 'Saudi Arabia',
+    ),
+    AppCountryItem(
+      value: 'AE',
+      name: arabic ? 'الإمارات العربية المتحدة' : 'United Arab Emirates',
+    ),
+  ];
+
   // The preview's share of the screen: enough for the title, the search,
   // the selected row and a few countries.
   static const double _previewHeightFactor = 0.6;
@@ -67,6 +80,20 @@ class SheetsSection extends StatelessWidget {
       selected: 'EG',
       search: (query) => _search(items, query),
     );
+    final names = _names(arabic);
+    AppCountryCodeSheet<String> namesSheet(AppCountrySheetStatus status) =>
+        AppCountryCodeSheet<String>(
+          title: l10n.applyCountrySheetTitle,
+          searchHint: l10n.applyCountrySearchHint,
+          selectedLabel: l10n.countrySheetSelected,
+          allLabel: l10n.countrySheetAll,
+          noResultsTitle: l10n.countrySheetNoResultsTitle,
+          noResultsBody: l10n.countrySheetNoResults,
+          items: names,
+          selected: 'EG',
+          search: (query) => _search(names, query),
+          status: status,
+        );
     final confirm = AppConfirmSheet(
       icon: AppIcons.logOut,
       title: l10n.signOutSheetTitle,
@@ -82,6 +109,37 @@ class SheetsSection extends StatelessWidget {
           // gallery. The button after it opens the real one.
           label: 'AppConfirmSheet, sign out (preview)',
           child: _still(confirm),
+        ),
+        GallerySpecimen(
+          // Spec 006's options, in AP.2's texts: a bold part of the body and
+          // a list under it.
+          label: 'AppConfirmSheet, with emphasis and details (preview)',
+          child: _still(
+            AppConfirmSheet(
+              icon: AppIcons.repeat,
+              title: l10n.applySwitchTitle('Diploma in Business Admin'),
+              body:
+                  '${l10n.applySwitchCurrent(3, 'Diploma in Accounting')} '
+                  '${l10n.applySwitchRemoved(2, 'Diploma in Business Admin')}',
+              emphasis: 'Diploma in Accounting',
+              details: AppListCard(
+                rows: [
+                  AppListRow(
+                    leading: AppRowLeading.none,
+                    title: 'APU',
+                    trailing: AppRowTrailing.badge(l10n.applySwitchKept),
+                  ),
+                  AppListRow(
+                    leading: AppRowLeading.none,
+                    title: 'MAHSA University',
+                    trailing: AppRowTrailing.badge(l10n.applySwitchRemovedTag),
+                  ),
+                ],
+              ),
+              confirmLabel: l10n.applySwitchConfirm,
+              cancelLabel: l10n.applySwitchKeep('Diploma in Accounting'),
+            ),
+          ),
         ),
         GallerySpecimen(
           label: 'AppConfirmSheet, as a modal (returns true, false or null)',
@@ -102,9 +160,49 @@ class SheetsSection extends StatelessWidget {
           // its close button would pop the gallery. The button below opens
           // the real one.
           label: 'AppCountryCodeSheet, Egypt selected (preview)',
-          child: SizedBox(
-            height: MediaQuery.sizeOf(context).height * _previewHeightFactor,
-            child: _still(sheet),
+          child: _tall(context, _still(sheet)),
+        ),
+        GallerySpecimen(
+          label: 'AppCountryCodeSheet, names only (preview)',
+          child: _tall(context, _still(namesSheet(_ready))),
+        ),
+        GallerySpecimen(
+          label: 'AppCountryCodeSheet, loading (preview)',
+          child: _tall(
+            context,
+            _still(namesSheet(const AppCountrySheetStatus.loading())),
+          ),
+        ),
+        GallerySpecimen(
+          label: 'AppCountryCodeSheet, error with Try again (preview)',
+          child: _tall(
+            context,
+            _still(
+              namesSheet(
+                AppCountrySheetStatus.error(
+                  title: l10n.applyCountriesLoadError,
+                  body: l10n.errorUnknown,
+                  retryLabel: l10n.catalogueTryAgain,
+                  onRetry: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+        GallerySpecimen(
+          label: 'AppCountryCodeSheet, offline (preview)',
+          child: _tall(
+            context,
+            _still(
+              namesSheet(
+                AppCountrySheetStatus.offline(
+                  title: l10n.offlineBanner,
+                  body: l10n.errorNetwork,
+                  retryLabel: l10n.catalogueTryAgain,
+                  onRetry: () {},
+                ),
+              ),
+            ),
           ),
         ),
         GallerySpecimen(
@@ -129,6 +227,13 @@ class SheetsSection extends StatelessWidget {
     );
   }
 
+  static const AppCountrySheetStatus _ready = AppCountrySheetStatus.ready();
+
+  static Widget _tall(BuildContext context, Widget sheet) => SizedBox(
+    height: MediaQuery.sizeOf(context).height * _previewHeightFactor,
+    child: sheet,
+  );
+
   /// [sheet] as it looks open, but inert and silent: a preview in the
   /// gallery's scroll view, not a control.
   static Widget _still(Widget sheet) => IgnorePointer(
@@ -146,7 +251,7 @@ class SheetsSection extends StatelessWidget {
   ) => [
     for (final item in items)
       if (item.name.toLowerCase().contains(query.toLowerCase()) ||
-          item.dialCode.contains(query))
+          (item.dialCode?.contains(query) ?? false))
         item,
   ];
 }

@@ -5,6 +5,7 @@ import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/theme/app_typography.dart';
+import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/app_logo_tile.dart';
 import 'package:apply_uni_app/core/widgets/src/nav_bar_frame.dart';
 import 'package:apply_uni_app/core/widgets/src/nav_leading_button.dart';
@@ -106,6 +107,8 @@ class AppBarBack extends StatelessWidget {
             ),
             child: Text(
               trailing,
+              // The text may carry isolate marks (a step count does).
+              semanticsLabel: withoutIsolates(trailing),
               maxLines: 1,
               style: text.label.copyWith(color: colors.textSecondary),
             ),

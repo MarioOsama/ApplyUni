@@ -33,6 +33,35 @@ abstract final class PhoneRules {
     return number != null && number.isValid() ? number.international : null;
   }
 
+  /// [input] written for reading, as `+20 10 12345678`: the code, then the
+  /// national number grouped as its country writes it; null when it is not
+  /// a valid number for [iso] (spec 006, AP.9).
+  static String? display(String iso, String input) {
+    final number = _parse(iso, input);
+    if (number == null || !number.isValid()) return null;
+    return '+${number.countryCode} ${number.formatNsn()}';
+  }
+
+  /// [input], a number written with `+` and its country code such as
+  /// `+201012345678`, split into its country's ISO code and the national
+  /// number (`EG`, `1012345678`), or null when it has no `+` or no known
+  /// country code.
+  ///
+  /// Where countries share a code (`+1`, `+7`, `+44`), the parser's
+  /// metadata picks the one the number belongs to, falling back to that
+  /// code's main country. The number need not be valid: an account's phone
+  /// is split as registered (spec 006 FR-011).
+  static ({String iso, String national})? splitInternational(String input) {
+    final text = input.trim();
+    if (!text.startsWith('+') || !_allowed.hasMatch(text)) return null;
+    try {
+      final number = PhoneNumber.parse(text);
+      return (iso: number.isoCode.name, national: number.nsn);
+    } on PhoneNumberException {
+      return null;
+    }
+  }
+
   /// How many digits [input] has once written with its country code, as
   /// E.164 counts them (at most 15). A number that can't be read counts
   /// its typed digits plus the code.

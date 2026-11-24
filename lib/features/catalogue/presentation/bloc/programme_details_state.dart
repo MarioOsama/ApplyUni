@@ -9,7 +9,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'programme_details_state.freezed.dart';
 
 /// A programme's details (P.1, P.5, P.10, its not-found, error and
-/// offline states; data-model §5). P.6 reads the same state.
+/// offline states; data-model §5).
 @freezed
 abstract class ProgrammeDetailsState with _$ProgrammeDetailsState {
   /// Creates a [ProgrammeDetailsState].

@@ -2,6 +2,7 @@ import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/university.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_details_cubit.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/catalogue_slots.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/catalogue_banners.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/catalogue_images.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/programmes_section.dart';
@@ -100,7 +101,7 @@ class UniversityDetailsView extends StatelessWidget {
             CatalogueBanners(refreshFailure: state.refreshFailure),
             Padding(
               padding: _contentPadding(context),
-              child: _content(state, university),
+              child: _content(context, state, university),
             ),
           ],
         ),
@@ -120,8 +121,16 @@ class UniversityDetailsView extends StatelessWidget {
             MediaQuery.paddingOf(context).bottom,
       );
 
-  Widget _content(UniversityDetailsState state, University university) {
+  Widget _content(
+    BuildContext context,
+    UniversityDetailsState state,
+    University university,
+  ) {
     final description = university.description;
+    // Another feature's card (spec 006, AP.5), under the stat tiles.
+    final card = CatalogueSlots.maybeOf(
+      context,
+    )?.universityCard?.call(context, university.id);
     final section = state.section;
     // A university with no programmes at all has no section to show: no
     // level to name, nothing to switch to (US4 #4).
@@ -135,6 +144,9 @@ class UniversityDetailsView extends StatelessWidget {
           SizedBox(height: AppSpacing.s16),
           UniversityStatTiles(university: university),
         ],
+        // The card brings its own gap above it, so it can build to
+        // nothing while the university isn't selected.
+        ?card,
         if (description != null && description.trim().isNotEmpty) ...[
           SizedBox(height: AppSpacing.s16),
           ReadMoreText(

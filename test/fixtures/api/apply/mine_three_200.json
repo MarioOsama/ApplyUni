@@ -1,0 +1,92 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "fullName": "Devcheck Tester",
+      "phone": "+201012345678",
+      "countryCode": null,
+      "applications": [
+        {
+          "applicationId": 8,
+          "sheetId": "6691f50c-b182-4b67-aae5-a65cc6bb0d52",
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          },
+          "createdDate": "2026-11-21T12:42:39.2363663",
+          "items": [
+            {
+              "programId": 29,
+              "programName": "Diploma in Accounting",
+              "universityId": 1,
+              "universityName": "جامعة APU",
+              "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J406N6X2JGCHX47MP375RAFX.webp"
+            },
+            {
+              "programId": 272,
+              "programName": "Diploma in Accounting",
+              "universityId": 7,
+              "universityName": "جامعة MMU",
+              "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01JZZGZ89ARFJ32XMJ1TSB45BR.webp"
+            }
+          ]
+        },
+        {
+          "applicationId": 7,
+          "sheetId": "6691f50c-b182-4b67-aae5-a65cc6bb0d52",
+          "department": {
+            "id": 20,
+            "name": "Buissness Administration"
+          },
+          "createdDate": "2026-11-21T12:42:30.4694351",
+          "items": [
+            {
+              "programId": 469,
+              "programName": "Bachelor of Business Administration (Hons)",
+              "universityId": 3,
+              "universityName": "جامعة IUKL",
+              "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J30GXMR2K2VMQVV5C4DMADCK.webp"
+            },
+            {
+              "programId": 589,
+              "programName": "Bachelor of Business Administration (Hons)",
+              "universityId": 11,
+              "universityName": "جامعة UNITAR",
+              "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J30H6TZY0GVJVDAYANVPTVQ1.webp"
+            }
+          ]
+        },
+        {
+          "applicationId": 6,
+          "sheetId": "6691f50c-b182-4b67-aae5-a65cc6bb0d52",
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          },
+          "createdDate": "2026-11-21T12:42:28.3944125",
+          "items": [
+            {
+              "programId": 29,
+              "programName": "Diploma in Accounting",
+              "universityId": 1,
+              "universityName": "جامعة APU",
+              "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J406N6X2JGCHX47MP375RAFX.webp"
+            },
+            {
+              "programId": 272,
+              "programName": "Diploma in Accounting",
+              "universityId": 7,
+              "universityName": "جامعة MMU",
+              "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01JZZGZ89ARFJ32XMJ1TSB45BR.webp"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

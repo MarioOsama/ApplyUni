@@ -416,6 +416,12 @@ abstract class AppLocalizations {
   /// **'{step} / {total}'**
   String stepCounter(int step, int total);
 
+  /// Joins the items of a list written inside a sentence, such as the university names in the already-applied notice on Review: the comma and the space after it. Keep the trailing space.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get listSeparator;
+
   /// Error under the first name or last name field on Create account when it is empty.
   ///
   /// In en, this message translates to:
@@ -1724,65 +1730,17 @@ abstract class AppLocalizations {
   /// **'Apply for this programme'**
   String get programmeApply;
 
-  /// Line under the Apply button (P.1). The 3 is shown with Western digits (0-9) in every language.
-  ///
-  /// In en, this message translates to:
-  /// **'Free · about 3 minutes'**
-  String get programmeApplyHint;
-
   /// Read by screen readers for a programme's own image at the top of its page (P.10). programme is the programme's name as the server sends it; keep {programme} unchanged.
   ///
   /// In en, this message translates to:
   /// **'Image of {programme}'**
   String programmeImageLabel(String programme);
 
-  /// Title at the top of the Apply placeholder screen (P.6).
-  ///
-  /// In en, this message translates to:
-  /// **'Apply'**
-  String get applyTitle;
-
-  /// Title of the Apply placeholder screen (P.6), shown until the application form is built.
-  ///
-  /// In en, this message translates to:
-  /// **'Applications open soon'**
-  String get applySoonTitle;
-
-  /// Body of the Apply placeholder screen (P.6).
-  ///
-  /// In en, this message translates to:
-  /// **'The application form is on its way. When it’s ready you’ll start right here, with this programme already picked.'**
-  String get applySoonBody;
-
-  /// Heading above the chosen programme's card on the Apply placeholder (P.6).
-  ///
-  /// In en, this message translates to:
-  /// **'Your choice is kept'**
-  String get applyChoiceKept;
-
-  /// Read by screen readers for the check mark on the chosen programme's card (P.6).
-  ///
-  /// In en, this message translates to:
-  /// **'Selected'**
-  String get applyChoiceSelected;
-
-  /// Button on the Apply placeholder (P.6) that returns to the programme's page.
-  ///
-  /// In en, this message translates to:
-  /// **'Back to programme'**
-  String get applyBackToProgramme;
-
-  /// Title of the sheet a guest sees when they tap Apply (G.3). The frame says 'Log in'; the app says 'Sign in' everywhere.
+  /// Title of the sheet a guest sees when they tap Continue in the application sheet (G.3 from AP.6). The frame says 'Log in'; the app says 'Sign in' everywhere.
   ///
   /// In en, this message translates to:
   /// **'Sign in to apply'**
   String get applyPromptTitle;
-
-  /// Body of the 'Sign in to apply' sheet (G.3). programme and university are their names as the server sends them; keep {programme} and {university} unchanged.
-  ///
-  /// In en, this message translates to:
-  /// **'Create a free account or sign in to send your application. We’ll bring you straight back to {programme} at {university}.'**
-  String applyPromptMessage(String programme, String university);
 
   /// Second button on the guest prompts: the 'Sign in to apply' sheet (G.3), the guest Saved, Applications, Profile and Notifications screens (G.4–G.7).
   ///
@@ -1889,8 +1847,764 @@ abstract class AppLocalizations {
   /// A programme's yearly fee in a programme row: on the field results cards (U.2), a university's Programmes section (U.7) and its programmes list (P.2), after the duration ('2 years · 5800 / year'). fee is the amount exactly as the server sends it (5800, 5800$); keep {fee} unchanged.
   ///
   /// In en, this message translates to:
-  /// **'{fee} / year'**
+  /// **'{fee} / year'**
   String programmeFeePerYear(String fee);
+
+  /// Small line under "Apply for this programme" on a programme's page (AP.1): what happens after the tap.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: pick up to 5 universities that offer it'**
+  String get applyNextHint;
+
+  /// Title of the sheet that asks before changing the programme of an application in progress (AP.2). programme is the new programme's name as the server sends it; keep {programme} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to {programme}?'**
+  String applySwitchTitle(String programme);
+
+  /// First sentence of the switch-programme sheet (AP.2). current is the programme now in the application; count is how many universities it goes to (1 to 5); keep {current} unchanged; keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Your application is for {current} at 1 university.} other{Your application is for {current} at {count} universities.}}'**
+  String applySwitchCurrent(int count, String current);
+
+  /// Second sentence of the switch-programme sheet (AP.2): how many of the chosen universities will be removed because they don't offer the new programme. The =0 form has no frame. programme is the new programme's name; keep {programme} unchanged; keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{All of them offer {programme}, so they all stay.} =1{1 of them doesn’t offer {programme} and will be removed.} other{{count} of them don’t offer {programme} and will be removed.}}'**
+  String applySwitchRemoved(int count, String programme);
+
+  /// Tag on a university row in the switch-programme sheet (AP.2): it offers the new programme and stays in the application.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept'**
+  String get applySwitchKept;
+
+  /// Tag on a university row in the switch-programme sheet (AP.2): it doesn't offer the new programme and will leave the application.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed'**
+  String get applySwitchRemovedTag;
+
+  /// Main button of the switch-programme sheet (AP.2). It changes the programme at once.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch programme'**
+  String get applySwitchConfirm;
+
+  /// Second button of the switch-programme sheet (AP.2): closes it and keeps the current programme. programme is its name as the server sends it; keep {programme} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep {programme}'**
+  String applySwitchKeep(String programme);
+
+  /// Short message after switching the programme of an application (after AP.2): how many universities were removed. keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Programme switched.} =1{Programme switched. 1 university was removed.} other{Programme switched. {count} universities were removed.}}'**
+  String applySwitchedNotice(int count);
+
+  /// Title of the screen listing the universities that offer the chosen programme (AP.3).
+  ///
+  /// In en, this message translates to:
+  /// **'Pick universities'**
+  String get applyPickTitle;
+
+  /// Start of the line under the programme name on Pick universities (AP.3): how many universities offer it. keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 university offers it.} other{{count} universities offer it.}}'**
+  String applyOfferCount(int count);
+
+  /// Rest of the line under the programme name on Pick universities (AP.3), after the count.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up to 5: one form goes to each one you pick.'**
+  String get applyPickHint;
+
+  /// The same line, short form, when 5 universities are already picked (AP.4).
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up to 5.'**
+  String get applyPickHintShort;
+
+  /// Tag on the university the student started from on Pick universities (AP.3).
+  ///
+  /// In en, this message translates to:
+  /// **'Your pick'**
+  String get applyYourPick;
+
+  /// Second line of a university row on Pick universities (AP.3): its country (or its own spelling of the programme name) and its yearly fee. place and fee are as the server sends them; keep {place} and {fee} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{place} · {fee} / year'**
+  String applyOfferingLine(String place, String fee);
+
+  /// Row at the end of the first five universities on Pick universities (AP.3): shows the rest. keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Show 1 more} other{Show {count} more}}'**
+  String applyShowMore(int count);
+
+  /// Button at the bottom of Pick universities (AP.3): closes it with the universities ticked. count is how many are ticked (0 to 5); keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Done · {count} of 5 selected'**
+  String applyDoneSelected(int count);
+
+  /// Bold line of the note on Pick universities when 5 are ticked (AP.4); the other rows are disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'That’s 5, the most for one application.'**
+  String get applyLimitTitle;
+
+  /// Second line of the same note (AP.4).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove one to pick another.'**
+  String get applyLimitBody;
+
+  /// What a screen reader announces while Pick universities loads (AP.3). Not shown on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding the universities that offer it'**
+  String get applyOfferingsLoading;
+
+  /// Title of the error state of Pick universities (AP.3) when the list can't load.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t find the universities'**
+  String get applyOfferingsErrorTitle;
+
+  /// Body of the same error state (AP.3).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t load the universities that offer this programme. Try again in a moment.'**
+  String get applyOfferingsErrorBody;
+
+  /// Body of the offline state of Pick universities (AP.3), under the offline title.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding the universities that offer it needs a connection.'**
+  String get applyOfferingsOfflineBody;
+
+  /// Note on Pick universities (AP.3) when only the student's own university offers the programme.
+  ///
+  /// In en, this message translates to:
+  /// **'No other university offers it'**
+  String get applyNoOtherTitle;
+
+  /// Line under the same note (AP.3). university is its name as the server sends it; keep {university} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'You can still apply to {university} on its own.'**
+  String applyNoOtherBody(String university);
+
+  /// Second line of the selection bar shown while an application is in progress (AP.5). count is how many universities are chosen (1 to 5); keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of 5 universities'**
+  String applyBarCount(int count);
+
+  /// Button on the selection bar (AP.5) that opens the application's universities, and the button at the bottom of the form (AP.7) that opens Review.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get applyReview;
+
+  /// What a screen reader announces for the selection bar (AP.5). Not shown on screen. programme is its name; keep {programme} unchanged; keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Your application: {programme}, {count} of 5 universities'**
+  String applyBarLabel(String programme, int count);
+
+  /// Line on the card shown on a university's page when it is in the application in progress (AP.5).
+  ///
+  /// In en, this message translates to:
+  /// **'In your application'**
+  String get applyInApplication;
+
+  /// Button on that card (AP.5): removes the university from the application.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get applyRemove;
+
+  /// Title of the sheet listing the application in progress (AP.6), and of the application form (AP.7).
+  ///
+  /// In en, this message translates to:
+  /// **'Your application'**
+  String get applyYourApplication;
+
+  /// Button next to the programme in the application sheet (AP.6): goes to Explore to choose another programme.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get applyChange;
+
+  /// Heading of the universities in the application sheet (AP.6).
+  ///
+  /// In en, this message translates to:
+  /// **'Universities'**
+  String get applyUniversitiesHeading;
+
+  /// Count next to that heading (AP.6). count is how many universities are chosen (1 to 5); keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of 5'**
+  String applyCountOfFive(int count);
+
+  /// Line under the programme name in the application sheet (AP.6) and on Review (AP.9): its field and level, as the app shows them elsewhere; keep {field} and {level} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{field} · {level}'**
+  String applyProgrammeMeta(String field, String level);
+
+  /// Row in the application sheet (AP.6) that opens Pick universities. Hidden when 5 are chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Add universities'**
+  String get applyAddUniversities;
+
+  /// Main button of the application sheet (AP.6): opens the form. keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Continue · 1 university} other{Continue · {count} universities}}'**
+  String applyContinue(int count);
+
+  /// What a screen reader announces for the remove button on a university row (AP.6). Not shown on screen. university is its name; keep {university} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {university}'**
+  String applyRemoveUniversity(String university);
+
+  /// Body of the "Sign in to apply" sheet (G.3) when a guest taps Continue in the application sheet (AP.6). programme is its name; keep {programme} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a free account or sign in to send your application for {programme}. The universities you picked stay picked.'**
+  String applySignInMessage(String programme);
+
+  /// Line under the programme name on the application form (AP.7). keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Sending to 1 university} other{Sending to {count} universities}}'**
+  String applySendingTo(int count);
+
+  /// Heading of the student's details on the form (AP.7) and on Review (AP.9).
+  ///
+  /// In en, this message translates to:
+  /// **'Your details'**
+  String get applyYourDetails;
+
+  /// Label of the full name field on the form (AP.7), and of the name on Review (AP.9).
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get applyFullName;
+
+  /// Label of the Country field on the form (AP.7 / AP.8), and of the country on Review (AP.9).
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get applyCountry;
+
+  /// Title of the sheet that lists the countries the student can pick for the application (AP.7 / AP.8).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your country'**
+  String get applyCountrySheetTitle;
+
+  /// Hint of the search field in the country sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Search countries'**
+  String get applyCountrySearchHint;
+
+  /// Error under the Country field when it is empty or its country is not in the server's list (AP.8).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your country'**
+  String get applyErrorCountry;
+
+  /// Error under the Country field after the server rejected the country that was sent (AP.8).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your country again'**
+  String get applyErrorCountryRejected;
+
+  /// Title of the country sheet's error state when the list of countries could not be loaded; the Try again button follows.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load the countries'**
+  String get applyCountriesLoadError;
+
+  /// Label of the phone field on the form (AP.7), and of the phone on Review (AP.9).
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get applyPhone;
+
+  /// Note under the form's fields (AP.7): editing them doesn't change the account.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled in from your account. Changes here are for this application only.'**
+  String get applyAccountNote;
+
+  /// Title of the banner on the form when a field needs fixing (AP.8). keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 thing to fix} other{{count} things to fix}}'**
+  String applyFixCount(int count);
+
+  /// Body of that banner when only the phone is missing (AP.8).
+  ///
+  /// In en, this message translates to:
+  /// **'Add your phone number. Everything else is kept.'**
+  String get applyFixPhoneEmpty;
+
+  /// Body of that banner in every other case (AP.8): a missing name, a phone number that isn't valid, or both fields.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the marked fields. Everything else is kept.'**
+  String get applyFixFields;
+
+  /// Error under the full name field when it is empty (AP.8).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your full name.'**
+  String get applyErrorNameEmpty;
+
+  /// Error under the full name field when it is longer than 101 characters (AP.8).
+  ///
+  /// In en, this message translates to:
+  /// **'Use at most 101 characters.'**
+  String get applyErrorNameTooLong;
+
+  /// Error under the phone field when it is empty (AP.8).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a phone number so the universities can reach you.'**
+  String get applyErrorPhoneEmpty;
+
+  /// Title of the Review screen (AP.9), the last step before sending.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get applyReviewTitle;
+
+  /// Heading of the programme section on Review (AP.9).
+  ///
+  /// In en, this message translates to:
+  /// **'Programme'**
+  String get applyProgrammeHeading;
+
+  /// Button on each section of Review (AP.9) that opens that part again.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get applyEdit;
+
+  /// What a screen reader announces for the Edit button of a Review section (AP.9). Not shown on screen. section is the section's heading; keep {section} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {section}'**
+  String applyEditSection(String section);
+
+  /// Heading of the universities section on Review (AP.9). keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Universities · {count}'**
+  String applyUniversitiesCount(int count);
+
+  /// Note above the send button on Review (AP.9): what happens after sending.
+  ///
+  /// In en, this message translates to:
+  /// **'We send your details to each university on your behalf. A counsellor will call you within two working days.'**
+  String get applyNextSteps;
+
+  /// Main button of Review (AP.9): sends the application once. keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Send to 1 university} other{Send to {count} universities}}'**
+  String applySendTo(int count);
+
+  /// Title of the banner on Review when sending failed (AP.11).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t send your application'**
+  String get applySendFailedTitle;
+
+  /// Body of the same banner (AP.11).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was lost. Try again in a moment.'**
+  String get applySendFailedBody;
+
+  /// Banner on Review with no connection (AP.12).
+  ///
+  /// In en, this message translates to:
+  /// **'You’re offline. Connect to send; your application is kept.'**
+  String get applyOffline;
+
+  /// Button that sends the application again after a failure or with no connection (AP.11, AP.12).
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get applyTryAgain;
+
+  /// Tag on a university row on Review when the student already applied to it for this programme.
+  ///
+  /// In en, this message translates to:
+  /// **'Already applied'**
+  String get applyAlreadyAppliedTag;
+
+  /// Notice at the top of Review when some chosen universities already have this application. universities is their names joined by commas; keep {universities} unchanged. count is how many there are (1 to 5) and only picks the form; it is not shown.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You already applied to {universities} for this programme. Remove it, or send anyway.} other{You already applied to {universities} for this programme. Remove them, or send anyway.}}'**
+  String applyAlreadyAppliedNotice(int count, String universities);
+
+  /// Message on Review when the server answers that some chosen universities no longer exist; they were removed from the application. keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 university is no longer available and was removed. Check and send again.} other{{count} universities are no longer available and were removed. Check and send again.}}'**
+  String applyUniversitiesGone(int count);
+
+  /// Title of the screen after a successful send (AP.13). keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Sent to 1 university} other{Sent to {count} universities}}'**
+  String applySentTitle(int count);
+
+  /// Body of the same screen (AP.13); the programme name is shown in bold. programme is its name as the server sends it; keep {programme} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Your application for {programme} is on its way. Each university moves at its own pace; a counsellor will call you within two working days.'**
+  String applySentBody(String programme);
+
+  /// Main button of the sent screen (AP.13): opens the Applications tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Applications'**
+  String get applyGoToApplications;
+
+  /// Second button of the sent screen (AP.13): opens Explore.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep exploring'**
+  String get applyKeepExploring;
+
+  /// Short message when a programme or university the student chose (in the application, the comparison or Saved) is no longer in the catalogue. name is its name as the server last sent it; keep {name} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is no longer in the catalogue, so it was removed.'**
+  String leftCatalogueNotice(String name);
+
+  /// Title of the Saved tab's screen (F.1).
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get savedTitle;
+
+  /// Line under the Saved title while the list loads, is empty, failed or is offline (F.3–F.6).
+  ///
+  /// In en, this message translates to:
+  /// **'Your saved programmes'**
+  String get savedSubtitle;
+
+  /// Line under the Saved title: how many programmes are saved (F.1). keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 programme} other{{count} programmes}}'**
+  String savedCount(int count);
+
+  /// Button on Saved (F.1) that starts picking programmes to compare. Shown with 2 or more saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare'**
+  String get savedCompare;
+
+  /// Note at the end of the Saved list (F.1).
+  ///
+  /// In en, this message translates to:
+  /// **'Your saved programmes live in your account, so they follow you to a new phone.'**
+  String get savedAccountNote;
+
+  /// Header of Saved while picking programmes to compare (F.2). count is how many are picked (0 to 3), total how many are saved; keep {count} unchanged, it is shown with Western digits (0-9) in every language. The same for {total}.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total} selected'**
+  String savedSelectedCount(int count, int total);
+
+  /// Button that leaves picking programmes to compare (F.2).
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get savedCancel;
+
+  /// Line at the top of Saved while picking programmes to compare (F.2).
+  ///
+  /// In en, this message translates to:
+  /// **'Pick 2 or 3 programmes to compare.'**
+  String get savedPickHint;
+
+  /// Button that opens the comparison with the picked programmes (F.2); enabled with 2 or 3. keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Compare 1 programme} other{Compare {count} programmes}}'**
+  String savedCompareCount(int count);
+
+  /// Title of the empty Saved list (F.3).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing saved yet'**
+  String get savedEmptyTitle;
+
+  /// Body of the empty Saved list (F.3).
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the heart on a programme to keep it here. Compare up to 3 side by side.'**
+  String get savedEmptyBody;
+
+  /// Button of the empty Saved list (F.3): opens Explore.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore programmes'**
+  String get savedExploreProgrammes;
+
+  /// Title of the Saved list when it can't load (F.5).
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get savedErrorTitle;
+
+  /// Body of the same state (F.5).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t load your saved programmes. Try again in a moment.'**
+  String get savedErrorBody;
+
+  /// Title of the Saved list with no connection (F.6), under the offline banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to see your saved programmes'**
+  String get savedOfflineTitle;
+
+  /// Body of the same state (F.6).
+  ///
+  /// In en, this message translates to:
+  /// **'They’re kept in your account, so they need a connection to load.'**
+  String get savedOfflineBody;
+
+  /// Button that loads the Saved list again (F.5, F.6).
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get savedTryAgain;
+
+  /// Message after saving a programme (F.7).
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to your programmes'**
+  String get savedAdded;
+
+  /// Action of that message (F.7): opens the Saved tab.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get savedView;
+
+  /// Message when saving a programme fails; the heart goes back (F.8).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save this programme. Try again.'**
+  String get savedSaveFailed;
+
+  /// Message when removing a saved programme fails; it comes back (F.8's style).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t remove this programme. Try again.'**
+  String get savedRemoveFailed;
+
+  /// Action of those messages (F.8): tries the same change again.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get savedRetry;
+
+  /// Message after removing a programme from Saved (F.7's style).
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from Saved'**
+  String get savedRemoved;
+
+  /// Action of that message: saves the programme again.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get savedUndo;
+
+  /// Title of the sheet shown when a guest taps the heart (F.9).
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to save'**
+  String get savedPromptTitle;
+
+  /// Body of the same sheet (F.9). programme is its name as the server sends it; keep {programme} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a free account or sign in, and we’ll save {programme} right after. Your saved programmes follow you to any phone.'**
+  String savedPromptMessage(String programme);
+
+  /// Last button of the same sheet (F.9): closes it.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get savedPromptNotNow;
+
+  /// What a screen reader announces for the empty heart (F.1, P.1). Not shown on screen. programme is its name; keep {programme} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {programme}'**
+  String savedHeartAdd(String programme);
+
+  /// What a screen reader announces for the filled heart (F.1, P.1). Not shown on screen. programme is its name; keep {programme} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {programme} from Saved'**
+  String savedHeartRemove(String programme);
+
+  /// Title of the comparison (C.1). count is how many programmes it holds (1 to 3); keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare · {count}'**
+  String compareTitle(int count);
+
+  /// Switch at the top of the comparison (C.1, C.2): hides the rows that are the same for every programme.
+  ///
+  /// In en, this message translates to:
+  /// **'Only show differences'**
+  String get compareOnlyDifferences;
+
+  /// Row label in the comparison (C.1): the programme's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Programme'**
+  String get compareRowProgramme;
+
+  /// Row label in the comparison (C.1): the yearly fee.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee / year'**
+  String get compareRowFee;
+
+  /// Row label in the comparison (C.1).
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get compareRowDuration;
+
+  /// Row label in the comparison (C.1): diploma, bachelor and so on.
+  ///
+  /// In en, this message translates to:
+  /// **'Level'**
+  String get compareRowLevel;
+
+  /// Row label in the comparison (C.1).
+  ///
+  /// In en, this message translates to:
+  /// **'Study mode'**
+  String get compareRowStudyMode;
+
+  /// Row label in the comparison (C.1): the months a programme starts.
+  ///
+  /// In en, this message translates to:
+  /// **'Intakes'**
+  String get compareRowIntakes;
+
+  /// Row label in the comparison, shown only when a programme lists a scholarship.
+  ///
+  /// In en, this message translates to:
+  /// **'Scholarship'**
+  String get compareRowScholarship;
+
+  /// Value in the comparison when a programme doesn't list that detail (C.1).
+  ///
+  /// In en, this message translates to:
+  /// **'Not listed'**
+  String get compareNotListed;
+
+  /// Note under the comparison (C.1).
+  ///
+  /// In en, this message translates to:
+  /// **'Fees are shown as each university publishes them. Currencies aren’t stated, so treat them as a guide. Grey values are the same for all.'**
+  String get compareFeesNote;
+
+  /// Empty third column of the comparison with 2 programmes (C.3): goes to Explore.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a programme'**
+  String get compareAddProgramme;
+
+  /// Message after adding a programme to the comparison (C.4). count is how many it now holds (1 to 3); keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to compare · {count} of 3'**
+  String compareAdded(int count);
+
+  /// Message after taking a programme out of the comparison from its page.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from compare'**
+  String get compareRemoved;
+
+  /// Action of the compare messages (C.4, C.5): opens the comparison.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get compareView;
+
+  /// Message when the comparison already holds 3 programmes (C.5).
+  ///
+  /// In en, this message translates to:
+  /// **'You can compare 3 at a time. Remove one first.'**
+  String get compareFull;
+
+  /// Title of the comparison with fewer than 2 programmes (C.6).
+  ///
+  /// In en, this message translates to:
+  /// **'Add another programme'**
+  String get compareNeedsMoreTitle;
+
+  /// Body of the same state (C.6).
+  ///
+  /// In en, this message translates to:
+  /// **'Compare needs 2 or 3 programmes. Add one from a programme’s page or from Saved.'**
+  String get compareNeedsMoreBody;
+
+  /// Button of the same state (C.6): opens Explore.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore programmes'**
+  String get compareExploreProgrammes;
+
+  /// Second button of the same state (C.6), for signed-in students: opens the Saved tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Saved'**
+  String get compareOpenSaved;
+
+  /// What a screen reader announces for the compare button on a programme's page when it isn't in the comparison. Not shown on screen. programme is its name; keep {programme} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {programme} to compare'**
+  String compareAdd(String programme);
+
+  /// What a screen reader announces for the compare button on a programme's page when it is in the comparison, and for the remove button on a comparison column. Not shown on screen. programme is its name and university the university it is at, so two columns with the same programme name read differently; keep {programme} and {university} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {programme} at {university} from compare'**
+  String compareRemove(String programme, String university);
 }
 
 class _AppLocalizationsDelegate

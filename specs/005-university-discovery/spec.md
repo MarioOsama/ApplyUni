@@ -741,6 +741,8 @@ stays on Explore with the same level.
   the catalogue sends them, left to right in Arabic.
 - **FR-021**: P.1 MUST keep the Apply bar ("Apply for this programme", "Free · about 3
   minutes") fixed at the bottom, without covering content.
+  _(Note 2026-11-12, spec 006 AP.1: the caption under "Apply for this programme" is now "Next: pick
+  up to 5 universities that offer it"; "Free · about 3 minutes" is no longer shown.)_
 - **FR-022**: For a signed-in student, Apply MUST open the Apply placeholder (P.6): "Applications
   open soon", the chosen programme with its university and level under "Your choice is kept", and
   "Back to programme". It MUST

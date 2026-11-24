@@ -6,6 +6,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../features/catalogue/catalogue_mocks.dart';
 import '../features/catalogue/catalogue_samples.dart';
+import 'no_selection.dart';
 
 /// Explore as the fake shows it: loaded, with the sample overview.
 final ExploreState fakeExploreState = ExploreState(
@@ -19,7 +20,11 @@ final ExploreState fakeExploreState = ExploreState(
 /// For tests that land on Explore but check something else: the router,
 /// the shell, the auth flows, the audits. Explore itself is tested in
 /// `explore_page_test.dart`. Undo it with [unregisterFakeExplore].
+///
+/// Explore's shell also shows the selection bar (spec 006, AP.5), so it
+/// registers no selection too ([registerNoSelection]).
 void registerFakeExplore([GetIt? locator]) {
+  registerNoSelection(locator);
   (locator ?? sl).registerFactory<ExploreCubit>(() {
     final cubit = MockExploreCubit();
     whenListen(
@@ -39,7 +44,8 @@ void registerFakeExplore([GetIt? locator]) {
   });
 }
 
-/// Removes what [registerFakeExplore] registered, if it is there.
+/// Removes the fake [ExploreCubit], if it is there. The selection stays, so
+/// a test can put its own Explore in the shell.
 Future<void> unregisterFakeExplore([GetIt? locator]) async {
   final l = locator ?? sl;
   if (l.isRegistered<ExploreCubit>()) await l.unregister<ExploreCubit>();

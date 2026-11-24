@@ -186,7 +186,7 @@ Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
   multi-line field, radio and switch rows, confirmation dialog, avatar header) are added by the
   first spec that needs them, once Claude Design covers them or Maro approves a frame drawn
   from the design tokens (recorded in that spec's plan and reviewed by him). The upload tile with `dotted_border`
-  and the file row come with spec 009.
+  and the file row come with spec 007.
 - Every data screen MUST handle: **loading (shimmer)**, **empty**, **error with retry**, and
   **offline**.
 - Accessibility: min tap target 48×48, semantic labels on icons/images, supports text scale up to
@@ -263,11 +263,11 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
 - V1 is for **students only**. Registration MUST always send `userType: 2` (student). Agent users
   (`userType: 1`) and their features (referrals, points, withdrawals) are not supported in V1.
 - **In V1:** email/password auth, student registration, password recovery (OTP), university
-  discovery, saving universities/programmes to a Saved list (favourites; the API has no
-  favourites endpoint, so their storage is `[NEEDS CLARIFICATION]` for spec 006), comparing saved
-  programmes side by side, guest browsing
+  discovery, saving programmes to a Saved list (favourites, stored on the student's account through
+  the `Wishlist` endpoints; spec 006), comparing programmes side by side, guest browsing
   (Explore without an account; account-only areas ask the student to sign in or register),
-  applying to a programme (`Application/apply`), my applications + status, uploading
+  applying for one programme at several universities in one application
+  (`Application/apply`), my applications + status, uploading
   the student's own documents (`Data/upload`, list with `Data/files`, delete with
   `Data/delete-file`), notifications (in-app list + push via FCM), profile/settings, contact us,
   account deletion, EN/AR localization.
@@ -288,21 +288,25 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   | 002 | Design system & app shell                                  | —                                                                                  |
   | 003 | Auth & session (login, student register, guest, logout)    | `Auth/login`, `Auth/create`, `Auth/logout`                                         |
   | 004 | Password recovery & change password                        | `Auth/forgot-password`, `verify-otp`, `reset-password`, `change-password`          |
-  | 005 | University & programme discovery                           | `Universities`; dev only (see below): `departments`, `degrees`, `programs`        |
-  | 006 | Saved (favourites) & compare                               | — (favourites storage `[NEEDS CLARIFICATION]`)                                     |
-  | 007 | Apply to a programme                                       | `Application/apply`, `Dropdowns/Countries`                                         |
-  | 008 | My applications & status tracking                          | `Application/mine`, `Dropdowns/ClientStatuses`, `RequestStatuses`                  |
-  | 009 | My documents (upload, list, delete)                        | `Data/upload`, `Data/files`, `Data/delete-file`                                    |
-  | 010 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`) |
-  | 011 | Profile, settings, contact us & account deletion           | `ContactUs/PostContactUs`, account-deletion endpoint (being built by backend)      |
-  | 012 | Release readiness (stores)                                 | —                                                                                  |
+  | 005 | University & programme discovery                           | `Universities`, `departments`, `degrees`, `programs`                               |
+  | 006 | Multi-select apply, favourite programmes & compare         | `Application/apply`, `Application/mine` (read only: duplicate warning), `Wishlist` (list, add, remove), `Dropdowns/Countries`; reuses 005's `programs` (with `q`), `programs/{id}`, `Universities` |
+  | 007 | My applications & status, and my documents (upload, list, delete) | `Application/mine`, `Dropdowns/ClientStatuses`, `RequestStatuses`, `Data/upload`, `Data/files`, `Data/delete-file` |
+  | 008 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`) |
+  | 009 | Profile, settings, contact us & account deletion           | `ContactUs/PostContactUs`, account-deletion endpoint (being built by backend)      |
+  | 010 | Release readiness (stores)                                 | —                                                                                  |
 
-- Blocker for 003's guest mode: `GET Universities` answers `401` without a session (checked
-  2026-10-26). The backend team will make it public; until then guests can't load Explore.
-- Blocker for 005's prod release: `departments`, `degrees` and `programs` exist only on the
-  dev server (2026-11-05); 005 MUST NOT ship to the stores until prod serves them.
-- Blocker for 011/012: Apple requires in-app account deletion for any app that allows sign-up.
-  The backend team is building the endpoint; 012 MUST NOT ship without it.
+- 003's guest-mode blocker is cleared: prod answers `GET Universities` without a session since at
+  least 2026-11-13 (read-only check; it answered `401` on 2026-11-05).
+- 005's prod catalogue blocker is cleared: prod serves `departments`, `degrees` and `programs`
+  (read-only check, 2026-11-13).
+- Blocker for 006's prod release: capturing the new application contract on prod (dev,
+  2026-11-21/22: one application per send, listed by `Application/mine`; the request takes a
+  department and one programme per university; `countryCode` is accepted, from
+  `Dropdowns/Countries`). 006 MUST NOT ship until it clears. Prod's `Wishlist` exists (`401`
+  without a session) but is untested with an account. The one-department-per-application rule is
+  final for V1 (Maro, 2026-11-22).
+- Blocker for 009/010: Apple requires in-app account deletion for any app that allows sign-up.
+  The backend team is building the endpoint; 010 MUST NOT ship without it.
 
 ## Constitution Check
 
@@ -399,4 +403,4 @@ other violation requires amending `CLAUDE.md` first.*
 5. **Compliance review.** Every `plan.md` MUST pass the Constitution Check before Phase 0 and after
    Phase 1. Every PR MUST be reviewed against the Definition of Done (Principle XIV).
 
-**Version**: 1.14.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-11-05
+**Version**: 1.15.3 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-11-22

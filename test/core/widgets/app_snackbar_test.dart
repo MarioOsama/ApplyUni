@@ -217,4 +217,134 @@ void main() {
     expect(find.text('open'), findsOneWidget);
     expect(find.text(_messages['en']!), findsOneWidget);
   });
+
+  group('Ink tones and the action (spec 006, F.7, F.8, C.4, C.5)', () {
+    Widget actionShower(
+      AppSnackbarTone tone, {
+      required VoidCallback onAction,
+      String message = 'Saved to your programmes',
+      String action = 'View',
+    }) => Builder(
+      builder: (context) => TextButton(
+        key: _showKey,
+        onPressed: () => showAppSnackbar(
+          context,
+          message: message,
+          tone: tone,
+          actionLabel: action,
+          onAction: onAction,
+        ),
+        child: const Text('show'),
+      ),
+    );
+
+    for (final (tone, glyph, color) in [
+      (AppSnackbarTone.neutral, AppIcons.info, AppColors.white),
+      (AppSnackbarTone.done, AppIcons.circleCheck, AppColors.successTint),
+      (AppSnackbarTone.failed, AppIcons.circleAlert, AppColors.raspberryLight),
+    ]) {
+      testWidgets('${tone.name}: Ink fill, its icon, white text, a '
+          'Raspberry Light action', (tester) async {
+        await pumpComponent(tester, (_) => actionShower(tone, onAction: () {}));
+        await _show(tester);
+
+        final bar = tester.widget<SnackBar>(find.byType(SnackBar));
+        expect(bar.backgroundColor, AppColors.ink);
+        expect(tester.widget<Icon>(find.byIcon(glyph)).color, color);
+        final text = tester.widget<Text>(find.text('Saved to your programmes'));
+        expect(text.style?.color, AppColors.white);
+        final action = tester.widget<Text>(find.text('View'));
+        expect(action.style?.color, AppColors.raspberryLight);
+      });
+    }
+
+    testWidgets('the action hides the note and runs once, even tapped '
+        'twice', (tester) async {
+      var runs = 0;
+      await pumpComponent(
+        tester,
+        (_) => actionShower(AppSnackbarTone.failed, onAction: () => runs++),
+      );
+      await _show(tester);
+
+      await tester.tap(find.text('View'));
+      await tester.pump();
+      await tester.tap(find.text('View'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+
+      expect(runs, 1);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('the action is at least 48 tall and sits at the end, '
+        'mirrored in Arabic', (tester) async {
+      for (final (locale, endIsRight) in [
+        (const Locale('en'), true),
+        (const Locale('ar'), false),
+      ]) {
+        await pumpComponent(
+          tester,
+          (_) => actionShower(
+            AppSnackbarTone.done,
+            onAction: () {},
+            message: 'تم الحفظ',
+            action: 'عرض',
+          ),
+          locale: locale,
+        );
+        await _show(tester);
+
+        final button = tester.getRect(find.byType(TextButton).last);
+        final message = tester.getRect(find.text('تم الحفظ'));
+        expect(button.height, greaterThanOrEqualTo(48));
+        expect(
+          endIsRight
+              ? button.left >= message.right
+              : button.right <= message.left,
+          isTrue,
+          reason: locale.languageCode,
+        );
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('no action label or no callback: no button', (tester) async {
+      await pumpComponent(
+        tester,
+        (_) => Builder(
+          builder: (context) => TextButton(
+            key: _showKey,
+            onPressed: () => showAppSnackbar(
+              context,
+              message: 'Removed from Saved',
+              tone: AppSnackbarTone.neutral,
+              actionLabel: 'Undo',
+            ),
+            child: const Text('show'),
+          ),
+        ),
+      );
+      await _show(tester);
+      expect(find.text('Undo'), findsNothing);
+    });
+
+    testWidgets('a long message with an action fits every layout', (
+      tester,
+    ) async {
+      await forEachLayout(
+        tester,
+        (context) => actionShower(
+          AppSnackbarTone.failed,
+          onAction: () {},
+          message: _long[Localizations.localeOf(context).languageCode]!,
+          action: 'Retry',
+        ),
+        (layout) async {
+          await _show(tester);
+          expectNoOverflow(tester);
+          expect(find.text('Retry'), findsOneWidget);
+        },
+      );
+    });
+  });
 }

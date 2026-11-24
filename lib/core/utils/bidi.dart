@@ -67,3 +67,11 @@ TextDirection? contentDirection(String text) {
   }
   return null;
 }
+
+final RegExp _isolateMarks = RegExp(r'[\u2066-\u2069]');
+
+/// [text] without the isolate marks that [isolate] and [ltr] add.
+///
+/// Use it for a screen-reader label built from a wrapped string, so the
+/// label reads "1 / 2" and never carries the control characters.
+String withoutIsolates(String text) => text.replaceAll(_isolateMarks, '');

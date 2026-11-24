@@ -7,8 +7,9 @@ import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/widgets/app_button.dart';
+import 'package:apply_uni_app/core/widgets/app_sheet_handle.dart';
+import 'package:apply_uni_app/core/widgets/src/emphasised_body.dart';
 import 'package:apply_uni_app/core/widgets/src/icon_bubble.dart';
-import 'package:apply_uni_app/core/widgets/src/sheet_handle.dart';
 import 'package:flutter/material.dart';
 
 /// What a guest chose in an [AppAccountPromptSheet]. "Stay as a guest" and
@@ -27,6 +28,7 @@ enum AccountPromptChoice {
 /// The sheet only asks: the caller (`requireAccount` in `app/router/`) does
 /// the navigation. [closeLabel] announces the dimmed page, so a screen
 /// reader can dismiss the sheet from it. Every text is shown as passed.
+/// [icon] and [emphasis] are as on [AppAccountPromptSheet].
 Future<AccountPromptChoice?> showAppAccountPromptSheet(
   BuildContext context, {
   required String title,
@@ -35,6 +37,8 @@ Future<AccountPromptChoice?> showAppAccountPromptSheet(
   required String createAccountLabel,
   required String stayLabel,
   required String closeLabel,
+  IconData icon = AppIcons.logIn,
+  String? emphasis,
 }) => showModalBottomSheet<AccountPromptChoice>(
   context: context,
   // Over the whole screen, Apply bar and tab bar included, as G.3 draws it.
@@ -53,6 +57,8 @@ Future<AccountPromptChoice?> showAppAccountPromptSheet(
     signInLabel: signInLabel,
     createAccountLabel: createAccountLabel,
     stayLabel: stayLabel,
+    icon: icon,
+    emphasis: emphasis,
   ),
 );
 
@@ -66,6 +72,10 @@ Future<AccountPromptChoice?> showAppAccountPromptSheet(
 /// title is a header and the first thing a screen reader reaches; the
 /// bubble and the grabber are decorative. Open it with
 /// [showAppAccountPromptSheet].
+///
+/// Spec 006's F.9 ("Sign in to save") draws two more parts: the bubble's
+/// [icon] (a heart) and an [emphasis] in the message (the programme's
+/// name, in bold Ink). Its last button reads "Not now" through [stayLabel].
 class AppAccountPromptSheet extends StatelessWidget {
   /// Creates the sheet's content.
   const AppAccountPromptSheet({
@@ -74,6 +84,8 @@ class AppAccountPromptSheet extends StatelessWidget {
     required this.signInLabel,
     required this.createAccountLabel,
     required this.stayLabel,
+    this.icon = AppIcons.logIn,
+    this.emphasis,
     super.key,
   });
 
@@ -93,6 +105,15 @@ class AppAccountPromptSheet extends StatelessWidget {
   /// The text button's label, which closes the sheet.
   final String stayLabel;
 
+  /// The glyph in the bubble: the sign-in glyph unless the caller says
+  /// what the sheet is for.
+  final IconData icon;
+
+  /// A part of [message] set in bold Ink, such as a programme's name, or
+  /// null for none. Its first occurrence is bolded; a part [message]
+  /// doesn't contain bolds nothing.
+  final String? emphasis;
+
   @override
   Widget build(BuildContext context) {
     final text = context.appText;
@@ -109,7 +130,7 @@ class AppAccountPromptSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SheetHandle(),
+            const AppSheetHandle(),
             Padding(
               padding: EdgeInsetsDirectional.only(
                 top: AppSpacing.s20,
@@ -120,7 +141,7 @@ class AppAccountPromptSheet extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   IconBubble(
-                    icon: AppIcons.logIn,
+                    icon: icon,
                     size: AppSizes.iconBubble,
                     iconSize: AppIconSizes.rowLarge,
                     background: AppColors.blush,
@@ -137,9 +158,16 @@ class AppAccountPromptSheet extends StatelessWidget {
                     ),
                   ),
                   SizedBox(height: AppSpacing.s10),
-                  Text(
-                    message,
+                  EmphasisedBody(
+                    body: message,
+                    emphasis: emphasis,
                     style: text.body.copyWith(color: AppColors.navy),
+                    // The body's size and line height in the row title's
+                    // weight, as the confirmation sheet's emphasis.
+                    emphasisStyle: text.body.copyWith(
+                      color: colors.textPrimary,
+                      fontWeight: text.rowTitle.fontWeight,
+                    ),
                   ),
                 ],
               ),

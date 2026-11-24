@@ -149,6 +149,21 @@ class CatalogueRepositoryImpl implements CatalogueRepository {
   }
 
   @override
+  Future<Either<Failure, List<Programme>>> searchProgrammes(
+    String name,
+    int levelId,
+  ) => _guard(() {
+    final query = name.trim();
+    return _cache.getOrLoad(
+      // Case ignored, as the server ignores it. Inner spaces are kept: the
+      // server reads them literally, so "a  b" can find other programmes
+      // than "a b" (research R6).
+      ('search', query.toLowerCase(), levelId),
+      () => _searchAllPages(query, levelId),
+    );
+  });
+
+  @override
   Future<Either<Failure, List<Level>>> getLevels() => _guard(_levels);
 
   @override
@@ -198,6 +213,29 @@ class CatalogueRepositoryImpl implements CatalogueRepository {
         final model = await _pool.run(() => _dataSource.getProgramme(id));
         return model.toEntity();
       }, refresh: refresh);
+
+  // Page 1 gives lastPage; the other pages go through the pool once it has
+  // arrived, chained outside page 1's job so a pool of 1 can't deadlock (as
+  // in FieldResultsLoader). Any failing page fails the whole search: a
+  // partial list would hide universities that offer the programme.
+  Future<List<Programme>> _searchAllPages(String query, int levelId) async {
+    Future<ProgrammePage> page(int number) async =>
+        (await _dataSource.getProgrammes(
+          query: query,
+          degreeId: levelId,
+          page: number,
+        )).toEntity();
+
+    final first = await _pool.run(() => page(1));
+    final rest = await _pool.runAll([
+      for (var number = 2; number <= first.lastPage; number++)
+        () => page(number),
+    ]);
+    return [
+      ...first.items,
+      for (final page in rest) ...page.items,
+    ];
+  }
 
   // ---- Helpers. ----
 

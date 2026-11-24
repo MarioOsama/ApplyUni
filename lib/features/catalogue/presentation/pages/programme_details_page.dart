@@ -1,16 +1,16 @@
 import 'dart:async';
 
-import 'package:apply_uni_app/app/router/account_prompt.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
-import 'package:apply_uni_app/app/router/require_account.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
-import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:apply_uni_app/features/catalogue/domain/entities/programme.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/programme_details_cubit.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/catalogue_slots.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/catalogue_status_view.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/not_found_view.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/widgets/programme_details_bar.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/programme_details_view.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/push_once.dart';
 import 'package:flutter/material.dart';
@@ -24,9 +24,9 @@ import 'package:go_router/go_router.dart';
 /// offline or error state, which a pull or "Try again" reloads. An id the
 /// catalogue doesn't have: the not-found state with programme copy.
 ///
-/// Apply opens P.6 for a signed-in student. A guest gets G.3, "Sign in to
-/// apply" naming the programme and its university (`requireAccount`), with
-/// P.6 as where to come back to (FR-026, FR-027). A listed
+/// Apply runs the `CatalogueSlots`' `onApply` (spec 006); without one it
+/// does nothing. The slots also hear once that the programme is on screen
+/// (`onProgrammeOpened`). A listed
 /// university's header opens U.7; "See every programme" opens P.2 on
 /// [levelId], the level this page was opened with (catalogue-routing §1).
 ///
@@ -47,10 +47,11 @@ class _ProgrammeDetailsPageState extends State<ProgrammeDetailsPage>
     with PushOnce {
   ProgrammeDetailsCubit get _cubit => context.read<ProgrammeDetailsCubit>();
 
-  // True from an Apply tap until the next frame, so a double tap can't open
-  // G.3 twice; once it is open, its barrier takes the taps (a signed-in
-  // push is guarded by PushOnce).
+  // True while the slots' Apply runs.
   bool _applying = false;
+
+  // Whether onProgrammeOpened has been called.
+  bool _announced = false;
 
   // Opened by a link, there may be nothing under it: back then goes to
   // Explore.
@@ -81,38 +82,40 @@ class _ProgrammeDetailsPageState extends State<ProgrammeDetailsPage>
     );
   }
 
+  // What Apply does comes from the slots (spec 006: AP.1 or AP.2); without
+  // them it does nothing. The flag stops a double tap starting it twice.
   Future<void> _apply() async {
     final programme = _cubit.state.programme;
-    if (programme == null || _applying) return;
+    final onApply = CatalogueSlots.maybeOf(context)?.onApply;
+    if (programme == null || onApply == null || _applying) return;
     _applying = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _applying = false);
-    final location = AppRoutes.applyLocation(
-      programme.id,
-      programme.university.id,
-    );
-    final l10n = context.l10n;
-    final university =
-        _cubit.state.university?.name ?? programme.university.name;
-    final prompt = AccountPrompt(
-      title: l10n.applyPromptTitle,
-      message: l10n.applyPromptMessage(
-        isolate(programme.name),
-        isolate(university),
-      ),
-    );
-    if (!await requireAccount(context, returnTo: location, prompt: prompt)) {
-      return;
+    try {
+      await onApply(context, programme);
+    } finally {
+      _applying = false;
     }
-    if (!mounted) return;
-    pushOnce(location);
+  }
+
+  // Tells the slots once that the programme is on screen (spec 006: a
+  // pending save from F.9 is carried out then).
+  void _opened(Programme programme) {
+    if (_announced) return;
+    _announced = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      CatalogueSlots.maybeOf(
+        context,
+      )?.onProgrammeOpened?.call(context, programme);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<ProgrammeDetailsCubit, ProgrammeDetailsState>(
       builder: (context, state) {
-        if (state.programme != null &&
-            state.status == CatalogueStatus.success) {
+        final programme = state.programme;
+        if (programme != null && state.status == CatalogueStatus.success) {
+          _opened(programme);
           return Scaffold(
             backgroundColor: AppColors.white,
             body: ProgrammeDetailsView(
@@ -121,6 +124,10 @@ class _ProgrammeDetailsPageState extends State<ProgrammeDetailsPage>
               onRefresh: _cubit.refresh,
               onUniversity: _openUniversity,
               onSeeEvery: _openEvery,
+            ),
+            // Outside the body, so floating messages sit above it.
+            bottomNavigationBar: ProgrammeDetailsBar(
+              programme: programme,
               onApply: () => unawaited(_apply()),
             ),
           );
@@ -148,9 +155,11 @@ class _ProgrammeDetailsPageState extends State<ProgrammeDetailsPage>
               ),
             ),
           ),
+          // The view places the overlay above its bar's placeholder.
           _ => Scaffold(
             backgroundColor: AppColors.white,
             body: ProgrammeDetailsView.loading(onBack: _back),
+            bottomNavigationBar: const ProgrammeDetailsBar.loading(),
           ),
         };
       },
@@ -161,6 +170,7 @@ class _ProgrammeDetailsPageState extends State<ProgrammeDetailsPage>
   // "Programme" bar.
   Widget _framed(Widget body) => Scaffold(
     backgroundColor: AppColors.ghost,
+    bottomNavigationBar: CatalogueSlots.bottomOverlayOf(context),
     body: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

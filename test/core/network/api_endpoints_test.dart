@@ -45,6 +45,8 @@ void main() {
         '/api/Notifications/ReadNotification',
       );
       expect(ApiEndpoints.contactUs, '/api/ContactUs/PostContactUs');
+      expect(ApiEndpoints.wishlist, '/api/Wishlist');
+      expect(ApiEndpoints.wishlistProgram(272), '/api/Wishlist/272');
     });
   });
 
@@ -86,6 +88,12 @@ void main() {
       expect(ApiEndpoints.isPublic(ApiEndpoints.authChangePassword), isFalse);
       expect(ApiEndpoints.isPublic(ApiEndpoints.applicationMine), isFalse);
       expect(ApiEndpoints.isPublic(ApiEndpoints.dataUpload), isFalse);
+      // The wishlist needs a session (spec 006, research R1).
+      expect(ApiEndpoints.isPublic(ApiEndpoints.wishlist), isFalse);
+      expect(
+        ApiEndpoints.isPublic(ApiEndpoints.wishlistProgram(272)),
+        isFalse,
+      );
       expect(ApiEndpoints.isPublic('/api/DoesNotExist'), isFalse);
       expect(ApiEndpoints.isPublic(''), isFalse);
     });

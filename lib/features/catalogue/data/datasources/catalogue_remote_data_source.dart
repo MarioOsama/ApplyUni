@@ -38,15 +38,21 @@ class CatalogueRemoteDataSource {
   );
 
   /// One page of 15 programmes, narrowed by whichever of [universityId],
-  /// [degreeId] and [departmentId] is set. A null filter isn't sent.
+  /// [degreeId], [departmentId] and [query] is set. A null filter isn't
+  /// sent.
+  ///
+  /// [query] is sent as `q`: the server keeps names containing it, case
+  /// ignored, but extra spaces in it find nothing (spec 006, research R6).
   Future<ProgrammePageModel> getProgrammes({
     int? universityId,
     int? degreeId,
     int? departmentId,
+    String? query,
     int page = 1,
   }) => _client.get(
     ApiEndpoints.programs,
     query: {
+      'q': ?query,
       'universityId': ?universityId,
       'degree': ?degreeId,
       'department': ?departmentId,

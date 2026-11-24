@@ -11,6 +11,41 @@ This contract covers:
 
 Research R12–R14.
 
+> **Changed 2026-11-12 (spec 006).** P.6 and its route were removed, so everything below about
+> them is history. Specifically:
+>
+> - The `apply` route (`…/programme/:programmeId/apply`), `AppRoutes.applyLocation`, the
+>   `ApplyRequest` hand-off and the placeholder pages are gone. P.1's Apply starts the apply flow
+>   (`/explore/pick-universities`, then `/apply`, `/apply/review`, `/apply/sent`;
+>   `specs/006-apply-saved-compare/contracts/routing-and-slots.md` §1). `?university=` is no
+>   longer used.
+> - `accessOf` (§2): the rule that made a path under `/explore/` ending in `apply`
+>   account-only is deleted, and the rules after it moved up one: auth public → `/`, tab roots and
+>   `/notifications` guest-allowed → any `/explore/` path guest-allowed → anything else
+>   account-only (which covers `/apply`). §4's tests 1–3 now start from the selection sheet's
+>   Continue and end at `/apply`, not P.6 (`test/app/router/guest_apply_flow_test.dart`); test 4's
+>   apply path and test 5 no longer apply.
+> - `requireAccount` (§3) is unchanged in behaviour. `AccountPrompt` gained optional `icon`,
+>   `emphasis` and `stayLabel`; spec 006's callers are Continue on the selection sheet (returns to
+>   `/apply`) and the heart on P.1 (F.9, returns to P.1 with `?save=1`).
+> - New catalogue routes: `/explore/pick-universities` (AP.3/AP.4) and `/explore/compare` (C.1–C.3,
+>   C.6), both on the root navigator and open to guests.
+> - **Slots the app layer now fills** (`lib/features/catalogue/presentation/catalogue_slots.dart`,
+>   built in `lib/app/router/catalogue_slot_builders.dart` and provided around U.4, U.7, P.2 and
+>   P.1 by `lib/app/router/catalogue_routes.dart`):
+>
+>   | Slot | Where | Filled with |
+>   |---|---|---|
+>   | `onApply` | P.1's Apply | AP.1 (start or switch the selection, then AP.3) |
+>   | `programmeBarLeading` | P.1's action bar | the heart, F.7–F.9 (a guest's tap asks for an account) |
+>   | `programmeHeroAction` | P.1's hero | the compare button, C.4/C.5 |
+>   | `universityCard` | U.7 | "In your application" (AP.5) |
+>   | `bottomOverlay` | U.4, U.7, P.2, P.1 | the selection bar (AP.5), only while a selection exists |
+>   | `onProgrammeOpened` | P.1 | carries out a pending save (`?save=1`) |
+>
+>   With no `CatalogueSlots` above a page the screens behave as 005 built them, except that P.1's
+>   Apply does nothing.
+
 ## 1. Routes
 
 Names and paths are added to `app/router/app_routes.dart`, with helpers that build locations

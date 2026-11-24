@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
+import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:apply_uni_app/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:dio/dio.dart';
@@ -16,6 +17,8 @@ import '../../auth_samples.dart';
 
 /// A logout that never answers, for SC-004.
 class _HangingRemote extends Mock implements AuthRemoteDataSource {}
+
+class _MockCleaner extends Mock implements UserDataCleaner {}
 
 /// Sign-out (T057, research R5, FR-024): the device is cleared first and
 /// always; the logout is sent after, and nothing waits for it.
@@ -39,14 +42,17 @@ void main() {
 
   tearDown(() => api.dispose());
 
-  AuthRepositoryImpl repository({AuthRemoteDataSource? remote}) =>
-      AuthRepositoryImpl(
-        remote: remote ?? AuthRemoteDataSource(api.client),
-        local: local,
-        sessionExpiredNotifier: api.sessionExpired,
-        logger: logger,
-        now: () => DateTime.utc(2026, 10, 27),
-      );
+  AuthRepositoryImpl repository({
+    AuthRemoteDataSource? remote,
+    UserDataCleaner? cleaner,
+  }) => AuthRepositoryImpl(
+    remote: remote ?? AuthRemoteDataSource(api.client),
+    local: local,
+    sessionExpiredNotifier: api.sessionExpired,
+    logger: logger,
+    now: () => DateTime.utc(2026, 10, 27),
+    userDataCleaner: cleaner,
+  );
 
   void expectNoSecretLogged() {
     for (final line in logged) {
@@ -142,5 +148,38 @@ void main() {
     expect(logged, [
       'Reading the session to sign out failed: CacheException',
     ]);
+  });
+
+  group("other features' per-student data (spec 006, research R5)", () {
+    late _MockCleaner cleaner;
+
+    setUp(() {
+      cleaner = _MockCleaner();
+      when(cleaner.signedOut).thenAnswer((_) async {});
+      api.adapter.enqueue(authFakeResponse('logout_with_token_302'));
+    });
+
+    test('is dropped after the device is cleared, before logout', () async {
+      final requestsAtClean = <int>[];
+      when(cleaner.signedOut).thenAnswer((_) async {
+        requestsAtClean.add(api.adapter.requests.length);
+      });
+
+      await repository(cleaner: cleaner).signOut();
+      await pumpEventQueue();
+
+      verifyInOrder([local.clearEverything, cleaner.signedOut]);
+      verifyNever(cleaner.sessionExpired);
+      expect(requestsAtClean, [0]);
+      expect(api.adapter.requests, hasLength(1));
+    });
+
+    test('is dropped even when clearing the device fails', () async {
+      when(local.clearEverything).thenThrow(const CacheException());
+
+      await expectLater(repository(cleaner: cleaner).signOut(), completes);
+
+      verify(cleaner.signedOut).called(1);
+    });
   });
 }

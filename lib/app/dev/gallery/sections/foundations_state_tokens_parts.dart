@@ -32,6 +32,13 @@ class StateTokenSamples extends StatelessWidget {
           ),
         ),
         _Labelled(
+          label: 'removedOpacity ${valueLabel(AppStateTokens.removedOpacity)}',
+          child: Opacity(
+            opacity: AppStateTokens.removedOpacity,
+            child: _Fill(gradient: primary),
+          ),
+        ),
+        _Labelled(
           label: _alphaLabel(
             'pressedOverlayOnFilled',
             AppStateTokens.pressedOverlayOnFilled,

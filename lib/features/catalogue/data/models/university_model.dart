@@ -1,4 +1,4 @@
-import 'package:apply_uni_app/features/catalogue/data/catalogue_image_url.dart';
+import 'package:apply_uni_app/core/network/image_url.dart';
 import 'package:apply_uni_app/features/catalogue/data/models/model_values.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/university.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';

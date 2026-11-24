@@ -36,4 +36,13 @@ abstract final class AppStrokes {
   /// The caret drawn in the code box being typed: 2 at the design size
   /// (A.7, spec 004).
   static double get caret => 2.w;
+
+  /// Dash and gap of a dashed outline: 4.5 and 2 at the design size, the
+  /// pattern the C.3 export draws for "Add a programme" (CSS `dashed` at
+  /// 1.5). Pairs with [outline]; read inside the `ScreenUtilInit` subtree.
+  static List<double> get dashedOutline => [4.5.w, 2.w];
+
+  /// Half of [outline]: how far a line of that width is drawn in from a
+  /// box's edge so the whole stroke stays inside it.
+  static double get outlineInset => outline / 2;
 }

@@ -1,0 +1,2426 @@
+{
+ "captured": "2026-11-10T14:30+02:00",
+ "server": "dev (API_BASE_URL in env/dev.json)",
+ "accounts": "three throwaway students: A and B (captures), C (confirmation send, Maro approved 2026-11-10); created with Auth/create; credentials shredded; Auth requests not included",
+ "redaction": "none needed: names and phones are the throwaway values; no tokens, emails or passwords in this file",
+ "requests": [
+  {
+   "name": "wishlist_list_no_token_401",
+   "method": "GET",
+   "path": "/api/Wishlist",
+   "token": false,
+   "requestBody": null,
+   "status": 401,
+   "ms": 654,
+   "headers": {
+    "www-authenticate": "Bearer"
+   },
+   "body": null
+  },
+  {
+   "name": "wishlist_add_no_token_401",
+   "method": "POST",
+   "path": "/api/Wishlist/272",
+   "token": false,
+   "requestBody": null,
+   "status": 401,
+   "ms": 378,
+   "headers": {
+    "www-authenticate": "Bearer"
+   },
+   "body": null
+  },
+  {
+   "name": "wishlist_list_empty_200",
+   "method": "GET",
+   "path": "/api/Wishlist",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 513,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": []
+   }
+  },
+  {
+   "name": "wishlist_is_saved_false",
+   "method": "GET",
+   "path": "/api/Wishlist/program/272",
+   "token": true,
+   "requestBody": null,
+   "status": 400,
+   "ms": 506,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Program is not in the wishlist.",
+    "data": null
+   }
+  },
+  {
+   "name": "wishlist_add_200",
+   "method": "POST",
+   "path": "/api/Wishlist/272",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 511,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Added to wishlist",
+    "data": {
+     "id": 1,
+     "programId": 272,
+     "createdDate": "2026-11-10T14:30:29.6838456+02:00"
+    }
+   }
+  },
+  {
+   "name": "wishlist_add_again",
+   "method": "POST",
+   "path": "/api/Wishlist/272",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 409,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Added to wishlist",
+    "data": {
+     "id": 1,
+     "programId": 272,
+     "createdDate": "2026-11-10T14:30:29.6838456"
+    }
+   }
+  },
+  {
+   "name": "wishlist_add_unknown_program",
+   "method": "POST",
+   "path": "/api/Wishlist/999999",
+   "token": true,
+   "requestBody": null,
+   "status": 400,
+   "ms": 403,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Program not found.",
+    "data": null
+   }
+  },
+  {
+   "name": "wishlist_add_second_200",
+   "method": "POST",
+   "path": "/api/Wishlist/29",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 414,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Added to wishlist",
+    "data": {
+     "id": 2,
+     "programId": 29,
+     "createdDate": "2026-11-10T14:30:30.9908169+02:00"
+    }
+   }
+  },
+  {
+   "name": "wishlist_add_third_200",
+   "method": "POST",
+   "path": "/api/Wishlist/367",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 512,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Added to wishlist",
+    "data": {
+     "id": 3,
+     "programId": 367,
+     "createdDate": "2026-11-10T14:30:31.4254764+02:00"
+    }
+   }
+  },
+  {
+   "name": "wishlist_list_three_200",
+   "method": "GET",
+   "path": "/api/Wishlist",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 512,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": [
+     {
+      "id": 3,
+      "programId": 367,
+      "createdDate": "2026-11-10T14:30:31.4254764",
+      "program": {
+       "id": 367,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "duration": "2.5",
+       "intake": "Jan,April,May,August,October",
+       "feePerYear": "1900",
+       "feePerYearUsd": 1900.0,
+       "universityId": 5,
+       "universityName": "جامعة Mahsa",
+       "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J30GZEW29458BEDX9HTM8GKV.webp",
+       "degreeId": 6,
+       "degreeName": "Diploma",
+       "departmentId": 1,
+       "departmentName": "ACCOUNTING, BANKING, FINANCE"
+      }
+     },
+     {
+      "id": 2,
+      "programId": 29,
+      "createdDate": "2026-11-10T14:30:30.9908169",
+      "program": {
+       "id": 29,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "duration": "2 Years.",
+       "intake": "March, July, September, November.",
+       "feePerYear": "5800",
+       "feePerYearUsd": 5800.0,
+       "universityId": 1,
+       "universityName": "جامعة APU",
+       "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J406N6X2JGCHX47MP375RAFX.webp",
+       "degreeId": 6,
+       "degreeName": "Diploma",
+       "departmentId": 1,
+       "departmentName": "ACCOUNTING, BANKING, FINANCE"
+      }
+     },
+     {
+      "id": 1,
+      "programId": 272,
+      "createdDate": "2026-11-10T14:30:29.6838456",
+      "program": {
+       "id": 272,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "duration": "2",
+       "intake": "March July October ",
+       "feePerYear": "2600",
+       "feePerYearUsd": 2600.0,
+       "universityId": 7,
+       "universityName": "جامعة MMU",
+       "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01JZZGZ89ARFJ32XMJ1TSB45BR.webp",
+       "degreeId": 6,
+       "degreeName": "Diploma",
+       "departmentId": 1,
+       "departmentName": "ACCOUNTING, BANKING, FINANCE"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "wishlist_is_saved_true",
+   "method": "GET",
+   "path": "/api/Wishlist/program/272",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 403,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "id": 1,
+     "programId": 272,
+     "createdDate": "2026-11-10T14:30:29.6838456",
+     "program": {
+      "id": 272,
+      "name": "Diploma in Accounting",
+      "imageUrl": null,
+      "duration": "2",
+      "intake": "March July October ",
+      "feePerYear": "2600",
+      "feePerYearUsd": 2600.0,
+      "universityId": 7,
+      "universityName": "جامعة MMU",
+      "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01JZZGZ89ARFJ32XMJ1TSB45BR.webp",
+      "degreeId": 6,
+      "degreeName": "Diploma",
+      "departmentId": 1,
+      "departmentName": "ACCOUNTING, BANKING, FINANCE"
+     }
+    }
+   }
+  },
+  {
+   "name": "wishlist_get_by_id_200",
+   "method": "GET",
+   "path": "/api/Wishlist/3",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 516,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "id": 3,
+     "programId": 367,
+     "createdDate": "2026-11-10T14:30:31.4254764",
+     "program": {
+      "id": 367,
+      "name": "Diploma in Accounting",
+      "imageUrl": null,
+      "duration": "2.5",
+      "intake": "Jan,April,May,August,October",
+      "feePerYear": "1900",
+      "feePerYearUsd": 1900.0,
+      "universityId": 5,
+      "universityName": "جامعة Mahsa",
+      "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J30GZEW29458BEDX9HTM8GKV.webp",
+      "degreeId": 6,
+      "degreeName": "Diploma",
+      "departmentId": 1,
+      "departmentName": "ACCOUNTING, BANKING, FINANCE"
+     }
+    }
+   }
+  },
+  {
+   "name": "wishlist_get_by_id_other_user",
+   "method": "GET",
+   "path": "/api/Wishlist/3",
+   "token": true,
+   "requestBody": null,
+   "status": 400,
+   "ms": 409,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Wishlist item not found.",
+    "data": null
+   }
+  },
+  {
+   "name": "wishlist_get_by_id_unknown",
+   "method": "GET",
+   "path": "/api/Wishlist/999999",
+   "token": true,
+   "requestBody": null,
+   "status": 400,
+   "ms": 403,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Wishlist item not found.",
+    "data": null
+   }
+  },
+  {
+   "name": "wishlist_list_other_user_empty",
+   "method": "GET",
+   "path": "/api/Wishlist",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 414,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": []
+   }
+  },
+  {
+   "name": "wishlist_remove_200",
+   "method": "DELETE",
+   "path": "/api/Wishlist/367",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 423,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Removed from wishlist",
+    "data": true
+   }
+  },
+  {
+   "name": "wishlist_remove_again",
+   "method": "DELETE",
+   "path": "/api/Wishlist/367",
+   "token": true,
+   "requestBody": null,
+   "status": 400,
+   "ms": 493,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Program is not in the wishlist.",
+    "data": null
+   }
+  },
+  {
+   "name": "wishlist_remove_other_users_item",
+   "method": "DELETE",
+   "path": "/api/Wishlist/272",
+   "token": true,
+   "requestBody": null,
+   "status": 400,
+   "ms": 414,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Program is not in the wishlist.",
+    "data": null
+   }
+  },
+  {
+   "name": "wishlist_remove_unknown_program",
+   "method": "DELETE",
+   "path": "/api/Wishlist/999999",
+   "token": true,
+   "requestBody": null,
+   "status": 400,
+   "ms": 409,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Program is not in the wishlist.",
+    "data": null
+   }
+  },
+  {
+   "name": "wishlist_list_after_remove_200",
+   "method": "GET",
+   "path": "/api/Wishlist",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 404,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": [
+     {
+      "id": 2,
+      "programId": 29,
+      "createdDate": "2026-11-10T14:30:30.9908169",
+      "program": {
+       "id": 29,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "duration": "2 Years.",
+       "intake": "March, July, September, November.",
+       "feePerYear": "5800",
+       "feePerYearUsd": 5800.0,
+       "universityId": 1,
+       "universityName": "جامعة APU",
+       "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J406N6X2JGCHX47MP375RAFX.webp",
+       "degreeId": 6,
+       "degreeName": "Diploma",
+       "departmentId": 1,
+       "departmentName": "ACCOUNTING, BANKING, FINANCE"
+      }
+     },
+     {
+      "id": 1,
+      "programId": 272,
+      "createdDate": "2026-11-10T14:30:29.6838456",
+      "program": {
+       "id": 272,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "duration": "2",
+       "intake": "March July October ",
+       "feePerYear": "2600",
+       "feePerYearUsd": 2600.0,
+       "universityId": 7,
+       "universityName": "جامعة MMU",
+       "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01JZZGZ89ARFJ32XMJ1TSB45BR.webp",
+       "degreeId": 6,
+       "degreeName": "Diploma",
+       "departmentId": 1,
+       "departmentName": "ACCOUNTING, BANKING, FINANCE"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "dropdowns_countries_200",
+   "method": "GET",
+   "path": "/api/Dropdowns/Countries",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 516,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": []
+   }
+  },
+  {
+   "name": "mine_no_token_401",
+   "method": "GET",
+   "path": "/api/Application/mine",
+   "token": false,
+   "requestBody": null,
+   "status": 401,
+   "ms": 414,
+   "headers": {
+    "www-authenticate": "Bearer"
+   },
+   "body": null
+  },
+  {
+   "name": "mine_empty_200",
+   "method": "GET",
+   "path": "/api/Application/mine",
+   "token": true,
+   "requestBody": null,
+   "status": 400,
+   "ms": 507,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "No application yet.",
+    "data": null
+   }
+  },
+  {
+   "name": "apply_no_token_401",
+   "method": "POST",
+   "path": "/api/Application/apply",
+   "token": false,
+   "requestBody": {
+    "fullName": "Devcheck Tester",
+    "phone": "1012345678",
+    "countryCode": "+20",
+    "programId": "272",
+    "programName": "Diploma in Accounting",
+    "universityIds": [
+     7,
+     1
+    ]
+   },
+   "status": 401,
+   "ms": 413,
+   "headers": {
+    "www-authenticate": "Bearer"
+   },
+   "body": null
+  },
+  {
+   "name": "apply_empty_body_400",
+   "method": "POST",
+   "path": "/api/Application/apply",
+   "token": true,
+   "requestBody": {},
+   "status": 400,
+   "ms": 610,
+   "headers": {
+    "content-type": "application/problem+json; charset=utf-8"
+   },
+   "body": {
+    "errors": {
+     "Phone": [
+      "The Phone field is required."
+     ],
+     "FullName": [
+      "The FullName field is required."
+     ],
+     "UniversityIds": [
+      "The field UniversityIds must be a string or array type with a minimum length of '1'."
+     ]
+    },
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+    "title": "One or more validation errors occurred.",
+    "status": 400,
+    "traceId": "00-56c5279df2918234aed10b0062d5af89-70a7d824c60742da-00"
+   }
+  },
+  {
+   "name": "apply_no_universities_400",
+   "method": "POST",
+   "path": "/api/Application/apply",
+   "token": true,
+   "requestBody": {
+    "fullName": "Devcheck Tester",
+    "phone": "1012345678",
+    "countryCode": "+20",
+    "programId": "272",
+    "programName": "Diploma in Accounting",
+    "universityIds": []
+   },
+   "status": 400,
+   "ms": 415,
+   "headers": {
+    "content-type": "application/problem+json; charset=utf-8"
+   },
+   "body": {
+    "errors": {
+     "UniversityIds": [
+      "The field UniversityIds must be a string or array type with a minimum length of '1'."
+     ]
+    },
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+    "title": "One or more validation errors occurred.",
+    "status": 400,
+    "traceId": "00-40ea2ffa5c08b152dfb1b58cfb407060-f6b9b94ffce82849-00"
+   }
+  },
+  {
+   "name": "apply_blank_name_400",
+   "method": "POST",
+   "path": "/api/Application/apply",
+   "token": true,
+   "requestBody": {
+    "fullName": "",
+    "phone": "1012345678",
+    "countryCode": "+20",
+    "programId": "272",
+    "programName": "Diploma in Accounting",
+    "universityIds": [
+     7,
+     1
+    ]
+   },
+   "status": 400,
+   "ms": 398,
+   "headers": {
+    "content-type": "application/problem+json; charset=utf-8"
+   },
+   "body": {
+    "errors": {
+     "FullName": [
+      "The FullName field is required."
+     ]
+    },
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+    "title": "One or more validation errors occurred.",
+    "status": 400,
+    "traceId": "00-c69766aa91fed80399bd2c3977dccc18-09379667865060b6-00"
+   }
+  },
+  {
+   "name": "apply_phone_letters",
+   "method": "POST",
+   "path": "/api/Application/apply",
+   "token": true,
+   "requestBody": {
+    "fullName": "Devcheck Tester",
+    "phone": "abc",
+    "countryCode": "+20",
+    "programId": "272",
+    "programName": "Diploma in Accounting",
+    "universityIds": [
+     999
+    ]
+   },
+   "status": 400,
+   "ms": 516,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "One or more selected universities were not found.",
+    "data": null
+   }
+  },
+  {
+   "name": "apply_unknown_university",
+   "method": "POST",
+   "path": "/api/Application/apply",
+   "token": true,
+   "requestBody": {
+    "fullName": "Devcheck Tester",
+    "phone": "1012345678",
+    "countryCode": "+20",
+    "programId": "272",
+    "programName": "Diploma in Accounting",
+    "universityIds": [
+     99999
+    ]
+   },
+   "status": 400,
+   "ms": 404,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "One or more selected universities were not found.",
+    "data": null
+   }
+  },
+  {
+   "name": "apply_success_two_200",
+   "method": "POST",
+   "path": "/api/Application/apply",
+   "token": true,
+   "requestBody": {
+    "fullName": "Devcheck Tester",
+    "phone": "1012345678",
+    "countryCode": "+20",
+    "programId": "272",
+    "programName": "Diploma in Accounting",
+    "universityIds": [
+     7,
+     1
+    ]
+   },
+   "status": 500,
+   "ms": 1236,
+   "headers": {},
+   "body": null
+  },
+  {
+   "name": "mine_after_one_200",
+   "method": "GET",
+   "path": "/api/Application/mine",
+   "token": true,
+   "requestBody": null,
+   "status": 400,
+   "ms": 406,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "No application yet.",
+    "data": null
+   }
+  },
+  {
+   "name": "apply_duplicate_same",
+   "method": "POST",
+   "path": "/api/Application/apply",
+   "token": true,
+   "requestBody": {
+    "fullName": "Devcheck Tester",
+    "phone": "1012345678",
+    "countryCode": "+20",
+    "programId": "272",
+    "programName": "Diploma in Accounting",
+    "universityIds": [
+     7,
+     1
+    ]
+   },
+   "status": 500,
+   "ms": 510,
+   "headers": {},
+   "body": null
+  },
+  {
+   "name": "apply_success_overlap_200",
+   "method": "POST",
+   "path": "/api/Application/apply",
+   "token": true,
+   "requestBody": {
+    "fullName": "Devcheck Tester",
+    "phone": "1012345678",
+    "countryCode": "+20",
+    "programId": "272",
+    "programName": "Diploma in Accounting",
+    "universityIds": [
+     1,
+     5,
+     6
+    ]
+   },
+   "status": 500,
+   "ms": 413,
+   "headers": {},
+   "body": null
+  },
+  {
+   "name": "apply_no_program_fields",
+   "method": "POST",
+   "path": "/api/Application/apply",
+   "token": true,
+   "requestBody": {
+    "fullName": "Devcheck Tester",
+    "phone": "1012345678",
+    "universityIds": [
+     10
+    ]
+   },
+   "status": 200,
+   "ms": 408,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Application submitted successfully",
+    "data": {
+     "id": "4a4a7364-e258-4b56-8b75-cee700f5f4f0",
+     "uniId": "10",
+     "uniName": "UCSI University",
+     "updated": false
+    }
+   }
+  },
+  {
+   "name": "mine_after_all_200",
+   "method": "GET",
+   "path": "/api/Application/mine",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 508,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "id": "4a4a7364-e258-4b56-8b75-cee700f5f4f0",
+     "fullName": "Devcheck Tester",
+     "phone": "1012345678",
+     "countryCode": null,
+     "programId": null,
+     "programName": null,
+     "uniId": "10",
+     "uniName": "UCSI University"
+    }
+   }
+  },
+  {
+   "name": "mine_other_user_200",
+   "method": "GET",
+   "path": "/api/Application/mine",
+   "token": true,
+   "requestBody": null,
+   "status": 400,
+   "ms": 413,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "No application yet.",
+    "data": null
+   }
+  },
+  {
+   "name": "apply_one_uni_with_program_B",
+   "method": "POST",
+   "path": "/api/Application/apply",
+   "token": true,
+   "requestBody": {
+    "fullName": "Devcheck Tester",
+    "phone": "1012345678",
+    "programId": "29",
+    "programName": "Diploma in Accounting",
+    "universityIds": [
+     1
+    ]
+   },
+   "status": 200,
+   "ms": 473,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Application submitted successfully",
+    "data": {
+     "id": "dcd80d79-cf8a-44e3-919c-9387eacbac1e",
+     "uniId": "1",
+     "uniName": "جامعة APU",
+     "updated": false
+    }
+   }
+  },
+  {
+   "name": "mine_B_after_1",
+   "method": "GET",
+   "path": "/api/Application/mine",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 439,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "id": "dcd80d79-cf8a-44e3-919c-9387eacbac1e",
+     "fullName": "Devcheck Tester",
+     "phone": "1012345678",
+     "countryCode": null,
+     "programId": "29",
+     "programName": "Diploma in Accounting",
+     "uniId": "1",
+     "uniName": "جامعة APU"
+    }
+   }
+  },
+  {
+   "name": "apply_one_uni_country_code_B",
+   "method": "POST",
+   "path": "/api/Application/apply",
+   "token": true,
+   "requestBody": {
+    "fullName": "Devcheck Tester",
+    "phone": "1012345678",
+    "countryCode": "+20",
+    "universityIds": [
+     5
+    ]
+   },
+   "status": 500,
+   "ms": 716,
+   "headers": {},
+   "body": null
+  },
+  {
+   "name": "apply_two_unis_plain_B",
+   "method": "POST",
+   "path": "/api/Application/apply",
+   "token": true,
+   "requestBody": {
+    "fullName": "Devcheck Tester",
+    "phone": "1012345678",
+    "universityIds": [
+     5,
+     6
+    ]
+   },
+   "status": 200,
+   "ms": 413,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Application updated successfully",
+    "data": {
+     "id": "dcd80d79-cf8a-44e3-919c-9387eacbac1e",
+     "uniId": "5,6",
+     "uniName": "جامعة Mahsa, جامعة MSU",
+     "updated": true
+    }
+   }
+  },
+  {
+   "name": "mine_B_after_all",
+   "method": "GET",
+   "path": "/api/Application/mine",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 406,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "id": "dcd80d79-cf8a-44e3-919c-9387eacbac1e",
+     "fullName": "Devcheck Tester",
+     "phone": "1012345678",
+     "countryCode": null,
+     "programId": "29",
+     "programName": "Diploma in Accounting",
+     "uniId": "5,6",
+     "uniName": "جامعة Mahsa, جامعة MSU"
+    }
+   }
+  },
+  {
+   "name": "apply_second_plain_A",
+   "method": "POST",
+   "path": "/api/Application/apply",
+   "token": true,
+   "requestBody": {
+    "fullName": "Devcheck Tester",
+    "phone": "1012345678",
+    "universityIds": [
+     11
+    ]
+   },
+   "status": 200,
+   "ms": 409,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Application updated successfully",
+    "data": {
+     "id": "4a4a7364-e258-4b56-8b75-cee700f5f4f0",
+     "uniId": "11",
+     "uniName": "جامعة UNITAR",
+     "updated": true
+    }
+   }
+  },
+  {
+   "name": "mine_A_after_second",
+   "method": "GET",
+   "path": "/api/Application/mine",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 408,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "id": "4a4a7364-e258-4b56-8b75-cee700f5f4f0",
+     "fullName": "Devcheck Tester",
+     "phone": "1012345678",
+     "countryCode": null,
+     "programId": null,
+     "programName": null,
+     "uniId": "11",
+     "uniName": "جامعة UNITAR"
+    }
+   }
+  },
+  {
+   "name": "programs_q_exact_degree",
+   "method": "GET",
+   "path": "/api/programs?q=Diploma+in+Accounting&degree=6&page=1",
+   "token": false,
+   "requestBody": null,
+   "status": 200,
+   "ms": 14474,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "items": [
+      {
+       "id": 29,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2 Years.",
+       "studyMode": null,
+       "intake": "March, July, September, November.",
+       "feePerYear": "5800",
+       "feePerYearUsd": 5800.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 1,
+        "name": "جامعة APU"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 272,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2",
+       "studyMode": null,
+       "intake": "March July October ",
+       "feePerYear": "2600",
+       "feePerYearUsd": 2600.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": "10% discount, $2,350 after discount per year.",
+       "university": {
+        "id": 7,
+        "name": "جامعة MMU"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 367,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2.5",
+       "studyMode": null,
+       "intake": "Jan,April,May,August,October",
+       "feePerYear": "1900",
+       "feePerYearUsd": 1900.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 5,
+        "name": "جامعة Mahsa"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 439,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2.5",
+       "studyMode": null,
+       "intake": "March, July, October",
+       "feePerYear": "1860",
+       "feePerYearUsd": 1860.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 14,
+        "name": "جامعة سايبرجايا UOC"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 485,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2.5",
+       "studyMode": null,
+       "intake": "March,June,October",
+       "feePerYear": "2000",
+       "feePerYearUsd": 2000.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 3,
+        "name": "جامعة IUKL"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 572,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2.5",
+       "studyMode": null,
+       "intake": "January,May,Septmber",
+       "feePerYear": "2650",
+       "feePerYearUsd": 2650.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 11,
+        "name": "جامعة UNITAR"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 763,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2.5",
+       "studyMode": null,
+       "intake": "Mar, July, Nov",
+       "feePerYear": "2400",
+       "feePerYearUsd": 2400.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 4,
+        "name": "جامعة لينكولن ماليزيا"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 764,
+       "name": "Diploma in Accounting (ODL)",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2.5",
+       "studyMode": null,
+       "intake": "Mar, July, Nov",
+       "feePerYear": "2400",
+       "feePerYearUsd": 2400.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 4,
+        "name": "جامعة لينكولن ماليزيا"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 898,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2",
+       "studyMode": null,
+       "intake": "April, August",
+       "feePerYear": "6800",
+       "feePerYearUsd": 6800.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 9,
+        "name": "TAYLOR’S جامعة تایلورز"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 917,
+       "name": "Diploma In Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2",
+       "studyMode": null,
+       "intake": "January, May and September",
+       "feePerYear": "3640",
+       "feePerYearUsd": 3640.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 10,
+        "name": "UCSI University"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 1132,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2.5",
+       "studyMode": null,
+       "intake": "February,July, September, November",
+       "feePerYear": "3600",
+       "feePerYearUsd": 3600.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 6,
+        "name": "جامعة MSU"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 1199,
+       "name": "Diploma in Accounting- DDWP UTM Space",
+       "imageUrl": null,
+       "description": null,
+       "duration": "3",
+       "studyMode": null,
+       "intake": "March, September ",
+       "feePerYear": "2560",
+       "feePerYearUsd": 2560.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 17,
+        "name": "جامعة UTM"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 2011,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": null,
+       "studyMode": null,
+       "intake": "January May August",
+       "feePerYear": "2622",
+       "feePerYearUsd": 2622.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 21,
+        "name": "INTI International University"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 2991,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": null,
+       "studyMode": null,
+       "intake": "January May August",
+       "feePerYear": "2622",
+       "feePerYearUsd": 2622.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 34,
+        "name": "جامعات نيوكاسل"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 3098,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2.5",
+       "studyMode": null,
+       "intake": "March,June,October",
+       "feePerYear": "2000",
+       "feePerYearUsd": 2000.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 36,
+        "name": "جامعة كوالالمبور في ماليزيا KLUST"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      }
+     ],
+     "page": 1,
+     "perPage": 15,
+     "total": 15,
+     "lastPage": 1
+    }
+   }
+  },
+  {
+   "name": "programs_q_lower_spaces",
+   "method": "GET",
+   "path": "/api/programs?q=++diploma++in+accounting+&degree=6&page=1",
+   "token": false,
+   "requestBody": null,
+   "status": 200,
+   "ms": 412,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "items": [],
+     "page": 1,
+     "perPage": 15,
+     "total": 0,
+     "lastPage": 0
+    }
+   }
+  },
+  {
+   "name": "programs_q_no_degree",
+   "method": "GET",
+   "path": "/api/programs?q=Diploma+in+Accounting&page=1",
+   "token": false,
+   "requestBody": null,
+   "status": 200,
+   "ms": 514,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "items": [
+      {
+       "id": 29,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2 Years.",
+       "studyMode": null,
+       "intake": "March, July, September, November.",
+       "feePerYear": "5800",
+       "feePerYearUsd": 5800.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 1,
+        "name": "جامعة APU"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 272,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2",
+       "studyMode": null,
+       "intake": "March July October ",
+       "feePerYear": "2600",
+       "feePerYearUsd": 2600.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": "10% discount, $2,350 after discount per year.",
+       "university": {
+        "id": 7,
+        "name": "جامعة MMU"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 367,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2.5",
+       "studyMode": null,
+       "intake": "Jan,April,May,August,October",
+       "feePerYear": "1900",
+       "feePerYearUsd": 1900.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 5,
+        "name": "جامعة Mahsa"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 439,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2.5",
+       "studyMode": null,
+       "intake": "March, July, October",
+       "feePerYear": "1860",
+       "feePerYearUsd": 1860.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 14,
+        "name": "جامعة سايبرجايا UOC"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 485,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2.5",
+       "studyMode": null,
+       "intake": "March,June,October",
+       "feePerYear": "2000",
+       "feePerYearUsd": 2000.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 3,
+        "name": "جامعة IUKL"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 572,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2.5",
+       "studyMode": null,
+       "intake": "January,May,Septmber",
+       "feePerYear": "2650",
+       "feePerYearUsd": 2650.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 11,
+        "name": "جامعة UNITAR"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 763,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2.5",
+       "studyMode": null,
+       "intake": "Mar, July, Nov",
+       "feePerYear": "2400",
+       "feePerYearUsd": 2400.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 4,
+        "name": "جامعة لينكولن ماليزيا"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 764,
+       "name": "Diploma in Accounting (ODL)",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2.5",
+       "studyMode": null,
+       "intake": "Mar, July, Nov",
+       "feePerYear": "2400",
+       "feePerYearUsd": 2400.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 4,
+        "name": "جامعة لينكولن ماليزيا"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 898,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2",
+       "studyMode": null,
+       "intake": "April, August",
+       "feePerYear": "6800",
+       "feePerYearUsd": 6800.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 9,
+        "name": "TAYLOR’S جامعة تایلورز"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 917,
+       "name": "Diploma In Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2",
+       "studyMode": null,
+       "intake": "January, May and September",
+       "feePerYear": "3640",
+       "feePerYearUsd": 3640.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 10,
+        "name": "UCSI University"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 1132,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2.5",
+       "studyMode": null,
+       "intake": "February,July, September, November",
+       "feePerYear": "3600",
+       "feePerYearUsd": 3600.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 6,
+        "name": "جامعة MSU"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 1199,
+       "name": "Diploma in Accounting- DDWP UTM Space",
+       "imageUrl": null,
+       "description": null,
+       "duration": "3",
+       "studyMode": null,
+       "intake": "March, September ",
+       "feePerYear": "2560",
+       "feePerYearUsd": 2560.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 17,
+        "name": "جامعة UTM"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 2011,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": null,
+       "studyMode": null,
+       "intake": "January May August",
+       "feePerYear": "2622",
+       "feePerYearUsd": 2622.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 21,
+        "name": "INTI International University"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 2991,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": null,
+       "studyMode": null,
+       "intake": "January May August",
+       "feePerYear": "2622",
+       "feePerYearUsd": 2622.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 34,
+        "name": "جامعات نيوكاسل"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      },
+      {
+       "id": 3098,
+       "name": "Diploma in Accounting",
+       "imageUrl": null,
+       "description": null,
+       "duration": "2.5",
+       "studyMode": null,
+       "intake": "March,June,October",
+       "feePerYear": "2000",
+       "feePerYearUsd": 2000.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 36,
+        "name": "جامعة كوالالمبور في ماليزيا KLUST"
+       },
+       "degree": {
+        "id": 6,
+        "name": "Diploma"
+       },
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       }
+      }
+     ],
+     "page": 1,
+     "perPage": 15,
+     "total": 15,
+     "lastPage": 1
+    }
+   }
+  },
+  {
+   "name": "programs_q_mech_eng",
+   "method": "GET",
+   "path": "/api/programs?q=Bachelor+of+Mechanical+Engineering+with+Honours&degree=5&page=1",
+   "token": false,
+   "requestBody": null,
+   "status": 200,
+   "ms": 417,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "items": [
+      {
+       "id": 66,
+       "name": "Bachelor of Mechanical Engineering with Honours",
+       "imageUrl": null,
+       "description": null,
+       "duration": "4",
+       "studyMode": null,
+       "intake": "March , July , September , November.",
+       "feePerYear": "7000$",
+       "feePerYearUsd": 7000.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 1,
+        "name": "جامعة APU"
+       },
+       "degree": {
+        "id": 5,
+        "name": "Bachelor"
+       },
+       "department": {
+        "id": 8,
+        "name": "ENGINEERING"
+       }
+      },
+      {
+       "id": 67,
+       "name": "Bachelor of Mechanical Engineering with Honours",
+       "imageUrl": null,
+       "description": null,
+       "duration": "4",
+       "studyMode": null,
+       "intake": "March , July , September , November.",
+       "feePerYear": "7000",
+       "feePerYearUsd": 7000.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 1,
+        "name": "جامعة APU"
+       },
+       "degree": {
+        "id": 5,
+        "name": "Bachelor"
+       },
+       "department": {
+        "id": 8,
+        "name": "ENGINEERING"
+       }
+      },
+      {
+       "id": 170,
+       "name": "Bachelor of Mechanical Engineering with Honours",
+       "imageUrl": null,
+       "description": null,
+       "duration": "4",
+       "studyMode": null,
+       "intake": "January , May , September",
+       "feePerYear": "2650",
+       "feePerYearUsd": 2650.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 2,
+        "name": "جامعة سيتي ماليزيا City"
+       },
+       "degree": {
+        "id": 5,
+        "name": "Bachelor"
+       },
+       "department": {
+        "id": 8,
+        "name": "ENGINEERING"
+       }
+      },
+      {
+       "id": 383,
+       "name": "Bachelor of Mechanical Engineering with Honours",
+       "imageUrl": null,
+       "description": null,
+       "duration": "4",
+       "studyMode": null,
+       "intake": "April,October",
+       "feePerYear": "3200",
+       "feePerYearUsd": 3200.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 5,
+        "name": "جامعة Mahsa"
+       },
+       "degree": {
+        "id": 5,
+        "name": "Bachelor"
+       },
+       "department": {
+        "id": 8,
+        "name": "ENGINEERING"
+       }
+      },
+      {
+       "id": 476,
+       "name": "Bachelor of Mechanical Engineering with Honours",
+       "imageUrl": null,
+       "description": null,
+       "duration": "4",
+       "studyMode": null,
+       "intake": "March,June/July,Septmber/October",
+       "feePerYear": "3160",
+       "feePerYearUsd": 3160.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 3,
+        "name": "جامعة IUKL"
+       },
+       "degree": {
+        "id": 5,
+        "name": "Bachelor"
+       },
+       "department": {
+        "id": 8,
+        "name": "ENGINEERING"
+       }
+      },
+      {
+       "id": 631,
+       "name": "Bachelor of Mechanical Engineering with Honours",
+       "imageUrl": null,
+       "description": null,
+       "duration": "4",
+       "studyMode": null,
+       "intake": "Jan,May,Sep",
+       "feePerYear": "6700",
+       "feePerYearUsd": 6700.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 16,
+        "name": "Universiti Teknologi PETRONAS"
+       },
+       "degree": {
+        "id": 5,
+        "name": "Bachelor"
+       },
+       "department": {
+        "id": 8,
+        "name": "ENGINEERING"
+       }
+      },
+      {
+       "id": 933,
+       "name": "Bachelor of Mechanical Engineering with Honours",
+       "imageUrl": null,
+       "description": null,
+       "duration": "4",
+       "studyMode": null,
+       "intake": "February, June and October",
+       "feePerYear": "5065",
+       "feePerYearUsd": 5065.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 10,
+        "name": "UCSI University"
+       },
+       "degree": {
+        "id": 5,
+        "name": "Bachelor"
+       },
+       "department": {
+        "id": 8,
+        "name": "ENGINEERING"
+       }
+      },
+      {
+       "id": 1206,
+       "name": "Bachelor of Mechanical Engineering with Honours UTM Space",
+       "imageUrl": null,
+       "description": null,
+       "duration": "4",
+       "studyMode": null,
+       "intake": "March, September ",
+       "feePerYear": "4650",
+       "feePerYearUsd": 4650.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 6,
+        "name": "جامعة MSU"
+       },
+       "degree": {
+        "id": 5,
+        "name": "Bachelor"
+       },
+       "department": {
+        "id": 8,
+        "name": "ENGINEERING"
+       }
+      },
+      {
+       "id": 1245,
+       "name": "Bachelor of Mechanical Engineering with Honours",
+       "imageUrl": null,
+       "description": null,
+       "duration": "4",
+       "studyMode": null,
+       "intake": "March, September",
+       "feePerYear": "4000",
+       "feePerYearUsd": 4000.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 17,
+        "name": "جامعة UTM"
+       },
+       "degree": {
+        "id": 5,
+        "name": "Bachelor"
+       },
+       "department": {
+        "id": 8,
+        "name": "ENGINEERING"
+       }
+      },
+      {
+       "id": 1529,
+       "name": "Bachelor of Mechanical Engineering with Honours",
+       "imageUrl": null,
+       "description": null,
+       "duration": "4",
+       "studyMode": null,
+       "intake": "January & September ",
+       "feePerYear": "3840",
+       "feePerYearUsd": 3840.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 18,
+        "name": "Universiti Kuala Lumpur UNIKL"
+       },
+       "degree": {
+        "id": 5,
+        "name": "Bachelor"
+       },
+       "department": {
+        "id": 8,
+        "name": "ENGINEERING"
+       }
+      },
+      {
+       "id": 1695,
+       "name": "Bachelor of Mechanical Engineering with Honours",
+       "imageUrl": null,
+       "description": null,
+       "duration": null,
+       "studyMode": null,
+       "intake": null,
+       "feePerYear": null,
+       "feePerYearUsd": null,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 20,
+        "name": "جامعة UTAR في ماليزيا"
+       },
+       "degree": {
+        "id": 5,
+        "name": "Bachelor"
+       },
+       "department": {
+        "id": 8,
+        "name": "ENGINEERING"
+       }
+      },
+      {
+       "id": 1806,
+       "name": "Bachelor of Mechanical Engineering with Honours",
+       "imageUrl": null,
+       "description": null,
+       "duration": "4",
+       "studyMode": null,
+       "intake": "February, April, September",
+       "feePerYear": "USD8,500",
+       "feePerYearUsd": 8500.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 19,
+        "name": "SUNWAY UNIVERSITY"
+       },
+       "degree": {
+        "id": 5,
+        "name": "Bachelor"
+       },
+       "department": {
+        "id": 8,
+        "name": "ENGINEERING"
+       }
+      },
+      {
+       "id": 2030,
+       "name": "Bachelor of Mechanical Engineering with Honours",
+       "imageUrl": null,
+       "description": null,
+       "duration": "4",
+       "studyMode": null,
+       "intake": "January May August",
+       "feePerYear": "5978",
+       "feePerYearUsd": 5978.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 21,
+        "name": "INTI International University"
+       },
+       "degree": {
+        "id": 5,
+        "name": "Bachelor"
+       },
+       "department": {
+        "id": 8,
+        "name": "ENGINEERING"
+       }
+      },
+      {
+       "id": 2684,
+       "name": "Bachelor of Mechanical Engineering with Honours",
+       "imageUrl": null,
+       "description": null,
+       "duration": "4",
+       "studyMode": null,
+       "intake": "February, April, September",
+       "feePerYear": "USD8,500",
+       "feePerYearUsd": 8500.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 32,
+        "name": "جامعة مالايا (UM)"
+       },
+       "degree": {
+        "id": 5,
+        "name": "Bachelor"
+       },
+       "department": {
+        "id": 8,
+        "name": "ENGINEERING"
+       }
+      },
+      {
+       "id": 2817,
+       "name": "Bachelor of Mechanical Engineering with Honours",
+       "imageUrl": null,
+       "description": null,
+       "duration": null,
+       "studyMode": null,
+       "intake": null,
+       "feePerYear": null,
+       "feePerYearUsd": null,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 33,
+        "name": "جامعة ساوثهامبتون ماليزيا"
+       },
+       "degree": {
+        "id": 5,
+        "name": "Bachelor"
+       },
+       "department": {
+        "id": 8,
+        "name": "ENGINEERING"
+       }
+      }
+     ],
+     "page": 1,
+     "perPage": 15,
+     "total": 17,
+     "lastPage": 2
+    }
+   }
+  },
+  {
+   "name": "programs_q_arabic",
+   "method": "GET",
+   "path": "/api/programs?q=%D9%85%D8%AD%D8%A7%D8%B3%D8%A8%D8%A9&page=1",
+   "token": false,
+   "requestBody": null,
+   "status": 200,
+   "ms": 498,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "items": [],
+     "page": 1,
+     "perPage": 15,
+     "total": 0,
+     "lastPage": 0
+    }
+   }
+  },
+  {
+   "name": "programs_q_mech_eng_p2",
+   "method": "GET",
+   "path": "/api/programs?q=Bachelor+of+Mechanical+Engineering+with+Honours&degree=5&page=2",
+   "token": false,
+   "requestBody": null,
+   "status": 200,
+   "ms": 550,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "items": [
+      {
+       "id": 3009,
+       "name": "Bachelor of Mechanical Engineering with Honours",
+       "imageUrl": null,
+       "description": null,
+       "duration": "4",
+       "studyMode": null,
+       "intake": "January May August",
+       "feePerYear": "5978",
+       "feePerYearUsd": 5978.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 34,
+        "name": "جامعات نيوكاسل"
+       },
+       "degree": {
+        "id": 5,
+        "name": "Bachelor"
+       },
+       "department": {
+        "id": 8,
+        "name": "ENGINEERING"
+       }
+      },
+      {
+       "id": 3089,
+       "name": "Bachelor of Mechanical Engineering with Honours",
+       "imageUrl": null,
+       "description": null,
+       "duration": "4",
+       "studyMode": null,
+       "intake": "March,June/July,Septmber/October",
+       "feePerYear": "3160",
+       "feePerYearUsd": 3160.0,
+       "scholarshipPercentage": null,
+       "scholarshipFeePerYear": null,
+       "university": {
+        "id": 36,
+        "name": "جامعة كوالالمبور في ماليزيا KLUST"
+       },
+       "degree": {
+        "id": 5,
+        "name": "Bachelor"
+       },
+       "department": {
+        "id": 8,
+        "name": "ENGINEERING"
+       }
+      }
+     ],
+     "page": 2,
+     "perPage": 15,
+     "total": 17,
+     "lastPage": 2
+    }
+   }
+  },
+  {
+   "name": "apply_app_body_200",
+   "method": "POST",
+   "path": "/api/Application/apply",
+   "token": true,
+   "requestBody": {
+    "fullName": "Devcheck Tester",
+    "phone": "+201012345678",
+    "programId": "29",
+    "programName": "Diploma in Accounting",
+    "universityIds": [
+     1,
+     5
+    ]
+   },
+   "status": 200,
+   "ms": 1319,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Application submitted successfully",
+    "data": {
+     "id": "7324ca38-8512-4a58-963c-6a779ad0940a",
+     "uniId": "1,5",
+     "uniName": "جامعة APU, جامعة Mahsa",
+     "updated": false
+    }
+   }
+  },
+  {
+   "name": "mine_after_app_body_200",
+   "method": "GET",
+   "path": "/api/Application/mine",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 514,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "id": "7324ca38-8512-4a58-963c-6a779ad0940a",
+     "fullName": "Devcheck Tester",
+     "phone": "+201012345678",
+     "countryCode": null,
+     "programId": "29",
+     "programName": "Diploma in Accounting",
+     "uniId": "1,5",
+     "uniName": "جامعة APU, جامعة Mahsa"
+    }
+   }
+  }
+ ]
+}

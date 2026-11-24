@@ -15,6 +15,7 @@ import 'package:apply_uni_app/core/network/session_expired_notifier.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
 import 'package:apply_uni_app/core/storage/preferences_service_impl.dart';
 import 'package:apply_uni_app/core/storage/secure_storage_service.dart';
+import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/mark_onboarding_seen_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
@@ -28,6 +29,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_explore.dart';
 import '../../helpers/mocks.dart';
+import '../../helpers/no_saved.dart';
 import 'auth_api_harness.dart';
 
 /// The app's auth stack for end-to-end tests: the real router, guard,
@@ -58,11 +60,15 @@ Future<void> registerAuthApp(AuthApiHarness api, {AppLogger? logger}) async {
     )
     ..registerLazySingleton<ConnectivityService>(() => api.connectivity)
     ..registerLazySingleton<SessionExpiredNotifier>(() => api.sessionExpired)
-    ..registerLazySingleton<AppLogger>(() => logger ?? MockAppLogger());
+    ..registerLazySingleton<AppLogger>(() => logger ?? MockAppLogger())
+    ..registerLazySingleton<UserDataCleaner>(
+      () => UserDataCleaner(logger: sl()),
+    );
   registerConnectivityDependencies(sl);
   registerAuthDependencies(sl);
   // Explore is tested on its own; the flows only need it on screen.
   registerFakeExplore();
+  registerNoSaved();
 
   addTearDown(() async {
     Intl.defaultLocale = null;

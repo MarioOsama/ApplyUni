@@ -1,5 +1,8 @@
+import 'package:apply_uni_app/app/di/apply_dependencies.dart';
 import 'package:apply_uni_app/app/di/auth_dependencies.dart';
 import 'package:apply_uni_app/app/di/catalogue_dependencies.dart';
+import 'package:apply_uni_app/app/di/compare_dependencies.dart';
+import 'package:apply_uni_app/app/di/saved_dependencies.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
@@ -23,6 +26,7 @@ import 'package:apply_uni_app/core/storage/preferences_service.dart';
 import 'package:apply_uni_app/core/storage/preferences_service_impl.dart';
 import 'package:apply_uni_app/core/storage/secure_storage_service.dart';
 import 'package:apply_uni_app/core/storage/secure_storage_service_impl.dart';
+import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -47,6 +51,11 @@ Future<void> configureDependencies(Env env) async {
   registerAuthDependencies(sl);
   // After the network: the catalogue needs ApiClient.
   registerCatalogueDependencies(sl);
+  // Spec 006, after the catalogue and auth: they read the catalogue and
+  // register their per-student data with the UserDataCleaner.
+  registerApplyDependencies(sl);
+  registerSavedDependencies(sl);
+  registerCompareDependencies(sl);
 }
 
 /// Registers the `core/` services in [sl].
@@ -67,6 +76,11 @@ void registerCoreDependencies(
     ..registerLazySingleton<SecureStorageService>(SecureStorageServiceImpl.new)
     ..registerLazySingleton<PreferencesService>(
       () => PreferencesServiceImpl(prefs),
+    )
+    // Features register their per-student data with it; auth runs it on
+    // sign-out and expiry (spec 006, research R5).
+    ..registerLazySingleton<UserDataCleaner>(
+      () => UserDataCleaner(logger: sl()),
     )
     ..registerLazySingleton<ConnectivityService>(ConnectivityServiceImpl.new)
     // Sentry is initialised only when crash reporting is enabled (see

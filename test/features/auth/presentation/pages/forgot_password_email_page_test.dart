@@ -4,6 +4,7 @@ import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
+import 'package:apply_uni_app/core/extensions/step_counter_l10n.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_source.dart';
@@ -131,7 +132,7 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.text(l10n.forgotPasswordTitle), findsOneWidget);
         expect(find.text(l10n.resetEmailBody), findsOneWidget);
-        expect(find.text(l10n.stepCounter(1, 3)), findsOneWidget);
+        expect(find.text(l10n.stepCounterLtr(1, 3)), findsOneWidget);
 
         setKeyboard(tester, open: true);
         await tester.tap(input(l10n));

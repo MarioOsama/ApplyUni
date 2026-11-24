@@ -10,6 +10,17 @@ import 'package:flutter/material.dart';
 /// so a tab page's own scaffold doesn't pad the home-indicator inset a
 /// second time. The tab bar pads it once, inside its white.
 ///
+/// [aboveTabBar], when given, sits between the page and the tab bar, such
+/// as spec 006's selection bar (AP.5). The tab bar keeps the inset, so the
+/// widget sees none.
+///
+/// [bottomBuilder], when given, decides what fills the bottom slot: it gets
+/// the default (the tab bar, with [aboveTabBar] over it) and returns it or
+/// something else instead, such as spec 006's F.2 "Compare {n} programmes"
+/// bar while Saved is picking. The slot stays the scaffold's own
+/// `bottomNavigationBar`, so a snackbar floats above whatever it returns
+/// and the body keeps its bottom inset removed.
+///
 /// It takes plain values only, with no router types, so the router's shell
 /// route binds it (`currentIndex` from the navigation shell, taps to
 /// `goBranch`) and this widget stays testable on its own.
@@ -20,6 +31,8 @@ class AppShellScaffold extends StatelessWidget {
     required this.onTabSelected,
     required this.tabs,
     required this.child,
+    this.aboveTabBar,
+    this.bottomBuilder,
     super.key,
   });
 
@@ -36,18 +49,52 @@ class AppShellScaffold extends StatelessWidget {
   /// The current tab's content, usually its navigator.
   final Widget child;
 
+  /// A widget above the tab bar, or null for none. It may build to nothing
+  /// (a `SizedBox.shrink`), which leaves the shell as without it.
+  final Widget? aboveTabBar;
+
+  /// Builds the bottom slot from the default [Widget] it is given, or null
+  /// to keep the default.
+  ///
+  /// The widget it returns is the only thing in the slot, so when it
+  /// replaces the tab bar it must pad the bottom inset itself, as
+  /// `AppActionBar` does. It may change what it returns as its own state
+  /// changes; the scaffold and [child] are not rebuilt for that.
+  final Widget Function(BuildContext context, Widget defaultBottom)?
+  bottomBuilder;
+
   @override
   Widget build(BuildContext context) {
+    final tabBar = AppTabBar(
+      currentIndex: currentIndex,
+      onTap: onTabSelected,
+      items: tabs,
+    );
+    final defaultBottom = switch (aboveTabBar) {
+      null => tabBar,
+      final above => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The tab bar below pads the inset; this one mustn't again.
+          MediaQuery.removePadding(
+            context: context,
+            removeBottom: true,
+            child: above,
+          ),
+          tabBar,
+        ],
+      ),
+    };
+    final builder = bottomBuilder;
     return Scaffold(
       // Tab pages paint their own background; this only shows if one
       // doesn't fill the body.
       backgroundColor: AppColors.ghost,
       body: child,
-      bottomNavigationBar: AppTabBar(
-        currentIndex: currentIndex,
-        onTap: onTabSelected,
-        items: tabs,
-      ),
+      bottomNavigationBar: builder == null
+          ? defaultBottom
+          : Builder(builder: (context) => builder(context, defaultBottom)),
     );
   }
 }

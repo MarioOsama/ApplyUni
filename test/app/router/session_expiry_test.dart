@@ -28,6 +28,7 @@ import '../../features/auth/sign_in_test_setup.dart';
 import '../../features/auth/sign_up_test_setup.dart';
 import '../../helpers/fake_explore.dart';
 import '../../helpers/mocks.dart';
+import '../../helpers/no_saved.dart';
 import '../../helpers/pump_app.dart';
 
 const _devPageText = 'dev page';
@@ -70,6 +71,7 @@ void main() {
     );
     sl.registerFactory<ConnectivityCubit>(() => connectivityCubit);
     registerFakeExplore();
+    registerNoSaved();
     registerFakeSignIn(sl);
     registerFakeSignUp(sl);
     repository = quietAuthRepository();
@@ -78,6 +80,7 @@ void main() {
   tearDown(() async {
     await sl.unregister<ConnectivityCubit>();
     await unregisterFakeExplore();
+    await unregisterNoSaved();
   });
 
   /// Pumps the app's router, signed in, with the session guard as

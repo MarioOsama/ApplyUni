@@ -1215,6 +1215,8 @@ naming both; "Back to programme" (spec US5).
     levelId:)`;
   - `AppActionBar` with "Apply for this programme" and "Free · about 3 minutes", heart hidden,
     fixed, the content padded so the bar never covers it (FR-021).
+    _(Note 2026-11-12, spec 006 AP.1: the caption is now "Next: pick up to 5 universities that
+    offer it"; `programmeApplyHint` was removed.)_
 
   For now, Apply pushes `applyLocation(id, universityId)` when signed in and calls the
   **current** `requireAccount(context, returnTo: applyLocation(...))` otherwise (T059 changes

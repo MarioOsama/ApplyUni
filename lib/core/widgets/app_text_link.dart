@@ -31,8 +31,9 @@ class AppTextLink extends StatelessWidget {
   /// open (spec 005 FR-041).
   final String? semanticLabel;
 
-  /// Follows the link.
-  final VoidCallback onTap;
+  /// Follows the link. Null disables it: dimmed and announced as disabled,
+  /// as while Review sends (spec 006 AP.10).
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {

@@ -1,0 +1,11 @@
+{
+  "status": 400,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": false,
+    "message": "Invalid items: (programId 272, universityId 1): program does not belong to this university.",
+    "data": null
+  }
+}

@@ -6,9 +6,9 @@ import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/widgets/app_button.dart';
 import 'package:apply_uni_app/core/widgets/app_confirm_sheet.dart';
+import 'package:apply_uni_app/core/widgets/app_sheet_handle.dart';
 import 'package:apply_uni_app/core/widgets/src/icon_bubble.dart';
 import 'package:apply_uni_app/core/widgets/src/interactive_surface.dart';
-import 'package:apply_uni_app/core/widgets/src/sheet_handle.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:apply_uni_app/l10n/app_localizations_ar.dart';
 import 'package:apply_uni_app/l10n/app_localizations_en.dart';
@@ -87,7 +87,7 @@ void main() {
     // first.
     for (final decorative in [
       find.byType(IconBubble),
-      find.byType(SheetHandle),
+      find.byType(AppSheetHandle),
     ]) {
       expect(
         find.descendant(
@@ -194,6 +194,105 @@ void main() {
       );
       expect(barrier.semanticsLabel, en.actionClose);
       expect(barrier.color, AppColors.scrim);
+    });
+  });
+
+  group('spec 006 (AP.2): emphasis and details', () {
+    AppConfirmSheet withExtras({String? emphasis, Widget? details}) =>
+        AppConfirmSheet(
+          icon: AppIcons.repeat,
+          title: 'Switch to B?',
+          body: 'Your application is for A at 3. 2 of them don’t offer A2.',
+          confirmLabel: 'Switch',
+          cancelLabel: 'Keep A',
+          emphasis: emphasis,
+          details: details,
+        );
+
+    List<TextSpan> spansOf(WidgetTester tester) {
+      final spans = <TextSpan>[];
+      tester
+          .widget<RichText>(
+            find.textContaining('Your application', findRichText: true),
+          )
+          .text
+          .visitChildren((span) {
+            if (span is TextSpan && span.text != null) spans.add(span);
+            return true;
+          });
+      return spans;
+    }
+
+    testWidgets("the emphasis's first occurrence is bold Ink, at the body's "
+        'size; the rest stays Navy', (tester) async {
+      await pumpComponent(
+        tester,
+        (_) => withExtras(emphasis: 'A'),
+        gutter: false,
+      );
+      final spans = spansOf(tester);
+      expect(spans.map((s) => s.text).join(), contains('for A at 3'));
+      final bold = spans.singleWhere((s) => s.style?.color == AppColors.ink);
+      expect(bold.text, 'A');
+      final context = tester.element(find.byType(AppConfirmSheet));
+      expect(bold.style?.fontWeight, context.appText.rowTitle.fontWeight);
+      final body = tester.widget<RichText>(
+        find.textContaining('Your application', findRichText: true),
+      );
+      expect(body.text.style?.fontSize, context.appText.body.fontSize);
+      expect(body.text.style?.color, AppColors.navy);
+    });
+
+    testWidgets('the bold-text setting bolds the whole body', (tester) async {
+      await pumpComponent(
+        tester,
+        (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(boldText: true),
+          child: withExtras(emphasis: 'A'),
+        ),
+        gutter: false,
+      );
+      final body = tester.widget<RichText>(
+        find.textContaining('Your application', findRichText: true),
+      );
+      expect(body.text.style?.fontWeight, FontWeight.bold);
+    });
+
+    testWidgets('an emphasis the body lacks bolds nothing', (tester) async {
+      await pumpComponent(
+        tester,
+        (_) => withExtras(emphasis: 'Z'),
+        gutter: false,
+      );
+      expect(
+        find.text(
+          'Your application is for A at 3. 2 of them don’t offer A2.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('details sit between the body and the buttons', (
+      tester,
+    ) async {
+      await pumpComponent(
+        tester,
+        (_) => withExtras(details: const Text('the list')),
+        gutter: false,
+      );
+      final details = tester.getRect(find.text('the list'));
+      expect(
+        details.top,
+        greaterThan(
+          tester.getRect(find.textContaining('Your application')).bottom,
+        ),
+      );
+      expect(
+        details.bottom,
+        lessThan(
+          tester.getRect(find.widgetWithText(AppButton, 'Switch')).top,
+        ),
+      );
     });
   });
 

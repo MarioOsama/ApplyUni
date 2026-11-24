@@ -38,6 +38,13 @@ void main() {
           foreground: AppColors.navy,
         ),
       );
+      expect(
+        light.statusSuccess,
+        const AppToneColors(
+          background: AppColors.successTint,
+          foreground: AppColors.successOnTint,
+        ),
+      );
     });
 
     test('uses the adopted gradient, not the export one', () {
@@ -74,6 +81,7 @@ void main() {
       'statusApricot': (e) => e.statusApricot,
       'statusNeutral': (e) => e.statusNeutral,
       'statusClosed': (e) => e.statusClosed,
+      'statusSuccess': (e) => e.statusSuccess,
       'plumage': (e) => e.plumage,
       'shimmerBase': (e) => e.shimmerBase,
       'shimmerHighlight': (e) => e.shimmerHighlight,
@@ -104,6 +112,7 @@ void main() {
       'statusApricot': (light.copyWith(statusApricot: probeTone), probeTone),
       'statusNeutral': (light.copyWith(statusNeutral: probeTone), probeTone),
       'statusClosed': (light.copyWith(statusClosed: probeTone), probeTone),
+      'statusSuccess': (light.copyWith(statusSuccess: probeTone), probeTone),
       'plumage': (light.copyWith(plumage: const [probe]), const [probe]),
       'shimmerBase': (light.copyWith(shimmerBase: probe), probe),
       'shimmerHighlight': (light.copyWith(shimmerHighlight: probe), probe),

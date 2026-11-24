@@ -9,6 +9,7 @@ import 'package:apply_uni_app/features/catalogue/domain/usecases/get_programme_u
 import 'package:apply_uni_app/features/catalogue/domain/usecases/get_universities_usecase.dart';
 import 'package:apply_uni_app/features/catalogue/domain/usecases/get_university_details_usecase.dart';
 import 'package:apply_uni_app/features/catalogue/domain/usecases/get_university_programmes_usecase.dart';
+import 'package:apply_uni_app/features/catalogue/domain/usecases/search_programmes_usecase.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/field_results_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/programme_details_cubit.dart';
@@ -59,6 +60,10 @@ void registerCatalogueDependencies(GetIt sl) {
     )
     ..registerLazySingleton<GetProgrammeUseCase>(
       () => GetProgrammeUseCase(sl()),
+    )
+    // Apply's search for the universities offering a programme (spec 006).
+    ..registerLazySingleton<SearchProgrammesUseCase>(
+      () => SearchProgrammesUseCase(sl()),
     )
     ..registerFactory<ExploreCubit>(
       () => ExploreCubit(getOverview: sl(), getConnectivity: sl()),

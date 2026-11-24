@@ -282,6 +282,38 @@ void main() {
       expect(result['sheetId'], '12');
     });
 
+    test('matches countryCode exactly, whatever its case, at any depth', () {
+      final input = <String, Object?>{
+        'data': <String, Object?>{
+          'countryCode': 'EG',
+          'statusCode': 200,
+          'applications': [
+            <String, Object?>{'COUNTRYCODE': 'SA', 'applicationId': 6},
+          ],
+        },
+      };
+
+      final result = redactor.redact(input)! as Map<Object?, Object?>;
+
+      final data = result['data']! as Map<Object?, Object?>;
+      expect(data['countryCode'], redacted);
+      expect(data['statusCode'], 200);
+      final application =
+          (data['applications']! as List<Object?>).single!
+              as Map<Object?, Object?>;
+      expect(application['COUNTRYCODE'], redacted);
+      expect(application['applicationId'], 6);
+    });
+
+    test('hides the value of countryCode in free text and JSON text', () {
+      final text = redactor.redactText(
+        '{"countryCode":"EG","departmentId":1} and countryCode=SA',
+      );
+      expect(text, isNot(contains('EG')));
+      expect(text, isNot(contains('SA')));
+      expect(text, contains('"departmentId":1'));
+    });
+
     test('redacts inside nested maps and lists', () {
       final result =
           redactor.redact(<String, Object?>{
@@ -471,6 +503,54 @@ void main() {
       for (final MapEntry(key: input, value: expected) in cases.entries) {
         expect(redactor.redactText(input), expected, reason: input);
       }
+    });
+
+    test('a quoted value is masked whole, spaces included', () {
+      expect(
+        redactor.redactText('{"fullName":"Test Learner"}'),
+        '{"fullName":"$redacted"}',
+      );
+      expect(
+        redactor.redactText("{'fullName': 'Test Al Learner'}"),
+        "{'fullName': '$redacted'}",
+      );
+    });
+
+    test('an escaped quote does not end a quoted value', () {
+      const input = r'{"fullName":"Test \"Nick\" Learner","step":2}';
+      expect(
+        redactor.redactText(input),
+        '{"fullName":"$redacted","step":2}',
+      );
+    });
+
+    test('a multi-word value next to other keys keeps them readable', () {
+      expect(
+        redactor.redactText(
+          '{"programId":"29","fullName":"Test Learner","phone":"+20 100",'
+          ' "universityIds":[1,5]}',
+        ),
+        '{"programId":"29","fullName":"$redacted","phone":"$redacted",'
+        ' "universityIds":[1,5]}',
+      );
+    });
+
+    test('an unterminated quote masks the rest of the text', () {
+      expect(
+        redactor.redactText('name="Test Learner and more'),
+        'name="$redacted',
+      );
+    });
+
+    test('an unquoted value still ends at whitespace', () {
+      expect(
+        redactor.redactText('fullName=Test Learner later'),
+        'fullName=$redacted Learner later',
+      );
+      expect(
+        redactor.redactText('token: abc def'),
+        'token: $redacted def',
+      );
     });
 
     test('a value inside a redacted value is not scanned again', () {

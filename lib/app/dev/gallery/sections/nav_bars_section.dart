@@ -80,6 +80,29 @@ class NavBarsSection extends StatelessWidget {
           label: 'large, no bell',
           child: _Bar(AppAppBar.large(title: 'Profile')),
         ),
+        // Spec 006: F.2's header while picking programmes to compare.
+        GallerySpecimen(
+          label: 'large, action link',
+          child: _Bar(
+            AppAppBar.large(
+              title: 'Saved',
+              subtitle: '2 of 3 selected',
+              actionLabel: 'Cancel',
+              onAction: () {},
+            ),
+          ),
+        ),
+        const GallerySpecimen(
+          label: 'large, action link disabled',
+          tag: GalleryTag.derived,
+          child: _Bar(
+            AppAppBar.large(
+              title: 'Saved',
+              subtitle: '2 of 3 selected',
+              actionLabel: 'Cancel',
+            ),
+          ),
+        ),
         GallerySpecimen(
           label: 'back',
           child: _Bar(AppAppBar.back(title: 'Details', onBack: () {})),

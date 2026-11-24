@@ -64,8 +64,7 @@ void main() {
       }
     });
 
-    test('the catalogue is guest-allowed except Apply (catalogue-routing '
-        '§4 case 4)', () {
+    test('the whole catalogue is guest-allowed (spec 006 removed P.6)', () {
       for (final path in [
         '/explore/university/7',
         '/explore/university/7/programmes',
@@ -78,13 +77,26 @@ void main() {
         '/notifications',
         // The dev tab sub-screen sits under /explore/ too (dev builds only).
         '/explore/dev-sub',
+        // P.6's old location, if anything still links to it.
+        '/explore/programme/42/apply',
+      ]) {
+        expect(accessOf(path), RouteAccess.guestAllowed, reason: path);
+      }
+    });
+
+    test("spec 006's routes: pick universities, compare and P.1's pending "
+        'save are guest-allowed; the apply flow is account-only', () {
+      for (final path in [
+        AppRoutes.pickUniversitiesPath,
+        AppRoutes.comparePath,
+        '${AppRoutes.programmeLocation(42)}?${AppRoutes.saveQuery}=1',
       ]) {
         expect(accessOf(path), RouteAccess.guestAllowed, reason: path);
       }
       for (final path in [
-        '/explore/programme/42/apply',
-        '/explore/programme/42/apply?university=7',
-        '/explore/programme/42/apply/',
+        AppRoutes.applyFormPath,
+        AppRoutes.applyReviewPath,
+        AppRoutes.applySentPath,
       ]) {
         expect(accessOf(path), RouteAccess.accountOnly, reason: path);
       }
@@ -190,12 +202,21 @@ void main() {
       );
     });
 
-    test('the Apply location is a valid return path (catalogue-routing §4 '
-        'case 5)', () {
+    test("the application form is a valid return path (spec 006: a guest's "
+        'Continue)', () {
+      bool route(String path) =>
+          Uri.parse(path).path == AppRoutes.applyFormPath;
+      expect(isValidReturnPath(AppRoutes.applyFormPath, route), isTrue);
+    });
+
+    test("P.1 with a pending save is a valid return path (spec 006: F.9's "
+        'Sign in)', () {
+      final location =
+          '${AppRoutes.programmeLocation(42)}?${AppRoutes.saveQuery}=1';
       expect(
         isValidReturnPath(
-          '/explore/programme/42/apply?university=7',
-          (path) => Uri.parse(path).path == '/explore/programme/42/apply',
+          location,
+          (path) => Uri.parse(path).path == AppRoutes.programmeLocation(42),
         ),
         isTrue,
       );

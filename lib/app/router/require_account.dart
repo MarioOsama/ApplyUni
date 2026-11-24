@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:apply_uni_app/app/router/account_prompt.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
+import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:flutter/widgets.dart';
@@ -18,11 +19,12 @@ import 'package:go_router/go_router.dart';
 /// closes.
 ///  - "Sign in" pushes Sign in, and "Create an account" pushes Create
 ///    account, both with [returnTo] as `from`;
-///  - "Stay as a guest", a swipe down or a tap outside closes the sheet.
+///  - "Stay as a guest" (or the prompt's own last label, F.9's "Not now"), a
+///    swipe down or a tap outside closes the sheet.
 ///
 /// [returnTo] is the location of the action's result, not necessarily the
-/// current one. For Apply it is the Apply location, so signing in lands on
-/// P.6 with P.1 under it (005 FR-027). It must be a path of this app; one
+/// current one. For a guest's Continue in the application sheet it is the
+/// application form (spec 006, AP.6). It must be a path of this app; one
 /// the guard can't return to opens Explore instead. Nothing is stored.
 ///
 /// ```dart
@@ -48,8 +50,10 @@ Future<bool> requireAccount(
     message: prompt.message,
     signInLabel: l10n.guestPromptSignIn,
     createAccountLabel: l10n.accountPromptCreateAccount,
-    stayLabel: l10n.accountPromptStay,
+    stayLabel: prompt.stayLabel ?? l10n.accountPromptStay,
     closeLabel: l10n.actionClose,
+    icon: prompt.icon ?? AppIcons.logIn,
+    emphasis: prompt.emphasis,
   );
   final path = switch (choice) {
     AccountPromptChoice.signIn => AppRoutes.signInPath,

@@ -58,6 +58,7 @@ class AppAppBar extends StatelessWidget {
        photoLabel = null,
        onShare = null,
        onSave = null,
+       heroAction = null,
        bottomFullWidth = false,
        logo = null,
        _variant = _AppAppBarVariant.root;
@@ -67,24 +68,33 @@ class AppAppBar extends StatelessWidget {
   ///
   /// The bell's badge shows [unreadCount] when it is above zero, printed
   /// "99+" above 99; screen readers still hear the real count.
+  ///
+  /// With [actionLabel] the header ends with a text action instead (the
+  /// Saved tab's "Cancel" while picking programmes to compare, spec 006
+  /// F.2), calling [onAction]; it is not drawn together with a bell.
   const AppAppBar.large({
     required String this.title,
     this.subtitle,
     this.onBell,
     this.unreadCount,
+    this.actionLabel,
+    this.onAction,
     super.key,
-  }) : languageLabel = null,
+  }) : assert(
+         actionLabel == null || onBell == null,
+         'A large bar ends with a bell or an action link, not both.',
+       ),
+       languageLabel = null,
        onLanguage = null,
        hasUnread = false,
        onBack = null,
        trailing = null,
        close = false,
-       actionLabel = null,
-       onAction = null,
        photo = null,
        photoLabel = null,
        onShare = null,
        onSave = null,
+       heroAction = null,
        bottom = null,
        bottomFullWidth = false,
        logo = null,
@@ -120,29 +130,36 @@ class AppAppBar extends StatelessWidget {
        photoLabel = null,
        onShare = null,
        onSave = null,
+       heroAction = null,
        _variant = _AppAppBarVariant.back;
 
   /// A flow's or detail's header: back (or close, with [close]), [title]
   /// centred on the bar, and an optional [actionLabel] link calling
-  /// [onAction].
+  /// [onAction], or a plain [trailing] text such as a step count ("1 / 2",
+  /// spec 006 AP.7 and AP.9), not both.
   const AppAppBar.modal({
     required String this.title,
     this.onBack,
     this.close = false,
     this.actionLabel,
     this.onAction,
+    this.trailing,
     super.key,
-  }) : subtitle = null,
+  }) : assert(
+         actionLabel == null || trailing == null,
+         'A modal bar ends with an action link or a plain text, not both.',
+       ),
+       subtitle = null,
        languageLabel = null,
        onLanguage = null,
        onBell = null,
        hasUnread = false,
        unreadCount = null,
-       trailing = null,
        photo = null,
        photoLabel = null,
        onShare = null,
        onSave = null,
+       heroAction = null,
        bottom = null,
        bottomFullWidth = false,
        logo = null,
@@ -150,14 +167,16 @@ class AppAppBar extends StatelessWidget {
 
   /// A photo header: [photo] under the design's scrim, a floating back
   /// button, and share and save buttons shown only when [onShare] and
-  /// [onSave] are given. A null [photo] keeps the header's height with a
-  /// placeholder. The photo is announced as [photoLabel] when one is given.
+  /// [onSave] are given, after [heroAction] when there is one. A null
+  /// [photo] keeps the header's height with a placeholder. The photo is
+  /// announced as [photoLabel] when one is given.
   const AppAppBar.hero({
     this.photo,
     this.photoLabel,
     this.onBack,
     this.onShare,
     this.onSave,
+    this.heroAction,
     super.key,
   }) : title = null,
        subtitle = null,
@@ -205,13 +224,15 @@ class AppAppBar extends StatelessWidget {
   /// Called by the back (or close) control. Null disables it.
   final VoidCallback? onBack;
 
-  /// [AppAppBar.back]'s short trailing text, such as a count, or null.
+  /// [AppAppBar.back]'s and [AppAppBar.modal]'s short trailing text, such
+  /// as a count or a step, or null.
   final String? trailing;
 
   /// Whether [AppAppBar.modal] leads with close (an X) instead of back.
   final bool close;
 
-  /// [AppAppBar.modal]'s trailing action link text, or null for none.
+  /// The trailing action link text of [AppAppBar.modal] and
+  /// [AppAppBar.large], or null for none.
   final String? actionLabel;
 
   /// Called by the action link. Null disables it.
@@ -228,6 +249,10 @@ class AppAppBar extends StatelessWidget {
 
   /// Called by the hero's save button; null hides the button.
   final VoidCallback? onSave;
+
+  /// [AppAppBar.hero]'s own floating button before share and save, such
+  /// as another feature's compare button (spec 006, C.4), or null for none.
+  final Widget? heroAction;
 
   /// What [AppAppBar.root] and [AppAppBar.back] show at the bottom of the
   /// white header, above its hairline: a search field or a chip row, laid
@@ -260,6 +285,8 @@ class AppAppBar extends StatelessWidget {
         subtitle: subtitle,
         onBell: onBell,
         unreadCount: unreadCount,
+        actionLabel: actionLabel,
+        onAction: onAction,
       ),
       _AppAppBarVariant.back => AppBarBack(
         title: title!,
@@ -276,6 +303,7 @@ class AppAppBar extends StatelessWidget {
         close: close,
         actionLabel: actionLabel,
         onAction: onAction,
+        trailing: trailing,
       ),
       _AppAppBarVariant.hero => AppBarHero(
         photo: photo,
@@ -283,6 +311,7 @@ class AppAppBar extends StatelessWidget {
         onBack: onBack,
         onShare: onShare,
         onSave: onSave,
+        action: heroAction,
       ),
     };
   }

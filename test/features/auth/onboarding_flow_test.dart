@@ -2,6 +2,7 @@ import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/session_at_launch.dart';
+import 'package:apply_uni_app/core/extensions/step_counter_l10n.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
 import 'package:apply_uni_app/core/storage/secure_storage_service.dart';
@@ -98,14 +99,14 @@ void main() {
     await tapButton(tester, en.welcomeStart);
     expect(top(router), AppRoutes.howItWorksPath);
     expect(find.byType(HowItWorksPage), findsOneWidget);
-    expect(find.text(en.stepCounter(2, 3)), findsOneWidget);
+    expect(find.text(en.stepCounterLtr(2, 3)), findsOneWidget);
     // Not yet: a student who quits here sees Welcome again.
     expect(await onboardingStored(), isFalse);
 
     await tapButton(tester, en.howItWorksContinue);
     expect(top(router), '${AppRoutes.signUpPath}?${AppRoutes.stepQuery}=3');
     expect(find.byType(SignUpPage), findsOneWidget);
-    expect(find.text(en.stepCounter(3, 3)), findsOneWidget);
+    expect(find.text(en.stepCounterLtr(3, 3)), findsOneWidget);
     expect(await onboardingStored(), isTrue);
 
     await tapBack(tester);

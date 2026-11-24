@@ -6,6 +6,7 @@ import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_details_cubit.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/catalogue_slots.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/catalogue_status_view.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/not_found_view.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/push_once.dart';
@@ -72,6 +73,7 @@ class _UniversityDetailsPageState extends State<UniversityDetailsPage>
         if (state.university != null) {
           return Scaffold(
             backgroundColor: AppColors.white,
+            bottomNavigationBar: CatalogueSlots.bottomOverlayOf(context),
             body: UniversityDetailsView(
               state: state,
               onBack: _back,
@@ -108,6 +110,7 @@ class _UniversityDetailsPageState extends State<UniversityDetailsPage>
           ),
           _ => Scaffold(
             backgroundColor: AppColors.white,
+            bottomNavigationBar: CatalogueSlots.bottomOverlayOf(context),
             body: UniversityDetailsView.loading(onBack: _back),
           ),
         };
@@ -118,6 +121,7 @@ class _UniversityDetailsPageState extends State<UniversityDetailsPage>
   // U.10, U.15, U.16: the name is unknown, so a plain "University" bar.
   Widget _framed(Widget body) => Scaffold(
     backgroundColor: AppColors.ghost,
+    bottomNavigationBar: CatalogueSlots.bottomOverlayOf(context),
     body: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

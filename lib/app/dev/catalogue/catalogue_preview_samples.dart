@@ -137,7 +137,7 @@ abstract final class CataloguePreviewSamples {
     duration: DurationYears(3.5),
     studyMode: 'Full time',
     intakes: 'January, April, July, September',
-    fee: 'RM 22,000 per year',
+    fee: r'7000$',
     scholarship: Scholarship(
       text: 'Merit scholarship for strong school results',
       percentage: 50,
@@ -168,7 +168,7 @@ abstract final class CataloguePreviewSamples {
     level: LevelRef(id: 5, name: 'Bachelor'),
     departmentId: 11,
     departmentName: 'ENGINEERING',
-    fee: 'RM 15,500 per year',
+    fee: '5800',
   );
 
   /// Every programme, the unlisted one included.
@@ -187,7 +187,7 @@ abstract final class CataloguePreviewSamples {
       departmentId: 20,
       departmentName: 'COMPUTING & INFORMATION TECHNOLOGY',
       duration: DurationYears(3),
-      fee: 'RM 21,000 per year',
+      fee: r'6000 $',
     ),
     Programme(
       id: 105,

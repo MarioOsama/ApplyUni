@@ -116,13 +116,15 @@ void main() {
     });
   });
 
-  test('LoginUserModel.toEntity trims names, trims and lower-cases email', () {
+  test('LoginUserModel.toEntity trims names, trims and lower-cases email, '
+      'keeps the phone and the user id (spec 006)', () {
     const user = LoginUserModel(
       id: sampleUserId,
       role: 'Client',
       firstName: '  Test ',
       lastName: ' Student  ',
       email: ' Student@Example.COM ',
+      phoneNumber: ' +201012345678 ',
     );
     expect(
       user.toEntity(),
@@ -130,8 +132,22 @@ void main() {
         firstName: 'Test',
         lastName: 'Student',
         email: 'student@example.com',
+        phoneNumber: '+201012345678',
+        userId: sampleUserId,
       ),
     );
+  });
+
+  test('LoginUserModel.toEntity reads a missing or blank phone as none', () {
+    const user = LoginUserModel(
+      id: sampleUserId,
+      role: 'Client',
+      firstName: 'Test',
+      lastName: 'Student',
+      email: 'student@example.com',
+    );
+    expect(user.toEntity().phoneNumber, isNull);
+    expect(user.copyWith(phoneNumber: '  ').toEntity().phoneNumber, isNull);
   });
 
   group('CreateAccountResponseModel (create_success_200)', () {

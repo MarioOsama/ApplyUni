@@ -55,8 +55,46 @@ void main() {
         'firstName': 'Test',
         'lastName': 'Student',
         'email': 'student@example.com',
+        'phoneNumber': '01000000000',
         'expiresAt': '2100-01-02T00:00:00.000Z',
       });
+    });
+
+    test('details stored before spec 006 read back with no phone, and the '
+        'student gets the stored user id', () async {
+      store.values
+        ..['token'] = fixtureToken
+        ..['userId'] = 'stored-id'
+        ..['details'] = jsonEncode({
+          'firstName': 'Test',
+          'lastName': 'Student',
+          'email': 'student@example.com',
+          'expiresAt': null,
+        });
+
+      final student = (await local.readSession())!.student;
+
+      expect(student.phoneNumber, isNull);
+      expect(student.userId, 'stored-id');
+      expect(student.firstName, 'Test');
+    });
+
+    test('a student saved with no phone round-trips with none', () async {
+      const student = Student(
+        firstName: 'Test',
+        lastName: 'Student',
+        email: 'student@example.com',
+        userId: sampleUserId,
+      );
+      final session = Session(
+        token: sampleSession.token,
+        userId: sampleUserId,
+        expiresAt: sampleExpiresAt,
+        student: student,
+      );
+      await local.saveSession(session);
+
+      expect(await local.readSession(), session);
     });
 
     test('a session with no known expiry round-trips as null', () async {
@@ -132,7 +170,16 @@ void main() {
         final session = await local.readSession();
 
         expect(session, isNotNull);
-        expect(session!.student, Student.empty);
+        // No details: nothing but the id, which comes from the token.
+        expect(
+          session!.student,
+          const Student(
+            firstName: '',
+            lastName: '',
+            email: '',
+            userId: sampleUserId,
+          ),
+        );
         expect(session.expiresAt, sampleExpiresAt);
         expect(session.userId, sampleUserId);
         expect(session.token, fixtureToken);

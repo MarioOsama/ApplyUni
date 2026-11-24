@@ -19,7 +19,11 @@ class AuthLocalDataSource {
   final PreferencesService _preferences;
 
   /// Saves [session]: the token, the user id, and the student's details
-  /// with the expiry as `session_details` JSON.
+  /// with the expiry as `session_details` JSON. The user id is stored once,
+  /// on its own; the student gets it back from there when read.
+  ///
+  /// `phoneNumber` joined the details in spec 006; details stored before
+  /// then have no such key and read back with no phone.
   Future<void> saveSession(Session session) async {
     await _secure.writeToken(session.token);
     await _secure.writeUserId(session.userId);
@@ -28,6 +32,7 @@ class AuthLocalDataSource {
         'firstName': session.student.firstName,
         'lastName': session.student.lastName,
         'email': session.student.email,
+        'phoneNumber': session.student.phoneNumber,
         'expiresAt': session.expiresAt?.toUtc().toIso8601String(),
       }),
     );
@@ -47,11 +52,18 @@ class AuthLocalDataSource {
       final details = _SessionDetails.decode(
         await _secure.readSessionDetails(),
       );
+      final student = details?.student ?? Student.empty;
       return Session(
         token: token,
         userId: userId,
         expiresAt: details == null ? readExpiry(token) : details.expiresAt,
-        student: details?.student ?? Student.empty,
+        student: Student(
+          firstName: student.firstName,
+          lastName: student.lastName,
+          email: student.email,
+          phoneNumber: student.phoneNumber,
+          userId: userId,
+        ),
       );
     } on Object {
       return null;
@@ -154,10 +166,13 @@ class _SessionDetails {
       'email': final String email,
       'expiresAt': final String? expiresAt,
     }) {
+      // Optional: missing in details stored before spec 006.
+      final phone = decoded['phoneNumber'];
       final student = Student(
         firstName: firstName,
         lastName: lastName,
         email: email,
+        phoneNumber: phone is String && phone.isNotEmpty ? phone : null,
       );
       if (expiresAt == null) return _SessionDetails(student, null);
       final parsed = DateTime.tryParse(expiresAt);

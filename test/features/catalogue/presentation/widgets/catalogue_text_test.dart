@@ -58,8 +58,8 @@ void main() {
 
   group('fees', () {
     test('a programme fee, as sent, isolated', () {
-      expect(CatalogueText.feeText(en, r'5800$'), '${ltr(r'5800$')} / year');
-      expect(CatalogueText.feeText(ar, 'USD7,600'), '${ltr('USD7,600')} / سنة');
+      expect(CatalogueText.feeText(en, r'5800$'), '${ltr(r'5800$')} / year');
+      expect(CatalogueText.feeText(ar, 'USD7,600'), '${ltr('USD7,600')} / سنة');
     });
 
     test('a university fee from', () {

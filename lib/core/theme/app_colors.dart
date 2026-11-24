@@ -17,8 +17,11 @@ abstract final class AppColors {
 
   /// Raspberry Light (`color.raspberryLight`): the export's primary gradient
   /// end stop. It never sits under text (FR-043): white on it is about
-  /// 2.7:1. It is kept only so the gallery can show the export's gradient
-  /// next to the fixed Raspberry Deep → Raspberry one.
+  /// 2.7:1. The gallery shows the export's gradient with it, next to the
+  /// fixed Raspberry Deep → Raspberry one.
+  ///
+  /// On [ink] it is light enough for text and icons (7.0:1): the action
+  /// and the alert icon of the snack bar's Ink tones (spec 006, F.8, C.4).
   static const Color raspberryLight = Color(0xFFFF6B96);
 
   /// Raspberry Deep (`color.raspberryDeep`): links, error text, the active
@@ -81,6 +84,12 @@ abstract final class AppColors {
   /// Success Tint (`color.successTint`): the success icon bubble.
   static const Color successTint = Color(0xFFE7F3EC);
 
+  /// Success On Tint: [success] darkened (same hue, lower lightness) to 4.51:1
+  /// on [successTint], where [success] itself measures 4.02:1. The text of
+  /// the success status badge, AP.2's "Kept" tag. Not in the design export:
+  /// derived by Maro's decision of 2026-11-12.
+  static const Color successOnTint = Color(0xFF0A7E46);
+
   /// Apricot Tint (`color.apricotTint`): action-needed rows, the tracker
   /// note and the current-step halo.
   static const Color apricotTint = Color(0xFFFEF4EE);
@@ -110,4 +119,12 @@ abstract final class AppColors {
   /// sheet frames draw it (A.12, A.13). Not a tokens.json colour, but
   /// derived from one, so it is a getter (`Color.withValues` is not const).
   static Color get scrim => ink.withValues(alpha: 0.45);
+
+  /// [white] at 12% on Navy: the selection bar's icon tile (spec 006,
+  /// AP.5, a Claude-drawn frame). Derived like [scrim].
+  static Color get onNavyTile => white.withValues(alpha: 0.12);
+
+  /// [white] at 80% on Navy: the selection bar's second line (AP.5). On
+  /// Navy it is about 10:1, so it still passes AA as small text.
+  static Color get onNavyMuted => white.withValues(alpha: 0.8);
 }

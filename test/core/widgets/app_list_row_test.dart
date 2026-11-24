@@ -410,7 +410,7 @@ void main() {
 
         expect(
           textsOf('named').last.data,
-          '\u2068${s.name}\u2069 · ${s.subtitle}',
+          '\u2068${s.name}\u2069\u00A0· ${s.subtitle}',
         );
         expect(textsOf('nameOnly').last.data, '\u2068${s.name}\u2069');
         expect(textsOf('noSubtitle'), hasLength(1));
@@ -1272,6 +1272,28 @@ void main() {
         }
       },
     );
+  });
+
+  testWidgets('done: a success-green circled check, not announced as '
+      'selected (spec 006, AP.13)', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpComponent(
+      tester,
+      (_) => const AppListRow(
+        title: 'APU',
+        leading: AppRowLeading.none,
+        trailing: AppRowTrailing.done,
+      ),
+    );
+    final icon = tester.widget<Icon>(find.byIcon(AppIcons.circleCheck));
+    expect(icon.color, AppColors.success);
+    expect(icon.size, AppIconSizes.row);
+    expect(
+      tester.getSemantics(find.byType(AppListRow)),
+      isNot(containsSemantics(isSelected: true)),
+    );
+    expectNoOverflow(tester);
+    handle.dispose();
   });
 
   test('copyWith replaces only the divider', () {

@@ -7,7 +7,7 @@ import '../../helpers/fixture.dart';
 
 /// The catalogue fixtures (spec 005), by name: replies of `Universities`,
 /// `departments`, `degrees`, `programs` and `programs/{id}`, captured on the
-/// dev server on 2026-11-07 with no token
+/// dev server on 2026-11-07 (and the `q` searches on 2026-11-10) with no token
 /// (`test/fixtures/api/catalogue/README.md`, contracts/catalogue-api.md).
 const List<String> catalogueFixtureNames = [
   'universities_all_200',
@@ -31,6 +31,11 @@ const List<String> catalogueFixtureNames = [
   'program_by_id_relative_image_200',
   'program_by_id_study_mode_200',
   'program_not_found_400',
+  // Spec 006: `programs?q=` searches (README "Search captures").
+  'programs_q_degree_200',
+  'programs_q_two_pages_p1_200',
+  'programs_q_two_pages_p2_200',
+  'programs_q_spaces_200',
 ];
 
 /// The captured `{status, headers, body}` of `catalogue/<name>.json`.

@@ -8,6 +8,7 @@ import 'package:apply_uni_app/features/catalogue/domain/entities/explore_overvie
 import 'package:apply_uni_app/features/catalogue/domain/entities/field.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/field_results.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/level.dart';
+import 'package:apply_uni_app/features/catalogue/domain/entities/programme.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/programme_lookup.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/programme_page.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/university.dart';
@@ -132,6 +133,20 @@ final class PreviewCatalogueRepository implements CatalogueRepository {
     }
     return const ProgrammeNotFound();
   });
+
+  @override
+  Future<Either<Failure, List<Programme>>> searchProgrammes(
+    String name,
+    int levelId,
+  ) => _answer(
+    () => [
+      for (final programme in CataloguePreviewSamples.programmes)
+        if (programme.level.id == levelId &&
+            programme.name.toLowerCase().contains(name.trim().toLowerCase()))
+          programme,
+    ],
+    empty: const <Programme>[],
+  );
 
   // The levels and fields always load, so a screen's error or placeholder
   // is its own, not the level sheet's.

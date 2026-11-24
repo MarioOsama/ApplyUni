@@ -1,5 +1,7 @@
 import 'package:apply_uni_app/app/dev/gallery/gallery_samples.dart';
 import 'package:apply_uni_app/app/dev/gallery/gallery_section.dart';
+import 'package:apply_uni_app/core/theme/app_colors.dart';
+import 'package:apply_uni_app/core/theme/app_icon_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/widgets/src/forced_interaction_state.dart';
@@ -69,6 +71,64 @@ class ButtonsSection extends StatelessWidget {
                 icon: AppIcons.share,
                 semanticLabel: 'Share',
                 onPressed: _noop,
+              ),
+            ],
+          ),
+        ),
+        GallerySpecimen(
+          label: 'AppBareIconButton: enabled and disabled (006: Saved row F.1)',
+          child: Wrap(
+            spacing: AppSpacing.s12,
+            runSpacing: AppSpacing.s8,
+            children: const [
+              AppBareIconButton(
+                icon: AppIcons.heart,
+                color: AppColors.raspberry,
+                label: 'Remove from Saved',
+                onPressed: _noop,
+              ),
+              AppBareIconButton(
+                icon: AppIcons.heart,
+                color: AppColors.raspberry,
+                label: 'Remove from Saved',
+                onPressed: null,
+              ),
+            ],
+          ),
+        ),
+        GallerySpecimen(
+          label:
+              'AppIconButton: toggles off and on (006: heart F.7, compare C.4)',
+          tag: GalleryTag.derived,
+          child: Wrap(
+            spacing: AppSpacing.s12,
+            runSpacing: AppSpacing.s8,
+            children: [
+              const AppIconButton.outlined(
+                icon: AppIcons.heart,
+                semanticLabel: 'Save',
+                onPressed: _noop,
+                selected: false,
+              ),
+              const AppIconButton.outlined(
+                icon: AppIcons.heart,
+                semanticLabel: 'Remove from Saved',
+                onPressed: _noop,
+                selected: true,
+              ),
+              AppIconButton.floating(
+                icon: AppIcons.columns3,
+                semanticLabel: 'Add to compare',
+                iconSize: AppIconSizes.row,
+                onPressed: _noop,
+                selected: false,
+              ),
+              AppIconButton.floating(
+                icon: AppIcons.columns3,
+                semanticLabel: 'Remove from compare',
+                iconSize: AppIconSizes.row,
+                onPressed: _noop,
+                selected: true,
               ),
             ],
           ),

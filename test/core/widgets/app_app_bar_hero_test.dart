@@ -317,4 +317,45 @@ void main() {
       expectStatusBarOnly(statusBarStyle(tester), Brightness.light);
     }
   });
+
+  testWidgets('heroAction (spec 006, C.4): at the end, before share, s8 '
+      'apart; none by default', (tester) async {
+    const actionKey = Key('hero-action');
+    await forEachLayout(
+      tester,
+      (c) => AppAppBar.hero(
+        key: appBarKey,
+        onBack: () {},
+        onShare: () {},
+        heroAction: AppIconButton.floating(
+          key: actionKey,
+          icon: AppIcons.heart,
+          semanticLabel: 'Compare',
+          onPressed: () {},
+          selected: true,
+        ),
+      ),
+      (layout) {
+        expectNoOverflow(tester);
+        final action = tester.getRect(find.byKey(actionKey));
+        final share = tester.getRect(_share);
+        final back = tester.getRect(_back);
+        final rtl =
+            Directionality.of(tester.element(_back)) == TextDirection.rtl;
+        // Visual circles, s8 apart, the action on the share button's start
+        // side; back alone at the start.
+        if (rtl) {
+          expect(action.left, greaterThan(share.right));
+          expect(back.left, greaterThan(action.right));
+        } else {
+          expect(action.right, lessThan(share.left));
+          expect(back.right, lessThan(action.left));
+        }
+      },
+      gutter: false,
+    );
+
+    await pumpComponent(tester, (c) => _hero(onBack: () {}), gutter: false);
+    expect(inBar(find.byType(AppIconButton)), findsOneWidget);
+  });
 }

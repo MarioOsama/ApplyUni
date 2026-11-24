@@ -1,5 +1,5 @@
 import 'package:apply_uni_app/core/widgets/app_card.dart';
-import 'package:apply_uni_app/core/widgets/app_list_row.dart';
+import 'package:apply_uni_app/core/widgets/app_list_card_row.dart';
 import 'package:apply_uni_app/core/widgets/src/list_card_position.dart';
 import 'package:flutter/widgets.dart';
 
@@ -15,8 +15,9 @@ class AppListCard extends StatelessWidget {
   /// Creates a card holding [rows], top to bottom.
   const AppListCard({required this.rows, super.key});
 
-  /// The rows, in order. Their `divider` is set by the card.
-  final List<AppListRow> rows;
+  /// The rows, in order: `AppListRow`s and `AppCheckboxRow`s. Their
+  /// `divider` is set by the card.
+  final List<AppListCardRow> rows;
 
   @override
   Widget build(BuildContext context) {

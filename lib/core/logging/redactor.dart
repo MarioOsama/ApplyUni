@@ -32,9 +32,16 @@ class Redactor {
   ];
 
   // `code` is matched exactly so statusCode and errorCode stay readable;
-  // the user id keys exactly so traceId and sheetId do.
+  // the user id keys exactly so traceId and sheetId do. `countryCode` is the
+  // student's country in the apply body and the `mine` reply: it has no
+  // fragment above in it, and `code` alone doesn't cover it.
   /// Keys that are sensitive only when the lower-cased key equals one.
-  static const Set<String> _sensitiveExactKeys = {'code', 'userid', 'user_id'};
+  static const Set<String> _sensitiveExactKeys = {
+    'code',
+    'userid',
+    'user_id',
+    'countrycode',
+  };
 
   // JWTs run first so a token is replaced whole; the digit rule alone would
   // mask only the digit runs inside it and leave the rest readable.
@@ -57,9 +64,10 @@ class Redactor {
   // A key, optionally quoted, then `=` or `:` and an optional opening quote:
   // `password=`, `token: `, `"otp": "`. Only the prefix is matched; the value
   // is found by hand so a non-sensitive match (such as `https:`) never
-  // swallows a sensitive key that follows it.
+  // swallows a sensitive key that follows it. Group 3 is the opening quote of
+  // the value, when there is one.
   static final RegExp _keyValuePrefix = RegExp(
-    r'''(["']?)([A-Za-z_][A-Za-z0-9_.-]*)\1\s*[=:]\s*["']?''',
+    r'''(["']?)([A-Za-z_][A-Za-z0-9_.-]*)\1\s*[=:]\s*(["']?)''',
   );
   static final RegExp _valueEnd = RegExp(r'''[\s&,;"'}]''');
 
@@ -76,8 +84,8 @@ class Redactor {
   /// Maps (including dio [Headers]) and lists are walked recursively. A
   /// sensitive key's value is replaced by [placeholder] whatever its type.
   /// A key is sensitive when it contains a sensitive fragment (for example
-  /// `password` or `token`, case-insensitive) or equals `code`, `userId` or
-  /// `user_id`.
+  /// `password` or `token`, case-insensitive) or equals `code`, `userId`,
+  /// `user_id` or `countryCode`.
   /// Strings go through [redactText]. [FormData] is summarised and never
   /// serialised, because it carries document contents.
   Object? redact(Object? value) {
@@ -146,8 +154,10 @@ class Redactor {
       // A match inside a value that was already redacted is part of it.
       if (match.start < cursor || !_isSensitiveKey(match[2])) continue;
       final valueStart = match.end;
-      final end = text.indexOf(_valueEnd, valueStart);
-      final valueEnd = end == -1 ? text.length : end;
+      final quote = match[3] ?? '';
+      final valueEnd = quote.isEmpty
+          ? _unquotedValueEnd(text, valueStart)
+          : _quotedValueEnd(text, valueStart, quote);
       if (valueEnd == valueStart) continue;
       buffer
         ..write(text.substring(cursor, valueStart))
@@ -155,6 +165,26 @@ class Redactor {
       cursor = valueEnd;
     }
     return (buffer..write(text.substring(cursor))).toString();
+  }
+
+  int _unquotedValueEnd(String text, int start) {
+    final end = text.indexOf(_valueEnd, start);
+    return end == -1 ? text.length : end;
+  }
+
+  // A multi-word value such as a full name must not be cut at its first
+  // space. An unterminated quote masks the rest of the text: leaking is the
+  // worse mistake.
+  int _quotedValueEnd(String text, int start, String quote) {
+    for (var i = start; i < text.length; i++) {
+      final char = text[i];
+      if (char == r'\') {
+        i++;
+      } else if (char == quote) {
+        return i;
+      }
+    }
+    return text.length;
   }
 
   bool _isSensitiveKey(Object? key) {

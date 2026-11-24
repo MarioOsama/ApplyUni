@@ -18,6 +18,10 @@ abstract final class AppStateTokens {
   /// A disabled control is drawn whole at 40% opacity (R13).
   static const double disabledOpacity = 0.4;
 
+  /// A row about to be removed is drawn whole at 60% opacity: AP.2's
+  /// "Removed" universities (Maro 2026-11-12), as the frame draws them.
+  static const double removedOpacity = 0.6;
+
   /// Pressed overlay on filled controls (the primary gradient, navy):
   /// white at 12%, because a dark overlay would muddy the brand colour.
   static Color get pressedOverlayOnFilled =>

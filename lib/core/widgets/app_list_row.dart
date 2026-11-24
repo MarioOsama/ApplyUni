@@ -5,6 +5,7 @@ import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_strokes.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
+import 'package:apply_uni_app/core/widgets/app_list_card_row.dart';
 import 'package:apply_uni_app/core/widgets/app_list_row_parts.dart';
 import 'package:apply_uni_app/core/widgets/src/interactive_surface.dart';
 import 'package:apply_uni_app/core/widgets/src/list_card_position.dart';
@@ -42,7 +43,7 @@ export 'package:apply_uni_app/core/widgets/app_list_row_parts.dart';
 /// `ListTile`. It answers intrinsic queries, so it can sit under
 /// `IntrinsicHeight`. Stacked rows go in an `AppListCard`, which adds the
 /// dividers.
-class AppListRow extends StatelessWidget {
+class AppListRow extends StatelessWidget implements AppListCardRow {
   /// Creates a row showing [title], with [leading] before it and
   /// [trailing] after it.
   ///
@@ -90,6 +91,7 @@ class AppListRow extends StatelessWidget {
 
   /// A copy of this row with [divider] replaced: how `AppListCard` adds
   /// the dividers between rows it is given.
+  @override
   AppListRow copyWith({bool? divider}) => AppListRow(
     key: key,
     title: title,
@@ -176,12 +178,14 @@ class AppListRow extends StatelessWidget {
     final colors = context.appColors;
     final name = subtitleName;
     final sub = subtitle;
-    // The export's ` · ` separator, between two values of any language.
+    // The export's ` · ` separator, between two values of any language. The
+    // space before the dot is a no-break space, so a wrapped line never
+    // starts with the dot (Arabic at text scale 1.3).
     final subtitleLine = switch ((name, sub)) {
       (null, null) => null,
       (final String n, null) => isolate(n),
       (null, final String s) => s,
-      (final String n, final String s) => '${isolate(n)} · $s',
+      (final String n, final String s) => '${isolate(n)}\u00A0· $s',
     };
 
     final texts = Column(

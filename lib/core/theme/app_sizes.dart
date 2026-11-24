@@ -255,4 +255,21 @@ abstract final class AppSizes {
   /// Height of the caret in the code box being typed: 26 at the design
   /// size (A.7).
   static double get otpCaretHeight => 26.w;
+
+  /// Width of the comparison's label column: 86 at the design size (spec
+  /// 006, C.1). Unscaled on purpose, like [compareColumnMin]: the labels are
+  /// text, which never shrinks below its design size, so a column that
+  /// shrank with the screen would wrap "Programme" mid-word. It is a
+  /// minimum: the table widens the column until its longest label word
+  /// fits (`CompareColumnWidths`).
+  static const double compareLabelWidth = 86;
+
+  /// The narrowest a programme column of the comparison gets before the
+  /// table scrolls sideways (spec 006, C.1, research R10).
+  ///
+  /// Unscaled, so a 360 pt phone does not fit three columns while the 402
+  /// design frame does: three of them and the label column (about 95 pt
+  /// once "Programme" fits) need 359 pt, and the table's card is 360 pt
+  /// wide at 402 and 322 pt at 360. A longer word widens its column.
+  static const double compareColumnMin = 88;
 }

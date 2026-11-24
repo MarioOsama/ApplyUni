@@ -253,6 +253,10 @@
       }
     }
   },
+  "listSeparator": ", ",
+  "@listSeparator": {
+    "description": "Joins the items of a list written inside a sentence, such as the university names in the already-applied notice on Review: the comma and the space after it. Keep the trailing space."
+  },
   "errorNameEmpty": "Enter a name.",
   "@errorNameEmpty": {
     "description": "Error under the first name or last name field on Create account when it is empty."
@@ -1337,10 +1341,6 @@
   "@programmeApply": {
     "description": "Main button in the bar fixed at the bottom of a programme's page (P.1)."
   },
-  "programmeApplyHint": "Free · about 3 minutes",
-  "@programmeApplyHint": {
-    "description": "Line under the Apply button (P.1). The 3 is shown with Western digits (0-9) in every language."
-  },
   "programmeImageLabel": "Image of {programme}",
   "@programmeImageLabel": {
     "description": "Read by screen readers for a programme's own image at the top of its page (P.10). programme is the programme's name as the server sends it; keep {programme} unchanged.",
@@ -1350,45 +1350,9 @@
       }
     }
   },
-  "applyTitle": "Apply",
-  "@applyTitle": {
-    "description": "Title at the top of the Apply placeholder screen (P.6)."
-  },
-  "applySoonTitle": "Applications open soon",
-  "@applySoonTitle": {
-    "description": "Title of the Apply placeholder screen (P.6), shown until the application form is built."
-  },
-  "applySoonBody": "The application form is on its way. When it’s ready you’ll start right here, with this programme already picked.",
-  "@applySoonBody": {
-    "description": "Body of the Apply placeholder screen (P.6)."
-  },
-  "applyChoiceKept": "Your choice is kept",
-  "@applyChoiceKept": {
-    "description": "Heading above the chosen programme's card on the Apply placeholder (P.6)."
-  },
-  "applyChoiceSelected": "Selected",
-  "@applyChoiceSelected": {
-    "description": "Read by screen readers for the check mark on the chosen programme's card (P.6)."
-  },
-  "applyBackToProgramme": "Back to programme",
-  "@applyBackToProgramme": {
-    "description": "Button on the Apply placeholder (P.6) that returns to the programme's page."
-  },
   "applyPromptTitle": "Sign in to apply",
   "@applyPromptTitle": {
-    "description": "Title of the sheet a guest sees when they tap Apply (G.3). The frame says 'Log in'; the app says 'Sign in' everywhere."
-  },
-  "applyPromptMessage": "Create a free account or sign in to send your application. We’ll bring you straight back to {programme} at {university}.",
-  "@applyPromptMessage": {
-    "description": "Body of the 'Sign in to apply' sheet (G.3). programme and university are their names as the server sends them; keep {programme} and {university} unchanged.",
-    "placeholders": {
-      "programme": {
-        "type": "String"
-      },
-      "university": {
-        "type": "String"
-      }
-    }
+    "description": "Title of the sheet a guest sees when they tap Continue in the application sheet (G.3 from AP.6). The frame says 'Log in'; the app says 'Sign in' everywhere."
   },
   "accountPromptCreateAccount": "Create an account",
   "@accountPromptCreateAccount": {
@@ -1458,11 +1422,724 @@
   "@notificationsSoonBody": {
     "description": "Body of the Notifications placeholder (N.1)."
   },
-  "programmeFeePerYear": "{fee} / year",
+  "programmeFeePerYear": "{fee} / year",
   "@programmeFeePerYear": {
     "description": "A programme's yearly fee in a programme row: on the field results cards (U.2), a university's Programmes section (U.7) and its programmes list (P.2), after the duration ('2 years · 5800 / year'). fee is the amount exactly as the server sends it (5800, 5800$); keep {fee} unchanged.",
     "placeholders": {
       "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "applyNextHint": "Next: pick up to 5 universities that offer it",
+  "@applyNextHint": {
+    "description": "Small line under \"Apply for this programme\" on a programme's page (AP.1): what happens after the tap."
+  },
+  "applySwitchTitle": "Switch to {programme}?",
+  "@applySwitchTitle": {
+    "description": "Title of the sheet that asks before changing the programme of an application in progress (AP.2). programme is the new programme's name as the server sends it; keep {programme} unchanged.",
+    "placeholders": {
+      "programme": {
+        "type": "String"
+      }
+    }
+  },
+  "applySwitchCurrent": "{count, plural, =1{Your application is for {current} at 1 university.} other{Your application is for {current} at {count} universities.}}",
+  "@applySwitchCurrent": {
+    "description": "First sentence of the switch-programme sheet (AP.2). current is the programme now in the application; count is how many universities it goes to (1 to 5); keep {current} unchanged; keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "applySwitchRemoved": "{count, plural, =0{All of them offer {programme}, so they all stay.} =1{1 of them doesn’t offer {programme} and will be removed.} other{{count} of them don’t offer {programme} and will be removed.}}",
+  "@applySwitchRemoved": {
+    "description": "Second sentence of the switch-programme sheet (AP.2): how many of the chosen universities will be removed because they don't offer the new programme. The =0 form has no frame. programme is the new programme's name; keep {programme} unchanged; keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "programme": {
+        "type": "String"
+      }
+    }
+  },
+  "applySwitchKept": "Kept",
+  "@applySwitchKept": {
+    "description": "Tag on a university row in the switch-programme sheet (AP.2): it offers the new programme and stays in the application."
+  },
+  "applySwitchRemovedTag": "Removed",
+  "@applySwitchRemovedTag": {
+    "description": "Tag on a university row in the switch-programme sheet (AP.2): it doesn't offer the new programme and will leave the application."
+  },
+  "applySwitchConfirm": "Switch programme",
+  "@applySwitchConfirm": {
+    "description": "Main button of the switch-programme sheet (AP.2). It changes the programme at once."
+  },
+  "applySwitchKeep": "Keep {programme}",
+  "@applySwitchKeep": {
+    "description": "Second button of the switch-programme sheet (AP.2): closes it and keeps the current programme. programme is its name as the server sends it; keep {programme} unchanged.",
+    "placeholders": {
+      "programme": {
+        "type": "String"
+      }
+    }
+  },
+  "applySwitchedNotice": "{count, plural, =0{Programme switched.} =1{Programme switched. 1 university was removed.} other{Programme switched. {count} universities were removed.}}",
+  "@applySwitchedNotice": {
+    "description": "Short message after switching the programme of an application (after AP.2): how many universities were removed. keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applyPickTitle": "Pick universities",
+  "@applyPickTitle": {
+    "description": "Title of the screen listing the universities that offer the chosen programme (AP.3)."
+  },
+  "applyOfferCount": "{count, plural, =1{1 university offers it.} other{{count} universities offer it.}}",
+  "@applyOfferCount": {
+    "description": "Start of the line under the programme name on Pick universities (AP.3): how many universities offer it. keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applyPickHint": "Pick up to 5: one form goes to each one you pick.",
+  "@applyPickHint": {
+    "description": "Rest of the line under the programme name on Pick universities (AP.3), after the count."
+  },
+  "applyPickHintShort": "Pick up to 5.",
+  "@applyPickHintShort": {
+    "description": "The same line, short form, when 5 universities are already picked (AP.4)."
+  },
+  "applyYourPick": "Your pick",
+  "@applyYourPick": {
+    "description": "Tag on the university the student started from on Pick universities (AP.3)."
+  },
+  "applyOfferingLine": "{place} · {fee} / year",
+  "@applyOfferingLine": {
+    "description": "Second line of a university row on Pick universities (AP.3): its country (or its own spelling of the programme name) and its yearly fee. place and fee are as the server sends them; keep {place} and {fee} unchanged.",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "applyShowMore": "{count, plural, =1{Show 1 more} other{Show {count} more}}",
+  "@applyShowMore": {
+    "description": "Row at the end of the first five universities on Pick universities (AP.3): shows the rest. keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applyDoneSelected": "Done · {count} of 5 selected",
+  "@applyDoneSelected": {
+    "description": "Button at the bottom of Pick universities (AP.3): closes it with the universities ticked. count is how many are ticked (0 to 5); keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applyLimitTitle": "That’s 5, the most for one application.",
+  "@applyLimitTitle": {
+    "description": "Bold line of the note on Pick universities when 5 are ticked (AP.4); the other rows are disabled."
+  },
+  "applyLimitBody": "Remove one to pick another.",
+  "@applyLimitBody": {
+    "description": "Second line of the same note (AP.4)."
+  },
+  "applyOfferingsLoading": "Finding the universities that offer it",
+  "@applyOfferingsLoading": {
+    "description": "What a screen reader announces while Pick universities loads (AP.3). Not shown on screen."
+  },
+  "applyOfferingsErrorTitle": "We couldn’t find the universities",
+  "@applyOfferingsErrorTitle": {
+    "description": "Title of the error state of Pick universities (AP.3) when the list can't load."
+  },
+  "applyOfferingsErrorBody": "We couldn’t load the universities that offer this programme. Try again in a moment.",
+  "@applyOfferingsErrorBody": {
+    "description": "Body of the same error state (AP.3)."
+  },
+  "applyOfferingsOfflineBody": "Finding the universities that offer it needs a connection.",
+  "@applyOfferingsOfflineBody": {
+    "description": "Body of the offline state of Pick universities (AP.3), under the offline title."
+  },
+  "applyNoOtherTitle": "No other university offers it",
+  "@applyNoOtherTitle": {
+    "description": "Note on Pick universities (AP.3) when only the student's own university offers the programme."
+  },
+  "applyNoOtherBody": "You can still apply to {university} on its own.",
+  "@applyNoOtherBody": {
+    "description": "Line under the same note (AP.3). university is its name as the server sends it; keep {university} unchanged.",
+    "placeholders": {
+      "university": {
+        "type": "String"
+      }
+    }
+  },
+  "applyBarCount": "{count} of 5 universities",
+  "@applyBarCount": {
+    "description": "Second line of the selection bar shown while an application is in progress (AP.5). count is how many universities are chosen (1 to 5); keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applyReview": "Review",
+  "@applyReview": {
+    "description": "Button on the selection bar (AP.5) that opens the application's universities, and the button at the bottom of the form (AP.7) that opens Review."
+  },
+  "applyBarLabel": "Your application: {programme}, {count} of 5 universities",
+  "@applyBarLabel": {
+    "description": "What a screen reader announces for the selection bar (AP.5). Not shown on screen. programme is its name; keep {programme} unchanged; keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "programme": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applyInApplication": "In your application",
+  "@applyInApplication": {
+    "description": "Line on the card shown on a university's page when it is in the application in progress (AP.5)."
+  },
+  "applyRemove": "Remove",
+  "@applyRemove": {
+    "description": "Button on that card (AP.5): removes the university from the application."
+  },
+  "applyYourApplication": "Your application",
+  "@applyYourApplication": {
+    "description": "Title of the sheet listing the application in progress (AP.6), and of the application form (AP.7)."
+  },
+  "applyChange": "Change",
+  "@applyChange": {
+    "description": "Button next to the programme in the application sheet (AP.6): goes to Explore to choose another programme."
+  },
+  "applyUniversitiesHeading": "Universities",
+  "@applyUniversitiesHeading": {
+    "description": "Heading of the universities in the application sheet (AP.6)."
+  },
+  "applyCountOfFive": "{count} of 5",
+  "@applyCountOfFive": {
+    "description": "Count next to that heading (AP.6). count is how many universities are chosen (1 to 5); keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applyProgrammeMeta": "{field} · {level}",
+  "@applyProgrammeMeta": {
+    "description": "Line under the programme name in the application sheet (AP.6) and on Review (AP.9): its field and level, as the app shows them elsewhere; keep {field} and {level} unchanged.",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "applyAddUniversities": "Add universities",
+  "@applyAddUniversities": {
+    "description": "Row in the application sheet (AP.6) that opens Pick universities. Hidden when 5 are chosen."
+  },
+  "applyContinue": "{count, plural, =1{Continue · 1 university} other{Continue · {count} universities}}",
+  "@applyContinue": {
+    "description": "Main button of the application sheet (AP.6): opens the form. keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applyRemoveUniversity": "Remove {university}",
+  "@applyRemoveUniversity": {
+    "description": "What a screen reader announces for the remove button on a university row (AP.6). Not shown on screen. university is its name; keep {university} unchanged.",
+    "placeholders": {
+      "university": {
+        "type": "String"
+      }
+    }
+  },
+  "applySignInMessage": "Create a free account or sign in to send your application for {programme}. The universities you picked stay picked.",
+  "@applySignInMessage": {
+    "description": "Body of the \"Sign in to apply\" sheet (G.3) when a guest taps Continue in the application sheet (AP.6). programme is its name; keep {programme} unchanged.",
+    "placeholders": {
+      "programme": {
+        "type": "String"
+      }
+    }
+  },
+  "applySendingTo": "{count, plural, =1{Sending to 1 university} other{Sending to {count} universities}}",
+  "@applySendingTo": {
+    "description": "Line under the programme name on the application form (AP.7). keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applyYourDetails": "Your details",
+  "@applyYourDetails": {
+    "description": "Heading of the student's details on the form (AP.7) and on Review (AP.9)."
+  },
+  "applyFullName": "Full name",
+  "@applyFullName": {
+    "description": "Label of the full name field on the form (AP.7), and of the name on Review (AP.9)."
+  },
+  "applyCountry": "Country",
+  "@applyCountry": {
+    "description": "Label of the Country field on the form (AP.7 / AP.8), and of the country on Review (AP.9)."
+  },
+  "applyCountrySheetTitle": "Choose your country",
+  "@applyCountrySheetTitle": {
+    "description": "Title of the sheet that lists the countries the student can pick for the application (AP.7 / AP.8)."
+  },
+  "applyCountrySearchHint": "Search countries",
+  "@applyCountrySearchHint": {
+    "description": "Hint of the search field in the country sheet."
+  },
+  "applyErrorCountry": "Choose your country",
+  "@applyErrorCountry": {
+    "description": "Error under the Country field when it is empty or its country is not in the server's list (AP.8)."
+  },
+  "applyErrorCountryRejected": "Choose your country again",
+  "@applyErrorCountryRejected": {
+    "description": "Error under the Country field after the server rejected the country that was sent (AP.8)."
+  },
+  "applyCountriesLoadError": "Couldn’t load the countries",
+  "@applyCountriesLoadError": {
+    "description": "Title of the country sheet's error state when the list of countries could not be loaded; the Try again button follows."
+  },
+  "applyPhone": "Phone",
+  "@applyPhone": {
+    "description": "Label of the phone field on the form (AP.7), and of the phone on Review (AP.9)."
+  },
+  "applyAccountNote": "Filled in from your account. Changes here are for this application only.",
+  "@applyAccountNote": {
+    "description": "Note under the form's fields (AP.7): editing them doesn't change the account."
+  },
+  "applyFixCount": "{count, plural, =1{1 thing to fix} other{{count} things to fix}}",
+  "@applyFixCount": {
+    "description": "Title of the banner on the form when a field needs fixing (AP.8). keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applyFixPhoneEmpty": "Add your phone number. Everything else is kept.",
+  "@applyFixPhoneEmpty": {
+    "description": "Body of that banner when only the phone is missing (AP.8)."
+  },
+  "applyFixFields": "Check the marked fields. Everything else is kept.",
+  "@applyFixFields": {
+    "description": "Body of that banner in every other case (AP.8): a missing name, a phone number that isn't valid, or both fields."
+  },
+  "applyErrorNameEmpty": "Enter your full name.",
+  "@applyErrorNameEmpty": {
+    "description": "Error under the full name field when it is empty (AP.8)."
+  },
+  "applyErrorNameTooLong": "Use at most 101 characters.",
+  "@applyErrorNameTooLong": {
+    "description": "Error under the full name field when it is longer than 101 characters (AP.8)."
+  },
+  "applyErrorPhoneEmpty": "Enter a phone number so the universities can reach you.",
+  "@applyErrorPhoneEmpty": {
+    "description": "Error under the phone field when it is empty (AP.8)."
+  },
+  "applyReviewTitle": "Review",
+  "@applyReviewTitle": {
+    "description": "Title of the Review screen (AP.9), the last step before sending."
+  },
+  "applyProgrammeHeading": "Programme",
+  "@applyProgrammeHeading": {
+    "description": "Heading of the programme section on Review (AP.9)."
+  },
+  "applyEdit": "Edit",
+  "@applyEdit": {
+    "description": "Button on each section of Review (AP.9) that opens that part again."
+  },
+  "applyEditSection": "Edit {section}",
+  "@applyEditSection": {
+    "description": "What a screen reader announces for the Edit button of a Review section (AP.9). Not shown on screen. section is the section's heading; keep {section} unchanged.",
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "applyUniversitiesCount": "Universities · {count}",
+  "@applyUniversitiesCount": {
+    "description": "Heading of the universities section on Review (AP.9). keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applyNextSteps": "We send your details to each university on your behalf. A counsellor will call you within two working days.",
+  "@applyNextSteps": {
+    "description": "Note above the send button on Review (AP.9): what happens after sending."
+  },
+  "applySendTo": "{count, plural, =1{Send to 1 university} other{Send to {count} universities}}",
+  "@applySendTo": {
+    "description": "Main button of Review (AP.9): sends the application once. keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applySendFailedTitle": "We couldn’t send your application",
+  "@applySendFailedTitle": {
+    "description": "Title of the banner on Review when sending failed (AP.11)."
+  },
+  "applySendFailedBody": "Nothing was lost. Try again in a moment.",
+  "@applySendFailedBody": {
+    "description": "Body of the same banner (AP.11)."
+  },
+  "applyOffline": "You’re offline. Connect to send; your application is kept.",
+  "@applyOffline": {
+    "description": "Banner on Review with no connection (AP.12)."
+  },
+  "applyTryAgain": "Try again",
+  "@applyTryAgain": {
+    "description": "Button that sends the application again after a failure or with no connection (AP.11, AP.12)."
+  },
+  "applyAlreadyAppliedTag": "Already applied",
+  "@applyAlreadyAppliedTag": {
+    "description": "Tag on a university row on Review when the student already applied to it for this programme."
+  },
+  "applyAlreadyAppliedNotice": "{count, plural, =1{You already applied to {universities} for this programme. Remove it, or send anyway.} other{You already applied to {universities} for this programme. Remove them, or send anyway.}}",
+  "@applyAlreadyAppliedNotice": {
+    "description": "Notice at the top of Review when some chosen universities already have this application. universities is their names joined by commas; keep {universities} unchanged. count is how many there are (1 to 5) and only picks the form; it is not shown.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "universities": {
+        "type": "String"
+      }
+    }
+  },
+  "applyUniversitiesGone": "{count, plural, =1{1 university is no longer available and was removed. Check and send again.} other{{count} universities are no longer available and were removed. Check and send again.}}",
+  "@applyUniversitiesGone": {
+    "description": "Message on Review when the server answers that some chosen universities no longer exist; they were removed from the application. keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applySentTitle": "{count, plural, =1{Sent to 1 university} other{Sent to {count} universities}}",
+  "@applySentTitle": {
+    "description": "Title of the screen after a successful send (AP.13). keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applySentBody": "Your application for {programme} is on its way. Each university moves at its own pace; a counsellor will call you within two working days.",
+  "@applySentBody": {
+    "description": "Body of the same screen (AP.13); the programme name is shown in bold. programme is its name as the server sends it; keep {programme} unchanged.",
+    "placeholders": {
+      "programme": {
+        "type": "String"
+      }
+    }
+  },
+  "applyGoToApplications": "Go to Applications",
+  "@applyGoToApplications": {
+    "description": "Main button of the sent screen (AP.13): opens the Applications tab."
+  },
+  "applyKeepExploring": "Keep exploring",
+  "@applyKeepExploring": {
+    "description": "Second button of the sent screen (AP.13): opens Explore."
+  },
+  "leftCatalogueNotice": "{name} is no longer in the catalogue, so it was removed.",
+  "@leftCatalogueNotice": {
+    "description": "Short message when a programme or university the student chose (in the application, the comparison or Saved) is no longer in the catalogue. name is its name as the server last sent it; keep {name} unchanged.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savedTitle": "Saved",
+  "@savedTitle": {
+    "description": "Title of the Saved tab's screen (F.1)."
+  },
+  "savedSubtitle": "Your saved programmes",
+  "@savedSubtitle": {
+    "description": "Line under the Saved title while the list loads, is empty, failed or is offline (F.3–F.6)."
+  },
+  "savedCount": "{count, plural, =1{1 programme} other{{count} programmes}}",
+  "@savedCount": {
+    "description": "Line under the Saved title: how many programmes are saved (F.1). keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savedCompare": "Compare",
+  "@savedCompare": {
+    "description": "Button on Saved (F.1) that starts picking programmes to compare. Shown with 2 or more saved."
+  },
+  "savedAccountNote": "Your saved programmes live in your account, so they follow you to a new phone.",
+  "@savedAccountNote": {
+    "description": "Note at the end of the Saved list (F.1)."
+  },
+  "savedSelectedCount": "{count} of {total} selected",
+  "@savedSelectedCount": {
+    "description": "Header of Saved while picking programmes to compare (F.2). count is how many are picked (0 to 3), total how many are saved; keep {count} unchanged, it is shown with Western digits (0-9) in every language. The same for {total}.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "savedCancel": "Cancel",
+  "@savedCancel": {
+    "description": "Button that leaves picking programmes to compare (F.2)."
+  },
+  "savedPickHint": "Pick 2 or 3 programmes to compare.",
+  "@savedPickHint": {
+    "description": "Line at the top of Saved while picking programmes to compare (F.2)."
+  },
+  "savedCompareCount": "{count, plural, =1{Compare 1 programme} other{Compare {count} programmes}}",
+  "@savedCompareCount": {
+    "description": "Button that opens the comparison with the picked programmes (F.2); enabled with 2 or 3. keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savedEmptyTitle": "Nothing saved yet",
+  "@savedEmptyTitle": {
+    "description": "Title of the empty Saved list (F.3)."
+  },
+  "savedEmptyBody": "Tap the heart on a programme to keep it here. Compare up to 3 side by side.",
+  "@savedEmptyBody": {
+    "description": "Body of the empty Saved list (F.3)."
+  },
+  "savedExploreProgrammes": "Explore programmes",
+  "@savedExploreProgrammes": {
+    "description": "Button of the empty Saved list (F.3): opens Explore."
+  },
+  "savedErrorTitle": "Something went wrong",
+  "@savedErrorTitle": {
+    "description": "Title of the Saved list when it can't load (F.5)."
+  },
+  "savedErrorBody": "We couldn’t load your saved programmes. Try again in a moment.",
+  "@savedErrorBody": {
+    "description": "Body of the same state (F.5)."
+  },
+  "savedOfflineTitle": "Connect to see your saved programmes",
+  "@savedOfflineTitle": {
+    "description": "Title of the Saved list with no connection (F.6), under the offline banner."
+  },
+  "savedOfflineBody": "They’re kept in your account, so they need a connection to load.",
+  "@savedOfflineBody": {
+    "description": "Body of the same state (F.6)."
+  },
+  "savedTryAgain": "Try again",
+  "@savedTryAgain": {
+    "description": "Button that loads the Saved list again (F.5, F.6)."
+  },
+  "savedAdded": "Saved to your programmes",
+  "@savedAdded": {
+    "description": "Message after saving a programme (F.7)."
+  },
+  "savedView": "View",
+  "@savedView": {
+    "description": "Action of that message (F.7): opens the Saved tab."
+  },
+  "savedSaveFailed": "Couldn’t save this programme. Try again.",
+  "@savedSaveFailed": {
+    "description": "Message when saving a programme fails; the heart goes back (F.8)."
+  },
+  "savedRemoveFailed": "Couldn’t remove this programme. Try again.",
+  "@savedRemoveFailed": {
+    "description": "Message when removing a saved programme fails; it comes back (F.8's style)."
+  },
+  "savedRetry": "Retry",
+  "@savedRetry": {
+    "description": "Action of those messages (F.8): tries the same change again."
+  },
+  "savedRemoved": "Removed from Saved",
+  "@savedRemoved": {
+    "description": "Message after removing a programme from Saved (F.7's style)."
+  },
+  "savedUndo": "Undo",
+  "@savedUndo": {
+    "description": "Action of that message: saves the programme again."
+  },
+  "savedPromptTitle": "Sign in to save",
+  "@savedPromptTitle": {
+    "description": "Title of the sheet shown when a guest taps the heart (F.9)."
+  },
+  "savedPromptMessage": "Create a free account or sign in, and we’ll save {programme} right after. Your saved programmes follow you to any phone.",
+  "@savedPromptMessage": {
+    "description": "Body of the same sheet (F.9). programme is its name as the server sends it; keep {programme} unchanged.",
+    "placeholders": {
+      "programme": {
+        "type": "String"
+      }
+    }
+  },
+  "savedPromptNotNow": "Not now",
+  "@savedPromptNotNow": {
+    "description": "Last button of the same sheet (F.9): closes it."
+  },
+  "savedHeartAdd": "Save {programme}",
+  "@savedHeartAdd": {
+    "description": "What a screen reader announces for the empty heart (F.1, P.1). Not shown on screen. programme is its name; keep {programme} unchanged.",
+    "placeholders": {
+      "programme": {
+        "type": "String"
+      }
+    }
+  },
+  "savedHeartRemove": "Remove {programme} from Saved",
+  "@savedHeartRemove": {
+    "description": "What a screen reader announces for the filled heart (F.1, P.1). Not shown on screen. programme is its name; keep {programme} unchanged.",
+    "placeholders": {
+      "programme": {
+        "type": "String"
+      }
+    }
+  },
+  "compareTitle": "Compare · {count}",
+  "@compareTitle": {
+    "description": "Title of the comparison (C.1). count is how many programmes it holds (1 to 3); keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "compareOnlyDifferences": "Only show differences",
+  "@compareOnlyDifferences": {
+    "description": "Switch at the top of the comparison (C.1, C.2): hides the rows that are the same for every programme."
+  },
+  "compareRowProgramme": "Programme",
+  "@compareRowProgramme": {
+    "description": "Row label in the comparison (C.1): the programme's name."
+  },
+  "compareRowFee": "Fee / year",
+  "@compareRowFee": {
+    "description": "Row label in the comparison (C.1): the yearly fee."
+  },
+  "compareRowDuration": "Duration",
+  "@compareRowDuration": {
+    "description": "Row label in the comparison (C.1)."
+  },
+  "compareRowLevel": "Level",
+  "@compareRowLevel": {
+    "description": "Row label in the comparison (C.1): diploma, bachelor and so on."
+  },
+  "compareRowStudyMode": "Study mode",
+  "@compareRowStudyMode": {
+    "description": "Row label in the comparison (C.1)."
+  },
+  "compareRowIntakes": "Intakes",
+  "@compareRowIntakes": {
+    "description": "Row label in the comparison (C.1): the months a programme starts."
+  },
+  "compareRowScholarship": "Scholarship",
+  "@compareRowScholarship": {
+    "description": "Row label in the comparison, shown only when a programme lists a scholarship."
+  },
+  "compareNotListed": "Not listed",
+  "@compareNotListed": {
+    "description": "Value in the comparison when a programme doesn't list that detail (C.1)."
+  },
+  "compareFeesNote": "Fees are shown as each university publishes them. Currencies aren’t stated, so treat them as a guide. Grey values are the same for all.",
+  "@compareFeesNote": {
+    "description": "Note under the comparison (C.1)."
+  },
+  "compareAddProgramme": "Add a programme",
+  "@compareAddProgramme": {
+    "description": "Empty third column of the comparison with 2 programmes (C.3): goes to Explore."
+  },
+  "compareAdded": "Added to compare · {count} of 3",
+  "@compareAdded": {
+    "description": "Message after adding a programme to the comparison (C.4). count is how many it now holds (1 to 3); keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "compareRemoved": "Removed from compare",
+  "@compareRemoved": {
+    "description": "Message after taking a programme out of the comparison from its page."
+  },
+  "compareView": "View",
+  "@compareView": {
+    "description": "Action of the compare messages (C.4, C.5): opens the comparison."
+  },
+  "compareFull": "You can compare 3 at a time. Remove one first.",
+  "@compareFull": {
+    "description": "Message when the comparison already holds 3 programmes (C.5)."
+  },
+  "compareNeedsMoreTitle": "Add another programme",
+  "@compareNeedsMoreTitle": {
+    "description": "Title of the comparison with fewer than 2 programmes (C.6)."
+  },
+  "compareNeedsMoreBody": "Compare needs 2 or 3 programmes. Add one from a programme’s page or from Saved.",
+  "@compareNeedsMoreBody": {
+    "description": "Body of the same state (C.6)."
+  },
+  "compareExploreProgrammes": "Explore programmes",
+  "@compareExploreProgrammes": {
+    "description": "Button of the same state (C.6): opens Explore."
+  },
+  "compareOpenSaved": "Open Saved",
+  "@compareOpenSaved": {
+    "description": "Second button of the same state (C.6), for signed-in students: opens the Saved tab."
+  },
+  "compareAdd": "Add {programme} to compare",
+  "@compareAdd": {
+    "description": "What a screen reader announces for the compare button on a programme's page when it isn't in the comparison. Not shown on screen. programme is its name; keep {programme} unchanged.",
+    "placeholders": {
+      "programme": {
+        "type": "String"
+      }
+    }
+  },
+  "compareRemove": "Remove {programme} at {university} from compare",
+  "@compareRemove": {
+    "description": "What a screen reader announces for the compare button on a programme's page when it is in the comparison, and for the remove button on a comparison column. Not shown on screen. programme is its name and university the university it is at, so two columns with the same programme name read differently; keep {programme} and {university} unchanged.",
+    "placeholders": {
+      "programme": {
+        "type": "String"
+      },
+      "university": {
         "type": "String"
       }
     }

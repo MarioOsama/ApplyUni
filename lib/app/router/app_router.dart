@@ -1,18 +1,26 @@
+import 'dart:async';
+
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/account_routes.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/apply_routes.dart';
 import 'package:apply_uni_app/app/router/auth_routes.dart';
 import 'package:apply_uni_app/app/router/catalogue_routes.dart';
 import 'package:apply_uni_app/app/router/dev_routes.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/app/router/route_guard.dart';
+import 'package:apply_uni_app/app/router/saved_pick_bottom.dart';
 import 'package:apply_uni_app/app/router/shell_page.dart';
 import 'package:apply_uni_app/app/router/tab_root_page.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
+import 'package:apply_uni_app/features/apply/presentation/bloc/selection_cubit.dart';
+import 'package:apply_uni_app/features/apply/presentation/widgets/selection_bar.dart';
+import 'package:apply_uni_app/features/compare/presentation/bloc/compare_picks_cubit.dart';
 import 'package:apply_uni_app/features/not_found/presentation/pages/not_found_page.dart';
+import 'package:apply_uni_app/features/saved/presentation/bloc/saved_cubit.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -88,12 +96,40 @@ abstract final class AppRouter {
           redirect: (_, _) => AppRoutes.explorePath,
         ),
         StatefulShellRoute.indexedStack(
-          builder: (_, _, navigationShell) => BlocProvider<ConnectivityCubit>(
-            // The only getIt call site: a route-scoped cubit (CLAUDE.md §4).
-            // The shell provides it, so every tab page and sub-screen shares
-            // one connectivity watcher for the shell's lifetime.
-            create: (_) => sl<ConnectivityCubit>(),
-            child: ShellPage(navigationShell: navigationShell),
+          builder: (_, _, navigationShell) => MultiBlocProvider(
+            // Route-scoped cubits from getIt (CLAUDE.md §4). The shell
+            // provides them, so every tab page and sub-screen shares one
+            // connectivity watcher, and Explore's selection bar (spec 006,
+            // AP.5) one selection, for the shell's lifetime.
+            providers: [
+              BlocProvider<ConnectivityCubit>(
+                create: (_) => sl<ConnectivityCubit>(),
+              ),
+              BlocProvider<SelectionCubit>(create: (_) => sl<SelectionCubit>()),
+              // Saved's list and F.2's pick mode (spec 006 US7, US8). The
+              // shell provides it, not the Saved tab, because the shell's
+              // bottom slot swaps the tab bar for the Compare bar while the
+              // student is picking. Lazy, and read only for a signed-in
+              // student on Saved, so a guest never makes it (nor its
+              // `Wishlist` request); it loads the list when first read.
+              BlocProvider<SavedCubit>(
+                create: (_) {
+                  final cubit = sl<SavedCubit>();
+                  unawaited(cubit.start());
+                  return cubit;
+                },
+              ),
+              // Runs F.2's "Compare {n} programmes" for the bar above; the
+              // Saved feature never meets compare. Created when first used.
+              BlocProvider<ComparePicksCubit>(
+                create: (_) => sl<ComparePicksCubit>(),
+              ),
+            ],
+            child: ShellPage(
+              navigationShell: navigationShell,
+              exploreBar: const SelectionBar(onContinue: continueToApply),
+              savedBottom: SavedPickBottom.builder,
+            ),
           ),
           // AppTab's order is the branch order, which ShellPage relies on.
           branches: [
@@ -117,8 +153,10 @@ abstract final class AppRouter {
                     // other catalogue screens cover it (spec 005).
                     routes: [
                       ...?dev?.tabSubRoutes(tab),
-                      if (tab == AppTab.explore)
+                      if (tab == AppTab.explore) ...[
                         ...CatalogueRoutes.exploreChildren(),
+                        ...ApplyRoutes.exploreChildren(),
+                      ],
                     ],
                   ),
                 ],
@@ -133,6 +171,9 @@ abstract final class AppRouter {
         ...AccountRoutes.routes(),
         // Notifications (spec 005, G.6 / N.1): top level, guest-allowed.
         ...CatalogueRoutes.rootRoutes(),
+        // The application form, Review and Sent (spec 006): top level, on
+        // the root navigator, account-only by default.
+        ...ApplyRoutes.rootRoutes(),
         // Top level, on the root navigator, so they cover the tab bar.
         ...?dev?.routes,
       ],
