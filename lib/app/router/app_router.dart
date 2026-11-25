@@ -4,6 +4,7 @@ import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/account_routes.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/applications_routes.dart';
 import 'package:apply_uni_app/app/router/apply_routes.dart';
 import 'package:apply_uni_app/app/router/auth_routes.dart';
 import 'package:apply_uni_app/app/router/catalogue_routes.dart';
@@ -168,6 +169,10 @@ abstract final class AppRouter {
                         ...CatalogueRoutes.exploreChildren(),
                         ...ApplyRoutes.exploreChildren(),
                       ],
+                      // One application's details covers the tab bar (spec
+                      // 007 US2); account-only.
+                      if (tab == AppTab.applications)
+                        ...ApplicationsRoutes.applicationsChildren(),
                     ],
                   ),
                 ],

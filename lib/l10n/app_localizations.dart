@@ -2732,6 +2732,12 @@ abstract class AppLocalizations {
   /// **'Loading your applications'**
   String get applicationsLoading;
 
+  /// What a screen reader announces while one application's details load (MA.2). Not shown on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading this application'**
+  String get applicationsDetailLoading;
+
   /// What a screen reader announces for a university row on one application's details when the row opens the university (MA.2). Not shown on screen. university is its name; keep {university} unchanged.
   ///
   /// In en, this message translates to:

@@ -240,6 +240,10 @@ abstract final class AppIcons {
   /// D.1).
   static const IconData image = IconData(0xe0f9, fontFamily: _family);
 
+  /// Lucide `file-search` (U+E0CF): an application that can't be found
+  /// (spec 007, MA.7).
+  static const IconData fileSearch = IconData(0xe0cf, fontFamily: _family);
+
   /// Every icon above, in data-model §6 order, for the gallery's icon grid.
   ///
   /// A `const` list, so the gallery never builds an [IconData] at runtime.
@@ -312,6 +316,7 @@ abstract final class AppIcons {
     trash2,
     file,
     image,
+    fileSearch,
   ];
 
   /// The Lucide name of each entry in [all], at the same index.
@@ -384,5 +389,6 @@ abstract final class AppIcons {
     'trash-2',
     'file',
     'image',
+    'file-search',
   ];
 }

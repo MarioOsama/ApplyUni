@@ -256,6 +256,8 @@ const Map<String, (int, bool)> _specIcons = {
   'trash-2': (0xe18d, false),
   'file': (0xe0c4, false),
   'image': (0xe0f9, false),
+  // Spec 007, MA.7.
+  'file-search': (0xe0cf, false),
 };
 
 // The type.button size (data-model §2, T type.button).

@@ -12,8 +12,11 @@ import 'package:apply_uni_app/features/applications/data/models/my_applications_
 import 'package:apply_uni_app/features/applications/data/repositories/applications_repository_impl.dart';
 import 'package:apply_uni_app/features/applications/domain/repositories/applications_repository.dart';
 import 'package:apply_uni_app/features/applications/domain/usecases/get_application_labels_usecase.dart';
+import 'package:apply_uni_app/features/applications/domain/usecases/get_application_usecase.dart';
 import 'package:apply_uni_app/features/applications/domain/usecases/get_applications_usecase.dart';
+import 'package:apply_uni_app/features/applications/domain/usecases/get_university_rows_usecase.dart';
 import 'package:apply_uni_app/features/applications/domain/usecases/watch_applications_changes_usecase.dart';
+import 'package:apply_uni_app/features/applications/presentation/bloc/application_details_cubit.dart';
 import 'package:apply_uni_app/features/applications/presentation/bloc/applications_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -64,6 +67,8 @@ void main() {
     expect(locator<GetApplicationsUseCase>(), isNotNull);
     expect(locator<WatchApplicationsChangesUseCase>(), isNotNull);
     expect(locator<GetApplicationLabelsUseCase>(), isNotNull);
+    expect(locator<GetApplicationUseCase>(), isNotNull);
+    expect(locator<GetUniversityRowsUseCase>(), isNotNull);
   });
 
   test('each is one instance for the app', () {
@@ -88,6 +93,34 @@ void main() {
       ),
       isTrue,
     );
+  });
+
+  test("one application's use cases are one instance for the app", () {
+    expect(
+      identical(
+        locator<GetApplicationUseCase>(),
+        locator<GetApplicationUseCase>(),
+      ),
+      isTrue,
+    );
+    expect(
+      identical(
+        locator<GetUniversityRowsUseCase>(),
+        locator<GetUniversityRowsUseCase>(),
+      ),
+      isTrue,
+    );
+  });
+
+  test("one application's cubit is a factory and asks nothing until load", () {
+    final a = locator<ApplicationDetailsCubit>();
+    final b = locator<ApplicationDetailsCubit>();
+    addTearDown(a.close);
+    addTearDown(b.close);
+
+    expect(identical(a, b), isFalse);
+    expect(a.state, const ApplicationDetailsState.loading());
+    verifyNever(mineCall);
   });
 
   test('the cubit is a factory: each ask is a new, separate cubit', () async {

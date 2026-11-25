@@ -1748,6 +1748,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get applicationsLoading => 'Loading your applications';
 
   @override
+  String get applicationsDetailLoading => 'Loading this application';
+
+  @override
   String applicationsOpenUniversity(String university) {
     return 'Open $university';
   }

@@ -193,7 +193,8 @@ abstract final class AppRoutes {
   static const String applicationDetails = 'applicationDetails';
 
   /// Path pattern of an application's details, a child of the Applications
-  /// tab's branch so the tab bar stays. Account-only. Build a location with
+  /// tab's branch, shown on the root navigator so it covers the tab bar (the
+  /// MA.2 frame draws none). Account-only. Build a location with
   /// [applicationDetailsPath].
   static const String applicationDetailsPattern =
       '$applicationsPath/:$applicationIdParam';

@@ -1813,6 +1813,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get applicationsLoading => 'جارٍ تحميل طلباتك';
 
   @override
+  String get applicationsDetailLoading => 'جارٍ تحميل هذا الطلب';
+
+  @override
   String applicationsOpenUniversity(String university) {
     return 'فتح $university';
   }

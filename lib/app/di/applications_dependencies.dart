@@ -3,8 +3,11 @@ import 'package:apply_uni_app/features/applications/data/datasources/application
 import 'package:apply_uni_app/features/applications/data/repositories/applications_repository_impl.dart';
 import 'package:apply_uni_app/features/applications/domain/repositories/applications_repository.dart';
 import 'package:apply_uni_app/features/applications/domain/usecases/get_application_labels_usecase.dart';
+import 'package:apply_uni_app/features/applications/domain/usecases/get_application_usecase.dart';
 import 'package:apply_uni_app/features/applications/domain/usecases/get_applications_usecase.dart';
+import 'package:apply_uni_app/features/applications/domain/usecases/get_university_rows_usecase.dart';
 import 'package:apply_uni_app/features/applications/domain/usecases/watch_applications_changes_usecase.dart';
+import 'package:apply_uni_app/features/applications/presentation/bloc/application_details_cubit.dart';
 import 'package:apply_uni_app/features/applications/presentation/bloc/applications_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/domain/repositories/catalogue_repository.dart';
 import 'package:get_it/get_it.dart';
@@ -18,7 +21,8 @@ import 'package:get_it/get_it.dart';
 /// after documents' and before apply's (contracts/routing-and-slots.md §5;
 /// CLAUDE.md §4: the app layer composes the features). The cubit is a
 /// factory: the shell makes one per build, lazily, for a signed-in student.
-/// The details story adds its use cases and cubit here.
+/// One application's page (US2) has its own factory cubit, made by its
+/// route.
 void registerApplicationsDependencies(GetIt sl) {
   sl
     ..registerLazySingleton<ApplicationsRemoteDataSource>(
@@ -42,11 +46,25 @@ void registerApplicationsDependencies(GetIt sl) {
     ..registerLazySingleton<GetApplicationLabelsUseCase>(
       () => GetApplicationLabelsUseCase(sl<CatalogueRepository>()),
     )
+    ..registerLazySingleton<GetApplicationUseCase>(
+      () => GetApplicationUseCase(sl()),
+    )
+    ..registerLazySingleton<GetUniversityRowsUseCase>(
+      () => GetUniversityRowsUseCase(sl<CatalogueRepository>()),
+    )
     ..registerFactory<ApplicationsCubit>(
       () => ApplicationsCubit(
         getApplications: sl(),
         watchChanges: sl(),
         getLabels: sl(),
+        getConnectivity: sl(),
+      ),
+    )
+    ..registerFactory<ApplicationDetailsCubit>(
+      () => ApplicationDetailsCubit(
+        getApplication: sl(),
+        getLabels: sl(),
+        getRows: sl(),
         getConnectivity: sl(),
       ),
     );

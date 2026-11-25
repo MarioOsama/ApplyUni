@@ -439,6 +439,7 @@
   "applicationsNotFoundBody": "ربما الرابط قديم، أو أن الطلب يخص حساباً آخر.",
   "applicationsGoToApplications": "الذهاب إلى الطلبات",
   "applicationsLoading": "جارٍ تحميل طلباتك",
+  "applicationsDetailLoading": "جارٍ تحميل هذا الطلب",
   "applicationsOpenUniversity": "فتح {university}",
   "documentsTitle": "مستنداتي",
   "documentsPassport": "جواز السفر",

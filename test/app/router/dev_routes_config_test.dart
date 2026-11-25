@@ -8,16 +8,23 @@ import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
+import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/core/widgets/app_tab_bar.dart';
+import 'package:apply_uni_app/features/applications/presentation/bloc/application_details_cubit.dart';
+import 'package:apply_uni_app/features/applications/presentation/pages/application_details_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:apply_uni_app/features/not_found/presentation/pages/not_found_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mocktail/mocktail.dart';
 
+import '../../features/applications/applications_mocks.dart';
 import '../../helpers/fake_explore.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/pump_app.dart';
@@ -41,6 +48,12 @@ final List<String> _devLocations = [
   AppRoutes.devFlowPath,
   for (final tab in AppTab.values) '${tab.path}/${AppRoutes.devTabSubPath}',
 ];
+
+/// Whether [path] is under the Applications tab's one application route
+/// (`/applications/:id`), which takes any word: there it is MA.7 (spec 007),
+/// not the app's own not-found page.
+bool _isApplicationLink(String path) =>
+    path == '${AppTab.applications.path}/${AppRoutes.devTabSubPath}';
 
 /// The text the test page at [location] shows.
 String _pageText(String location) => 'page $location';
@@ -76,6 +89,8 @@ DevRoutes _testDevRoutes() => DevRoutes(
 void main() {
   // The shell builder reads its ConnectivityCubit from the service locator,
   // so each test registers a mock there and removes it after.
+  setUpAll(() => registerFallbackValue(const NoParams()));
+
   setUp(() {
     final connectivityCubit = MockConnectivityCubit();
     whenListen(
@@ -85,9 +100,24 @@ void main() {
     );
     sl.registerFactory<ConnectivityCubit>(() => connectivityCubit);
     registerFakeExplore();
+    // `/applications/<word>` builds MA.7, which makes its own cubit. The
+    // word is not a number, so no use case is ever asked.
+    final connectivity = MockGetConnectivityStatusUseCase();
+    when(
+      () => connectivity(any()),
+    ).thenAnswer((_) async => const Right(ConnectivityStatus.online));
+    sl.registerFactory<ApplicationDetailsCubit>(
+      () => ApplicationDetailsCubit(
+        getApplication: MockGetApplicationUseCase(),
+        getLabels: MockGetApplicationLabelsUseCase(),
+        getRows: MockGetUniversityRowsUseCase(),
+        getConnectivity: connectivity,
+      ),
+    );
   });
 
   tearDown(() async {
+    await sl.unregister<ApplicationDetailsCubit>();
     await sl.unregister<ConnectivityCubit>();
     await unregisterFakeExplore();
   });
@@ -112,6 +142,20 @@ void main() {
   String location(GoRouter router) =>
       router.routerDelegate.currentConfiguration.uri.path;
 
+  // A prod build has no dev routes, so a dev location is the app's
+  // NotFoundPage; under `/applications` it is MA.7, an application that
+  // can't be found, over the tabs.
+  void expectNotFound(String path) {
+    if (_isApplicationLink(path)) {
+      expect(find.byType(ApplicationDetailsPage), findsOneWidget);
+      expect(find.byType(NotFoundPage), findsNothing);
+      expect(find.byType(AppTabBar), findsNothing);
+      return;
+    }
+    expect(find.byType(NotFoundPage), findsOneWidget);
+    expect(find.byType(ShellPage), findsNothing);
+  }
+
   group('prod config (dev: null)', () {
     for (final path in _devLocations) {
       testWidgets('$path, gone to, shows NotFoundPage', (tester) async {
@@ -121,8 +165,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(location(router), path);
-        expect(find.byType(NotFoundPage), findsOneWidget);
-        expect(find.byType(ShellPage), findsNothing);
+        expectNotFound(path);
       });
 
       testWidgets('$path, as a typed location or link, shows NotFoundPage', (
@@ -134,8 +177,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(location(router), path);
-        expect(find.byType(NotFoundPage), findsOneWidget);
-        expect(find.byType(ShellPage), findsNothing);
+        expectNotFound(path);
       });
     }
 

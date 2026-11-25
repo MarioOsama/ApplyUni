@@ -2253,6 +2253,10 @@
   "@applicationsLoading": {
     "description": "What a screen reader announces while the Applications list loads (MA.4). Not shown on screen."
   },
+  "applicationsDetailLoading": "Loading this application",
+  "@applicationsDetailLoading": {
+    "description": "What a screen reader announces while one application's details load (MA.2). Not shown on screen."
+  },
   "applicationsOpenUniversity": "Open {university}",
   "@applicationsOpenUniversity": {
     "description": "What a screen reader announces for a university row on one application's details when the row opens the university (MA.2). Not shown on screen. university is its name; keep {university} unchanged.",
