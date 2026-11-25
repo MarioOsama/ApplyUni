@@ -259,6 +259,22 @@ Maro chose own code over `no_screenshot` (plan question, 2026-11-25).
   (`canLaunchUrl` first; hidden if it can't). Android: not offered (never needed).
 - Requested only when the source is tapped (FR-024).
 
+**Checked 2026-11-25 (T004).** Packages added: `file_picker 11.0.3`, `flutter_image_compress 2.5.1`,
+`image_picker 1.2.2`, `pdfx 2.11.0`. `connectivity_plus` moved from `^7.3.2` to `^7.3.1` (resolves to
+7.3.1; transitive `nm` 0.6.0 → 0.5.0 and `dbus` 0.8.0 → 0.7.15), because `file_picker` 10.3+ needs
+`dbus ^0.7.11` while `connectivity_plus` 7.3.2 needs `nm ^0.6.0` → `dbus ^0.8.0` (Maro, 2026-11-25).
+
+- **Merged manifest** (dev debug, x64): permissions `INTERNET` (the app's own manifests),
+  `ACCESS_NETWORK_STATE` (`connectivity_plus`) and `com.abeereducation.applyuni.dev.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`
+  (androidx core, added by the build). **No `CAMERA`, `READ_MEDIA_IMAGES`, `READ_EXTERNAL_STORAGE` or
+  `WRITE_EXTERNAL_STORAGE`, and no `uses-feature`.** The only addition from the new packages is a
+  `<queries>` entry for `android.intent.action.GET_CONTENT` (`file_picker`). `image_picker_android`,
+  `flutter_image_compress_common` and `pdfx` declare no permissions. The decision above holds.
+- **Minimum versions**: Android: `image_picker_android` 24, `file_picker` 21,
+  `flutter_image_compress_common` 21, `pdfx` 16; the app's `minSdk` is 24, so nothing is raised.
+  iOS: `image_picker_ios` 13.0, `pdfx` 13.0, `file_picker` 12.0, `flutter_image_compress_common` 9.0;
+  the app is 15.0, so nothing is raised.
+
 ## R12. Profile's "My documents" row
 
 - `ProfileSignOutPage` gains an optional `Widget? documentsEntry`, placed between the account card

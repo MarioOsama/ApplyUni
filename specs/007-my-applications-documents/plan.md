@@ -100,7 +100,8 @@ redactor); ~70 new strings.
 **Stack & dependencies**
 
 - [x] Pinned stack. Four packages added, each with Maro's approval (Complexity Tracking); none
-      removed or swapped.
+      removed or swapped; `connectivity_plus`'s lower bound loosened to `^7.3.1` for `file_picker`
+      (Maro, T004).
 - [x] Added by the spec that first uses them.
 
 **Architecture & state**
@@ -264,6 +265,7 @@ None open. Answered 2026-11-25 (plan):
 | Exception | Why needed | Approved |
 |---|---|---|
 | **`image_picker ^1.2.2`, `file_picker ^11.0.3`** | Camera, photo library and Files: the current set has no picker. flutter.dev (160 pts, ~6.2M dl/30 d) and victorcarreras.dev (150 pts, ~5.5M); both named in CLAUDE.md §3. Latest versions compatible with Dart 3.9.2 / Flutter 3.35.5 (newer ones need Dart ≥ 3.10) | Maro, 2026-11-25 (plan): "image_picker + file_picker" |
+| **`connectivity_plus ^7.3.2` → `^7.3.1`** (resolves 7.3.1) | `file_picker` 10.3+ (incl. the approved 11.0.3) needs `dbus ^0.7.11`; `connectivity_plus` 7.3.2 needs `nm ^0.6.0` → `dbus ^0.8.0`. Only the Linux desktop implementations use `dbus`; the app ships to Android and iOS (T004) | Maro, 2026-11-25 (implement, T004): "connectivity_plus ^7.3.1" |
 | **`flutter_image_compress ^2.5.1`** | Images from any source must be reduced under 5 MB and HEIC/WebP turned into JPG; Flutter can't encode JPEG, and the pure-Dart `image` takes seconds per 12 MP photo and has no HEIC. fluttercandies.com, 150 pts, ~1.2M dl/30 d, July 2026 | Maro, 2026-11-25 (plan) |
 | **`pdfx ^2.11.0`** | PDF preview (D.16): renders pages with the phone's own engine (PdfRenderer / PDFKit) from bytes, no bundled engine. 150 pts, ~530k dl/30 d, Aug 2026. Alternative `pdfrx` bundles PDFium (bigger app) | Maro, 2026-11-25 (plan) |
 | **Own native code for screen privacy** (Kotlin `FLAG_SECURE`, Swift cover + capture events) | FR-022a; Maro preferred it to `no_screenshot` | Maro, 2026-11-25 (plan): "Own small native code" |
