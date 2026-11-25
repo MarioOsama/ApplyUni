@@ -71,7 +71,11 @@ class ApplicationsCubit extends Cubit<ApplicationsState> {
   /// Always passes through `loading` first and never keeps older cards, so
   /// a cubit that outlived a sign-out can't show the previous student's
   /// list. Try again (MA.5, MA.6) calls it too.
-  Future<void> load() async {
+  Future<void> load() => _load(refresh: false);
+
+  // [refresh] false reads the session copy of the list when it is fresh;
+  // true always asks the server.
+  Future<void> _load({required bool refresh}) async {
     _started = true;
     final generation = ++_generation;
     emit(const ApplicationsState.loading());
@@ -79,7 +83,9 @@ class ApplicationsCubit extends Cubit<ApplicationsState> {
       if (_isCurrent(generation)) emit(const ApplicationsState.offline());
       return;
     }
-    final result = await _getApplications(const GetApplicationsParams());
+    final result = await _getApplications(
+      GetApplicationsParams(refresh: refresh),
+    );
     if (_isCurrent(generation)) _show(result, generation, keepCards: false);
   }
 
@@ -89,14 +95,16 @@ class ApplicationsCubit extends Cubit<ApplicationsState> {
   ///
   /// A pull that fails leaves the cards and signals once through
   /// `effect`; a 401 doesn't (the session handler is already taking the
-  /// student to Sign in). Called while no cards show, it does what [load]
-  /// does.
+  /// student to Sign in). Called while no cards show (empty, error or
+  /// offline), it shows what [load] shows but asks the server too: the
+  /// session copy may be an empty list that was cached before an application
+  /// was sent elsewhere.
   Future<void> refresh() => _reload();
 
   Future<void> _reload() async {
     _started = true;
     final current = state;
-    if (current is! ApplicationsLoaded) return load();
+    if (current is! ApplicationsLoaded) return _load(refresh: true);
     final generation = ++_generation;
     // The last message was shown already: a new pull starts clean.
     emit(current.copyWith(refreshing: true, effect: null));

@@ -452,6 +452,64 @@ void main() {
     });
   });
 
+  group('refresh with no cards showing', () {
+    test('from empty: loading, then loaded, asking the server', () async {
+      answerList(_ok(const []));
+      await cubit.load();
+      expect(cubit.state, const ApplicationsState.empty());
+      // An application sent elsewhere since the empty list was cached.
+      answerList(_ok([_application(1)]));
+      final states = record();
+
+      await cubit.refresh();
+      await pumpEventQueue();
+
+      expect(states.first, const ApplicationsState.loading());
+      expect(loaded(states[1]).items.single.id, 1);
+      expect(loaded(states[1]).refreshing, isFalse);
+      verify(
+        () => getApplications(const GetApplicationsParams(refresh: true)),
+      ).called(1);
+    });
+
+    test('from offline: asks the server', () async {
+      answerList(const Left(Failure.network()));
+      await cubit.load();
+      expect(cubit.state, const ApplicationsState.offline());
+      answerList(_ok([_application(1)]));
+
+      await cubit.refresh();
+
+      verify(
+        () => getApplications(const GetApplicationsParams(refresh: true)),
+      ).called(1);
+      expect(cubit.state, isA<ApplicationsLoaded>());
+    });
+
+    test('from failure: asks the server', () async {
+      answerList(const Left(Failure.server(statusCode: 500)));
+      await cubit.load();
+      expect(cubit.state, isA<ApplicationsFailure>());
+      answerList(_ok([_application(1)]));
+
+      await cubit.refresh();
+
+      verify(
+        () => getApplications(const GetApplicationsParams(refresh: true)),
+      ).called(1);
+      expect(cubit.state, isA<ApplicationsLoaded>());
+    });
+
+    test('load still reads the session copy, without refresh', () async {
+      answerList(_ok(const []));
+      await cubit.load();
+      verify(() => getApplications(const GetApplicationsParams())).called(1);
+      verifyNever(
+        () => getApplications(const GetApplicationsParams(refresh: true)),
+      );
+    });
+  });
+
   group('labels', () {
     test('arrive later and merge as each lands, in any order', () async {
       final first = Completer<Either<Failure, ApplicationLabels>>();

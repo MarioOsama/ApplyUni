@@ -459,6 +459,10 @@ void main() {
       await pumpPage(tester);
       answer(Right([_app(1)]));
       await pull(tester);
+      // Asks the server: the session copy is the empty list.
+      verify(
+        () => getApplications(const GetApplicationsParams(refresh: true)),
+      ).called(1);
       expect(find.byType(ApplicationCard), findsOneWidget);
     });
 
@@ -467,6 +471,9 @@ void main() {
       await pumpPage(tester);
       answer(Right([_app(1)]));
       await pull(tester);
+      verify(
+        () => getApplications(const GetApplicationsParams(refresh: true)),
+      ).called(1);
       expect(find.byType(ApplicationCard), findsOneWidget);
     });
   });
