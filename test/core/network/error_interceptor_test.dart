@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
@@ -9,7 +11,9 @@ import 'package:apply_uni_app/core/network/api_endpoints.dart';
 import 'package:apply_uni_app/core/network/api_response_parser.dart';
 import 'package:apply_uni_app/core/network/dio_api_client.dart';
 import 'package:apply_uni_app/core/network/dio_factory.dart';
+import 'package:apply_uni_app/core/network/interceptors/error_interceptor.dart';
 import 'package:apply_uni_app/core/network/session_expired_notifier.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -283,5 +287,73 @@ void main() {
         );
       });
     }
+  });
+
+  group('mapDioException, a dropped connection (spec 007 device finding)', () {
+    const parser = ApiResponseParser();
+    final options = RequestOptions(path: '/x');
+
+    AppException mapUnknown(Object error) => mapDioException(
+      DioException(
+        requestOptions: options,
+        error: error,
+        message: 'secret message with student@example.com',
+      ),
+      parser,
+    );
+
+    test('unknown + SocketException (broken pipe, reset) → '
+        'NetworkException, keeping only the type as cause', () {
+      final mapped = mapUnknown(const SocketException('Broken pipe'));
+
+      expect(
+        mapped,
+        isA<NetworkException>().having(
+          (e) => e.cause,
+          'cause',
+          DioExceptionType.unknown,
+        ),
+      );
+    });
+
+    test('unknown + HttpException (connection closed while receiving) → '
+        'NetworkException', () {
+      final mapped = mapUnknown(
+        const HttpException('Connection closed while receiving data'),
+      );
+
+      expect(
+        mapped,
+        isA<NetworkException>().having(
+          (e) => e.cause,
+          'cause',
+          DioExceptionType.unknown,
+        ),
+      );
+    });
+
+    test('unknown + a non-network error → UnknownException', () {
+      for (final error in <Object>[
+        const FormatException('bad'),
+        const FileSystemException('cannot read', '/tmp/a.pdf'),
+        StateError('x'),
+      ]) {
+        expect(mapUnknown(error), isA<UnknownException>(), reason: '$error');
+      }
+    });
+
+    test('a SocketException under badCertificate stays UnknownException', () {
+      expect(
+        mapDioException(
+          DioException(
+            requestOptions: options,
+            type: DioExceptionType.badCertificate,
+            error: const SocketException('x'),
+          ),
+          parser,
+        ),
+        isA<UnknownException>(),
+      );
+    });
   });
 }

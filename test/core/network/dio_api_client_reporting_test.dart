@@ -1,5 +1,6 @@
 import 'dart:async' hide TimeoutException;
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:apply_uni_app/core/config/env.dart';
@@ -39,12 +40,32 @@ FakeResponse _fromFixture(String name) {
 
 Object? _identity(Object? json) => json;
 
+/// A [FakeHttpClientAdapter] that can fail like dio's IO adapter does when
+/// the socket drops mid-request: with the raw `dart:io` error, which dio
+/// wraps as `DioExceptionType.unknown`.
+class _DroppingAdapter extends FakeHttpClientAdapter {
+  /// Thrown by the next `fetch`, when set.
+  Object? dropWith;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) {
+    final error = dropWith;
+    if (error == null) return super.fetch(options, requestStream, cancelFuture);
+    requests.add(options);
+    return Future.error(error);
+  }
+}
+
 void main() {
   late MockConnectivityService connectivity;
   late MockSecureStorageService storage;
   late MockErrorReporter reporter;
   late SessionExpiredNotifier sessionExpired;
-  late FakeHttpClientAdapter adapter;
+  late _DroppingAdapter adapter;
   late DioApiClient client;
 
   setUpAll(() => registerFallbackValue(ReportLevel.warning));
@@ -63,7 +84,7 @@ void main() {
     storage = MockSecureStorageService();
     reporter = MockErrorReporter();
     sessionExpired = SessionExpiredNotifier();
-    adapter = FakeHttpClientAdapter();
+    adapter = _DroppingAdapter();
     when(
       connectivity.currentStatus,
     ).thenAnswer((_) async => ConnectivityStatus.online);
@@ -271,6 +292,51 @@ void main() {
 
       expect(singleReport().$3['status'], 400);
     });
+  });
+
+  test(
+    'a socket dropped mid-request → a NetworkException, reported at '
+    'warning level like offline and timeouts (expected, not an error)',
+    () async {
+      adapter.dropWith = const SocketException('Broken pipe');
+
+      final thrown = await failureOf(getFiles);
+
+      expect(
+        thrown,
+        isA<NetworkException>().having(
+          (e) => e.cause,
+          'cause',
+          DioExceptionType.unknown,
+        ),
+      );
+      final (error, level, hint) = singleReport();
+      expect(error, same(thrown));
+      expect(level, ReportLevel.warning);
+      expect(hint['exception'], 'NetworkException');
+      expectNoLeak(error, hint);
+    },
+  );
+
+  test('an HttpException mid-reply → the same, a warning', () async {
+    adapter.dropWith = const HttpException(
+      'Connection closed while receiving data',
+    );
+
+    final thrown = await failureOf(getFiles);
+
+    expect(thrown, isA<NetworkException>());
+    expect(singleReport().$2, ReportLevel.warning);
+  });
+
+  test('another error under unknown (a FormatException) stays an '
+      'UnknownException, reported as an error', () async {
+    adapter.dropWith = const FormatException('bad');
+
+    final thrown = await failureOf(getFiles);
+
+    expect(thrown, isA<UnknownException>());
+    expect(singleReport().$2, ReportLevel.error);
   });
 
   test('a cancelled upload → no report', () async {

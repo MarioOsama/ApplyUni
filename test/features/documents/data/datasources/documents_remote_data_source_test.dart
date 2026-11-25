@@ -1,21 +1,48 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:apply_uni_app/core/config/env.dart';
+import 'package:apply_uni_app/core/config/flavor.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
+import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/error/exceptions.dart';
+import 'package:apply_uni_app/core/logging/redactor.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
+import 'package:apply_uni_app/core/network/api_response_parser.dart';
+import 'package:apply_uni_app/core/network/dio_api_client.dart';
+import 'package:apply_uni_app/core/network/dio_factory.dart';
 import 'package:apply_uni_app/core/network/upload_progress.dart';
 import 'package:apply_uni_app/features/documents/data/datasources/documents_remote_data_source.dart';
+import 'package:apply_uni_app/features/documents/data/upload_error_mapper.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/picked_file.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/upload_failure.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 // The real API stack over a scripted adapter (no real network, rule 9).
 import '../../../../helpers/fake_http_client_adapter.dart';
+import '../../../../helpers/mocks.dart';
 import '../../../auth/auth_api_harness.dart';
 import '../../documents_fixtures.dart';
+
+/// Fails every request with a raw `dart:io` [error], as dio's IO adapter
+/// does when the socket drops while it writes the body or reads the reply.
+class _DroppedSocketAdapter extends FakeHttpClientAdapter {
+  _DroppedSocketAdapter(this.error);
+
+  final Object error;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) => Future.error(error);
+}
 
 void main() {
   late AuthApiHarness api;
@@ -314,6 +341,76 @@ void main() {
         remote.upload(type: DocumentType.passport, file: file),
         throwsA(isA<TimeoutException>()),
       );
+    });
+
+    group('the connection drops mid-upload (a SocketException or an '
+        'HttpException from dart:io)', () {
+      // The real stack over an adapter that fails like dio's IO adapter.
+      DocumentsRemoteDataSource droppedWith(Object error) {
+        final connectivity = MockConnectivityService();
+        final storage = MockSecureStorageService();
+        when(
+          connectivity.currentStatus,
+        ).thenAnswer((_) async => ConnectivityStatus.online);
+        when(storage.readToken).thenAnswer((_) async => 'token');
+        final notifier = api.sessionExpired;
+        final dio = createApiDio(
+          env: Env.fromMap(const {
+            'FLAVOR': 'dev',
+            'API_BASE_URL': 'https://api.example.com',
+          }, expected: Flavor.dev),
+          connectivity: connectivity,
+          secureStorage: storage,
+          sessionExpired: notifier,
+          parser: const ApiResponseParser(),
+          logger: MockAppLogger(),
+          redactor: const Redactor(),
+        )..httpClientAdapter = _DroppedSocketAdapter(error);
+        return DocumentsRemoteDataSource(
+          DioApiClient(
+            dio,
+            const ApiResponseParser(),
+            reporter: const NoopErrorReporter(),
+          ),
+        );
+      }
+
+      for (final (name, error) in <(String, Object)>[
+        ('SocketException', const SocketException('Broken pipe')),
+        (
+          'HttpException',
+          const HttpException('Connection closed while receiving data'),
+        ),
+      ]) {
+        test(
+          '$name → NetworkException → the Network failure, not Server',
+          () async {
+            final file = await fileOf(FileKind.jpg, 'a.jpg');
+            final remoteDropped = droppedWith(error);
+
+            Object? thrown;
+            try {
+              await remoteDropped.upload(
+                type: DocumentType.passport,
+                file: file,
+              );
+            } on Object catch (e) {
+              thrown = e;
+            }
+
+            expect(thrown, isA<NetworkException>());
+            final attempt = uploadAttemptOf(thrown!, MockAppLogger());
+            expect(
+              attempt,
+              isA<UploadAttemptFailed>().having(
+                (a) => a.failure,
+                'failure',
+                UploadFailure.network,
+              ),
+            );
+          },
+        );
+      }
     });
   });
 }

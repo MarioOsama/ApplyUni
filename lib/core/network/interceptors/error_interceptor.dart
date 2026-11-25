@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
@@ -15,7 +16,14 @@ import 'package:dio/dio.dart';
 /// - Timeouts (connect, send, receive, transform) → [TimeoutException].
 /// - `connectionError` → [NetworkException].
 /// - `cancel` → [RequestCancelledException].
-/// - `badCertificate` and `unknown` → [UnknownException].
+/// - `unknown` whose `error` is a [SocketException] or an [HttpException]
+///   → [NetworkException]. dio's IO adapter reports a connection that drops
+///   while it writes the body or reads the reply (broken pipe, reset,
+///   "Connection closed while receiving data") as `unknown`, not as
+///   `connectionError`; to the student it is a lost connection all the same.
+///   Other `error`s (a [FileSystemException] reading an upload, a
+///   [FormatException]) are not network problems and stay below.
+/// - `badCertificate` and any other `unknown` → [UnknownException].
 ///
 /// Only the [DioExceptionType] is kept as `cause`. The exception itself, its
 /// response and its request options hold the token and the bodies, which
@@ -32,6 +40,9 @@ AppException mapDioException(DioException e, ApiResponseParser parser) {
     DioExceptionType.transformTimeout => TimeoutException(cause: e.type),
     DioExceptionType.connectionError => NetworkException(cause: e.type),
     DioExceptionType.cancel => RequestCancelledException(cause: e.type),
+    DioExceptionType.unknown
+        when error is SocketException || error is HttpException =>
+      NetworkException(cause: e.type),
     DioExceptionType.badCertificate ||
     DioExceptionType.unknown => UnknownException(cause: e.type),
   };
