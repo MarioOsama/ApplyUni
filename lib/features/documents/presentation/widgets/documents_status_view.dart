@@ -15,9 +15,10 @@ import 'package:flutter/widgets.dart';
 /// The buttons carry the icons the frames draw (upload, refresh), so it
 /// composes `AppEmptyState` without actions and adds its own button. It
 /// scrolls, even when it fits, so a pull to refresh reaches it, and scrolls
-/// instead of overflowing at large text scales. It has no side padding but
-/// the frames' extra inset: the page's body already insets it by the screen
-/// margin. The offline bar is the page's, above this.
+/// instead of overflowing at large text scales. D.6's banner, when given,
+/// comes first: a file refused on the empty screen shows it too. It has no
+/// side padding but the frames' extra inset: the page's body already insets
+/// it by the screen margin. The offline bar is the page's, above this.
 class DocumentsStatusView extends StatelessWidget {
   /// Creates the view for [state], which must be an empty [DocumentsLoaded],
   /// a [DocumentsFailure] or a [DocumentsOffline].
@@ -26,6 +27,7 @@ class DocumentsStatusView extends StatelessWidget {
     required this.onUpload,
     required this.onRetry,
     this.canUpload = true,
+    this.banner,
     super.key,
   }) : assert(
          state is DocumentsFailure ||
@@ -45,6 +47,9 @@ class DocumentsStatusView extends StatelessWidget {
 
   /// Whether D.10's button works; false while the phone is offline.
   final bool canUpload;
+
+  /// D.6's rejection banner, drawn above D.10's content; null draws none.
+  final Widget? banner;
 
   @override
   Widget build(BuildContext context) {
@@ -96,10 +101,26 @@ class DocumentsStatusView extends StatelessWidget {
             alignment: AlignmentDirectional.topCenter,
             child: Padding(
               padding: EdgeInsetsDirectional.symmetric(
-                horizontal: AppSpacing.s8,
                 vertical: AppSpacing.sectionGap,
               ),
-              child: content,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // The banner is as wide as the list's; the message has
+                  // the frames' extra inset.
+                  if (banner case final banner?) ...[
+                    banner,
+                    SizedBox(height: AppSpacing.sectionGap),
+                  ],
+                  Padding(
+                    padding: EdgeInsetsDirectional.symmetric(
+                      horizontal: AppSpacing.s8,
+                    ),
+                    child: content,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

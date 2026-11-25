@@ -8,9 +8,11 @@ import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_cubit.dart';
+import 'package:apply_uni_app/features/documents/presentation/bloc/upload_flow_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/documents_list_view.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/documents_skeleton.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/documents_status_view.dart';
+import 'package:apply_uni_app/features/documents/presentation/widgets/file_rejected_banner.dart';
 import 'package:flutter/material.dart' show RefreshIndicator;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -26,14 +28,23 @@ import 'package:go_router/go_router.dart';
 /// states with Try again. A pull reloads from the server from every state
 /// but the placeholders.
 ///
+/// Upload is also disabled while a picked file is being prepared.
+///
 /// Offline, the "You're offline" bar shows over the list too, Upload and the
 /// trash buttons are disabled, and the list stays. D.13 keeps the pinned
 /// Upload, disabled, as the frame draws it.
 ///
-/// It reads the [DocumentsCubit], already loading, and the `ConnectivityCubit`
-/// the route provides. Opening, deleting and uploading are the route's:
-/// [onOpen] (preview) and [onDelete] are null until their stories land, and
-/// then the rows are not tappable and have no trash.
+/// Uploads show in their slot's card: the running or failed row of a first
+/// file, or under the stored row while replacing. A file the phone refused
+/// shows D.6's banner at the top of the scrolling content, on the list and on
+/// the empty screen, until the next Upload tap.
+///
+/// It reads the [DocumentsCubit], already loading, the [UploadFlowCubit] for
+/// D.6, and the `ConnectivityCubit` the route provides. Opening, deleting and
+/// starting an upload are the route's: [onOpen] (preview) and [onDelete] are
+/// null until their stories land, and then the rows are not tappable and
+/// have no trash. Cancel, Retry and Close on an upload row go to the
+/// [DocumentsCubit]; a Retry with no connection says so in a snackbar.
 class DocumentsPage extends StatelessWidget {
   /// Creates the page.
   ///
@@ -65,9 +76,34 @@ class DocumentsPage extends StatelessWidget {
     }
   }
 
+  // A retry with no connection sends nothing: the note says why.
+  Future<void> _retry(BuildContext context, DocumentType type) async {
+    final sent = await context.read<DocumentsCubit>().retryUpload(type);
+    if (sent || !context.mounted) return;
+    showAppSnackbar(
+      context,
+      message: context.l10n.offlineBanner,
+      tone: AppSnackbarTone.neutral,
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      BlocBuilder<UploadFlowCubit, UploadFlowState>(builder: _page);
+
+  Widget _page(BuildContext context, UploadFlowState flow) {
     final cubit = context.read<DocumentsCubit>();
+    // D.6, owned by the flow: the last refused file, until the next Upload.
+    final rejected = flow is UploadFlowRejected ? flow : null;
+    // While a file is being prepared (a HEIC or a big photo takes seconds)
+    // Upload waits: a second flow would only be ignored.
+    final preparing = flow is UploadFlowPicking;
+    final banner = rejected == null
+        ? null
+        : FileRejectedBanner(
+            rejection: rejected.rejection,
+            name: rejected.name,
+          );
     final deviceOffline = context.select<ConnectivityCubit, bool>(
       (cubit) => cubit.state.status == ConnectivityStatus.offline,
     );
@@ -97,7 +133,7 @@ class DocumentsPage extends StatelessWidget {
               ? AppActionBar.primary(
                   label: context.l10n.documentsUpload,
                   icon: AppIcons.upload,
-                  onPressed: offline ? null : onUpload,
+                  onPressed: offline || preparing ? null : onUpload,
                 )
               : null,
           // The list and the status views scroll themselves, under the
@@ -108,21 +144,30 @@ class DocumentsPage extends StatelessWidget {
               physics: NeverScrollableScrollPhysics(),
               child: DocumentsSkeleton(),
             ),
-            DocumentsLoaded(:final status) when hasList => RefreshIndicator(
-              onRefresh: cubit.refresh,
-              child: DocumentsListView(
-                status: status,
-                offline: offline,
-                onOpen: onOpen,
-                onDelete: onDelete,
+            DocumentsLoaded(:final status, :final uploads) when hasList =>
+              RefreshIndicator(
+                onRefresh: cubit.refresh,
+                child: DocumentsListView(
+                  status: status,
+                  uploads: uploads,
+                  banner: banner,
+                  offline: offline,
+                  onCancelUpload: (type) => unawaited(cubit.cancelUpload(type)),
+                  onRetryUpload: (type) => unawaited(_retry(context, type)),
+                  onDismissUpload: (type) =>
+                      unawaited(cubit.dismissUpload(type)),
+                  onOpen: onOpen,
+                  onDelete: onDelete,
+                ),
               ),
-            ),
             _ => RefreshIndicator(
               onRefresh: cubit.refresh,
               child: DocumentsStatusView(
                 state: state,
                 onUpload: onUpload,
-                canUpload: !offline,
+                canUpload: !offline && !preparing,
+                // D.6 belongs to the lists: D.12 and D.13 have their own.
+                banner: state is DocumentsLoaded ? banner : null,
                 onRetry: () => unawaited(cubit.load()),
               ),
             ),

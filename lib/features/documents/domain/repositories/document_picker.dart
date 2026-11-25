@@ -1,0 +1,29 @@
+import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/pick_result.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/pick_source.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/picked_file.dart';
+
+/// Picks a document and makes it ready to send (spec 007, FR-013..FR-016).
+// A class, not a function, so the file preparer can implement it through
+// get_it and tests can mock it.
+abstract interface class DocumentPicker {
+  /// Lets the student choose a file from [source] for the [type] slot, then
+  /// checks it by content and size and reduces an image under the size cap.
+  ///
+  /// [currentName] is the name of the file now in that slot, when there is
+  /// one: a camera photo is named so it never equals it (a `-2` suffix).
+  /// Nothing is thrown: refusals, a denied permission and a cancel come back
+  /// as the [PickResult] cases.
+  Future<PickResult> pick(
+    PickSource source,
+    DocumentType type, {
+    String? currentName,
+  });
+
+  /// Deletes the temporary copy behind [file] and nothing else (FR-020).
+  ///
+  /// For a picked file nobody will upload, such as one that arrives after
+  /// the student left the screen. Idempotent: a file already gone is fine.
+  /// Never throws.
+  Future<void> discard(PickedFile file);
+}

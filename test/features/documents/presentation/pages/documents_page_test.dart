@@ -12,11 +12,17 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/file_rejection.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/stored_document.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/upload_failure.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/upload_job.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_cubit.dart';
+import 'package:apply_uni_app/features/documents/presentation/bloc/upload_flow_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/pages/documents_page.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/document_group.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/documents_skeleton.dart';
+import 'package:apply_uni_app/features/documents/presentation/widgets/file_rejected_banner.dart';
+import 'package:apply_uni_app/features/documents/presentation/widgets/upload_row.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
@@ -31,6 +37,9 @@ import '../../../../helpers/pump_app.dart';
 
 class _MockDocumentsCubit extends MockCubit<DocumentsState>
     implements DocumentsCubit {}
+
+class _MockUploadFlowCubit extends MockCubit<UploadFlowState>
+    implements UploadFlowCubit {}
 
 /// 120 characters, no spaces, nowhere to break (PTS).
 final String _longName = '${'x' * 116}.pdf';
@@ -96,18 +105,45 @@ Finder get _disabledTrash => find.byWidgetPredicate(
       widget.onPressed == null,
 );
 
+const _rejectedBig = UploadFlowState.rejected(
+  rejection: TooBig(8800000),
+  name: 'scan-2.pdf',
+);
+
+UploadJob _job(
+  UploadJobState state, {
+  DocumentType type = DocumentType.attachment,
+  String name = 'new-transcript.pdf',
+  double? progress,
+}) => UploadJob(type: type, fileName: name, state: state, progress: progress);
+
+DocumentsState _withUploads(
+  Map<DocumentType, UploadJob> uploads, {
+  bool offline = false,
+  DocumentsStatus status = const DocumentsStatus(complete: false),
+}) => DocumentsState.loaded(status: status, uploads: uploads, offline: offline);
+
 void main() {
   late _MockDocumentsCubit cubit;
+  late _MockUploadFlowCubit flow;
   late MockConnectivityCubit connectivity;
   late List<DocumentType> opened;
   late List<DocumentType> deleted;
   var uploads = 0;
+
+  setUpAll(() {
+    registerFallbackValue(DocumentType.passport);
+  });
 
   setUp(() {
     cubit = _MockDocumentsCubit();
     connectivity = MockConnectivityCubit();
     when(() => cubit.load()).thenAnswer((_) async {});
     when(() => cubit.refresh()).thenAnswer((_) async {});
+    when(() => cubit.retryUpload(any())).thenAnswer((_) async => true);
+    when(() => cubit.cancelUpload(any())).thenAnswer((_) async {});
+    when(() => cubit.dismissUpload(any())).thenAnswer((_) async {});
+    flow = _MockUploadFlowCubit();
     opened = [];
     deleted = [];
     uploads = 0;
@@ -132,11 +168,14 @@ void main() {
     bool withOpen = true,
     bool withDelete = true,
     Stream<DocumentsState> changes = const Stream.empty(),
+    UploadFlowState flowState = const UploadFlowState.idle(),
+    Stream<UploadFlowState> flowChanges = const Stream.empty(),
     ConnectivityStatus connection = ConnectivityStatus.online,
     Stream<ConnectivityState> connectionChanges = const Stream.empty(),
     GoRouter? router,
   }) {
     whenListen(cubit, changes, initialState: state);
+    whenListen(flow, flowChanges, initialState: flowState);
     whenListen(
       connectivity,
       connectionChanges,
@@ -168,6 +207,7 @@ void main() {
       wrap: (app) => MultiBlocProvider(
         providers: [
           BlocProvider<DocumentsCubit>.value(value: cubit),
+          BlocProvider<UploadFlowCubit>.value(value: flow),
           BlocProvider<ConnectivityCubit>.value(value: connectivity),
         ],
         child: app,
@@ -507,6 +547,361 @@ void main() {
         findsOneWidget,
       );
     });
+  });
+
+  group('uploads in D.1', () {
+    for (final locale in ComponentLayout.locales) {
+      final code = locale.languageCode;
+      final l10n = _l10n(locale);
+
+      testWidgets('a first file: the upload row stands in for the stored row '
+          'in $code', (tester) async {
+        await pumpPage(
+          tester,
+          _withUploads({
+            DocumentType.passport: _job(
+              const UploadJobUploading(),
+              type: DocumentType.passport,
+              name: 'new-passport.jpg',
+              progress: 0.62,
+            ),
+          }),
+          locale: locale,
+        );
+
+        expect(find.byType(DocumentGroup), findsOneWidget);
+        expect(find.byType(UploadRow), findsOneWidget);
+        expect(_text(ltr('new-passport.jpg')), findsOneWidget);
+        expect(
+          _text(
+            '${l10n.documentsUploading} ${ltr(l10n.documentsProgress(62))}',
+          ),
+          findsOneWidget,
+        );
+        expect(_trash, findsNothing);
+        // The list, not D.10: the privacy note and the pinned Upload show.
+        expect(_text(l10n.documentsPrivacyNote), findsOneWidget);
+        expect(_button(l10n.documentsUpload), findsOneWidget);
+      });
+
+      testWidgets('a replacement: the stored row stays and the upload row '
+          'comes under it in $code', (tester) async {
+        await pumpPage(
+          tester,
+          _withUploads(
+            {
+              DocumentType.passport: _job(
+                const UploadJobUploading(),
+                type: DocumentType.passport,
+                name: 'new-passport.jpg',
+                progress: 0.3,
+              ),
+            },
+            status: DocumentsStatus(passport: _passport(), complete: false),
+          ),
+          locale: locale,
+        );
+
+        expect(find.byType(DocumentGroup), findsOneWidget);
+        expect(find.byType(AppFileRow), findsNWidgets(2));
+        final stored = tester.getTopLeft(_text(ltr('passport.jpg')));
+        final uploading = tester.getTopLeft(_text(ltr('new-passport.jpg')));
+        expect(uploading.dy, greaterThan(stored.dy));
+      });
+    }
+
+    testWidgets('an upload with no progress yet: the bar sweeps and the label '
+        'has no number', (tester) async {
+      await pumpPage(
+        tester,
+        _withUploads({
+          DocumentType.attachment: _job(const UploadJobUploading()),
+        }),
+        settle: false,
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(
+        _text(_l10n(const Locale('en')).documentsUploading),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the close button on a running upload cancels it', (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        _withUploads({
+          DocumentType.attachment: _job(
+            const UploadJobUploading(),
+            progress: 0.5,
+          ),
+        }),
+      );
+
+      await tester.tap(find.byIcon(AppIcons.x));
+
+      verify(() => cubit.cancelUpload(DocumentType.attachment)).called(1);
+      verifyNever(() => cubit.dismissUpload(any()));
+    });
+
+    testWidgets('a failed upload: Retry sends it again, the close button '
+        'removes the row', (tester) async {
+      await pumpPage(
+        tester,
+        _withUploads({
+          DocumentType.attachment: _job(
+            const UploadJobFailed(UploadFailure.network),
+            progress: 0.4,
+          ),
+        }),
+      );
+      final l10n = _l10n(const Locale('en'));
+      expect(_text(l10n.documentsFailedNetwork), findsOneWidget);
+
+      await tester.tap(_text(l10n.documentsRetry));
+      await tester.pump();
+      await tester.tap(find.byIcon(AppIcons.x));
+
+      verify(() => cubit.retryUpload(DocumentType.attachment)).called(1);
+      verify(() => cubit.dismissUpload(DocumentType.attachment)).called(1);
+      expect(_text(l10n.offlineBanner), findsNothing);
+    });
+
+    testWidgets('Retry while offline sends nothing and says so in a '
+        'snackbar', (tester) async {
+      when(() => cubit.retryUpload(any())).thenAnswer((_) async => false);
+      await pumpPage(
+        tester,
+        _withUploads({
+          DocumentType.attachment: _job(
+            const UploadJobFailed(UploadFailure.network),
+          ),
+        }, offline: true),
+        connection: ConnectivityStatus.offline,
+      );
+      final l10n = _l10n(const Locale('en'));
+
+      await tester.tap(_text(l10n.documentsRetry));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      verify(() => cubit.retryUpload(DocumentType.attachment)).called(1);
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: _text(l10n.offlineBanner),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a cancelled job with nothing stored leaves D.10, not an '
+        'empty group', (tester) async {
+      await pumpPage(
+        tester,
+        _withUploads({
+          DocumentType.attachment: _job(const UploadJobCancelled()),
+        }),
+      );
+
+      expect(find.byType(UploadRow), findsNothing);
+      expect(find.byType(DocumentGroup), findsNothing);
+      expect(
+        _text(_l10n(const Locale('en')).documentsEmptyTitle),
+        findsOneWidget,
+      );
+    });
+
+    for (final locale in ComponentLayout.locales) {
+      testWidgets('PTS: a 120-character name, running, failed and '
+          'replacing, in ${locale.languageCode}: no overflow', (tester) async {
+        for (final state in [
+          _withUploads({
+            DocumentType.attachment: _job(
+              const UploadJobUploading(),
+              name: _longName,
+              progress: 0.5,
+            ),
+          }),
+          _withUploads({
+            DocumentType.attachment: _job(
+              const UploadJobFailed(UploadFailure.tooLarge),
+              name: _longName,
+              progress: 0.5,
+            ),
+          }),
+          _withUploads(
+            {
+              DocumentType.passport: _job(
+                const UploadJobUploading(),
+                type: DocumentType.passport,
+                name: _longName,
+                progress: 0.5,
+              ),
+            },
+            status: DocumentsStatus(
+              passport: _passport(name: _longName),
+              complete: false,
+            ),
+          ),
+        ]) {
+          await pumpPage(
+            tester,
+            state,
+            locale: locale,
+            size: ComponentLayout.smallSize,
+            textScale: ComponentLayout.largeTextScale,
+          );
+          expectNoOverflow(tester);
+        }
+      });
+    }
+  });
+
+  group('Upload while a file is being prepared', () {
+    const picking = UploadFlowState.picking(type: DocumentType.passport);
+
+    testWidgets('the pinned Upload on D.1 is disabled, and enabled again '
+        'after', (tester) async {
+      final l10n = _l10n(const Locale('en'));
+      final flowStates = StreamController<UploadFlowState>();
+      addTearDown(flowStates.close);
+      await pumpPage(
+        tester,
+        _both(),
+        flowState: picking,
+        flowChanges: flowStates.stream,
+      );
+      expect(_enabled(tester, _button(l10n.documentsUpload)), isFalse);
+
+      flowStates.add(const UploadFlowState.idle());
+      await tester.pumpAndSettle();
+      expect(_enabled(tester, _button(l10n.documentsUpload)), isTrue);
+    });
+
+    testWidgets("D.10's Upload is disabled too", (tester) async {
+      await pumpPage(tester, _empty, flowState: picking);
+
+      expect(
+        _enabled(tester, _button(_l10n(const Locale('en')).documentsUpload)),
+        isFalse,
+      );
+    });
+
+    testWidgets('no other flow state disables it', (tester) async {
+      for (final state in const [
+        UploadFlowState.idle(),
+        UploadFlowState.typePicker(disabled: {}),
+        UploadFlowState.started(type: DocumentType.passport),
+        UploadFlowState.offline(),
+      ]) {
+        await pumpPage(tester, _both(), flowState: state);
+        expect(
+          _enabled(tester, _button(_l10n(const Locale('en')).documentsUpload)),
+          isTrue,
+        );
+      }
+    });
+  });
+
+  group('D.6: the rejection banner', () {
+    for (final locale in ComponentLayout.locales) {
+      final code = locale.languageCode;
+      final l10n = _l10n(locale);
+
+      testWidgets('on D.1, above the first group, in $code', (tester) async {
+        await pumpPage(
+          tester,
+          _both(),
+          locale: locale,
+          flowState: _rejectedBig,
+        );
+
+        expect(find.byType(FileRejectedBanner), findsOneWidget);
+        expect(_text(l10n.documentsRejectedBigTitle), findsOneWidget);
+        final banner = tester.getTopLeft(find.byType(FileRejectedBanner));
+        final group = tester.getTopLeft(_text(l10n.documentsPassport));
+        expect(banner.dy, lessThan(group.dy));
+      });
+
+      testWidgets('on D.10, so a first refused file shows it too, in $code', (
+        tester,
+      ) async {
+        await pumpPage(
+          tester,
+          _empty,
+          locale: locale,
+          flowState: _rejectedBig,
+        );
+
+        expect(find.byType(FileRejectedBanner), findsOneWidget);
+        expect(_text(l10n.documentsEmptyTitle), findsOneWidget);
+        final banner = tester.getTopLeft(find.byType(FileRejectedBanner));
+        final title = tester.getTopLeft(_text(l10n.documentsEmptyTitle));
+        expect(banner.dy, lessThan(title.dy));
+      });
+    }
+
+    testWidgets('each wording of the flow state reaches the banner', (
+      tester,
+    ) async {
+      final l10n = _l10n(const Locale('en'));
+      final cases = {
+        const UploadFlowState.rejected(
+          rejection: UnsupportedType(),
+          name: 'x.txt',
+        ): l10n.documentsRejectedTypeTitle,
+        const UploadFlowState.rejected(
+          rejection: Unusable(),
+          name: 'x.jpg',
+        ): l10n.documentsRejectedUnusableTitle,
+      };
+      for (final MapEntry(key: state, value: title) in cases.entries) {
+        await pumpPage(tester, _both(), flowState: state);
+        expect(_text(title), findsOneWidget);
+      }
+    });
+
+    testWidgets('no banner in any other flow state', (tester) async {
+      for (final state in const [
+        UploadFlowState.idle(),
+        UploadFlowState.typePicker(disabled: {}),
+        UploadFlowState.started(type: DocumentType.passport),
+        UploadFlowState.offline(),
+      ]) {
+        await pumpPage(tester, _both(), flowState: state);
+        expect(find.byType(FileRejectedBanner), findsNothing);
+      }
+    });
+
+    testWidgets('not over the error state', (tester) async {
+      await pumpPage(tester, _failure, flowState: _rejectedBig);
+
+      expect(find.byType(FileRejectedBanner), findsNothing);
+    });
+
+    for (final locale in ComponentLayout.locales) {
+      testWidgets('PTS: a 120-character file name on D.1 and D.10 in '
+          '${locale.languageCode}: no overflow', (tester) async {
+        for (final state in [_both(), _empty]) {
+          await pumpPage(
+            tester,
+            state,
+            locale: locale,
+            size: ComponentLayout.smallSize,
+            textScale: ComponentLayout.largeTextScale,
+            flowState: UploadFlowState.rejected(
+              rejection: const TooBig(8800000),
+              name: _longName,
+            ),
+          );
+          expectNoOverflow(tester);
+        }
+      });
+    }
   });
 
   group('pull to refresh', () {

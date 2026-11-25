@@ -37,7 +37,9 @@ sealed class DocumentsState with _$DocumentsState {
 /// What D.10 asks of a loaded list.
 extension DocumentsLoadedX on DocumentsLoaded {
   /// Whether there is nothing to list: both slots empty and no upload in
-  /// progress (D.10).
+  /// progress (D.10). A cancelled job is on its way out and doesn't count.
   bool get isEmpty =>
-      status.passport == null && status.attachment == null && uploads.isEmpty;
+      status.passport == null &&
+      status.attachment == null &&
+      uploads.values.every((job) => job.state is UploadJobCancelled);
 }

@@ -28,11 +28,20 @@ import 'package:apply_uni_app/features/documents/domain/entities/document_type.d
 import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/stored_document.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/upload_failure.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/upload_job.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/cancel_upload_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/discard_picked_file_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/dismiss_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/pick_document_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/retry_upload_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/start_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/watch_documents_status_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/watch_uploads_usecase.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_summary_cubit.dart';
+import 'package:apply_uni_app/features/documents/presentation/bloc/upload_flow_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/pages/documents_page.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/documents_entry_row.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
@@ -53,6 +62,20 @@ import '../../helpers/no_applications.dart';
 import '../../helpers/pump_app.dart';
 
 class _MockGetStatus extends Mock implements GetDocumentsStatusUseCase {}
+
+class _MockWatchUploads extends Mock implements WatchUploadsUseCase {}
+
+class _MockPick extends Mock implements PickDocumentUseCase {}
+
+class _MockDiscard extends Mock implements DiscardPickedFileUseCase {}
+
+class _MockStart extends Mock implements StartUploadUseCase {}
+
+class _MockRetry extends Mock implements RetryUploadUseCase {}
+
+class _MockCancel extends Mock implements CancelUploadUseCase {}
+
+class _MockDismiss extends Mock implements DismissUploadUseCase {}
 
 class _MockWatchStatus extends Mock implements WatchDocumentsStatusUseCase {}
 
@@ -80,6 +103,7 @@ void main() {
   late _MockWatchStatus watchStatus;
   late StreamController<DocumentsStatus> statusChanges;
   late int summaryCubitsMade;
+  late StreamController<Map<DocumentType, UploadJob>> uploadChanges;
 
   setUpAll(() {
     registerFallbackValue(const NoParams());
@@ -106,6 +130,16 @@ void main() {
     when(() => getStatus(any())).thenAnswer((_) async => const Right(_both));
     watchStatus = _MockWatchStatus();
     when(() => watchStatus(any())).thenAnswer((_) => statusChanges.stream);
+    // No upload in flight until a test adds one.
+    uploadChanges = StreamController<Map<DocumentType, UploadJob>>.broadcast();
+    addTearDown(uploadChanges.close);
+    final watchUploads = _MockWatchUploads();
+    Stream<Map<DocumentType, UploadJob>> uploadsThenChanges() async* {
+      yield const <DocumentType, UploadJob>{};
+      yield* uploadChanges.stream;
+    }
+
+    when(() => watchUploads(any())).thenAnswer((_) => uploadsThenChanges());
     final watchConnectivity = MockWatchConnectivityUseCase();
     when(
       () => watchConnectivity(any()),
@@ -115,15 +149,26 @@ void main() {
       () => getConnectivity(any()),
     ).thenAnswer((_) async => const Right(ConnectivityStatus.online));
 
-    sl.registerFactory<DocumentsCubit>(
-      () => DocumentsCubit(
-        getStatus: getStatus,
-        watchStatus: watchStatus,
-        watchUploads: const WatchUploadsUseCase(),
-        watchConnectivity: watchConnectivity,
-        getConnectivity: getConnectivity,
-      ),
-    );
+    sl
+      ..registerFactory<DocumentsCubit>(
+        () => DocumentsCubit(
+          getStatus: getStatus,
+          watchStatus: watchStatus,
+          watchUploads: watchUploads,
+          retryUpload: _MockRetry(),
+          cancelUpload: _MockCancel(),
+          dismissUpload: _MockDismiss(),
+          watchConnectivity: watchConnectivity,
+          getConnectivity: getConnectivity,
+        ),
+      )
+      ..registerFactory<UploadFlowCubit>(
+        () => UploadFlowCubit(
+          pickDocument: _MockPick(),
+          startUpload: _MockStart(),
+          discardPickedFile: _MockDiscard(),
+        ),
+      );
     summaryCubitsMade = 0;
     sl.registerFactory<DocumentsSummaryCubit>(() {
       summaryCubitsMade++;
@@ -301,5 +346,57 @@ void main() {
     expect(find.text(_en.documentsTitle), findsNothing);
     expect(summaryCubitsMade, 0);
     verifyNever(() => getStatus(any()));
+  });
+
+  testWidgets('Upload opens D.2 with both types; a dismissed sheet returns '
+      'to idle, so Upload opens it again', (tester) async {
+    await pumpRouter(tester);
+    await go(tester, '/documents');
+
+    await tester.tap(find.text(_en.documentsUpload));
+    await tester.pumpAndSettle();
+    expect(find.text(_en.documentsPickTypeTitle), findsOneWidget);
+    expect(find.text(_en.documentsPassportHint), findsOneWidget);
+    expect(find.text(_en.documentsAttachmentHint), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel(_en.actionClose));
+    await tester.pumpAndSettle();
+    expect(find.text(_en.documentsPickTypeTitle), findsNothing);
+
+    await tester.tap(find.text(_en.documentsUpload));
+    await tester.pumpAndSettle();
+    expect(find.text(_en.documentsPickTypeTitle), findsOneWidget);
+  });
+
+  testWidgets('D.2 disables a type with an upload under way, not a failed '
+      'one', (tester) async {
+    await pumpRouter(tester);
+    await go(tester, '/documents');
+    uploadChanges.add({
+      DocumentType.passport: const UploadJob(
+        type: DocumentType.passport,
+        fileName: 'new-passport.jpg',
+        state: UploadJobUploading(),
+        progress: 0.5,
+      ),
+      DocumentType.attachment: const UploadJob(
+        type: DocumentType.attachment,
+        fileName: 'new.pdf',
+        state: UploadJobFailed(UploadFailure.network),
+      ),
+    });
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(_en.documentsUpload));
+    await tester.pumpAndSettle();
+
+    // The passport row says "Uploading…" under its name; the failed
+    // attachment still shows its hint.
+    final sheet = find.byType(AppPickerSheet<DocumentType>);
+    expect(
+      find.descendant(of: sheet, matching: find.text(_en.documentsUploading)),
+      findsOneWidget,
+    );
+    expect(find.text(_en.documentsAttachmentHint), findsOneWidget);
   });
 }

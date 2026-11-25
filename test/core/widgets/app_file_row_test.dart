@@ -386,6 +386,66 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets('a semanticLabel is announced instead of the name and the '
+        'progress label; cancel keeps its own label', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpComponent(
+        tester,
+        (context) => AppFileRow.uploading(
+          name: _name,
+          kind: AppFileKind.pdf,
+          progress: 0.42,
+          progressLabel: 'Uploading… 42%',
+          onCancel: () {},
+          cancelLabel: 'Cancel $_name',
+          semanticLabel: 'Uploading $_name, 42 percent',
+        ),
+      );
+      expect(find.bySemanticsLabel('Uploading $_name, 42 percent'), findsOne);
+      // The visible texts are no longer announced on their own.
+      expect(find.bySemanticsLabel(RegExp('^Uploading… 42%')), findsNothing);
+      expect(find.bySemanticsLabel(ltr(_name)), findsNothing);
+      expect(find.bySemanticsLabel('Cancel $_name'), findsOne);
+      // The texts are still drawn.
+      expect(find.text('Uploading… 42%'), findsOneWidget);
+      expect(find.text(ltr(_name)), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('without a semanticLabel the visible texts are announced', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpComponent(
+        tester,
+        (context) => _uploading(context, progressLabel: 'Uploading… 42%'),
+      );
+      expect(find.bySemanticsLabel(RegExp('Uploading… 42%')), findsOne);
+      semantics.dispose();
+    });
+
+    testWidgets('a semanticLabel keeps the layout clean in en and ar', (
+      tester,
+    ) async {
+      await forEachLayout(
+        tester,
+        (context) => AppFileRow.uploading(
+          name: _longName,
+          kind: AppFileKind.pdf,
+          progress: 0.5,
+          progressLabel: '50%',
+          onCancel: () {},
+          cancelLabel: context.l10n.documentsCancelUploadLabel(_longName),
+          semanticLabel: context.l10n.documentsUploadingLabel(_longName, 50),
+        ),
+        layouts: _smallest,
+        (_) {
+          expectNoOverflow(tester);
+          expectMinTapTarget(tester, _button(AppIcons.x));
+        },
+      );
+    });
+
     testWidgets('a 120-character name does not overflow', (tester) async {
       await forEachLayout(
         tester,

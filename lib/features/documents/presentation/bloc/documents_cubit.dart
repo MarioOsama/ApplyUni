@@ -8,7 +8,11 @@ import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/upload_job.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/cancel_upload_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/dismiss_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/retry_upload_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/upload_type_params.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/watch_documents_status_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/watch_uploads_usecase.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_state.dart';
@@ -27,6 +31,10 @@ export 'documents_state.dart';
 /// from [WatchConnectivityUseCase] sets `offline`, which only disables
 /// uploading and deleting: coming back online does not reload.
 ///
+/// [retryUpload], [cancelUpload] and [dismissUpload] act on a slot's upload
+/// row; the state follows through the uploads stream, never from their
+/// results.
+///
 /// A status that arrives while the state is `failure` or `offline` shows
 /// the list: it is fresh data from the server, so it beats the error. While
 /// the state is `loading` it is ignored; the load's own answer follows.
@@ -36,9 +44,15 @@ class DocumentsCubit extends Cubit<DocumentsState> {
     required GetDocumentsStatusUseCase getStatus,
     required WatchDocumentsStatusUseCase watchStatus,
     required WatchUploadsUseCase watchUploads,
+    required RetryUploadUseCase retryUpload,
+    required CancelUploadUseCase cancelUpload,
+    required DismissUploadUseCase dismissUpload,
     required WatchConnectivityUseCase watchConnectivity,
     required GetConnectivityStatusUseCase getConnectivity,
   }) : _getStatus = getStatus,
+       _retryUpload = retryUpload,
+       _cancelUpload = cancelUpload,
+       _dismissUpload = dismissUpload,
        _getConnectivity = getConnectivity,
        super(const DocumentsState.loading()) {
     _subscriptions = [
@@ -49,6 +63,9 @@ class DocumentsCubit extends Cubit<DocumentsState> {
   }
 
   final GetDocumentsStatusUseCase _getStatus;
+  final RetryUploadUseCase _retryUpload;
+  final CancelUploadUseCase _cancelUpload;
+  final DismissUploadUseCase _dismissUpload;
   final GetConnectivityStatusUseCase _getConnectivity;
   late final List<StreamSubscription<Object?>> _subscriptions;
 
@@ -113,6 +130,26 @@ class DocumentsCubit extends Cubit<DocumentsState> {
     );
     if (!_isCurrent(generation)) return;
     if (result case Right(value: final status)) emit(_loaded(status));
+  }
+
+  /// Sends the failed [type] upload again (D.5's Retry).
+  ///
+  /// Returns false, and sends nothing, while the phone is offline: the page
+  /// says so in a snackbar, and the failed row stays for a later try.
+  Future<bool> retryUpload(DocumentType type) async {
+    if (_offline || await _isOffline()) return false;
+    await _retryUpload(UploadTypeParams(type));
+    return true;
+  }
+
+  /// Stops the [type] upload under way (D.4's close button).
+  Future<void> cancelUpload(DocumentType type) async {
+    await _cancelUpload(UploadTypeParams(type));
+  }
+
+  /// Removes the failed [type] row (D.5's close button).
+  Future<void> dismissUpload(DocumentType type) async {
+    await _dismissUpload(UploadTypeParams(type));
   }
 
   DocumentsLoaded _loaded(DocumentsStatus status) =>

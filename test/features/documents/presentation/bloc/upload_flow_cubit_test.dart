@@ -1,0 +1,479 @@
+import 'dart:async';
+
+import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/file_rejection.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/pick_result.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/pick_source.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/picked_file.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/upload_start_result.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/discard_picked_file_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/pick_document_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/start_upload_usecase.dart';
+import 'package:apply_uni_app/features/documents/presentation/bloc/upload_flow_cubit.dart';
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockPick extends Mock implements PickDocumentUseCase {}
+
+class _MockDiscard extends Mock implements DiscardPickedFileUseCase {}
+
+class _MockStart extends Mock implements StartUploadUseCase {}
+
+const _secretFile = PickedFile(
+  name: 'secret-passport.jpg',
+  lengthInBytes: 10,
+  kind: FileKind.jpg,
+  path: '/tmp/secret-passport.jpg',
+);
+
+const _pickPassport = PickDocumentParams(
+  PickSource.files,
+  DocumentType.passport,
+);
+
+void main() {
+  late _MockPick pick;
+  late _MockStart start;
+  late _MockDiscard discard;
+
+  setUpAll(() {
+    registerFallbackValue(_pickPassport);
+    registerFallbackValue(_secretFile);
+    registerFallbackValue(
+      const StartUploadParams(DocumentType.passport, _secretFile),
+    );
+  });
+
+  setUp(() {
+    pick = _MockPick();
+    start = _MockStart();
+    discard = _MockDiscard();
+    when(() => discard(any())).thenAnswer((_) async => const Right(unit));
+  });
+
+  UploadFlowCubit build() => UploadFlowCubit(
+    pickDocument: pick,
+    startUpload: start,
+    discardPickedFile: discard,
+  );
+
+  void picks(PickResult result) => when(
+    () => pick(any()),
+  ).thenAnswer((_) async => Right(result));
+
+  void starts(UploadStartResult result) => when(
+    () => start(any()),
+  ).thenAnswer((_) async => Right(result));
+
+  test('starts idle', () => expect(build().state, const UploadFlowIdle()));
+
+  group('opening the type sheet', () {
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'begin opens D.2 with the running types disabled',
+      build: build,
+      act: (cubit) => cubit.begin({DocumentType.passport}),
+      expect: () => [
+        const UploadFlowState.typePicker(disabled: {DocumentType.passport}),
+      ],
+    );
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'a double begin opens one sheet',
+      build: build,
+      act: (cubit) => cubit
+        ..begin({})
+        ..begin({DocumentType.attachment}),
+      expect: () => [const UploadFlowState.typePicker(disabled: {})],
+    );
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'dismissing D.2 returns to idle, and begin works again',
+      build: build,
+      act: (cubit) => cubit
+        ..begin({})
+        ..typeChosen(null)
+        ..begin({}),
+      expect: () => [
+        const UploadFlowState.typePicker(disabled: {}),
+        const UploadFlowState.idle(),
+        const UploadFlowState.typePicker(disabled: {}),
+      ],
+    );
+  });
+
+  group('choosing a type', () {
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'an empty slot goes straight to D.3',
+      build: build,
+      act: (cubit) => cubit
+        ..begin({})
+        ..typeChosen(DocumentType.passport),
+      skip: 1,
+      expect: () => [
+        const UploadFlowState.sourcePicker(type: DocumentType.passport),
+      ],
+    );
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'a filled attachment asks D.9 first (both types are asked)',
+      build: build,
+      act: (cubit) => cubit
+        ..begin({})
+        ..typeChosen(DocumentType.attachment, currentName: 'old.pdf'),
+      skip: 1,
+      expect: () => [
+        const UploadFlowState.confirmReplace(
+          type: DocumentType.attachment,
+          currentName: 'old.pdf',
+        ),
+      ],
+    );
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'a stale type answer, with no D.2 open, is ignored',
+      build: build,
+      act: (cubit) => cubit.typeChosen(DocumentType.passport),
+      expect: () => <UploadFlowState>[],
+    );
+  });
+
+  group('the replace question', () {
+    UploadFlowCubit atReplace() => build()
+      ..begin({})
+      ..typeChosen(DocumentType.passport, currentName: 'old.jpg');
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'Replace goes to D.3, remembering the current name',
+      build: atReplace,
+      act: (cubit) => cubit.replaceAnswered(true),
+      expect: () => [
+        const UploadFlowState.sourcePicker(
+          type: DocumentType.passport,
+          currentName: 'old.jpg',
+        ),
+      ],
+    );
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      '"Keep the current one" ends the flow: nothing is picked or sent',
+      build: atReplace,
+      act: (cubit) => cubit.replaceAnswered(false),
+      expect: () => [const UploadFlowState.idle()],
+      verify: (_) {
+        verifyNever(() => pick(any()));
+        verifyNever(() => start(any()));
+      },
+    );
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'dismissing D.9 ends the flow, and begin works again',
+      build: atReplace,
+      act: (cubit) => cubit
+        ..replaceAnswered(null)
+        ..begin({}),
+      expect: () => [
+        const UploadFlowState.idle(),
+        const UploadFlowState.typePicker(disabled: {}),
+      ],
+      verify: (_) {
+        verifyNever(() => pick(any()));
+        verifyNever(() => start(any()));
+      },
+    );
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'a stale answer, with no D.9 open, is ignored',
+      build: build,
+      act: (cubit) => cubit.replaceAnswered(true),
+      expect: () => <UploadFlowState>[],
+    );
+  });
+
+  group("skipReplace (the preview's Replace)", () {
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'goes straight to D.3',
+      build: build,
+      act: (cubit) =>
+          cubit.skipReplace(DocumentType.passport, currentName: 'old.jpg'),
+      expect: () => [
+        const UploadFlowState.sourcePicker(
+          type: DocumentType.passport,
+          currentName: 'old.jpg',
+        ),
+      ],
+    );
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'is ignored while a sheet is open',
+      build: build,
+      act: (cubit) => cubit
+        ..begin({})
+        ..skipReplace(DocumentType.passport),
+      expect: () => [const UploadFlowState.typePicker(disabled: {})],
+    );
+  });
+
+  group('choosing a source', () {
+    UploadFlowCubit atSource([String? currentName]) =>
+        build()..skipReplace(DocumentType.passport, currentName: currentName);
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'dismissing D.3 returns to idle, and begin works again',
+      build: atSource,
+      act: (cubit) async {
+        await cubit.sourceChosen(null);
+        cubit.begin({});
+      },
+      expect: () => [
+        const UploadFlowState.idle(),
+        const UploadFlowState.typePicker(disabled: {}),
+      ],
+    );
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'a picked file starts the upload under its type',
+      setUp: () {
+        picks(const Picked(_secretFile));
+        starts(UploadStartResult.started);
+      },
+      build: () => atSource('old.jpg'),
+      act: (cubit) => cubit.sourceChosen(PickSource.files),
+      expect: () => [
+        const UploadFlowState.picking(type: DocumentType.passport),
+        const UploadFlowState.started(type: DocumentType.passport),
+      ],
+      verify: (_) {
+        verify(
+          () => pick(
+            const PickDocumentParams(
+              PickSource.files,
+              DocumentType.passport,
+              currentName: 'old.jpg',
+            ),
+          ),
+        ).called(1);
+        verify(
+          () => start(
+            const StartUploadParams(DocumentType.passport, _secretFile),
+          ),
+        ).called(1);
+      },
+    );
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'no connection: offline',
+      setUp: () {
+        picks(const Picked(_secretFile));
+        starts(UploadStartResult.offline);
+      },
+      build: atSource,
+      act: (cubit) => cubit.sourceChosen(PickSource.camera),
+      skip: 1,
+      expect: () => [const UploadFlowState.offline()],
+    );
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'a job already running there: back to idle, nothing more',
+      setUp: () {
+        picks(const Picked(_secretFile));
+        starts(UploadStartResult.busy);
+      },
+      build: atSource,
+      act: (cubit) => cubit.sourceChosen(PickSource.photos),
+      skip: 1,
+      expect: () => [const UploadFlowState.idle()],
+    );
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'a refused file: rejected, with the reason and the name; nothing is '
+      'started',
+      setUp: () => picks(const Rejected(TooBig(20), 'big.pdf')),
+      build: atSource,
+      act: (cubit) => cubit.sourceChosen(PickSource.files),
+      skip: 1,
+      expect: () => [
+        const UploadFlowState.rejected(
+          rejection: TooBig(20),
+          name: 'big.pdf',
+        ),
+      ],
+      verify: (_) => verifyNever(() => start(any())),
+    );
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'a denied permission: accessDenied with the source and the type',
+      setUp: () => picks(const AccessDenied(PickSource.camera)),
+      build: atSource,
+      act: (cubit) => cubit.sourceChosen(PickSource.camera),
+      skip: 1,
+      expect: () => [
+        const UploadFlowState.accessDenied(
+          source: PickSource.camera,
+          type: DocumentType.passport,
+        ),
+      ],
+      verify: (_) => verifyNever(() => start(any())),
+    );
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'leaving the picker without a file: idle, nothing is started',
+      setUp: () => picks(const PickCancelled()),
+      build: atSource,
+      act: (cubit) => cubit.sourceChosen(PickSource.files),
+      skip: 1,
+      expect: () => [const UploadFlowState.idle()],
+      verify: (_) => verifyNever(() => start(any())),
+    );
+
+    test(
+      'a double answer picks once, and begin is ignored meanwhile',
+      () async {
+        final gate = Completer<PickResult>();
+        when(
+          () => pick(any()),
+        ).thenAnswer((_) async => Right(await gate.future));
+        starts(UploadStartResult.started);
+        final cubit = atSource();
+
+        final first = cubit.sourceChosen(PickSource.files);
+        await cubit.sourceChosen(PickSource.files);
+        cubit
+          ..begin({})
+          ..skipReplace(DocumentType.attachment);
+        expect(
+          cubit.state,
+          const UploadFlowState.picking(type: DocumentType.passport),
+        );
+
+        gate.complete(const PickCancelled());
+        await first;
+
+        verify(() => pick(any())).called(1);
+        expect(cubit.state, const UploadFlowState.idle());
+        await cubit.close();
+      },
+    );
+  });
+
+  group('the resting states accept a new start', () {
+    for (final (name, setup) in <(String, void Function())>[
+      ('rejected', () => picks(const Rejected(UnsupportedType(), 'x.txt'))),
+      ('accessDenied', () => picks(const AccessDenied(PickSource.photos))),
+      (
+        'offline',
+        () {
+          picks(const Picked(_secretFile));
+          starts(UploadStartResult.offline);
+        },
+      ),
+      (
+        'started',
+        () {
+          picks(const Picked(_secretFile));
+          starts(UploadStartResult.started);
+        },
+      ),
+    ]) {
+      test('begin after $name opens D.2 again', () async {
+        setup();
+        final cubit = build()..skipReplace(DocumentType.passport);
+        await cubit.sourceChosen(PickSource.files);
+        expect(cubit.state.isOpen, isFalse);
+        expect(cubit.state, isNot(const UploadFlowIdle()));
+
+        cubit.begin({});
+
+        expect(cubit.state, const UploadFlowState.typePicker(disabled: {}));
+        await cubit.close();
+      });
+    }
+
+    test('skipReplace after a rejection opens D.3', () async {
+      picks(const Rejected(UnsupportedType(), 'x.txt'));
+      final cubit = build()..skipReplace(DocumentType.passport);
+      await cubit.sourceChosen(PickSource.files);
+
+      cubit.skipReplace(DocumentType.attachment);
+
+      expect(
+        cubit.state,
+        const UploadFlowState.sourcePicker(type: DocumentType.attachment),
+      );
+      await cubit.close();
+    });
+  });
+
+  test('closing during a pick: a file that arrives is discarded once and '
+      'never started', () async {
+    final gate = Completer<PickResult>();
+    when(
+      () => pick(any()),
+    ).thenAnswer((_) async => Right(await gate.future));
+    final cubit = build()..skipReplace(DocumentType.passport);
+    final answer = cubit.sourceChosen(PickSource.files);
+    await cubit.close();
+
+    gate.complete(const Picked(_secretFile));
+    await answer;
+
+    verify(() => discard(_secretFile)).called(1);
+    verifyNever(() => start(any()));
+  });
+
+  test('closing during a pick: a refusal or a cancel has nothing to '
+      'discard', () async {
+    for (final result in <PickResult>[
+      const Rejected(UnsupportedType(), 'x.txt'),
+      const PickCancelled(),
+      const AccessDenied(PickSource.camera),
+    ]) {
+      final gate = Completer<PickResult>();
+      when(
+        () => pick(any()),
+      ).thenAnswer((_) async => Right(await gate.future));
+      final cubit = build()..skipReplace(DocumentType.passport);
+      final answer = cubit.sourceChosen(PickSource.files);
+      await cubit.close();
+
+      gate.complete(result);
+      await answer;
+    }
+
+    verifyNever(() => discard(any()));
+    verifyNever(() => start(any()));
+  });
+
+  test(
+    'an open cubit never discards a picked file: the store owns it',
+    () async {
+      picks(const Picked(_secretFile));
+      starts(UploadStartResult.started);
+      final cubit = build()..skipReplace(DocumentType.passport);
+
+      await cubit.sourceChosen(PickSource.files);
+
+      verifyNever(() => discard(any()));
+      await cubit.close();
+    },
+  );
+
+  test('the states print no file name', () {
+    expect(
+      const UploadFlowState.rejected(
+        rejection: UnsupportedType(),
+        name: 'secret.pdf',
+      ).toString(),
+      isNot(contains('secret')),
+    );
+    expect(
+      const UploadFlowState.confirmReplace(
+        type: DocumentType.passport,
+        currentName: 'secret.jpg',
+      ).toString(),
+      isNot(contains('secret')),
+    );
+  });
+}

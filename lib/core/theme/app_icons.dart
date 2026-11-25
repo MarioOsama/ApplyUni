@@ -244,6 +244,16 @@ abstract final class AppIcons {
   /// (spec 007, MA.7).
   static const IconData fileSearch = IconData(0xe0cf, fontFamily: _family);
 
+  /// Lucide `id-card` (U+E61B): the Passport choice and its replace sheet
+  /// (spec 007, D.2, D.9).
+  static const IconData idCard = IconData(0xe61b, fontFamily: _family);
+
+  /// Lucide `paperclip` (U+E130): the Attachment choice (spec 007, D.2).
+  static const IconData paperclip = IconData(0xe130, fontFamily: _family);
+
+  /// Lucide `camera` (U+E068): "Take a photo" (spec 007, D.3).
+  static const IconData camera = IconData(0xe068, fontFamily: _family);
+
   /// Every icon above, in data-model §6 order, for the gallery's icon grid.
   ///
   /// A `const` list, so the gallery never builds an [IconData] at runtime.
@@ -317,6 +327,9 @@ abstract final class AppIcons {
     file,
     image,
     fileSearch,
+    idCard,
+    paperclip,
+    camera,
   ];
 
   /// The Lucide name of each entry in [all], at the same index.
@@ -390,5 +403,8 @@ abstract final class AppIcons {
     'file',
     'image',
     'file-search',
+    'id-card',
+    'paperclip',
+    'camera',
   ];
 }

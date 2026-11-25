@@ -14,6 +14,7 @@ import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/guest_profile_page.dart';
 import 'package:apply_uni_app/app/router/guest_tab_prompt.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/connectivity/get_connectivity_status_usecase.dart';
 import 'package:apply_uni_app/core/logging/app_logger.dart';
@@ -38,6 +39,7 @@ import 'package:apply_uni_app/features/saved/presentation/pages/saved_page.dart'
 import 'package:apply_uni_app/features/saved/presentation/widgets/saved_row.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
@@ -60,6 +62,13 @@ const AuthState _signedIn = AuthState.authenticated(student: sampleStudent);
 
 /// `wishlist_list_three_200`'s first row: programme 367, at "Mahsa".
 const int _firstProgramme = 367;
+
+const MethodChannel _filePickerChannel = MethodChannel(
+  'miguelruivo.flutter.plugins.filepicker',
+);
+
+TestDefaultBinaryMessenger get _messenger =>
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
 void main() {
   late ApplyFlowHarness app;
@@ -103,6 +112,8 @@ void main() {
     sl
       ..registerLazySingleton<ApiClient>(() => api.client)
       ..registerLazySingleton<GetConnectivityStatusUseCase>(() => online)
+      // The documents upload store takes core's service when it is built.
+      ..registerLazySingleton<ConnectivityService>(MockConnectivityService.new)
       ..registerLazySingleton<AppLogger>(MockAppLogger.new)
       ..registerLazySingleton<UserDataCleaner>(
         () => UserDataCleaner(logger: MockAppLogger()),
@@ -116,6 +127,9 @@ void main() {
       ApplicationsChangedNotifier.new,
     );
     registerApplicationsDependencies(sl);
+    // Sign-out reaches the upload store, which wipes the file picker's
+    // cache; the plugin has no host here, and a call to it would never end.
+    _messenger.setMockMethodCallHandler(_filePickerChannel, (_) async => true);
     registerDocumentsDependencies(sl);
     // Sign-out clears the saved store too, as the real repository does.
     when(
@@ -124,6 +138,7 @@ void main() {
   });
 
   tearDown(() async {
+    _messenger.setMockMethodCallHandler(_filePickerChannel, null);
     await sl.reset();
     await api.dispose();
   });

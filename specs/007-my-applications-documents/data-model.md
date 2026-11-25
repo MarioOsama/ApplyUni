@@ -83,7 +83,7 @@ Rules:
 - `fetchContent(type)` → `Either<Failure, DocumentContent>` **PROVISIONAL** (no endpoint yet).
 - `deleteDocument(type)` → `Either<Failure, Unit>` **waits for the endpoint** (R15).
 
-`DocumentUploads` (domain contract) / `DocumentUploadStore` (data, lazy singleton, `UserDataScope`, owns the dio `CancelToken`s and calls the data source): `Stream<Map<DocumentType, UploadJob>>`, `start(type, PickedFile)`, `retry(type)`, `cancel(type)`, `dismiss(type)`; after a done upload it reloads `getStatus(refresh: true)`. Errors map to `UploadFailure`; a 400 "too large" → `tooLarge`; 401 → `sessionExpired` (the session flow runs too).
+`DocumentUploads` (domain contract) / `DocumentUploadStore` (data, lazy singleton, `UserDataScope`, owns the dio `CancelToken`s and calls the data source): `Stream<Map<DocumentType, UploadJob>>`, `start(type, PickedFile)`, `retry(type)`, `cancel(type)`, `dismiss(type)`; after a done upload it reloads `getStatus(refresh: true)`. Errors map to `UploadFailure`; a 400 "too large" → `tooLarge`; 401 → `sessionExpired` (the session flow runs too). `start` returns `UploadStartResult` (`started` · `offline` · `busy`); a running (uploading or done) job makes it `busy`, while a failed job of that type is replaced by the new file (Phase 6, 2026-11-25).
 
 `FilePreparer` (data; wraps the pickers and the compressor): `pick(PickSource, DocumentType)` → `PickResult`.
 
@@ -93,8 +93,8 @@ Use cases: `GetDocumentsStatusUseCase` (also used by apply, R14), `PickDocumentU
 
 ### 2.4 States
 
-- `DocumentsState`: `loading` · `loaded(status, uploads)` · `failure(Failure)` · `offline` (D.11–D.13; D.10 when loaded with both slots empty and no uploads). Transient: `rejection(FileRejection, name)` (D.6 banner), `deleting(type)`, `deleteFailed`.
-- `UploadFlowCubit` (sheets): `typePicker(disabled: Set<DocumentType>)` → `confirmReplace(type)` → `sourcePicker(type)` → `accessDenied(source)` → done.
+- `DocumentsState`: `loading` · `loaded(status, uploads)` · `failure(Failure)` · `offline` (D.11–D.13; D.10 when loaded with both slots empty and no uploads). Transient: `deleting(type)`, `deleteFailed`. (D.6's rejection lives on `UploadFlowCubit`, below: Phase 6, 2026-11-25.)
+- `UploadFlowCubit` (sheets): `idle` → `typePicker(disabled: Set<DocumentType>)` → `confirmReplace(type, currentName)` → `sourcePicker(type)` → `picking(type)` → `started(type)` · `offline` · `rejected(FileRejection, name)` (the D.6 banner on D.1 and D.10, until the next Upload tap) · `accessDenied(source, type)`; a dismissed sheet returns to `idle`.
 - `DocumentPreviewState`: `opening` · `image(bytes)` · `pdf(bytes, page, pages)` · `cannotShow` · `failure` · `offline`; `captured: bool` (iOS recording hides contents).
 - `DocumentsSummaryState` (Profile row): `unknown` · `known(status)`.
 
@@ -109,5 +109,5 @@ Use cases: `GetDocumentsStatusUseCase` (also used by apply, R14), `PickDocumentU
 
 - Applications list: loaded on the tab's first show; reloaded on pull, on `changes` (after a send), and after sign-in. Cleared on sign-out / expiry.
 - Documents status: loaded by D.1, the Profile row and Review; one in-memory copy, refreshed after every finished upload, delete and pull.
-- Upload job: `preparing → uploading → done` (dropped after the list reloads) · `→ failed` (Retry → `uploading`; X → removed) · `→ cancelled` (removed). Ends with the app, sign-out or expiry. Its temp file is deleted when it leaves the store.
+- Upload job: `uploading → done` (the file is prepared before the job exists, while D.1's Upload is disabled; `preparing` is not emitted, Phase 6) (dropped after the list reloads) · `→ failed` (Retry → `uploading`; X → removed) · `→ cancelled` (removed). Ends with the app, sign-out or expiry. Its temp file is deleted when it leaves the store.
 - Preview bytes: in the cubit only; dropped on close.

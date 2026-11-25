@@ -1,0 +1,648 @@
+// The upload flow end to end on My documents (spec 007 US5, T046): the real
+// route, cubits, use cases, store and repository, over a fake picker and a
+// scripted data source. No real network and no real file picker.
+import 'dart:async';
+
+import 'package:apply_uni_app/app/di/injection.dart';
+import 'package:apply_uni_app/app/router/documents_routes.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
+import 'package:apply_uni_app/core/connectivity/get_connectivity_status_usecase.dart';
+import 'package:apply_uni_app/core/error/exceptions.dart';
+import 'package:apply_uni_app/core/network/upload_progress.dart';
+import 'package:apply_uni_app/core/theme/app_icons.dart';
+import 'package:apply_uni_app/core/usecase/usecase.dart';
+import 'package:apply_uni_app/core/utils/bidi.dart';
+import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:apply_uni_app/features/documents/data/datasources/documents_remote_data_source.dart';
+import 'package:apply_uni_app/features/documents/data/document_upload_store.dart';
+import 'package:apply_uni_app/features/documents/data/models/documents_mine_model.dart';
+import 'package:apply_uni_app/features/documents/data/models/uploaded_document_model.dart';
+import 'package:apply_uni_app/features/documents/data/picked_file_discarder.dart';
+import 'package:apply_uni_app/features/documents/data/repositories/documents_repository_impl.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/file_rejection.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/pick_result.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/pick_source.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/picked_file.dart';
+import 'package:apply_uni_app/features/documents/domain/repositories/document_picker.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/cancel_upload_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/discard_picked_file_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/dismiss_upload_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/pick_document_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/retry_upload_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/start_upload_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/watch_documents_status_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/watch_uploads_usecase.dart';
+import 'package:apply_uni_app/features/documents/presentation/bloc/documents_cubit.dart';
+import 'package:apply_uni_app/features/documents/presentation/bloc/documents_summary_cubit.dart';
+import 'package:apply_uni_app/features/documents/presentation/bloc/upload_flow_cubit.dart';
+import 'package:apply_uni_app/features/documents/presentation/pages/documents_page.dart';
+import 'package:apply_uni_app/features/documents/presentation/widgets/file_rejected_banner.dart';
+import 'package:apply_uni_app/features/documents/presentation/widgets/upload_row.dart';
+import 'package:apply_uni_app/l10n/app_localizations.dart';
+import 'package:bloc_test/bloc_test.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../../helpers/mocks.dart';
+import '../../helpers/pump_app.dart';
+
+class _MockRemote extends Mock implements DocumentsRemoteDataSource {}
+
+/// Gives the picks in the order the test queued them, and records what was
+/// asked.
+class _FakePicker implements DocumentPicker {
+  final List<PickResult> queue = [];
+  final List<(PickSource, DocumentType, String?)> calls = [];
+
+  @override
+  Future<PickResult> pick(
+    PickSource source,
+    DocumentType type, {
+    String? currentName,
+  }) async {
+    calls.add((source, type, currentName));
+    return queue.removeAt(0);
+  }
+
+  @override
+  Future<void> discard(PickedFile file) async {}
+}
+
+class _FakeDiscarder implements PickedFileDiscarder {
+  final List<String> discarded = [];
+
+  @override
+  Future<void> discard(PickedFile file) async => discarded.add(file.path);
+
+  @override
+  Future<void> clearPickerCache() async {}
+}
+
+/// One call of the data source's `upload`, held open until the test ends it.
+class _UploadCall {
+  _UploadCall(this.type, this.file, this.onProgress);
+
+  final DocumentType type;
+  final PickedFile file;
+  final void Function(UploadProgress)? onProgress;
+  final Completer<UploadedDocumentModel> reply =
+      Completer<UploadedDocumentModel>();
+
+  void progress(int sent, int total) =>
+      onProgress!(UploadProgress(sent: sent, total: total));
+}
+
+final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
+
+PickedFile _file(String name, FileKind kind, {int size = 1000}) => PickedFile(
+  name: name,
+  lengthInBytes: size,
+  kind: kind,
+  path: '/tmp/picked/$name',
+);
+
+Map<String, Object?> _slot(DocumentType type, String? name) => {
+  'type': type.wireValue,
+  'uploaded': name != null,
+  'fileName': name,
+  'driveId': name == null ? null : 'FAKE-DRIVE-ID-1',
+  'createdDate': name == null ? null : '2026-11-25T13:09:08',
+};
+
+DocumentsMineModel _server({String? passport, String? attachment}) =>
+    DocumentsMineModel.fromData({
+      'complete': passport != null && attachment != null,
+      'documents': [
+        _slot(DocumentType.attachment, attachment),
+        _slot(DocumentType.passport, passport),
+      ],
+    });
+
+void main() {
+  late _MockRemote remote;
+  late _FakePicker picker;
+  late _FakeDiscarder discarder;
+  late MockConnectivityService connectivity;
+  late DocumentsRepositoryImpl repository;
+  late DocumentUploadStore store;
+  late DocumentsMineModel onServer;
+  late List<_UploadCall> uploads;
+  late GoRouter router;
+
+  setUpAll(() {
+    registerFallbackValue(const NoParams());
+    registerFallbackValue(DocumentType.passport);
+    registerFallbackValue(_file('x.pdf', FileKind.pdf));
+  });
+
+  setUp(() {
+    remote = _MockRemote();
+    picker = _FakePicker();
+    discarder = _FakeDiscarder();
+    connectivity = MockConnectivityService();
+    onServer = _server();
+    uploads = [];
+    when(connectivity.currentStatus).thenAnswer(
+      (_) async => ConnectivityStatus.online,
+    );
+    when(
+      () => connectivity.onStatusChanged,
+    ).thenAnswer((_) => const Stream<ConnectivityStatus>.empty());
+    when(remote.getMine).thenAnswer((_) async => onServer);
+    when(
+      () => remote.upload(
+        type: any(named: 'type'),
+        file: any(named: 'file'),
+        onProgress: any(named: 'onProgress'),
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    ).thenAnswer((invocation) {
+      final call = _UploadCall(
+        invocation.namedArguments[#type]! as DocumentType,
+        invocation.namedArguments[#file]! as PickedFile,
+        invocation.namedArguments[#onProgress]
+            as void Function(UploadProgress)?,
+      );
+      uploads.add(call);
+      return call.reply.future;
+    });
+    repository = DocumentsRepositoryImpl(
+      remote: remote,
+      logger: MockAppLogger(),
+    );
+    store = DocumentUploadStore(
+      remote: remote,
+      repository: repository,
+      discarder: discarder,
+      connectivity: connectivity,
+      logger: MockAppLogger(),
+    );
+
+    final watchConnectivity = MockWatchConnectivityUseCase();
+    when(
+      () => watchConnectivity(any()),
+    ).thenAnswer((_) => const Stream<ConnectivityStatus>.empty());
+    final connectivityCubit = MockConnectivityCubit();
+    whenListen(
+      connectivityCubit,
+      const Stream<ConnectivityState>.empty(),
+      initialState: const ConnectivityState(),
+    );
+    sl
+      ..registerFactory<ConnectivityCubit>(() => connectivityCubit)
+      ..registerFactory<DocumentsCubit>(
+        () => DocumentsCubit(
+          getStatus: GetDocumentsStatusUseCase(repository),
+          watchStatus: WatchDocumentsStatusUseCase(repository),
+          watchUploads: WatchUploadsUseCase(store),
+          retryUpload: RetryUploadUseCase(store),
+          cancelUpload: CancelUploadUseCase(store),
+          dismissUpload: DismissUploadUseCase(store),
+          watchConnectivity: watchConnectivity,
+          getConnectivity: GetConnectivityStatusUseCase(connectivity),
+        ),
+      )
+      ..registerFactory<UploadFlowCubit>(
+        () => UploadFlowCubit(
+          pickDocument: PickDocumentUseCase(picker),
+          startUpload: StartUploadUseCase(store),
+          discardPickedFile: DiscardPickedFileUseCase(picker),
+        ),
+      );
+  });
+
+  tearDown(sl.reset);
+
+  Future<void> openDocuments(WidgetTester tester) async {
+    router = GoRouter(
+      initialLocation: '/documents',
+      routes: [
+        ...DocumentsRoutes.rootRoutes(),
+        GoRoute(
+          path: '/profile',
+          builder: (_, _) => const Text('profile placeholder'),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpRouterApp(router);
+  }
+
+  /// Lets frames and the store's futures run without waiting for an
+  /// animation that never ends (the indeterminate bar).
+  Future<void> run(WidgetTester tester) async {
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Finder inSheet(String text) => find.descendant(
+    of: find.byType(AppPickerSheet<DocumentType>),
+    // The picker isolates its labels for bidi.
+    matching: find.text(isolate(text)),
+  );
+
+  Finder inSourceSheet(String text) => find.descendant(
+    of: find.byType(AppPickerSheet<PickSource>),
+    matching: find.text(isolate(text)),
+  );
+
+  /// Upload -> D.2 -> [type] -> (D.3) -> [source].
+  Future<void> chooseSource(
+    WidgetTester tester,
+    DocumentType type,
+    PickSource source,
+  ) async {
+    await tester.tap(find.text(_en.documentsUpload));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      inSheet(
+        type == DocumentType.passport
+            ? _en.documentsPassport
+            : _en.documentsAttachment,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      inSourceSheet(switch (source) {
+        PickSource.camera => _en.documentsSourceCamera,
+        PickSource.photos => _en.documentsSourcePhotos,
+        PickSource.files => _en.documentsSourceFile,
+      }),
+    );
+    await run(tester);
+  }
+
+  group('a first file', () {
+    testWidgets('a PDF from Files: progress, then the stored row once the '
+        'list reloads', (tester) async {
+      await openDocuments(tester);
+      expect(find.text(_en.documentsEmptyTitle), findsOneWidget);
+      picker.queue.add(Picked(_file('transcript.pdf', FileKind.pdf)));
+
+      // D.10's own button starts it.
+      await tester.tap(find.text(_en.documentsUpload));
+      await tester.pumpAndSettle();
+      await tester.tap(inSheet(_en.documentsAttachment));
+      await tester.pumpAndSettle();
+      await tester.tap(inSourceSheet(_en.documentsSourceFile));
+      await run(tester);
+
+      expect(picker.calls.single, (
+        PickSource.files,
+        DocumentType.attachment,
+        null,
+      ));
+      expect(uploads.single.type, DocumentType.attachment);
+      expect(find.byType(UploadRow), findsOneWidget);
+      expect(find.text(ltr('transcript.pdf')), findsOneWidget);
+
+      uploads.single.progress(400, 1000);
+      await run(tester);
+      expect(
+        find.text(
+          '${_en.documentsUploading} ${ltr(_en.documentsProgress(40))}',
+        ),
+        findsOneWidget,
+      );
+
+      onServer = _server(attachment: 'transcript.pdf');
+      uploads.single.reply.complete(
+        UploadedDocumentModel(type: DocumentType.attachment.wireValue),
+      );
+      await run(tester);
+
+      expect(find.byType(UploadRow), findsNothing);
+      expect(find.text(ltr('transcript.pdf')), findsOneWidget);
+      expect(find.text(_en.documentsAttachment), findsOneWidget);
+      // Back on the list: the privacy note and the trash.
+      expect(find.text(_en.documentsPrivacyNote), findsOneWidget);
+      expect(discarder.discarded, ['/tmp/picked/transcript.pdf']);
+    });
+
+    testWidgets('a camera photo goes up under the name the picker gave it, '
+        'and the picker is told no file is there yet', (tester) async {
+      await openDocuments(tester);
+      picker.queue.add(
+        Picked(_file('passport-2026-11-25.jpg', FileKind.jpg, size: 2000)),
+      );
+
+      await chooseSource(tester, DocumentType.passport, PickSource.camera);
+
+      expect(picker.calls.single, (
+        PickSource.camera,
+        DocumentType.passport,
+        null,
+      ));
+      expect(uploads.single.file.name, 'passport-2026-11-25.jpg');
+      expect(find.text(ltr('passport-2026-11-25.jpg')), findsOneWidget);
+    });
+  });
+
+  group('a refused file', () {
+    testWidgets('too big: D.6, no upload call, on the empty screen', (
+      tester,
+    ) async {
+      await openDocuments(tester);
+      picker.queue.add(const Rejected(TooBig(20 * 1024 * 1024), 'scan-2.pdf'));
+
+      await chooseSource(tester, DocumentType.attachment, PickSource.files);
+
+      expect(find.byType(FileRejectedBanner), findsOneWidget);
+      expect(find.text(_en.documentsRejectedBigTitle), findsOneWidget);
+      expect(find.textContaining('scan-2.pdf'), findsOneWidget);
+      verifyNever(
+        () => remote.upload(
+          type: any(named: 'type'),
+          file: any(named: 'file'),
+          onProgress: any(named: 'onProgress'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      );
+      expect(find.byType(UploadRow), findsNothing);
+    });
+
+    testWidgets('on the list too, and the next Upload tap clears it', (
+      tester,
+    ) async {
+      onServer = _server(passport: 'passport.jpg');
+      await openDocuments(tester);
+      picker.queue.add(const Rejected(UnsupportedType(), 'notes.txt'));
+
+      await chooseSource(tester, DocumentType.attachment, PickSource.files);
+      expect(find.byType(FileRejectedBanner), findsOneWidget);
+
+      await tester.tap(find.text(_en.documentsUpload));
+      await tester.pumpAndSettle();
+      expect(find.byType(FileRejectedBanner), findsNothing);
+      expect(uploads, isEmpty);
+    });
+  });
+
+  group('a filled slot', () {
+    testWidgets('Replace, then "Keep the current one": nothing is picked '
+        'or sent', (tester) async {
+      onServer = _server(passport: 'old-passport.jpg');
+      await openDocuments(tester);
+
+      await tester.tap(find.text(_en.documentsUpload));
+      await tester.pumpAndSettle();
+      await tester.tap(inSheet(_en.documentsPassport));
+      await tester.pumpAndSettle();
+      expect(find.text(_en.documentsReplacePassportTitle), findsOneWidget);
+      await tester.tap(find.text(_en.documentsKeepCurrent));
+      await run(tester);
+
+      expect(picker.calls, isEmpty);
+      expect(uploads, isEmpty);
+      expect(find.text(ltr('old-passport.jpg')), findsOneWidget);
+      // The flow is idle again: Upload opens D.2.
+      await tester.tap(find.text(_en.documentsUpload));
+      await tester.pumpAndSettle();
+      expect(find.text(_en.documentsPickTypeTitle), findsOneWidget);
+    });
+
+    testWidgets('Replace, then upload: the old row stays until the new '
+        'file is done', (tester) async {
+      onServer = _server(passport: 'old-passport.jpg');
+      await openDocuments(tester);
+      picker.queue.add(Picked(_file('new-passport.jpg', FileKind.jpg)));
+
+      await tester.tap(find.text(_en.documentsUpload));
+      await tester.pumpAndSettle();
+      await tester.tap(inSheet(_en.documentsPassport));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_en.documentsReplace));
+      await tester.pumpAndSettle();
+      await tester.tap(inSourceSheet(_en.documentsSourcePhotos));
+      await run(tester);
+
+      // The picker is told the current file's name, so a camera photo can
+      // avoid it.
+      expect(picker.calls.single, (
+        PickSource.photos,
+        DocumentType.passport,
+        'old-passport.jpg',
+      ));
+      expect(find.text(ltr('old-passport.jpg')), findsOneWidget);
+      expect(find.text(ltr('new-passport.jpg')), findsOneWidget);
+      expect(find.byType(AppFileRow), findsNWidgets(2));
+
+      onServer = _server(passport: 'new-passport.jpg');
+      uploads.single.reply.complete(
+        UploadedDocumentModel(type: DocumentType.passport.wireValue),
+      );
+      await run(tester);
+
+      expect(find.text(ltr('old-passport.jpg')), findsNothing);
+      expect(find.text(ltr('new-passport.jpg')), findsOneWidget);
+      expect(find.byType(AppFileRow), findsOneWidget);
+      expect(find.byType(UploadRow), findsNothing);
+    });
+  });
+
+  group('no connection and failures', () {
+    testWidgets('picking with no connection: the offline snackbar, no job, '
+        'the file is discarded', (tester) async {
+      await openDocuments(tester);
+      picker.queue.add(Picked(_file('transcript.pdf', FileKind.pdf)));
+      // The phone lost the connection after the page last looked.
+      when(
+        connectivity.currentStatus,
+      ).thenAnswer((_) async => ConnectivityStatus.offline);
+
+      await chooseSource(tester, DocumentType.attachment, PickSource.files);
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.text(_en.offlineBanner),
+        ),
+        findsOneWidget,
+      );
+      expect(uploads, isEmpty);
+      expect(find.byType(UploadRow), findsNothing);
+      expect(discarder.discarded, ['/tmp/picked/transcript.pdf']);
+    });
+
+    testWidgets('a failed upload shows D.5, and Retry sends the same file '
+        'again until it is done', (tester) async {
+      await openDocuments(tester);
+      picker.queue.add(Picked(_file('transcript.pdf', FileKind.pdf)));
+      await chooseSource(tester, DocumentType.attachment, PickSource.files);
+
+      uploads.single.reply.completeError(
+        DioException.connectionError(
+          requestOptions: RequestOptions(),
+          reason: 'offline',
+        ),
+      );
+      await run(tester);
+      // The store maps what the data source throws; a plain error is the
+      // server line.
+      expect(find.text(_en.documentsRetry), findsOneWidget);
+
+      await tester.tap(find.text(_en.documentsRetry));
+      await run(tester);
+      expect(uploads, hasLength(2));
+      expect(uploads.last.file.path, uploads.first.file.path);
+      expect(find.text(_en.documentsRetry), findsNothing);
+
+      onServer = _server(attachment: 'transcript.pdf');
+      uploads.last.reply.complete(
+        UploadedDocumentModel(type: DocumentType.attachment.wireValue),
+      );
+      await run(tester);
+
+      expect(find.byType(UploadRow), findsNothing);
+      expect(find.text(ltr('transcript.pdf')), findsOneWidget);
+    });
+
+    testWidgets('a failed upload does not block picking that type again: '
+        'the new file replaces the failed row', (tester) async {
+      await openDocuments(tester);
+      picker.queue
+        ..add(Picked(_file('first.pdf', FileKind.pdf)))
+        ..add(Picked(_file('second.pdf', FileKind.pdf)));
+      await chooseSource(tester, DocumentType.attachment, PickSource.files);
+      uploads.single.reply.completeError(StateError('server'));
+      await run(tester);
+      expect(find.text(_en.documentsRetry), findsOneWidget);
+
+      await chooseSource(tester, DocumentType.attachment, PickSource.files);
+
+      expect(uploads, hasLength(2));
+      expect(uploads.last.file.name, 'second.pdf');
+      expect(find.text(ltr('second.pdf')), findsOneWidget);
+      expect(find.text(ltr('first.pdf')), findsNothing);
+      expect(discarder.discarded, ['/tmp/picked/first.pdf']);
+    });
+
+    testWidgets('closing a running upload cancels it and removes the row', (
+      tester,
+    ) async {
+      await openDocuments(tester);
+      picker.queue.add(Picked(_file('transcript.pdf', FileKind.pdf)));
+      await chooseSource(tester, DocumentType.attachment, PickSource.files);
+      final token =
+          verify(
+                () => remote.upload(
+                  type: any(named: 'type'),
+                  file: any(named: 'file'),
+                  onProgress: any(named: 'onProgress'),
+                  cancelToken: captureAny(named: 'cancelToken'),
+                ),
+              ).captured.single
+              as CancelToken;
+
+      await tester.tap(find.byIcon(AppIcons.x));
+      await run(tester);
+      expect(token.isCancelled, isTrue);
+      // The real client ends a cancelled call with this.
+      uploads.single.reply.completeError(const RequestCancelledException());
+      await run(tester);
+
+      expect(find.byType(UploadRow), findsNothing);
+      expect(discarder.discarded, ['/tmp/picked/transcript.pdf']);
+    });
+  });
+
+  testWidgets('two Upload taps before the sheet shows open one sheet', (
+    tester,
+  ) async {
+    await openDocuments(tester);
+    final upload = tester.widget<AppButton>(
+      find.widgetWithText(AppButton, _en.documentsUpload),
+    );
+
+    // Both land before a frame: a tap can't reach the button once the
+    // sheet's barrier is up.
+    upload.onPressed!();
+    upload.onPressed!();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AppPickerSheet<DocumentType>), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel(_en.actionClose));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppPickerSheet<DocumentType>), findsNothing);
+  });
+
+  testWidgets('leaving My documents mid-upload and coming back still shows '
+      'the progress: the store outlives the page', (tester) async {
+    await openDocuments(tester);
+    picker.queue.add(Picked(_file('transcript.pdf', FileKind.pdf)));
+    await chooseSource(tester, DocumentType.attachment, PickSource.files);
+    uploads.single.progress(620, 1000);
+    await run(tester);
+
+    router.go('/profile');
+    await tester.pumpAndSettle();
+    expect(find.byType(DocumentsPage), findsNothing);
+    // The job runs on: the send wasn't cancelled.
+    expect(uploads, hasLength(1));
+    expect(uploads.single.reply.isCompleted, isFalse);
+
+    router.go('/documents');
+    await run(tester);
+
+    expect(find.byType(DocumentsPage), findsOneWidget);
+    expect(find.byType(UploadRow), findsOneWidget);
+    expect(
+      find.text('${_en.documentsUploading} ${ltr(_en.documentsProgress(62))}'),
+      findsOneWidget,
+    );
+
+    // It finishes while the page is open again.
+    onServer = _server(attachment: 'transcript.pdf');
+    uploads.single.reply.complete(
+      UploadedDocumentModel(type: DocumentType.attachment.wireValue),
+    );
+    await run(tester);
+    expect(find.byType(UploadRow), findsNothing);
+    expect(find.text(ltr('transcript.pdf')), findsOneWidget);
+  });
+
+  group("Profile's summary row", () {
+    test("follows a finished upload through the repository's status "
+        'changes', () async {
+      final summary = DocumentsSummaryCubit(
+        getStatus: GetDocumentsStatusUseCase(repository),
+        watchStatus: WatchDocumentsStatusUseCase(repository),
+      );
+      addTearDown(summary.close);
+      await summary.load();
+      expect(summary.state, DocumentsSummaryState.known(onServer.toEntity()));
+      expect(
+        (summary.state as DocumentsSummaryKnown).status,
+        const DocumentsStatus(complete: false),
+      );
+
+      await store.start(
+        DocumentType.passport,
+        _file('passport.jpg', FileKind.jpg),
+      );
+      await pumpEventQueue();
+      onServer = _server(passport: 'passport.jpg');
+      uploads.single.reply.complete(
+        UploadedDocumentModel(type: DocumentType.passport.wireValue),
+      );
+      await pumpEventQueue();
+
+      final status = (summary.state as DocumentsSummaryKnown).status;
+      expect(status.passport?.fileName, 'passport.jpg');
+      expect(status.attachment, isNull);
+      expect(status.complete, isFalse);
+    });
+  });
+}

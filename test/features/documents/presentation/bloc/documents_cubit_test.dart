@@ -10,7 +10,11 @@ import 'package:apply_uni_app/features/documents/domain/entities/documents_statu
 import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/stored_document.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/upload_job.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/cancel_upload_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/dismiss_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/retry_upload_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/upload_type_params.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/watch_documents_status_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/watch_uploads_usecase.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_cubit.dart';
@@ -23,6 +27,12 @@ class _MockGetStatus extends Mock implements GetDocumentsStatusUseCase {}
 class _MockWatchStatus extends Mock implements WatchDocumentsStatusUseCase {}
 
 class _MockWatchUploads extends Mock implements WatchUploadsUseCase {}
+
+class _MockRetry extends Mock implements RetryUploadUseCase {}
+
+class _MockCancel extends Mock implements CancelUploadUseCase {}
+
+class _MockDismiss extends Mock implements DismissUploadUseCase {}
 
 class _MockWatchConnectivity extends Mock implements WatchConnectivityUseCase {}
 
@@ -61,6 +71,9 @@ void main() {
   late _MockGetStatus getStatus;
   late _MockWatchStatus watchStatus;
   late _MockWatchUploads watchUploads;
+  late _MockRetry retry;
+  late _MockCancel cancel;
+  late _MockDismiss dismiss;
   late _MockWatchConnectivity watchConnectivity;
   late _MockGetConnectivity getConnectivity;
   late StreamController<DocumentsStatus> statusChanges;
@@ -82,6 +95,9 @@ void main() {
     getStatus: getStatus,
     watchStatus: watchStatus,
     watchUploads: watchUploads,
+    retryUpload: retry,
+    cancelUpload: cancel,
+    dismissUpload: dismiss,
     watchConnectivity: watchConnectivity,
     getConnectivity: getConnectivity,
   );
@@ -98,12 +114,19 @@ void main() {
   setUpAll(() {
     registerFallbackValue(const GetDocumentsStatusParams());
     registerFallbackValue(const NoParams());
+    registerFallbackValue(const UploadTypeParams(DocumentType.passport));
   });
 
   setUp(() {
     getStatus = _MockGetStatus();
     watchStatus = _MockWatchStatus();
     watchUploads = _MockWatchUploads();
+    retry = _MockRetry();
+    cancel = _MockCancel();
+    dismiss = _MockDismiss();
+    when(() => retry(any())).thenAnswer((_) async => const Right(unit));
+    when(() => cancel(any())).thenAnswer((_) async => const Right(unit));
+    when(() => dismiss(any())).thenAnswer((_) async => const Right(unit));
     watchConnectivity = _MockWatchConnectivity();
     getConnectivity = _MockGetConnectivity();
     statusChanges = StreamController<DocumentsStatus>.broadcast();
@@ -551,12 +574,86 @@ void main() {
 
       expect(loaded(cubit.state).uploads, {DocumentType.passport: _job});
     });
+  });
 
-    test('the stub use case emits an empty map once (until T041)', () async {
-      expect(
-        await const WatchUploadsUseCase()(const NoParams()).toList(),
-        [const <DocumentType, UploadJob>{}],
-      );
+  group('retry, cancel and dismiss', () {
+    test('retryUpload sends the slot to the use case and says so', () async {
+      answer(const Right(_both));
+      await cubit.load();
+
+      final sent = await cubit.retryUpload(DocumentType.passport);
+
+      expect(sent, isTrue);
+      verify(
+        () => retry(const UploadTypeParams(DocumentType.passport)),
+      ).called(1);
+    });
+
+    test('retryUpload sends nothing once the cubit knows it is offline, '
+        'and says so', () async {
+      answer(const Right(_both));
+      await cubit.load();
+      connection.add(ConnectivityStatus.offline);
+      await pumpEventQueue();
+
+      final sent = await cubit.retryUpload(DocumentType.passport);
+
+      expect(sent, isFalse);
+      verifyNever(() => retry(any()));
+    });
+
+    test('retryUpload sends nothing when the connection check says offline '
+        'before any change was seen', () async {
+      answer(const Right(_both));
+      await cubit.load();
+      online(value: false);
+
+      final sent = await cubit.retryUpload(DocumentType.attachment);
+
+      expect(sent, isFalse);
+      verifyNever(() => retry(any()));
+    });
+
+    test('coming back online lets retryUpload through again', () async {
+      answer(const Right(_both));
+      await cubit.load();
+      connection.add(ConnectivityStatus.offline);
+      await pumpEventQueue();
+      connection.add(ConnectivityStatus.online);
+      await pumpEventQueue();
+
+      expect(await cubit.retryUpload(DocumentType.passport), isTrue);
+    });
+
+    test('cancelUpload and dismissUpload go to their use cases, even '
+        'offline', () async {
+      answer(const Right(_both));
+      await cubit.load();
+      connection.add(ConnectivityStatus.offline);
+      await pumpEventQueue();
+
+      await cubit.cancelUpload(DocumentType.attachment);
+      await cubit.dismissUpload(DocumentType.passport);
+
+      verify(
+        () => cancel(const UploadTypeParams(DocumentType.attachment)),
+      ).called(1);
+      verify(
+        () => dismiss(const UploadTypeParams(DocumentType.passport)),
+      ).called(1);
+    });
+
+    test('none of them changes the state: the uploads stream does', () async {
+      answer(const Right(_both));
+      await cubit.load();
+      final states = record();
+
+      await cubit.retryUpload(DocumentType.passport);
+      await cubit.cancelUpload(DocumentType.passport);
+      await cubit.dismissUpload(DocumentType.passport);
+      await pumpEventQueue();
+
+      expect(states, isEmpty);
     });
   });
 

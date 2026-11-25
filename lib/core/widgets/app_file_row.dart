@@ -84,6 +84,11 @@ class AppFileRow extends StatelessWidget implements AppListCardRow {
   /// [progress] is from 0 to 1, or null for an indeterminate bar (while the
   /// file is prepared, and at 100% while the server stores it).
   /// [progressLabel] is shown as passed, such as "Uploading… 42%".
+  /// [semanticLabel] is what a screen reader announces instead of the
+  /// visible name and [progressLabel], such as "Uploading passport.pdf, 42
+  /// percent" (the file name is spelled out, and the percent sign becomes a
+  /// word); null leaves the announcement to the visible texts. The cancel
+  /// button keeps its own [cancelLabel].
   const AppFileRow.uploading({
     required String name,
     required AppFileKind kind,
@@ -91,6 +96,7 @@ class AppFileRow extends StatelessWidget implements AppListCardRow {
     required String progressLabel,
     required VoidCallback onCancel,
     required String cancelLabel,
+    String? semanticLabel,
     Key? key,
   }) : this._(
          key: key,
@@ -101,6 +107,7 @@ class AppFileRow extends StatelessWidget implements AppListCardRow {
          progressLabel: progressLabel,
          onCancel: onCancel,
          cancelLabel: cancelLabel,
+         semanticLabel: semanticLabel,
        );
 
   /// A file that did not go up: on the danger tone, with [message] under
@@ -189,7 +196,8 @@ class AppFileRow extends StatelessWidget implements AppListCardRow {
   /// button out.
   final String? deleteLabel;
 
-  /// Stored: the tappable row's screen-reader label; null leaves the
+  /// Stored: the tappable row's screen-reader label. Uploading: what is
+  /// announced instead of the name and the progress label. Null leaves the
   /// announcement to the row's texts.
   final String? semanticLabel;
 
@@ -252,6 +260,28 @@ class AppFileRow extends StatelessWidget implements AppListCardRow {
     divider: divider ?? this.divider,
   );
 
+  Widget _texts() {
+    final texts = FileRowTexts(
+      name: name,
+      tone: _tone,
+      meta: meta,
+      progress: progress,
+      progressLabel: progressLabel,
+      message: message,
+    );
+    final label = semanticLabel;
+    if (_state != _FileRowState.uploading || label == null) return texts;
+    // One spoken line for the name and the progress (the visible percent
+    // reads badly aloud). The container keeps it apart from the cancel
+    // button, which is announced by its own label.
+    return Semantics(
+      container: true,
+      label: label,
+      excludeSemantics: true,
+      child: texts,
+    );
+  }
+
   IconData get _icon => switch (kind) {
     AppFileKind.pdf => AppIcons.fileText,
     AppFileKind.image => AppIcons.image,
@@ -276,14 +306,7 @@ class AppFileRow extends StatelessWidget implements AppListCardRow {
             // same split as an AppListRow's trailing).
             child: ListRowBody(
               gap: 0,
-              texts: FileRowTexts(
-                name: name,
-                tone: _tone,
-                meta: meta,
-                progress: progress,
-                progressLabel: progressLabel,
-                message: message,
-              ),
+              texts: _texts(),
               trailing: FileRowControls(
                 tone: _tone,
                 onDelete: onDelete,

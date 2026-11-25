@@ -718,7 +718,7 @@ one → U.7. Open `/applications/99999999` → MA.7 → "Go to Applications" →
     - It is account-only through the existing `accessOf`: a guest goes to Sign in with `from`.
     - `dev_routes_config_test` now expects MA.7 for the prod `/applications/dev-sub`, since any non-number under `/applications/` is the details route.
   - **Full checks:** analyze, format and tokens are clean; 8008 tests and 10 goldens pass. MA.2 and MA.7 were rendered in EN and AR and compared with the frames.
-  - **Not done yet:** QS 2 on dev. A signed-in device check needs Maro's approval for an account (the US1 throwaway's credentials were shredded).
+  - **QS 2 on dev (2026-11-25, throwaway #20):** `/applications/abc` → MA.7 → "Go to Applications" → MA.3. `/applications/99999999` was not opened: Maro approved probing only ids that the throwaways own, and #20 has none (0 sends). See T071's partial run.
 
 **Checkpoint**: US1 + US2 pass; QS 1 and QS 2 on dev.
 
@@ -841,7 +841,7 @@ any send (D.6); one job per type that outlives the screen.
 passport → D.9 → Replace → the old one goes once the new one finishes. Airplane mode mid-upload →
 D.5 → Retry finishes.
 
-- [ ] T038 [P] [US5] Add the file-content check in `lib/features/documents/data/file_inspector.dart`
+- [X] T038 [P] [US5] Add the file-content check in `lib/features/documents/data/file_inspector.dart`
   (pure Dart; R6):
   - `detectKind(Uint8List head)`:
     - `%PDF-` → pdf;
@@ -863,7 +863,7 @@ D.5 → Retry finishes.
     - names, including Arabic locale digits staying Latin, the `-2`/`-3` suffixes, and a name with
       no extension.
 
-- [ ] T039 [US5] Add `FilePreparer` in `lib/features/documents/data/file_preparer.dart`
+- [X] T039 [US5] Add `FilePreparer` in `lib/features/documents/data/file_preparer.dart`
   (DM §2.3, R6, R11).
   - It wraps `image_picker` (camera with `maxWidth: 3000, maxHeight: 3000, imageQuality: 85`, so
     the long side is ≤ 3000 px whatever the orientation; photos with `requestFullMetadata: false`), `file_picker` (`FileType.custom`, `pdf/jpg/jpeg/png`) and
@@ -894,7 +894,7 @@ D.5 → Retry finishes.
     - the camera name;
     - `discard` deletes the file, which is checked on a temp directory in the test.
 
-- [ ] T040 [US5] Upload in the data layer (API "POST Documents/upload").
+- [X] T040 [US5] Upload in the data layer (API "POST Documents/upload").
   - **Data source**: `DocumentsRemoteDataSource.upload(type, file, onProgress, cancelToken)`:
     - multipart `Type` = `wireValue`, `File` = the bytes with the shown name and content type
       `application/pdf` | `image/jpeg` | `image/png`;
@@ -911,7 +911,7 @@ D.5 → Retry finishes.
   - Tests: the data source with the upload fixtures (the field names and values in the sent
     multipart, the timeouts passed); the mapper, one case each.
 
-- [ ] T041 [US5] Add `DocumentUploadStore` in `lib/features/documents/data/document_upload_store.dart`
+- [X] T041 [US5] Add `DocumentUploadStore` in `lib/features/documents/data/document_upload_store.dart`
   (R7, DM §2.3).
   - It implements the domain contract `DocumentUploads` and owns one dio `CancelToken` per job.
     It calls `DocumentsRemoteDataSource.upload` and T040's mapper; after a done upload it calls
@@ -943,7 +943,7 @@ D.5 → Retry finishes.
     - 401 drops the job.
   - Plus a test per use case.
 
-- [ ] T042 [US5] Add `PickDocumentUseCase` (over a `DocumentPicker` domain contract that
+- [X] T042 [US5] Add `PickDocumentUseCase` (over a `DocumentPicker` domain contract that
   `FilePreparer` implements) and `UploadFlowCubit` + state in
   `lib/features/documents/presentation/bloc/` (DM §2.4).
   - `typePicker(disabled: Set<DocumentType>)`: the uploading types are disabled.
@@ -959,7 +959,7 @@ D.5 → Retry finishes.
     - an uploading passport → disabled in the picker;
     - double tap → one pick.
 
-- [ ] T043 [P] [US5] Add the sheets in `lib/features/documents/presentation/widgets/`. Each
+- [X] T043 [P] [US5] Add the sheets in `lib/features/documents/presentation/widgets/`. Each
   builds on T011's extended components:
   - `document_type_sheet.dart`: D.2 over `AppPickerSheet`, with icons and "Uploading…" disabled.
   - `document_source_sheet.dart`: D.3, titled "Add your passport" / "Add an attachment", with the
@@ -968,7 +968,7 @@ D.5 → Retry finishes.
     wordings.
   - Tests: one per sheet (PTS; each wording; a disabled row doesn't tap).
 
-- [ ] T044 [P] [US5] Add `UploadRow` and `FileRejectedBanner` in
+- [X] T044 [P] [US5] Add `UploadRow` and `FileRejectedBanner` in
   `lib/features/documents/presentation/widgets/`.
   - `UploadRow`: `AppFileRow.uploading` (D.4, `{percent}%` in Western digits; indeterminate when
     null) or `.failed` (D.5: the per-`UploadFailure` message, Retry, close X).
@@ -980,7 +980,7 @@ D.5 → Retry finishes.
     the file (LTR isolate) and its size (`{size} MB`, one decimal, Western digits).
   - Tests: per state and wording (PTS).
 
-- [ ] T045 [US5] Put uploads into D.1.
+- [X] T045 [US5] Put uploads into D.1.
   - `DocumentsCubit` reads `WatchUploadsUseCase`. Each group shows the running or failed job
     **instead of** the stored row while uploading a first file, and **under** the stored row while
     replacing — the old one stays until done (FR-018).
@@ -990,7 +990,7 @@ D.5 → Retry finishes.
   - Tests: extend the cubit and page tests (uploading first file; replacing; failed with Retry
     and X; done → stored row; a rejection banner).
 
-- [ ] T046 [US5] Wire the flow.
+- [X] T046 [US5] Wire the flow.
   - `DocumentsPage`'s `onUpload` opens D.2 → D.9 → D.3 through `UploadFlowCubit` (created in the
     route builder beside `DocumentsCubit`).
   - Register `FilePreparer`, `DocumentUploadStore` (lazy, `UserDataCleaner` scope), the use cases
@@ -1003,6 +1003,69 @@ D.5 → Retry finishes.
     - replace → keep → no call;
     - replace → upload → the old row stays until done;
     - leave D.1 mid-upload and come back → progress is still shown.
+
+- Phase 6 notes (2026-11-25):
+  - **Picking (T038, T039):**
+    - `file_inspector.dart` reads the first 64 bytes. HEIF brands (major or compatible) and WebP are `convertible`; an AVIF
+      listing `mif1` is too, and is refused as Unusable if the engine can't decode it.
+    - `FilePreparer` sits behind three seams (`DocumentImageSource`, `DocumentFileSource`, `ImageCompressor`) with real
+      defaults, so DI builds `FilePreparer()`.
+    - The ladder's long side is set through flutter_image_compress's `minWidth = minHeight = round(L × short / long)`
+      (`image_scale.dart`). This was checked against the plugin's Android `calcScale` and iOS `scaleWithMinWidth`, and it
+      never upscales.
+    - The size is read with `dart:ui` `ImageDescriptor`. A HEIC the engine can't describe is first converted unscaled at
+      quality 95. EXIF is not kept.
+    - A camera file that isn't a JPG, or a camera JPG of 5 MiB or more, goes through the ladder.
+    - An untouched file keeps its own name even when its extension disagrees with its content (FR-015a). The content type
+      sent follows the bytes.
+  - **Temp files (FR-020):**
+    - The preparer deletes the picker's copy after reducing, and on a rejection or a cancel.
+    - `discard` deletes only that path. `FilePicker.clearTemporaryFiles()` (a separate `clearPickerCache`) wipes every
+      file_picker copy, so the store calls it only when no job is left: T039's "discard calls clearTemporaryFiles" would
+      have deleted another job's file.
+    - These live on a data-layer `PickedFileDiscarder` that the preparer implements and the store depends on.
+  - **Upload (T040, T041):**
+    - Multipart `Type`, `File`; send 300 s, receive 90 s.
+    - `uploadAttemptOf` maps a 400 by the envelope's `message` ("too large" → `tooLarge`; "Type must be" → `server`,
+      logged as an app bug without the text).
+    - `DocumentUploads.start` returns `UploadStartResult { started, offline, busy }`. Offline and busy discard the new file.
+    - A type whose job FAILED doesn't block a new pick: the failed job is replaced. `busy` is only for an uploading or
+      done job.
+    - Progress is emitted per whole percent; at 100 % it is null until the reply.
+    - After a 200 the store reloads the status, then drops the job, even if the reload fails.
+    - A 401 drops the job. Sign-out and expiry cancel every job and delete its file.
+  - **Flow (T042, T046):**
+    - `UploadFlowCubit` (`idle` · `typePicker` · `confirmReplace` · `sourcePicker` · `picking` · `rejected` ·
+      `accessDenied` · `started` · `offline`) ignores calls that don't answer its current state, so double taps act once.
+      A dismissed sheet goes back to `idle`.
+    - `UploadFlowListener` opens the sheets.
+    - D.6 belongs to `UploadFlowCubit.rejected`, not `DocumentsState` (data-model §2.4 updated). It shows on D.1 and on
+      D.10, and the next Upload tap clears it.
+    - Upload or Retry refused offline shows a snackbar with `offlineBanner`. AccessDenied has `TODO(T052)`.
+  - **D.1 (T045):**
+    - A slot shows the job instead of the row for a first file, and under the stored row while replacing.
+    - A cancelled job isn't drawn, and `isEmpty` ignores cancelled jobs.
+  - **Added in shared code:**
+    - `AppFileRow.uploading` gains an optional `semanticLabel` ("Uploading {name}, {percent} percent"), and the
+      components contract is updated.
+    - `AppIcons.idCard`, `paperclip` and `camera`.
+  - **Frame calls for T072:**
+    - The D.3 Attachment note is a second line of the sheet's message.
+    - The D.3 photos and files icons are `image` and `folder` (the frame draws `images` and `folder-open`).
+    - D.9 uses the type's own icon.
+    - D.5's close X truncates long names sooner.
+    - D.6 on D.10 has no frame.
+  - **Tests:** `tab_root_page_test` registers a `ConnectivityService` (the store is built when DI registers it with the
+    cleaner) and a mock file_picker channel (sign-out clears the picker cache).
+  - **Review fixes:**
+    - A file prepared after D.1 closed (back, or expiry during compression) is discarded, not started:
+      `DocumentPicker.discard` and `DiscardPickedFileUseCase` (FR-020).
+    - Upload is disabled while the flow is `picking`. No row shows while a file is prepared, so `UploadJobPreparing` is
+      never emitted (data-model §4 updated); a long HEIC or ladder wait is to be watched in QS 4.
+  - **Full checks:** analyze, format and tokens are clean; 8452 tests and 10 goldens pass. Line coverage: documents
+    domain 86.7 %, data 92.2 %, blocs 100 %. D.4, D.5 and D.6 were rendered in EN and AR and compared with the frames.
+  - **Not done yet:**
+    - QS 4 ran on dev on 2026-11-25 (T071's partial run). Two findings are open there: a dropped connection shows D.5's server line, and the Android Photo Picker's names.
 
 **Checkpoint**: US5's independent test passes in tests; on dev in QS 4 (T071, with Maro's upload
 count).
@@ -1351,6 +1414,57 @@ application or My documents ask them to sign in, then open for the new account.
     on Linux).
   - Close the emulator when done.
   - Afterwards, tell Maro that spec 006's remaining checks (its T084 rerun) can run.
+  - **Partial run, 2026-11-25** (after Phase 6; dev server; throwaway #20 created in the app with Maro's
+    approval; 11 of the 12 approved uploads used, 0 sends, 0 deletes; x64 profile APK, plus one debug run
+    for QS 11; Medium_Phone_API_37.0; Profile checked by masked dumps only):
+    - **QS 2:** `/applications/abc` → MA.7 → "Go to Applications" → MA.3. `/applications/99999999` was not
+      opened (only the throwaways' own ids may be probed, and #20 has no applications).
+    - **QS 3:** the Profile row reads "Nothing uploaded yet", then "Passport · Attachment". D.10 covers the
+      tab bar. D.13 offline shows Connect, Try again, and Upload disabled.
+    - **QS 4 passes:**
+      - Refused, with no upload: a text file named `.pdf` → D.6 "type not supported". The `.txt` is
+        hidden by the picker's filter. The 15.5 MB PDF → D.6 "… is 15.5 MB".
+      - A camera passport → `passport-2026-11-25.jpg` (about 33 KB).
+      - An 11 MB library photo → about 3.18 MB, the ladder's first step.
+      - Files PDFs upload as they are.
+      - No permission prompt for the camera or the photos.
+      - Replace: D.9 → Replace → the new row shows under the old one, and the old one is gone when the
+        upload is done. D.9 → Keep sends nothing.
+      - During an upload, D.2 shows that type as "Uploading…" and disabled.
+      - Cancel removes the row and keeps the old file.
+      - Switching tabs mid-upload and coming back keeps the row and its progress.
+      - D.5 Retry works. A Retry while offline shows the "You're offline" snackbar. D.5's X drops the row.
+      - TalkBack label: "Uploading … 65 percent".
+    - **QS 4 findings (open):**
+      - **Connection lost mid-upload → wrong D.5 line.** Airplane mode mid-upload, and the app
+        backgrounded for 10 s on a throttled link, both failed with the server line ("Couldn't
+        upload…"), where the network line was expected. Log: "attachment upload failed: server". The
+        likely cause: dio reports a dropped socket as `DioExceptionType.unknown` (a `SocketException` or
+        `HttpException` in `error`). `mapDioException` turns that into `UnknownException`, and
+        `uploadAttemptOf` maps that to `server`. Retry works.
+      - **Android Photo Picker names (FR-015a).** The system Photo Picker hands the app media-id
+        names (`46.jpg`), not the photo's own name, so "library photos keep their own names" can't
+        be met on Android 13+. Needs Maro's call.
+      - **Minor:** system back on `/documents`, when it is opened as a root (the dev tools' "Open
+        location"), leaves the app and cancels a running upload. It is pushed from Profile in the
+        app, so students don't hit this.
+    - **QS 10:** "Simulate session expiry" during an upload → Sign in with "Your session has expired".
+      After signing in again, no job is left (the app had restarted before D.1 was looked at).
+    - **QS 11 passes:**
+      - Profile run: the app logged only "Starting the dev flavor" and "attachment upload failed: server".
+      - Debug run with `ENABLE_LOGGING`: `Documents/mine` and the upload reply show `fileName` and
+        `driveId` as `[REDACTED]`, and the upload body as `<multipart: 1 fields, 1 files>`.
+      - No name, phone, email, token, GUID or file name in the app's output. Only adbd's own `input
+        text` lines carried the typed values, and that log was shredded.
+    - **AR + text scale 1.3:**
+      - D.1, D.2, D.3, D.4 and D.9 were checked in Arabic. The percent stays left to right ("جارٍ
+        الرفع… 14%"), and the chevrons and rows mirror.
+      - TalkBack: "جارٍ رفع … ، 14 بالمئة".
+      - D.1 in Arabic at 1.3 shows no overflow.
+    - **Still to run:** QS 1, QS 6 (US10 isn't built yet), QS 9, the 360 × 640 AVD, and EN at 1.3 for the
+      upload sheets. QS 7 and QS 8 are blocked on the backend. QS 5 is iOS only.
+    - The emulator is closed, its font scale and network are restored, the app's data is cleared, and the
+      specimen files and credentials are deleted.
 
 - [ ] T072 Maro reviews the Claude-drawn MA and D frames, the token-drawn parts and
   `strings-for-review.md` on the emulator, using T066's previews and the real screens. Include

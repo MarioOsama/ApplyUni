@@ -27,7 +27,8 @@ AppFileRow.stored({
 })
 
 AppFileRow.uploading({ name, kind, required double? progress, required String progressLabel,
-                       required VoidCallback onCancel, required String cancelLabel })
+                       required VoidCallback onCancel, required String cancelLabel,
+                       String? semanticLabel })  // announced instead of the name + progress label (T043/T044)
 
 AppFileRow.failed({ name, kind, required String message, required VoidCallback onRetry,
                     required String retryLabel, required VoidCallback onDismiss,
@@ -87,6 +88,19 @@ AppFileRow.failed({ name, kind, required String message, required VoidCallback o
     frame has no Change password.
 - MA.7: the content sits under the bar, as MA.3, slightly higher than the frame; the icon is Lucide
   `file-search` (new `AppIcons.fileSearch`).
+- D.2–D.9 (Phase 6):
+  - D.2 uses the new `AppIcons.idCard` (Passport) and `paperclip` (Attachment); a type being
+    uploaded is dimmed with "Uploading…".
+  - D.3: the photos and files rows use `AppIcons.image` and `folder` (the frame draws Lucide
+    `images` and `folder-open`, not in the set); the camera row uses the new `AppIcons.camera`. For
+    Attachment, the note "One file. Several papers? …" is a second line of the sheet's message.
+  - D.4: "Uploading… 62%" with the percent kept left to right in Arabic; while the server stores
+    the file (100 %), the bar sweeps and the label has no number.
+  - D.5: the close X (below) leaves less room, so long names are cut sooner than in the frame.
+  - D.6 also shows above D.10 (a first file refused on the empty screen); no frame draws that.
+    The size is rounded up to one decimal ("15.1 MB" for 15 MB and 1 byte).
+  - D.9 uses the type's own icon (ID card or paperclip), as the frame does for Passport.
+  - An upload or Retry refused offline shows the "You're offline" snackbar (no frame).
 
 - D.5's failed row has a close X after Retry. The frame draws none, but the student must be able to
   drop a failed upload (FR, D.5's "X → removed").
