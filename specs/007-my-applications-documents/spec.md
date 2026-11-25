@@ -51,7 +51,8 @@ clarifications.)
 - Q: What name does a photo taken with the camera get? → A: **Its type and date, always in English**,
   for example `passport-2026-11-25.jpg` or `attachment-2026-11-25.jpg`, with `-2`, `-3` … added
   when the student already has a document of that name. Library photos and files keep their own
-  names (a converted library photo keeps its name with `.jpg`).
+  names (a converted library photo keeps its name with `.jpg`). *Library photos were changed after
+  the device checks (session below): they are named like camera photos.*
 - Q: What happens when a student picks an attachment that looks like one already in My documents
   (same name and size)? → A: **Ask first**: "You've already uploaded {name}. Upload it again?" with
   Upload again / Cancel. The check is name and size (contents aren't compared), and it also covers
@@ -83,6 +84,13 @@ application now needs both documents** (400 "Required documents missing").
   storage id is never used directly by the app.
 - Q: For "isn't mine", may one throwaway send an application and the other read it? → A: **Yes**
   (captured): another student's application answers exactly like a missing one, so MA.7 covers both.
+
+### Session 2026-11-25 (Maro, after the first device checks)
+
+- Q: The Android photo picker gives the app names such as `46.jpg`, not the photo's own name, and
+  the iOS photo library gives generated names too, so "library photos keep their own names" can't
+  be met. What are they called? → A: **Like camera photos**: `{type}-{YYYY-MM-DD}`, with `.png` for a
+  PNG sent as it is and `.jpg` otherwise. Files keep their own names.
 
 ### Resolved from the brief, the designs and the captured replies (2026-11-25)
 
@@ -553,9 +561,10 @@ through the selection bar to Review: no notice, Send works. With the documents c
   keeping printed text (a passport's data page) readable; a library photo in another image format
   MUST be turned into a JPG. If an image can't be read or brought under 5 MB while readable, it MUST
   be rejected (FR-014). PDFs MUST be sent as they are.
-- **FR-015a**: A camera photo MUST be named `{type}-{YYYY-MM-DD}.jpg` in English (`passport-…`,
-  `attachment-…`) whatever the app language, with `-2`, `-3` … added when the student already has
-  a document of that name. Library photos and files MUST keep their own names; a library photo
+- **FR-015a**: A camera photo or a photo from the photo library MUST be named
+  `{type}-{YYYY-MM-DD}` in English (`passport-…`, `attachment-…`) whatever the app language, ending
+  in `.png` for a PNG sent as it is and `.jpg` otherwise, with `-2`, `-3` … added when the student
+  already has a document of that name. Files picked from Files MUST keep their own names; a file
   turned into a JPG keeps its name with the `.jpg` ending.
 - **FR-016**: An upload MUST show its row under its type with the name, progress (percent) and
   cancel (D.4). Cancel MUST stop it and remove the row. A failure MUST show D.5's localized message

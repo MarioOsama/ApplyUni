@@ -162,23 +162,55 @@ void main() {
     });
   });
 
-  group('cameraName', () {
+  group('photoName', () {
     final day = DateTime(2026, 11, 25);
 
-    test('type, date and .jpg', () {
+    test('type, date and .jpg by default', () {
       expect(
-        cameraName(DocumentType.passport, day, null),
+        photoName(DocumentType.passport, day, null),
         'passport-2026-11-25.jpg',
       );
       expect(
-        cameraName(DocumentType.attachment, day, null),
+        photoName(DocumentType.attachment, day, null),
         'attachment-2026-11-25.jpg',
+      );
+    });
+
+    test('the extension follows what is sent', () {
+      expect(
+        photoName(DocumentType.attachment, day, null, extension: 'png'),
+        'attachment-2026-11-25.png',
+      );
+      expect(
+        photoName(DocumentType.attachment, day, null),
+        'attachment-2026-11-25.jpg',
+      );
+    });
+
+    test('the counter compares the whole name, extension included', () {
+      expect(
+        photoName(
+          DocumentType.passport,
+          day,
+          'passport-2026-11-25.png',
+          extension: 'png',
+        ),
+        'passport-2026-11-25-2.png',
+      );
+      expect(
+        photoName(
+          DocumentType.passport,
+          day,
+          'passport-2026-11-25.jpg',
+          extension: 'png',
+        ),
+        'passport-2026-11-25.png',
       );
     });
 
     test('month and day are zero-padded', () {
       expect(
-        cameraName(DocumentType.passport, DateTime(2027, 3, 4), null),
+        photoName(DocumentType.passport, DateTime(2027, 3, 4), null),
         'passport-2027-03-04.jpg',
       );
     });
@@ -188,25 +220,25 @@ void main() {
       Intl.defaultLocale = 'ar';
       addTearDown(() => Intl.defaultLocale = previous);
       expect(
-        cameraName(DocumentType.passport, day, null),
+        photoName(DocumentType.passport, day, null),
         'passport-2026-11-25.jpg',
       );
     });
 
     test('a different current name changes nothing', () {
       expect(
-        cameraName(DocumentType.passport, day, 'passport-2026-11-24.jpg'),
+        photoName(DocumentType.passport, day, 'passport-2026-11-24.jpg'),
         'passport-2026-11-25.jpg',
       );
       expect(
-        cameraName(DocumentType.passport, day, 'my passport.pdf'),
+        photoName(DocumentType.passport, day, 'my passport.pdf'),
         'passport-2026-11-25.jpg',
       );
     });
 
     test('the same current name gets -2', () {
       expect(
-        cameraName(DocumentType.passport, day, 'passport-2026-11-25.jpg'),
+        photoName(DocumentType.passport, day, 'passport-2026-11-25.jpg'),
         'passport-2026-11-25-2.jpg',
       );
     });
@@ -215,14 +247,14 @@ void main() {
       // Only one name is compared (the type's current file), so -3 can't come
       // up; the loop would add it if the base and -2 were both taken.
       expect(
-        cameraName(DocumentType.passport, day, 'passport-2026-11-25-2.jpg'),
+        photoName(DocumentType.passport, day, 'passport-2026-11-25-2.jpg'),
         'passport-2026-11-25.jpg',
       );
     });
 
     test('the comparison ignores case', () {
       expect(
-        cameraName(DocumentType.passport, day, 'Passport-2026-11-25.JPG'),
+        photoName(DocumentType.passport, day, 'Passport-2026-11-25.JPG'),
         'passport-2026-11-25-2.jpg',
       );
     });

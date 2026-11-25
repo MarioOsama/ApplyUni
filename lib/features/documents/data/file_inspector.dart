@@ -103,20 +103,29 @@ bool _startsWith(Uint8List bytes, int offset, List<int> pattern) {
   return true;
 }
 
-/// The name of a camera photo: `passport-2026-11-25.jpg`.
+/// The name of a photo from the camera or the photo library:
+/// `passport-2026-11-25.jpg`.
 ///
-/// English whatever the app language, with Latin digits (built by hand, not
-/// with `intl`, so the locale can't change them) from the device's [today].
-/// While the name equals [currentName] (the type's current file, compared
-/// ignoring case) a counter is added: `-2`, `-3`, … (FR-015a).
-String cameraName(DocumentType type, DateTime today, String? currentName) {
+/// Both sources get it because the system pickers hand over generated names
+/// (a media id, not the photo's own), so the student's own name can't be kept
+/// (FR-015a). English whatever the app language, with Latin digits (built by
+/// hand, not with `intl`, so the locale can't change them) from the device's
+/// [today]. [extension] follows what is sent: `png` for a PNG sent as it is,
+/// `jpg` for everything else. While the name equals [currentName] (the type's
+/// current file, compared ignoring case) a counter is added: `-2`, `-3`, …
+String photoName(
+  DocumentType type,
+  DateTime today,
+  String? currentName, {
+  String extension = 'jpg',
+}) {
   final base =
       '${type.name}-${_four(today.year)}-${_two(today.month)}'
       '-${_two(today.day)}';
   final taken = currentName?.toLowerCase();
-  var candidate = '$base.jpg';
+  var candidate = '$base.$extension';
   for (var counter = 2; candidate.toLowerCase() == taken; counter++) {
-    candidate = '$base-$counter.jpg';
+    candidate = '$base-$counter.$extension';
   }
   return candidate;
 }

@@ -42,7 +42,7 @@ int _tempCounter = 0;
 class FilePreparer implements DocumentPicker, PickedFileDiscarder {
   /// Creates a [FilePreparer]; every part defaults to the real one.
   ///
-  /// [now] gives the device date for camera names.
+  /// [now] gives the device date for photo names.
   FilePreparer({
     DocumentImageSource? images,
     DocumentFileSource? files,
@@ -81,16 +81,26 @@ class FilePreparer implements DocumentPicker, PickedFileDiscarder {
       return const Rejected(Unusable(), _unknownName);
     }
     if (chosen == null) return const PickCancelled();
+    final ownName = chosen.name;
 
     final isCamera = source == PickSource.camera;
-    final shownName = isCamera
-        ? cameraName(type, _now(), currentName)
-        : chosen.name;
+    // Photos from the camera and the library get a generated name; a file
+    // from Files keeps its own (FR-015a).
+    final generated = isCamera || source == PickSource.photos;
+    String nameFor(String extension) => generated
+        ? photoName(type, _now(), currentName, extension: extension)
+        : ownName;
+    final rejectedName = nameFor('jpg');
     PickResult result;
     try {
-      result = await _prepare(chosen, shownName, isCamera: isCamera);
+      result = await _prepare(
+        chosen,
+        isCamera: isCamera,
+        asIsName: nameFor,
+        reducedName: generated ? nameFor('jpg') : convertedName(chosen.name),
+      );
     } on Object {
-      result = Rejected(const Unusable(), shownName);
+      result = Rejected(const Unusable(), rejectedName);
     }
     // A file we send is the picker's copy or its reduced successor; any other
     // outcome leaves nothing on the phone (FR-020).
@@ -100,10 +110,13 @@ class FilePreparer implements DocumentPicker, PickedFileDiscarder {
     return result;
   }
 
+  /// [asIsName] gives the name of a file sent unchanged (from its extension);
+  /// [reducedName] the name of an image that was reduced or converted (a JPG).
   Future<PickResult> _prepare(
-    SourceFile chosen,
-    String shownName, {
+    SourceFile chosen, {
     required bool isCamera,
+    required String Function(String extension) asIsName,
+    required String reducedName,
   }) async {
     final file = File(chosen.path);
     final length = await file.length();
@@ -112,36 +125,33 @@ class FilePreparer implements DocumentPicker, PickedFileDiscarder {
 
     switch (kind) {
       case DetectedKind.empty:
-        return Rejected(const Unusable(), shownName);
+        return Rejected(const Unusable(), asIsName('jpg'));
       case DetectedKind.unsupported:
-        return Rejected(const UnsupportedType(), shownName);
+        return Rejected(const UnsupportedType(), asIsName('jpg'));
       case DetectedKind.pdf:
         if (!isPdfWithinLimit(length)) {
-          return Rejected(TooBig(length), shownName);
+          return Rejected(TooBig(length), asIsName('jpg'));
         }
-        return _picked(shownName, length, FileKind.pdf, chosen.path);
+        return _picked(asIsName('pdf'), length, FileKind.pdf, chosen.path);
       case DetectedKind.jpg || DetectedKind.png:
-        // A camera photo is already image_picker's re-encode (a JPG).
+        // A camera photo is already image_picker's re-encode (a JPG), so a
+        // camera PNG is re-encoded too; this is about the re-encode, not the
+        // name.
         final asIs =
             isImageWithinLimit(length) &&
             !(isCamera && kind != DetectedKind.jpg);
         if (asIs) {
+          final isJpg = kind == DetectedKind.jpg;
           return _picked(
-            shownName,
+            asIsName(isJpg ? 'jpg' : 'png'),
             length,
-            kind == DetectedKind.jpg ? FileKind.jpg : FileKind.png,
+            isJpg ? FileKind.jpg : FileKind.png,
             chosen.path,
           );
         }
-        return _reduce(
-          chosen,
-          isCamera ? shownName : convertedName(chosen.name),
-        );
+        return _reduce(chosen, reducedName);
       case DetectedKind.convertible:
-        return _reduce(
-          chosen,
-          isCamera ? shownName : convertedName(chosen.name),
-        );
+        return _reduce(chosen, reducedName);
     }
   }
 

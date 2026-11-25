@@ -21,7 +21,8 @@ Approach:
   per type), read by route-scoped cubits, cleared through `UserDataCleaner`. Still two global
   blocs (R7).
 - **On the phone**: content check by magic bytes; PDFs ≤ 15 MB as they are; images reduced under
-  5 MB (never below 2200 px), HEIC/WebP → JPG; camera photos named `{type}-{date}.jpg` (R6).
+  5 MB (never below 2200 px), HEIC/WebP → JPG; camera and photo-library photos named
+  `{type}-{date}.jpg` (`.png` for a library PNG sent as it is; FR-015a amended 2026-11-25) (R6).
 - **Preview** in memory: images in an `InteractiveViewer`, PDFs with `pdfx`; screenshots and
   recording blocked by own native code (R9, R10). **PROVISIONAL** until the backend's download
   exists.

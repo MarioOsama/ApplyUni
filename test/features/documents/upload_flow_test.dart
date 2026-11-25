@@ -346,6 +346,26 @@ void main() {
       expect(uploads.single.file.name, 'passport-2026-11-25.jpg');
       expect(find.text(ltr('passport-2026-11-25.jpg')), findsOneWidget);
     });
+
+    testWidgets('a library photo goes up under the generated name, never the '
+        "picker's media-id name", (tester) async {
+      await openDocuments(tester);
+      // The preparer names library photos like camera photos (FR-015a), so
+      // the row shows that name.
+      picker.queue.add(
+        Picked(_file('attachment-2026-11-25.jpg', FileKind.jpg, size: 2000)),
+      );
+
+      await chooseSource(tester, DocumentType.attachment, PickSource.photos);
+
+      expect(picker.calls.single, (
+        PickSource.photos,
+        DocumentType.attachment,
+        null,
+      ));
+      expect(uploads.single.file.name, 'attachment-2026-11-25.jpg');
+      expect(find.text(ltr('attachment-2026-11-25.jpg')), findsOneWidget);
+    });
   });
 
   group('a refused file', () {
@@ -426,8 +446,8 @@ void main() {
       await tester.tap(inSourceSheet(_en.documentsSourcePhotos));
       await run(tester);
 
-      // The picker is told the current file's name, so a camera photo can
-      // avoid it.
+      // The picker is told the current file's name, so a camera or library
+      // photo can avoid it.
       expect(picker.calls.single, (
         PickSource.photos,
         DocumentType.passport,

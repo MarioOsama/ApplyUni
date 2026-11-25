@@ -1435,19 +1435,39 @@ application or My documents ask them to sign in, then open for the new account.
       - Switching tabs mid-upload and coming back keeps the row and its progress.
       - D.5 Retry works. A Retry while offline shows the "You're offline" snackbar. D.5's X drops the row.
       - TalkBack label: "Uploading … 65 percent".
-    - **QS 4 findings (open):**
-      - **Connection lost mid-upload → wrong D.5 line.** Airplane mode mid-upload, and the app
+    - **QS 4 findings (all resolved 2026-11-25; Maro's calls):**
+      - **Connection lost mid-upload → wrong D.5 line. Fixed in core.** Airplane mode mid-upload, and the app
         backgrounded for 10 s on a throttled link, both failed with the server line ("Couldn't
         upload…"), where the network line was expected. Log: "attachment upload failed: server". The
         likely cause: dio reports a dropped socket as `DioExceptionType.unknown` (a `SocketException` or
         `HttpException` in `error`). `mapDioException` turns that into `UnknownException`, and
         `uploadAttemptOf` maps that to `server`. Retry works.
-      - **Android Photo Picker names (FR-015a).** The system Photo Picker hands the app media-id
-        names (`46.jpg`), not the photo's own name, so "library photos keep their own names" can't
-        be met on Android 13+. Needs Maro's call.
-      - **Minor:** system back on `/documents`, when it is opened as a root (the dev tools' "Open
-        location"), leaves the app and cancels a running upload. It is pushed from Profile in the
-        app, so students don't hit this.
+        - Confirmed in dio 5.11.1's IO adapter. `mapDioException` now maps `unknown` with a `SocketException`
+          or `HttpException` to `NetworkException`, for every endpoint. A `FileSystemException` and other
+          errors stay unknown.
+        - Sentry: such a drop is now reported at warning level, the same as offline.
+        - Tests: the interceptor, the reporting, and the upload end to end.
+        - Rechecked on dev with throwaway #21: airplane mode mid-upload gave "Upload failed. Check your
+          connection.", and the log reads `<-- ERROR unknown` then "passport upload failed: network".
+          Retry then uploaded.
+      - **Android Photo Picker names (FR-015a). Changed.** The system Photo Picker hands the app media-id
+        names (`46.jpg`), not the photo's own name, and iOS's image_picker gives generated names too.
+        - Maro: library photos are named like camera photos. FR-015a and its clarification, plan,
+          research and QS 4 are amended.
+        - `cameraName` → `photoName(…, extension:)`: `.png` for a PNG sent as it is, `.jpg` otherwise.
+          Files keep their own names.
+        - Rechecked on dev: a library photo as Attachment → `attachment-2026-11-25.jpg`, and a Files PDF
+          kept its name.
+      - **Minor, closed as dev-only (Maro):** system back on `/documents`, when it is opened as a root
+        (the dev tools' "Open location"), leaves the app and cancels a running upload. It is pushed
+        from Profile in the app, so students don't hit this.
+    - **After the fixes:**
+      - analyze, format and tokens are clean; 8474 tests and 10 goldens pass.
+      - Recheck account: throwaway #21, created in the app with Maro's approval (up to 4 uploads;
+        used 3, 0 sends, 0 deletes). Its credentials were shredded, and the app's debug output held no
+        personal data.
+    - **Deferred to the full T071 run (Maro):** QS 1, QS 9, the 360 × 640 AVD, and EN at 1.3 for the
+      sheets.
     - **QS 10:** "Simulate session expiry" during an upload → Sign in with "Your session has expired".
       After signing in again, no job is left (the app had restarted before D.1 was looked at).
     - **QS 11 passes:**

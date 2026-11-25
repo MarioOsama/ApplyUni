@@ -234,7 +234,7 @@ void main() {
     });
   });
 
-  group('JPG and PNG from photos or files', () {
+  group('JPG and PNG from files', () {
     test('a JPG under 5 MiB is sent as it is', () async {
       final file = picked(
         await pickFile('p.jpg', jpg(imageLimitBytes - 1)),
@@ -246,9 +246,7 @@ void main() {
     });
 
     test('a PNG under 5 MiB is sent as it is, kind png', () async {
-      final file = picked(
-        await pickFile('p.png', png(2000), source: PickSource.photos),
-      );
+      final file = picked(await pickFile('p.png', png(2000)));
       expect(file.kind, FileKind.png);
       expect(file.name, 'p.png');
       expect(compressor.calls, isEmpty);
@@ -356,7 +354,7 @@ void main() {
       final file = picked(
         await pickFile('scan.heic', heic(), source: PickSource.photos),
       );
-      expect(file.name, 'scan.jpg');
+      expect(file.name, 'passport-2026-11-25.jpg');
       expect(file.kind, FileKind.jpg);
       expect(compressor.calls, hasLength(1));
       expect(filesLeft(), [file.path.split('/').last]);
@@ -367,7 +365,7 @@ void main() {
       final file = picked(
         await pickFile('pic.webp', webp(), source: PickSource.photos),
       );
-      expect(file.name, 'pic.jpg');
+      expect(file.name, 'passport-2026-11-25.jpg');
       expect(file.kind, FileKind.jpg);
     });
 
@@ -392,7 +390,7 @@ void main() {
         final converted = compressor.calls[1].path;
         expect(converted, isNot(original.path));
         expect(compressor.sizeReads, [original.path, converted]);
-        expect(file.name, 'scan.jpg');
+        expect(file.name, 'passport-2026-11-25.jpg');
         // The original and the intermediate are both gone; only the result.
         expect(filesLeft(), [file.path.split('/').last]);
         expect(File(converted).existsSync(), file.path == converted);
@@ -471,6 +469,113 @@ void main() {
       );
       expect(file.name, 'passport-2026-11-25.jpg');
       expect(file.kind, FileKind.jpg);
+    });
+  });
+
+  group('photo library', () {
+    test('a JPG within the limits is sent as it is, named like a camera '
+        'photo', () async {
+      final file = picked(
+        await pickFile('46.jpg', jpg(2 * _mib), source: PickSource.photos),
+      );
+      expect(file.name, 'passport-2026-11-25.jpg');
+      expect(file.kind, FileKind.jpg);
+      expect(file.path, '${dir.path}/46.jpg');
+      expect(compressor.calls, isEmpty);
+    });
+
+    test('a PNG within the limits is sent as it is, named .png', () async {
+      final file = picked(
+        await pickFile('46.png', png(2000), source: PickSource.photos),
+      );
+      expect(file.name, 'passport-2026-11-25.png');
+      expect(file.kind, FileKind.png);
+      expect(compressor.calls, isEmpty);
+    });
+
+    test('a big photo is reduced and named .jpg', () async {
+      compressor.results.add(3 * _mib);
+      final file = picked(
+        await pickFile('46.png', png(6 * _mib), source: PickSource.photos),
+      );
+      expect(file.name, 'passport-2026-11-25.jpg');
+      expect(file.kind, FileKind.jpg);
+      expect(file.lengthInBytes, 3 * _mib);
+    });
+
+    test('the name gets -2 when the slot holds the generated name', () async {
+      final file = picked(
+        await pickFile(
+          '46.jpg',
+          jpg(1000),
+          source: PickSource.photos,
+          currentName: 'passport-2026-11-25.jpg',
+        ),
+      );
+      expect(file.name, 'passport-2026-11-25-2.jpg');
+    });
+
+    test('a PNG next to a current .jpg of the day needs no counter', () async {
+      final file = picked(
+        await pickFile(
+          '46.png',
+          png(1000),
+          source: PickSource.photos,
+          currentName: 'passport-2026-11-25.jpg',
+        ),
+      );
+      expect(file.name, 'passport-2026-11-25.png');
+    });
+
+    test(
+      "a rejected photo shows the generated name, not the picker's",
+      () async {
+        final result = await pickFile(
+          '46.jpg',
+          Uint8List.fromList('just text'.codeUnits),
+          source: PickSource.photos,
+        );
+        final value = rejected(result, UnsupportedType);
+        expect(value.name, 'passport-2026-11-25.jpg');
+        expect(filesLeft(), isEmpty);
+      },
+    );
+
+    test('an unusable photo shows the generated name', () async {
+      compressor.results.add(null);
+      final result = await pickFile(
+        '46.jpg',
+        jpg(9 * _mib),
+        source: PickSource.photos,
+      );
+      expect(rejected(result, Unusable).name, 'passport-2026-11-25.jpg');
+    });
+  });
+
+  group('files keep their own names', () {
+    test('a Files image reduced to a JPG keeps its base', () async {
+      compressor.results.add(2 * _mib);
+      final file = picked(await pickFile('Scan 1.png', png(6 * _mib)));
+      expect(file.name, 'Scan 1.jpg');
+    });
+
+    test("the slot's current name changes nothing", () async {
+      final file = picked(
+        await pickFile(
+          'passport-2026-11-25.jpg',
+          jpg(1000),
+          currentName: 'passport-2026-11-25.jpg',
+        ),
+      );
+      expect(file.name, 'passport-2026-11-25.jpg');
+    });
+
+    test('a rejected Files file shows its own name', () async {
+      final result = await pickFile(
+        'notes.pdf',
+        Uint8List.fromList('just text'.codeUnits),
+      );
+      expect(rejected(result).name, 'notes.pdf');
     });
   });
 

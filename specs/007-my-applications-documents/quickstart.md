@@ -58,10 +58,10 @@ Coverage ≥ 80% for domain + data and for the cubits.
 3. **Documents list** (US4): Profile row summary; D.1 with both slots; D.10 for a new account;
    D.13 offline (upload and delete disabled).
 4. **Upload** (US5, US8): camera photo as Passport → under 5 MB, named `passport-<date>.jpg`;
-   photo-library image as Attachment; a PDF from Files; the `.txt` → D.6 unsupported; the 15.5 MB
-   PDF → D.6 too big with name and size; a second Passport → D.9 → Replace → old gone after
-   upload; during an upload, D.2 shows that type "Uploading…"; cancel; airplane mode mid-upload →
-   D.5 → Retry; D.5's X; switch tabs during an upload and come back; background the app for 10 s.
+   photo-library image as Attachment → named `attachment-<date>.jpg`; a PDF from Files keeps its
+   name; the `.txt` → D.6 unsupported; the 15.5 MB PDF → D.6 too big with name and size; a second
+   Passport → D.9 → Replace → old gone after upload; during an upload, D.2 shows that type
+   "Uploading…"; cancel; airplane mode mid-upload → D.5 with the network line → Retry; D.5's X; switch tabs during an upload and come back; background the app for 10 s.
 5. **Permissions** (iOS simulator only, T-iOS): deny camera → D.7 → Open Settings / Choose a file
    instead / Not now. Android: confirm no permission prompt appears for camera or photos.
 6. **Documents before applying** (US10): new account, build a selection, reach Review → notice

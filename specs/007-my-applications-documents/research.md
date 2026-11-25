@@ -163,7 +163,9 @@ already used by 006).
   - a reduced PNG becomes a JPG (still an allowed type); its name keeps the base with `.jpg`.
 - **PDFs** are never changed; over 15 MB (15 × 1024 × 1024 bytes, the server's "15 MB") → "too
   big". The phone's limit equals the server's.
-- **Names**: camera photos `passport-YYYY-MM-DD.jpg` / `attachment-YYYY-MM-DD.jpg` (spec FR-015a;
+- **Names**: camera and photo-library photos `passport-YYYY-MM-DD.jpg` / `attachment-YYYY-MM-DD.jpg`,
+  `.png` for a library PNG sent as it is (spec FR-015a, amended 2026-11-25: the pickers give no real
+  names for library photos; Files keep theirs;
   the `-2` suffix only matters if a same-named file is listed, which with one slot per type means
   the type's current file).
 - **Temporary files**: the pickers put copies in the app's cache; the compressor returns bytes.
