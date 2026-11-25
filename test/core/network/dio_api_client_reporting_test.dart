@@ -88,7 +88,7 @@ void main() {
   tearDown(() => sessionExpired.dispose());
 
   Future<Object?> getFiles() => client.get(
-    ApiEndpoints.dataFiles,
+    ApiEndpoints.applicationMine,
     query: const {'sheetId': 123},
     parse: _identity,
   );
@@ -138,7 +138,7 @@ void main() {
     }
   }
 
-  test('a 500 on GET /api/Data/files?sheetId=123 → exactly one error '
+  test('a 500 on GET /api/Application/mine?sheetId=123 → exactly one error '
       'report with a scrubbed hint', () async {
     adapter.enqueue(const FakeResponse(statusCode: 500, body: _secretBody));
 
@@ -153,7 +153,7 @@ void main() {
     expect(level, ReportLevel.error);
     expect(hint, {
       'method': 'GET',
-      'path': '/api/Data/files?sheetId=[REDACTED]',
+      'path': '/api/Application/mine?sheetId=[REDACTED]',
       'status': 500,
       'exception': 'ServerException',
     });
@@ -196,7 +196,7 @@ void main() {
       expect(level, ReportLevel.error);
       expect(hint, {
         'method': 'GET',
-        'path': '/api/Data/files?sheetId=[REDACTED]',
+        'path': '/api/Application/mine?sheetId=[REDACTED]',
         'exception': 'ParseException',
       });
       expectNoLeak(error, hint);
@@ -258,7 +258,7 @@ void main() {
         expect(error, same(thrown));
         expect(level, ReportLevel.warning);
         expect(hint['method'], 'GET');
-        expect(hint['path'], '/api/Data/files?sheetId=[REDACTED]');
+        expect(hint['path'], '/api/Application/mine?sheetId=[REDACTED]');
         expect(hint['exception'], type);
         expectNoLeak(error, hint);
       });
@@ -284,7 +284,7 @@ void main() {
 
     final thrown = await failureOf(
       () => client.upload(
-        ApiEndpoints.dataUpload,
+        ApiEndpoints.documentsUpload,
         data: form,
         parse: _identity,
         cancelToken: CancelToken()..cancel(),
@@ -381,7 +381,7 @@ void main() {
         'with the query map', () {
       final hint = buildRequestReportHint(
         method: 'GET',
-        path: '/api/Data/files?sheetId=123&email=a@b.com',
+        path: '/api/Application/mine?sheetId=123&email=a@b.com',
         query: {'page': 2, 'sheetId': 123},
         exception: const ServerException(404, 'student@example.com not found'),
         redactor: redactor,
@@ -390,7 +390,7 @@ void main() {
       expect(hint, {
         'method': 'GET',
         'path':
-            '/api/Data/files?sheetId=[REDACTED]&email=[REDACTED]'
+            '/api/Application/mine?sheetId=[REDACTED]&email=[REDACTED]'
             '&page=[REDACTED]',
         'status': 404,
         'exception': 'ServerException',
@@ -416,7 +416,7 @@ void main() {
       // method, path and query.
       final hint = buildRequestReportHint(
         method: 'POST',
-        path: ApiEndpoints.dataFiles,
+        path: ApiEndpoints.applicationMine,
         exception: const ValidationException(
           {
             'email': ['student@example.com is taken'],

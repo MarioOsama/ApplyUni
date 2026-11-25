@@ -68,7 +68,7 @@ class TestErrorButton extends StatelessWidget {
         StackTrace.current,
         hint: buildRequestReportHint(
           method: 'GET',
-          path: ApiEndpoints.dataFiles,
+          path: ApiEndpoints.applicationMine,
           query: {'sheetId': _fakeSheetId},
           exception: exception,
           redactor: const Redactor(),

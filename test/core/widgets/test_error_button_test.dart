@@ -112,7 +112,7 @@ void main() {
       expect(requestLevel, ReportLevel.error);
       expect(requestHint, {
         'method': 'GET',
-        'path': '/api/Data/files?sheetId=[REDACTED]',
+        'path': '/api/Application/mine?sheetId=[REDACTED]',
         'status': 500,
         'exception': 'ServerException',
       });

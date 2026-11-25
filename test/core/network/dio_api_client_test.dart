@@ -240,7 +240,7 @@ void main() {
     adapter.enqueue(fakeFromFixture('validation_problem_missing_query'));
 
     await expectLater(
-      client.get(ApiEndpoints.dataFiles, parse: identity),
+      client.get(ApiEndpoints.applicationMine, parse: identity),
       throwsA(
         isA<ValidationException>().having(
           (e) => e.fieldErrors.keys,
@@ -365,7 +365,7 @@ void main() {
           (
             'DELETE',
             (c) => c.delete(
-              ApiEndpoints.dataDeleteFile,
+              ApiEndpoints.wishlistProgram(1),
               query: const {'id': 7},
               parse: identity,
             ),
@@ -380,6 +380,99 @@ void main() {
         expect(request.headers['Authorization'], 'Bearer token');
       });
     }
+  });
+
+  group('getBytes', () {
+    const fileText = '%PDF-1.7 not json {"success": true}';
+
+    test('returns the raw bytes, with no envelope or JSON decoding', () async {
+      adapter.enqueue(const FakeResponse(body: fileText));
+
+      final bytes = await client.getBytes(
+        ApiEndpoints.documentsFile,
+        query: const {'type': 'Passport'},
+      );
+
+      expect(utf8.decode(bytes), fileText);
+      final request = adapter.requests.single;
+      expect(request.method, 'GET');
+      expect(request.responseType, ResponseType.bytes);
+      expect(request.queryParameters, {'type': 'Passport'});
+      expect(request.headers['Authorization'], 'Bearer token');
+    });
+
+    test('only the bytes request changes the response type', () async {
+      adapter
+        ..enqueue(const FakeResponse(body: fileText))
+        ..enqueue(FakeResponse.json(const {'success': true, 'data': 1}));
+
+      await client.getBytes(ApiEndpoints.documentsFile);
+      await getMine();
+
+      expect(adapter.requests[0].responseType, ResponseType.bytes);
+      expect(adapter.requests[1].responseType, ResponseType.plain);
+    });
+
+    test('401 → UnauthorizedException and the session expires', () async {
+      adapter.enqueue(const FakeResponse(statusCode: 401));
+
+      await expectLater(
+        client.getBytes(ApiEndpoints.documentsFile),
+        throwsA(isA<UnauthorizedException>()),
+      );
+      expect(emissions, hasLength(1));
+    });
+
+    test('404 → ServerException(404)', () async {
+      adapter.enqueue(const FakeResponse(statusCode: 404));
+
+      await expectLater(
+        client.getBytes(ApiEndpoints.documentsFile),
+        throwsA(
+          isA<ServerException>().having((e) => e.statusCode, 'status', 404),
+        ),
+      );
+    });
+
+    test('a byte error body is read like any error body', () async {
+      adapter.enqueue(
+        FakeResponse.json(
+          const {'success': false, 'message': 'No file.'},
+          statusCode: 400,
+        ),
+      );
+
+      await expectLater(
+        client.getBytes(ApiEndpoints.documentsFile),
+        throwsA(
+          isA<ServerException>()
+              .having((e) => e.statusCode, 'status', 400)
+              .having((e) => e.message, 'message', 'No file.'),
+        ),
+      );
+    });
+
+    test('a connection error → NetworkException', () async {
+      adapter.enqueue(
+        const FakeResponse(throwType: DioExceptionType.connectionError),
+      );
+
+      await expectLater(
+        client.getBytes(ApiEndpoints.documentsFile),
+        throwsA(isA<NetworkException>()),
+      );
+    });
+
+    test('an already cancelled token → RequestCancelledException', () async {
+      await expectLater(
+        client.getBytes(
+          ApiEndpoints.documentsFile,
+          cancelToken: CancelToken()..cancel(),
+        ),
+        throwsA(isA<RequestCancelledException>()),
+      );
+      expect(adapter.requests, isEmpty);
+    });
   });
 
   group('12. only AppException ever escapes', () {

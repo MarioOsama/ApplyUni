@@ -25,17 +25,10 @@ void main() {
       expect(ApiEndpoints.applicationApply, '/api/Application/apply');
       expect(ApiEndpoints.applicationMine, '/api/Application/mine');
       expect(ApiEndpoints.dropdownCountries, '/api/Dropdowns/Countries');
-      expect(
-        ApiEndpoints.dropdownClientStatuses,
-        '/api/Dropdowns/ClientStatuses',
-      );
-      expect(
-        ApiEndpoints.dropdownRequestStatuses,
-        '/api/Dropdowns/RequestStatuses',
-      );
-      expect(ApiEndpoints.dataUpload, '/api/Data/upload');
-      expect(ApiEndpoints.dataFiles, '/api/Data/files');
-      expect(ApiEndpoints.dataDeleteFile, '/api/Data/delete-file');
+      expect(ApiEndpoints.application(42), '/api/Application/42');
+      expect(ApiEndpoints.documentsUpload, '/api/Documents/upload');
+      expect(ApiEndpoints.documentsMine, '/api/Documents/mine');
+      expect(ApiEndpoints.documentsFile, '/api/Documents/file');
       expect(
         ApiEndpoints.notificationsList,
         '/api/Notifications/GetNotifications',
@@ -87,7 +80,10 @@ void main() {
       expect(ApiEndpoints.isPublic(ApiEndpoints.authLogout), isFalse);
       expect(ApiEndpoints.isPublic(ApiEndpoints.authChangePassword), isFalse);
       expect(ApiEndpoints.isPublic(ApiEndpoints.applicationMine), isFalse);
-      expect(ApiEndpoints.isPublic(ApiEndpoints.dataUpload), isFalse);
+      expect(ApiEndpoints.isPublic(ApiEndpoints.application(42)), isFalse);
+      expect(ApiEndpoints.isPublic(ApiEndpoints.documentsUpload), isFalse);
+      expect(ApiEndpoints.isPublic(ApiEndpoints.documentsMine), isFalse);
+      expect(ApiEndpoints.isPublic(ApiEndpoints.documentsFile), isFalse);
       // The wishlist needs a session (spec 006, research R1).
       expect(ApiEndpoints.isPublic(ApiEndpoints.wishlist), isFalse);
       expect(
