@@ -90,7 +90,7 @@ A task is checked off only when all of these hold. They are not repeated per tas
 **Purpose**: check in every 007 string, every 2026-11-25 capture and the four approved packages.
 Nothing uses them yet.
 
-- [ ] T001 Add every 007 string to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb`, then run
+- [X] T001 Add every 007 string to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb`, then run
   `fvm flutter gen-l10n`.
   - Give each key a `@key` description that says which placeholders keep Western digits or stay
     LTR.
@@ -143,8 +143,14 @@ Nothing uses them yet.
     - D.5's per-reason messages;
     - every semantics label.
   - Test: `test/l10n/arb_parity_test.dart` (existing) stays green.
+  *Notes (implement)*: 114 keys (22 `applications*`, 88 `documents*`, 4 `applyDocuments*`);
+  42 no-frame keys and 8 R17 copy changes in `strings-for-review.md`. MA.3's button follows the frame
+  ("Explore programmes"); offline messages reuse `offlineBanner`, MA.2's fee `programmeFeePerYear`.
+  D.14: "Passport missing" / "Attachment missing" / "Nothing uploaded yet". Four placeholder-only
+  keys added to `arb_parity_test.dart`'s `sameOnPurpose`. Open for US8 (T052): no string for a phone
+  with no camera app (R11's D.7 variant without Settings).
 
-- [ ] T002 [P] Check in the applications fixtures under `test/fixtures/api/applications/` (API
+- [X] T002 [P] Check in the applications fixtures under `test/fixtures/api/applications/` (API
   "Fixtures").
   - Use 005's file shape `{status, headers, body}` with the body unchanged.
   - Sources are in `~/Projects/apply_uni/api-captures/2026-11-25/dev-docs/raw/`. Names and phones
@@ -162,8 +168,10 @@ Nothing uses them yet.
       case, and the PROVISIONAL note.
   - Test: `test/features/applications/applications_fixtures_test.dart` loads each one with
     `test/helpers/fixture.dart`.
+  *Notes (implement)*: 7 fixtures + README; 2 fake sheet ids; `mine_three_200` keeps 006's throwaway
+  "Devcheck Tester" and has its sheet id faked; `content-length` dropped as in older fixtures.
 
-- [ ] T003 [P] Check in the documents fixtures under `test/fixtures/api/documents/`.
+- [X] T003 [P] Check in the documents fixtures under `test/fixtures/api/documents/`.
   - Every `driveId` becomes `FAKE-DRIVE-ID-NN`; file names are the specimen names.
   - Files:
     - `mine_empty_200.json`
@@ -184,8 +192,10 @@ Nothing uses them yet.
     `apply_B_docs_missing`) and its row in `test/fixtures/api/apply/README.md`.
   - Tests: `test/features/documents/documents_fixtures_test.dart`; extend
     `test/features/apply/apply_fixtures_test.dart`.
+  *Notes (implement)*: 11 fixtures + `file_PROVISIONAL.md` + README; 5 fake drive ids; 401s have a
+  `null` body; `mine_prod_404` is `{404, {}, null}` like the bare 404 captured for `Application/abc`.
 
-- [ ] T004 Add the four approved packages to `pubspec.yaml` (Maro, 2026-11-25):
+- [X] T004 Add the four approved packages to `pubspec.yaml` (Maro, 2026-11-25):
   `image_picker: ^1.2.2`, `file_picker: ^11.0.3`, `flutter_image_compress: ^2.5.1`,
   `pdfx: ^2.11.0`.
   - Run `fvm flutter pub get` and commit-ready `pubspec.lock`.
@@ -197,8 +207,13 @@ Nothing uses them yet.
   - Record the iOS and Android minimum versions the packages need. If they raise
     `minSdkVersion` or the iOS deployment target, **stop and ask Maro**.
   - Test: `fvm flutter test` stays green.
+  *Notes (implement)*: `file_picker` 10.3+ and `connectivity_plus` 7.3.2 conflict on `dbus`
+  (Linux-only); Maro approved `connectivity_plus ^7.3.1` (resolves 7.3.1; plan Complexity Tracking).
+  Resolved: file_picker 11.0.3, flutter_image_compress 2.5.1, image_picker 1.2.2, pdfx 2.11.0. Merged
+  manifest: no CAMERA or storage permission (R11 holds); minimums within minSdk 24 / iOS 15.0 (R11
+  note). Analyze, format, tokens clean; 7469 tests + 8 goldens pass.
 
-- [ ] T005 [P] Add the iOS usage strings (R11).
+- [X] T005 [P] Add the iOS usage strings (R11).
   - In `ios/Runner/Info.plist`, set `NSCameraUsageDescription` and
     `NSPhotoLibraryUsageDescription` in English, each saying *why*: "to photograph your passport
     or a document to upload" and "to choose a photo of a document to upload".
@@ -212,6 +227,10 @@ Nothing uses them yet.
     macOS job (`flutter build ios --simulator`, `.github/workflows/ci.yml`) is its check, so
     push only when Maro asks and read that job's result. The prompts themselves stay open until an
     iOS simulator run (T071).
+  *Notes (implement)*: `Info.plist` gained both keys; `en.lproj` / `ar.lproj` `InfoPlist.strings`;
+  pbxproj: variant group, build file, Resources phase, `ar` in `knownRegions` (IDs `7B2A0001…4`).
+  `Info.plist` parses; the pbxproj is checked by CI's macOS build when pushed. Not added:
+  `CFBundleLocalizations` (out of scope; worth a look at T071's iOS run).
 
 **Checkpoint**: strings generate; every fixture loads; the app builds and runs as before with the
 packages added.
