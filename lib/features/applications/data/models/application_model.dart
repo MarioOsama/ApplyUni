@@ -26,6 +26,14 @@ abstract class ApplicationModel with _$ApplicationModel {
 
   const ApplicationModel._();
 
+  /// Parses the `data` of `GET Application/{id}`: a `data` that is not an
+  /// object throws a [FormatException], which the API client turns into a
+  /// parse failure.
+  factory ApplicationModel.fromData(Object? data) => switch (data) {
+    final Map<String, dynamic> map => ApplicationModel.fromJson(map),
+    _ => throw const FormatException('Expected a JSON object'),
+  };
+
   /// Parses one application.
   factory ApplicationModel.fromJson(Map<String, dynamic> json) =>
       _$ApplicationModelFromJson(json);

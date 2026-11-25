@@ -7,12 +7,14 @@ import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
 import 'package:apply_uni_app/core/utils/applications_changed_notifier.dart';
 import 'package:apply_uni_app/features/applications/data/datasources/applications_remote_data_source.dart';
+import 'package:apply_uni_app/features/applications/domain/entities/application_details.dart';
+import 'package:apply_uni_app/features/applications/domain/entities/application_lookup.dart';
 import 'package:apply_uni_app/features/applications/domain/entities/application_summary.dart';
 import 'package:apply_uni_app/features/applications/domain/repositories/applications_repository.dart';
 import 'package:fpdart/fpdart.dart';
 
-/// The [ApplicationsRepository] over `GET Application/mine` (spec 007,
-/// contracts/applications-documents-api.md).
+/// The [ApplicationsRepository] over `GET Application/mine` and
+/// `GET Application/{id}` (spec 007, contracts/applications-documents-api.md).
 ///
 /// One copy of the list is kept in memory per session. It is the student's
 /// personal data, so it is dropped on sign-out and on expiry. A failed load
@@ -109,6 +111,33 @@ class ApplicationsRepositoryImpl
       _logger.warning('Applications failed: ${e.runtimeType}');
       return Left(_failureOf(e));
     }
+  }
+
+  // Not cached, and apart from the list's copy, generation and stale logic.
+  // The cubit that asks is scoped to its page, so an answer that lands after
+  // sign-out reaches a page that is gone and nothing is kept for the next
+  // student.
+  @override
+  Future<Either<Failure, ApplicationLookup>> getApplication(int id) async {
+    try {
+      final model = await _remote.getApplication(id);
+      return Right(
+        ApplicationFound(ApplicationDetails(summary: model.toEntity())),
+      );
+    } on ServerException catch (e) {
+      // The status, not the English message: the server answers 404 for a
+      // missing id and for another student's id alike (research R3).
+      if (e.statusCode == 404) return const Right(ApplicationNotFound());
+      return _failed(e);
+    } on Object catch (e) {
+      return _failed(e);
+    }
+  }
+
+  Either<Failure, T> _failed<T>(Object e) {
+    // The type only: a message could hold a name.
+    _logger.warning('Application failed: ${e.runtimeType}');
+    return Left(_failureOf(e));
   }
 
   // Mark first, then tell: a listener that reads at once gets fresh data.

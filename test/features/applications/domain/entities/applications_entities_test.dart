@@ -1,6 +1,9 @@
+import 'package:apply_uni_app/features/applications/domain/entities/application_details.dart';
 import 'package:apply_uni_app/features/applications/domain/entities/application_labels.dart';
+import 'package:apply_uni_app/features/applications/domain/entities/application_lookup.dart';
 import 'package:apply_uni_app/features/applications/domain/entities/application_summary.dart';
 import 'package:apply_uni_app/features/applications/domain/entities/applied_university.dart';
+import 'package:apply_uni_app/features/applications/domain/entities/university_row_info.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/level.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -75,6 +78,70 @@ void main() {
     });
   });
 
+  group('lookup entities', () {
+    test('ApplicationDetails compares by summary', () {
+      expect(
+        ApplicationDetails(summary: _summary),
+        ApplicationDetails(summary: _summary),
+      );
+      expect(
+        ApplicationDetails(summary: _summary),
+        isNot(
+          ApplicationDetails(
+            summary: ApplicationSummary(
+              id: 26,
+              departmentId: 1,
+              sentOn: DateTime(2026, 11, 25),
+              universities: const [],
+            ),
+          ),
+        ),
+      );
+    });
+
+    test('ApplicationFound compares by details; not found by type', () {
+      final details = ApplicationDetails(summary: _summary);
+      expect(ApplicationFound(details), ApplicationFound(details));
+      expect(ApplicationFound(details), isNot(const ApplicationNotFound()));
+      expect(const ApplicationNotFound(), const ApplicationNotFound());
+    });
+
+    test('UniversityRowInfo compares by value', () {
+      const row = UniversityRowInfo(
+        name: 'Secret University',
+        fee: r'5800$',
+        opensDetails: true,
+      );
+      expect(
+        row,
+        const UniversityRowInfo(
+          name: 'Secret University',
+          fee: r'5800$',
+          opensDetails: true,
+        ),
+      );
+      expect(
+        row,
+        isNot(
+          const UniversityRowInfo(
+            name: 'Secret University',
+            opensDetails: true,
+          ),
+        ),
+      );
+      expect(
+        row,
+        isNot(
+          const UniversityRowInfo(
+            name: 'Secret University',
+            fee: r'5800$',
+            opensDetails: false,
+          ),
+        ),
+      );
+    });
+  });
+
   group('toString hides the application details (FR-030)', () {
     test('AppliedUniversity: ids only', () {
       final text = _university.toString();
@@ -98,6 +165,33 @@ void main() {
       final text = labels.toString();
       expect(text, contains('levelId: 6'));
       expect(text, isNot(contains('Secret')));
+    });
+
+    test('ApplicationDetails: the summary, so ids and a count', () {
+      final text = ApplicationDetails(summary: _summary).toString();
+      expect(text, contains('id: 25'));
+      expect(text, isNot(contains('Secret')));
+    });
+
+    test('ApplicationFound and ApplicationNotFound: the id only', () {
+      final text = ApplicationFound(
+        ApplicationDetails(summary: _summary),
+      ).toString();
+      expect(text, contains('id: 25'));
+      expect(text, isNot(contains('Secret')));
+      expect(const ApplicationNotFound().toString(), 'ApplicationNotFound()');
+    });
+
+    test('UniversityRowInfo: no name and no fee', () {
+      const row = UniversityRowInfo(
+        name: 'Secret University',
+        fee: r'9999$',
+        opensDetails: true,
+      );
+      final text = row.toString();
+      expect(text, isNot(contains('Secret')));
+      expect(text, isNot(contains('9999')));
+      expect(text, contains('opensDetails: true'));
     });
   });
 }

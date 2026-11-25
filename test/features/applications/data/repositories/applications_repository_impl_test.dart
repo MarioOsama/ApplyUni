@@ -9,6 +9,8 @@ import 'package:apply_uni_app/features/applications/data/models/application_item
 import 'package:apply_uni_app/features/applications/data/models/application_model.dart';
 import 'package:apply_uni_app/features/applications/data/models/my_applications_model.dart';
 import 'package:apply_uni_app/features/applications/data/repositories/applications_repository_impl.dart';
+import 'package:apply_uni_app/features/applications/domain/entities/application_details.dart';
+import 'package:apply_uni_app/features/applications/domain/entities/application_lookup.dart';
 import 'package:apply_uni_app/features/applications/domain/entities/application_summary.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,6 +52,25 @@ List<ApplicationSummary> _list(
 ) => result.getOrElse((_) => throw StateError('expected a list'));
 
 Failure _failure(Either<Failure, List<ApplicationSummary>> result) =>
+    result.match((failure) => failure, (_) => fail('expected Left'));
+
+ApplicationModel _application({
+  int id = 25,
+  String createdDate = '2026-11-25T13:24:46.7764799',
+}) => ApplicationModel(
+  applicationId: id,
+  department: const ApplicationDepartmentModel(id: 1),
+  createdDate: createdDate,
+  items: [
+    const ApplicationItemModel(
+      programId: 29,
+      universityId: 1,
+      programName: _secret,
+    ),
+  ],
+);
+
+Failure _lookupFailure(Either<Failure, ApplicationLookup> result) =>
     result.match((failure) => failure, (_) => fail('expected Left'));
 
 void main() {
@@ -156,6 +177,151 @@ void main() {
       when(remote.getMine).thenAnswer((_) async => _model());
       final applications = _list(await repository.getApplications());
       expect(applications.removeLast, throwsUnsupportedError);
+    });
+  });
+
+  group('getApplication', () {
+    test('200 → found, with the application as its summary', () async {
+      when(() => remote.getApplication(25)).thenAnswer(
+        (_) async => _application(),
+      );
+
+      final result = await repository.getApplication(25);
+
+      final lookup = result.getOrElse((_) => fail('expected Right'));
+      expect(lookup, isA<ApplicationFound>());
+      final summary = (lookup as ApplicationFound).details.summary;
+      expect(summary.id, 25);
+      expect(summary.departmentId, 1);
+      expect(summary.sentOn, DateTime(2026, 11, 25));
+      expect(summary.programmeName, _secret);
+      expect(summary.universities, hasLength(1));
+      expect(lookup.details, isA<ApplicationDetails>());
+    });
+
+    test(
+      '404 → Right(ApplicationNotFound), whatever the message says',
+      () async {
+        when(() => remote.getApplication(any())).thenThrow(
+          const ServerException(404, 'a message in another wording'),
+        );
+
+        expect(
+          await repository.getApplication(99999999),
+          const Right<Failure, ApplicationLookup>(ApplicationNotFound()),
+        );
+        verifyNever(() => logger.warning(any()));
+      },
+    );
+
+    test('500 → ServerFailure with its status', () async {
+      when(() => remote.getApplication(any())).thenThrow(
+        const ServerException(500, null),
+      );
+      final failure = _lookupFailure(await repository.getApplication(25));
+      expect(failure, isA<ServerFailure>());
+      expect((failure as ServerFailure).statusCode, 500);
+    });
+
+    test('offline → NetworkFailure', () async {
+      when(() => remote.getApplication(any())).thenThrow(
+        const NetworkException(),
+      );
+      expect(
+        _lookupFailure(await repository.getApplication(25)),
+        isA<NetworkFailure>(),
+      );
+    });
+
+    test('401 → UnauthorizedFailure', () async {
+      when(() => remote.getApplication(any())).thenThrow(
+        const UnauthorizedException(),
+      );
+      expect(
+        _lookupFailure(await repository.getApplication(25)),
+        isA<UnauthorizedFailure>(),
+      );
+    });
+
+    test('an application with no readable date → UnknownFailure', () async {
+      when(() => remote.getApplication(any())).thenAnswer(
+        (_) async => _application(createdDate: 'x'),
+      );
+      expect(
+        _lookupFailure(await repository.getApplication(25)),
+        isA<UnknownFailure>(),
+      );
+    });
+
+    test('any other error → UnknownFailure, never a throw', () async {
+      when(() => remote.getApplication(any())).thenThrow(StateError('boom'));
+      expect(
+        _lookupFailure(await repository.getApplication(25)),
+        isA<UnknownFailure>(),
+      );
+    });
+
+    test('the log line names the exception type and no name', () async {
+      when(() => remote.getApplication(any())).thenThrow(
+        const ServerException(500, 'Secret message'),
+      );
+      await repository.getApplication(25);
+      final lines = verify(() => logger.warning(captureAny())).captured;
+      expect(lines, ['Application failed: ServerException']);
+    });
+
+    test('is not cached: each call asks the server', () async {
+      when(() => remote.getApplication(25)).thenAnswer(
+        (_) async => _application(),
+      );
+      await repository.getApplication(25);
+      await repository.getApplication(25);
+      verify(() => remote.getApplication(25)).called(2);
+    });
+
+    test('leaves the list copy alone: no list request, no stale mark, and '
+        'the copy survives', () async {
+      when(remote.getMine).thenAnswer((_) async => _model());
+      await repository.getApplications();
+      when(() => remote.getApplication(any())).thenThrow(
+        const NetworkException(),
+      );
+      await repository.getApplication(25);
+      when(() => remote.getApplication(25)).thenAnswer(
+        (_) async => _application(),
+      );
+      await repository.getApplication(25);
+
+      expect(_list(await repository.getApplications()), hasLength(2));
+      verify(remote.getMine).called(1);
+    });
+
+    test('over the captured replies: 200 → found, 404 → not found', () async {
+      final api = AuthApiHarness();
+      addTearDown(api.dispose);
+      when(api.secureStorage.readToken).thenAnswer((_) async => 'token');
+      final real = ApplicationsRepositoryImpl(
+        remote: ApplicationsRemoteDataSource(api.client),
+        notifier: notifier,
+        logger: logger,
+      );
+      addTearDown(real.dispose);
+
+      api.adapter.enqueue(applicationsResponse('application_by_id_200'));
+      final found = await real.getApplication(25);
+      expect(
+        (found.getOrElse((_) => fail('expected Right')) as ApplicationFound)
+            .details
+            .summary
+            .id,
+        25,
+      );
+
+      api.adapter.enqueue(applicationsResponse('application_by_id_404'));
+      expect(
+        await real.getApplication(99999999),
+        const Right<Failure, ApplicationLookup>(ApplicationNotFound()),
+      );
     });
   });
 

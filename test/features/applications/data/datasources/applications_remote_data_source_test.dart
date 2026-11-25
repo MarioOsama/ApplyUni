@@ -87,4 +87,59 @@ void main() {
       },
     );
   });
+
+  group('getApplication', () {
+    test('application_by_id_200: GET Application/25 with the token; one '
+        'application', () async {
+      api.adapter.enqueue(applicationsResponse('application_by_id_200'));
+
+      final application = await remote.getApplication(25);
+
+      expect(application.applicationId, 25);
+      expect(application.department.id, 1);
+      expect(application.items, hasLength(1));
+      final sent = api.adapter.requests.single;
+      expect(sent.method, 'GET');
+      expect(sent.path, '/api/Application/25');
+      expect(sent.headers['Authorization'], 'Bearer token');
+    });
+
+    test('application_by_id_404 → ServerException(404)', () async {
+      api.adapter.enqueue(applicationsResponse('application_by_id_404'));
+      await expectLater(
+        remote.getApplication(99999999),
+        throwsA(
+          isA<ServerException>().having((e) => e.statusCode, 'status', 404),
+        ),
+      );
+    });
+
+    test('a 401 → UnauthorizedException', () async {
+      api.adapter.enqueue(applicationsResponse('application_no_token_401'));
+      await expectLater(
+        remote.getApplication(25),
+        throwsA(isA<UnauthorizedException>()),
+      );
+    });
+
+    test('a connection error → NetworkException', () async {
+      api.adapter.enqueue(
+        const FakeResponse(throwType: DioExceptionType.connectionError),
+      );
+      await expectLater(
+        remote.getApplication(25),
+        throwsA(isA<NetworkException>()),
+      );
+    });
+
+    test('a body that is not an application object → ParseException', () async {
+      api.adapter.enqueue(
+        FakeResponse.json({'success': true, 'message': '', 'data': 'nope'}),
+      );
+      await expectLater(
+        remote.getApplication(25),
+        throwsA(isA<ParseException>()),
+      );
+    });
+  });
 }
