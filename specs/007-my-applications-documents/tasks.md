@@ -243,7 +243,7 @@ packages added.
 
 ### Core
 
-- [ ] T006 [P] Update `lib/core/network/api_endpoints.dart` (API "Endpoints").
+- [X] T006 [P] Update `lib/core/network/api_endpoints.dart` (API "Endpoints").
   - Add:
     - `application(int id)` → `'/api/Application/$id'`;
     - `documentsUpload = '/api/Documents/upload'`;
@@ -255,8 +255,9 @@ packages added.
   - None of the new endpoints are public.
   - Test: `test/core/network/api_endpoints_test.dart` checks paths and that none is in
     `publicEndpoints`.
+  *Notes (implement)*: the removed constants still had users: `test_error_button.dart` and five network tests. They were retargeted, since the removal is approved (v1.16): `dataFiles` → `applicationMine` (the fake `sheetId` query is kept, so its redaction is still tested), `dataUpload` → `documentsUpload`, `dataDeleteFile` → `wishlistProgram(1)`. No reference is left.
 
-- [ ] T007 [P] `ApiClient.upload` gains optional `Duration? sendTimeout` and
+- [X] T007 [P] `ApiClient.upload` gains optional `Duration? sendTimeout` and
   `Duration? receiveTimeout`.
   - With null, it keeps today's 120 s send and the default receive.
   - Add `ApiClient.getBytes(String path, {Map<String, Object?>? query, CancelToken?
@@ -272,15 +273,17 @@ packages added.
     `UnauthorizedException`; 404 → `ServerException(404)`; socket → `NetworkException`) and
     `test/core/network/logging_interceptor_test.dart` (no bytes, no multipart content). Use the
     exception names `lib/core/error/exceptions.dart` actually defines.
+  *Notes (implement)*: `getBytes` shares one guarded path with `_send`, so it maps and reports errors the same way. `error_interceptor.dart` now decodes a bytes request's error body to text, so its message is read as `get`'s is. The logging interceptor prints `<bytes: N>` only.
 
-- [ ] T008 [P] `Redactor` masks the exact key `driveid`, matched case-insensitively (R16).
+- [X] T008 [P] `Redactor` masks the exact key `driveid`, matched case-insensitively (R16).
   - Confirm `fileName` is already masked by the `file` fragment.
   - Confirm file names ending `.pdf/.jpg/.jpeg/.png/.heic/.webp/.txt` are masked in free text.
   - File: `lib/core/logging/redactor.dart`.
   - Test: extend `test/core/logging/redactor_test.dart` with `driveId`, `DriveId`, a
     `Documents/mine` body and an upload reply: no file name or id survives.
+  *Notes (implement)*: `fileName` was already masked by the `file` and `name` fragments. Added: the exact key `driveid`, and `.webp` and `.txt` names in free text. An old "ordinary text" sample, `notes.txt`, became `notes.md`.
 
-- [ ] T009 [P] Add `ApplicationsChangedNotifier` in `lib/core/utils/applications_changed_notifier.dart`
+- [X] T009 [P] Add `ApplicationsChangedNotifier` in `lib/core/utils/applications_changed_notifier.dart`
   (RT §3), using `lib/core/network/session_expired_notifier.dart`'s pattern:
   - `void notify()`;
   - `Stream<void> get changes` (broadcast);
@@ -288,8 +291,9 @@ packages added.
   - Register it in `registerCoreDependencies` (`lib/app/di/injection.dart`) as a lazy singleton.
   - Test: `test/core/utils/applications_changed_notifier_test.dart` (emits once per notify,
     several listeners, nothing after dispose).
+  *Notes (implement)*: registered in `registerCoreDependencies`. Nothing calls `notify()` yet; apply's repository does that in US3/US10.
 
-- [ ] T010 [P] Add `AppFileRow` in `lib/core/widgets/app_file_row.dart` with its `AppFileKind`
+- [X] T010 [P] Add `AppFileRow` in `lib/core/widgets/app_file_row.dart` with its `AppFileKind`
   enum (SC-C).
   - Constructors: `.stored`, `.uploading`, `.failed`.
   - Layout:
@@ -306,8 +310,15 @@ packages added.
       labels; RTL; a 120-character name doesn't overflow at 360 × 640 / 1.3.
     - Goldens in `test/core/widgets/app_file_row_golden_test.dart` (`@Tags(['golden'])`): 3
       states × EN/AR.
+  *Notes (implement)*: private parts are in `core/widgets/src/file_row_*.dart`. `app_file_row.dart` is 350 lines, mostly doc comments.
+  - Additions to the contract:
+    - `.failed` takes `retryText`, the visible "Retry" pill, apart from its semantics label, plus an optional `progress` for D.5's partly filled bar;
+    - a new `AppRowLeading.tile` and the icons `trash2`, `file` and `image`.
+  - Trash: drawn only with a `deleteLabel`, and dimmed when `onDelete` is null.
+  - Goldens: `test/core/widgets/goldens/` (`file_rows_en/ar.png`), the existing goldens folder.
+  - For US5: wrap "{percent}%" in an LTR isolate, or Arabic shows "%62".
 
-- [ ] T011 [P] Extend the existing sheets, rather than copying them (SC-C "Not added").
+- [X] T011 [P] Extend the existing sheets, rather than copying them (SC-C "Not added").
   - `AppPickerItem` gains optional `IconData? icon` and `bool enabled = true`:
     - a disabled item is drawn muted, doesn't tap, and its `subLabel` reads e.g. "Uploading…";
     - this covers D.2 and D.3.
@@ -320,10 +331,11 @@ packages added.
   - Tests: extend `test/core/widgets/app_picker_sheet_test.dart` and
     `test/core/widgets/app_confirm_sheet_test.dart` (icon, disabled item, third action, old
     callers unchanged).
+  *Notes (implement)*: `AppPickerItem` gains `icon` (a Blush tile and a chevron, as D.2/D.3 draw it) and `enabled`. `AppConfirmChoice` and `showAppConfirmChoiceSheet` are new. `showAppConfirmSheet` keeps `Future<bool?>`, mapped from the choice, so no caller changed.
 
 ### Documents: domain and status (US4, US5, US10 and the Profile row need it)
 
-- [ ] T012 [P] Add the documents domain entities in `lib/features/documents/domain/entities/`
+- [X] T012 [P] Add the documents domain entities in `lib/features/documents/domain/entities/`
   (DM §2.1). One file each:
   - `document_type.dart`: `DocumentType { passport, attachment }`, with `wireValue` `Passport` /
     `Attachment` and `fromWire(String)`, which ignores case and returns null when unknown.
@@ -351,8 +363,9 @@ packages added.
     - `fromFileName` covers every ending, upper case and no ending;
     - `missing`;
     - no `toString` leaks a name.
+  *Notes (implement)*: the sealed states are named `UploadJobPreparing`, `…Uploading`, `…Done`, `…Failed`, `…Cancelled`, because core already has `UploadCancelled<T>`. `FileRejection` is sealed, with `UnsupportedType`, `TooBig` and `Unusable`. `DocumentsStatus.of(type)` was added too.
 
-- [ ] T013 Add the `DocumentsRepository` contract in
+- [X] T013 Add the `DocumentsRepository` contract in
   `lib/features/documents/domain/repositories/documents_repository.dart` (DM §2.3):
   - `getStatus({bool refresh = false})` → `Future<Either<Failure, DocumentsStatus>>`
   - **No `upload` method here.** `ApiClient.upload` takes dio's `CancelToken`, which the domain
@@ -366,8 +379,9 @@ packages added.
   - Use case: `lib/features/documents/domain/usecases/get_documents_status_usecase.dart`
     (`GetDocumentsStatusUseCase(refresh)`). Apply uses it too (R14).
   - Test: `test/features/documents/domain/usecases/get_documents_status_usecase_test.dart`.
+  *Notes (implement)*: `GetDocumentsStatusParams(refresh)`.
 
-- [ ] T014 Add the documents DTOs in `lib/features/documents/data/models/` (DM §2.2). Use
+- [X] T014 Add the documents DTOs in `lib/features/documents/data/models/` (DM §2.2). Use
   freezed + json_serializable, all written from T003's fixtures:
   - `documents_mine_model.dart` ← `{complete: bool, documents: [DocumentSlotModel]}`
   - `document_slot_model.dart` ← `{type: String, uploaded: bool, fileName: String?, driveId:
@@ -383,15 +397,17 @@ packages added.
   - Test: `test/features/documents/data/models/documents_models_test.dart` parses every T003
     fixture, plus unknown type, upper/lower case type, a null `createdDate`, and `uploaded: true`
     with an empty name → null.
+  *Notes (implement)*: `uploadedOn` comes from the new `core/utils/written_day.dart` (`writtenDay`), which reads the written `yyyy-MM-dd` with no zone conversion; applications will reuse it. A disagreement on `complete` is reported by `DocumentsMineModel.completeDisagrees` and `filledSlots`.
 
-- [ ] T015 Add `DocumentsRemoteDataSource` in
+- [X] T015 Add `DocumentsRemoteDataSource` in
   `lib/features/documents/data/datasources/documents_remote_data_source.dart`. For now it has
   `getMine()` only; upload, content and delete are added by their stories.
   - It throws typed exceptions.
   - Test: `test/features/documents/data/datasources/documents_remote_data_source_test.dart` with
     the fake adapter and T003's fixtures (200 ×4, 401, the prod 404).
+  *Notes (implement)*: tested over the real `DioApiClient` and the fake adapter (`test/features/documents/documents_fixtures.dart`).
 
-- [ ] T016 Add `DocumentsRepositoryImpl.getStatus` in
+- [X] T016 Add `DocumentsRepositoryImpl.getStatus` in
   `lib/features/documents/data/repositories/documents_repository_impl.dart`.
   - Keep one in-memory copy per session; `refresh` reloads it.
   - `statusChanges` emits after each load.
@@ -403,10 +419,11 @@ packages added.
   - Test: `test/features/documents/data/repositories/documents_repository_impl_test.dart`:
     success; cache; refresh; each failure mapping; scope clears; never throws; the `complete`
     disagreement is logged without names.
+  *Notes (implement)*: concurrent plain reads share one request. A failed refresh keeps the old copy. Answers that arrive after sign-out, or out of order, are dropped. The log carries counts and exception types only.
 
 ### Routes and DI
 
-- [ ] T017 Add route names and paths to `lib/app/router/app_routes.dart` (RT §1):
+- [X] T017 Add route names and paths to `lib/app/router/app_routes.dart` (RT §1):
   - `applicationDetails` / `applicationDetailsPath(int id)`;
   - `documents` / `documentsPath = '/documents'`;
   - `documentPreview` / `documentPreviewPath(DocumentType)` → `/documents/passport|attachment`.
@@ -414,8 +431,9 @@ packages added.
     change (rule 4). If it doesn't, stop and fix there.
   - Test: extend `test/app/router/app_routes_test.dart` and the access tests (each path is
     account-only; `/applications` stays guest-allowed).
+  *Notes (implement)*: also added `applicationDetailsPattern`, `documentPreviewPattern` and the param names, for the stories' routes. `accessOf` needed no change. No `GoRoute` yet.
 
-- [ ] T018 Add `lib/app/di/documents_dependencies.dart` with `registerDocumentsDependencies(GetIt
+- [X] T018 Add `lib/app/di/documents_dependencies.dart` with `registerDocumentsDependencies(GetIt
   sl)`.
   - Register the data source, the repository (lazy, and registered with `UserDataCleaner`) and
     `GetDocumentsStatusUseCase`.
@@ -426,6 +444,11 @@ packages added.
     `test/app/di/applications_dependencies_test.dart` (in the pattern of
     `apply_dependencies_test.dart`): everything resolves; the repository is in the cleaner's
     scopes. Extend `test/app/di/injection_test.dart` for the call order.
+  *Notes (implement)*: the order is documents, then applications, both after catalogue and before apply. The repository is created and registered with `UserDataCleaner` at registration, as apply's countries repository is.
+  - The call order isn't asserted yet: `injection_test` only checks that the features compose,
+    because nothing in apply reads documents until US10. T048 adds the check, when `ReviewCubit`
+    takes `GetDocumentsStatusUseCase`.
+  - Full checks on 2026-11-25: analyze, format and tokens clean; 7662 tests and 10 goldens pass.
 
 **Checkpoint**: the app runs as before; all tests green; the documents status can be read in a
 test.
@@ -460,7 +483,9 @@ down → reload. New account → MA.3 → Explore. Offline → MA.6 → Try agai
     items}`: "`sheetId` and `department.name` are parsed but not mapped".
   - `application_item_model.dart` ← `{programId, programName, universityId, universityName,
     universityLogoUrl}`: "all nullable except the ids".
-  - `sentOn` = the `createdDate`'s calendar day as written ("no zone conversion", R4).
+  - `sentOn` = the `createdDate`'s calendar day as written ("no zone conversion", R4). Use
+    `writtenDay` from `lib/core/utils/written_day.dart` (added by T014); don't write a second
+    parser.
   - "Items keep the server's order"; the list keeps the server's order ("the app doesn't
     re-sort").
   - Do **not** share 006's `PastApplicationModel`.
@@ -860,6 +885,10 @@ D.5 → Retry finishes.
   `lib/features/documents/presentation/widgets/`.
   - `UploadRow`: `AppFileRow.uploading` (D.4, `{percent}%` in Western digits; indeterminate when
     null) or `.failed` (D.5: the per-`UploadFailure` message, Retry, close X).
+    - Pass `retryText` (the visible "Retry", `documentsRetry`) and `retryLabel` (the semantics
+      label, `documentsRetryLabel`) separately (T010's API).
+    - Wrap the `{percent}%` label in an LTR isolate, or Arabic shows "%62" (seen in T010's AR
+      golden).
   - `FileRejectedBanner`: D.6's `AppBanner` in the danger tone with three wordings. Too-big names
     the file (LTR isolate) and its size (`{size} MB`, one decimal, Western digits).
   - Tests: per state and wording (PTS).
@@ -998,7 +1027,8 @@ file instead" opens Files. Allow it in Settings → come back → the camera ope
 
 - [ ] T052 [US8] Add `AccessDeniedSheet` in
   `lib/features/documents/presentation/widgets/access_denied_sheet.dart`: D.7 over T011's
-  three-action `AppConfirmSheet`.
+  three-action `AppConfirmSheet`, opened with `showAppConfirmChoiceSheet` (it returns an
+  `AppConfirmChoice`: `confirm`, `cancel` or `secondary`; null when dismissed).
   - Camera and photos variants.
   - "Open Settings" only when `canOpen()`.
   - "Choose a file instead" → `UploadFlowCubit.pick(files)`.
@@ -1236,7 +1266,8 @@ application or My documents ask them to sign in, then open for the new account.
   - Afterwards, tell Maro that spec 006's remaining checks (its T084 rerun) can run.
 
 - [ ] T072 Maro reviews the Claude-drawn MA and D frames, the token-drawn parts and
-  `strings-for-review.md` on the emulator, using T066's previews and the real screens. Apply his
+  `strings-for-review.md` on the emulator, using T066's previews and the real screens. Include
+  the calls listed in contracts/shared-components.md, "For Maro's frame review". Apply his
   changes.
 
 - [ ] T073 At the PR:

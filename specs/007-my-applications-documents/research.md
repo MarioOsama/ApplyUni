@@ -178,7 +178,7 @@ file from Files).
 
 - **`DocumentUploadStore`** (documents/data, lazy singleton, like 006's `SelectionStore`) owns
   the running jobs: at most **one per type**. Each job: type, file name, the picked file, progress,
-  state (`checking` → `uploading` → `done` | `failed(reason)` | `cancelled`), its `CancelToken`.
+  state (`preparing` → `uploading` → `done` | `failed(reason)` | `cancelled`), its `CancelToken`.
   It exposes a stream; route-scoped cubits (D.1, the Profile row, D.2) read it. **Not a global
   bloc**: CLAUDE.md's "exactly two" stays true.
 - A job runs in the store, not in a widget, so leaving D.1 or switching tabs doesn't stop it.

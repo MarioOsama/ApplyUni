@@ -28,14 +28,41 @@ AppFileRow.uploading({ name, kind, required double? progress, required String pr
 
 AppFileRow.failed({ name, kind, required String message, required VoidCallback onRetry,
                     required String retryLabel, required VoidCallback onDismiss,
-                    required String dismissLabel })
+                    required String dismissLabel,
+                    String? retryText,   // the visible pill text ("Retry"); retryLabel is semantics
+                    double? progress })  // D.5's partly filled bar; null = no bar
 ```
 
-- Sits inside `AppListCard` as one row (dividers by `ListCardPosition`).
+- Sits inside `AppListCard` as one row (an `AppListCardRow`, with `copyWith(divider:)`).
 - Colours, sizes and the progress bar height from tokens; the failed row uses the danger tone
   background (D.5); 48 × 48 tap targets for trash, cancel, retry and close.
-- `progress == null` → indeterminate (while preparing, and at 100% while the server stores it).
-- Gallery section in `app/dev/` with all three states, EN/AR, text scale 1.3; golden tests.
+- `progress == null` on `.uploading` → indeterminate (while preparing, and at 100% while the
+  server stores it).
+- Trash: drawn only when `deleteLabel` is given; dimmed and announced disabled when `onDelete` is
+  null (offline); `onDelete` without `deleteLabel` is an assert.
+- Gallery section in `app/dev/` with all three states, EN/AR, text scale 1.3; goldens in
+  `test/core/widgets/goldens/` (`file_rows_en/ar.png`).
+
+## Extended (T011)
+
+- `AppPickerItem({label, value, subLabel, IconData? icon, bool enabled = true})`. With an `icon`,
+  the row gets a Blush rounded-square tile (new `AppRowLeading.tile`) and an end chevron (D.2,
+  D.3). A disabled row is dimmed, doesn't tap, and is announced as disabled; its `subLabel` gives
+  the reason.
+- `enum AppConfirmChoice { confirm, secondary, cancel }`. `AppConfirmSheet` gains
+  `String? secondaryLabel`, a text-only button under cancel.
+  `showAppConfirmChoiceSheet(…, required secondaryLabel)` → `Future<AppConfirmChoice?>` (null =
+  dismissed). `showAppConfirmSheet` keeps `Future<bool?>`, and its callers are unchanged.
+- New icons: `AppIcons.trash2`, `file`, `image`.
+
+## For Maro's frame review (T072): calls made where the frames are silent
+
+- D.5's failed row has a close X after Retry. The frame draws none, but the student must be able to
+  drop a failed upload (FR, D.5's "X → removed").
+- Picker rows with an icon get an end chevron (from D.2 / D.3's look).
+- The picker's icon sits in a rounded-square tile (D.2 / D.3), not the existing round bubble.
+- A tapped stored row shows the repo's pressed overlay and focus ring, as `AppListRow` does, not a
+  Material ripple.
 
 ## Not added
 

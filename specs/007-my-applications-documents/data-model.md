@@ -59,9 +59,9 @@ errors).
 | `UploadJob` | `type`, `fileName`, `progress: double?`, `state: UploadJobState` | One per type at most |
 | `UploadJobState` (sealed) | `preparing` · `uploading` · `done` · `failed(UploadFailure)` · `cancelled` | `failed` keeps the file for Retry |
 | `UploadFailure` (enum) | `network`, `timeout`, `tooLarge`, `server`, `sessionExpired` | Maps to D.5's localized line; `sessionExpired` drops the job |
-| `FileRejection` (enum) | `unsupportedType`, `tooBig(sizeBytes)`, `unusable` | D.6's three wordings (FR-014) |
+| `FileRejection` (sealed; `TooBig` carries the size) | `UnsupportedType()`, `TooBig(sizeBytes)`, `Unusable()` | D.6's three wordings (FR-014) |
 | `PickSource` (enum) | `camera`, `photos`, `files` | D.3 |
-| `PickResult` (sealed) | `Picked(PickedFile)` · `Rejected(FileRejection, name)` · `AccessDenied(PickSource)` · `Cancelled()` | |
+| `PickResult` (sealed) | `Picked(PickedFile)` · `Rejected(FileRejection, name)` · `AccessDenied(PickSource)` · `PickCancelled()` | |
 
 Rules:
 - `FileKind` by magic bytes: `%PDF-` → pdf; `FF D8 FF` → jpg; PNG signature → png; HEIC/HEIF/WebP → converted to jpg; else unsupported.
@@ -81,7 +81,7 @@ Rules:
 - `getStatus({bool refresh})` → `Either<Failure, DocumentsStatus>` (session cache; `UserDataScope`).
 - No `upload` here: `ApiClient.upload` takes dio's `CancelToken`, which the domain can't import. Uploads go through the domain contract `DocumentUploads` (below), implemented by the store (tasks, 2026-11-25).
 - `fetchContent(type)` → `Either<Failure, DocumentContent>` **PROVISIONAL** (no endpoint yet).
-- `delete(type)` → `Either<Failure, Unit>` **waits for the endpoint** (R15).
+- `deleteDocument(type)` → `Either<Failure, Unit>` **waits for the endpoint** (R15).
 
 `DocumentUploads` (domain contract) / `DocumentUploadStore` (data, lazy singleton, `UserDataScope`, owns the dio `CancelToken`s and calls the data source): `Stream<Map<DocumentType, UploadJob>>`, `start(type, PickedFile)`, `retry(type)`, `cancel(type)`, `dismiss(type)`; after a done upload it reloads `getStatus(refresh: true)`. Errors map to `UploadFailure`; a 400 "too large" → `tooLarge`; 401 → `sessionExpired` (the session flow runs too).
 
