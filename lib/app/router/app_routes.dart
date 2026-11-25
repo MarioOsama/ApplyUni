@@ -1,3 +1,5 @@
+import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
+
 /// Route names and paths, so navigation never spells them inline.
 ///
 /// Navigate by name (`context.goNamed(AppRoutes.explore)`); the path
@@ -187,11 +189,49 @@ abstract final class AppRoutes {
   /// back leaves the flow. Account-only.
   static const String applySentPath = '$applyFormPath/sent';
 
+  /// Name of an application's details (MA.2, MA.7; spec 007).
+  static const String applicationDetails = 'applicationDetails';
+
+  /// Path pattern of an application's details, a child of the Applications
+  /// tab's branch so the tab bar stays. Account-only. Build a location with
+  /// [applicationDetailsPath].
+  static const String applicationDetailsPattern =
+      '$applicationsPath/:$applicationIdParam';
+
+  /// The location of application [id]'s details (spec 007).
+  static String applicationDetailsPath(int id) => '$applicationsPath/$id';
+
+  /// Name of My documents (D.1, D.10 – D.13; spec 007).
+  static const String documents = 'documents';
+
+  /// Path of My documents, on the root navigator. Account-only.
+  static const String documentsPath = '/documents';
+
+  /// Name of a document's preview (D.15 – D.19; spec 007).
+  static const String documentPreview = 'documentPreview';
+
+  /// Path pattern of a document's preview, a full-screen dialog on the root
+  /// navigator. Account-only. Build a location with [documentPreviewPath].
+  static const String documentPreviewPattern =
+      '$documentsPath/:$documentTypeParam';
+
+  /// The location of the preview of the [type] slot: `/documents/passport`
+  /// or `/documents/attachment` (spec 007).
+  static String documentPreviewPath(DocumentType type) =>
+      '$documentsPath/${type.name}';
+
   /// Name of the notifications screen (G.6 for a guest, N.1 signed in).
   static const String notifications = 'notifications';
 
   /// Path of the notifications screen, on the root navigator.
   static const String notificationsPath = '/notifications';
+
+  /// Path parameter of an application's id (spec 007).
+  static const String applicationIdParam = 'id';
+
+  /// Path parameter of a document's type, `passport` or `attachment`
+  /// (spec 007).
+  static const String documentTypeParam = 'type';
 
   /// Path parameter of a field's id.
   static const String fieldIdParam = 'fieldId';

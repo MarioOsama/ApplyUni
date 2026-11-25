@@ -1,6 +1,7 @@
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/route_access.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -270,6 +271,57 @@ void main() {
       expect(AppRoutes.applyReviewPath, '/apply/review');
       expect(AppRoutes.applySentPath, '/apply/sent');
       expect(AppRoutes.saveQuery, 'save');
+    });
+  });
+
+  group('spec 007 routes (routing-and-slots §1)', () {
+    test('application details sit under the Applications tab', () {
+      expect(AppRoutes.applicationDetails, 'applicationDetails');
+      expect(AppRoutes.applicationDetailsPath(25), '/applications/25');
+      expect(AppRoutes.applicationDetailsPattern, '/applications/:id');
+    });
+
+    test('My documents sits at /documents', () {
+      expect(AppRoutes.documents, 'documents');
+      expect(AppRoutes.documentsPath, '/documents');
+    });
+
+    test('a preview is /documents/<type> in lower case', () {
+      expect(AppRoutes.documentPreview, 'documentPreview');
+      expect(
+        AppRoutes.documentPreviewPath(DocumentType.passport),
+        '/documents/passport',
+      );
+      expect(
+        AppRoutes.documentPreviewPath(DocumentType.attachment),
+        '/documents/attachment',
+      );
+      expect(AppRoutes.documentPreviewPattern, '/documents/:type');
+    });
+
+    test('the route names are unique and new', () {
+      final names = [
+        AppRoutes.applications,
+        AppRoutes.applicationDetails,
+        AppRoutes.documents,
+        AppRoutes.documentPreview,
+      ];
+      expect(names.toSet(), hasLength(names.length));
+    });
+
+    test('every path is account-only except the Applications tab root', () {
+      for (final path in [
+        AppRoutes.applicationDetailsPath(25),
+        AppRoutes.documentsPath,
+        AppRoutes.documentPreviewPath(DocumentType.passport),
+        AppRoutes.documentPreviewPath(DocumentType.attachment),
+      ]) {
+        expect(accessOf(path), RouteAccess.accountOnly, reason: path);
+      }
+      expect(
+        accessOf(AppRoutes.applicationsPath),
+        RouteAccess.guestAllowed,
+      );
     });
   });
 }

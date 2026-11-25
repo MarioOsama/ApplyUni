@@ -102,6 +102,20 @@ void main() {
       }
     });
 
+    test("spec 007's routes are account-only; the Applications tab root "
+        'stays guest-allowed', () {
+      for (final path in [
+        '/applications/25',
+        '/documents',
+        '/documents/passport',
+        '/documents/attachment',
+        '/documents/passport?from=%2Fapply%2Freview',
+      ]) {
+        expect(accessOf(path), RouteAccess.accountOnly, reason: path);
+      }
+      expect(accessOf('/applications'), RouteAccess.guestAllowed);
+    });
+
     test('a path merely starting with /explore is not the catalogue', () {
       expect(accessOf('/explorer/apply'), RouteAccess.accountOnly);
       expect(accessOf('/explorex'), RouteAccess.accountOnly);
