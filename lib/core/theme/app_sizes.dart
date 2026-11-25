@@ -84,6 +84,11 @@ abstract final class AppSizes {
   /// size (spec 005, Maro 2026-11-08).
   static double get logoBar => 36.w;
 
+  /// How far each logo in an overlapping stack covers the one before it:
+  /// 10 at the design size, a little under a third of [logoBar]. MA.1's
+  /// application card (spec 007).
+  static double get logoStackOverlap => 10.w;
+
   /// Icon bubble: 44 at the design size. T size.iconBubble.
   static double get iconBubble => 44.w;
 

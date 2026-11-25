@@ -59,6 +59,7 @@ import '../../features/auth/auth_samples.dart';
 import '../../features/auth/sign_in_test_setup.dart';
 import '../../helpers/fake_explore.dart';
 import '../../helpers/mocks.dart';
+import '../../helpers/no_applications.dart';
 import '../../helpers/pump_app.dart';
 
 /// The apply flow's routes on the app's real router (spec 006, T030 and
@@ -80,6 +81,8 @@ void main() {
     sl.registerFactory<ConnectivityCubit>(() => connectivityCubit);
     registerFakeExplore();
     registerFakeSignIn(sl);
+    // "Go to Applications" lands on the signed-in Applications tab.
+    registerNoApplications();
     pickCubit = MockPickUniversitiesCubit();
     whenListen(
       pickCubit,

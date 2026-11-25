@@ -18,4 +18,14 @@ abstract final class AppSkeletonFractions {
 
   /// A row's second bar, by row index.
   static const List<double> rowLineB = [0.55, 0.40, 0.50, 0.45];
+
+  /// MA.4's card title bar (spec 007): the title's share of the card's
+  /// content width.
+  static const double applicationTitle = 0.70;
+
+  /// MA.4's card field and level bar.
+  static const double applicationSubtitle = 0.45;
+
+  /// MA.4's "Sent" bar at the end of the bottom row.
+  static const double applicationSent = 0.36;
 }

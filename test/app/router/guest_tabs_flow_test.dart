@@ -17,6 +17,7 @@ import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:apply_uni_app/features/applications/presentation/pages/applications_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
@@ -32,6 +33,7 @@ import '../../features/auth/auth_samples.dart';
 import '../../features/auth/sign_in_test_setup.dart';
 import '../../helpers/fake_explore.dart';
 import '../../helpers/mocks.dart';
+import '../../helpers/no_applications.dart';
 import '../../helpers/no_saved.dart';
 import '../../helpers/pump_app.dart';
 
@@ -51,6 +53,7 @@ void main() {
     sl.registerFactory<ConnectivityCubit>(() => connectivity);
     registerFakeExplore();
     registerNoSaved();
+    registerNoApplications();
     registerFakeSignIn(sl);
   });
 
@@ -165,10 +168,9 @@ void main() {
     expect(find.byType(SignInPage), findsNothing);
     expect(selectedTab(tester), AppTab.applications.index);
     expect(find.byType(GuestTabPrompt), findsNothing);
-    expect(
-      tester.widget<TabPlaceholderPage>(find.byType(TabPlaceholderPage)).tab,
-      AppTab.applications,
-    );
+    // Signed in, the tab is the student's own Applications page.
+    expect(find.byType(ApplicationsPage), findsOneWidget);
+    expect(find.byType(TabPlaceholderPage), findsNothing);
     expect(find.text(_en.signInExpiredBannerTitle), findsNothing);
   });
 }

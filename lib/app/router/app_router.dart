@@ -16,6 +16,7 @@ import 'package:apply_uni_app/app/router/tab_root_page.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
+import 'package:apply_uni_app/features/applications/presentation/bloc/applications_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/selection_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/selection_bar.dart';
 import 'package:apply_uni_app/features/compare/presentation/bloc/compare_picks_cubit.dart';
@@ -118,6 +119,16 @@ abstract final class AppRouter {
                   unawaited(cubit.start());
                   return cubit;
                 },
+              ),
+              // The Applications tab's list (spec 007 US1). The shell provides
+              // it, like Saved's, and it is lazy: only the signed-in
+              // Applications tab reads it, so a guest never makes it (nor
+              // its `Application/mine` request). It does not load here: the
+              // page loads once when it is first built, which only a
+              // signed-in student reaches, so a student who signs in after
+              // another one never sees the earlier list.
+              BlocProvider<ApplicationsCubit>(
+                create: (_) => sl<ApplicationsCubit>(),
               ),
               // Runs F.2's "Compare {n} programmes" for the bar above; the
               // Saved feature never meets compare. Created when first used.
