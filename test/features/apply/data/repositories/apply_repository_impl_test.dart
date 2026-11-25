@@ -1,6 +1,7 @@
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
+import 'package:apply_uni_app/core/utils/applications_changed_notifier.dart';
 import 'package:apply_uni_app/features/apply/data/datasources/apply_remote_data_source.dart';
 import 'package:apply_uni_app/features/apply/data/models/apply_request_model.dart';
 import 'package:apply_uni_app/features/apply/data/repositories/apply_repository_impl.dart';
@@ -8,6 +9,7 @@ import 'package:apply_uni_app/features/apply/domain/entities/apply_item.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_outcome.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_params.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/past_application.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
@@ -39,18 +41,27 @@ void main() {
     late AuthApiHarness api;
     late ApplyRepositoryImpl repository;
     late MockAppLogger logger;
+    late ApplicationsChangedNotifier changed;
+    late int notified;
 
     setUp(() {
       api = AuthApiHarness();
       when(api.secureStorage.readToken).thenAnswer((_) async => 'token');
       logger = MockAppLogger();
+      changed = ApplicationsChangedNotifier();
+      notified = 0;
+      changed.changes.listen((_) => notified++);
       repository = ApplyRepositoryImpl(
         remote: ApplyRemoteDataSource(api.client),
         logger: logger,
+        applicationsChanged: changed,
       );
     });
 
-    tearDown(() => api.dispose());
+    tearDown(() async {
+      await changed.dispose();
+      await api.dispose();
+    });
 
     Future<Either<Failure, ApplyOutcome>> reply(String name) {
       api.adapter.enqueue(applyResponse(name));
@@ -215,6 +226,121 @@ void main() {
       });
     });
 
+    // Spec 007 US10 (R3): the server refuses an application until both
+    // documents are uploaded.
+    test('apply_documents_missing_400 → DocumentsMissing, both (the message '
+        'names Attachment and Passport)', () async {
+      expect(
+        await reply('apply_documents_missing_400'),
+        Right<Failure, ApplyOutcome>(
+          DocumentsMissing(const {
+            DocumentType.passport,
+            DocumentType.attachment,
+          }),
+        ),
+      );
+    });
+
+    Future<Either<Failure, ApplyOutcome>> refusedWith(String message) {
+      api.adapter.enqueue(
+        FakeResponse.json(
+          {'success': false, 'message': message, 'data': null},
+          statusCode: 400,
+        ),
+      );
+      return repository.submit(_params);
+    }
+
+    test('a message naming Passport only → just the passport', () async {
+      expect(
+        await refusedWith(
+          'Required documents missing: Passport. Upload them first.',
+        ),
+        Right<Failure, ApplyOutcome>(
+          DocumentsMissing(const {DocumentType.passport}),
+        ),
+      );
+    });
+
+    test('a message naming Attachment only, in any case → just the '
+        'attachment', () async {
+      expect(
+        await refusedWith('REQUIRED DOCUMENTS MISSING: attachment.'),
+        Right<Failure, ApplyOutcome>(
+          DocumentsMissing(const {DocumentType.attachment}),
+        ),
+      );
+    });
+
+    test('a message that names neither → both', () async {
+      expect(
+        await refusedWith('Required documents missing.'),
+        Right<Failure, ApplyOutcome>(
+          DocumentsMissing(const {
+            DocumentType.passport,
+            DocumentType.attachment,
+          }),
+        ),
+      );
+    });
+
+    test('only what follows the phrase is read: a passport named earlier '
+        'does not count', () async {
+      expect(
+        await refusedWith(
+          'Passport check ok. Required documents missing: Attachment.',
+        ),
+        Right<Failure, ApplyOutcome>(
+          DocumentsMissing(const {DocumentType.attachment}),
+        ),
+      );
+    });
+
+    test('the refusal logs only that it happened, never the message', () async {
+      await refusedWith(
+        'Required documents missing: Passport. Upload them first.',
+      );
+      final logged = verify(
+        () => logger.warning(captureAny()),
+      ).captured.join();
+      expect(logged, contains('Apply refused: documents missing'));
+      expect(logged, isNot(contains('Passport')));
+      expect(logged, isNot(contains('Upload')));
+    });
+
+    group('the applications list is told (R13)', () {
+      test('a 200 → notified once', () async {
+        await reply('apply_success_200');
+        await pumpEventQueue();
+        expect(notified, 1);
+      });
+
+      for (final name in [
+        'apply_documents_missing_400',
+        'apply_unknown_university_400',
+        'apply_blank_name_400',
+        'apply_mismatch_400',
+        'apply_no_token_401',
+      ]) {
+        test('$name → not notified', () async {
+          await reply(name);
+          await pumpEventQueue();
+          expect(notified, 0);
+        });
+      }
+
+      test('500 and no connection → not notified', () async {
+        api.adapter.enqueue(const FakeResponse(statusCode: 500));
+        await repository.submit(_params);
+        when(
+          api.connectivity.currentStatus,
+        ).thenAnswer((_) async => ConnectivityStatus.offline);
+        await repository.submit(_params);
+        await pumpEventQueue();
+        expect(notified, 0);
+      });
+    });
+
     test('500 → ServerFailure(500)', () async {
       api.adapter.enqueue(const FakeResponse(statusCode: 500));
       expect(
@@ -268,6 +394,7 @@ void main() {
       repository = ApplyRepositoryImpl(
         remote: ApplyRemoteDataSource(api.client),
         logger: logger,
+        applicationsChanged: ApplicationsChangedNotifier(),
       );
     });
 
@@ -365,6 +492,7 @@ void main() {
       repository = ApplyRepositoryImpl(
         remote: remote,
         logger: MockAppLogger(),
+        applicationsChanged: ApplicationsChangedNotifier(),
       );
     });
 
@@ -399,6 +527,7 @@ void main() {
       repository = ApplyRepositoryImpl(
         remote: remote,
         logger: MockAppLogger(),
+        applicationsChanged: ApplicationsChangedNotifier(),
       );
     });
 

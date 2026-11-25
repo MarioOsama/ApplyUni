@@ -10,7 +10,7 @@ import 'package:apply_uni_app/core/theme/app_typography.dart';
 import 'package:apply_uni_app/core/widgets/src/fill_width.dart';
 import 'package:flutter/material.dart';
 
-enum _BannerTone { info, tint, error, offline }
+enum _BannerTone { info, tint, error, warning, offline }
 
 /// A message block: guidance, a confirmation note, a form error or the
 /// offline notice (C:Banner, FR-020).
@@ -20,6 +20,8 @@ enum _BannerTone { info, tint, error, offline }
 /// - [AppBanner.tint]: a borderless Ghost block, for a softer note.
 /// - [AppBanner.error]: the Blush card with a Raspberry border, for what
 ///   must be fixed before going on.
+/// - [AppBanner.warning]: the Apricot Tint card with an Apricot border, for
+///   what needs doing before going on but is not a fault.
 /// - [AppBanner.offline]: the Navy bar shown while the device is offline.
 ///
 /// Like the export's block element, it fills the width its parent allows
@@ -62,6 +64,18 @@ class AppBanner extends StatelessWidget {
   }) : icon = AppIcons.circleAlert,
        _tone = _BannerTone.error;
 
+  /// The Apricot Tint card with an Apricot border and an alert icon, for an
+  /// action the student still has to take (the "action-needed" tone, FR-003
+  /// of spec 002): a bold [title] on its own line above [body], or [body]
+  /// alone when there is no title. Drawn from the tokens, like
+  /// [AppBanner.error], which it mirrors in layout.
+  const AppBanner.warning({
+    required this.body,
+    this.title,
+    super.key,
+  }) : icon = AppIcons.circleAlert,
+       _tone = _BannerTone.warning;
+
   /// The Navy bar with a wifi-off icon and white text, shown while the
   /// device is offline.
   const AppBanner.offline({required this.body, super.key})
@@ -88,7 +102,9 @@ class AppBanner extends StatelessWidget {
     final isOffline = _tone == _BannerTone.offline;
 
     final padding = switch (_tone) {
-      _BannerTone.info || _BannerTone.error => EdgeInsetsDirectional.symmetric(
+      _BannerTone.info ||
+      _BannerTone.error ||
+      _BannerTone.warning => EdgeInsetsDirectional.symmetric(
         horizontal: AppSpacing.s16,
         vertical: AppSpacing.s14,
       ),
@@ -116,6 +132,11 @@ class AppBanner extends StatelessWidget {
           color: colors.errorBorder,
           width: AppStrokes.outline,
         ),
+        borderRadius: AppRadii.cardBorder,
+      ),
+      _BannerTone.warning => BoxDecoration(
+        color: colors.warningSurface,
+        border: Border.all(color: colors.warning, width: AppStrokes.outline),
         borderRadius: AppRadii.cardBorder,
       ),
       _BannerTone.offline => BoxDecoration(
@@ -159,6 +180,9 @@ class AppBanner extends StatelessWidget {
       _BannerTone.tint => (AppIconSizes.rowLarge, AppColors.navy),
       // Raspberry Deep on Blush is 5.51:1 (research R6).
       _BannerTone.error => (AppIconSizes.rowLarge, colors.error),
+      // Navy: Apricot on Apricot Tint is too faint for an icon that carries
+      // the tone, and the text says the same.
+      _BannerTone.warning => (AppIconSizes.rowLarge, AppColors.navy),
       _BannerTone.offline => (AppIconSizes.inline, colors.infoInverse),
     };
     // No semanticLabel: Icon then adds nothing to the semantics tree, so
@@ -185,6 +209,7 @@ class AppBanner extends StatelessWidget {
           style: text.label.copyWith(color: colors.infoInverse),
         );
       case _BannerTone.error:
+      case _BannerTone.warning:
         // The title sits directly on the body: the export has no gap.
         return Column(
           mainAxisSize: MainAxisSize.min,

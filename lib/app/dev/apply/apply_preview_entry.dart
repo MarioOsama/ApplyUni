@@ -24,6 +24,7 @@ final class ApplyPreviewEntry {
     this.form = ApplyPreviewForm.account,
     this.opening = ApplyPreviewOpening.none,
     this.guest = false,
+    this.documents = ApplyPreviewDocuments.complete,
     this.programmeGone = false,
   });
 
@@ -69,6 +70,9 @@ final class ApplyPreviewEntry {
 
   /// Whether the session is a guest's: Continue asks to sign in (G.3).
   final bool guest;
+
+  /// What the student's documents check answers on Review (spec 007 US10).
+  final ApplyPreviewDocuments documents;
 
   /// Whether the catalogue no longer has the selected programme: Review
   /// shows the notice and leaves for Explore (FR-034).

@@ -14,6 +14,7 @@ import 'package:apply_uni_app/features/apply/presentation/bloc/apply_form_state.
 import 'package:apply_uni_app/features/apply/presentation/bloc/review_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/pages/apply_form_page.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/already_applied_notice.dart';
+import 'package:apply_uni_app/features/apply/presentation/widgets/documents_needed_notice.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/review_details_section.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/review_programme_section.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/review_universities_section.dart';
@@ -34,6 +35,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 ///   (FR-016), which it is given.
 /// - [onEditUniversities] opens Pick universities (AP.3).
 /// - [onSent] leaves for the Sent screen (AP.13) with what was sent.
+/// - [onOpenDocuments] opens My documents over Review; the page waits for it
+///   to close and checks the documents again (FR-023c). Review, its cubit
+///   and the selection stay as they were.
 /// - [onSelectionGone] leaves for Explore when the selection ends here,
 ///   such as when every university was removed (FR-034).
 ///
@@ -46,6 +50,7 @@ class ReviewPage extends StatefulWidget {
     required this.onEditUniversities,
     required this.onSent,
     required this.onSelectionGone,
+    required this.onOpenDocuments,
     super.key,
   });
 
@@ -60,6 +65,9 @@ class ReviewPage extends StatefulWidget {
 
   /// Leaves for Explore.
   final VoidCallback onSelectionGone;
+
+  /// Opens My documents; completes when it closes.
+  final Future<void> Function() onOpenDocuments;
 
   @override
   State<ReviewPage> createState() => _ReviewPageState();
@@ -105,6 +113,21 @@ class _ReviewPageState extends State<ReviewPage> {
     } else if (state.backToForm case final fields?) {
       _leave(() => widget.onToForm(fields));
     }
+  }
+
+  // True while My documents is open, so a second tap can't push it twice.
+  bool _documentsOpen = false;
+
+  Future<void> _openDocuments() async {
+    if (_documentsOpen) return;
+    _documentsOpen = true;
+    try {
+      await widget.onOpenDocuments();
+    } finally {
+      _documentsOpen = false;
+    }
+    // The student may have left Review meanwhile (a sign-out).
+    if (mounted) await _cubit.recheckDocuments();
   }
 
   void _showNotice(BuildContext context, ReviewState state) {
@@ -154,6 +177,7 @@ class _ReviewPageState extends State<ReviewPage> {
             onBack: () => _leave(() => widget.onToForm(null)),
             onEditUniversities: widget.onEditUniversities,
             onSend: () => unawaited(_cubit.send()),
+            onOpenDocuments: () => unawaited(_openDocuments()),
           ),
         ),
       ),
@@ -167,12 +191,14 @@ class _ReviewView extends StatelessWidget {
     required this.onBack,
     required this.onEditUniversities,
     required this.onSend,
+    required this.onOpenDocuments,
   });
 
   final ReviewState state;
   final VoidCallback onBack;
   final VoidCallback onEditUniversities;
   final VoidCallback onSend;
+  final VoidCallback onOpenDocuments;
 
   @override
   Widget build(BuildContext context) {
@@ -196,7 +222,10 @@ class _ReviewView extends StatelessWidget {
       actionBar: AppActionBar.primary(
         label: retry ? l10n.applyTryAgain : l10n.applySendTo(count),
         isLoading: locked,
-        onPressed: selection == null || draft == null ? null : onSend,
+        // No Send while the documents are missing (FR-023a).
+        onPressed: selection == null || draft == null || state.needsDocuments
+            ? null
+            : onSend,
       ),
       body: selection == null || draft == null
           ? const SizedBox.shrink()
@@ -207,7 +236,13 @@ class _ReviewView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (retry) ...[
+                  if (state.needsDocuments) ...[
+                    DocumentsNeededNotice(
+                      missing: state.documentsMissing ?? const {},
+                      onOpenDocuments: onOpenDocuments,
+                    ),
+                    SizedBox(height: AppSpacing.sectionGap),
+                  ] else if (retry) ...[
                     SendFailedBanner(
                       offline: state.status == ReviewStatus.offline,
                     ),

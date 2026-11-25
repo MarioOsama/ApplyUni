@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ReviewState {
 
- Selection? get selection; ApplicationDraft? get draft; ProgrammeLabels get labels; ReviewStatus get status; SentApplication? get sent; Set<ApplyField>? get backToForm; ReviewNotice? get notice; DuplicateCheck get duplicates; CountryCatalog? get countryNames;
+ Selection? get selection; ApplicationDraft? get draft; ProgrammeLabels get labels; ReviewStatus get status; SentApplication? get sent; Set<ApplyField>? get backToForm; ReviewNotice? get notice; DuplicateCheck get duplicates; CountryCatalog? get countryNames; Set<DocumentType>? get documentsMissing;
 /// Create a copy of ReviewState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,12 +25,12 @@ $ReviewStateCopyWith<ReviewState> get copyWith => _$ReviewStateCopyWithImpl<Revi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ReviewState&&(identical(other.selection, selection) || other.selection == selection)&&(identical(other.draft, draft) || other.draft == draft)&&(identical(other.labels, labels) || other.labels == labels)&&(identical(other.status, status) || other.status == status)&&(identical(other.sent, sent) || other.sent == sent)&&const DeepCollectionEquality().equals(other.backToForm, backToForm)&&(identical(other.notice, notice) || other.notice == notice)&&(identical(other.duplicates, duplicates) || other.duplicates == duplicates)&&(identical(other.countryNames, countryNames) || other.countryNames == countryNames));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ReviewState&&(identical(other.selection, selection) || other.selection == selection)&&(identical(other.draft, draft) || other.draft == draft)&&(identical(other.labels, labels) || other.labels == labels)&&(identical(other.status, status) || other.status == status)&&(identical(other.sent, sent) || other.sent == sent)&&const DeepCollectionEquality().equals(other.backToForm, backToForm)&&(identical(other.notice, notice) || other.notice == notice)&&(identical(other.duplicates, duplicates) || other.duplicates == duplicates)&&(identical(other.countryNames, countryNames) || other.countryNames == countryNames)&&const DeepCollectionEquality().equals(other.documentsMissing, documentsMissing));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,selection,draft,labels,status,sent,const DeepCollectionEquality().hash(backToForm),notice,duplicates,countryNames);
+int get hashCode => Object.hash(runtimeType,selection,draft,labels,status,sent,const DeepCollectionEquality().hash(backToForm),notice,duplicates,countryNames,const DeepCollectionEquality().hash(documentsMissing));
 
 
 
@@ -41,7 +41,7 @@ abstract mixin class $ReviewStateCopyWith<$Res>  {
   factory $ReviewStateCopyWith(ReviewState value, $Res Function(ReviewState) _then) = _$ReviewStateCopyWithImpl;
 @useResult
 $Res call({
- Selection? selection, ApplicationDraft? draft, ProgrammeLabels labels, ReviewStatus status, SentApplication? sent, Set<ApplyField>? backToForm, ReviewNotice? notice, DuplicateCheck duplicates, CountryCatalog? countryNames
+ Selection? selection, ApplicationDraft? draft, ProgrammeLabels labels, ReviewStatus status, SentApplication? sent, Set<ApplyField>? backToForm, ReviewNotice? notice, DuplicateCheck duplicates, CountryCatalog? countryNames, Set<DocumentType>? documentsMissing
 });
 
 
@@ -58,7 +58,7 @@ class _$ReviewStateCopyWithImpl<$Res>
 
 /// Create a copy of ReviewState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? selection = freezed,Object? draft = freezed,Object? labels = null,Object? status = null,Object? sent = freezed,Object? backToForm = freezed,Object? notice = freezed,Object? duplicates = null,Object? countryNames = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? selection = freezed,Object? draft = freezed,Object? labels = null,Object? status = null,Object? sent = freezed,Object? backToForm = freezed,Object? notice = freezed,Object? duplicates = null,Object? countryNames = freezed,Object? documentsMissing = freezed,}) {
   return _then(_self.copyWith(
 selection: freezed == selection ? _self.selection : selection // ignore: cast_nullable_to_non_nullable
 as Selection?,draft: freezed == draft ? _self.draft : draft // ignore: cast_nullable_to_non_nullable
@@ -69,7 +69,8 @@ as SentApplication?,backToForm: freezed == backToForm ? _self.backToForm : backT
 as Set<ApplyField>?,notice: freezed == notice ? _self.notice : notice // ignore: cast_nullable_to_non_nullable
 as ReviewNotice?,duplicates: null == duplicates ? _self.duplicates : duplicates // ignore: cast_nullable_to_non_nullable
 as DuplicateCheck,countryNames: freezed == countryNames ? _self.countryNames : countryNames // ignore: cast_nullable_to_non_nullable
-as CountryCatalog?,
+as CountryCatalog?,documentsMissing: freezed == documentsMissing ? _self.documentsMissing : documentsMissing // ignore: cast_nullable_to_non_nullable
+as Set<DocumentType>?,
   ));
 }
 
@@ -154,10 +155,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Selection? selection,  ApplicationDraft? draft,  ProgrammeLabels labels,  ReviewStatus status,  SentApplication? sent,  Set<ApplyField>? backToForm,  ReviewNotice? notice,  DuplicateCheck duplicates,  CountryCatalog? countryNames)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Selection? selection,  ApplicationDraft? draft,  ProgrammeLabels labels,  ReviewStatus status,  SentApplication? sent,  Set<ApplyField>? backToForm,  ReviewNotice? notice,  DuplicateCheck duplicates,  CountryCatalog? countryNames,  Set<DocumentType>? documentsMissing)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ReviewState() when $default != null:
-return $default(_that.selection,_that.draft,_that.labels,_that.status,_that.sent,_that.backToForm,_that.notice,_that.duplicates,_that.countryNames);case _:
+return $default(_that.selection,_that.draft,_that.labels,_that.status,_that.sent,_that.backToForm,_that.notice,_that.duplicates,_that.countryNames,_that.documentsMissing);case _:
   return orElse();
 
 }
@@ -175,10 +176,10 @@ return $default(_that.selection,_that.draft,_that.labels,_that.status,_that.sent
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Selection? selection,  ApplicationDraft? draft,  ProgrammeLabels labels,  ReviewStatus status,  SentApplication? sent,  Set<ApplyField>? backToForm,  ReviewNotice? notice,  DuplicateCheck duplicates,  CountryCatalog? countryNames)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Selection? selection,  ApplicationDraft? draft,  ProgrammeLabels labels,  ReviewStatus status,  SentApplication? sent,  Set<ApplyField>? backToForm,  ReviewNotice? notice,  DuplicateCheck duplicates,  CountryCatalog? countryNames,  Set<DocumentType>? documentsMissing)  $default,) {final _that = this;
 switch (_that) {
 case _ReviewState():
-return $default(_that.selection,_that.draft,_that.labels,_that.status,_that.sent,_that.backToForm,_that.notice,_that.duplicates,_that.countryNames);case _:
+return $default(_that.selection,_that.draft,_that.labels,_that.status,_that.sent,_that.backToForm,_that.notice,_that.duplicates,_that.countryNames,_that.documentsMissing);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -195,10 +196,10 @@ return $default(_that.selection,_that.draft,_that.labels,_that.status,_that.sent
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Selection? selection,  ApplicationDraft? draft,  ProgrammeLabels labels,  ReviewStatus status,  SentApplication? sent,  Set<ApplyField>? backToForm,  ReviewNotice? notice,  DuplicateCheck duplicates,  CountryCatalog? countryNames)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Selection? selection,  ApplicationDraft? draft,  ProgrammeLabels labels,  ReviewStatus status,  SentApplication? sent,  Set<ApplyField>? backToForm,  ReviewNotice? notice,  DuplicateCheck duplicates,  CountryCatalog? countryNames,  Set<DocumentType>? documentsMissing)?  $default,) {final _that = this;
 switch (_that) {
 case _ReviewState() when $default != null:
-return $default(_that.selection,_that.draft,_that.labels,_that.status,_that.sent,_that.backToForm,_that.notice,_that.duplicates,_that.countryNames);case _:
+return $default(_that.selection,_that.draft,_that.labels,_that.status,_that.sent,_that.backToForm,_that.notice,_that.duplicates,_that.countryNames,_that.documentsMissing);case _:
   return null;
 
 }
@@ -210,7 +211,7 @@ return $default(_that.selection,_that.draft,_that.labels,_that.status,_that.sent
 
 
 class _ReviewState extends ReviewState {
-  const _ReviewState({this.selection, this.draft, this.labels = ProgrammeLabels.none, this.status = ReviewStatus.ready, this.sent, final  Set<ApplyField>? backToForm, this.notice, this.duplicates = DuplicateCheck.unchecked, this.countryNames}): _backToForm = backToForm,super._();
+  const _ReviewState({this.selection, this.draft, this.labels = ProgrammeLabels.none, this.status = ReviewStatus.ready, this.sent, final  Set<ApplyField>? backToForm, this.notice, this.duplicates = DuplicateCheck.unchecked, this.countryNames, final  Set<DocumentType>? documentsMissing}): _backToForm = backToForm,_documentsMissing = documentsMissing,super._();
   
 
 @override final  Selection? selection;
@@ -230,6 +231,15 @@ class _ReviewState extends ReviewState {
 @override final  ReviewNotice? notice;
 @override@JsonKey() final  DuplicateCheck duplicates;
 @override final  CountryCatalog? countryNames;
+ final  Set<DocumentType>? _documentsMissing;
+@override Set<DocumentType>? get documentsMissing {
+  final value = _documentsMissing;
+  if (value == null) return null;
+  if (_documentsMissing is EqualUnmodifiableSetView) return _documentsMissing;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableSetView(value);
+}
+
 
 /// Create a copy of ReviewState
 /// with the given fields replaced by the non-null parameter values.
@@ -241,12 +251,12 @@ _$ReviewStateCopyWith<_ReviewState> get copyWith => __$ReviewStateCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ReviewState&&(identical(other.selection, selection) || other.selection == selection)&&(identical(other.draft, draft) || other.draft == draft)&&(identical(other.labels, labels) || other.labels == labels)&&(identical(other.status, status) || other.status == status)&&(identical(other.sent, sent) || other.sent == sent)&&const DeepCollectionEquality().equals(other._backToForm, _backToForm)&&(identical(other.notice, notice) || other.notice == notice)&&(identical(other.duplicates, duplicates) || other.duplicates == duplicates)&&(identical(other.countryNames, countryNames) || other.countryNames == countryNames));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ReviewState&&(identical(other.selection, selection) || other.selection == selection)&&(identical(other.draft, draft) || other.draft == draft)&&(identical(other.labels, labels) || other.labels == labels)&&(identical(other.status, status) || other.status == status)&&(identical(other.sent, sent) || other.sent == sent)&&const DeepCollectionEquality().equals(other._backToForm, _backToForm)&&(identical(other.notice, notice) || other.notice == notice)&&(identical(other.duplicates, duplicates) || other.duplicates == duplicates)&&(identical(other.countryNames, countryNames) || other.countryNames == countryNames)&&const DeepCollectionEquality().equals(other._documentsMissing, _documentsMissing));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,selection,draft,labels,status,sent,const DeepCollectionEquality().hash(_backToForm),notice,duplicates,countryNames);
+int get hashCode => Object.hash(runtimeType,selection,draft,labels,status,sent,const DeepCollectionEquality().hash(_backToForm),notice,duplicates,countryNames,const DeepCollectionEquality().hash(_documentsMissing));
 
 
 
@@ -257,7 +267,7 @@ abstract mixin class _$ReviewStateCopyWith<$Res> implements $ReviewStateCopyWith
   factory _$ReviewStateCopyWith(_ReviewState value, $Res Function(_ReviewState) _then) = __$ReviewStateCopyWithImpl;
 @override @useResult
 $Res call({
- Selection? selection, ApplicationDraft? draft, ProgrammeLabels labels, ReviewStatus status, SentApplication? sent, Set<ApplyField>? backToForm, ReviewNotice? notice, DuplicateCheck duplicates, CountryCatalog? countryNames
+ Selection? selection, ApplicationDraft? draft, ProgrammeLabels labels, ReviewStatus status, SentApplication? sent, Set<ApplyField>? backToForm, ReviewNotice? notice, DuplicateCheck duplicates, CountryCatalog? countryNames, Set<DocumentType>? documentsMissing
 });
 
 
@@ -274,7 +284,7 @@ class __$ReviewStateCopyWithImpl<$Res>
 
 /// Create a copy of ReviewState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? selection = freezed,Object? draft = freezed,Object? labels = null,Object? status = null,Object? sent = freezed,Object? backToForm = freezed,Object? notice = freezed,Object? duplicates = null,Object? countryNames = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? selection = freezed,Object? draft = freezed,Object? labels = null,Object? status = null,Object? sent = freezed,Object? backToForm = freezed,Object? notice = freezed,Object? duplicates = null,Object? countryNames = freezed,Object? documentsMissing = freezed,}) {
   return _then(_ReviewState(
 selection: freezed == selection ? _self.selection : selection // ignore: cast_nullable_to_non_nullable
 as Selection?,draft: freezed == draft ? _self.draft : draft // ignore: cast_nullable_to_non_nullable
@@ -285,7 +295,8 @@ as SentApplication?,backToForm: freezed == backToForm ? _self._backToForm : back
 as Set<ApplyField>?,notice: freezed == notice ? _self.notice : notice // ignore: cast_nullable_to_non_nullable
 as ReviewNotice?,duplicates: null == duplicates ? _self.duplicates : duplicates // ignore: cast_nullable_to_non_nullable
 as DuplicateCheck,countryNames: freezed == countryNames ? _self.countryNames : countryNames // ignore: cast_nullable_to_non_nullable
-as CountryCatalog?,
+as CountryCatalog?,documentsMissing: freezed == documentsMissing ? _self._documentsMissing : documentsMissing // ignore: cast_nullable_to_non_nullable
+as Set<DocumentType>?,
   ));
 }
 

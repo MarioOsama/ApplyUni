@@ -5,6 +5,7 @@ import 'package:apply_uni_app/features/apply/domain/entities/programme_labels.da
 import 'package:apply_uni_app/features/apply/domain/entities/selection.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/sent_application.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/apply_form_state.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'review_state.freezed.dart';
@@ -73,7 +74,10 @@ abstract class ReviewState with _$ReviewState {
   /// last notice to show. [duplicates] is what the duplicate
   /// check found (FR-017); use [alreadyApplied] to read the marks.
   /// [countryNames] is the app's catalogue, for the Country row; null until
-  /// it loads.
+  /// it loads. [documentsMissing] holds the documents the student still has
+  /// to upload, only when the server said so (the documents check, or the
+  /// refusal of a send); null when they are complete or it isn't known
+  /// (spec 007 US10, FR-023a).
   const factory ReviewState({
     Selection? selection,
     ApplicationDraft? draft,
@@ -84,6 +88,7 @@ abstract class ReviewState with _$ReviewState {
     ReviewNotice? notice,
     @Default(DuplicateCheck.unchecked) DuplicateCheck duplicates,
     CountryCatalog? countryNames,
+    Set<DocumentType>? documentsMissing,
   }) = _ReviewState;
 
   const ReviewState._();
@@ -91,6 +96,9 @@ abstract class ReviewState with _$ReviewState {
   /// Whether Send, Edit, back and close are locked (FR-014).
   bool get isLocked =>
       status == ReviewStatus.sending || status == ReviewStatus.sent;
+
+  /// Whether the documents notice shows and Send is unavailable (FR-023a).
+  bool get needsDocuments => documentsMissing?.isNotEmpty ?? false;
 
   /// The selected universities marked "Already applied" (FR-017).
   ///

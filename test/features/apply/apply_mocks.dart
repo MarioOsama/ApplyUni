@@ -25,6 +25,8 @@ import 'package:apply_uni_app/features/apply/presentation/bloc/pick_universities
 import 'package:apply_uni_app/features/apply/presentation/bloc/selection_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/catalogue_params.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/programme_lookup.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
@@ -144,4 +146,19 @@ MockGetProgrammeUseCase programmeStillListed() {
     (_) async => Right(ProgrammeFound(ApplySamples.programme(), null)),
   );
   return getProgramme;
+}
+
+/// See [GetDocumentsStatusUseCase].
+class MockGetDocumentsStatusUseCase extends Mock
+    implements GetDocumentsStatusUseCase {}
+
+/// A documents check for Review (spec 007 US10) that finds both documents
+/// uploaded, so a test that isn't about the documents step is unaffected.
+MockGetDocumentsStatusUseCase documentsComplete() {
+  registerFallbackValue(const GetDocumentsStatusParams());
+  final getStatus = MockGetDocumentsStatusUseCase();
+  when(() => getStatus(any())).thenAnswer(
+    (_) async => const Right(DocumentsStatus(complete: true)),
+  );
+  return getStatus;
 }

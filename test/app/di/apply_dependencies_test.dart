@@ -37,10 +37,12 @@ import 'package:apply_uni_app/features/apply/presentation/bloc/apply_starter_cub
 import 'package:apply_uni_app/features/apply/presentation/bloc/pick_universities_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/review_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/selection_cubit.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/apply/apply_mocks.dart';
 import '../../features/apply/apply_samples.dart';
 import '../../helpers/mocks.dart';
 
@@ -70,9 +72,15 @@ void main() {
     registerConnectivityDependencies(locator);
     registerCatalogueDependencies(locator);
     // Auth's, which the form reads; the real one reads an asset.
-    locator.registerLazySingleton<LoadCountriesUseCase>(
-      MockLoadCountriesUseCase.new,
-    );
+    locator
+      ..registerLazySingleton<LoadCountriesUseCase>(
+        MockLoadCountriesUseCase.new,
+      )
+      // Documents', which Review's documents step reads (spec 007 US10); the
+      // real one comes with registerDocumentsDependencies.
+      ..registerLazySingleton<GetDocumentsStatusUseCase>(
+        MockGetDocumentsStatusUseCase.new,
+      );
     registerApplyDependencies(locator);
   });
 

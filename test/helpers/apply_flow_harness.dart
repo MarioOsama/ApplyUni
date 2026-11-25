@@ -179,6 +179,7 @@ final class ApplyFlowHarness {
           findArrived: MockFindArrivedApplicationUseCase(),
           getProgramme: programmeStillListed(),
           loadCountries: ApplySamples.loadCountries(),
+          getDocumentsStatus: documentsComplete(),
         ),
       );
     registerFakeExplore();

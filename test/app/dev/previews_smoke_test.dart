@@ -26,6 +26,7 @@ import 'package:apply_uni_app/features/apply/presentation/pages/apply_form_page.
 import 'package:apply_uni_app/features/apply/presentation/pages/pick_universities_page.dart';
 import 'package:apply_uni_app/features/apply/presentation/pages/review_page.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/already_applied_notice.dart';
+import 'package:apply_uni_app/features/apply/presentation/widgets/documents_needed_notice.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/in_application_card.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/offerings_limit_note.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/pick_universities_loading.dart';
@@ -159,6 +160,9 @@ void main() {
       'AP.8 Apply form, phone’s country not listed': AppBanner,
       'AP.8 Apply form, country rejected': AppBanner,
       'AP.9 Review, already applied': AlreadyAppliedNotice,
+      'AP.9 token-drawn: documents needed, both': DocumentsNeededNotice,
+      'AP.9 token-drawn: documents needed, passport': DocumentsNeededNotice,
+      'AP.9 token-drawn: documents needed, attachment': DocumentsNeededNotice,
       'AP.11 Review, send failed': SendFailedBanner,
       'AP.12 Review, offline': SendFailedBanner,
     };
@@ -291,6 +295,37 @@ void main() {
         expect(find.byType(AlreadyAppliedNotice), findsNothing);
         // The universities the gone entry removes are there to begin with.
         expect(find.textContaining('UCSI'), findsOneWidget);
+      });
+
+      testWidgets('documents needed: each wording, and Send is unavailable', (
+        tester,
+      ) async {
+        for (final (title, wording) in [
+          (
+            'AP.9 token-drawn: documents needed, both',
+            en.applyDocumentsMissingBoth,
+          ),
+          (
+            'AP.9 token-drawn: documents needed, passport',
+            en.applyDocumentsMissingPassport,
+          ),
+          (
+            'AP.9 token-drawn: documents needed, attachment',
+            en.applyDocumentsMissingAttachment,
+          ),
+        ]) {
+          await open(tester, title);
+          expect(find.text(wording), findsOneWidget, reason: title);
+          final send = find.widgetWithText(AppButton, en.applySendTo(3));
+          expect(
+            tester.widget<AppButton>(send).onPressed,
+            isNull,
+            reason: title,
+          );
+          await tester.pumpWidget(const SizedBox.shrink());
+          await harness.tearDown();
+          harness.setUp();
+        }
       });
 
       testWidgets('a failed duplicate check marks nothing', (tester) async {

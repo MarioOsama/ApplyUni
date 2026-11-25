@@ -101,7 +101,7 @@ Use cases: `GetDocumentsStatusUseCase` (also used by apply, R14), `PickDocumentU
 ## 3. Changes to spec 006's apply feature
 
 - `ApplyOutcome` gains `DocumentsMissing(Set<DocumentType>)` from the 400 "Required documents missing: …" (message matched, research R3). The apply domain imports `DocumentType` from the documents domain.
-- `ReviewState` gains `documentsMissing: Set<DocumentType>?` (null = complete or unknown). Send is disabled while non-empty.
+- `ReviewState` gains `documentsMissing: Set<DocumentType>?` (null = complete or unknown). Send is disabled while non-empty. A `complete: false` reply that names no missing type (both slots filled) is treated as null, so it never blocks (Phase 7).
 - `ReviewCubit` takes `GetDocumentsStatusUseCase`; `init` runs it with the other checks; `recheckDocuments()` after My documents pops, with `refresh: true` (never the cached status).
 - `ApplyRepositoryImpl` takes `ApplicationsChangedNotifier` (core) and calls `notify()` after a 200.
 

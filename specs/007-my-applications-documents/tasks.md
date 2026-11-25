@@ -1081,7 +1081,7 @@ Send. A failed check never blocks. The server's 400 shows the same notice. Comin
 disabled → "Go to My documents" → upload both → back → no notice → Send. Offline on Review → no
 notice; Send shows AP.12 as before.
 
-- [ ] T047 [US10] Add the `ApplyOutcome` `DocumentsMissing(Set<DocumentType>)` in
+- [X] T047 [US10] Add the `ApplyOutcome` `DocumentsMissing(Set<DocumentType>)` in
   `lib/features/apply/domain/entities/apply_outcome.dart` (DM §3; it imports documents'
   `DocumentType`).
   - `ApplyRepositoryImpl` maps a 400 whose message contains "required documents missing" (case
@@ -1098,7 +1098,7 @@ notice; Send shows AP.12 as before.
     - 200 → `notify()` called once;
     - failure → not called.
 
-- [ ] T048 [US10] Add the documents step to `ReviewCubit` (R14).
+- [X] T048 [US10] Add the documents step to `ReviewCubit` (R14).
   - It takes `GetDocumentsStatusUseCase`.
   - `init` runs it beside its other checks.
   - `ReviewState` gains `documentsMissing: Set<DocumentType>?` (null = complete or unknown).
@@ -1115,7 +1115,7 @@ notice; Send shows AP.12 as before.
     - the 400 outcome → notice and no `sendFailed`;
     - recheck after upload → notice gone, and it uses `refresh: true`.
 
-- [ ] T049 [US10] Add `DocumentsNeededNotice` in
+- [X] T049 [US10] Add `DocumentsNeededNotice` in
   `lib/features/apply/presentation/widgets/documents_needed_notice.dart`.
   - It is token-drawn in AP.11's style (warning tone `AppBanner` + a button). Its text names the
     missing documents (three wordings) and it has "Go to My documents".
@@ -1130,6 +1130,44 @@ notice; Send shows AP.12 as before.
     - extend `test/features/apply/presentation/pages/review_page_test.dart` (notice shown, Send
       disabled, return → recheck);
     - extend `test/helpers/apply_flow_harness.dart` if needed.
+
+- Phase 7 notes (2026-11-26):
+  - **Outcome (T047):**
+    - `DocumentsMissing(Set<DocumentType>)` matches "required documents missing" ignoring case, and reads
+      only the text after it. With neither type named, both are missing.
+    - It logs "Apply refused: documents missing" and never the message.
+    - `ApplyRepositoryImpl` takes `applicationsChanged` and notifies only on a 200. `NotSentOffline` comes
+      from the use case before the repository, so a network failure is the tested no-notify case.
+  - **Review (T048):**
+    - `ReviewState.documentsMissing` and `needsDocuments`. `init` runs the check inside its `Future.wait`,
+      so nothing waits on it.
+    - `recheckDocuments()` uses `refresh: true`.
+    - Only `Right(complete: false)` sets the missing types. Every `Left` (network, timeout, 500, 404,
+      401, unknown) gives null.
+    - "Incomplete" with both slots filled gives null too, so nothing is blocked: there is nothing to
+      name. This narrows data-model §3's `status.missing`.
+    - A check asked for during a send, or one that answers after a send started or after it was sent,
+      is dropped: the send's own answer decides. `send()` is guarded while documents are missing.
+    - A refusal sets the types with status `ready`, and no failure banner shows.
+  - **Notice (T049):**
+    - `DocumentsNeededNotice` is the new `AppBanner.warning` (the Apricot Tint card with an Apricot
+      border, a navy alert icon, and the error tone's layout) plus an outline "Go to My documents".
+    - It stands in the send-failed banner's place, and Send is disabled while it shows.
+    - The page awaits the push of `/documents`, then rechecks; a double tap pushes once.
+    - Dev previews: "AP.9 token-drawn: documents needed" with three wordings.
+  - **Tests:**
+    - `review_cubit_documents_test.dart` is a new file, because `review_cubit_test.dart` is already
+      850 lines.
+    - The router test proves the selection, the draft and the same `ReviewCubit` survive the push and
+      pop.
+  - **Frame calls for T072:**
+    - The warning tone, which is new on `AppBanner`.
+    - The wording sits in the body style, not bold.
+    - The preview's button opens the dev dead-end page.
+  - **Full checks:** analyze, format and tokens are clean; 8528 tests and 10 goldens pass. Line coverage: apply
+    domain 97.5 %, data 99.5 %, blocs 99.3 %; documents domain 92.0 %, data 91.3 %, blocs 100 %.
+  - **Not done yet:** QS 6 on dev, in T071. It needs an account and an application send, which Maro must
+    approve.
 
 **Checkpoint**: US10 passes; QS 6 on dev. Spec 006's remaining checks (its T084 rerun, iOS) can
 run after this (Maro, 2026-11-25).

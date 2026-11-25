@@ -125,6 +125,9 @@ abstract final class ApplyRoutes {
                 unawaited(context.push(AppRoutes.pickUniversitiesPath)),
             onSent: (sent) => context.go(AppRoutes.applySentPath, extra: sent),
             onSelectionGone: () => context.go(AppRoutes.explorePath),
+            // Pushed over Review, so the selection and the draft, which live
+            // in apply's stores, stay as they are (FR-023c).
+            onOpenDocuments: () => context.push<void>(AppRoutes.documentsPath),
           ),
         ),
       ),

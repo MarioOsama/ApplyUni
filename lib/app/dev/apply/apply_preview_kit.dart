@@ -1,4 +1,5 @@
 import 'package:apply_uni_app/app/dev/apply/apply_preview_catalogue.dart';
+import 'package:apply_uni_app/app/dev/apply/apply_preview_documents.dart';
 import 'package:apply_uni_app/app/dev/apply/apply_preview_entry.dart';
 import 'package:apply_uni_app/app/dev/apply/apply_preview_kinds.dart';
 import 'package:apply_uni_app/app/dev/apply/apply_preview_repository.dart';
@@ -53,6 +54,7 @@ import 'package:apply_uni_app/features/catalogue/domain/usecases/get_university_
 import 'package:apply_uni_app/features/catalogue/domain/usecases/get_university_programmes_usecase.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/programme_details_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_details_cubit.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -231,6 +233,9 @@ final class ApplyPreviewKit {
     findArrived: FindArrivedApplicationUseCase(_past),
     getProgramme: GetProgrammeUseCase(_catalogue),
     loadCountries: _countries,
+    getDocumentsStatus: GetDocumentsStatusUseCase(
+      ApplyPreviewDocumentsRepository(entry.documents),
+    ),
   );
 
   /// P.1 (AP.1, AP.2), loading the entry's programme.

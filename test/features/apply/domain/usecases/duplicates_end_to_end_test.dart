@@ -1,3 +1,4 @@
+import 'package:apply_uni_app/core/utils/applications_changed_notifier.dart';
 import 'package:apply_uni_app/features/apply/data/datasources/apply_remote_data_source.dart';
 import 'package:apply_uni_app/features/apply/data/repositories/apply_repository_impl.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/selection.dart';
@@ -66,6 +67,7 @@ void main() {
       ApplyRepositoryImpl(
         remote: ApplyRemoteDataSource(api.client),
         logger: MockAppLogger(),
+        applicationsChanged: ApplicationsChangedNotifier(),
       ),
     );
     check = CheckDuplicatesUseCase(getPast, catalogue);
