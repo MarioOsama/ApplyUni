@@ -464,7 +464,7 @@ loading, empty, error, offline and pull to refresh. No status.
 first, "{n} sent", each card with programme, field · level, logos, count and "Sent {date}". Pull
 down → reload. New account → MA.3 → Explore. Offline → MA.6 → Try again.
 
-- [ ] T019 [P] [US1] Add the applications entities in `lib/features/applications/domain/entities/`
+- [X] T019 [P] [US1] Add the applications entities in `lib/features/applications/domain/entities/`
   (DM §1.1):
   - `application_summary.dart`: `id: int`, `departmentId: int`, `sentOn: DateTime` (date only),
     `programmeName: String?`, `firstProgrammeId: int?`, `universities:
@@ -474,8 +474,9 @@ down → reload. New account → MA.3 → Explore. Offline → MA.6 → Try agai
   - `application_labels.dart`: `fieldName?`, `levelName?`.
   - `toString` hides programme and university names (FR-030).
   - Test: `test/features/applications/domain/entities/applications_entities_test.dart`.
+  *Notes (implement)*: `ApplicationLabels` holds `fieldName` and the catalogue's `Level?`, so the card can choose the English or Arabic name (data-model §1.1 updated). `ApplicationLabels.none` is new.
 
-- [ ] T020 [US1] Add the applications DTOs in `lib/features/applications/data/models/`
+- [X] T020 [US1] Add the applications DTOs in `lib/features/applications/data/models/`
   (DM §1.2), from T002's fixtures:
   - `my_applications_model.dart` ← `{fullName, phone, countryCode, applications}`: "only
     `applications` is mapped".
@@ -492,13 +493,15 @@ down → reload. New account → MA.3 → Explore. Offline → MA.6 → Try agai
   - Test: `test/features/applications/data/models/applications_models_test.dart` covers every
     T002 fixture, the nulls fixture, and `items: []` → `programmeName` and `firstProgrammeId`
     null.
+  *Notes (implement)*: also `application_department_model.dart`, which maps the id only. Blank names and logos become null. A missing or unreadable `createdDate` fails the list (`UnknownFailure`): every capture has one, and `sentOn` is required.
 
-- [ ] T021 [US1] Add `ApplicationsRemoteDataSource.getMine()` in
+- [X] T021 [US1] Add `ApplicationsRemoteDataSource.getMine()` in
   `lib/features/applications/data/datasources/applications_remote_data_source.dart`.
   - Test: `test/features/applications/data/datasources/applications_remote_data_source_test.dart`
     (200 empty/one/three, 401).
+  *Notes (implement)*: the 401 test replays `application_no_token_401` (captured on `Application/{id}`) for `mine`.
 
-- [ ] T022 [US1] Add the `ApplicationsRepository` contract
+- [X] T022 [US1] Add the `ApplicationsRepository` contract
   (`lib/features/applications/domain/repositories/applications_repository.dart`) and its
   implementation (`lib/features/applications/data/repositories/applications_repository_impl.dart`),
   DM §1.3:
@@ -512,8 +515,9 @@ down → reload. New account → MA.3 → Explore. Offline → MA.6 → Try agai
   - Failures are mapped; it never throws.
   - Test: `test/features/applications/data/repositories/applications_repository_impl_test.dart`:
     cache; refresh; the notifier marks stale and emits; each failure mapping; scope clears.
+  *Notes (implement)*: stale marks are counted, so an older answer never clears a newer mark. Sign-out and expiry bump a generation counter and never emit on `changes`. `dispose()` cancels the notifier subscription.
 
-- [ ] T023 [US1] Add use cases in `lib/features/applications/domain/usecases/`:
+- [X] T023 [US1] Add use cases in `lib/features/applications/domain/usecases/`:
   - `get_applications_usecase.dart`
   - `watch_applications_changes_usecase.dart`
   - `get_application_labels_usecase.dart` (`GetApplicationLabelsUseCase(departmentId,
@@ -524,8 +528,9 @@ down → reload. New account → MA.3 → Explore. Offline → MA.6 → Try agai
   - Tests: one per use case under `test/features/applications/domain/usecases/`. Labels: a field
     match; no match → null field (never the reply's capitalised name); programme not found → null
     level; a failure → nulls.
+  *Notes (implement)*: level = `getProgramme` → `level.id` → `getLevels()`; when that id isn't listed, `Level(id, nameEn: ref.name)`; any failure gives null.
 
-- [ ] T024 [US1] Add `ApplicationsCubit` with its freezed `ApplicationsState` in
+- [X] T024 [US1] Add `ApplicationsCubit` with its freezed `ApplicationsState` in
   `lib/features/applications/presentation/bloc/` (DM §1.4).
   - States: `loading` · `loaded(items, labels: Map<int, ApplicationLabels>, refreshing: bool)` ·
     `empty` · `failure(Failure)` · `offline`.
@@ -537,8 +542,12 @@ down → reload. New account → MA.3 → Explore. Offline → MA.6 → Try agai
   - Test: `test/features/applications/presentation/bloc/applications_cubit_test.dart` (bloc_test):
     loading → loaded / empty / failure / offline; refresh keeps items; labels arriving later; a
     change → reload; `close` cancels the subscription.
+  *Notes (implement)*:
+  - `load()` always passes through `loading`. The page calls it in `initState`, so a student who signs in after another never sees the earlier list.
+  - A failed pull keeps the cards and sets a one-shot `ApplicationsLoaded.effect` (`ApplicationsRefreshFailedEffect`).
+  - Labels are looked up after the list shows, once per (department, first programme), with at most 3 at a time (`BoundedPool`).
 
-- [ ] T025 [P] [US1] Add `ApplicationCard` in
+- [X] T025 [P] [US1] Add `ApplicationCard` in
   `lib/features/applications/presentation/widgets/application_card.dart` (MA.1):
   - the programme name (LTR isolate, 2 lines, ellipsis);
   - field · level, each part left out when null, with no stray "·";
@@ -548,8 +557,13 @@ down → reload. New account → MA.3 → Explore. Offline → MA.6 → Try agai
   - the whole card tappable, with no status element.
   - Test: `test/features/applications/presentation/widgets/application_card_test.dart` (PTS; 0, 1,
     3 and 5 universities; null labels; no status widget found).
+  *Notes (implement)*:
+  - Logos are 36 pt with a `logoStackOverlap` of 10 (new token); the first 3 are drawn.
+  - With no universities, the logos and the count are left out (edge case). With no programme name, the title reads "Unavailable".
+  - The bottom row wraps at 360 px and text scale 1.3.
+  - Dates use the new `core/utils/long_day_format.dart` (`formatLongDay`), which folds Arabic-Indic digits to Western ones; MA.2 and documents reuse it.
 
-- [ ] T026 [US1] Add `ApplicationsPage` in
+- [X] T026 [US1] Add `ApplicationsPage` in
   `lib/features/applications/presentation/pages/applications_page.dart`:
   - MA.1: large app bar "Applications" with `applicationsSentCount`, a list of cards, and
     `RefreshIndicator`;
@@ -560,8 +574,12 @@ down → reload. New account → MA.3 → Explore. Offline → MA.6 → Try agai
   - each card → an `onOpen(int id)` callback.
   - Test: `test/features/applications/presentation/pages/applications_page_test.dart` (PTS: every
     state; pull to refresh calls `refresh`; Try again calls `load`; no status text anywhere).
+  *Notes (implement)*:
+  - MA.4 is the page's own `ApplicationsSkeleton`, drawn from the frame (new skeleton-fraction tokens).
+  - MA.5 and MA.6 use `AppEmptyState` with the frames' icons and an offline banner, as Saved does, rather than `AppErrorState` / `AppOfflineState`.
+  - Tap-target and label audits are in the page test (en/ar, 360 × 640, 1.3).
 
-- [ ] T027 [US1] Wire the tab.
+- [X] T027 [US1] Wire the tab.
   - In `lib/app/router/app_router.dart`, add `BlocProvider<ApplicationsCubit>` to the shell's
     `MultiBlocProvider`, created lazily from `sl` as `SavedCubit` is (`sl<ApplicationsCubit>()`,
     then `load()`). It is read only for a signed-in student on Applications, so a guest never makes
@@ -576,6 +594,12 @@ down → reload. New account → MA.3 → Explore. Offline → MA.6 → Try agai
     `ApplicationsCubit` (factory).
   - Test: extend `test/app/router/tab_root_page_test.dart` (signed in → `ApplicationsPage`; guest
     → G.5 unchanged).
+  *Notes (implement)*:
+  - Sign-in is reached outside the shell, so signing out disposes the shell and its cubit. A router test shows that a second student sees only their own cards.
+  - The new `test/helpers/no_applications.dart` is wired into the router tests that land on the signed-in tab; the tests that expected the placeholder now expect `ApplicationsPage`.
+  - `TabPlaceholderPage` remains only for the no-session first build.
+  - The dev half of the checkpoint (QS 1) waits for T071 (Maro approves the account first).
+  - Full checks on 2026-11-25: analyze, format and tokens clean; 7856 tests and 10 goldens pass.
 
 **Checkpoint**: US1's independent test passes in widget tests and on dev (QS 1, first half).
 

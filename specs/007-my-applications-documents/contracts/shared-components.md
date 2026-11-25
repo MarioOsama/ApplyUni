@@ -2,8 +2,10 @@
 
 Reused as they are: `AppScaffold`, `AppAppBar` (large for MA.1, back for MA.2 / D.1, modal for the
 preview), `AppListCard` + `AppListCardRow` (MA.2's universities and details, D.1's groups),
-`AppLogoTile`, `AppEmptyState` (MA.3, D.10), `AppErrorState` (MA.5, D.12, D.18), `AppOfflineState`
-(MA.6, D.13, D.19), `AppShimmer` / `AppSkeletonCard` (MA.4, D.11, D.17), `AppPickerSheet` (D.2, D.3),
+`AppLogoTile`, `AppEmptyState` (MA.3, D.10; also MA.5 and MA.6 with the frames' icons, as Saved
+does), `AppErrorState` (D.12, D.18), `AppOfflineState` (D.13, D.19), `AppShimmer` /
+`AppSkeletonCard` (D.11, D.17; MA.4 is the page's own `ApplicationsSkeleton`, drawn from the
+frame), `AppPickerSheet` (D.2, D.3),
 `AppConfirmSheet` (D.7, D.8, D.9), `AppBanner` (D.6, the info notes, Review's documents notice),
 `AppSnackbar` (delete failed, offline), `AppButton`, `AppIconButton`.
 
@@ -56,6 +58,10 @@ AppFileRow.failed({ name, kind, required String message, required VoidCallback o
 - New icons: `AppIcons.trash2`, `file`, `image`.
 
 ## For Maro's frame review (T072): calls made where the frames are silent
+
+- MA.1: the logo stack is 36 pt logos overlapping by 10 (the frame's ~33 / ~10); 4+ universities
+  show the first 3 logos and the count, with no "+N" tile. With no universities, the logos and the
+  count are left out. A missing programme name reads "Unavailable".
 
 - D.5's failed row has a close X after Retry. The frame draws none, but the student must be able to
   drop a failed upload (FR, D.5's "X → removed").
