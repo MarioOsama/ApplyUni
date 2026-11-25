@@ -1650,4 +1650,433 @@ class AppLocalizationsEn extends AppLocalizations {
   String compareRemove(String programme, String university) {
     return 'Remove $programme at $university from compare';
   }
+
+  @override
+  String get applicationsSubtitle => 'Your applications';
+
+  @override
+  String applicationsSentCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sent',
+      one: '1 sent',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String applicationsUniversityCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count universities',
+      one: '1 university',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String applicationsSentOn(String date) {
+    return 'Sent $date';
+  }
+
+  @override
+  String get applicationsDetailTitle => 'Application';
+
+  @override
+  String applicationsDetailSentOn(String date) {
+    return 'Sent on $date';
+  }
+
+  @override
+  String applicationsSentTo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sent to $count universities',
+      one: 'Sent to 1 university',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get applicationsNextSteps =>
+      'A counsellor calls you within two working days of sending. Your documents go to each university from My documents.';
+
+  @override
+  String get applicationsUnavailable => 'Unavailable';
+
+  @override
+  String get applicationsEmptyTitle => 'No applications yet';
+
+  @override
+  String get applicationsEmptyBody =>
+      'Pick a programme, choose up to 5 universities that offer it, and send one application. It shows up here.';
+
+  @override
+  String get applicationsEmptyAction => 'Explore programmes';
+
+  @override
+  String get applicationsErrorTitle => 'Something went wrong';
+
+  @override
+  String get applicationsErrorBody =>
+      'We couldn’t load your applications. Try again in a moment.';
+
+  @override
+  String get applicationsOfflineTitle => 'Connect to see your applications';
+
+  @override
+  String get applicationsOfflineBody =>
+      'Your applications are kept in your account, so they need a connection to load.';
+
+  @override
+  String get applicationsTryAgain => 'Try again';
+
+  @override
+  String get applicationsNotFoundTitle => 'We can’t find this application';
+
+  @override
+  String get applicationsNotFoundBody =>
+      'The link may be out of date, or the application belongs to another account.';
+
+  @override
+  String get applicationsGoToApplications => 'Go to Applications';
+
+  @override
+  String get applicationsLoading => 'Loading your applications';
+
+  @override
+  String applicationsOpenUniversity(String university) {
+    return 'Open $university';
+  }
+
+  @override
+  String get documentsTitle => 'My documents';
+
+  @override
+  String get documentsPassport => 'Passport';
+
+  @override
+  String get documentsAttachment => 'Attachment';
+
+  @override
+  String get documentsPrivacyNote =>
+      'Only you and your counsellor see these. They go to the universities you apply to. PDF, JPG or PNG, up to 15 MB each.';
+
+  @override
+  String get documentsFormatsHint => 'PDF, JPG or PNG, up to 15 MB each.';
+
+  @override
+  String get documentsUpload => 'Upload a document';
+
+  @override
+  String documentsRowMeta(String kind, String date) {
+    return '$kind · $date';
+  }
+
+  @override
+  String get documentsPickTypeTitle => 'What are you uploading?';
+
+  @override
+  String get documentsPassportHint =>
+      'The photo page. You can have one; a new one replaces it.';
+
+  @override
+  String get documentsAttachmentHint =>
+      'Certificates, transcripts and any other supporting file.';
+
+  @override
+  String get documentsUploading => 'Uploading…';
+
+  @override
+  String get documentsAddPassportTitle => 'Add your passport';
+
+  @override
+  String get documentsAddAttachmentTitle => 'Add an attachment';
+
+  @override
+  String get documentsSourceHint =>
+      'PDF, JPG or PNG, up to 15 MB. Photos are made smaller automatically.';
+
+  @override
+  String get documentsAttachmentNote =>
+      'One file. Several papers? Combine them into one PDF.';
+
+  @override
+  String get documentsSourceCamera => 'Take a photo';
+
+  @override
+  String get documentsSourceCameraPassportHint =>
+      'Lay the photo page flat in good light.';
+
+  @override
+  String get documentsSourceCameraAttachmentHint =>
+      'Lay the page flat in good light.';
+
+  @override
+  String get documentsSourcePhotos => 'Choose from photos';
+
+  @override
+  String get documentsSourcePhotosHint => 'A photo already on your phone.';
+
+  @override
+  String get documentsSourceFile => 'Choose a file';
+
+  @override
+  String get documentsSourceFileHint => 'A PDF or image from Files.';
+
+  @override
+  String documentsProgress(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get documentsRetry => 'Retry';
+
+  @override
+  String get documentsFailedNetwork => 'Upload failed. Check your connection.';
+
+  @override
+  String get documentsFailedTimeout =>
+      'Upload failed. It took too long. Try again.';
+
+  @override
+  String get documentsFailedTooLarge => 'Upload failed. This file is too big.';
+
+  @override
+  String get documentsFailedServer =>
+      'Upload failed. Something went wrong on our side. Try again.';
+
+  @override
+  String get documentsRejectedTypeTitle => 'That file type isn’t supported';
+
+  @override
+  String get documentsRejectedTypeBody =>
+      'Choose a PDF, JPG or PNG. Nothing was uploaded.';
+
+  @override
+  String get documentsRejectedBigTitle => 'That file is too big';
+
+  @override
+  String documentsRejectedBigBody(String name, String size) {
+    return '$name is $size. Choose a PDF, JPG or PNG up to 15 MB. Nothing was uploaded.';
+  }
+
+  @override
+  String get documentsRejectedUnusableTitle => 'We can’t use this file';
+
+  @override
+  String get documentsRejectedUnusableBody =>
+      'It may be empty or damaged, or too large to make smaller. Choose another PDF, JPG or PNG. Nothing was uploaded.';
+
+  @override
+  String get documentsCameraOffTitle => 'Camera access is off';
+
+  @override
+  String get documentsCameraOffPassportBody =>
+      'To photograph your passport, allow camera access for Apply Uni in Settings. You can also choose a photo or a file instead.';
+
+  @override
+  String get documentsCameraOffAttachmentBody =>
+      'To photograph a document, allow camera access for Apply Uni in Settings. You can also choose a photo or a file instead.';
+
+  @override
+  String get documentsPhotosOffTitle => 'Photos access is off';
+
+  @override
+  String get documentsPhotosOffPassportBody =>
+      'To choose a photo of your passport, allow photos access for Apply Uni in Settings. You can also take a photo or choose a file instead.';
+
+  @override
+  String get documentsPhotosOffAttachmentBody =>
+      'To choose a photo of a document, allow photos access for Apply Uni in Settings. You can also take a photo or choose a file instead.';
+
+  @override
+  String get documentsOpenSettings => 'Open Settings';
+
+  @override
+  String get documentsChooseFileInstead => 'Choose a file instead';
+
+  @override
+  String get documentsNotNow => 'Not now';
+
+  @override
+  String get documentsDeleteTitle => 'Delete this document?';
+
+  @override
+  String get documentsDeleteBody =>
+      'Universities you apply to from now on won’t receive it. This can’t be undone.';
+
+  @override
+  String get documentsDelete => 'Delete';
+
+  @override
+  String get documentsDeleteCancel => 'Cancel';
+
+  @override
+  String get documentsDeleteFailed =>
+      'Couldn’t delete this document. Try again.';
+
+  @override
+  String get documentsReplacePassportTitle => 'Replace your passport?';
+
+  @override
+  String documentsReplacePassportBody(String name) {
+    return 'You can keep one passport. The new one replaces $name once it’s uploaded.';
+  }
+
+  @override
+  String get documentsReplaceAttachmentTitle => 'Replace your attachment?';
+
+  @override
+  String documentsReplaceAttachmentBody(String name) {
+    return 'You can keep one attachment. The new one replaces $name once it’s uploaded.';
+  }
+
+  @override
+  String get documentsReplace => 'Replace';
+
+  @override
+  String get documentsKeepCurrent => 'Keep the current one';
+
+  @override
+  String get documentsEmptyTitle => 'No documents yet';
+
+  @override
+  String get documentsEmptyBody =>
+      'Upload your passport and supporting files once. We send them to the universities you apply to.';
+
+  @override
+  String get documentsErrorTitle => 'Something went wrong';
+
+  @override
+  String get documentsErrorBody =>
+      'We couldn’t load your documents. Try again in a moment.';
+
+  @override
+  String get documentsOfflineTitle => 'Connect to see your documents';
+
+  @override
+  String get documentsOfflineBody =>
+      'Documents aren’t kept on this phone, so they need a connection. Uploading and deleting wait until you’re back online.';
+
+  @override
+  String get documentsTryAgain => 'Try again';
+
+  @override
+  String get documentsSummaryBoth => 'Passport · Attachment';
+
+  @override
+  String get documentsSummaryNoPassport => 'Passport missing';
+
+  @override
+  String get documentsSummaryNoAttachment => 'Attachment missing';
+
+  @override
+  String get documentsSummaryNone => 'Nothing uploaded yet';
+
+  @override
+  String documentsPreviewPage(int page, int pages) {
+    return '$page / $pages';
+  }
+
+  @override
+  String documentsPreviewFooter(String type, String meta) {
+    return '$type · $meta';
+  }
+
+  @override
+  String get documentsPreviewZoomHint => 'Pinch to zoom';
+
+  @override
+  String get documentsPreviewOpening => 'Opening…';
+
+  @override
+  String get documentsPreviewErrorTitle => 'We couldn’t open this document';
+
+  @override
+  String get documentsPreviewErrorBody =>
+      'It’s still saved in your documents. Try again in a moment.';
+
+  @override
+  String get documentsPreviewCannotShowTitle => 'We can’t show this file here';
+
+  @override
+  String get documentsPreviewCannotShowBody =>
+      'It’s still saved in your documents. It just can’t be previewed.';
+
+  @override
+  String get documentsPreviewOfflineTitle => 'Connect to open this document';
+
+  @override
+  String get documentsPreviewOfflineBody =>
+      'Documents aren’t kept on this phone, so opening one needs a connection.';
+
+  @override
+  String get documentsLoading => 'Loading your documents';
+
+  @override
+  String documentsOpenLabel(String name) {
+    return 'Open $name';
+  }
+
+  @override
+  String documentsDeleteLabel(String name) {
+    return 'Delete $name';
+  }
+
+  @override
+  String documentsCancelUploadLabel(String name) {
+    return 'Cancel uploading $name';
+  }
+
+  @override
+  String documentsUploadingLabel(String name, int percent) {
+    return 'Uploading $name, $percent percent';
+  }
+
+  @override
+  String documentsRetryLabel(String name) {
+    return 'Retry uploading $name';
+  }
+
+  @override
+  String documentsCloseFailedLabel(String name) {
+    return 'Dismiss the failed upload of $name';
+  }
+
+  @override
+  String get documentsClosePreview => 'Close preview';
+
+  @override
+  String get documentsPreviewDeleteLabel => 'Delete this document';
+
+  @override
+  String documentsPreviewImageLabel(String name) {
+    return 'Preview of $name';
+  }
+
+  @override
+  String get documentsKindPdf => 'PDF document';
+
+  @override
+  String get documentsKindImage => 'Image';
+
+  @override
+  String get documentsKindUnknown => 'File';
+
+  @override
+  String get applyDocumentsMissingBoth =>
+      'Upload your passport and an attachment first';
+
+  @override
+  String get applyDocumentsMissingPassport => 'Upload your passport first';
+
+  @override
+  String get applyDocumentsMissingAttachment => 'Upload an attachment first';
+
+  @override
+  String get applyDocumentsGo => 'Go to My documents';
 }

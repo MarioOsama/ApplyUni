@@ -2605,6 +2605,690 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove {programme} at {university} from compare'**
   String compareRemove(String programme, String university);
+
+  /// Small line under the Applications title on the empty, loading, error and offline states (MA.3-MA.6). The list itself shows the count instead (MA.1).
+  ///
+  /// In en, this message translates to:
+  /// **'Your applications'**
+  String get applicationsSubtitle;
+
+  /// Line under the Applications title when the list is loaded (MA.1): how many applications the student has sent. keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 sent} other{{count} sent}}'**
+  String applicationsSentCount(int count);
+
+  /// Number of universities an application was sent to, on each application card (MA.1). keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 university} other{{count} universities}}'**
+  String applicationsUniversityCount(int count);
+
+  /// Date line on an application card in the list (MA.1). date is already formatted by the app in the active language (day, month, year); keep {date} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent {date}'**
+  String applicationsSentOn(String date);
+
+  /// Title of the app bar on one application's details (MA.2) and on its not-found state (MA.7).
+  ///
+  /// In en, this message translates to:
+  /// **'Application'**
+  String get applicationsDetailTitle;
+
+  /// Date line on the programme card of one application's details (MA.2). date is already formatted by the app in the active language (day, month, year); keep {date} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent on {date}'**
+  String applicationsDetailSentOn(String date);
+
+  /// Heading above the list of universities on one application's details (MA.2). keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Sent to 1 university} other{Sent to {count} universities}}'**
+  String applicationsSentTo(int count);
+
+  /// Information note at the bottom of one application's details (MA.2). It repeats the promise of the apply flow's note. 'My documents' is the name of the screen documentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A counsellor calls you within two working days of sending. Your documents go to each university from My documents.'**
+  String get applicationsNextSteps;
+
+  /// Name shown for a university or programme that has left the catalogue when the application carries no name for it (MA.2).
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get applicationsUnavailable;
+
+  /// Title of the empty Applications tab (MA.3).
+  ///
+  /// In en, this message translates to:
+  /// **'No applications yet'**
+  String get applicationsEmptyTitle;
+
+  /// Body of the empty Applications tab (MA.3).
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a programme, choose up to 5 universities that offer it, and send one application. It shows up here.'**
+  String get applicationsEmptyBody;
+
+  /// Button of the empty Applications tab (MA.3): opens Explore.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore programmes'**
+  String get applicationsEmptyAction;
+
+  /// Title of the Applications tab when the list can't load (MA.5).
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get applicationsErrorTitle;
+
+  /// Body of the same state (MA.5).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t load your applications. Try again in a moment.'**
+  String get applicationsErrorBody;
+
+  /// Title of the Applications tab with no connection (MA.6), under the offline banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to see your applications'**
+  String get applicationsOfflineTitle;
+
+  /// Body of the same state (MA.6).
+  ///
+  /// In en, this message translates to:
+  /// **'Your applications are kept in your account, so they need a connection to load.'**
+  String get applicationsOfflineBody;
+
+  /// Button that loads the applications again (MA.5, MA.6) or one application again (MA.2 error and offline).
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get applicationsTryAgain;
+
+  /// Title when an application's link doesn't match one of the student's applications (MA.7).
+  ///
+  /// In en, this message translates to:
+  /// **'We can’t find this application'**
+  String get applicationsNotFoundTitle;
+
+  /// Body of the same state (MA.7).
+  ///
+  /// In en, this message translates to:
+  /// **'The link may be out of date, or the application belongs to another account.'**
+  String get applicationsNotFoundBody;
+
+  /// Button of the not-found state (MA.7), and of the apply flow's success screen: opens the Applications tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Applications'**
+  String get applicationsGoToApplications;
+
+  /// What a screen reader announces while the Applications list loads (MA.4). Not shown on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your applications'**
+  String get applicationsLoading;
+
+  /// What a screen reader announces for a university row on one application's details when the row opens the university (MA.2). Not shown on screen. university is its name; keep {university} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {university}'**
+  String applicationsOpenUniversity(String university);
+
+  /// Title of the My documents screen (D.1) and of the Profile row that opens it (D.14).
+  ///
+  /// In en, this message translates to:
+  /// **'My documents'**
+  String get documentsTitle;
+
+  /// Name of the passport document type: group label on My documents (D.1), choice in the type sheet (D.2), type in the preview (D.15).
+  ///
+  /// In en, this message translates to:
+  /// **'Passport'**
+  String get documentsPassport;
+
+  /// Name of the attachment document type: group label on My documents (D.1), choice in the type sheet (D.2), type in the preview (D.16). One file only, so it is singular.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachment'**
+  String get documentsAttachment;
+
+  /// Information note at the bottom of My documents (D.1). 15 MB is the largest file; photos are made smaller by the app. Keep 'PDF', 'JPG', 'PNG' and '15 MB' in Latin script.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you and your counsellor see these. They go to the universities you apply to. PDF, JPG or PNG, up to 15 MB each.'**
+  String get documentsPrivacyNote;
+
+  /// Small line under the Upload button of the empty My documents screen (D.10). Keep 'PDF', 'JPG', 'PNG' and '15 MB' in Latin script.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF, JPG or PNG, up to 15 MB each.'**
+  String get documentsFormatsHint;
+
+  /// Main button of My documents (D.1, D.10, D.13): opens the sheet that asks what the student is uploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a document'**
+  String get documentsUpload;
+
+  /// Second line of a document row (D.1): file type and upload date, with no file size. kind is PDF, JPG or PNG, always in Latin script and left to right. date is already formatted by the app in the active language (day, month, year); keep {date} unchanged. Keep {kind} and {date} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind} · {date}'**
+  String documentsRowMeta(String kind, String date);
+
+  /// Title of the sheet that asks which type of document is being uploaded (D.2).
+  ///
+  /// In en, this message translates to:
+  /// **'What are you uploading?'**
+  String get documentsPickTypeTitle;
+
+  /// Explanation under Passport in the type sheet (D.2).
+  ///
+  /// In en, this message translates to:
+  /// **'The photo page. You can have one; a new one replaces it.'**
+  String get documentsPassportHint;
+
+  /// Explanation under Attachment in the type sheet (D.2).
+  ///
+  /// In en, this message translates to:
+  /// **'Certificates, transcripts and any other supporting file.'**
+  String get documentsAttachmentHint;
+
+  /// Shown under a type in the type sheet while that type is uploading (D.2), and in the document row while its file goes up (D.4).
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading…'**
+  String get documentsUploading;
+
+  /// Title of the sheet that asks where the passport comes from (D.3).
+  ///
+  /// In en, this message translates to:
+  /// **'Add your passport'**
+  String get documentsAddPassportTitle;
+
+  /// Title of the sheet that asks where the attachment comes from (D.3, Attachment).
+  ///
+  /// In en, this message translates to:
+  /// **'Add an attachment'**
+  String get documentsAddAttachmentTitle;
+
+  /// Line under the title of the source sheet (D.3). Keep 'PDF', 'JPG', 'PNG' and '15 MB' in Latin script.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF, JPG or PNG, up to 15 MB. Photos are made smaller automatically.'**
+  String get documentsSourceHint;
+
+  /// Extra line in the source sheet when the type is Attachment (D.3), because only one attachment is kept. Keep 'PDF' in Latin script.
+  ///
+  /// In en, this message translates to:
+  /// **'One file. Several papers? Combine them into one PDF.'**
+  String get documentsAttachmentNote;
+
+  /// Option of the source sheet (D.3): opens the camera.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get documentsSourceCamera;
+
+  /// Explanation under Take a photo when the type is Passport (D.3).
+  ///
+  /// In en, this message translates to:
+  /// **'Lay the photo page flat in good light.'**
+  String get documentsSourceCameraPassportHint;
+
+  /// Explanation under Take a photo when the type is Attachment (D.3).
+  ///
+  /// In en, this message translates to:
+  /// **'Lay the page flat in good light.'**
+  String get documentsSourceCameraAttachmentHint;
+
+  /// Option of the source sheet (D.3): opens the photo library.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from photos'**
+  String get documentsSourcePhotos;
+
+  /// Explanation under Choose from photos (D.3).
+  ///
+  /// In en, this message translates to:
+  /// **'A photo already on your phone.'**
+  String get documentsSourcePhotosHint;
+
+  /// Option of the source sheet (D.3): opens the phone's file picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get documentsSourceFile;
+
+  /// Explanation under Choose a file (D.3). Keep 'PDF' in Latin script.
+  ///
+  /// In en, this message translates to:
+  /// **'A PDF or image from Files.'**
+  String get documentsSourceFileHint;
+
+  /// Progress of an upload in its document row (D.4). percent is a whole number from 0 to 100; keep {percent} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String documentsProgress(int percent);
+
+  /// Button on a failed upload row (D.5): sends the same file again.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get documentsRetry;
+
+  /// Message on a failed upload row when the phone lost its connection (D.5).
+  ///
+  /// In en, this message translates to:
+  /// **'Upload failed. Check your connection.'**
+  String get documentsFailedNetwork;
+
+  /// Message on a failed upload row when the server didn't answer in time (D.5).
+  ///
+  /// In en, this message translates to:
+  /// **'Upload failed. It took too long. Try again.'**
+  String get documentsFailedTimeout;
+
+  /// Message on a failed upload row when the server refuses the file for its size (D.5).
+  ///
+  /// In en, this message translates to:
+  /// **'Upload failed. This file is too big.'**
+  String get documentsFailedTooLarge;
+
+  /// Message on a failed upload row for any other server problem (D.5).
+  ///
+  /// In en, this message translates to:
+  /// **'Upload failed. Something went wrong on our side. Try again.'**
+  String get documentsFailedServer;
+
+  /// Title of the message when the chosen file is not a PDF, JPG or PNG (D.6). Keep 'PDF', 'JPG' and 'PNG' in Latin script in the body.
+  ///
+  /// In en, this message translates to:
+  /// **'That file type isn’t supported'**
+  String get documentsRejectedTypeTitle;
+
+  /// Body of the same message (D.6).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a PDF, JPG or PNG. Nothing was uploaded.'**
+  String get documentsRejectedTypeBody;
+
+  /// Title of the message when a PDF is over 15 MB (D.6).
+  ///
+  /// In en, this message translates to:
+  /// **'That file is too big'**
+  String get documentsRejectedBigTitle;
+
+  /// Body of the same message (D.6). name is the file's name and size its size with the unit (8.4 MB), both shown with Western digits and left to right (the app isolates them inside the sentence); keep {name} and {size} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is {size}. Choose a PDF, JPG or PNG up to 15 MB. Nothing was uploaded.'**
+  String documentsRejectedBigBody(String name, String size);
+
+  /// Title of the message when the chosen file is empty, damaged, or a photo that can't be made smaller and stay readable (D.6).
+  ///
+  /// In en, this message translates to:
+  /// **'We can’t use this file'**
+  String get documentsRejectedUnusableTitle;
+
+  /// Body of the same message (D.6).
+  ///
+  /// In en, this message translates to:
+  /// **'It may be empty or damaged, or too large to make smaller. Choose another PDF, JPG or PNG. Nothing was uploaded.'**
+  String get documentsRejectedUnusableBody;
+
+  /// Title of the sheet shown when the student refused camera access (D.7).
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access is off'**
+  String get documentsCameraOffTitle;
+
+  /// Body of the camera sheet when the type is Passport (D.7). 'Apply Uni' is the app's name in Latin script.
+  ///
+  /// In en, this message translates to:
+  /// **'To photograph your passport, allow camera access for Apply Uni in Settings. You can also choose a photo or a file instead.'**
+  String get documentsCameraOffPassportBody;
+
+  /// Body of the camera sheet when the type is Attachment (D.7). 'Apply Uni' is the app's name in Latin script.
+  ///
+  /// In en, this message translates to:
+  /// **'To photograph a document, allow camera access for Apply Uni in Settings. You can also choose a photo or a file instead.'**
+  String get documentsCameraOffAttachmentBody;
+
+  /// Title of the sheet shown when photo library access is off (D.7, photos variant).
+  ///
+  /// In en, this message translates to:
+  /// **'Photos access is off'**
+  String get documentsPhotosOffTitle;
+
+  /// Body of the photos sheet when the type is Passport (D.7). 'Apply Uni' is the app's name in Latin script.
+  ///
+  /// In en, this message translates to:
+  /// **'To choose a photo of your passport, allow photos access for Apply Uni in Settings. You can also take a photo or choose a file instead.'**
+  String get documentsPhotosOffPassportBody;
+
+  /// Body of the photos sheet when the type is Attachment (D.7). 'Apply Uni' is the app's name in Latin script.
+  ///
+  /// In en, this message translates to:
+  /// **'To choose a photo of a document, allow photos access for Apply Uni in Settings. You can also take a photo or choose a file instead.'**
+  String get documentsPhotosOffAttachmentBody;
+
+  /// Button of the access sheet (D.7): opens the phone's Settings for this app. Shown only where the app can open them.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get documentsOpenSettings;
+
+  /// Button of the access sheet (D.7): opens the file picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file instead'**
+  String get documentsChooseFileInstead;
+
+  /// Button of the access sheet (D.7): closes it.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get documentsNotNow;
+
+  /// Title of the delete confirmation sheet (D.8). The file's name is shown under it by the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this document?'**
+  String get documentsDeleteTitle;
+
+  /// Body of the delete confirmation sheet (D.8).
+  ///
+  /// In en, this message translates to:
+  /// **'Universities you apply to from now on won’t receive it. This can’t be undone.'**
+  String get documentsDeleteBody;
+
+  /// Destructive button of the delete confirmation sheet (D.8).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get documentsDelete;
+
+  /// Button of the delete confirmation sheet (D.8) that keeps the document.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get documentsDeleteCancel;
+
+  /// Message when deleting a document fails; the document stays in the list (D.8's style).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t delete this document. Try again.'**
+  String get documentsDeleteFailed;
+
+  /// Title of the sheet shown when the student already has a passport and picks Passport again (D.9).
+  ///
+  /// In en, this message translates to:
+  /// **'Replace your passport?'**
+  String get documentsReplacePassportTitle;
+
+  /// Body of the same sheet (D.9). name is the file's name, always shown left to right (the app isolates it inside a sentence); keep {name} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'You can keep one passport. The new one replaces {name} once it’s uploaded.'**
+  String documentsReplacePassportBody(String name);
+
+  /// Title of the same sheet when the type is Attachment (D.9, Attachment).
+  ///
+  /// In en, this message translates to:
+  /// **'Replace your attachment?'**
+  String get documentsReplaceAttachmentTitle;
+
+  /// Body of the same sheet when the type is Attachment (D.9, Attachment). name is the file's name, always shown left to right (the app isolates it inside a sentence); keep {name} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'You can keep one attachment. The new one replaces {name} once it’s uploaded.'**
+  String documentsReplaceAttachmentBody(String name);
+
+  /// Button of the replace sheet (D.9) and of the preview's footer (D.15): goes on to choose the new file.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get documentsReplace;
+
+  /// Button of the replace sheet (D.9): closes it and keeps the file the student has.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the current one'**
+  String get documentsKeepCurrent;
+
+  /// Title of My documents when nothing is uploaded (D.10).
+  ///
+  /// In en, this message translates to:
+  /// **'No documents yet'**
+  String get documentsEmptyTitle;
+
+  /// Body of the same state (D.10).
+  ///
+  /// In en, this message translates to:
+  /// **'Upload your passport and supporting files once. We send them to the universities you apply to.'**
+  String get documentsEmptyBody;
+
+  /// Title of My documents when it can't load (D.12).
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get documentsErrorTitle;
+
+  /// Body of the same state (D.12).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t load your documents. Try again in a moment.'**
+  String get documentsErrorBody;
+
+  /// Title of My documents with no connection (D.13), under the offline banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to see your documents'**
+  String get documentsOfflineTitle;
+
+  /// Body of the same state (D.13).
+  ///
+  /// In en, this message translates to:
+  /// **'Documents aren’t kept on this phone, so they need a connection. Uploading and deleting wait until you’re back online.'**
+  String get documentsOfflineBody;
+
+  /// Button that loads the documents again (D.12, D.13) or opens the preview again (D.18, D.19).
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get documentsTryAgain;
+
+  /// Second line of the My documents row on Profile when both documents are uploaded (D.14). 'Passport' and 'Attachment' are the names of the two document types.
+  ///
+  /// In en, this message translates to:
+  /// **'Passport · Attachment'**
+  String get documentsSummaryBoth;
+
+  /// Second line of the My documents row on Profile when only the passport is missing (D.14).
+  ///
+  /// In en, this message translates to:
+  /// **'Passport missing'**
+  String get documentsSummaryNoPassport;
+
+  /// Second line of the My documents row on Profile when only the attachment is missing (D.14).
+  ///
+  /// In en, this message translates to:
+  /// **'Attachment missing'**
+  String get documentsSummaryNoAttachment;
+
+  /// Second line of the My documents row on Profile when neither document is uploaded (D.14).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing uploaded yet'**
+  String get documentsSummaryNone;
+
+  /// Pill on a PDF preview (D.16): the page being read and how many pages there are. Keep {page} and {pages} unchanged, they are shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{page} / {pages}'**
+  String documentsPreviewPage(int page, int pages);
+
+  /// Footer of the preview (D.15, D.16, D.17): the document's type, then its file type and upload date. type is Passport or Attachment (documentsPassport or documentsAttachment); meta is the row's second line (documentsRowMeta). Keep {type} and {meta} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} · {meta}'**
+  String documentsPreviewFooter(String type, String meta);
+
+  /// Hint on an image preview (D.15).
+  ///
+  /// In en, this message translates to:
+  /// **'Pinch to zoom'**
+  String get documentsPreviewZoomHint;
+
+  /// Shown while a preview opens (D.17).
+  ///
+  /// In en, this message translates to:
+  /// **'Opening…'**
+  String get documentsPreviewOpening;
+
+  /// Title of the preview when the document can't be opened (D.18).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t open this document'**
+  String get documentsPreviewErrorTitle;
+
+  /// Body of the same state (D.18).
+  ///
+  /// In en, this message translates to:
+  /// **'It’s still saved in your documents. Try again in a moment.'**
+  String get documentsPreviewErrorBody;
+
+  /// Title of the preview when the file is of a kind the app can't show, so trying again would not help (D.18 without Try again).
+  ///
+  /// In en, this message translates to:
+  /// **'We can’t show this file here'**
+  String get documentsPreviewCannotShowTitle;
+
+  /// Body of the same state (D.18 without Try again).
+  ///
+  /// In en, this message translates to:
+  /// **'It’s still saved in your documents. It just can’t be previewed.'**
+  String get documentsPreviewCannotShowBody;
+
+  /// Title of the preview with no connection (D.19), under the offline banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to open this document'**
+  String get documentsPreviewOfflineTitle;
+
+  /// Body of the same state (D.19).
+  ///
+  /// In en, this message translates to:
+  /// **'Documents aren’t kept on this phone, so opening one needs a connection.'**
+  String get documentsPreviewOfflineBody;
+
+  /// What a screen reader announces while My documents loads (D.11). Not shown on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your documents'**
+  String get documentsLoading;
+
+  /// What a screen reader announces for a document row, which opens its preview (D.1). Not shown on screen. name is the file's name, always shown left to right (the app isolates it inside a sentence); keep {name} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {name}'**
+  String documentsOpenLabel(String name);
+
+  /// What a screen reader announces for the trash button of a document row (D.1). Not shown on screen. name is the file's name, always shown left to right (the app isolates it inside a sentence); keep {name} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}'**
+  String documentsDeleteLabel(String name);
+
+  /// What a screen reader announces for the cancel (X) button of an upload in progress (D.4). Not shown on screen. name is the file's name, always shown left to right (the app isolates it inside a sentence); keep {name} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel uploading {name}'**
+  String documentsCancelUploadLabel(String name);
+
+  /// What a screen reader announces for an upload in progress (D.4). Not shown on screen. name is the file's name, always shown left to right (the app isolates it inside a sentence); keep {name} unchanged. percent is a whole number from 0 to 100; keep {percent} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading {name}, {percent} percent'**
+  String documentsUploadingLabel(String name, int percent);
+
+  /// What a screen reader announces for the Retry button of a failed upload (D.5). Not shown on screen. name is the file's name, always shown left to right (the app isolates it inside a sentence); keep {name} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry uploading {name}'**
+  String documentsRetryLabel(String name);
+
+  /// What a screen reader announces for the close (X) button of a failed upload row (D.5). Not shown on screen. name is the file's name, always shown left to right (the app isolates it inside a sentence); keep {name} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss the failed upload of {name}'**
+  String documentsCloseFailedLabel(String name);
+
+  /// What a screen reader announces for the close (X) button of the preview (D.15-D.19). Not shown on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Close preview'**
+  String get documentsClosePreview;
+
+  /// What a screen reader announces for the trash button of the preview (D.15-D.18). Not shown on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this document'**
+  String get documentsPreviewDeleteLabel;
+
+  /// What a screen reader announces for the image in an image preview (D.15). Not shown on screen. name is the file's name, always shown left to right (the app isolates it inside a sentence); keep {name} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview of {name}'**
+  String documentsPreviewImageLabel(String name);
+
+  /// What a screen reader announces for the icon of a PDF in a document row (D.1). Not shown on screen. Keep 'PDF' in Latin script.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF document'**
+  String get documentsKindPdf;
+
+  /// What a screen reader announces for the icon of a JPG or PNG in a document row (D.1). Not shown on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get documentsKindImage;
+
+  /// What a screen reader announces for the icon of a file of an unknown kind in a document row (D.1). Not shown on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get documentsKindUnknown;
+
+  /// Title of the notice on Review when the student has uploaded neither document (US10); Send stays off until both are uploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload your passport and an attachment first'**
+  String get applyDocumentsMissingBoth;
+
+  /// Title of the same notice when only the passport is missing (US10).
+  ///
+  /// In en, this message translates to:
+  /// **'Upload your passport first'**
+  String get applyDocumentsMissingPassport;
+
+  /// Title of the same notice when only the attachment is missing (US10).
+  ///
+  /// In en, this message translates to:
+  /// **'Upload an attachment first'**
+  String get applyDocumentsMissingAttachment;
+
+  /// Button of the same notice (US10): opens My documents. 'My documents' is the name of the screen documentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to My documents'**
+  String get applyDocumentsGo;
 }
 
 class _AppLocalizationsDelegate
