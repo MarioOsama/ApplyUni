@@ -14,7 +14,7 @@ changelog at the bottom.
 ## 1. Product
 
 **Apply Uni** is a mobile app (Android + iOS) for Abeer Education that lets students discover
-universities, apply to programs, upload their own documents, and track application status.
+universities, apply to programs, upload their own documents, and see the applications they sent.
 
 V1 is for **students only**. Registration always sends `userType: 2` (student). Agent users
 (`userType: 1`) and their features (referrals, points, withdrawals) are not supported in V1.
@@ -31,9 +31,10 @@ In: email/password auth, student registration, password recovery (OTP), universi
 saving programmes to a Saved list (favourites, stored on the student's account through the
 `Wishlist` endpoints; spec 006), comparing programmes side by side, guest browsing (Explore without
 an account; account-only areas ask the student to sign in or register), applying for one programme
-at several universities in one application (`Application/apply`), my applications + status, uploading the
-student's own documents (`Data/upload`, list with `Data/files`, delete with
-`Data/delete-file`), notifications (in-app list + push via FCM),
+at several universities in one application (`Application/apply`), my applications
+(`Application/mine`, `Application/{id}`; no status in V1), uploading the student's own documents
+(`Documents/upload` with a type, Passport or Attachment; list with `Documents/mine`; delete with
+the endpoint the backend is adding), notifications (in-app list + push via FCM),
 profile/settings, contact us, account deletion, EN/AR localization.
 
 Out (V2+): Google & Apple sign-in via Firebase, agent user type and its features (referrals,
@@ -210,12 +211,13 @@ test/                               # mirrors lib/
   approves it.
 - Interceptors: auth header, logging (debug only, redacted, never logs multipart bodies), error
   mapping, connectivity check.
-- Document uploads (`POST /api/Data/upload`, multipart: `File`, `Name`, `CreatedDate`,
-  `SheetId`): allowed types **PDF, JPG, PNG**; max size **5 MB** per file. Validate type (by
-  content, not only extension) and size on the device before sending; show progress; support
-  cancel and retry. The student's documents are listed with `GET Data/files?sheetId=` and
-  removed with `POST Data/delete-file?id=` (confirm before deleting). Where the student's
-  `SheetId` comes from is `[NEEDS CLARIFICATION]`.
+- Document uploads (`POST /api/Documents/upload`, multipart: `Type`, `File`): allowed types
+  **PDF, JPG, PNG**; max size **15 MB** per file. Every photo or image (camera or library) is
+  reduced on the device to under **5 MB** while staying readable; PDFs are sent as they are.
+  Validate type (by content, not only extension) and size on the device before sending; show
+  progress; support cancel and retry. The student's documents are listed with
+  `GET Documents/mine` and removed with the student delete endpoint the backend is adding
+  (confirm before deleting; its name and replies are confirmed by capture).
 
 ---
 
@@ -376,7 +378,7 @@ fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-fr
 | 004 | Password recovery & change password                        | `Auth/forgot-password`, `verify-otp`, `reset-password`, `change-password`          | 🟡     |
 | 005 | University & programme discovery                           | `Universities`, `departments`, `degrees`, `programs`                               | 🟡     |
 | 006 | Multi-select apply, favourite programmes & compare         | `Application/apply`, `Application/mine` (read only: duplicate warning), `Wishlist` (list, add, remove), `Dropdowns/Countries`; reuses 005's `programs` (with `q`), `programs/{id}`, `Universities` | 🟡     |
-| 007 | My applications & status, and my documents (upload, list, delete) | `Application/mine`, `Dropdowns/ClientStatuses`, `RequestStatuses`, `Data/upload`, `Data/files`, `Data/delete-file` | ⬜     |
+| 007 | My applications and my documents (upload, list, preview, delete) | `Application/mine`, `Application/{id}`, `Documents/upload`, `Documents/mine`, the documents delete endpoint (being added by backend), the documents download (requested from backend); reuses 005's `Universities`, `programs/{id}` | ⬜     |
 | 008 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`) | ⬜     |
 | 009 | Profile, settings, contact us & account deletion           | `ContactUs/PostContactUs`, account-deletion endpoint (being built by backend)      | ⬜     |
 | 010 | Release readiness (stores)                                 | —                                                                                  | ⬜     |
@@ -405,6 +407,12 @@ programme per university; `countryCode` is accepted, from `Dropdowns/Countries`)
 exists (`401` without a session) but is untested with an account. The one-department-per-application
 rule is final for V1 (Maro, 2026-11-22).
 
+Blocker for 007's prod release: prod must serve the documents endpoints (`Documents/upload`,
+`Documents/mine`, the delete endpoint and the download; dev only on 2026-11-25), captured there.
+No switch hides My documents (Maro, 2026-11-25). Since 2026-11-25 the dev server refuses an
+application until both documents are uploaded; 007's documents step (US10) handles it, and 006's
+remaining checks wait for it (Maro, 2026-11-25).
+
 Blocker for 009/010: Apple requires in-app account deletion for any app that allows sign-up.
 The backend team is building the endpoint; 010 can't ship without it. Since 2026-11-05 the dev
 server has `POST Auth/remove-account` (not on prod yet); spec 009 confirms whether it is that
@@ -414,6 +422,17 @@ endpoint.
 
 ## Changelog
 
+- 2026-11-25 — status only, no rule change (stays v1.16): §15 row 007 lists the documents download
+  (requested from the backend; spec 007's preview is built against it, PROVISIONAL); 007's prod
+  blocker includes it; dev now refuses applications without both documents (007's US10; 006's
+  remaining checks wait for it). Approved by Maro during spec 007's plan.
+- 2026-11-25 — v1.16: documents use the student `Documents/*` endpoints (`Documents/upload` with a
+  type, `Documents/mine`; the delete endpoint is being added by the backend) instead of
+  `Data/upload`, `Data/files` and `Data/delete-file`; uploads allow 15 MB per file, with every
+  photo or image reduced under 5 MB and PDFs sent as they are; no application status in V1 (§1,
+  §15 row 007 drops `ClientStatuses` / `RequestStatuses` and adds `Application/{id}`); new 007
+  prod blocker for the documents endpoints. Approved by Maro during spec 007's specify and
+  clarify.
 - 2026-11-23 — status only, no rule change (stays v1.15): §15's 006 line drops Maro's review
   (T085, done); 006 waits on its iOS run and the prod release blocker. Approved by Maro.
 - 2026-11-22 — status only, no rule change (stays v1.15): §15's 006 blocker drops `countryCode`
