@@ -1,0 +1,1315 @@
+---
+
+description: "Task list for spec 007: my applications and my documents"
+---
+
+# Tasks: My Applications & My Documents
+
+**Input**: Design documents from `specs/007-my-applications-documents/`
+
+**Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md),
+[data-model.md](data-model.md),
+[contracts/applications-documents-api.md](contracts/applications-documents-api.md),
+[contracts/routing-and-slots.md](contracts/routing-and-slots.md),
+[contracts/shared-components.md](contracts/shared-components.md), [quickstart.md](quickstart.md),
+[api-samples-2026-11-25.json](api-samples-2026-11-25.json), [backend-note.md](backend-note.md)
+
+**Tests**: required (CLAUDE.md §10). Each task names its source file **and** its test file; the
+test is part of the task.
+
+**Organization**: by user story, in the spec's priority order. The P1 stories come first: US1 (see
+my applications), US2 (one application's details), US4 (see my documents), US5 (upload) and US10
+(documents needed before applying). Then the P2 stories: US3 (land on my applications after
+applying), US8 (camera and photo access), US6 (preview, **PROVISIONAL**) and US7 (delete, **waits
+for the endpoint**). Last, the P3 story US9 (guests). Each story ends with a checkpoint.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel with the other [P] tasks of its phase. That means a different file
+  and no dependency on an unfinished task.
+- **[Story]**: the user story (US1–US10, as numbered in spec.md).
+- Paths are relative to the repo root. `features/documents/` means `lib/features/documents/`.
+  Tests mirror `lib/` under `test/`.
+- References: `R<n>` → research.md, `DM §<n>` → data-model.md, `API` →
+  contracts/applications-documents-api.md, `RT §<n>` → contracts/routing-and-slots.md, `SC-C` →
+  contracts/shared-components.md, `QS <n>` → quickstart.md's device scenario n.
+
+## Rules every task must meet (definition of a finished task)
+
+A task is checked off only when all of these hold. They are not repeated per task.
+
+1. `fvm flutter analyze --fatal-infos --fatal-warnings` is clean: `very_good_analysis`, doc
+   comments on public members, comments that explain *why*.
+2. `fvm dart format --output=none --set-exit-if-changed lib test tool` passes.
+3. `fvm dart run tool/check_design_tokens.dart` reports `0 violations`. That means no hardcoded
+   colours, sizes or strings, and no `.w/.h/.r/.sp` outside `core/theme/`.
+4. `fvm flutter test --exclude-tags golden` is green on the whole suite.
+5. Structure and imports:
+   - One public widget per file, ~300 lines max.
+   - Domain files import no Flutter (`dart:typed_data` is fine), `dio`, `json_*` or `data/`.
+   - Repositories never throw.
+   - **No feature imports another feature's `data/` or `presentation/`**:
+     - `applications` may import `features/catalogue/domain/` only.
+     - `apply` may import `features/documents/domain/` (R5).
+     - `documents` imports no other feature.
+     - `auth` imports neither new feature.
+   - Only `app/` composes them.
+6. Layout and text:
+   - Layouts are RTL-safe; all text comes from `context.l10n`.
+   - Bidi goes through `core/utils/bidi.dart`: file names, sizes and programme names are LTR
+     isolates; university names use `isolate()`.
+   - Counts and sizes use Western digits (`NumberFormat.decimalPattern('en')`).
+   - Dates use `intl` in the active locale, day only ("12 October 2026" / "12 أكتوبر 2026").
+7. **No personal data in logs, `toString`, locations or Sentry** (FR-030, R16): file names, file
+   bytes, sizes, storage ids (`driveId`), application details, names, phones. Entities and states
+   that hold them override `toString`. Upload failures are logged by type and reason only.
+8. Generated files (`*.g.dart`, `*.freezed.dart`, `lib/l10n/app_localizations*.dart`) are
+   regenerated and left in the working tree.
+9. **No request to a real server** from tests or tools. Use `test/helpers/fake_http_client_adapter.dart`
+   and the fixtures only. Real requests happen only in T062 (the delete capture) and T071 (the device
+   checks), each after Maro approves the account and the count of uploads, sends and deletes.
+10. No package beyond the four Maro approved (plan, Complexity Tracking). Nothing committed unless
+    Maro asks.
+
+## Page test standard (PTS)
+
+005's PTS (specs/005-university-discovery/tasks.md) applies to every page and sheet test here:
+
+- Test in `en` and `ar` at 360 × 640 and text scale 1.3, with no exceptions.
+- Use long names: "Bachelor of Mechanical Engineering with Honours"; the longest university name
+  in `universities_all_200.json`; a 120-character file name with no spaces.
+- Cover every state the frames draw, plus the token-drawn ones.
+- Give icons semantics labels, and make every target at least `AppSizes.minTapTarget`.
+- Missing optional data shows no empty label.
+- Bloc tests use `bloc_test` with `mocktail` mocks of the use cases.
+
+---
+
+## Phase 1: Setup (strings, fixtures, packages)
+
+**Purpose**: check in every 007 string, every 2026-11-25 capture and the four approved packages.
+Nothing uses them yet.
+
+- [ ] T001 Add every 007 string to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb`, then run
+  `fvm flutter gen-l10n`.
+  - Give each key a `@key` description that says which placeholders keep Western digits or stay
+    LTR.
+  - **Copy sources**: `docs/design/applications/Applications Screens.dc.html` and
+    `docs/design/documents/Documents Screens.dc.html` with their EN/AR PNGs. "Log in" reads "Sign
+    in".
+  - **Copy changes (R17)**:
+    - "up to 5 MB" becomes "up to 15 MB".
+    - D.1's group label "Attachment" (not "· {n} files").
+    - D.3's Attachment note "One file. Several papers? Combine them into one PDF."
+    - D.9's "Replace your attachment?" variant.
+    - No size anywhere.
+  - **Key groups**:
+    - `applications*` (MA.1–MA.7):
+      - Lists: `applicationsSentCount` `{count}`; `applicationsUniversityCount` `{count}` (ICU
+        plural, "1 university"); `applicationsSentOn` `{date}`.
+      - Details: MA.2's "Sent on {date}"; `applicationsSentTo` `{count}`; fee "{fee} / year";
+        the next-steps note; "Unavailable".
+      - States: MA.3 title, body and "Explore universities"; MA.5 / MA.6 copy and "Try again";
+        MA.7 title, body and "Go to Applications".
+    - `documents*` (D.1–D.19):
+      - D.1: title, group labels Passport / Attachment, the privacy note, "Upload a document",
+        row meta `{kind} · {date}`.
+      - Sheets: D.2 title and type rows (with "Uploading…"); D.3 titles "Add your passport" /
+        "Add an attachment", the three sources, the 15 MB hint, the Attachment note.
+      - Upload rows: D.4 `{percent}%` and cancel; D.5 messages per `UploadFailure` (network,
+        timeout, too large, server), "Retry", close.
+      - D.6 wordings: unsupported type; too big with `{name}` `{size}`; can't use this file.
+      - D.7 camera and photos variants: "Open Settings", "Choose a file instead", "Not now".
+      - D.8: title `{name}`, body, "Delete", "Cancel", and the delete-failed message.
+      - D.9: passport and attachment titles and bodies, "Replace", "Keep the current one".
+      - D.10–D.13: copy for each state.
+      - D.14: "My documents" and the summaries (R12).
+      - Preview (D.15–D.19): "Replace"; the `{page} / {pages}` pill; D.17, D.18 and D.19 copy.
+      - Offline: "You're offline" for upload and delete.
+    - `applyDocuments*` (US10's notice): "Upload your passport and an attachment first" and the
+      two single-missing variants, plus "Go to My documents".
+    - Every semantics label: trash, cancel upload, retry, close failed row, close preview, the
+      preview's delete, the file-type icons, a university row.
+  - **No-frame copy** goes in a new `specs/007-my-applications-documents/strings-for-review.md`
+    with key, EN, AR and where it shows. It is approved as token-drawn (plan Complexity Tracking)
+    and written in the frames' tone:
+    - the Review documents notice;
+    - D.9's attachment wording;
+    - D.5's close label;
+    - D.2's "Uploading…";
+    - D.18 without Try again;
+    - the D.14 summaries;
+    - the D.3 Attachment note;
+    - D.5's per-reason messages;
+    - every semantics label.
+  - Test: `test/l10n/arb_parity_test.dart` (existing) stays green.
+
+- [ ] T002 [P] Check in the applications fixtures under `test/fixtures/api/applications/` (API
+  "Fixtures").
+  - Use 005's file shape `{status, headers, body}` with the body unchanged.
+  - Sources are in `~/Projects/apply_uni/api-captures/2026-11-25/dev-docs/raw/`. Names and phones
+    are already masked; replace every `sheetId` with `00000000-0000-0000-0000-0000000000NN`.
+  - Files:
+    - `mine_empty_200.json`
+    - `mine_one_200.json`
+    - `mine_three_200.json` (copy of `test/fixtures/api/apply/mine_three_200.json`)
+    - `application_by_id_200.json`
+    - `application_by_id_404.json`
+    - `application_no_token_401.json`
+    - `mine_item_nulls_PROVISIONAL.json` (hand-made: one item with null `programName`,
+      `universityName` and `universityLogoUrl`, plus one application with `items: []`)
+    - `README.md`: capture date, throwaway (masked), redactions, a table of file → capture →
+      case, and the PROVISIONAL note.
+  - Test: `test/features/applications/applications_fixtures_test.dart` loads each one with
+    `test/helpers/fixture.dart`.
+
+- [ ] T003 [P] Check in the documents fixtures under `test/fixtures/api/documents/`.
+  - Every `driveId` becomes `FAKE-DRIVE-ID-NN`; file names are the specimen names.
+  - Files:
+    - `mine_empty_200.json`
+    - `mine_passport_only_200.json`
+    - `mine_complete_200.json`
+    - `mine_unknown_kind_200.json` (`notes.txt`)
+    - `mine_no_token_401.json`
+    - `upload_passport_200.json`
+    - `upload_attachment_200.json`
+    - `upload_too_large_400.json`
+    - `upload_bad_type_400.json`
+    - `upload_no_token_401.json`
+    - `mine_prod_404.json` (hand-made, PROVISIONAL: the bare 404 prod gives a path it lacks; it
+      stands for "no documents service")
+    - `file_PROVISIONAL.md` (note only: no download exists, R9)
+    - `README.md`
+  - Also add `test/fixtures/api/apply/apply_documents_missing_400.json` (capture
+    `apply_B_docs_missing`) and its row in `test/fixtures/api/apply/README.md`.
+  - Tests: `test/features/documents/documents_fixtures_test.dart`; extend
+    `test/features/apply/apply_fixtures_test.dart`.
+
+- [ ] T004 Add the four approved packages to `pubspec.yaml` (Maro, 2026-11-25):
+  `image_picker: ^1.2.2`, `file_picker: ^11.0.3`, `flutter_image_compress: ^2.5.1`,
+  `pdfx: ^2.11.0`.
+  - Run `fvm flutter pub get` and commit-ready `pubspec.lock`.
+  - Build a dev debug APK and read the merged manifest
+    (`build/app/intermediates/merged_manifests/devDebug/…/AndroidManifest.xml`).
+    - Record in R11 whether any plugin declares `android.permission.CAMERA` or
+      `READ_MEDIA_IMAGES`.
+    - **If one does, stop and ask Maro** (R11's decision changes).
+  - Record the iOS and Android minimum versions the packages need. If they raise
+    `minSdkVersion` or the iOS deployment target, **stop and ask Maro**.
+  - Test: `fvm flutter test` stays green.
+
+- [ ] T005 [P] Add the iOS usage strings (R11).
+  - In `ios/Runner/Info.plist`, set `NSCameraUsageDescription` and
+    `NSPhotoLibraryUsageDescription` in English, each saying *why*: "to photograph your passport
+    or a document to upload" and "to choose a photo of a document to upload".
+  - Add `ios/Runner/en.lproj/InfoPlist.strings` and `ios/Runner/ar.lproj/InfoPlist.strings`
+    (Arabic from T001's tone).
+  - Register both in `ios/Runner.xcodeproj/project.pbxproj` as a variant group, and add `ar` to
+    `knownRegions`.
+  - Write all the strings into `strings-for-review.md`.
+  - Verification: `plutil -lint` is not available on Linux, so check that `Info.plist` parses
+    with `python3 -I -c "import plistlib…"`. `project.pbxproj` can't be parsed that way: CI's
+    macOS job (`flutter build ios --simulator`, `.github/workflows/ci.yml`) is its check, so
+    push only when Maro asks and read that job's result. The prompts themselves stay open until an
+    iOS simulator run (T071).
+
+**Checkpoint**: strings generate; every fixture loads; the app builds and runs as before with the
+packages added.
+
+---
+
+## Phase 2: Foundational (core, documents status, routes, DI)
+
+**Purpose**: what several stories need. No user story starts before this phase ends.
+
+### Core
+
+- [ ] T006 [P] Update `lib/core/network/api_endpoints.dart` (API "Endpoints").
+  - Add:
+    - `application(int id)` → `'/api/Application/$id'`;
+    - `documentsUpload = '/api/Documents/upload'`;
+    - `documentsMine = '/api/Documents/mine'`;
+    - `documentsFile = '/api/Documents/file'`, with a doc comment that says **PROVISIONAL**
+      (R9).
+  - Remove `dataUpload`, `dataFiles`, `dataDeleteFile`, `dropdownClientStatuses` and
+    `dropdownRequestStatuses`, after a grep shows nothing uses them.
+  - None of the new endpoints are public.
+  - Test: `test/core/network/api_endpoints_test.dart` checks paths and that none is in
+    `publicEndpoints`.
+
+- [ ] T007 [P] `ApiClient.upload` gains optional `Duration? sendTimeout` and
+  `Duration? receiveTimeout`.
+  - With null, it keeps today's 120 s send and the default receive.
+  - Add `ApiClient.getBytes(String path, {Map<String, Object?>? query, CancelToken?
+    cancelToken})` → `Future<Uint8List>`:
+    - dio `ResponseType.bytes` for that request only;
+    - no envelope;
+    - 401 and errors mapped exactly as `get` maps them;
+    - never logged: the logging interceptor prints `<bytes: N>` only.
+  - Files: `lib/core/network/api_client.dart`, `lib/core/network/dio_api_client.dart`,
+    `lib/core/network/interceptors/logging_interceptor.dart`.
+  - Tests: extend `test/core/network/dio_api_client_upload_test.dart` (timeouts passed through,
+    defaults unchanged), `test/core/network/dio_api_client_test.dart` (bytes returned; 401 →
+    `UnauthorizedException`; 404 → `ServerException(404)`; socket → `NetworkException`) and
+    `test/core/network/logging_interceptor_test.dart` (no bytes, no multipart content). Use the
+    exception names `lib/core/error/exceptions.dart` actually defines.
+
+- [ ] T008 [P] `Redactor` masks the exact key `driveid`, matched case-insensitively (R16).
+  - Confirm `fileName` is already masked by the `file` fragment.
+  - Confirm file names ending `.pdf/.jpg/.jpeg/.png/.heic/.webp/.txt` are masked in free text.
+  - File: `lib/core/logging/redactor.dart`.
+  - Test: extend `test/core/logging/redactor_test.dart` with `driveId`, `DriveId`, a
+    `Documents/mine` body and an upload reply: no file name or id survives.
+
+- [ ] T009 [P] Add `ApplicationsChangedNotifier` in `lib/core/utils/applications_changed_notifier.dart`
+  (RT §3), using `lib/core/network/session_expired_notifier.dart`'s pattern:
+  - `void notify()`;
+  - `Stream<void> get changes` (broadcast);
+  - `Future<void> dispose()`.
+  - Register it in `registerCoreDependencies` (`lib/app/di/injection.dart`) as a lazy singleton.
+  - Test: `test/core/utils/applications_changed_notifier_test.dart` (emits once per notify,
+    several listeners, nothing after dispose).
+
+- [ ] T010 [P] Add `AppFileRow` in `lib/core/widgets/app_file_row.dart` with its `AppFileKind`
+  enum (SC-C).
+  - Constructors: `.stored`, `.uploading`, `.failed`.
+  - Layout:
+    - names are ellipsised LTR isolates;
+    - the danger-tone background in the failed state;
+    - `progress == null` means indeterminate;
+    - 48 × 48 targets for trash, cancel, retry and close;
+    - `onDelete == null` shows the trash disabled with no tap.
+  - Export it from `lib/core/widgets/widgets.dart`.
+  - Add a gallery section in `lib/app/dev/gallery/sections/file_rows_section.dart`, linked from
+    the gallery, with all three states in EN/AR and at 1.3.
+  - Tests:
+    - `test/core/widgets/app_file_row_test.dart`: each state; callbacks fire once; semantics
+      labels; RTL; a 120-character name doesn't overflow at 360 × 640 / 1.3.
+    - Goldens in `test/core/widgets/app_file_row_golden_test.dart` (`@Tags(['golden'])`): 3
+      states × EN/AR.
+
+- [ ] T011 [P] Extend the existing sheets, rather than copying them (SC-C "Not added").
+  - `AppPickerItem` gains optional `IconData? icon` and `bool enabled = true`:
+    - a disabled item is drawn muted, doesn't tap, and its `subLabel` reads e.g. "Uploading…";
+    - this covers D.2 and D.3.
+  - `AppConfirmSheet` / `showAppConfirmSheet` gain an optional third, text-only action
+    (`secondaryLabel` + result) for D.7's "Not now". Its result type tells the three choices
+    apart.
+  - Existing callers stay unchanged.
+  - Files: `lib/core/widgets/app_picker_sheet.dart`, `lib/core/widgets/app_confirm_sheet.dart`.
+  - Update the gallery sections that show them.
+  - Tests: extend `test/core/widgets/app_picker_sheet_test.dart` and
+    `test/core/widgets/app_confirm_sheet_test.dart` (icon, disabled item, third action, old
+    callers unchanged).
+
+### Documents: domain and status (US4, US5, US10 and the Profile row need it)
+
+- [ ] T012 [P] Add the documents domain entities in `lib/features/documents/domain/entities/`
+  (DM §2.1). One file each:
+  - `document_type.dart`: `DocumentType { passport, attachment }`, with `wireValue` `Passport` /
+    `Attachment` and `fromWire(String)`, which ignores case and returns null when unknown.
+  - `file_kind.dart`: `FileKind { pdf, jpg, png, unknown }`, plus `fromFileName(String)` by
+    ending (`.pdf`, `.jpg`/`.jpeg`, `.png`, else `unknown`).
+  - `stored_document.dart`: `type`, `fileName`, `kind`, `uploadedOn: DateTime?`. "No size, no
+    storage id in the entity"; `toString` hides `fileName`.
+  - `documents_status.dart`: `passport`, `attachment` (both `StoredDocument?`), `complete`,
+    `Set<DocumentType> get missing` (the null slots).
+  - `document_content.dart`: `kind`, `bytes: Uint8List`; `toString` hides the bytes.
+  - `upload_failure.dart`: `UploadFailure { network, timeout, tooLarge, server, sessionExpired }`.
+  - `file_rejection.dart`: sealed `FileRejection` — `UnsupportedType`, `TooBig(int sizeBytes)`,
+    `Unusable`.
+  - `pick_source.dart`: `PickSource { camera, photos, files }`.
+  - `picked_file.dart`: `name`, `lengthInBytes`, `kind`, `path` (temp); `toString` hides name
+    and path.
+  - `pick_result.dart`: sealed — `Picked(PickedFile)`, `Rejected(FileRejection, String name)`,
+    `AccessDenied(PickSource)`, `PickCancelled()`.
+  - `upload_job.dart`: `type`, `fileName`, `progress: double?`, `state: UploadJobState`.
+    `UploadJobState` is sealed: `preparing` · `uploading` · `done` · `failed(UploadFailure)` ·
+    `cancelled`. `toString` hides `fileName`.
+  - Equatable throughout.
+  - Tests: `test/features/documents/domain/entities/*_test.dart`:
+    - `fromWire` handles case and unknown values;
+    - `fromFileName` covers every ending, upper case and no ending;
+    - `missing`;
+    - no `toString` leaks a name.
+
+- [ ] T013 Add the `DocumentsRepository` contract in
+  `lib/features/documents/domain/repositories/documents_repository.dart` (DM §2.3):
+  - `getStatus({bool refresh = false})` → `Future<Either<Failure, DocumentsStatus>>`
+  - **No `upload` method here.** `ApiClient.upload` takes dio's `CancelToken`, which the domain
+    can't import. Uploads go through the `DocumentUploads` domain contract (T041:
+    start / retry / cancel / dismiss / watch, by `DocumentType`, no tokens). Its data-layer
+    implementation, `DocumentUploadStore`, owns the dio `CancelToken`s and calls the data source
+    directly.
+  - `fetchContent(DocumentType type)` → `Either<Failure, DocumentContent>` (**PROVISIONAL**)
+  - `deleteDocument(DocumentType type)` → `Either<Failure, Unit>` (waits, R15)
+  - `Stream<DocumentsStatus> get statusChanges`: emits after every successful reload.
+  - Use case: `lib/features/documents/domain/usecases/get_documents_status_usecase.dart`
+    (`GetDocumentsStatusUseCase(refresh)`). Apply uses it too (R14).
+  - Test: `test/features/documents/domain/usecases/get_documents_status_usecase_test.dart`.
+
+- [ ] T014 Add the documents DTOs in `lib/features/documents/data/models/` (DM §2.2). Use
+  freezed + json_serializable, all written from T003's fixtures:
+  - `documents_mine_model.dart` ← `{complete: bool, documents: [DocumentSlotModel]}`
+  - `document_slot_model.dart` ← `{type: String, uploaded: bool, fileName: String?, driveId:
+    String?, createdDate: String?}`. "`driveId` parsed, never mapped".
+  - `uploaded_document_model.dart` ← `{type, fileName, driveId, createdDate}` (the upload reply).
+  - `toEntity()` rules:
+    - a slot with `uploaded: true` and a non-empty `fileName` → `StoredDocument`, otherwise null;
+    - an unknown `type` is skipped, not a crash;
+    - `uploadedOn` is the `createdDate`'s day as written, with no zone conversion (R4). `+02:00`
+      and no offset both give the written day;
+    - `complete` comes from the server; when it disagrees with the two slots, the server wins and
+      the mapper reports it so the repository can log it at `warning` without names.
+  - Test: `test/features/documents/data/models/documents_models_test.dart` parses every T003
+    fixture, plus unknown type, upper/lower case type, a null `createdDate`, and `uploaded: true`
+    with an empty name → null.
+
+- [ ] T015 Add `DocumentsRemoteDataSource` in
+  `lib/features/documents/data/datasources/documents_remote_data_source.dart`. For now it has
+  `getMine()` only; upload, content and delete are added by their stories.
+  - It throws typed exceptions.
+  - Test: `test/features/documents/data/datasources/documents_remote_data_source_test.dart` with
+    the fake adapter and T003's fixtures (200 ×4, 401, the prod 404).
+
+- [ ] T016 Add `DocumentsRepositoryImpl.getStatus` in
+  `lib/features/documents/data/repositories/documents_repository_impl.dart`.
+  - Keep one in-memory copy per session; `refresh` reloads it.
+  - `statusChanges` emits after each load.
+  - Errors map through `exception_to_failure.dart`: 401 → `UnauthorizedFailure` (the existing
+    expiry path); 404 → `ServerFailure(404)` (prod, FR-023a); offline → `NetworkFailure`.
+  - Implement `UserDataScope`: clear the cache on sign-out and on expiry.
+  - The methods the later stories need (`fetchContent`, `deleteDocument`) return
+    `Left(UnknownFailure())` with a `TODO(T055)` or `TODO(T062)` until their tasks.
+  - Test: `test/features/documents/data/repositories/documents_repository_impl_test.dart`:
+    success; cache; refresh; each failure mapping; scope clears; never throws; the `complete`
+    disagreement is logged without names.
+
+### Routes and DI
+
+- [ ] T017 Add route names and paths to `lib/app/router/app_routes.dart` (RT §1):
+  - `applicationDetails` / `applicationDetailsPath(int id)`;
+  - `documents` / `documentsPath = '/documents'`;
+  - `documentPreview` / `documentPreviewPath(DocumentType)` → `/documents/passport|attachment`.
+  - Confirm `accessOf` (`lib/app/router/route_access.dart`) makes all three account-only with no
+    change (rule 4). If it doesn't, stop and fix there.
+  - Test: extend `test/app/router/app_routes_test.dart` and the access tests (each path is
+    account-only; `/applications` stays guest-allowed).
+
+- [ ] T018 Add `lib/app/di/documents_dependencies.dart` with `registerDocumentsDependencies(GetIt
+  sl)`.
+  - Register the data source, the repository (lazy, and registered with `UserDataCleaner`) and
+    `GetDocumentsStatusUseCase`.
+  - Add `lib/app/di/applications_dependencies.dart` with `registerApplicationsDependencies`,
+    empty for now.
+  - Call both from `lib/app/di/injection.dart` after catalogue's and before apply's (RT §5).
+  - Tests: `test/app/di/documents_dependencies_test.dart` and
+    `test/app/di/applications_dependencies_test.dart` (in the pattern of
+    `apply_dependencies_test.dart`): everything resolves; the repository is in the cleaner's
+    scopes. Extend `test/app/di/injection_test.dart` for the call order.
+
+**Checkpoint**: the app runs as before; all tests green; the documents status can be read in a
+test.
+
+---
+
+## Phase 3: User Story 1 — See my applications (Priority: P1) 🎯 MVP
+
+**Goal**: the Applications tab shows a signed-in student's applications, newest first (MA.1), with
+loading, empty, error, offline and pull to refresh. No status.
+
+**Independent Test**: sign in with an account that has applications → MA.4 then MA.1, newest
+first, "{n} sent", each card with programme, field · level, logos, count and "Sent {date}". Pull
+down → reload. New account → MA.3 → Explore. Offline → MA.6 → Try again.
+
+- [ ] T019 [P] [US1] Add the applications entities in `lib/features/applications/domain/entities/`
+  (DM §1.1):
+  - `application_summary.dart`: `id: int`, `departmentId: int`, `sentOn: DateTime` (date only),
+    `programmeName: String?`, `firstProgrammeId: int?`, `universities:
+    List<AppliedUniversity>`. "`programmeName` = the first item's; null when no items".
+  - `applied_university.dart`: `universityId`, `programmeId`, `programmeName?`,
+    `universityName?`, `logoUrl?`.
+  - `application_labels.dart`: `fieldName?`, `levelName?`.
+  - `toString` hides programme and university names (FR-030).
+  - Test: `test/features/applications/domain/entities/applications_entities_test.dart`.
+
+- [ ] T020 [US1] Add the applications DTOs in `lib/features/applications/data/models/`
+  (DM §1.2), from T002's fixtures:
+  - `my_applications_model.dart` ← `{fullName, phone, countryCode, applications}`: "only
+    `applications` is mapped".
+  - `application_model.dart` ← `{applicationId, sheetId, department: {id, name}, createdDate,
+    items}`: "`sheetId` and `department.name` are parsed but not mapped".
+  - `application_item_model.dart` ← `{programId, programName, universityId, universityName,
+    universityLogoUrl}`: "all nullable except the ids".
+  - `sentOn` = the `createdDate`'s calendar day as written ("no zone conversion", R4).
+  - "Items keep the server's order"; the list keeps the server's order ("the app doesn't
+    re-sort").
+  - Do **not** share 006's `PastApplicationModel`.
+  - Test: `test/features/applications/data/models/applications_models_test.dart` covers every
+    T002 fixture, the nulls fixture, and `items: []` → `programmeName` and `firstProgrammeId`
+    null.
+
+- [ ] T021 [US1] Add `ApplicationsRemoteDataSource.getMine()` in
+  `lib/features/applications/data/datasources/applications_remote_data_source.dart`.
+  - Test: `test/features/applications/data/datasources/applications_remote_data_source_test.dart`
+    (200 empty/one/three, 401).
+
+- [ ] T022 [US1] Add the `ApplicationsRepository` contract
+  (`lib/features/applications/domain/repositories/applications_repository.dart`) and its
+  implementation (`lib/features/applications/data/repositories/applications_repository_impl.dart`),
+  DM §1.3:
+  - `getApplications({bool refresh = false})` keeps the list in memory per session; `refresh`
+    or a stale mark reloads it.
+  - `Stream<void> get changes` and `markStale()`. It listens to the core
+    `ApplicationsChangedNotifier` from its constructor, marks the list stale and emits on
+    `changes`.
+  - Implement `UserDataScope`: clear on sign-out and on expiry, and cancel the subscription on
+    dispose.
+  - Failures are mapped; it never throws.
+  - Test: `test/features/applications/data/repositories/applications_repository_impl_test.dart`:
+    cache; refresh; the notifier marks stale and emits; each failure mapping; scope clears.
+
+- [ ] T023 [US1] Add use cases in `lib/features/applications/domain/usecases/`:
+  - `get_applications_usecase.dart`
+  - `watch_applications_changes_usecase.dart`
+  - `get_application_labels_usecase.dart` (`GetApplicationLabelsUseCase(departmentId,
+    programmeId)`), over `CatalogueRepository` (R4):
+    - field = the `Field` whose `departmentIds` contains `departmentId` (`getFields()`, cached);
+    - level = `getProgramme(programmeId)`'s level;
+    - "failures → nulls, never errors".
+  - Tests: one per use case under `test/features/applications/domain/usecases/`. Labels: a field
+    match; no match → null field (never the reply's capitalised name); programme not found → null
+    level; a failure → nulls.
+
+- [ ] T024 [US1] Add `ApplicationsCubit` with its freezed `ApplicationsState` in
+  `lib/features/applications/presentation/bloc/` (DM §1.4).
+  - States: `loading` · `loaded(items, labels: Map<int, ApplicationLabels>, refreshing: bool)` ·
+    `empty` · `failure(Failure)` · `offline`.
+  - `load()`.
+  - `refresh()` keeps the cards while `refreshing` (US1 #3).
+  - Labels are fetched after the list shows, per application, and merged as they arrive.
+  - It subscribes to `WatchApplicationsChangesUseCase` and reloads.
+  - Offline is `NetworkFailure`, or connectivity offline before the request (as 006's cubits do).
+  - Test: `test/features/applications/presentation/bloc/applications_cubit_test.dart` (bloc_test):
+    loading → loaded / empty / failure / offline; refresh keeps items; labels arriving later; a
+    change → reload; `close` cancels the subscription.
+
+- [ ] T025 [P] [US1] Add `ApplicationCard` in
+  `lib/features/applications/presentation/widgets/application_card.dart` (MA.1):
+  - the programme name (LTR isolate, 2 lines, ellipsis);
+  - field · level, each part left out when null, with no stray "·";
+  - up to 3 `AppLogoTile`s through `core/network/image_url.dart`;
+  - `applicationsUniversityCount`;
+  - "Sent {date}";
+  - the whole card tappable, with no status element.
+  - Test: `test/features/applications/presentation/widgets/application_card_test.dart` (PTS; 0, 1,
+    3 and 5 universities; null labels; no status widget found).
+
+- [ ] T026 [US1] Add `ApplicationsPage` in
+  `lib/features/applications/presentation/pages/applications_page.dart`:
+  - MA.1: large app bar "Applications" with `applicationsSentCount`, a list of cards, and
+    `RefreshIndicator`;
+  - MA.4: `AppSkeletonCard` ×3;
+  - MA.3: `AppEmptyState` with "Explore universities" → an `onExplore` callback;
+  - MA.5: `AppErrorState`;
+  - MA.6: `AppOfflineState`, both with Try again;
+  - each card → an `onOpen(int id)` callback.
+  - Test: `test/features/applications/presentation/pages/applications_page_test.dart` (PTS: every
+    state; pull to refresh calls `refresh`; Try again calls `load`; no status text anywhere).
+
+- [ ] T027 [US1] Wire the tab.
+  - In `lib/app/router/app_router.dart`, add `BlocProvider<ApplicationsCubit>` to the shell's
+    `MultiBlocProvider`, created lazily from `sl` as `SavedCubit` is (`sl<ApplicationsCubit>()`,
+    then `load()`). It is read only for a signed-in student on Applications, so a guest never makes
+    it or its request. `TabRootPage` has no `getIt` call and gets none (§4).
+  - In `lib/app/router/tab_root_page.dart`, for `Authenticated()` on `AppTab.applications`, show
+    `ApplicationsPage(…)`, which reads the shell's cubit.
+    - `onExplore` → `context.go(AppRoutes.explorePath)`;
+    - `onOpen` → `context.push(AppRoutes.applicationDetailsPath(id))`, which works from T030.
+  - Remove the placeholder branch for Applications and update the class doc.
+  - In `lib/app/di/applications_dependencies.dart`, register the data source, the repository
+    (lazy, `UserDataCleaner` scope, injected with the notifier), the use cases, and
+    `ApplicationsCubit` (factory).
+  - Test: extend `test/app/router/tab_root_page_test.dart` (signed in → `ApplicationsPage`; guest
+    → G.5 unchanged).
+
+**Checkpoint**: US1's independent test passes in widget tests and on dev (QS 1, first half).
+
+---
+
+## Phase 4: User Story 2 — See one application's details (Priority: P1)
+
+**Goal**: MA.2 opens from a card or from `/applications/:id`; MA.7 for a missing or foreign id;
+error and offline states are not MA.7.
+
+**Independent Test**: open a card sent to 3 universities → MA.2 with 3 rows, logos and fees; tap
+one → U.7. Open `/applications/99999999` → MA.7 → "Go to Applications" → MA.1. Open
+`/applications/abc` → MA.7, and no request in the log.
+
+- [ ] T028 [US2] Add the lookup entities and the data source.
+  - Entities:
+    - `lib/features/applications/domain/entities/application_lookup.dart`: sealed
+      `ApplicationFound(ApplicationDetails)` / `ApplicationNotFound()`.
+    - `application_details.dart`: `summary` only, since "Your details" has no field (spec).
+    - `university_row_info.dart`: `name?`, `fee: Fee?` (the catalogue's `Fee`),
+      `opensDetails: bool`.
+  - `ApplicationsRemoteDataSource.getApplication(int id)`.
+  - `ApplicationsRepository.getApplication(int id)`:
+    - 404 "Application not found." → `ApplicationNotFound` (missing **and** foreign id, R3);
+    - other errors → `Failure`.
+  - Tests:
+    - the data source test with `application_by_id_200/404`;
+    - the repository test: 200 → found; 404 → not found; 500 → `ServerFailure`; offline →
+      `NetworkFailure`; 401 → `UnauthorizedFailure`.
+
+- [ ] T029 [US2] Add `GetApplicationUseCase`, plus `GetUniversityRowsUseCase(items)` over
+  `CatalogueRepository` (R4):
+  - name = the catalogue university's name, else the item's `universityName`, else null (the page
+    shows "Unavailable");
+  - fee = `getProgramme(programmeId)`'s fee;
+  - `opensDetails` only when `getUniversity` finds it;
+  - "failures → nulls, never errors".
+  - Files: `lib/features/applications/domain/usecases/get_application_usecase.dart`,
+    `get_university_rows_usecase.dart`.
+  - Tests: each mix of found / not found / failure.
+
+- [ ] T030 [US2] Add `ApplicationDetailsCubit` + freezed state.
+  - States: `loading` · `loaded(details, labels, rows)` · `notFound` · `failure(Failure)` ·
+    `offline` (DM §1.4).
+  - `load(String rawId)`: an id not matching `^[0-9]{1,9}$` → `notFound` with **no** use-case
+    call (RT §1).
+  - Labels and rows arrive after `loaded`.
+  - Test: `test/features/applications/presentation/bloc/application_details_cubit_test.dart` (found;
+    not found; `abc`, `''` and 10 digits → not found with no call; failure; offline; labels and
+    rows merged later).
+
+- [ ] T031 [US2] Add `ApplicationDetailsPage` and its widgets in
+  `lib/features/applications/presentation/`.
+  - **MA.2**:
+    - a back app bar;
+    - the programme card: name, field · level, "Sent on {date}";
+    - "Sent to {n} universities" as an `AppListCard` of rows: logo, name or "Unavailable",
+      "{fee} / year" (LTR isolate) when known, and a chevron only when `opensDetails` →
+      `onOpenUniversity(id)`;
+    - the next-steps note (`AppBanner` info);
+    - **no "Your details"**;
+    - no status.
+  - An application with no universities shows no universities card.
+  - **MA.7**: `AppEmptyState` with "Go to Applications" → `onGoToApplications`.
+  - Error and offline states with Try again.
+  - Widgets: `application_programme_card.dart`, `applied_university_row.dart`; the page in
+    `pages/application_details_page.dart`.
+  - Test: `test/features/applications/presentation/pages/application_details_page_test.dart` (PTS;
+    every state; "Unavailable"; no chevron when not found in the catalogue; no "Your details"
+    text; no status).
+
+- [ ] T032 [US2] Add the route.
+  - New `lib/app/router/applications_routes.dart`: `/applications/:id` as a child of the
+    Applications branch (named `applicationDetails`).
+  - Its builder creates `getIt<ApplicationDetailsCubit>()..load(state.pathParameters['id'])`.
+  - `onOpenUniversity` → `CatalogueRoutes`' U.7 path; `onGoToApplications` →
+    `context.go(AppRoutes.applicationsPath)`.
+  - Register it in `lib/app/router/app_router.dart`, and the cubit and use cases in
+    `applications_dependencies.dart`.
+  - Test: `test/app/router/applications_routes_test.dart`:
+    - `/applications/25` → MA.2 (fake repo);
+    - `/applications/abc` → MA.7, and the fake records no call;
+    - MA.7's button → `/applications`;
+    - a university row → U.7.
+
+**Checkpoint**: US1 + US2 pass; QS 1 and QS 2 on dev.
+
+---
+
+## Phase 5: User Story 4 — See my documents (Priority: P1)
+
+**Goal**: Profile's "My documents" row (D.14) with its summary; D.1 with one Passport row and one
+Attachment row; D.10–D.13; pull to refresh.
+
+**Independent Test**: an account with both documents → Profile reads "Passport · Attachment" →
+D.1 with both groups. New account → D.10. Offline → D.13, with upload and delete disabled.
+
+- [ ] T033 [US4] Add `DocumentsCubit` + freezed `DocumentsState` in
+  `lib/features/documents/presentation/bloc/` (DM §2.4).
+  - States: `loading` · `loaded(status, uploads: Map<DocumentType, UploadJob>, offline: bool)` ·
+    `failure(Failure)` · `offline`.
+  - `load()`; `refresh()`.
+  - It reads `statusChanges` and connectivity (`WatchConnectivityUseCase`), so `offline` disables
+    upload and delete on a loaded list.
+  - Uploads come from T041's store, so here `uploads` is always empty, wired through a
+    `WatchUploadsUseCase` stub returning `Stream.value({})` until T041. Say so in a code comment
+    tied to T041.
+  - D.10 = loaded with both slots empty and no uploads.
+  - Test: `test/features/documents/presentation/bloc/documents_cubit_test.dart`.
+
+- [ ] T034 [P] [US4] Add `DocumentGroup` in
+  `lib/features/documents/presentation/widgets/document_group.dart`.
+  - The group label (Passport / Attachment), then an `AppListCard` with one `AppFileRow.stored`:
+    - kind icon from `FileKind` (unknown → generic);
+    - meta = `{JPG|PDF|PNG} · {date}`, each part left out when unknown;
+    - trash → `onDelete(type)`, disabled when offline;
+    - tap → `onOpen(type)`.
+  - A slot with no file and no upload is left out.
+  - Test: `test/features/documents/presentation/widgets/document_group_test.dart` (PTS; unknown
+    kind; no date; offline trash disabled).
+
+- [ ] T035 [US4] Add `DocumentsPage` in `lib/features/documents/presentation/pages/documents_page.dart`.
+  - **D.1**:
+    - a back app bar "My documents";
+    - the Passport group, then the Attachment group;
+    - the privacy note (`AppBanner` info, 15 MB copy);
+    - the gradient "Upload a document" → `onUpload`, disabled offline with the offline message;
+    - `RefreshIndicator`.
+  - **D.10** (empty, with the upload action), **D.11** (skeleton), **D.12** (error + Try again),
+    **D.13** (offline + Try again).
+  - Test: `test/features/documents/presentation/pages/documents_page_test.dart` (PTS; every state;
+    pull to refresh; upload disabled offline).
+
+- [ ] T036 [US4] Add the Profile row (RT §2, R12).
+  - `ProfileSignOutPage` gains `Widget? documentsEntry`, placed between the account card and Sign
+    out (D.14). Auth imports nothing from documents.
+  - Add `DocumentsSummaryCubit` (`unknown` · `known(status)`), which reads `getStatus` and
+    `statusChanges`.
+  - Add `DocumentsEntryRow` (documents presentation): "My documents", plus the summary when known
+    — "Passport · Attachment", or which one is missing (R12) — and no summary while loading or on
+    error.
+  - Files: `lib/features/auth/presentation/pages/profile_sign_out_page.dart`,
+    `lib/features/documents/presentation/bloc/documents_summary_cubit.dart` (+ state),
+    `lib/features/documents/presentation/widgets/documents_entry_row.dart`.
+  - Tests:
+    - extend `test/features/auth/presentation/pages/profile_sign_out_page_test.dart` (slot shown;
+      absent → as before);
+    - `documents_summary_cubit_test.dart`;
+    - `documents_entry_row_test.dart` (PTS; each summary).
+
+- [ ] T037 [US4] Add the routes and wiring.
+  - New `lib/app/router/documents_routes.dart`: `/documents` as a root full-screen route outside
+    the shell. Its builder creates `getIt<DocumentsCubit>()..load()`; `onUpload` is a no-op until
+    T046.
+  - Add `BlocProvider<DocumentsSummaryCubit>` to the shell's `MultiBlocProvider` in
+    `app_router.dart`, lazy, as T027 does (read only on a signed-in Profile).
+  - `TabRootPage` passes `documentsEntry: DocumentsEntryRow(onOpen: () =>
+    context.push(AppRoutes.documentsPath))`, which reads that cubit. Still no `getIt` in
+    `TabRootPage`.
+  - Register the cubits in `documents_dependencies.dart`; register the route in `app_router.dart`.
+  - Tests: `test/app/router/documents_routes_test.dart` (signed in → D.1; the Profile row pushes
+    `/documents`; back → Profile); extend `tab_root_page_test.dart`.
+
+**Checkpoint**: US4 passes; QS 3 on dev with Maro's account or a throwaway (T071).
+
+---
+
+## Phase 6: User Story 5 — Upload a document (Priority: P1)
+
+**Goal**: type (D.2) → replace sheet when filled (D.9) → source (D.3) → checked and reduced on the
+phone → upload under its type with progress, cancel, retry and close (D.4, D.5); rejection before
+any send (D.6); one job per type that outlives the screen.
+
+**Independent Test**: upload a PDF attachment from Files → progress → row. Photograph a passport
+→ it uploads under 5 MB as `passport-<date>.jpg`. A 20 MB PDF → D.6, nothing sent. A second
+passport → D.9 → Replace → the old one goes once the new one finishes. Airplane mode mid-upload →
+D.5 → Retry finishes.
+
+- [ ] T038 [P] [US5] Add the file-content check in `lib/features/documents/data/file_inspector.dart`
+  (pure Dart; R6):
+  - `detectKind(Uint8List head)`:
+    - `%PDF-` → pdf;
+    - `FF D8 FF` → jpg;
+    - `89 50 4E 47 0D 0A 1A 0A` → png;
+    - an ISO-BMFF `ftyp` with `heic`/`heix`/`hevc`/`mif1`/`msf1`, or `RIFF….WEBP` →
+      `convertible`;
+    - empty → `empty`;
+    - else → `unsupported`.
+  - `const pdfLimitBytes = 15 * 1024 * 1024` and `const imageLimitBytes = 5 * 1024 * 1024`.
+  - `cameraName(DocumentType, DateTime today, String? currentName)` → `passport-YYYY-MM-DD.jpg`
+    (Latin digits, English, device date), with `-2`, `-3` … while it equals the type's current
+    file name (FR-015a).
+  - `convertedName(String original)` → the base + `.jpg`.
+  - Test: `test/features/documents/data/file_inspector_test.dart`:
+    - each signature, including a PDF named `.jpg` and a text file named `.pdf`;
+    - 0 bytes;
+    - limits at exactly 15 MiB and 15 MiB + 1;
+    - names, including Arabic locale digits staying Latin, the `-2`/`-3` suffixes, and a name with
+      no extension.
+
+- [ ] T039 [US5] Add `FilePreparer` in `lib/features/documents/data/file_preparer.dart`
+  (DM §2.3, R6, R11).
+  - It wraps `image_picker` (camera with `maxWidth: 3000, maxHeight: 3000, imageQuality: 85`, so
+    the long side is ≤ 3000 px whatever the orientation; photos with `requestFullMetadata: false`), `file_picker` (`FileType.custom`, `pdf/jpg/jpeg/png`) and
+    `flutter_image_compress`. Each sits behind a small injectable seam (`ImageSource`,
+    `DocumentFileSource`, `ImageCompressor`), so tests fake them.
+  - `pick(PickSource, DocumentType, {String? currentName})` → `PickResult`:
+    - **PDFs**: never changed; > 15 MiB → `Rejected(TooBig(size))`.
+    - **JPG/PNG from photos or files** under 5 MiB: sent as they are.
+    - **Camera photos**: image_picker's quality-85, ≤ 3000 px encode *is* the re-encode; the
+      ladder runs only if that result is still ≥ 5 MiB.
+    - **Over 5 MiB, or HEIC/WebP**: run the ladder — long side 3000 → 2600 → 2200 px, quality 85
+      → 75 → 65; the first result under 5 MiB wins; "**never below 2200 px on the long side**".
+      Nothing under 5 MiB → `Rejected(Unusable)`.
+    - **A decode failure or an empty file** → `Rejected(Unusable)`.
+    - **Any other content** → `Rejected(UnsupportedType)`.
+    - **A user cancel** → `PickCancelled`.
+    - **`PlatformException` `camera_access_denied` / `photo_access_denied`** →
+      `AccessDenied(source)`. The D.7 UI comes in US8.
+  - Reduced bytes are written next to the picked copy as a temp file. `PickedFile.path` is the
+    file to send.
+  - `discard(PickedFile)` deletes the temp copy and calls `FilePicker.clearTemporaryFiles()`
+    (FR-020).
+  - Test: `test/features/documents/data/file_preparer_test.dart` with fakes:
+    - every branch;
+    - each ladder step;
+    - the 2200 px floor;
+    - a HEIC → `.jpg` name;
+    - the camera name;
+    - `discard` deletes the file, which is checked on a temp directory in the test.
+
+- [ ] T040 [US5] Upload in the data layer (API "POST Documents/upload").
+  - **Data source**: `DocumentsRemoteDataSource.upload(type, file, onProgress, cancelToken)`:
+    - multipart `Type` = `wireValue`, `File` = the bytes with the shown name and content type
+      `application/pdf` | `image/jpeg` | `image/png`;
+    - `sendTimeout: 300 s`, `receiveTimeout: 90 s` (R8, approved).
+    It takes dio's `CancelToken` (data layer only) and returns `UploadedDocumentModel`.
+  - **Mapping**: `lib/features/documents/data/upload_error_mapper.dart` (data), used by T041's
+    store, turns what the call throws or returns into a job result:
+    - 200 → done;
+    - 400 "too large" → `UploadFailure.tooLarge`;
+    - 400 "Type must be" → `UploadFailure.server` (logged as an app bug, without names);
+    - 401 → `UploadFailure.sessionExpired`;
+    - timeout → `timeout`; socket / offline → `network`; other errors → `server`;
+    - `RequestCancelledException` → cancelled (not a failure).
+  - Tests: the data source with the upload fixtures (the field names and values in the sent
+    multipart, the timeouts passed); the mapper, one case each.
+
+- [ ] T041 [US5] Add `DocumentUploadStore` in `lib/features/documents/data/document_upload_store.dart`
+  (R7, DM §2.3).
+  - It implements the domain contract `DocumentUploads` and owns one dio `CancelToken` per job.
+    It calls `DocumentsRemoteDataSource.upload` and T040's mapper; after a done upload it calls
+    `DocumentsRepository.getStatus(refresh: true)`.
+  - It is a lazy singleton and a `UserDataScope`. It exposes `Stream<Map<DocumentType,
+    UploadJob>>` (with the current value on listen) and:
+    - `start(type, PickedFile)`: checks connectivity first; offline → returns a
+      `StartRefused.offline` and makes no job. A type with a running job → ignored (no second
+      send).
+    - `retry(type)`: only from `failed`; it reuses the same file.
+    - `cancel(type)`.
+    - `dismiss(type)`: only from `failed`.
+  - Progress: `null` while preparing and from 100 % until the reply.
+  - `done` → the repository has reloaded → the job is dropped and its temp file discarded.
+  - Errors map to `UploadFailure`. A 401 drops the job; the session flow runs as usual.
+  - Cancel / dismiss / sign-out / expiry discard the temp file.
+  - Add the use cases in `lib/features/documents/domain/usecases/`: `StartUploadUseCase`,
+    `RetryUploadUseCase`, `CancelUploadUseCase`, `DismissUploadUseCase`, `WatchUploadsUseCase`
+    (the last replaces T033's stub), over `DocumentUploads`
+    (`domain/repositories/document_uploads.dart`).
+  - Test: `test/features/documents/data/document_upload_store_test.dart`:
+    - one job per type, and two types at once;
+    - a double `start` sends once;
+    - retry reuses the file;
+    - cancel and dismiss delete the temp file;
+    - done → reload, then the job is gone;
+    - sign-out and expiry cancel and clean up;
+    - offline refuses;
+    - 401 drops the job.
+  - Plus a test per use case.
+
+- [ ] T042 [US5] Add `PickDocumentUseCase` (over a `DocumentPicker` domain contract that
+  `FilePreparer` implements) and `UploadFlowCubit` + state in
+  `lib/features/documents/presentation/bloc/` (DM §2.4).
+  - `typePicker(disabled: Set<DocumentType>)`: the uploading types are disabled.
+  - `confirmReplace(type)` when that slot is filled (FR-018, both types).
+  - `sourcePicker(type)`; `skipReplace` from the preview's Replace.
+  - `rejected(FileRejection, name)` → D.6 banner on D.1.
+  - `accessDenied(source)` (US8 draws it).
+  - `started` / `offline`.
+  - Repeated taps act once: the cubit ignores events while a pick is open.
+  - Test: `test/features/documents/presentation/bloc/upload_flow_cubit_test.dart`:
+    - each path, including the "Keep the current one" path → nothing sent;
+    - a filled attachment → replace;
+    - an uploading passport → disabled in the picker;
+    - double tap → one pick.
+
+- [ ] T043 [P] [US5] Add the sheets in `lib/features/documents/presentation/widgets/`. Each
+  builds on T011's extended components:
+  - `document_type_sheet.dart`: D.2 over `AppPickerSheet`, with icons and "Uploading…" disabled.
+  - `document_source_sheet.dart`: D.3, titled "Add your passport" / "Add an attachment", with the
+    15 MB hint and the Attachment note.
+  - `replace_document_sheet.dart`: D.9 over `AppConfirmSheet`, with passport and attachment
+    wordings.
+  - Tests: one per sheet (PTS; each wording; a disabled row doesn't tap).
+
+- [ ] T044 [P] [US5] Add `UploadRow` and `FileRejectedBanner` in
+  `lib/features/documents/presentation/widgets/`.
+  - `UploadRow`: `AppFileRow.uploading` (D.4, `{percent}%` in Western digits; indeterminate when
+    null) or `.failed` (D.5: the per-`UploadFailure` message, Retry, close X).
+  - `FileRejectedBanner`: D.6's `AppBanner` in the danger tone with three wordings. Too-big names
+    the file (LTR isolate) and its size (`{size} MB`, one decimal, Western digits).
+  - Tests: per state and wording (PTS).
+
+- [ ] T045 [US5] Put uploads into D.1.
+  - `DocumentsCubit` reads `WatchUploadsUseCase`. Each group shows the running or failed job
+    **instead of** the stored row while uploading a first file, and **under** the stored row while
+    replacing — the old one stays until done (FR-018).
+  - A finished job disappears when the reloaded status arrives.
+  - D.6 shows at the top until the next action.
+  - Files: `documents_cubit.dart`, `documents_page.dart`, `document_group.dart`.
+  - Tests: extend the cubit and page tests (uploading first file; replacing; failed with Retry
+    and X; done → stored row; a rejection banner).
+
+- [ ] T046 [US5] Wire the flow.
+  - `DocumentsPage`'s `onUpload` opens D.2 → D.9 → D.3 through `UploadFlowCubit` (created in the
+    route builder beside `DocumentsCubit`).
+  - Register `FilePreparer`, `DocumentUploadStore` (lazy, `UserDataCleaner` scope), the use cases
+    and `UploadFlowCubit` (factory) in `documents_dependencies.dart`.
+  - The `DocumentsSummaryCubit` refreshes on done through `statusChanges` (US5 #7).
+  - Test: `test/features/documents/upload_flow_test.dart`, a widget flow over fakes:
+    - a Files PDF → progress → row;
+    - a camera photo → `passport-<date>.jpg`;
+    - a too-big PDF → D.6 with no repository call;
+    - replace → keep → no call;
+    - replace → upload → the old row stays until done;
+    - leave D.1 mid-upload and come back → progress is still shown.
+
+**Checkpoint**: US5's independent test passes in tests; on dev in QS 4 (T071, with Maro's upload
+count).
+
+---
+
+## Phase 7: User Story 10 — Documents needed before applying (Priority: P1)
+
+**Goal**: Review checks the documents. Only a confirmed "incomplete" shows the notice and disables
+Send. A failed check never blocks. The server's 400 shows the same notice. Coming back rechecks.
+
+**Independent Test**: new account → selection → Review: the notice names both, and Send is
+disabled → "Go to My documents" → upload both → back → no notice → Send. Offline on Review → no
+notice; Send shows AP.12 as before.
+
+- [ ] T047 [US10] Add the `ApplyOutcome` `DocumentsMissing(Set<DocumentType>)` in
+  `lib/features/apply/domain/entities/apply_outcome.dart` (DM §3; it imports documents'
+  `DocumentType`).
+  - `ApplyRepositoryImpl` maps a 400 whose message contains "required documents missing" (case
+    insensitive). It reads "passport" and "attachment" from the message; when neither is readable,
+    both.
+  - After a 200, `ApplyRepositoryImpl` calls `ApplicationsChangedNotifier.notify()` (RT §3). The
+    notifier is injected in `lib/app/di/apply_dependencies.dart`.
+  - Files: `lib/features/apply/data/repositories/apply_repository_impl.dart`.
+  - Test: extend `test/features/apply/data/repositories/apply_repository_impl_test.dart`:
+    - `apply_documents_missing_400.json` → both;
+    - a message naming Passport only → `{passport}`;
+    - an unreadable message → both;
+    - other 400s unchanged;
+    - 200 → `notify()` called once;
+    - failure → not called.
+
+- [ ] T048 [US10] Add the documents step to `ReviewCubit` (R14).
+  - It takes `GetDocumentsStatusUseCase`.
+  - `init` runs it beside its other checks.
+  - `ReviewState` gains `documentsMissing: Set<DocumentType>?` (null = complete or unknown).
+  - `recheckDocuments()` calls it with `refresh: true`, never the cached status.
+  - Send is disabled while `documentsMissing` is non-empty.
+  - `DocumentsMissing` from send → the same state, with no failure banner.
+  - Files: `lib/features/apply/presentation/bloc/review_cubit.dart`, `review_state.dart`;
+    `lib/app/di/apply_dependencies.dart`.
+  - Test: extend `test/features/apply/presentation/bloc/review_cubit_test.dart`:
+    - complete → no notice;
+    - incomplete → notice + Send disabled;
+    - **each failure (network, server 500, 404 as on prod, unauthorized) → no notice, Send
+      allowed**;
+    - the 400 outcome → notice and no `sendFailed`;
+    - recheck after upload → notice gone, and it uses `refresh: true`.
+
+- [ ] T049 [US10] Add `DocumentsNeededNotice` in
+  `lib/features/apply/presentation/widgets/documents_needed_notice.dart`.
+  - It is token-drawn in AP.11's style (warning tone `AppBanner` + a button). Its text names the
+    missing documents (three wordings) and it has "Go to My documents".
+  - `ReviewPage` shows it in place of the send failure and disables Send.
+  - The button awaits `onOpenDocuments()`, then calls `recheckDocuments()`.
+  - In `lib/app/router/apply_routes.dart`, pass `onOpenDocuments: () =>
+    context.push(AppRoutes.documentsPath)`. The selection and draft stay in apply's stores.
+  - Add a dev preview entry for the notice in `lib/app/dev/apply/` (the AP.9 entries).
+  - Tests:
+    - `test/features/apply/presentation/widgets/documents_needed_notice_test.dart` (PTS; three
+      wordings);
+    - extend `test/features/apply/presentation/pages/review_page_test.dart` (notice shown, Send
+      disabled, return → recheck);
+    - extend `test/helpers/apply_flow_harness.dart` if needed.
+
+**Checkpoint**: US10 passes; QS 6 on dev. Spec 006's remaining checks (its T084 rerun, iOS) can
+run after this (Maro, 2026-11-25).
+
+---
+
+## Phase 8: User Story 3 — Land on my applications after applying (Priority: P2)
+
+**Goal**: AP.13's "Go to Applications" opens MA.1, reloaded, with the new application first. A
+send also makes an already-loaded MA.1 reload.
+
+**Independent Test**: send an application → AP.13 → "Go to Applications" → MA.1 with today's
+application first. Send another from "Keep exploring" → open Applications → it is there without a
+pull.
+
+- [ ] T050 [US3] Check the end-to-end flow:
+  - AP.13's existing `onApplications` (`lib/app/router/apply_routes.dart:140`) goes to
+    `/applications`;
+  - T047's notify → T022's stale mark → T024's reload.
+  - Update `ApplicationSentPage`'s doc comment if it still mentions a placeholder.
+  - Test: `test/features/applications/after_apply_flow_test.dart`, a widget flow over a fake
+    apply repository and a fake applications data source:
+    - send → AP.13 → "Go to Applications" → the new card first;
+    - MA.1 loaded earlier → send through "Keep exploring" → reopen the tab → reloaded with no
+      pull (SC-002).
+
+**Checkpoint**: US3 passes; QS 1's last step on dev.
+
+---
+
+## Phase 9: User Story 8 — Camera and photo access (Priority: P2)
+
+**Goal**: access is asked only on tapping the source, with a reason. If refused, D.7 shows "Open
+Settings" (iOS, when it can), "Choose a file instead" and "Not now". Files never need access.
+
+**Independent Test** (iOS simulator; Android shows no prompt): refuse the camera → D.7 → "Choose a
+file instead" opens Files. Allow it in Settings → come back → the camera opens.
+
+- [ ] T051 [P] [US8] Add `AppSettingsOpener` in `lib/core/utils/app_settings_opener.dart`.
+  - `Future<bool> canOpen()` / `Future<void> open()` over `url_launcher`:
+    - iOS: `app-settings:` with `canLaunchUrl` first;
+    - Android: `canOpen()` is false (R11).
+  - Register it in core DI.
+  - Test: `test/core/utils/app_settings_opener_test.dart` with `test/helpers/fake_url_launcher.dart`.
+
+- [ ] T052 [US8] Add `AccessDeniedSheet` in
+  `lib/features/documents/presentation/widgets/access_denied_sheet.dart`: D.7 over T011's
+  three-action `AppConfirmSheet`.
+  - Camera and photos variants.
+  - "Open Settings" only when `canOpen()`.
+  - "Choose a file instead" → `UploadFlowCubit.pick(files)`.
+  - "Not now" closes; nothing is uploaded.
+  - Wire `accessDenied(source)` from T042 to it in `DocumentsPage`.
+  - Tests:
+    - `access_denied_sheet_test.dart` (PTS; each variant; no Settings button when it can't
+      open);
+    - extend `upload_flow_cubit_test.dart` (access denied → choose a file → the Files pick runs).
+
+- [ ] T053 [US8] Check that no permission is requested at launch or on opening a screen (US8 #1).
+  - Grep for any `requestPermission` or picker call outside `FilePreparer`.
+  - Add `test/features/documents/no_early_permission_test.dart`: pump Applications, Profile and
+    D.1 with a picker fake that fails if called.
+
+**Checkpoint**: US8 passes in tests; the iOS part is recorded as open in T071 (no simulator on
+Linux).
+
+---
+
+## Phase 10: User Story 6 — Open and preview a document (Priority: P2, PROVISIONAL)
+
+**Goal**: tapping a row opens a full-screen preview:
+- D.15: an image with pinch to zoom;
+- D.16: a PDF, page by page, with the pill;
+- D.17–D.19: opening, can't open and offline states;
+- Replace (skipping D.9) and delete (D.8, US7);
+- screen privacy while open.
+
+The data source is **PROVISIONAL** until the backend's download exists (R9, a release blocker).
+
+**Independent Test** (fakes until the download exists): a passport photo → D.15, pinch zoom. A
+2-page PDF → "1 / 2", scroll → "2 / 2". Offline → D.19. A `.txt` slot → D.18 with no Try again.
+Close → D.1. On Android a screenshot is blocked while open and works on D.1.
+
+- [ ] T054 [P] [US6] Add `ScreenPrivacy` in `lib/core/utils/screen_privacy.dart` (RT §6, R10).
+  - The interface `{enable(); disable(); Stream<bool> captured}`.
+  - `MethodChannelScreenPrivacy` on channel `apply_uni/screen_privacy`: methods `enable` and
+    `disable`; iOS sends `captureChanged(bool)` to Dart.
+  - **Android**: `android/app/src/main/kotlin/com/abeereducation/applyuni/MainActivity.kt` adds
+    and clears `WindowManager.LayoutParams.FLAG_SECURE` on the UI thread.
+  - **iOS**: `ios/Runner/AppDelegate.swift`:
+    - while enabled, add a cover view in the app's background colour on `willResignActive` and
+      remove it on `didBecomeActive`;
+    - observe `UIScreen.capturedDidChangeNotification` and send `captureChanged`;
+    - send the current state on `enable`.
+  - Register it in core DI.
+  - Test: `test/core/utils/screen_privacy_test.dart` with a mocked channel (calls, captured
+    stream, a missing plugin → no throw). The native parts are checked in QS 7.
+
+- [ ] T055 [US6] Fetch content (PROVISIONAL).
+  - `DocumentsRemoteDataSource.getContent(type)` → `ApiClient.getBytes(ApiEndpoints.documentsFile,
+    query: {'type': type.wireValue})`, with `// PROVISIONAL(R9): placeholder path; recapture
+    when the backend ships the download`.
+  - `DocumentsRepositoryImpl.fetchContent`:
+    - kind from the **bytes'** magic (T038), not the name;
+    - 404 → `ServerFailure(404)`;
+    - empty bytes → a `FileKind.unknown` content.
+  - `GetDocumentContentUseCase`.
+  - Tests: the data source with a hand-made bytes reply (marked PROVISIONAL); the repository
+    (pdf / jpg / png / text → unknown; 404; offline; 401).
+
+- [ ] T056 [US6] Add `DocumentPreviewCubit` + freezed state.
+  - States: `opening` · `image(bytes)` · `pdf(bytes, page, pages)` · `cannotShow` ·
+    `failure(retryable)` · `offline`, plus `captured: bool` from `ScreenPrivacy.captured`.
+  - `open(type)`.
+  - `pageChanged(page, pages)`.
+  - On `close()`: drop the bytes (FR-022) and disable privacy.
+  - Test: `test/features/documents/presentation/bloc/document_preview_cubit_test.dart` (each
+    state; unknown kind → `cannotShow`; captured true/false; close → `disable` called).
+
+- [ ] T057 [US6] Build the preview page and chrome in `lib/features/documents/presentation/`.
+  - Widgets:
+    - `widgets/document_preview_bar.dart`: close at the start, name + type centred (LTR isolate,
+      ellipsis), delete at the end;
+    - `widgets/document_preview_footer.dart`: type · date, Replace;
+    - `widgets/pdf_page_pill.dart`.
+  - `pages/document_preview_page.dart`:
+    - enables `ScreenPrivacy` in `initState` and disables in `dispose`;
+    - images: `Image.memory` in `InteractiveViewer` on the ink backdrop, fitted to width;
+    - PDFs: `pdfx` `PdfViewPinch`/`PdfView` from `PdfDocument.openData(bytes)`, vertical, with
+      the pill;
+    - D.17 (shimmer), D.18 (with Try again unless `cannotShow`), D.19;
+    - while `captured`, the content is replaced by a plain cover.
+  - **Check pdfx's Android cache file** (R9): open a PDF in a debug run and list the app's cache
+    directory. If pdfx writes a copy, delete it on close (`PdfDocument.close()` plus a cleanup in
+    `FilePreparer`'s temp helper). Record the finding in research R9 and in this task's notes.
+  - Tests: `document_preview_page_test.dart` (PTS; each state; the pill updates; privacy
+    enable/disable called; captured hides content); the PDF view behind a seam so tests don't need
+    the platform renderer.
+
+- [ ] T058 [US6] Add the route and actions.
+  - `/documents/:type` in `documents_routes.dart`: a root full-screen dialog; an unknown `:type`
+    → redirect to `/documents`.
+  - Builder: `DocumentPreviewCubit..open(type)`.
+  - A row tap on D.1 → push it.
+  - Replace → pop, then `UploadFlowCubit.skipReplace(type)` → D.3 (no D.9).
+  - Delete → D.8 (T061).
+  - Register the cubit in DI.
+  - Test: extend `documents_routes_test.dart` (open, close → D.1, `/documents/foo` → `/documents`,
+    Replace → D.3 with no D.9).
+
+**Checkpoint**: US6 passes with fakes; QS 7 is **blocked** until the download exists (recorded in
+T071). The PROVISIONAL list is in `test/fixtures/api/documents/README.md`.
+
+---
+
+## Phase 11: User Story 7 — Delete a document (Priority: P2, waits for the endpoint)
+
+**Goal**: delete from a row or the preview after D.8. It leaves the list on success; it stays with
+an error on failure; it is disabled offline. The data layer waits for the backend's endpoint
+(R15).
+
+**Independent Test** (fakes until the endpoint exists): delete the attachment → confirm → it
+leaves the list. Cancel → nothing changes. A failure → the row stays and the error snackbar shows.
+
+- [ ] T059 [P] [US7] Add `DeleteDocumentUseCase(type)` in
+  `lib/features/documents/domain/usecases/delete_document_usecase.dart`, over the contract from
+  T013.
+  - Test: `delete_document_usecase_test.dart`.
+
+- [ ] T060 [P] [US7] Add `DeleteDocumentSheet` in
+  `lib/features/documents/presentation/widgets/delete_document_sheet.dart`: D.8 over
+  `AppConfirmSheet`, naming the file as an LTR isolate.
+  - Test: PTS, with a long name.
+
+- [ ] T061 [US7] Add the delete flow.
+  - `DocumentsCubit.delete(type)`: `deleting(type)` → success → reload, or → `deleteFailed`
+    (localized snackbar; the row stays). Offline → the offline message, with no call.
+  - The trash on a row and the preview's delete both open D.8 first. Confirming from the preview
+    closes the preview after success.
+  - Test: extend `documents_cubit_test.dart` and `documents_page_test.dart`, and add a preview
+    route test (confirm → gone; cancel → no call; failure → stays + snackbar; offline → no call).
+
+- [ ] T062 [US7] **Blocked until the backend's delete endpoint is on dev.** Build the data layer
+  then:
+  1. Ask Maro to approve the capture: the account and a maximum number of deletes.
+  2. Capture success, an empty slot, an unknown type value and no token. For "another account's",
+     follow the contract the endpoint shows.
+  3. Add the redacted fixtures under `test/fixtures/api/documents/delete_*.json` and their README
+     rows.
+  4. Add `ApiEndpoints.documentsDelete…`, `DocumentsRemoteDataSource.delete` and
+     `DocumentsRepositoryImpl.deleteDocument` (reload after success).
+  5. Update API "Delete" and R15.
+  - Tests: the data source and repository against the new fixtures.
+  - Until this is done, 007 can't be released (CLAUDE.md §15).
+
+**Checkpoint**: US7 passes with fakes; QS 8 is blocked until T062.
+
+---
+
+## Phase 12: User Story 9 — Guests (Priority: P3)
+
+**Goal**: guests see G.5 on Applications and G.7 (no documents row) on Profile. Deep links to an
+application or My documents ask them to sign in, then open for the new account.
+
+**Independent Test**: as a guest → Applications: G.5. Profile: G.7, with no documents row.
+`/applications/25` → Sign in → MA.2 (or MA.7). `/documents` → Sign in → D.1.
+
+- [ ] T063 [US9] Add the guest and deep-link tests. Change code only if a test fails.
+  - Test: `test/app/router/spec007_guest_routing_test.dart`:
+    - guest Applications → G.5, and signing in from it → MA.1;
+    - guest Profile → `GuestProfilePage` with no `DocumentsEntryRow`;
+    - guest `/applications/25` → sign in with `from` → `/applications/25`;
+    - guest `/documents` → sign in → D.1;
+    - guest `/documents/passport` → sign in → the preview;
+    - `isValidReturnPath` accepts all three.
+
+- [ ] T064 [US9] Test session expiry and a switch of account across the two features (FR-027).
+  - Expiry during an upload: the job stops, its temp file is deleted, and the spec 003 flow runs.
+  - Sign-out → the lists and the store are cleared.
+  - Signing in as another account → no previous applications, documents or uploads.
+  - Test: `test/features/documents/session_cleanup_test.dart` (the real cleaner, fakes below it).
+
+**Checkpoint**: US9 passes; QS 9 and QS 10 on dev.
+
+---
+
+## Phase 13: Polish & cross-cutting
+
+- [ ] T065 [P] Privacy (FR-030, R16, SC-008). Run every applications and documents state, entity
+  and job through `toString`, and every reply and multipart body through `Redactor`/`AppLogger`.
+  No file name, `driveId`, bytes, size, programme or university name, name or phone survives.
+  - Upload failures are logged as `"<Type> upload failed: <reason>"` only.
+  - Test: `test/features/documents/no_pii_in_logs_test.dart` and
+    `test/features/applications/no_pii_in_logs_test.dart`.
+
+- [ ] T066 [P] Add dev previews of every state for Maro's review:
+  - MA.1–MA.7;
+  - D.1–D.19;
+  - Review's documents notice;
+  - D.5's X, D.9's attachment wording, D.2's "Uploading…" and D.18 without Try again.
+  - Put them in `lib/app/dev/applications/` and `lib/app/dev/documents/`, with pages
+    `applications_preview_page.dart` and `documents_preview_page.dart` at `/dev/applications` and
+    `/dev/documents`, linked from `lib/app/dev/dev_tools_page.dart`, in the pattern of 006's
+    previews.
+  - Each preview runs the real cubits over stubs, with nothing from get_it.
+  - Test: extend `test/app/dev/previews_smoke_test.dart`.
+
+- [ ] T067 [P] Add the router flows from RT §1 in one suite:
+  `test/app/router/spec007_routing_test.dart`.
+  - Access of the four paths.
+  - The non-digit id → MA.7.
+  - Unknown preview type → `/documents`.
+  - Profile → D.1 → preview → close → D.1 → back → Profile.
+  - Review → My documents → back → Review rechecked.
+
+- [ ] T068 [P] Update the docs:
+  - `docs/design/applications/README.md` and `docs/design/documents/README.md`: the code map;
+    "one file per type"; 15 MB; no size; no switch hides the row; the departures from the frames
+    (plan Complexity Tracking);
+  - the fixture READMEs;
+  - `specs/006-apply-saved-compare/contracts/` (a note that AP.13 now opens MA.1, and the
+    documents step on Review).
+
+- [ ] T069 Finish `specs/007-my-applications-documents/strings-for-review.md` with every no-frame
+  string (key, EN, AR, where), and count the keys added by 007.
+
+- [ ] T070 Check coverage: run `fvm flutter test --coverage`, then `fvm dart run
+  tool/check_coverage.dart`.
+  - Gate: domain + data ≥ 80 % and blocs/cubits ≥ 80 % for `features/applications` and
+    `features/documents`, and still met for `features/apply`.
+  - Run the goldens too (`--tags golden`).
+
+- [ ] T071 Run the device checks on the Android emulator: QS 1–11, EN and AR, text scale 1.3, and
+  the 360 × 640 AVD.
+  - **Before any request, ask Maro** for the account (his or a new throwaway) and the maximum
+    number of uploads, sends and deletes.
+  - Use masked UI dumps where the email, name or phone shows (memory: device checks without
+    exposing PII). Specimen files only.
+  - Record the results in `quickstart.md`. Record QS 7 (preview) and QS 8 (delete) as **blocked**
+    until their endpoints exist, and the iOS parts (QS 5, QS 7's iOS lines) as open (no simulator
+    on Linux).
+  - Close the emulator when done.
+  - Afterwards, tell Maro that spec 006's remaining checks (its T084 rerun) can run.
+
+- [ ] T072 Maro reviews the Claude-drawn MA and D frames, the token-drawn parts and
+  `strings-for-review.md` on the emulator, using T066's previews and the real screens. Apply his
+  changes.
+
+- [ ] T073 At the PR:
+  - CLAUDE.md §15 row 007 → 🟡, with what it waits on: T071's blocked and iOS parts, T072, and
+    the release blockers — the download (T055 recapture), the delete (T062), the documents on
+    prod, and 006's prod contract. This is a status-only edit, so ask Maro first, then sync the
+    constitution.
+  - Open the PR into `dev`, rebased onto `dev` once PR #7 (006) merges. Include:
+    - the spec link;
+    - what changed;
+    - EN + AR screenshots from the dev previews (no personal data);
+    - test notes;
+    - the release blockers.
+  - **No Claude signature line** in the PR body.
+  - ✅ only once the blockers clear and Maro approves.
+
+---
+
+## Dependencies & execution order
+
+### Phases
+
+- **Phase 1 (Setup)**: no dependency. T004 before anything that imports the packages (T039, T057).
+- **Phase 2 (Foundational)**: after Phase 1. Blocks every story.
+- **US1 (Phase 3)** → **US2 (Phase 4)**: the applications MVP (MA.2 opens from MA.1's cards).
+- **US4 (Phase 5)**: after Phase 2; independent of US1/US2.
+- **US5 (Phase 6)**: after US4 (D.1 shows the jobs).
+- **US10 (Phase 7)**: after Phase 2 (T013's use case). The end-to-end check (QS 6) needs US4 + US5.
+- **US3 (Phase 8)**: after US1 and T047.
+- **US8 (Phase 9)**: after US5 (T039's `AccessDenied`, T042's state).
+- **US6 (Phase 10)**: after US4. Replace needs US5.
+- **US7 (Phase 11)**: after US4; the preview's delete needs US6. **T062 waits for the backend.**
+- **US9 (Phase 12)**: after US2, US4 and US6 (the paths it tests).
+- **Polish (Phase 13)**: after the stories it covers; T071 → T072 → T073.
+
+### Within a story
+
+Entities → data sources → repositories → use cases → stores → cubits → widgets / pages → routes
+and slots → DI.
+
+### Task-level ordering worth knowing
+
+- T013 → T014/T015 → T016 → T033 (status before the list).
+- T038 → T039 → T040 → T041 → T042 → T045/T046.
+- T047 must land before T050 (the notifier).
+- T011 before T043 and T052 (extended sheets).
+
+## Parallel examples
+
+- **Phase 1**: T002, T003 and T005 together; T001 and T004 alone (shared files).
+- **Phase 2**: T006, T007, T008, T009, T010, T011 and T012 together (different files); then T013 →
+  T014 → T015 → T016.
+- **US1**: T019 first, then T020 → T021 → T022 → T023 → T024; T025 (the card) beside T020–T024.
+- **US5**: T038 first; T043 and T044 beside T039–T041.
+- **Across stories**: once Phase 2 ends, the applications stories (US1, US2, US3) and the
+  documents stories (US4, US5) touch different features and can run side by side. US10 touches
+  `features/apply/` only.
+- **US6 / US7**: T054, T059 and T060 can run any time after Phase 2.
+
+## Implementation strategy
+
+### MVP: see my applications (US1 + US2)
+
+Phases 1–4. Stop and check QS 1–2 on dev. This replaces the Applications placeholder and needs no
+new endpoint beyond `Application/{id}`.
+
+### Next increment (urgent): documents and the apply unblock (US4 + US5 + US10)
+
+Phases 5–7. Today, spec 006 on dev can't send for a student without both documents. This increment
+fixes that, and it is what spec 006's remaining checks wait on. If Maro prefers, run it **before**
+the MVP: it doesn't depend on Phases 3–4.
+
+### Incremental delivery
+
+1. MVP (US1 + US2).
+2. Documents + the apply step (US4, US5, US10).
+3. US3 (after applying) and US8 (permissions).
+4. US6 (preview, PROVISIONAL) and US7 (delete with fakes; T062 when the endpoint lands).
+5. US9 (guests), polish, device checks, Maro's review, PR.
+
+## Notes
+
+- **Release blockers** (CLAUDE.md §15, as of 2026-11-25):
+  - the documents download (US6, PROVISIONAL);
+  - the delete endpoint (T062);
+  - the documents endpoints on prod;
+  - 006's application contract captured on prod.
+  
+  No switch hides My documents.
+- **Real requests** happen only in T062 (a new approval) and T071 (a new approval). The
+  2026-11-25 captures cover everything else.
+- **Commits**: only when Maro asks. Use Conventional Commits: `feat(applications): …`,
+  `feat(documents): …`, `feat(apply): …`, `test(…)`, `docs(007): …`.
+- **Who implements**: tasks are implemented by Sonnet 5.5 sub-agents at high effort; Claude plans,
+  reviews and corrects (memory).
