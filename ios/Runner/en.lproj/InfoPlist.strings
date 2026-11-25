@@ -1,0 +1,3 @@
+/* Why the app asks for the camera and the photo library (spec 007, T005). */
+"NSCameraUsageDescription" = "Apply Uni uses the camera to photograph your passport or a document to upload.";
+"NSPhotoLibraryUsageDescription" = "Apply Uni uses your photos to let you choose a photo of a document to upload.";
