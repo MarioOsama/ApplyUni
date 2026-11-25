@@ -625,12 +625,13 @@ error and offline states are not MA.7.
 one → U.7. Open `/applications/99999999` → MA.7 → "Go to Applications" → MA.1. Open
 `/applications/abc` → MA.7, and no request in the log.
 
-- [ ] T028 [US2] Add the lookup entities and the data source.
+- [X] T028 [US2] Add the lookup entities and the data source.
   - Entities:
     - `lib/features/applications/domain/entities/application_lookup.dart`: sealed
       `ApplicationFound(ApplicationDetails)` / `ApplicationNotFound()`.
     - `application_details.dart`: `summary` only, since "Your details" has no field (spec).
-    - `university_row_info.dart`: `name?`, `fee: Fee?` (the catalogue's `Fee`),
+    - `university_row_info.dart`: `name?`, `fee: String?` (the catalogue `Programme.fee`, as
+      sent; the catalogue has no `Fee` entity, so the plan's `Fee?` was corrected on 2026-11-25),
       `opensDetails: bool`.
   - `ApplicationsRemoteDataSource.getApplication(int id)`.
   - `ApplicationsRepository.getApplication(int id)`:
@@ -641,7 +642,7 @@ one → U.7. Open `/applications/99999999` → MA.7 → "Go to Applications" →
     - the repository test: 200 → found; 404 → not found; 500 → `ServerFailure`; offline →
       `NetworkFailure`; 401 → `UnauthorizedFailure`.
 
-- [ ] T029 [US2] Add `GetApplicationUseCase`, plus `GetUniversityRowsUseCase(items)` over
+- [X] T029 [US2] Add `GetApplicationUseCase`, plus `GetUniversityRowsUseCase(items)` over
   `CatalogueRepository` (R4):
   - name = the catalogue university's name, else the item's `universityName`, else null (the page
     shows "Unavailable");
@@ -652,7 +653,7 @@ one → U.7. Open `/applications/99999999` → MA.7 → "Go to Applications" →
     `get_university_rows_usecase.dart`.
   - Tests: each mix of found / not found / failure.
 
-- [ ] T030 [US2] Add `ApplicationDetailsCubit` + freezed state.
+- [X] T030 [US2] Add `ApplicationDetailsCubit` + freezed state.
   - States: `loading` · `loaded(details, labels, rows)` · `notFound` · `failure(Failure)` ·
     `offline` (DM §1.4).
   - `load(String rawId)`: an id not matching `^[0-9]{1,9}$` → `notFound` with **no** use-case
@@ -662,7 +663,7 @@ one → U.7. Open `/applications/99999999` → MA.7 → "Go to Applications" →
     not found; `abc`, `''` and 10 digits → not found with no call; failure; offline; labels and
     rows merged later).
 
-- [ ] T031 [US2] Add `ApplicationDetailsPage` and its widgets in
+- [X] T031 [US2] Add `ApplicationDetailsPage` and its widgets in
   `lib/features/applications/presentation/`.
   - **MA.2**:
     - a back app bar;
@@ -682,7 +683,7 @@ one → U.7. Open `/applications/99999999` → MA.7 → "Go to Applications" →
     every state; "Unavailable"; no chevron when not found in the catalogue; no "Your details"
     text; no status).
 
-- [ ] T032 [US2] Add the route.
+- [X] T032 [US2] Add the route.
   - New `lib/app/router/applications_routes.dart`: `/applications/:id` as a child of the
     Applications branch (named `applicationDetails`).
   - Its builder creates `getIt<ApplicationDetailsCubit>()..load(state.pathParameters['id'])`.
@@ -695,6 +696,29 @@ one → U.7. Open `/applications/99999999` → MA.7 → "Go to Applications" →
     - `/applications/abc` → MA.7, and the fake records no call;
     - MA.7's button → `/applications`;
     - a university row → U.7.
+
+- Phase 4 notes (2026-11-25):
+  - **The data layer:**
+    - A 404 from `Application/{id}` is matched by its status code, not its English message, and maps to `ApplicationNotFound`.
+    - The details lookup isn't cached and leaves the list's copy alone.
+    - `UniversityRowInfo.fee` is a `String?`, the catalogue's text as sent: there is no `Fee` entity, and data-model was corrected.
+  - **The cubit:**
+    - An id that isn't 1 to 9 digits goes straight to `notFound`, with no request or connectivity check.
+    - Offline and failure are decided as in `ApplicationsCubit`, and a 401 is left to the session handler.
+    - Labels and rows merge as they land, in either order.
+    - An application with no universities gets `rows: []` and no rows call.
+  - **The page:**
+    - Rows show the item's own name, with no fee or chevron, until the catalogue answers.
+    - A row gets a chevron only when `opensDetails` is true.
+    - "Your details" is left out, though MA.2 draws it.
+    - Back pops, or else goes to Applications (a cold link).
+    - There is a new ARB key, `applicationsDetailLoading` (EN/AR), and a new icon, `AppIcons.fileSearch` (Lucide `file-search`, U+E0CF, checked against the bundled font) for MA.7.
+  - **The route:**
+    - `/applications/:id` is a child of the Applications branch on the root navigator, so it covers the tab bar as MA.2 draws, with its own `ConnectivityCubit`.
+    - It is account-only through the existing `accessOf`: a guest goes to Sign in with `from`.
+    - `dev_routes_config_test` now expects MA.7 for the prod `/applications/dev-sub`, since any non-number under `/applications/` is the details route.
+  - **Full checks:** analyze, format and tokens are clean; 8008 tests and 10 goldens pass. MA.2 and MA.7 were rendered in EN and AR and compared with the frames.
+  - **Not done yet:** QS 2 on dev. A signed-in device check needs Maro's approval for an account (the US1 throwaway's credentials were shredded).
 
 **Checkpoint**: US1 + US2 pass; QS 1 and QS 2 on dev.
 

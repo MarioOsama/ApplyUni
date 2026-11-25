@@ -13,7 +13,7 @@ names in DTOs match the captured JSON (research R1–R3). Nothing here is stored
 | `AppliedUniversity` | `universityId: int`, `programmeId: int`, `programmeName: String?`, `universityName: String?`, `logoUrl: String?` | One item of the reply |
 | `ApplicationDetails` | `summary: ApplicationSummary` (+ nothing else today) | MA.2. "Your details" has no field: the reply has none per application (spec) |
 | `ApplicationLabels` | `fieldName: String?`, `level: Level?` | From the catalogue (R4); both nullable. `Level` is the catalogue's entity (English and Arabic names), so the card picks by locale |
-| `UniversityRowInfo` | `name: String?` (catalogue, else item), `fee: Fee?`, `opensDetails: bool` | MA.2 rows; `Fee` is the catalogue's entity |
+| `UniversityRowInfo` | `name: String?` (catalogue, else item), `fee: String?`, `opensDetails: bool` | MA.2 rows; `fee` is the catalogue programme's `fee`, the server's text as sent ("5800", "5800$"): the catalogue has no `Fee` entity |
 | `ApplicationLookup` (sealed) | `ApplicationFound(details)` · `ApplicationNotFound()` | 404 "Application not found." and a non-numeric id → `ApplicationNotFound` |
 
 Validation: `sentOn` is the `createdDate`'s calendar day (no zone conversion, R4); items keep the

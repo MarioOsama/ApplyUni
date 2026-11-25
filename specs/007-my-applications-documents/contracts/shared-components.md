@@ -63,6 +63,16 @@ AppFileRow.failed({ name, kind, required String message, required VoidCallback o
   show the first 3 logos and the count, with no "+N" tile. With no universities, the logos and the
   count are left out. A missing programme name reads "Unavailable".
 
+- MA.2:
+  - The page covers the tab bar (root navigator), as the frame draws none.
+  - The title starts after the back arrow (the shared `AppAppBar.back`), where the frame centres it.
+  - "Your details" is left out (the reply has no per-application name or phone).
+  - The fee is shown as the server sends it ("5800$ / year"; the frame draws "5800 / year").
+  - A row has a chevron only when the catalogue still lists the university.
+  - Until the catalogue answers, rows show the application's own name, with no fee or chevron.
+- MA.7: the content sits under the bar, as MA.3, slightly higher than the frame; the icon is Lucide
+  `file-search` (new `AppIcons.fileSearch`).
+
 - D.5's failed row has a close X after Retry. The frame draws none, but the student must be able to
   drop a failed upload (FR, D.5's "X → removed").
 - Picker rows with an icon get an end chevron (from D.2 / D.3's look).
