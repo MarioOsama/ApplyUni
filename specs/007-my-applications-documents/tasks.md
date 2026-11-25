@@ -598,7 +598,18 @@ down → reload. New account → MA.3 → Explore. Offline → MA.6 → Try agai
   - Sign-in is reached outside the shell, so signing out disposes the shell and its cubit. A router test shows that a second student sees only their own cards.
   - The new `test/helpers/no_applications.dart` is wired into the router tests that land on the signed-in tab; the tests that expected the placeholder now expect `ApplicationsPage`.
   - `TabPlaceholderPage` remains only for the no-session first build.
-  - The dev half of the checkpoint (QS 1) waits for T071 (Maro approves the account first).
+  - Dev check of QS 1, US1 part (2026-11-25, Android emulator, a new throwaway; Maro: 1 account, 2 uploads, 2 sends, no deletes; all used, applications 26 and 27):
+    - Passed:
+      - MA.3 for the new account, and its button opens Explore;
+      - MA.1 newest first, with field · level filled in from the catalogue (Arabic level names in `ar`), the logo stack, the count and the date;
+      - a pull keeps the cards;
+      - a pull offline keeps the cards, with the offline banner and snackbar;
+      - a cold start offline shows MA.6, and Try again loads the list;
+      - EN and AR, text scale 1.0 and 1.3, 1080 × 2400 and 360 × 640 dp: no overflow.
+    - Findings:
+      1. MA.3 has no pull to refresh, so an application sent elsewhere shows only after the app restarts. An in-app send reloads the list through the notifier (US3).
+      2. On the 3-university card at 1.0, the date wraps under the logos, where MA.1 keeps it on one row.
+    - Not checked here: opening a card (US2) and a send from the app (US3).
   - Full checks on 2026-11-25: analyze, format and tokens clean; 7856 tests and 10 goldens pass.
 
 **Checkpoint**: US1's independent test passes in widget tests and on dev (QS 1, first half).
