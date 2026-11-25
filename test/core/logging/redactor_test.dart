@@ -586,7 +586,7 @@ void main() {
         'status=active&sheetId=12',
         'Upload failed: please try again.',
         'ServerException(statusCode: 500)',
-        'package:apply_uni_app/main.dart and notes.txt',
+        'package:apply_uni_app/main.dart and notes.md',
         'https://api.example.com/api/Universities',
         'the pdf is ready',
       ];
@@ -624,6 +624,98 @@ void main() {
       final uri = Uri.parse('https://api.example.com/api/Universities');
 
       expect(redactor.redactUri(uri), uri);
+    });
+  });
+
+  group('spec 007 documents (R16)', () {
+    Object? fixtureData(String name) {
+      final file = File('test/fixtures/api/documents/$name.json');
+      final body =
+          (jsonDecode(file.readAsStringSync()) as Map<String, Object?>)['body']!
+              as Map<String, Object?>;
+      return body['data'];
+    }
+
+    // The names and ids planted in the fixtures.
+    const planted = [
+      'certificate-specimen.png',
+      'passport-specimen.jpg',
+      'FAKE-DRIVE-ID-01',
+      'FAKE-DRIVE-ID-02',
+    ];
+
+    void expectNonePlanted(Object? redactedValue) {
+      final text = jsonEncode(redactedValue);
+      for (final secret in planted) {
+        expect(text, isNot(contains(secret)), reason: secret);
+      }
+    }
+
+    test('driveId is masked whatever its case', () {
+      final result =
+          redactor.redact({
+                'driveId': 'abc',
+                'DriveId': 'abc',
+                'driveID': 'abc',
+                'driveid': 'abc',
+                'status': 3,
+              })!
+              as Map<Object?, Object?>;
+
+      expect(result['driveId'], redacted);
+      expect(result['DriveId'], redacted);
+      expect(result['driveID'], redacted);
+      expect(result['driveid'], redacted);
+      expect(result['status'], 3);
+    });
+
+    test('driveId in free text is masked, and a longer key is not', () {
+      expect(redactor.redactText('driveId=abc123 ok'), 'driveId=$redacted ok');
+      expect(redactor.redactText('"DriveId": "abc"'), '"DriveId": "$redacted"');
+      expect(redactor.redactText('driveIdle=abc'), 'driveIdle=abc');
+    });
+
+    test('a Documents/mine body keeps no file name and no drive id', () {
+      final data = fixtureData('mine_complete_200');
+
+      final result = redactor.redact(data);
+
+      expectNonePlanted(result);
+      final documents =
+          (result! as Map<Object?, Object?>)['documents']! as List<Object?>;
+      final first = documents.first! as Map<Object?, Object?>;
+      expect(first['fileName'], redacted);
+      expect(first['driveId'], redacted);
+      // What stays readable is what helps debugging.
+      expect(first['type'], 'Attachment');
+      expect(first['uploaded'], true);
+    });
+
+    test('an upload reply keeps no file name and no drive id', () {
+      final result = redactor.redact(fixtureData('upload_passport_200'));
+
+      expectNonePlanted(result);
+      expect((result! as Map<Object?, Object?>)['type'], 'Passport');
+    });
+
+    test('the same bodies as text keep no file name and no drive id', () {
+      for (final name in ['mine_complete_200', 'upload_passport_200']) {
+        final text = jsonEncode(fixtureData(name));
+
+        expectNonePlanted(redactor.redactText(text));
+      }
+    });
+
+    test('file names ending webp and txt are masked in free text', () {
+      final text = redactor.redactText(
+        'failed on scan.WEBP and notes.txt and photo.heic in /tmp/dir',
+      );
+
+      expect(
+        text,
+        'failed on $redacted and $redacted and $redacted '
+        'in /tmp/dir',
+      );
     });
   });
 }

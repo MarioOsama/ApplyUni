@@ -34,13 +34,16 @@ class Redactor {
   // `code` is matched exactly so statusCode and errorCode stay readable;
   // the user id keys exactly so traceId and sheetId do. `countryCode` is the
   // student's country in the apply body and the `mine` reply: it has no
-  // fragment above in it, and `code` alone doesn't cover it.
+  // fragment above in it, and `code` alone doesn't cover it. `driveId` is the
+  // storage id of an uploaded document (spec 007, research R16); matched
+  // exactly because `drive` alone is too broad a fragment.
   /// Keys that are sensitive only when the lower-cased key equals one.
   static const Set<String> _sensitiveExactKeys = {
     'code',
     'userid',
     'user_id',
     'countrycode',
+    'driveid',
   };
 
   // JWTs run first so a token is replaced whole; the digit rule alone would
@@ -74,7 +77,7 @@ class Redactor {
   // Path separators, quotes and brackets end the name, so a directory or the
   // text around it stays readable.
   static final RegExp _documentFileName = RegExp(
-    r'''[^\s/\\"'&,;=:?()\[\]{}<>]+\.(?:pdf|jpe?g|png|heic|heif|docx?)'''
+    r'''[^\s/\\"'&,;=:?()\[\]{}<>]+\.(?:pdf|jpe?g|png|heic|heif|webp|txt|docx?)'''
     '(?![A-Za-z0-9])',
     caseSensitive: false,
   );
@@ -85,7 +88,7 @@ class Redactor {
   /// sensitive key's value is replaced by [placeholder] whatever its type.
   /// A key is sensitive when it contains a sensitive fragment (for example
   /// `password` or `token`, case-insensitive) or equals `code`, `userId`,
-  /// `user_id` or `countryCode`.
+  /// `user_id`, `countryCode` or `driveId`.
   /// Strings go through [redactText]. [FormData] is summarised and never
   /// serialised, because it carries document contents.
   Object? redact(Object? value) {
@@ -110,8 +113,8 @@ class Redactor {
   /// - the value after a sensitive key and `=` or `:` (for example
   ///   `password=x`, `token: x` or `"otp": "x"`), keeping the key. The value
   ///   ends at whitespace, `&`, `,`, `;`, a quote or `}`;
-  /// - document and image file names (pdf, jpg, jpeg, png, heic, heif, doc,
-  ///   docx, any case).
+  /// - document and image file names (pdf, jpg, jpeg, png, heic, heif, webp,
+  ///   txt, doc, docx, any case).
   ///
   /// Keys follow the same rule as [redact], so `statusCode: 500` and
   /// `errorCode=7` stay readable.
