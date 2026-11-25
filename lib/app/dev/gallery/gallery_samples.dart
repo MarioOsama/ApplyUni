@@ -47,4 +47,16 @@ abstract final class GallerySamples {
 
   /// A typical programme name.
   static const String programmeName = 'BSc Computer Science';
+
+  /// A typical stored document's file name.
+  static const String fileName = 'high-school-transcript.pdf';
+
+  /// A second file name, for a row of another kind.
+  static const String imageFileName = 'passport.jpg';
+
+  /// A 120-character file name with no spaces: it must ellipsise, never
+  /// overflow.
+  static const String longFileName =
+      'a-very-long-file-name-that-has-no-spaces-and-nowhere-to-break-'
+      'so-it-must-be-cut-with-an-ellipsis-at-the-end-of-a-row.pdf';
 }

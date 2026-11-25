@@ -24,6 +24,10 @@ sealed class AppRowLeading {
   /// avatar on the Profile tab (spec 003, A.11). Decorative.
   const factory AppRowLeading.bubble(IconData icon) = AppRowBubbleLeading;
 
+  /// A Raspberry Deep glyph on a 44 Blush rounded square, as the upload
+  /// sheets draw their choices (spec 007, D.2 and D.3). Decorative.
+  const factory AppRowLeading.tile(IconData icon) = AppRowTileLeading;
+
   /// A checkbox, on (navy, white check) or off (Control border). Screen
   /// readers announce the checked state with the row.
   // The contract (contracts/design-system.md) spells it `checkbox(bool)`.
@@ -59,6 +63,15 @@ final class AppRowIconLeading extends AppRowLeading {
 final class AppRowBubbleLeading extends AppRowLeading {
   /// See [AppRowLeading.bubble].
   const AppRowBubbleLeading(this.icon);
+
+  /// The glyph.
+  final IconData icon;
+}
+
+/// [AppRowLeading.tile].
+final class AppRowTileLeading extends AppRowLeading {
+  /// See [AppRowLeading.tile].
+  const AppRowTileLeading(this.icon);
 
   /// The glyph.
   final IconData icon;

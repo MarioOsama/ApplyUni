@@ -228,6 +228,18 @@ abstract final class AppIcons {
   /// Lucide `cloud` (U+E08C): Saved's account note (spec 006, F.1).
   static const IconData cloud = IconData(0xe08c, fontFamily: _family);
 
+  /// Lucide `trash-2` (U+E18D): the delete button of a document row (spec
+  /// 007, D.1).
+  static const IconData trash2 = IconData(0xe18d, fontFamily: _family);
+
+  /// Lucide `file` (U+E0C4): a stored file of a kind the app can't name
+  /// (spec 007, the file row).
+  static const IconData file = IconData(0xe0c4, fontFamily: _family);
+
+  /// Lucide `image` (U+E0F9): an image file in a document row (spec 007,
+  /// D.1).
+  static const IconData image = IconData(0xe0f9, fontFamily: _family);
+
   /// Every icon above, in data-model §6 order, for the gallery's icon grid.
   ///
   /// A `const` list, so the gallery never builds an [IconData] at runtime.
@@ -297,6 +309,9 @@ abstract final class AppIcons {
     badgePercent,
     repeat,
     cloud,
+    trash2,
+    file,
+    image,
   ];
 
   /// The Lucide name of each entry in [all], at the same index.
@@ -366,5 +381,8 @@ abstract final class AppIcons {
     'badge-percent',
     'repeat',
     'cloud',
+    'trash-2',
+    'file',
+    'image',
   ];
 }

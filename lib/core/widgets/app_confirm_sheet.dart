@@ -12,6 +12,18 @@ import 'package:apply_uni_app/core/widgets/src/emphasised_body.dart';
 import 'package:apply_uni_app/core/widgets/src/icon_bubble.dart';
 import 'package:flutter/material.dart';
 
+/// What the student chose on an [AppConfirmSheet] that has a third action.
+enum AppConfirmChoice {
+  /// The primary button.
+  confirm,
+
+  /// The text-only third action, such as "Not now" (spec 007, D.7).
+  secondary,
+
+  /// The outline button.
+  cancel,
+}
+
 /// Opens an [AppConfirmSheet] and returns `true` when the student confirms,
 /// `false` when they cancel, and null when the sheet is dismissed (a tap on
 /// the dimmed page, a drag down or back).
@@ -19,7 +31,8 @@ import 'package:flutter/material.dart';
 /// The texts are shown as passed; they usually come from `context.l10n`.
 /// The dimmed page is announced with `actionClose`, so a screen reader can
 /// dismiss the sheet from it. [emphasis] and [details] are as on
-/// [AppConfirmSheet].
+/// [AppConfirmSheet]. For a sheet with a third action, use
+/// [showAppConfirmChoiceSheet].
 Future<bool?> showAppConfirmSheet(
   BuildContext context, {
   required IconData icon,
@@ -29,7 +42,64 @@ Future<bool?> showAppConfirmSheet(
   required String cancelLabel,
   String? emphasis,
   Widget? details,
-}) => showModalBottomSheet<bool>(
+}) async {
+  final choice = await _show(
+    context,
+    icon: icon,
+    title: title,
+    body: body,
+    confirmLabel: confirmLabel,
+    cancelLabel: cancelLabel,
+    emphasis: emphasis,
+    details: details,
+  );
+  return switch (choice) {
+    AppConfirmChoice.confirm => true,
+    AppConfirmChoice.cancel => false,
+    // Dismissed. A sheet without a secondary label never pops `secondary`.
+    AppConfirmChoice.secondary || null => null,
+  };
+}
+
+/// Opens an [AppConfirmSheet] with a third, text-only action and returns
+/// which of the three the student chose, or null when the sheet is
+/// dismissed (a tap on the dimmed page, a drag down or back).
+///
+/// [secondaryLabel] is the third action's text, such as "Not now". The
+/// other parameters are as on [showAppConfirmSheet].
+Future<AppConfirmChoice?> showAppConfirmChoiceSheet(
+  BuildContext context, {
+  required IconData icon,
+  required String title,
+  required String body,
+  required String confirmLabel,
+  required String cancelLabel,
+  required String secondaryLabel,
+  String? emphasis,
+  Widget? details,
+}) => _show(
+  context,
+  icon: icon,
+  title: title,
+  body: body,
+  confirmLabel: confirmLabel,
+  cancelLabel: cancelLabel,
+  secondaryLabel: secondaryLabel,
+  emphasis: emphasis,
+  details: details,
+);
+
+Future<AppConfirmChoice?> _show(
+  BuildContext context, {
+  required IconData icon,
+  required String title,
+  required String body,
+  required String confirmLabel,
+  required String cancelLabel,
+  String? secondaryLabel,
+  String? emphasis,
+  Widget? details,
+}) => showModalBottomSheet<AppConfirmChoice>(
   context: context,
   // Over the whole screen, tab bar included, as A.12 draws it. From a tab
   // page, the nearest navigator is the tab's, which ends above the bar.
@@ -50,6 +120,7 @@ Future<bool?> showAppConfirmSheet(
     body: body,
     confirmLabel: confirmLabel,
     cancelLabel: cancelLabel,
+    secondaryLabel: secondaryLabel,
     emphasis: emphasis,
     details: details,
   ),
@@ -59,9 +130,15 @@ Future<bool?> showAppConfirmSheet(
 /// blush icon bubble, the [title] and [body], then a primary confirm and
 /// an outline cancel.
 ///
-/// Confirm pops the sheet with `true`, cancel with `false`. The title is a
-/// header and the first thing a screen reader reaches; the bubble and the
-/// grabber are decorative. Open it with [showAppConfirmSheet].
+/// Confirm pops the sheet with [AppConfirmChoice.confirm] and cancel with
+/// [AppConfirmChoice.cancel]; [showAppConfirmSheet] turns those into `true`
+/// and `false`. The title is a header and the first thing a screen reader
+/// reaches; the bubble and the grabber are decorative. Open it with
+/// [showAppConfirmSheet], or [showAppConfirmChoiceSheet] with a
+/// [secondaryLabel].
+///
+/// Spec 007's D.7 adds a third, text-only action under the cancel button,
+/// [secondaryLabel] ("Not now"), which pops [AppConfirmChoice.secondary].
 ///
 /// Spec 006's AP.2 adds two optional parts: [emphasis], a part of the body
 /// set in bold Ink, and [details], a widget under the body, such as a list
@@ -74,6 +151,7 @@ class AppConfirmSheet extends StatelessWidget {
     required this.body,
     required this.confirmLabel,
     required this.cancelLabel,
+    this.secondaryLabel,
     this.emphasis,
     this.details,
     super.key,
@@ -93,6 +171,10 @@ class AppConfirmSheet extends StatelessWidget {
 
   /// The outline button's label.
   final String cancelLabel;
+
+  /// The label of a third, text-only action under the cancel button, such
+  /// as "Not now", or null for no third action.
+  final String? secondaryLabel;
 
   /// A part of [body] set in bold Ink, such as a programme's name, or null
   /// for none. Its first occurrence is bolded; a part [body] doesn't
@@ -168,13 +250,21 @@ class AppConfirmSheet extends StatelessWidget {
             SizedBox(height: AppSpacing.s24),
             AppButton.primary(
               label: confirmLabel,
-              onPressed: () => Navigator.of(context).pop(true),
+              onPressed: () =>
+                  Navigator.of(context).pop(AppConfirmChoice.confirm),
             ),
             SizedBox(height: AppSpacing.s10),
             AppButton.outline(
               label: cancelLabel,
-              onPressed: () => Navigator.of(context).pop(false),
+              onPressed: () =>
+                  Navigator.of(context).pop(AppConfirmChoice.cancel),
             ),
+            if (secondaryLabel case final label?)
+              AppButton.text(
+                label: label,
+                onPressed: () =>
+                    Navigator.of(context).pop(AppConfirmChoice.secondary),
+              ),
           ],
         ),
       ),

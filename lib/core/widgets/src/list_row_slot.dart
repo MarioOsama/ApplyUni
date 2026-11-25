@@ -73,6 +73,15 @@ class ListRowSlot extends StatelessWidget {
         background: AppColors.blush,
         iconColor: AppColors.raspberryDeep,
       ),
+      // D.2 and D.3: the bubble's colours on a rounded square.
+      AppRowTileLeading(:final icon) => IconBubble(
+        icon: icon,
+        size: AppSizes.iconBubble,
+        iconSize: AppIconSizes.rowLarge,
+        background: AppColors.blush,
+        iconColor: AppColors.raspberryDeep,
+        borderRadius: AppRadii.bubbleBorder,
+      ),
       // The bubble excludes itself from semantics, so the checked state is
       // set outside it; it merges into the row's node.
       AppRowCheckboxLeading(:final checked) => Semantics(

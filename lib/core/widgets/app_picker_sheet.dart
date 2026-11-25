@@ -3,6 +3,7 @@ import 'package:apply_uni_app/core/theme/app_colors_extension.dart';
 import 'package:apply_uni_app/core/theme/app_radii.dart';
 import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
+import 'package:apply_uni_app/core/theme/app_state_tokens.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/widgets/app_list_row.dart';
 import 'package:apply_uni_app/core/widgets/app_sheet_handle.dart';
@@ -12,10 +13,15 @@ import 'package:flutter/material.dart';
 @immutable
 class AppPickerItem<T> {
   /// A row showing [label] (and [subLabel] under it) that picks [value].
+  ///
+  /// An [icon] adds a leading tile and a chevron, as the upload sheets draw
+  /// their choices; an item that is not [enabled] can't be picked.
   const AppPickerItem({
     required this.label,
     required this.value,
     this.subLabel,
+    this.icon,
+    this.enabled = true,
   });
 
   /// The row's text, such as "English" or a level's name.
@@ -24,8 +30,22 @@ class AppPickerItem<T> {
   /// What tapping the row returns.
   final T value;
 
-  /// A second line, or null for none.
+  /// A second line, or null for none. On a disabled item it says why, such
+  /// as "Uploading…"; the caller passes it already localized.
   final String? subLabel;
+
+  /// A glyph on a Blush tile before the label, usually an `AppIcons`
+  /// constant, or null for none (every row of spec 005's sheets).
+  ///
+  /// A row with an icon opens the next step (spec 007, D.2 and D.3), so it
+  /// also ends in a chevron, unless it is the sheet's selected row, which
+  /// ends in the check.
+  final IconData? icon;
+
+  /// Whether the row can be picked. A disabled row is drawn dimmed to
+  /// [AppStateTokens.disabledOpacity], takes no taps and is announced as
+  /// disabled, with its [subLabel] giving the reason.
+  final bool enabled;
 }
 
 /// Opens an [AppPickerSheet] and returns the value of the tapped row, or
@@ -159,19 +179,39 @@ class AppPickerSheet<T extends Object> extends StatelessWidget {
               ),
             ),
             for (final (index, item) in items.indexed)
-              AppListRow(
-                title: item.label,
-                subtitle: item.subLabel,
-                leading: AppRowLeading.none,
-                trailing: item.value == selected
-                    ? AppRowTrailing.check
-                    : AppRowTrailing.none,
-                divider: index > 0,
-                onTap: () => Navigator.of(context).pop(item.value),
-              ),
+              _row(context, item, divider: index > 0),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _row(
+    BuildContext context,
+    AppPickerItem<T> item, {
+    required bool divider,
+  }) {
+    final icon = item.icon;
+    final row = AppListRow(
+      title: item.label,
+      subtitle: item.subLabel,
+      leading: icon == null ? AppRowLeading.none : AppRowLeading.tile(icon),
+      trailing: item.value == selected
+          ? AppRowTrailing.check
+          : (icon == null ? AppRowTrailing.none : AppRowTrailing.chevron),
+      divider: divider,
+      onTap: item.enabled ? () => Navigator.of(context).pop(item.value) : null,
+    );
+    if (item.enabled) return row;
+    // A plain AppListRow is neither dimmed nor announced as disabled, so
+    // the dimming and the state are added here. The row reads as one node
+    // named by its texts, as an enabled row does.
+    return Semantics(
+      container: true,
+      enabled: false,
+      label: [item.label, ?item.subLabel].join('\n'),
+      excludeSemantics: true,
+      child: Opacity(opacity: AppStateTokens.disabledOpacity, child: row),
     );
   }
 }

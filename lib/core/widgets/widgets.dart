@@ -24,6 +24,7 @@ export 'package:apply_uni_app/core/widgets/app_dropdown_button.dart';
 export 'package:apply_uni_app/core/widgets/app_empty_state.dart';
 export 'package:apply_uni_app/core/widgets/app_error_state.dart';
 export 'package:apply_uni_app/core/widgets/app_field_tile.dart';
+export 'package:apply_uni_app/core/widgets/app_file_row.dart';
 export 'package:apply_uni_app/core/widgets/app_hero_status_band.dart';
 export 'package:apply_uni_app/core/widgets/app_icon_button.dart';
 export 'package:apply_uni_app/core/widgets/app_language_pill.dart';

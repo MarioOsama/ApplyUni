@@ -296,6 +296,218 @@ void main() {
     });
   });
 
+  group('spec 007 (D.7): the third action', () {
+    // D.7's real texts: "Open Settings", "Choose a file instead", "Not now".
+    AppConfirmSheet threeActions(AppLocalizations l10n) => AppConfirmSheet(
+      icon: AppIcons.logOut,
+      title: l10n.documentsCameraOffTitle,
+      body: l10n.documentsCameraOffPassportBody,
+      confirmLabel: l10n.documentsOpenSettings,
+      cancelLabel: l10n.documentsChooseFileInstead,
+      secondaryLabel: l10n.documentsNotNow,
+    );
+
+    testWidgets('a text-only button sits under the cancel button', (
+      tester,
+    ) async {
+      await pumpComponent(tester, (_) => threeActions(en), gutter: false);
+      final cancel = find.widgetWithText(
+        AppButton,
+        en.documentsChooseFileInstead,
+      );
+      final secondary = find.widgetWithText(AppButton, en.documentsNotNow);
+      expect(secondary, findsOneWidget);
+      expect(
+        tester.getTopLeft(secondary).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(cancel).dy),
+      );
+      // Text-only: nothing in it is filled, gradient-filled or outlined.
+      final boxes = tester.widgetList<DecoratedBox>(
+        find.descendant(of: secondary, matching: find.byType(DecoratedBox)),
+      );
+      expect(boxes, isNotEmpty);
+      for (final box in boxes) {
+        final decoration = box.decoration as ShapeDecoration;
+        expect(decoration.color, isNull);
+        expect(decoration.gradient, isNull);
+        expect(
+          (decoration.shape as OutlinedBorder).side,
+          BorderSide.none,
+        );
+      }
+    });
+
+    testWidgets('without a secondaryLabel there is no third action', (
+      tester,
+    ) async {
+      await pumpComponent(tester, (_) => _sheet(en), gutter: false);
+      expect(find.byType(AppButton), findsNWidgets(2));
+    });
+
+    Future<_ChoiceResult> showChoice(WidgetTester tester) async {
+      final result = _ChoiceResult();
+      await pumpComponent(
+        tester,
+        (context) => TextButton(
+          onPressed: () async {
+            result.outcome = (
+              await showAppConfirmChoiceSheet(
+                context,
+                icon: AppIcons.logOut,
+                title: en.documentsCameraOffTitle,
+                body: en.documentsCameraOffPassportBody,
+                confirmLabel: en.documentsOpenSettings,
+                cancelLabel: en.documentsChooseFileInstead,
+                secondaryLabel: en.documentsNotNow,
+              ),
+            );
+          },
+          child: const Text('open'),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppConfirmSheet), findsOneWidget);
+      return result;
+    }
+
+    for (final (label, choice) in [
+      ('documentsOpenSettings', AppConfirmChoice.confirm),
+      ('documentsChooseFileInstead', AppConfirmChoice.cancel),
+      ('documentsNotNow', AppConfirmChoice.secondary),
+    ]) {
+      testWidgets('the $label button returns ${choice.name}', (tester) async {
+        final result = await showChoice(tester);
+        final text = switch (choice) {
+          AppConfirmChoice.confirm => en.documentsOpenSettings,
+          AppConfirmChoice.cancel => en.documentsChooseFileInstead,
+          AppConfirmChoice.secondary => en.documentsNotNow,
+        };
+        await tester.tap(find.widgetWithText(AppButton, text));
+        await tester.pumpAndSettle();
+        expect(result.outcome, (choice,));
+        expect(find.byType(AppConfirmSheet), findsNothing);
+      });
+    }
+
+    testWidgets('a tap on the dimmed page returns null', (tester) async {
+      final result = await showChoice(tester);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(result.outcome, (null,));
+    });
+
+    testWidgets('a drag down returns null', (tester) async {
+      final result = await showChoice(tester);
+      await tester.fling(
+        find.text(en.documentsCameraOffTitle),
+        const Offset(0, 600),
+        2000,
+      );
+      await tester.pumpAndSettle();
+      expect(result.outcome, (null,));
+    });
+
+    testWidgets('back returns null', (tester) async {
+      final result = await showChoice(tester);
+      final navigator = tester.state<NavigatorState>(
+        find.byType(Navigator).first,
+      );
+      await navigator.maybePop();
+      await tester.pumpAndSettle();
+      expect(result.outcome, (null,));
+    });
+
+    testWidgets('showAppConfirmSheet is unchanged: true, false, null and no '
+        'third action', (tester) async {
+      Future<(bool?,)> openAndTap(String? buttonText) async {
+        (bool?,)? outcome;
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pumpComponent(
+          tester,
+          (context) => TextButton(
+            onPressed: () async {
+              outcome = (
+                await showAppConfirmSheet(
+                  context,
+                  icon: AppIcons.logOut,
+                  title: en.signOutSheetTitle,
+                  body: en.signOutSheetBody,
+                  confirmLabel: en.signOutConfirm,
+                  cancelLabel: en.signOutCancel,
+                ),
+              );
+            },
+            child: const Text('open'),
+          ),
+        );
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AppButton), findsNWidgets(2));
+        if (buttonText == null) {
+          await tester.tapAt(const Offset(10, 10));
+        } else {
+          await tester.tap(find.widgetWithText(AppButton, buttonText));
+        }
+        await tester.pumpAndSettle();
+        // Safe: the sheet has closed, so the callback has run.
+        return outcome!;
+      }
+
+      expect(await openAndTap(en.signOutConfirm), (true,));
+      expect(await openAndTap(en.signOutCancel), (false,));
+      expect(await openAndTap(null), (null,));
+    });
+
+    testWidgets('CTS: no overflow, 48 targets, every layout, both '
+        'languages', (tester) {
+      return forEachLayout(
+        tester,
+        (context) => threeActions(_l10nOf(context)),
+        gutter: false,
+        (layout) {
+          expectNoOverflow(tester);
+          expect(find.byType(AppButton), findsNWidgets(3));
+          expectMinTapTarget(
+            tester,
+            find.descendant(
+              of: find.byType(AppButton),
+              matching: find.byType(InteractiveSurface),
+            ),
+          );
+        },
+      );
+    });
+
+    testWidgets('the third action is announced as a button named by its '
+        'label', (tester) async {
+      final handle = tester.ensureSemantics();
+      await forEachLayout(
+        tester,
+        (context) => threeActions(_l10nOf(context)),
+        gutter: false,
+        (layout) {
+          expectLocalizedLabel(
+            tester,
+            find
+                .ancestor(
+                  of: find.text(
+                    layout.locale.languageCode == 'ar'
+                        ? AppLocalizationsAr().documentsNotNow
+                        : en.documentsNotNow,
+                  ),
+                  matching: find.byType(AppButton),
+                )
+                .first,
+            en: en.documentsNotNow,
+            ar: AppLocalizationsAr().documentsNotNow,
+          );
+        },
+      );
+      handle.dispose();
+    });
+  });
+
   testWidgets('CTS: no overflow, 48 targets, every layout', (tester) {
     return forEachLayout(
       tester,
@@ -337,4 +549,9 @@ void main() {
 /// What `showAppConfirmSheet` returned: null while the sheet is open.
 class _Result {
   (bool?,)? outcome;
+}
+
+/// What `showAppConfirmChoiceSheet` returned: null while the sheet is open.
+class _ChoiceResult {
+  (AppConfirmChoice?,)? outcome;
 }
