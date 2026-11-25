@@ -12,6 +12,7 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/applications/presentation/pages/applications_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_page.dart';
+import 'package:apply_uni_app/features/documents/presentation/widgets/documents_entry_row.dart';
 import 'package:apply_uni_app/features/saved/presentation/pages/saved_page.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -32,7 +33,8 @@ import 'package:go_router/go_router.dart';
 ///   G.5), and the [GuestProfilePage] on Profile (G.7; spec 005 US8);
 /// - Profile, signed in: [ProfileSignOutPage] until spec 010; its
 ///   "Change password" row pushes A.15 and shows "Password updated" when
-///   it comes back with a change (spec 004);
+///   it comes back with a change (spec 004), and its "My documents" row
+///   (spec 007 US4) pushes D.1 over the shell's `DocumentsSummaryCubit`;
 /// - otherwise (no session on the first build, which the guard is already
 ///   leaving) the placeholder.
 ///
@@ -78,6 +80,13 @@ class TabRootPage extends StatelessWidget {
             flavor: flavor,
             errorReporter: errorReporter,
             onChangePassword: () => unawaited(_changePassword(context)),
+            // Its cubit is the shell's (app_router.dart); the row loads it
+            // when it first builds, so only a signed-in Profile asks.
+            documentsEntry: DocumentsEntryRow(
+              onOpen: () => unawaited(
+                context.push<void>(AppRoutes.documentsPath),
+              ),
+            ),
           ),
         // Its cubit is the shell's (app_router.dart), where F.2's bar reads it.
         Authenticated() when tab == AppTab.saved => const SavedPage(),

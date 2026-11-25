@@ -2,6 +2,8 @@ import 'package:apply_uni_app/app/di/documents_dependencies.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/network/api_client.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
 import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
@@ -10,10 +12,16 @@ import 'package:apply_uni_app/features/documents/data/models/documents_mine_mode
 import 'package:apply_uni_app/features/documents/data/repositories/documents_repository_impl.dart';
 import 'package:apply_uni_app/features/documents/domain/repositories/documents_repository.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/watch_documents_status_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/watch_uploads_usecase.dart';
+import 'package:apply_uni_app/features/documents/presentation/bloc/documents_cubit.dart';
+import 'package:apply_uni_app/features/documents/presentation/bloc/documents_summary_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../helpers/mocks.dart';
 
 class _MockApiClient extends Mock implements ApiClient {}
 
@@ -42,6 +50,18 @@ void main() {
     client = _MockApiClient();
     when(mineCall).thenAnswer((_) async => const DocumentsMineModel());
     locator.registerLazySingleton<ApiClient>(() => client);
+    // The documents cubit watches the connection: a scripted service, so
+    // no platform channel is touched.
+    final connectivity = MockConnectivityService();
+    when(
+      () => connectivity.onStatusChanged,
+    ).thenAnswer((_) => const Stream<ConnectivityStatus>.empty());
+    when(
+      connectivity.currentStatus,
+    ).thenAnswer((_) async => ConnectivityStatus.online);
+    await locator.unregister<ConnectivityService>();
+    locator.registerLazySingleton<ConnectivityService>(() => connectivity);
+    registerConnectivityDependencies(locator);
     registerDocumentsDependencies(locator);
   });
 
@@ -72,6 +92,33 @@ void main() {
       ),
       isTrue,
     );
+  });
+
+  test('the watch use cases are one instance each, over the repository', () {
+    expect(
+      identical(
+        locator<WatchDocumentsStatusUseCase>(),
+        locator<WatchDocumentsStatusUseCase>(),
+      ),
+      isTrue,
+    );
+    expect(
+      identical(locator<WatchUploadsUseCase>(), locator<WatchUploadsUseCase>()),
+      isTrue,
+    );
+  });
+
+  test('the cubits are new each time, and ask for nothing when made', () {
+    final documents = locator<DocumentsCubit>();
+    final summary = locator<DocumentsSummaryCubit>();
+    addTearDown(documents.close);
+    addTearDown(summary.close);
+
+    expect(identical(documents, locator<DocumentsCubit>()), isFalse);
+    expect(identical(summary, locator<DocumentsSummaryCubit>()), isFalse);
+    expect(summary.state, const DocumentsSummaryState.unknown());
+    expect(documents.state, const DocumentsState.loading());
+    verifyNever(mineCall);
   });
 
   test('the use case reads the repository, which keeps the status for the '

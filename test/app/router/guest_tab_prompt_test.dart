@@ -13,6 +13,7 @@ import 'package:apply_uni_app/features/applications/presentation/bloc/applicatio
 import 'package:apply_uni_app/features/applications/presentation/pages/applications_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_page.dart';
+import 'package:apply_uni_app/features/documents/presentation/bloc/documents_summary_cubit.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +25,7 @@ import '../../features/auth/auth_samples.dart';
 import '../../features/auth/presentation/pages/auth_page_harness.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/no_applications.dart';
+import '../../helpers/no_documents.dart';
 import '../../helpers/pump_app.dart';
 
 /// The guest tabs with a prompt: Saved (G.4) and Applications (G.5).
@@ -87,6 +89,11 @@ void main() {
           // lazy, so a guest never makes it.
           BlocProvider<ApplicationsCubit>(
             create: (_) => noApplicationsCubit(),
+          ),
+          // Likewise for a signed-in Profile's "My documents" row (spec 007
+          // US4).
+          BlocProvider<DocumentsSummaryCubit>(
+            create: (_) => noDocumentsCubit(),
           ),
         ],
         child: app,

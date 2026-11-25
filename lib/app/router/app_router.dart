@@ -9,6 +9,7 @@ import 'package:apply_uni_app/app/router/apply_routes.dart';
 import 'package:apply_uni_app/app/router/auth_routes.dart';
 import 'package:apply_uni_app/app/router/catalogue_routes.dart';
 import 'package:apply_uni_app/app/router/dev_routes.dart';
+import 'package:apply_uni_app/app/router/documents_routes.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/app/router/route_guard.dart';
 import 'package:apply_uni_app/app/router/saved_pick_bottom.dart';
@@ -21,6 +22,7 @@ import 'package:apply_uni_app/features/applications/presentation/bloc/applicatio
 import 'package:apply_uni_app/features/apply/presentation/bloc/selection_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/selection_bar.dart';
 import 'package:apply_uni_app/features/compare/presentation/bloc/compare_picks_cubit.dart';
+import 'package:apply_uni_app/features/documents/presentation/bloc/documents_summary_cubit.dart';
 import 'package:apply_uni_app/features/not_found/presentation/pages/not_found_page.dart';
 import 'package:apply_uni_app/features/saved/presentation/bloc/saved_cubit.dart';
 import 'package:flutter/widgets.dart';
@@ -131,6 +133,14 @@ abstract final class AppRouter {
               BlocProvider<ApplicationsCubit>(
                 create: (_) => sl<ApplicationsCubit>(),
               ),
+              // The summary line of Profile's "My documents" row (spec 007
+              // US4). Lazy, and read only by that row on a signed-in
+              // Profile, so a guest never makes it (nor its
+              // `Documents/mine` request). It does not load here: the row
+              // loads it once in its `initState`.
+              BlocProvider<DocumentsSummaryCubit>(
+                create: (_) => sl<DocumentsSummaryCubit>(),
+              ),
               // Runs F.2's "Compare {n} programmes" for the bar above; the
               // Saved feature never meets compare. Created when first used.
               BlocProvider<ComparePicksCubit>(
@@ -190,6 +200,9 @@ abstract final class AppRouter {
         // The application form, Review and Sent (spec 006): top level, on
         // the root navigator, account-only by default.
         ...ApplyRoutes.rootRoutes(),
+        // My documents (spec 007): top level, on the root navigator,
+        // account-only by default.
+        ...DocumentsRoutes.rootRoutes(),
         // Top level, on the root navigator, so they cover the tab bar.
         ...?dev?.routes,
       ],

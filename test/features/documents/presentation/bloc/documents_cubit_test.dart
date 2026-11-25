@@ -1,0 +1,616 @@
+import 'dart:async';
+
+import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
+import 'package:apply_uni_app/core/connectivity/get_connectivity_status_usecase.dart';
+import 'package:apply_uni_app/core/connectivity/watch_connectivity_usecase.dart';
+import 'package:apply_uni_app/core/error/failures.dart';
+import 'package:apply_uni_app/core/usecase/usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/stored_document.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/upload_job.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/watch_documents_status_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/watch_uploads_usecase.dart';
+import 'package:apply_uni_app/features/documents/presentation/bloc/documents_cubit.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockGetStatus extends Mock implements GetDocumentsStatusUseCase {}
+
+class _MockWatchStatus extends Mock implements WatchDocumentsStatusUseCase {}
+
+class _MockWatchUploads extends Mock implements WatchUploadsUseCase {}
+
+class _MockWatchConnectivity extends Mock implements WatchConnectivityUseCase {}
+
+class _MockGetConnectivity extends Mock
+    implements GetConnectivityStatusUseCase {}
+
+const _secretPassport = 'secret-passport.jpg';
+const _secretAttachment = 'secret-attachment.pdf';
+
+const _passport = StoredDocument(
+  type: DocumentType.passport,
+  fileName: _secretPassport,
+  kind: FileKind.jpg,
+);
+const _attachment = StoredDocument(
+  type: DocumentType.attachment,
+  fileName: _secretAttachment,
+  kind: FileKind.pdf,
+);
+const _none = DocumentsStatus(complete: false);
+const _onlyPassport = DocumentsStatus(passport: _passport, complete: false);
+const _both = DocumentsStatus(
+  passport: _passport,
+  attachment: _attachment,
+  complete: true,
+);
+
+const _job = UploadJob(
+  type: DocumentType.passport,
+  fileName: 'new-passport.png',
+  state: UploadJobUploading(),
+  progress: 0.4,
+);
+
+void main() {
+  late _MockGetStatus getStatus;
+  late _MockWatchStatus watchStatus;
+  late _MockWatchUploads watchUploads;
+  late _MockWatchConnectivity watchConnectivity;
+  late _MockGetConnectivity getConnectivity;
+  late StreamController<DocumentsStatus> statusChanges;
+  late StreamController<Map<DocumentType, UploadJob>> uploads;
+  late StreamController<ConnectivityStatus> connection;
+  late DocumentsCubit cubit;
+
+  void answer(Either<Failure, DocumentsStatus> result) =>
+      when(() => getStatus(any())).thenAnswer((_) async => result);
+
+  void online({bool value = true}) =>
+      when(() => getConnectivity(any())).thenAnswer(
+        (_) async => Right(
+          value ? ConnectivityStatus.online : ConnectivityStatus.offline,
+        ),
+      );
+
+  DocumentsCubit build() => DocumentsCubit(
+    getStatus: getStatus,
+    watchStatus: watchStatus,
+    watchUploads: watchUploads,
+    watchConnectivity: watchConnectivity,
+    getConnectivity: getConnectivity,
+  );
+
+  List<DocumentsState> record() {
+    final states = <DocumentsState>[];
+    cubit.stream.listen(states.add);
+    return states;
+  }
+
+  DocumentsLoaded loaded(DocumentsState state) =>
+      state is DocumentsLoaded ? state : fail('expected loaded: $state');
+
+  setUpAll(() {
+    registerFallbackValue(const GetDocumentsStatusParams());
+    registerFallbackValue(const NoParams());
+  });
+
+  setUp(() {
+    getStatus = _MockGetStatus();
+    watchStatus = _MockWatchStatus();
+    watchUploads = _MockWatchUploads();
+    watchConnectivity = _MockWatchConnectivity();
+    getConnectivity = _MockGetConnectivity();
+    statusChanges = StreamController<DocumentsStatus>.broadcast();
+    uploads = StreamController<Map<DocumentType, UploadJob>>.broadcast();
+    connection = StreamController<ConnectivityStatus>.broadcast();
+    when(() => watchStatus(any())).thenAnswer((_) => statusChanges.stream);
+    when(() => watchUploads(any())).thenAnswer((_) => uploads.stream);
+    when(() => watchConnectivity(any())).thenAnswer((_) => connection.stream);
+    online();
+    cubit = build();
+  });
+
+  tearDown(() async {
+    await cubit.close();
+    await statusChanges.close();
+    await uploads.close();
+    await connection.close();
+  });
+
+  group('load', () {
+    test('starts in loading and asks for nothing', () {
+      expect(cubit.state, const DocumentsState.loading());
+      verifyNever(() => getStatus(any()));
+    });
+
+    test('loading → loaded with both documents', () async {
+      answer(const Right(_both));
+      final states = record();
+
+      await cubit.load();
+      await pumpEventQueue();
+
+      expect(states, [
+        const DocumentsState.loading(),
+        const DocumentsState.loaded(status: _both),
+      ]);
+      expect(loaded(cubit.state).isEmpty, isFalse);
+      verify(() => getStatus(const GetDocumentsStatusParams())).called(1);
+    });
+
+    test('both slots empty → loaded, and D.10 (isEmpty)', () async {
+      answer(const Right(_none));
+
+      await cubit.load();
+
+      expect(loaded(cubit.state).isEmpty, isTrue);
+    });
+
+    test('one slot filled → not empty', () async {
+      answer(const Right(_onlyPassport));
+
+      await cubit.load();
+
+      expect(loaded(cubit.state).isEmpty, isFalse);
+    });
+
+    test('empty slots with an upload in progress → not empty', () async {
+      answer(const Right(_none));
+      await cubit.load();
+
+      uploads.add({DocumentType.passport: _job});
+      await pumpEventQueue();
+
+      expect(loaded(cubit.state).isEmpty, isFalse);
+    });
+
+    test('a server error → failure', () async {
+      answer(const Left(Failure.server(statusCode: 500)));
+      final states = record();
+
+      await cubit.load();
+      await pumpEventQueue();
+
+      expect(states, [
+        const DocumentsState.loading(),
+        const DocumentsState.failure(Failure.server(statusCode: 500)),
+      ]);
+    });
+
+    test('a 404 (prod has no documents service) → failure', () async {
+      answer(const Left(Failure.server(statusCode: 404)));
+      final states = record();
+
+      await cubit.load();
+      await pumpEventQueue();
+
+      expect(
+        states.last,
+        const DocumentsState.failure(Failure.server(statusCode: 404)),
+      );
+    });
+
+    test('a timeout is an error with Try again, not offline', () async {
+      answer(const Left(Failure.timeout()));
+
+      await cubit.load();
+
+      expect(cubit.state, const DocumentsState.failure(Failure.timeout()));
+    });
+
+    test('a NetworkFailure → offline', () async {
+      answer(const Left(Failure.network()));
+      final states = record();
+
+      await cubit.load();
+      await pumpEventQueue();
+
+      expect(states, [
+        const DocumentsState.loading(),
+        const DocumentsState.offline(),
+      ]);
+    });
+
+    test(
+      'offline by the connectivity check → offline, with no request',
+      () async {
+        online(value: false);
+        answer(const Right(_both));
+        final states = record();
+
+        await cubit.load();
+        await pumpEventQueue();
+
+        expect(states, [
+          const DocumentsState.loading(),
+          const DocumentsState.offline(),
+        ]);
+        verifyNever(() => getStatus(any()));
+      },
+    );
+
+    test('a connectivity check that fails is read as online', () async {
+      when(
+        () => getConnectivity(any()),
+      ).thenAnswer((_) async => const Left(Failure.unknown()));
+      answer(const Right(_both));
+
+      await cubit.load();
+
+      expect(cubit.state, isA<DocumentsLoaded>());
+    });
+
+    test('a 401 shows no error state: the session flow signs out', () async {
+      answer(const Left(Failure.unauthorized()));
+      final states = record();
+
+      await cubit.load();
+      await pumpEventQueue();
+
+      expect(states, [const DocumentsState.loading()]);
+      expect(cubit.state, const DocumentsState.loading());
+    });
+
+    test('always passes through loading, so a list from before is never '
+        'shown again', () async {
+      answer(const Right(_both));
+      await cubit.load();
+
+      final reply = Completer<Either<Failure, DocumentsStatus>>();
+      when(() => getStatus(any())).thenAnswer((_) => reply.future);
+      final states = record();
+      unawaited(cubit.load());
+      await pumpEventQueue();
+
+      expect(states, [const DocumentsState.loading()]);
+      reply.complete(const Right(_none));
+      await pumpEventQueue();
+      expect(loaded(cubit.state).status, _none);
+    });
+
+    test('Try again after a failure loads again', () async {
+      answer(const Left(Failure.server(statusCode: 500)));
+      await cubit.load();
+      answer(const Right(_both));
+
+      await cubit.load();
+
+      expect(loaded(cubit.state).status, _both);
+    });
+
+    test('a late answer of an older load is dropped', () async {
+      final first = Completer<Either<Failure, DocumentsStatus>>();
+      when(() => getStatus(any())).thenAnswer((_) => first.future);
+      unawaited(cubit.load());
+      await pumpEventQueue();
+
+      answer(const Right(_onlyPassport));
+      await cubit.load();
+      first.complete(const Right(_both));
+      await pumpEventQueue();
+
+      expect(loaded(cubit.state).status, _onlyPassport);
+    });
+  });
+
+  group('refresh', () {
+    Future<void> showList() async {
+      answer(const Right(_onlyPassport));
+      await cubit.load();
+    }
+
+    test('keeps the list during the request, then replaces it', () async {
+      await showList();
+      final reply = Completer<Either<Failure, DocumentsStatus>>();
+      when(() => getStatus(any())).thenAnswer((_) => reply.future);
+      final states = record();
+
+      final done = cubit.refresh();
+      await pumpEventQueue();
+
+      expect(states, isEmpty);
+      expect(loaded(cubit.state).status, _onlyPassport);
+      verify(
+        () => getStatus(const GetDocumentsStatusParams(refresh: true)),
+      ).called(1);
+
+      reply.complete(const Right(_both));
+      await done;
+      await pumpEventQueue();
+
+      expect(loaded(cubit.state).status, _both);
+      expect(states, hasLength(1));
+    });
+
+    test('a failed refresh keeps the list as it was', () async {
+      await showList();
+      answer(const Left(Failure.server(statusCode: 500)));
+      final states = record();
+
+      await cubit.refresh();
+      await pumpEventQueue();
+
+      expect(states, isEmpty);
+      expect(loaded(cubit.state).status, _onlyPassport);
+    });
+
+    test(
+      'a refresh with no connection keeps the list and asks nothing',
+      () async {
+        await showList();
+        clearInteractions(getStatus);
+        online(value: false);
+
+        await cubit.refresh();
+
+        expect(loaded(cubit.state).status, _onlyPassport);
+        verifyNever(() => getStatus(any()));
+      },
+    );
+
+    test('a refresh answered 401 keeps the list', () async {
+      await showList();
+      answer(const Left(Failure.unauthorized()));
+
+      await cubit.refresh();
+
+      expect(loaded(cubit.state).status, _onlyPassport);
+    });
+
+    test('an empty list is a list: refresh keeps it too', () async {
+      answer(const Right(_none));
+      await cubit.load();
+      answer(const Right(_both));
+      final states = record();
+
+      await cubit.refresh();
+      await pumpEventQueue();
+
+      expect(states, [const DocumentsState.loaded(status: _both)]);
+    });
+
+    test(
+      'with no list yet it loads, and asks the server (refresh: true)',
+      () async {
+        answer(const Left(Failure.server(statusCode: 500)));
+        await cubit.load();
+        clearInteractions(getStatus);
+        answer(const Right(_both));
+        final states = record();
+
+        await cubit.refresh();
+        await pumpEventQueue();
+
+        expect(states, [
+          const DocumentsState.loading(),
+          const DocumentsState.loaded(status: _both),
+        ]);
+        verify(
+          () => getStatus(const GetDocumentsStatusParams(refresh: true)),
+        ).called(1);
+      },
+    );
+
+    test('with no list and no connection it shows offline', () async {
+      answer(const Left(Failure.network()));
+      await cubit.load();
+      online(value: false);
+
+      await cubit.refresh();
+
+      expect(cubit.state, const DocumentsState.offline());
+    });
+
+    test('a late answer of a refresh is dropped by a newer load', () async {
+      await showList();
+      final slow = Completer<Either<Failure, DocumentsStatus>>();
+      when(() => getStatus(any())).thenAnswer((_) => slow.future);
+      final done = cubit.refresh();
+      await pumpEventQueue();
+
+      answer(const Right(_none));
+      await cubit.load();
+      slow.complete(const Right(_both));
+      await done;
+
+      expect(loaded(cubit.state).status, _none);
+    });
+  });
+
+  group('statusChanges', () {
+    test('a new status replaces the list of a loaded state', () async {
+      answer(const Right(_onlyPassport));
+      await cubit.load();
+
+      statusChanges.add(_both);
+      await pumpEventQueue();
+
+      expect(loaded(cubit.state).status, _both);
+    });
+
+    test('is ignored while loading', () async {
+      final reply = Completer<Either<Failure, DocumentsStatus>>();
+      when(() => getStatus(any())).thenAnswer((_) => reply.future);
+      unawaited(cubit.load());
+      await pumpEventQueue();
+
+      statusChanges.add(_both);
+      await pumpEventQueue();
+
+      expect(cubit.state, const DocumentsState.loading());
+    });
+
+    test('is ignored before the first load', () async {
+      statusChanges.add(_both);
+      await pumpEventQueue();
+
+      expect(cubit.state, const DocumentsState.loading());
+    });
+
+    test('shows the list instead of an error', () async {
+      answer(const Left(Failure.server(statusCode: 500)));
+      await cubit.load();
+
+      statusChanges.add(_both);
+      await pumpEventQueue();
+
+      expect(loaded(cubit.state).status, _both);
+    });
+
+    test('shows the list instead of the offline state', () async {
+      answer(const Left(Failure.network()));
+      await cubit.load();
+
+      statusChanges.add(_both);
+      await pumpEventQueue();
+
+      expect(loaded(cubit.state).status, _both);
+    });
+
+    test('keeps the uploads and the connection of the list', () async {
+      answer(const Right(_none));
+      await cubit.load();
+      uploads.add({DocumentType.passport: _job});
+      connection.add(ConnectivityStatus.offline);
+      await pumpEventQueue();
+
+      statusChanges.add(_onlyPassport);
+      await pumpEventQueue();
+
+      expect(loaded(cubit.state).uploads, {DocumentType.passport: _job});
+      expect(loaded(cubit.state).offline, isTrue);
+    });
+  });
+
+  group('connectivity', () {
+    test('flips the offline flag of a loaded list, with no reload', () async {
+      answer(const Right(_both));
+      await cubit.load();
+      clearInteractions(getStatus);
+      expect(loaded(cubit.state).offline, isFalse);
+
+      connection.add(ConnectivityStatus.offline);
+      await pumpEventQueue();
+      expect(loaded(cubit.state).offline, isTrue);
+      expect(loaded(cubit.state).status, _both);
+
+      connection.add(ConnectivityStatus.online);
+      await pumpEventQueue();
+      expect(loaded(cubit.state).offline, isFalse);
+      verifyNever(() => getStatus(any()));
+    });
+
+    test('a change before the list shows is applied when it does', () async {
+      connection.add(ConnectivityStatus.offline);
+      await pumpEventQueue();
+      answer(const Right(_both));
+
+      await cubit.load();
+
+      expect(loaded(cubit.state).offline, isTrue);
+    });
+
+    test('does not move offline, failure or loading to anything', () async {
+      answer(const Left(Failure.network()));
+      await cubit.load();
+
+      connection.add(ConnectivityStatus.online);
+      await pumpEventQueue();
+
+      expect(cubit.state, const DocumentsState.offline());
+    });
+  });
+
+  group('uploads', () {
+    test('the stream feeds the uploads of a loaded list', () async {
+      answer(const Right(_both));
+      await cubit.load();
+      expect(loaded(cubit.state).uploads, isEmpty);
+
+      uploads.add({DocumentType.passport: _job});
+      await pumpEventQueue();
+      expect(loaded(cubit.state).uploads, {DocumentType.passport: _job});
+
+      uploads.add(const {});
+      await pumpEventQueue();
+      expect(loaded(cubit.state).uploads, isEmpty);
+    });
+
+    test('uploads seen before the list shows are in it when it does', () async {
+      uploads.add({DocumentType.passport: _job});
+      await pumpEventQueue();
+      answer(const Right(_none));
+
+      await cubit.load();
+
+      expect(loaded(cubit.state).uploads, {DocumentType.passport: _job});
+    });
+
+    test('the stub use case emits an empty map once (until T041)', () async {
+      expect(
+        await const WatchUploadsUseCase()(const NoParams()).toList(),
+        [const <DocumentType, UploadJob>{}],
+      );
+    });
+  });
+
+  group('close', () {
+    test('cancels the three streams', () async {
+      await cubit.close();
+
+      expect(statusChanges.hasListener, isFalse);
+      expect(uploads.hasListener, isFalse);
+      expect(connection.hasListener, isFalse);
+    });
+
+    test('emits nothing after close, even when an answer is late', () async {
+      final reply = Completer<Either<Failure, DocumentsStatus>>();
+      when(() => getStatus(any())).thenAnswer((_) => reply.future);
+      final states = record();
+      unawaited(cubit.load());
+      await pumpEventQueue();
+
+      await cubit.close();
+      reply.complete(const Right(_both));
+      await pumpEventQueue();
+
+      expect(states, [const DocumentsState.loading()]);
+    });
+
+    test('a refresh answered after close emits nothing', () async {
+      answer(const Right(_onlyPassport));
+      await cubit.load();
+      final reply = Completer<Either<Failure, DocumentsStatus>>();
+      when(() => getStatus(any())).thenAnswer((_) => reply.future);
+      final done = cubit.refresh();
+      await pumpEventQueue();
+
+      await cubit.close();
+      reply.complete(const Right(_both));
+      await done;
+
+      expect(cubit.isClosed, isTrue);
+    });
+  });
+
+  group('privacy', () {
+    test('a state prints no file name', () async {
+      answer(const Right(_both));
+      await cubit.load();
+      uploads.add({DocumentType.passport: _job});
+      await pumpEventQueue();
+
+      final text = cubit.state.toString();
+
+      expect(text, isNot(contains(_secretPassport)));
+      expect(text, isNot(contains(_secretAttachment)));
+      expect(text, isNot(contains('new-passport.png')));
+    });
+  });
+}

@@ -270,6 +270,30 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets("a semanticLabel leads the tappable row's announcement", (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpComponent(
+        tester,
+        (context) => AppFileRow.stored(
+          name: _name,
+          kind: AppFileKind.pdf,
+          onTap: () {},
+          semanticLabel: 'Open $_name',
+        ),
+      );
+      final node = tester.getSemantics(
+        find.descendant(
+          of: find.byType(AppFileRow),
+          matching: find.byType(InteractiveSurface),
+        ),
+      );
+      expect(node.label, startsWith('Open $_name'));
+      expect(node, containsSemantics(hasTapAction: true));
+      semantics.dispose();
+    });
+
     testWidgets('the trash is a 48 x 48 target at every size and scale', (
       tester,
     ) async {

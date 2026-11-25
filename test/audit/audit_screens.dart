@@ -29,6 +29,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_explore.dart';
 import '../helpers/mocks.dart';
+import '../helpers/no_documents.dart';
 import '../helpers/pump_app.dart';
 
 /// One size, text scale and language a screen is audited at.
@@ -59,6 +60,7 @@ void registerAuditServices() {
   );
   sl.registerFactory<ConnectivityCubit>(() => cubit);
   registerFakeExplore();
+  registerNoDocuments();
 }
 
 /// Undoes [registerAuditServices].

@@ -42,6 +42,7 @@ void main() {
     Student student = sampleStudent,
     Flavor flavor = Flavor.dev,
     bool isRelease = false,
+    Widget? documentsEntry,
   }) {
     final auth = testAuthBloc(
       AuthState.authenticated(student: student),
@@ -64,6 +65,7 @@ void main() {
         flavor: flavor,
         errorReporter: MockErrorReporter(),
         onChangePassword: () => changePasswords++,
+        documentsEntry: documentsEntry,
         isRelease: isRelease,
       ),
     );
@@ -204,6 +206,66 @@ void main() {
       });
     });
   }
+
+  group('documentsEntry (spec 007, D.14)', () {
+    const entryKey = Key('documents-entry');
+    // A stand-in card: the slot is any widget, and auth knows no more.
+    const entry = SizedBox(key: entryKey, height: 56, child: Text('Slot'));
+
+    for (final lang in authLocales) {
+      testWidgets('(${lang.languageCode}) sits after the account card and '
+          'before Change password and Sign out', (tester) async {
+        final l10n = _l10n(lang);
+        await pumpAuthPage(
+          tester,
+          page(documentsEntry: entry),
+          locale: lang,
+        );
+        expect(tester.takeException(), isNull);
+
+        final name = '${sampleStudent.firstName} ${sampleStudent.lastName}';
+        final identity = tester.getRect(
+          find.ancestor(
+            of: find.text(isolate(name)),
+            matching: find.byType(AppListCard),
+          ),
+        );
+        final slot = tester.getRect(find.byKey(entryKey));
+        final actions = tester.getRect(
+          find.ancestor(
+            of: find.text(isolate(l10n.profileSignOut)),
+            matching: find.byType(AppListCard),
+          ),
+        );
+        expect(slot.top, greaterThanOrEqualTo(identity.bottom));
+        expect(slot.bottom, lessThanOrEqualTo(actions.top));
+        expect(
+          slot.top - identity.bottom,
+          closeTo(actions.top - slot.bottom, 0.01),
+          reason: 'the same gap above and below the slot',
+        );
+        expectVisible(tester, find.byKey(entryKey));
+        expectVisible(tester, signOutRow(l10n));
+      });
+    }
+
+    testWidgets('with no identity card it still comes first', (tester) async {
+      await pumpAuthPage(
+        tester,
+        page(student: Student.empty, documentsEntry: entry),
+      );
+      expect(
+        tester.getRect(find.byKey(entryKey)).top,
+        lessThan(tester.getRect(changePasswordRow(AppLocalizationsEn())).top),
+      );
+    });
+
+    testWidgets('absent: the page is as before', (tester) async {
+      await pumpAuthPage(tester, page());
+      expect(find.byKey(entryKey), findsNothing);
+      expect(find.byType(AppListCard), findsNWidgets(2));
+    });
+  });
 
   group('the sheet (en)', () {
     final l10n = AppLocalizationsEn();

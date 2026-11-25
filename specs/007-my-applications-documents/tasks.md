@@ -732,7 +732,7 @@ Attachment row; D.10–D.13; pull to refresh.
 **Independent Test**: an account with both documents → Profile reads "Passport · Attachment" →
 D.1 with both groups. New account → D.10. Offline → D.13, with upload and delete disabled.
 
-- [ ] T033 [US4] Add `DocumentsCubit` + freezed `DocumentsState` in
+- [X] T033 [US4] Add `DocumentsCubit` + freezed `DocumentsState` in
   `lib/features/documents/presentation/bloc/` (DM §2.4).
   - States: `loading` · `loaded(status, uploads: Map<DocumentType, UploadJob>, offline: bool)` ·
     `failure(Failure)` · `offline`.
@@ -745,7 +745,7 @@ D.1 with both groups. New account → D.10. Offline → D.13, with upload and de
   - D.10 = loaded with both slots empty and no uploads.
   - Test: `test/features/documents/presentation/bloc/documents_cubit_test.dart`.
 
-- [ ] T034 [P] [US4] Add `DocumentGroup` in
+- [X] T034 [P] [US4] Add `DocumentGroup` in
   `lib/features/documents/presentation/widgets/document_group.dart`.
   - The group label (Passport / Attachment), then an `AppListCard` with one `AppFileRow.stored`:
     - kind icon from `FileKind` (unknown → generic);
@@ -756,7 +756,7 @@ D.1 with both groups. New account → D.10. Offline → D.13, with upload and de
   - Test: `test/features/documents/presentation/widgets/document_group_test.dart` (PTS; unknown
     kind; no date; offline trash disabled).
 
-- [ ] T035 [US4] Add `DocumentsPage` in `lib/features/documents/presentation/pages/documents_page.dart`.
+- [X] T035 [US4] Add `DocumentsPage` in `lib/features/documents/presentation/pages/documents_page.dart`.
   - **D.1**:
     - a back app bar "My documents";
     - the Passport group, then the Attachment group;
@@ -768,7 +768,7 @@ D.1 with both groups. New account → D.10. Offline → D.13, with upload and de
   - Test: `test/features/documents/presentation/pages/documents_page_test.dart` (PTS; every state;
     pull to refresh; upload disabled offline).
 
-- [ ] T036 [US4] Add the Profile row (RT §2, R12).
+- [X] T036 [US4] Add the Profile row (RT §2, R12).
   - `ProfileSignOutPage` gains `Widget? documentsEntry`, placed between the account card and Sign
     out (D.14). Auth imports nothing from documents.
   - Add `DocumentsSummaryCubit` (`unknown` · `known(status)`), which reads `getStatus` and
@@ -785,7 +785,7 @@ D.1 with both groups. New account → D.10. Offline → D.13, with upload and de
     - `documents_summary_cubit_test.dart`;
     - `documents_entry_row_test.dart` (PTS; each summary).
 
-- [ ] T037 [US4] Add the routes and wiring.
+- [X] T037 [US4] Add the routes and wiring.
   - New `lib/app/router/documents_routes.dart`: `/documents` as a root full-screen route outside
     the shell. Its builder creates `getIt<DocumentsCubit>()..load()`; `onUpload` is a no-op until
     T046.
@@ -797,6 +797,34 @@ D.1 with both groups. New account → D.10. Offline → D.13, with upload and de
   - Register the cubits in `documents_dependencies.dart`; register the route in `app_router.dart`.
   - Tests: `test/app/router/documents_routes_test.dart` (signed in → D.1; the Profile row pushes
     `/documents`; back → Profile); extend `tab_root_page_test.dart`.
+
+- Phase 5 notes (2026-11-25):
+  - **`DocumentsCubit`:**
+    - The offline, failure and 401 handling mirrors `ApplicationsCubit`; a 404 (prod has no documents service) is D.12.
+    - A pull with no list asks the server (`refresh: true`). A failed pull keeps the list, with no message.
+    - A new status from `statusChanges` also moves `failure` or `offline` to the list. It is ignored while loading.
+    - Connectivity only sets `offline` on a list, which disables upload and delete. Coming back online doesn't reload.
+    - `WatchUploadsUseCase` is a stub (`Stream.value({})`) with `TODO(T041)`.
+  - **The page:**
+    - `onOpen` and `onDelete` are optional. Null means no tap and no trash, and the route passes null until T058 and T061.
+    - `onUpload` is a no-op until T046.
+    - The list, D.10, D.11, D.12 and D.13 are built as listed; D.13 keeps a disabled Upload in the bottom bar.
+  - **Added in shared code:**
+    - `WatchDocumentsStatusUseCase`, over `statusChanges`.
+    - `AppFileRow.stored` gains an optional `semanticLabel` ("Open {name}"), and the components contract is updated.
+    - D.11's skeleton fractions in `AppSkeletonFractions`.
+  - **The Profile row:**
+    - `ProfileSignOutPage.documentsEntry` sits between the account card and the Change password / Sign out card.
+    - `DocumentsSummaryCubit` (`unknown` · `known`) is lazy in the shell and loaded by the row's `initState`. It follows `statusChanges`, and a failed read shows the title alone.
+    - Summaries are worked out from `status.missing`.
+  - **The route:**
+    - `/documents` is a top-level route (root navigator, its own `ConnectivityCubit`), account-only through the existing `accessOf`.
+    - A guest gets no row and no `DocumentsSummaryCubit`.
+    - The shell and Profile test harnesses register `test/helpers/no_documents.dart`.
+  - **Frame calls** are recorded for T072 in contracts/shared-components.md: one file per type (singular labels, no counter, no size), the 15 MB note, the folder icon, no highlight border on D.14, and the start-aligned title.
+  - **Known gap for T065:** a screen reader announces the file name twice on a tappable row: once in "Open {name}" and once in the row's own texts.
+  - **Full checks:** analyze, format and tokens are clean; 8151 tests and 10 goldens pass. D.1 and D.10 were rendered in EN and AR and compared with the frames.
+  - **Not done yet:** QS 3 on dev, which needs Maro's approval for an account.
 
 **Checkpoint**: US4 passes; QS 3 on dev with Maro's account or a throwaway (T071).
 

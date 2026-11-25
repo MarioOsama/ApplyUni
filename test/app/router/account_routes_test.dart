@@ -29,6 +29,7 @@ import '../../features/auth/recovery_test_setup.dart';
 import '../../features/auth/sign_in_test_setup.dart';
 import '../../helpers/fake_explore.dart';
 import '../../helpers/mocks.dart';
+import '../../helpers/no_documents.dart';
 import '../../helpers/pump_app.dart';
 
 /// Change password's route (T040) and the Profile row that opens it
@@ -49,6 +50,7 @@ void main() {
     );
     sl.registerFactory<ConnectivityCubit>(() => connectivity);
     registerFakeExplore();
+    registerNoDocuments();
     addTearDown(() => sl.unregister<ConnectivityCubit>());
     addTearDown(unregisterFakeExplore);
     registerFakeSignIn(sl);

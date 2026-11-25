@@ -24,6 +24,7 @@ import '../features/saved/saved_samples.dart';
 import '../helpers/fake_explore.dart';
 import '../helpers/mocks.dart';
 import '../helpers/no_applications.dart';
+import '../helpers/no_documents.dart';
 import '../helpers/no_saved.dart';
 import '../helpers/pump_app.dart';
 
@@ -256,6 +257,7 @@ void main() {
     // The router's shell reads it from the service locator.
     sl.registerFactory<ConnectivityCubit>(() => connectivityCubit);
     registerFakeExplore();
+    registerNoDocuments();
     // The Saved tab shows a list, so its rows and Compare are checked.
     registerNoSaved(null, [
       SavedSamples.row(1),

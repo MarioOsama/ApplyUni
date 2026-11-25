@@ -54,7 +54,9 @@ class AppFileRow extends StatelessWidget implements AppListCardRow {
   /// trash button to delete it.
   ///
   /// [meta] is the second line, such as "JPG · 8 October 2026", or null for
-  /// none. [onTap] opens the preview; null makes the row plain content. See
+  /// none. [onTap] opens the preview; null makes the row plain content.
+  /// [semanticLabel] is what a screen reader announces for the tappable
+  /// row, such as "Open passport.jpg"; it is used only with [onTap]. See
   /// the class doc for the trash rule.
   const AppFileRow.stored({
     required String name,
@@ -63,6 +65,7 @@ class AppFileRow extends StatelessWidget implements AppListCardRow {
     VoidCallback? onTap,
     VoidCallback? onDelete,
     String? deleteLabel,
+    String? semanticLabel,
     Key? key,
   }) : this._(
          key: key,
@@ -73,6 +76,7 @@ class AppFileRow extends StatelessWidget implements AppListCardRow {
          onTap: onTap,
          onDelete: onDelete,
          deleteLabel: deleteLabel,
+         semanticLabel: semanticLabel,
        );
 
   /// A file going up: a progress bar and its label, and a cancel button.
@@ -143,6 +147,7 @@ class AppFileRow extends StatelessWidget implements AppListCardRow {
     this.onTap,
     this.onDelete,
     this.deleteLabel,
+    this.semanticLabel,
     this.progress,
     this.progressLabel,
     this.onCancel,
@@ -183,6 +188,10 @@ class AppFileRow extends StatelessWidget implements AppListCardRow {
   /// Stored: the trash button's screen-reader label; null leaves the
   /// button out.
   final String? deleteLabel;
+
+  /// Stored: the tappable row's screen-reader label; null leaves the
+  /// announcement to the row's texts.
+  final String? semanticLabel;
 
   /// Uploading and failed: how much is done (0 to 1), or null.
   final double? progress;
@@ -229,6 +238,7 @@ class AppFileRow extends StatelessWidget implements AppListCardRow {
     onTap: onTap,
     onDelete: onDelete,
     deleteLabel: deleteLabel,
+    semanticLabel: semanticLabel,
     progress: progress,
     progressLabel: progressLabel,
     onCancel: onCancel,
@@ -307,6 +317,7 @@ class AppFileRow extends StatelessWidget implements AppListCardRow {
         ? InteractiveSurface(
             shape: _shape(position),
             onTap: onTap,
+            semanticLabel: semanticLabel,
             // A row opens something; it is not announced as a button.
             button: false,
             insetFocusRing: true,

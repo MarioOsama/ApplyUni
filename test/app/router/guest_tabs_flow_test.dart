@@ -34,6 +34,7 @@ import '../../features/auth/sign_in_test_setup.dart';
 import '../../helpers/fake_explore.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/no_applications.dart';
+import '../../helpers/no_documents.dart';
 import '../../helpers/no_saved.dart';
 import '../../helpers/pump_app.dart';
 
@@ -53,6 +54,7 @@ void main() {
     sl.registerFactory<ConnectivityCubit>(() => connectivity);
     registerFakeExplore();
     registerNoSaved();
+    registerNoDocuments();
     registerNoApplications();
     registerFakeSignIn(sl);
   });

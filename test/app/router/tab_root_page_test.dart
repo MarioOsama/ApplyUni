@@ -6,10 +6,12 @@
 // catalogue stacks over the captured fixtures. No real network.
 import 'package:apply_uni_app/app/di/applications_dependencies.dart';
 import 'package:apply_uni_app/app/di/catalogue_dependencies.dart';
+import 'package:apply_uni_app/app/di/documents_dependencies.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/di/saved_dependencies.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/guest_profile_page.dart';
 import 'package:apply_uni_app/app/router/guest_tab_prompt.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
@@ -20,13 +22,16 @@ import 'package:apply_uni_app/core/network/api_endpoints.dart';
 import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/core/utils/applications_changed_notifier.dart';
+import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/applications/presentation/bloc/applications_cubit.dart';
 import 'package:apply_uni_app/features/applications/presentation/pages/applications_page.dart';
 import 'package:apply_uni_app/features/applications/presentation/widgets/application_card.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/programme_details_page.dart';
+import 'package:apply_uni_app/features/documents/presentation/widgets/documents_entry_row.dart';
 import 'package:apply_uni_app/features/saved/data/saved_store.dart';
 import 'package:apply_uni_app/features/saved/domain/entities/saved_state.dart';
 import 'package:apply_uni_app/features/saved/presentation/pages/saved_page.dart';
@@ -42,6 +47,7 @@ import '../../features/applications/applications_fixtures.dart';
 import '../../features/auth/auth_api_harness.dart';
 import '../../features/auth/auth_samples.dart';
 import '../../features/catalogue/catalogue_fixtures.dart';
+import '../../features/documents/documents_fixtures.dart';
 import '../../features/saved/saved_fixtures.dart';
 import '../../helpers/apply_flow_harness.dart';
 import '../../helpers/fake_explore.dart';
@@ -110,6 +116,7 @@ void main() {
       ApplicationsChangedNotifier.new,
     );
     registerApplicationsDependencies(sl);
+    registerDocumentsDependencies(sl);
     // Sign-out clears the saved store too, as the real repository does.
     when(
       app.authRepository.signOut,
@@ -125,6 +132,12 @@ void main() {
   List<String> wishlistCalls() => [
     for (final r in api.adapter.requests)
       if (r.uri.path.startsWith('/api/Wishlist')) '${r.method} ${r.uri.path}',
+  ];
+
+  /// The Documents calls the app made, as "GET /api/Documents/mine".
+  List<String> documentsCalls() => [
+    for (final r in api.adapter.requests)
+      if (r.uri.path.startsWith('/api/Documents/')) '${r.method} ${r.uri.path}',
   ];
 
   /// The Application calls the app made, as "GET /api/Application/mine".
@@ -340,6 +353,52 @@ void main() {
       expect(find.byType(GuestTabPrompt), findsNothing);
       expect(find.byType(ApplicationCard), findsNWidgets(3));
       expect(applicationCalls(), ['GET /api/Application/mine']);
+    });
+  });
+
+  group('Profile, signed in', () {
+    flowTest('builds the sign-out page with the My documents row, which '
+        'reads the status once and says what is missing', (tester) async {
+      api.adapter.onPath(
+        ApiEndpoints.documentsMine,
+        documentsResponse('mine_passport_only_200'),
+      );
+      await openTab(tester, AppTab.profile);
+
+      expect(find.byType(ProfileSignOutPage), findsOneWidget);
+      expect(find.byType(DocumentsEntryRow), findsOneWidget);
+      expect(find.text(_en.documentsSummaryNoAttachment), findsOneWidget);
+      expect(documentsCalls(), ['GET /api/Documents/mine']);
+      // Nothing else of the signed-in tabs is asked for from here.
+      expect(applicationCalls(), isEmpty);
+      expect(wishlistCalls(), isEmpty);
+    });
+
+    flowTest('a failed read leaves the row with its title alone', (
+      tester,
+    ) async {
+      api.adapter.onPath(
+        ApiEndpoints.documentsMine,
+        const FakeResponse(statusCode: 500, body: '{}'),
+      );
+      await openTab(tester, AppTab.profile);
+
+      expect(find.byType(DocumentsEntryRow), findsOneWidget);
+      expect(find.text(isolate(_en.documentsTitle)), findsOneWidget);
+      expect(find.text(_en.documentsSummaryNone), findsNothing);
+      expect(find.text(_en.documentsSummaryBoth), findsNothing);
+    });
+  });
+
+  group('Profile, as a guest', () {
+    flowTest('G.7 has no My documents row, and nothing asks for the '
+        'documents', (tester) async {
+      await openTab(tester, AppTab.profile, initial: const AuthState.guest());
+
+      expect(find.byType(GuestProfilePage), findsOneWidget);
+      expect(find.byType(DocumentsEntryRow), findsNothing);
+      expect(find.byType(ProfileSignOutPage), findsNothing);
+      expect(documentsCalls(), isEmpty);
     });
   });
 

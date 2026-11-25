@@ -28,4 +28,17 @@ abstract final class AppSkeletonFractions {
 
   /// MA.4's "Sent" bar at the end of the bottom row.
   static const double applicationSent = 0.36;
+
+  /// D.11's first group label bar (spec 007): its share of the content
+  /// width.
+  static const double documentLabelShort = 0.25;
+
+  /// D.11's second group label bar.
+  static const double documentLabelLong = 0.30;
+
+  /// D.11's file name bar: its share of the row's text column.
+  static const double documentName = 0.65;
+
+  /// D.11's file meta bar, under the name.
+  static const double documentMeta = 0.40;
 }

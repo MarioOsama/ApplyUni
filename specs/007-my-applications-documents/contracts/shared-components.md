@@ -23,6 +23,7 @@ AppFileRow.stored({
   VoidCallback? onTap,           // opens the preview
   VoidCallback? onDelete,        // trash; null = no button (offline shows it disabled)
   String? deleteLabel,           // semantics
+  String? semanticLabel,         // the tappable row's label ("Open {name}"); only with onTap (T034)
 })
 
 AppFileRow.uploading({ name, kind, required double? progress, required String progressLabel,
@@ -70,6 +71,20 @@ AppFileRow.failed({ name, kind, required String message, required VoidCallback o
   - The fee is shown as the server sends it ("5800$ / year"; the frame draws "5800 / year").
   - A row has a chevron only when the catalogue still lists the university.
   - Until the catalogue answers, rows show the application's own name, with no fee or chevron.
+- D.1, D.10–D.13:
+  - One file per type: the group labels are singular, with no "1 of 1" / "2 files" counter and no
+    size (the server sends none). The privacy note says 15 MB; the frames say 5 MB, which is
+    outdated.
+  - The title starts after the back arrow, as on every back page.
+  - D.10 uses `AppIcons.folder`: the icon set has no `folder-open`.
+  - D.11 draws one row per group.
+  - The D.10, D.12 and D.13 content sits a little higher than the frames, as on MA.3.
+- D.14:
+  - No pink highlight border: read as the designer marking the new row.
+  - The summary is "Passport · Attachment", or which one is missing. The frame's "2 attachments"
+    is outdated.
+  - The row sits between the account card and the card with Change password and Sign out; the
+    frame has no Change password.
 - MA.7: the content sits under the bar, as MA.3, slightly higher than the frame; the icon is Lucide
   `file-search` (new `AppIcons.fileSearch`).
 
