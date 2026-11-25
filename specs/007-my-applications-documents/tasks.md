@@ -607,7 +607,7 @@ down → reload. New account → MA.3 → Explore. Offline → MA.6 → Try agai
       - a cold start offline shows MA.6, and Try again loads the list;
       - EN and AR, text scale 1.0 and 1.3, 1080 × 2400 and 360 × 640 dp: no overflow.
     - Findings:
-      1. MA.3 has no pull to refresh, so an application sent elsewhere shows only after the app restarts. An in-app send reloads the list through the notifier (US3).
+      1. A pull on MA.3 didn't reach the server: `refresh()` with no cards fell back to `load()`, which read the cached empty list. **Fixed** (Maro, 2026-11-25): a pull with no cards showing now asks the server (`refresh: true`), with cubit and page tests. Not re-run on dev, because the throwaway's credentials were shredded.
       2. On the 3-university card at 1.0, the date wraps under the logos, where MA.1 keeps it on one row.
     - Not checked here: opening a card (US2) and a send from the app (US3).
   - Full checks on 2026-11-25: analyze, format and tokens clean; 7856 tests and 10 goldens pass.
