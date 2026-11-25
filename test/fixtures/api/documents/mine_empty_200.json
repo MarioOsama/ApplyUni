@@ -1,0 +1,29 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "complete": false,
+      "documents": [
+        {
+          "type": "Attachment",
+          "uploaded": false,
+          "fileName": null,
+          "driveId": null,
+          "createdDate": null
+        },
+        {
+          "type": "Passport",
+          "uploaded": false,
+          "fileName": null,
+          "driveId": null,
+          "createdDate": null
+        }
+      ]
+    }
+  }
+}

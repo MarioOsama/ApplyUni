@@ -1,0 +1,28 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "applicationId": 25,
+      "sheetId": "00000000-0000-0000-0000-000000000001",
+      "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+      },
+      "createdDate": "2026-11-25T13:24:46.7764799",
+      "items": [
+        {
+          "programId": 29,
+          "programName": "Diploma in Accounting",
+          "universityId": 1,
+          "universityName": "جامعة APU",
+          "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J406N6X2JGCHX47MP375RAFX.webp"
+        }
+      ]
+    }
+  }
+}

@@ -22,6 +22,7 @@ const List<String> applyFixtureNames = [
   'apply_country_code_400',
   'apply_country_code_200',
   'apply_old_body_400',
+  'apply_documents_missing_400',
   'apply_no_token_401',
   'mine_empty_200',
   'mine_one_200',

@@ -1,0 +1,16 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "Attachment uploaded successfully",
+    "data": {
+      "type": "Attachment",
+      "fileName": "transcript-specimen.pdf",
+      "driveId": "FAKE-DRIVE-ID-05",
+      "createdDate": "2026-11-25T13:09:21.7278852+02:00"
+    }
+  }
+}

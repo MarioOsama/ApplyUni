@@ -1,0 +1,29 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "complete": true,
+      "documents": [
+        {
+          "type": "Attachment",
+          "uploaded": true,
+          "fileName": "notes.txt",
+          "driveId": "FAKE-DRIVE-ID-03",
+          "createdDate": "2026-11-25T13:09:47.8971902"
+        },
+        {
+          "type": "Passport",
+          "uploaded": true,
+          "fileName": "passport-specimen.jpg",
+          "driveId": "FAKE-DRIVE-ID-04",
+          "createdDate": "2026-11-25T13:09:50.5279833"
+        }
+      ]
+    }
+  }
+}
