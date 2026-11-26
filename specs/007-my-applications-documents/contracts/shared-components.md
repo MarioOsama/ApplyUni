@@ -142,3 +142,8 @@ AppFileRow.failed({ name, kind, required String message, required VoidCallback o
 
 `DocumentPreviewBar` (close at start, name + type centred, delete at end), `DocumentPreviewFooter`
 (type · date, Replace), `PdfPagePill`. They live in `features/documents/presentation/widgets/`.
+
+Delete (Phase 11): the bar's trash is drawn in every preview state (D.15–D.19 draw it), disabled
+while deleting or while the slot's replacement uploads, absent on a link opened cold. D.8 is
+`showDeleteDocumentSheet` over `AppConfirmSheet`: the LTR name is the bold first line of the body
+(`emphasis`), about 11 pt closer to the body than the frame (for Maro's review, T072).

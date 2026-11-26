@@ -345,6 +345,9 @@ Maro chose own code over `no_screenshot` (plan question, 2026-11-25).
   endpoint is captured** (a new approval for delete requests). Until then that task stays open and
   007 can't be released (it's in §15's blocker).
 - Delete is by **type** (one file per type) unless the endpoint says otherwise.
+- Built (Phase 11, 2026-11-26; endpoint still absent on dev that day): on success the repository's
+  `statusChanges` is the single source of the new list (the cubits make no reload of their own), so
+  T062's `deleteDocument` must take the file out of the session copy and emit the new status.
 
 ## R16. Privacy in logs and crash reports
 

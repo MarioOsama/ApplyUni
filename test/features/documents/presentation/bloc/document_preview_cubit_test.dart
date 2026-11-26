@@ -9,6 +9,7 @@ import 'package:apply_uni_app/core/utils/screen_privacy.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_content.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/delete_document_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/get_document_content_usecase.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/document_preview_cubit.dart';
 import 'package:bloc_test/bloc_test.dart';
@@ -17,6 +18,8 @@ import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockGetContent extends Mock implements GetDocumentContentUseCase {}
+
+class _MockDelete extends Mock implements DeleteDocumentUseCase {}
 
 class _MockGetConnectivity extends Mock
     implements GetConnectivityStatusUseCase {}
@@ -30,6 +33,7 @@ DocumentContent _content(FileKind kind) =>
 
 void main() {
   late _MockGetContent getContent;
+  late _MockDelete delete;
   late _MockGetConnectivity getConnectivity;
   late _MockScreenPrivacy privacy;
   late StreamController<bool> captured;
@@ -41,6 +45,8 @@ void main() {
 
   setUp(() {
     getContent = _MockGetContent();
+    delete = _MockDelete();
+    when(() => delete(any())).thenAnswer((_) async => const Right(unit));
     getConnectivity = _MockGetConnectivity();
     privacy = _MockScreenPrivacy();
     captured = StreamController<bool>.broadcast();
@@ -56,6 +62,7 @@ void main() {
 
   DocumentPreviewCubit build() => DocumentPreviewCubit(
     getContent: getContent,
+    deleteDocument: delete,
     getConnectivity: getConnectivity,
     screenPrivacy: privacy,
   );
@@ -555,6 +562,215 @@ void main() {
     });
   });
 
+  group('delete', () {
+    Future<DocumentPreviewCubit> opened({
+      FileKind kind = FileKind.png,
+      DocumentType type = DocumentType.passport,
+    }) async {
+      content(kind);
+      final cubit = build();
+      addTearDown(cubit.close);
+      await cubit.open(type);
+      return cubit;
+    }
+
+    test('success: deleted, deleting flagged for the whole request and '
+        'left on, and the bytes stay out of the log', () async {
+      final cubit = await opened(type: DocumentType.attachment);
+      final reply = Completer<Either<Failure, Unit>>();
+      when(() => delete(any())).thenAnswer((_) => reply.future);
+      final states = <DocumentPreviewState>[];
+      cubit.stream.listen(states.add);
+
+      final outcome = cubit.delete();
+      await pumpEventQueue();
+      expect(
+        cubit.state,
+        DocumentPreviewState.image(bytes: _bytes, deleting: true),
+      );
+      reply.complete(const Right(unit));
+
+      expect(await outcome, DeleteOutcome.deleted);
+      await pumpEventQueue();
+      expect(states, [
+        DocumentPreviewState.image(bytes: _bytes, deleting: true),
+      ]);
+      verify(() => delete(DocumentType.attachment)).called(1);
+    });
+
+    test('after deleted the cubit emits nothing more: not a late file, a '
+        'page, a recording or a failure', () async {
+      content(FileKind.pdf);
+      final cubit = build();
+      addTearDown(cubit.close);
+      await cubit.open(DocumentType.attachment);
+      expect(await cubit.delete(), DeleteOutcome.deleted);
+      final states = <DocumentPreviewState>[];
+      cubit.stream.listen(states.add);
+
+      cubit.pageChanged(1, 3);
+      captured.add(true);
+      cubit.contentUnreadable();
+      await cubit.retry();
+      await cubit.close();
+      await pumpEventQueue();
+
+      expect(states, isEmpty);
+      // Retry came after the delete: it fetched nothing either.
+      verify(() => getContent(any())).called(1);
+    });
+
+    test('a fetch that lands during the request carries deleting', () async {
+      final fetch = Completer<Either<Failure, DocumentContent>>();
+      when(() => getContent(any())).thenAnswer((_) => fetch.future);
+      final cubit = build();
+      addTearDown(cubit.close);
+      unawaited(cubit.open(DocumentType.passport));
+      await pumpEventQueue();
+      final reply = Completer<Either<Failure, Unit>>();
+      when(() => delete(any())).thenAnswer((_) => reply.future);
+      final outcome = cubit.delete();
+      await pumpEventQueue();
+
+      fetch.complete(Right(_content(FileKind.jpg)));
+      await pumpEventQueue();
+      expect(
+        cubit.state,
+        DocumentPreviewState.image(bytes: _bytes, deleting: true),
+      );
+
+      captured.add(true);
+      await pumpEventQueue();
+      expect(
+        cubit.state,
+        DocumentPreviewState.image(
+          bytes: _bytes,
+          captured: true,
+          deleting: true,
+        ),
+      );
+      reply.complete(const Left(Failure.network()));
+      await outcome;
+    });
+
+    test('a failure: failed, deleting cleared, the preview stays', () async {
+      final cubit = await opened();
+      when(
+        () => delete(any()),
+      ).thenAnswer((_) async => const Left(Failure.server(statusCode: 500)));
+      final states = <DocumentPreviewState>[];
+      cubit.stream.listen(states.add);
+
+      expect(await cubit.delete(), DeleteOutcome.failed);
+      await pumpEventQueue();
+
+      expect(states, [
+        DocumentPreviewState.image(bytes: _bytes, deleting: true),
+        DocumentPreviewState.image(bytes: _bytes),
+      ]);
+      // Delete can be tried again.
+      when(() => delete(any())).thenAnswer((_) async => const Right(unit));
+      expect(await cubit.delete(), DeleteOutcome.deleted);
+    });
+
+    test('a 401: signedOut, deleting cleared', () async {
+      final cubit = await opened();
+      when(
+        () => delete(any()),
+      ).thenAnswer((_) async => const Left(Failure.unauthorized()));
+
+      expect(await cubit.delete(), DeleteOutcome.signedOut);
+
+      expect(cubit.state, DocumentPreviewState.image(bytes: _bytes));
+    });
+
+    test('offline: offline, no call, nothing emitted', () async {
+      final cubit = await opened();
+      when(
+        () => getConnectivity(any()),
+      ).thenAnswer((_) async => const Right(ConnectivityStatus.offline));
+      final states = <DocumentPreviewState>[];
+      cubit.stream.listen(states.add);
+
+      expect(await cubit.isOffline(), isTrue);
+      expect(await cubit.delete(), DeleteOutcome.offline);
+      await pumpEventQueue();
+
+      verifyNever(() => delete(any()));
+      expect(states, isEmpty);
+    });
+
+    test('before open: ignored, no call', () async {
+      final cubit = build();
+      addTearDown(cubit.close);
+
+      expect(await cubit.delete(), DeleteOutcome.ignored);
+
+      verifyNever(() => delete(any()));
+    });
+
+    test('a second delete while one runs is ignored', () async {
+      final cubit = await opened();
+      final reply = Completer<Either<Failure, Unit>>();
+      when(() => delete(any())).thenAnswer((_) => reply.future);
+      final first = cubit.delete();
+      await pumpEventQueue();
+
+      expect(await cubit.delete(), DeleteOutcome.ignored);
+      reply.complete(const Right(unit));
+      expect(await first, DeleteOutcome.deleted);
+
+      verify(() => delete(any())).called(1);
+    });
+
+    test('two taps in the same instant send one request', () async {
+      final cubit = await opened();
+
+      final outcomes = await Future.wait([cubit.delete(), cubit.delete()]);
+
+      expect(outcomes, [DeleteOutcome.deleted, DeleteOutcome.ignored]);
+      verify(() => delete(any())).called(1);
+    });
+
+    test('closed mid-request: answers, and emits nothing', () async {
+      final cubit = await opened();
+      final reply = Completer<Either<Failure, Unit>>();
+      when(() => delete(any())).thenAnswer((_) => reply.future);
+      final outcome = cubit.delete();
+      await pumpEventQueue();
+
+      await cubit.close();
+      reply.complete(const Left(Failure.server(statusCode: 500)));
+
+      expect(await outcome, DeleteOutcome.failed);
+    });
+
+    test('deleting is kept by the other states too: page, offline, '
+        'failure', () async {
+      final cubit = await opened(kind: FileKind.pdf);
+      final reply = Completer<Either<Failure, Unit>>();
+      when(() => delete(any())).thenAnswer((_) => reply.future);
+      final outcome = cubit.delete();
+      await pumpEventQueue();
+
+      cubit.pageChanged(2, 3);
+      expect((cubit.state as DocumentPreviewPdf).deleting, isTrue);
+      cubit.contentUnreadable();
+      expect(
+        cubit.state,
+        const DocumentPreviewState.failure(retryable: true, deleting: true),
+      );
+      when(
+        () => getContent(any()),
+      ).thenAnswer((_) async => const Left(Failure.network()));
+      await cubit.retry();
+      expect(cubit.state, const DocumentPreviewState.offline(deleting: true));
+
+      reply.complete(const Left(Failure.network()));
+      await outcome;
+    });
+  });
+
   group('toString', () {
     test('no state prints the bytes', () {
       final bytes = Uint8List.fromList([7, 7, 7, 7, 7]);
@@ -574,7 +790,16 @@ void main() {
       }
       expect(
         '${states[2]}',
-        'DocumentPreviewState.pdf(page: 2, pages: 3, captured: false)',
+        'DocumentPreviewState.pdf(page: 2, pages: 3, captured: false, '
+            'deleting: false)',
+      );
+    });
+
+    test('deleting is printed, the bytes still are not', () {
+      final state = DocumentPreviewState.image(bytes: _bytes, deleting: true);
+      expect(
+        '$state',
+        'DocumentPreviewState.image(captured: false, deleting: true)',
       );
     });
   });

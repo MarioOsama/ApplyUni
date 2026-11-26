@@ -29,6 +29,11 @@ abstract interface class DocumentsRepository {
 
   /// Removes the file in the [type] slot.
   ///
+  /// On success the file leaves the session's copy and [statusChanges] emits
+  /// the status without it, so a listener needs no request of its own. A
+  /// failure leaves the copy, and what [statusChanges] last said, as they
+  /// were.
+  ///
   /// Waits for the backend's delete endpoint (research R15).
   Future<Either<Failure, Unit>> deleteDocument(DocumentType type);
 

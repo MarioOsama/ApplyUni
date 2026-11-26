@@ -19,11 +19,14 @@ sealed class DocumentsState with _$DocumentsState {
   ///
   /// [uploads] are the uploads in progress, by slot. [offline] is true
   /// while the phone has no connection: the list stays, and uploading and
-  /// deleting are disabled.
+  /// deleting are disabled. [deleting] holds the slots whose delete request
+  /// is running (data-model's transient `deleting(type)`): their trash is
+  /// disabled until the answer comes.
   const factory DocumentsState.loaded({
     required DocumentsStatus status,
     @Default(<DocumentType, UploadJob>{}) Map<DocumentType, UploadJob> uploads,
     @Default(false) bool offline,
+    @Default(<DocumentType>{}) Set<DocumentType> deleting,
   }) = DocumentsLoaded;
 
   /// The load failed for another reason than the connection (D.12). A 404

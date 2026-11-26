@@ -9,6 +9,7 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/upload_flow_cubit.dart';
+import 'package:apply_uni_app/features/documents/presentation/widgets/delete_document_sheet.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/documents_list_view.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/documents_skeleton.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/documents_status_view.dart';
@@ -40,31 +41,29 @@ import 'package:go_router/go_router.dart';
 /// the empty screen, until the next Upload tap.
 ///
 /// It reads the [DocumentsCubit], already loading, the [UploadFlowCubit] for
-/// D.6, and the `ConnectivityCubit` the route provides. Opening, deleting and
-/// starting an upload are the route's: [onOpen] (preview) and [onDelete] are
-/// null until their stories land, and then the rows are not tappable and
-/// have no trash. Cancel, Retry and Close on an upload row go to the
-/// [DocumentsCubit]; a Retry with no connection says so in a snackbar.
+/// D.6, and the `ConnectivityCubit` the route provides. Opening and starting
+/// an upload are the route's: [onOpen] (preview) is null until its story
+/// lands, and then the rows are not tappable. Cancel, Retry and Close on an
+/// upload row go to the [DocumentsCubit]; a Retry with no connection says so
+/// in a snackbar.
+///
+/// Delete is the page's own flow, like Retry (spec 007 US7). Every stored row
+/// has a trash button, disabled (drawn, no taps) while the phone is offline,
+/// while that slot's delete runs, and while a replacement for it is
+/// uploading. A tap opens D.8 naming the file; on Delete the cubit sends the
+/// request, and a failure shows a snackbar while the row stays. On success
+/// the row leaves through the status stream, with no message.
 class DocumentsPage extends StatelessWidget {
   /// Creates the page.
   ///
-  /// [onUpload] starts an upload; [onOpen] and [onDelete] get the slot's
-  /// type.
-  const DocumentsPage({
-    required this.onUpload,
-    this.onOpen,
-    this.onDelete,
-    super.key,
-  });
+  /// [onUpload] starts an upload; [onOpen] gets the slot's type.
+  const DocumentsPage({required this.onUpload, this.onOpen, super.key});
 
   /// Starts uploading a document.
   final VoidCallback onUpload;
 
   /// Opens a document's preview; null makes the rows not tappable.
   final ValueChanged<DocumentType>? onOpen;
-
-  /// Deletes a document; null draws no trash buttons.
-  final ValueChanged<DocumentType>? onDelete;
 
   // Back returns to where the page was opened from (Profile); opened by a
   // link there is nothing under it, so it goes to Profile instead.
@@ -76,6 +75,12 @@ class DocumentsPage extends StatelessWidget {
     }
   }
 
+  // The name the sheet shows when the server sent none.
+  String _typeLabel(BuildContext context, DocumentType type) => switch (type) {
+    DocumentType.passport => context.l10n.documentsPassport,
+    DocumentType.attachment => context.l10n.documentsAttachment,
+  };
+
   // A retry with no connection sends nothing: the note says why.
   Future<void> _retry(BuildContext context, DocumentType type) async {
     final sent = await context.read<DocumentsCubit>().retryUpload(type);
@@ -85,6 +90,41 @@ class DocumentsPage extends StatelessWidget {
       message: context.l10n.offlineBanner,
       tone: AppSnackbarTone.neutral,
     );
+  }
+
+  // D.8, then the request. Every await may outlive the page, so each step
+  // checks `context.mounted` before it touches the context.
+  Future<void> _delete(
+    BuildContext context,
+    DocumentType type,
+    String name,
+  ) async {
+    final cubit = context.read<DocumentsCubit>();
+    final l10n = context.l10n;
+    final confirmed = await showDeleteDocumentSheet(context, name: name);
+    if (confirmed != true || !context.mounted) return;
+    final outcome = await cubit.delete(type);
+    if (!context.mounted) return;
+    switch (outcome) {
+      // The list follows the repository's status stream.
+      case DeleteOutcome.deleted:
+        break;
+      case DeleteOutcome.failed:
+        showAppSnackbar(
+          context,
+          message: l10n.documentsDeleteFailed,
+          tone: AppSnackbarTone.failed,
+        );
+      case DeleteOutcome.offline:
+        showAppSnackbar(
+          context,
+          message: l10n.offlineBanner,
+          tone: AppSnackbarTone.neutral,
+        );
+      // The session handler owns the 401; a second tap has no effect.
+      case DeleteOutcome.signedOut || DeleteOutcome.ignored:
+        break;
+    }
   }
 
   @override
@@ -144,7 +184,8 @@ class DocumentsPage extends StatelessWidget {
               physics: NeverScrollableScrollPhysics(),
               child: DocumentsSkeleton(),
             ),
-            DocumentsLoaded(:final status, :final uploads) when hasList =>
+            DocumentsLoaded(:final status, :final uploads, :final deleting)
+                when hasList =>
               RefreshIndicator(
                 onRefresh: cubit.refresh,
                 child: DocumentsListView(
@@ -156,8 +197,15 @@ class DocumentsPage extends StatelessWidget {
                   onRetryUpload: (type) => unawaited(_retry(context, type)),
                   onDismissUpload: (type) =>
                       unawaited(cubit.dismissUpload(type)),
+                  deleting: deleting,
                   onOpen: onOpen,
-                  onDelete: onDelete,
+                  onDelete: (type) => unawaited(
+                    _delete(
+                      context,
+                      type,
+                      status.of(type)?.fileName ?? _typeLabel(context, type),
+                    ),
+                  ),
                 ),
               ),
             _ => RefreshIndicator(

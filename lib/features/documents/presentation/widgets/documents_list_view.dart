@@ -14,7 +14,8 @@ import 'package:flutter/widgets.dart';
 ///
 /// It always scrolls, even when it fits, so a pull to refresh reaches it. It
 /// has no side padding: the page's body already insets it. While [offline]
-/// the trash buttons are disabled.
+/// the trash buttons are disabled, and so is a slot's while it is in
+/// [deleting].
 class DocumentsListView extends StatelessWidget {
   /// Creates the list for [status].
   const DocumentsListView({
@@ -23,10 +24,11 @@ class DocumentsListView extends StatelessWidget {
     required this.onCancelUpload,
     required this.onRetryUpload,
     required this.onDismissUpload,
+    required this.onDelete,
     this.uploads = const {},
+    this.deleting = const {},
     this.banner,
     this.onOpen,
-    this.onDelete,
     super.key,
   });
 
@@ -54,8 +56,12 @@ class DocumentsListView extends StatelessWidget {
   /// Opens a document's preview; null makes the rows not tappable.
   final ValueChanged<DocumentType>? onOpen;
 
-  /// Deletes a document; null draws no trash buttons.
-  final ValueChanged<DocumentType>? onDelete;
+  /// Deletes a document; gets the slot's type. Every stored row draws a
+  /// trash button.
+  final ValueChanged<DocumentType> onDelete;
+
+  /// The slots whose delete request is running: their trash is disabled.
+  final Set<DocumentType> deleting;
 
   (StoredDocument?, UploadJob?) _group(DocumentType type) {
     final job = uploads[type];
@@ -78,6 +84,7 @@ class DocumentsListView extends StatelessWidget {
             job: job,
             onOpen: onOpen,
             onDelete: onDelete,
+            deleting: deleting.contains(type),
             onCancelUpload: onCancelUpload,
             onRetryUpload: onRetryUpload,
             onDismissUpload: onDismissUpload,

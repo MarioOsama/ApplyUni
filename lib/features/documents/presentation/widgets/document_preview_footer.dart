@@ -13,17 +13,27 @@ import 'package:flutter/widgets.dart';
 ///
 /// [text] is the localized "{type} · {meta}" line; it wraps rather than
 /// clipping at large text sizes. [onReplace] draws the Replace button; null
-/// draws only the line (while the file opens). The bar is white, closes with
+/// draws only the line (while the file opens). With [replaceEnabled] false
+/// the button is drawn but takes no taps (a delete is running). The bar is
+/// white, closes with
 /// a Line hairline above it and pads the bottom inset itself.
 class DocumentPreviewFooter extends StatelessWidget {
   /// Creates the footer showing [text].
-  const DocumentPreviewFooter({required this.text, this.onReplace, super.key});
+  const DocumentPreviewFooter({
+    required this.text,
+    this.onReplace,
+    this.replaceEnabled = true,
+    super.key,
+  });
 
   /// The line, such as "Passport · JPG · 8 October 2026".
   final String text;
 
   /// Starts replacing the document; null draws no button.
   final VoidCallback? onReplace;
+
+  /// Whether Replace takes taps; false draws it disabled.
+  final bool replaceEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +67,7 @@ class DocumentPreviewFooter extends StatelessWidget {
               label: context.l10n.documentsReplace,
               icon: AppIcons.repeat,
               expand: false,
-              onPressed: onReplace,
+              onPressed: replaceEnabled ? onReplace : null,
             ),
           ],
         ],

@@ -78,6 +78,7 @@ void main() {
   late _MockSummaryCubit summary;
   late int closed;
   late int replaced;
+  late int deletedCalls;
   void Function(int, int)? reportPage;
   VoidCallback? reportUnreadable;
   EdgeInsets? viewerPadding;
@@ -87,10 +88,13 @@ void main() {
     summary = _MockSummaryCubit();
     closed = 0;
     replaced = 0;
+    deletedCalls = 0;
     reportPage = null;
     reportUnreadable = null;
     viewerPadding = null;
     when(() => cubit.retry()).thenAnswer((_) async {});
+    when(() => cubit.isOffline()).thenAnswer((_) async => false);
+    when(() => cubit.delete()).thenAnswer((_) async => DeleteOutcome.deleted);
   });
 
   Widget fakePdf({
@@ -118,6 +122,8 @@ void main() {
     double textScale = 1,
     bool settle = true,
     bool withReplace = true,
+    bool withDelete = true,
+    bool canDelete = true,
     Stream<DocumentPreviewState> changes = const Stream.empty(),
   }) {
     whenListen(cubit, changes, initialState: state);
@@ -141,6 +147,8 @@ void main() {
           type: type,
           onClose: () => closed++,
           onReplace: withReplace ? () => replaced++ : null,
+          onDeleted: withDelete ? () => deletedCalls++ : null,
+          canDelete: canDelete,
           pdfBuilder: fakePdf,
         ),
       ),
@@ -305,8 +313,12 @@ void main() {
       });
     }
 
-    testWidgets('no delete control while delete is not wired', (tester) async {
-      await pumpPage(tester, DocumentPreviewState.image(bytes: _png));
+    testWidgets('a null onDeleted draws no delete control', (tester) async {
+      await pumpPage(
+        tester,
+        DocumentPreviewState.image(bytes: _png),
+        withDelete: false,
+      );
       expect(find.byIcon(AppIcons.trash2), findsNothing);
       expect(
         find.bySemanticsLabel(
@@ -595,6 +607,276 @@ void main() {
       await tester.pump();
       expect(find.byKey(coverKey), findsNothing);
       await changes.close();
+    });
+  });
+
+  group('delete (D.8, spec 007 US7)', () {
+    Finder trash() => find.byIcon(AppIcons.trash2);
+
+    Finder sheetButton(String label) => find.descendant(
+      of: find.byType(AppConfirmSheet),
+      matching: find.widgetWithText(AppButton, label),
+    );
+
+    bool trashEnabled(WidgetTester tester) =>
+        tester
+            .widget<AppBareIconButton>(
+              find.ancestor(
+                of: trash(),
+                matching: find.byType(AppBareIconButton),
+              ),
+            )
+            .onPressed !=
+        null;
+
+    Future<void> confirm(WidgetTester tester, AppLocalizations strings) async {
+      await tester.tap(trash());
+      await tester.pumpAndSettle();
+      await tester.tap(sheetButton(strings.documentsDelete));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    testWidgets('the trash is drawn in every state, as D.15 – D.19 draw it', (
+      tester,
+    ) async {
+      final states = <DocumentPreviewState>[
+        DocumentPreviewState.image(bytes: _png),
+        DocumentPreviewState.pdf(bytes: _pdf, pages: 2),
+        DocumentPreviewState.pdf(bytes: _pdf),
+        const DocumentPreviewState.opening(),
+        const DocumentPreviewState.failure(retryable: true),
+        const DocumentPreviewState.cannotShow(),
+        const DocumentPreviewState.offline(),
+      ];
+      for (final state in states) {
+        await pumpPage(tester, state, settle: false);
+        await tester.pump();
+        expect(trash(), findsOneWidget, reason: '$state');
+        expect(trashEnabled(tester), isTrue, reason: '$state');
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
+
+    testWidgets('canDelete false draws the trash disabled: no sheet', (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        DocumentPreviewState.image(bytes: _png),
+        canDelete: false,
+      );
+      expect(trashEnabled(tester), isFalse);
+
+      await tester.tap(trash());
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppConfirmSheet), findsNothing);
+      verifyNever(() => cubit.isOffline());
+    });
+
+    testWidgets('while deleting, the trash and Replace are disabled', (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        DocumentPreviewState.image(bytes: _png, deleting: true),
+      );
+      final strings = l10n(const Locale('en'));
+
+      expect(trashEnabled(tester), isFalse);
+      final replace = tester.widget<AppButton>(
+        find.widgetWithText(AppButton, strings.documentsReplace),
+      );
+      expect(replace.onPressed, isNull);
+      await tester.tap(find.text(strings.documentsReplace));
+      await tester.tap(trash());
+      await tester.pumpAndSettle();
+      expect(replaced, 0);
+      expect(find.byType(AppConfirmSheet), findsNothing);
+    });
+
+    for (final locale in ComponentLayout.locales) {
+      final code = locale.languageCode;
+      final strings = l10n(locale);
+
+      testWidgets('trash → D.8 naming the file → Delete calls the cubit and '
+          'onDeleted, in $code', (tester) async {
+        await pumpPage(
+          tester,
+          DocumentPreviewState.image(bytes: _png),
+          locale: locale,
+        );
+
+        await tester.tap(trash());
+        await tester.pumpAndSettle();
+        expect(find.byType(AppConfirmSheet), findsOneWidget);
+        expect(find.text(strings.documentsDeleteTitle), findsOneWidget);
+        expect(
+          find.text(
+            '${ltr('passport.jpg')}\n${strings.documentsDeleteBody}',
+          ),
+          findsOneWidget,
+        );
+        verifyNever(() => cubit.delete());
+        expect(deletedCalls, 0);
+
+        await tester.tap(sheetButton(strings.documentsDelete));
+        await tester.pumpAndSettle();
+
+        verify(() => cubit.delete()).called(1);
+        expect(deletedCalls, 1);
+        expect(find.byType(SnackBar), findsNothing);
+      });
+    }
+
+    testWidgets('a slot not known yet: D.8 names the type', (tester) async {
+      await pumpPage(
+        tester,
+        DocumentPreviewState.image(bytes: _png),
+        slots: const DocumentsSummaryState.unknown(),
+      );
+      final strings = l10n(const Locale('en'));
+
+      await tester.tap(trash());
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          '${ltr(strings.documentsPassport)}\n${strings.documentsDeleteBody}',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Cancel and a dismissed sheet call nothing', (tester) async {
+      await pumpPage(tester, DocumentPreviewState.image(bytes: _png));
+      final strings = l10n(const Locale('en'));
+
+      await tester.tap(trash());
+      await tester.pumpAndSettle();
+      await tester.tap(sheetButton(strings.documentsDeleteCancel));
+      await tester.pumpAndSettle();
+      await tester.tap(trash());
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(200, 20));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppConfirmSheet), findsNothing);
+      verifyNever(() => cubit.delete());
+      expect(deletedCalls, 0);
+    });
+
+    testWidgets('offline: the neutral note, no sheet, no request', (
+      tester,
+    ) async {
+      when(() => cubit.isOffline()).thenAnswer((_) async => true);
+      await pumpPage(tester, DocumentPreviewState.image(bytes: _png));
+      final strings = l10n(const Locale('en'));
+
+      await tester.tap(trash());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.byType(AppConfirmSheet), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.text(strings.offlineBanner),
+        ),
+        findsOneWidget,
+      );
+      verifyNever(() => cubit.delete());
+      expect(deletedCalls, 0);
+    });
+
+    testWidgets('a failure: the error note, and the preview stays', (
+      tester,
+    ) async {
+      when(() => cubit.delete()).thenAnswer((_) async => DeleteOutcome.failed);
+      await pumpPage(tester, DocumentPreviewState.image(bytes: _png));
+      final strings = l10n(const Locale('en'));
+
+      await confirm(tester, strings);
+
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.text(strings.documentsDeleteFailed),
+        ),
+        findsOneWidget,
+      );
+      expect(deletedCalls, 0);
+      expect(find.byType(ImagePreviewView), findsOneWidget);
+    });
+
+    testWidgets('the cubit finding the phone offline: the neutral note', (
+      tester,
+    ) async {
+      when(() => cubit.delete()).thenAnswer((_) async => DeleteOutcome.offline);
+      await pumpPage(tester, DocumentPreviewState.image(bytes: _png));
+      final strings = l10n(const Locale('en'));
+
+      await confirm(tester, strings);
+
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.text(strings.offlineBanner),
+        ),
+        findsOneWidget,
+      );
+      expect(deletedCalls, 0);
+    });
+
+    testWidgets('signed out and ignored: nothing', (tester) async {
+      await pumpPage(tester, DocumentPreviewState.image(bytes: _png));
+      final strings = l10n(const Locale('en'));
+
+      for (final outcome in [DeleteOutcome.signedOut, DeleteOutcome.ignored]) {
+        when(() => cubit.delete()).thenAnswer((_) async => outcome);
+        await confirm(tester, strings);
+        expect(find.byType(SnackBar), findsNothing);
+      }
+      expect(deletedCalls, 0);
+    });
+
+    testWidgets('the preview closed during the request: onDeleted is not '
+        'called, no note, no crash', (tester) async {
+      final reply = Completer<DeleteOutcome>();
+      when(() => cubit.delete()).thenAnswer((_) => reply.future);
+      await pumpPage(tester, DocumentPreviewState.image(bytes: _png));
+      final strings = l10n(const Locale('en'));
+
+      await tester.tap(trash());
+      await tester.pumpAndSettle();
+      await tester.tap(sheetButton(strings.documentsDelete));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+      reply.complete(DeleteOutcome.deleted);
+      await tester.pump();
+
+      expect(deletedCalls, 0);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('PTS: D.8 with a 120-character name at 360 x 640 @1.3 in '
+        'both languages', (tester) async {
+      for (final locale in ComponentLayout.locales) {
+        await pumpPage(
+          tester,
+          DocumentPreviewState.image(bytes: _png),
+          slots: _slots(passport: _longName),
+          locale: locale,
+          size: ComponentLayout.smallSize,
+          textScale: ComponentLayout.largeTextScale,
+        );
+        await tester.tap(trash());
+        await tester.pumpAndSettle();
+        expectNoOverflow(tester);
+        expect(find.byType(AppConfirmSheet), findsOneWidget);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
     });
   });
 }

@@ -1444,17 +1444,17 @@ an error on failure; it is disabled offline. The data layer waits for the backen
 **Independent Test** (fakes until the endpoint exists): delete the attachment → confirm → it
 leaves the list. Cancel → nothing changes. A failure → the row stays and the error snackbar shows.
 
-- [ ] T059 [P] [US7] Add `DeleteDocumentUseCase(type)` in
+- [X] T059 [P] [US7] Add `DeleteDocumentUseCase(type)` in
   `lib/features/documents/domain/usecases/delete_document_usecase.dart`, over the contract from
   T013.
   - Test: `delete_document_usecase_test.dart`.
 
-- [ ] T060 [P] [US7] Add `DeleteDocumentSheet` in
+- [X] T060 [P] [US7] Add `DeleteDocumentSheet` in
   `lib/features/documents/presentation/widgets/delete_document_sheet.dart`: D.8 over
   `AppConfirmSheet`, naming the file as an LTR isolate.
   - Test: PTS, with a long name.
 
-- [ ] T061 [US7] Add the delete flow.
+- [X] T061 [US7] Add the delete flow.
   - `DocumentsCubit.delete(type)`: `deleting(type)` → success → reload, or → `deleteFailed`
     (localized snackbar; the row stays). Offline → the offline message, with no call.
   - The trash on a row and the preview's delete both open D.8 first. Confirming from the preview
@@ -1474,6 +1474,45 @@ leaves the list. Cancel → nothing changes. A failure → the row stays and the
   5. Update API "Delete" and R15.
   - Tests: the data source and repository against the new fixtures.
   - Until this is done, 007 can't be released (CLAUDE.md §15).
+
+- Phase 11 notes (2026-11-26):
+  - **Endpoint check:** the dev Swagger was read on 2026-11-26 and lists only `Documents/upload` and
+    `Documents/mine`, so T062 stays blocked. `DocumentsRepositoryImpl.deleteDocument` keeps its `TODO(T062)` stub,
+    which returns `UnknownFailure`: **in the dev build, every delete ends in "Couldn't delete this document"**. That
+    is expected until T062, not a bug.
+  - **Use case and contract (T059):** `DeleteDocumentUseCase` takes a `DocumentType` and is a DI lazy singleton.
+    The repository contract now says that on success the file leaves the session's copy and `statusChanges` emits
+    the status without it (T062 implements this); a failure changes nothing.
+  - **D.8 (T060):** `showDeleteDocumentSheet(name:)` over `showAppConfirmSheet`, with `trash2`. The LTR-isolated
+    name is the bold first line of the body, through the existing `emphasis`; `AppConfirmSheet` is unchanged. The
+    type's label replaces the name when it is unknown.
+  - **Flow (T061), with deviations from the task text:**
+    - `DocumentsCubit.delete(type)` and `DocumentPreviewCubit.delete()` return a one-shot `DeleteOutcome`
+      (`deleted`, `ignored`, `failed`, `offline`, `signedOut`), like `retryUpload`'s bool. data-model's transient
+      `deleting(type)` is `DocumentsLoaded.deleting` (a set; every preview state has a `deleting` flag), and
+      `deleteFailed` is the `failed` outcome.
+    - **Success makes no reload of its own** (lead's decision, instead of "success → reload"): the repository's
+      `statusChanges` is the single source of the new list, for D.1, the Profile row, Review and the preview path
+      alike. A cubit reload would be a second `Documents/mine` call after T062's.
+    - The `deleting` set and flag live in cubit fields, so a status, a refresh or a recording arriving during a
+      request keeps the trash disabled. A second tap sends nothing (`ignored`). After `deleted` the preview cubit
+      emits nothing more.
+    - D.1 and the preview each own their flow (trash → D.8 → delete → snackbar); `DocumentsPage.onDelete` is gone.
+      `failed` shows `documentsDeleteFailed`; `offline` shows the neutral offline note; `signedOut` and `ignored`
+      say nothing. Each step checks `context.mounted`.
+    - D.1's trash is drawn on every stored row, disabled while offline, while that slot is deleting, and while a
+      replacement for it uploads (a failed or cancelled job doesn't count).
+    - The preview's trash: an offline tap shows the offline note without D.8. The trash and Replace are disabled
+      while deleting. Success pops with `DocumentPreviewResult.deleted`; D.1 does nothing more.
+    - The route's `extra` is now `DocumentPreviewOptions(slotIdle)` (`app/router/document_preview_options.dart`).
+      With a replacement uploading there is no Replace and the trash is disabled. A cold link has neither Replace
+      nor trash.
+  - **Frame calls for T072:**
+    - The preview's trash is drawn in every state (D.15–D.19 all draw it), and stays enabled offline; a tap gives
+      the offline note. D.1's trash is disabled offline.
+    - D.8's gap between the name and the body is a line break, about 11 pt tighter than the frame.
+  - **Goldens:** none changed; no golden renders D.1's rows or the preview bar.
+  - **Full checks:** analyze, format and tokens are clean; 8793 tests (+71) and 10 goldens pass.
 
 **Checkpoint**: US7 passes with fakes; QS 8 is blocked until T062.
 

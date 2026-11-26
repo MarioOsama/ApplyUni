@@ -18,6 +18,7 @@ void main() {
     String? name = 'passport.jpg',
     VoidCallback? onClose,
     VoidCallback? onDelete,
+    bool canDelete = true,
     Locale locale = const Locale('en'),
     Size size = ComponentLayout.designSize,
     double textScale = 1,
@@ -27,6 +28,7 @@ void main() {
       name: name,
       onClose: onClose ?? () {},
       onDelete: onDelete,
+      canDelete: canDelete,
     ),
     locale: locale,
     size: size,
@@ -91,5 +93,29 @@ void main() {
     );
     await tester.tap(find.byIcon(AppIcons.trash2));
     expect(deleted, 1);
+  });
+
+  testWidgets('canDelete false draws the trash dimmed and takes no taps', (
+    tester,
+  ) async {
+    var deleted = 0;
+    await pumpBar(tester, onDelete: () => deleted++, canDelete: false);
+
+    final button = tester.widget<AppBareIconButton>(
+      find.ancestor(
+        of: find.byIcon(AppIcons.trash2),
+        matching: find.byType(AppBareIconButton),
+      ),
+    );
+    expect(button.onPressed, isNull);
+    await tester.tap(find.byIcon(AppIcons.trash2));
+    expect(deleted, 0);
+  });
+
+  testWidgets('canDelete is ignored without onDelete: no trash', (
+    tester,
+  ) async {
+    await pumpBar(tester, canDelete: false);
+    expect(find.byIcon(AppIcons.trash2), findsNothing);
   });
 }

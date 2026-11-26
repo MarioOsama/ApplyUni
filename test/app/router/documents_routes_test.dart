@@ -20,6 +20,7 @@ import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
+import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/core/utils/app_settings_opener.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
@@ -36,6 +37,7 @@ import 'package:apply_uni_app/features/documents/domain/entities/stored_document
 import 'package:apply_uni_app/features/documents/domain/entities/upload_failure.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/upload_job.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/cancel_upload_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/delete_document_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/discard_picked_file_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/dismiss_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/get_document_content_usecase.dart';
@@ -54,6 +56,7 @@ import 'package:apply_uni_app/features/documents/presentation/pages/documents_pa
 import 'package:apply_uni_app/features/documents/presentation/widgets/documents_entry_row.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter/material.dart' show SnackBar;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -84,6 +87,8 @@ class _MockRetry extends Mock implements RetryUploadUseCase {}
 class _MockCancel extends Mock implements CancelUploadUseCase {}
 
 class _MockDismiss extends Mock implements DismissUploadUseCase {}
+
+class _MockDelete extends Mock implements DeleteDocumentUseCase {}
 
 class _MockWatchStatus extends Mock implements WatchDocumentsStatusUseCase {}
 
@@ -116,6 +121,23 @@ const DocumentsStatus _both = DocumentsStatus(
   ),
 );
 
+const DocumentsStatus _onlyPassport = DocumentsStatus(
+  complete: false,
+  passport: StoredDocument(
+    type: DocumentType.passport,
+    fileName: 'passport.jpg',
+    kind: FileKind.jpg,
+  ),
+);
+const DocumentsStatus _onlyAttachment = DocumentsStatus(
+  complete: false,
+  attachment: StoredDocument(
+    type: DocumentType.attachment,
+    fileName: 'transcript.pdf',
+    kind: FileKind.pdf,
+  ),
+);
+
 void main() {
   late AuthBloc authBloc;
   late GoRouter router;
@@ -126,6 +148,8 @@ void main() {
   late StreamController<Map<DocumentType, UploadJob>> uploadChanges;
   late _MockGetContent getContent;
   late _MockPrivacy privacy;
+  late _MockDelete deleteDocument;
+  late MockGetConnectivityStatusUseCase getConnectivity;
 
   setUpAll(() {
     registerFallbackValue(const NoParams());
@@ -167,10 +191,21 @@ void main() {
     when(
       () => watchConnectivity(any()),
     ).thenAnswer((_) => const Stream<ConnectivityStatus>.empty());
-    final getConnectivity = MockGetConnectivityStatusUseCase();
+    getConnectivity = MockGetConnectivityStatusUseCase();
     when(
       () => getConnectivity(any()),
     ).thenAnswer((_) async => const Right(ConnectivityStatus.online));
+
+    // A delete that works: the repository reports the status without the
+    // file on its stream, which both cubits follow.
+    deleteDocument = _MockDelete();
+    when(() => deleteDocument(any())).thenAnswer((invocation) async {
+      final type = invocation.positionalArguments.first as DocumentType;
+      statusChanges.add(
+        type == DocumentType.passport ? _onlyAttachment : _onlyPassport,
+      );
+      return const Right(unit);
+    });
 
     sl
       ..registerLazySingleton<AppSettingsOpener>(_MockSettings.new)
@@ -182,6 +217,7 @@ void main() {
           retryUpload: _MockRetry(),
           cancelUpload: _MockCancel(),
           dismissUpload: _MockDismiss(),
+          deleteDocument: deleteDocument,
           watchConnectivity: watchConnectivity,
           getConnectivity: getConnectivity,
         ),
@@ -214,6 +250,7 @@ void main() {
     sl.registerFactory<DocumentPreviewCubit>(
       () => DocumentPreviewCubit(
         getContent: getContent,
+        deleteDocument: deleteDocument,
         getConnectivity: getConnectivity,
         screenPrivacy: privacy,
       ),
@@ -613,6 +650,211 @@ void main() {
 
       expect(uri(), '/documents');
       expect(find.byType(DocumentsPage), findsOneWidget);
+    });
+
+    group('delete (D.8)', () {
+      Finder trash() => find.bySemanticsLabel(_en.documentsPreviewDeleteLabel);
+
+      Finder sheetButton(String label) => find.descendant(
+        of: find.byType(AppConfirmSheet),
+        matching: find.widgetWithText(AppButton, label),
+      );
+
+      Future<void> openPassport(WidgetTester tester) async {
+        await pumpRouter(tester);
+        await go(tester, '/documents');
+        await tester.tap(openRow('passport.jpg'));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('trash → Delete closes the preview, and D.1 no longer '
+          'lists the file, with no second read', (tester) async {
+        await openPassport(tester);
+        // D.1's load and the preview's summary: two reads so far.
+        verify(() => getStatus(any())).called(2);
+
+        await tester.tap(trash());
+        await tester.pumpAndSettle();
+        expect(find.byType(AppConfirmSheet), findsOneWidget);
+        expect(find.text(_en.documentsDeleteTitle), findsOneWidget);
+        await tester.tap(sheetButton(_en.documentsDelete));
+        await tester.pumpAndSettle();
+
+        verify(() => deleteDocument(DocumentType.passport)).called(1);
+        expect(find.byType(DocumentPreviewPage), findsNothing);
+        expect(top(), '/documents');
+        expect(find.byType(DocumentsPage), findsOneWidget);
+        expect(find.text(ltr('passport.jpg')), findsNothing);
+        expect(find.text(ltr('transcript.pdf')), findsOneWidget);
+        expect(find.byType(SnackBar), findsNothing);
+        verifyNever(() => getStatus(any()));
+      });
+
+      testWidgets('Cancel makes no call and the preview stays', (
+        tester,
+      ) async {
+        await openPassport(tester);
+
+        await tester.tap(trash());
+        await tester.pumpAndSettle();
+        await tester.tap(sheetButton(_en.documentsDeleteCancel));
+        await tester.pumpAndSettle();
+
+        verifyNever(() => deleteDocument(any()));
+        expect(find.byType(DocumentPreviewPage), findsOneWidget);
+        expect(find.byType(AppConfirmSheet), findsNothing);
+      });
+
+      testWidgets('a failure keeps the preview and the file, with the error '
+          'note', (tester) async {
+        when(() => deleteDocument(any())).thenAnswer(
+          (_) async => const Left(Failure.server(statusCode: 500)),
+        );
+        await openPassport(tester);
+
+        await tester.tap(trash());
+        await tester.pumpAndSettle();
+        await tester.tap(sheetButton(_en.documentsDelete));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+
+        expect(find.byType(DocumentPreviewPage), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(SnackBar),
+            matching: find.text(_en.documentsDeleteFailed),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text(ltr('passport.jpg')), findsOneWidget);
+        // The trash works again.
+        expect(
+          tester
+              .widget<AppBareIconButton>(
+                find.ancestor(
+                  of: find.byIcon(AppIcons.trash2),
+                  matching: find.byType(AppBareIconButton),
+                ),
+              )
+              .onPressed,
+          isNotNull,
+        );
+      });
+
+      testWidgets('offline: the note, no sheet and no call', (tester) async {
+        await openPassport(tester);
+        when(
+          () => getConnectivity(any()),
+        ).thenAnswer((_) async => const Right(ConnectivityStatus.offline));
+
+        await tester.tap(trash());
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+
+        expect(find.byType(AppConfirmSheet), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byType(SnackBar),
+            matching: find.text(_en.offlineBanner),
+          ),
+          findsOneWidget,
+        );
+        verifyNever(() => deleteDocument(any()));
+        expect(find.byType(DocumentPreviewPage), findsOneWidget);
+      });
+
+      testWidgets('a preview opened cold has no trash', (tester) async {
+        await pumpRouter(tester);
+        await go(tester, '/documents/passport');
+
+        expect(find.byType(DocumentPreviewPage), findsOneWidget);
+        expect(find.byIcon(AppIcons.trash2), findsNothing);
+      });
+
+      testWidgets('a replacement still uploading draws the trash disabled; '
+          'a failed upload does not', (tester) async {
+        await pumpRouter(tester);
+        await go(tester, '/documents');
+        uploadChanges.add({
+          DocumentType.passport: const UploadJob(
+            type: DocumentType.passport,
+            fileName: 'new-passport.jpg',
+            state: UploadJobUploading(),
+            progress: 0.5,
+          ),
+          DocumentType.attachment: const UploadJob(
+            type: DocumentType.attachment,
+            fileName: 'new.pdf',
+            state: UploadJobFailed(UploadFailure.network),
+          ),
+        });
+        await tester.pumpAndSettle();
+
+        await tester.tap(openRow('passport.jpg'));
+        await tester.pumpAndSettle();
+        final disabled = tester.widget<AppBareIconButton>(
+          find.ancestor(
+            of: find.byIcon(AppIcons.trash2),
+            matching: find.byType(AppBareIconButton),
+          ),
+        );
+        expect(disabled.onPressed, isNull);
+        await tester.tap(find.byIcon(AppIcons.trash2));
+        await tester.pumpAndSettle();
+        expect(find.byType(AppConfirmSheet), findsNothing);
+        await tester.tap(find.bySemanticsLabel(_en.documentsClosePreview));
+        await tester.pumpAndSettle();
+
+        await tester.tap(openRow('transcript.pdf'));
+        await tester.pumpAndSettle();
+        final enabled = tester.widget<AppBareIconButton>(
+          find.ancestor(
+            of: find.byIcon(AppIcons.trash2),
+            matching: find.byType(AppBareIconButton),
+          ),
+        );
+        expect(enabled.onPressed, isNotNull);
+      });
+
+      testWidgets('two confirm taps in one frame send one request', (
+        tester,
+      ) async {
+        await openPassport(tester);
+
+        await tester.tap(trash());
+        await tester.pumpAndSettle();
+        final button = sheetButton(_en.documentsDelete);
+        await tester.tap(button);
+        await tester.tap(button, warnIfMissed: false);
+        await tester.pumpAndSettle();
+
+        verify(() => deleteDocument(DocumentType.passport)).called(1);
+      });
+    });
+
+    group('delete from D.1', () {
+      testWidgets('the trash → Delete takes the row out of the list', (
+        tester,
+      ) async {
+        await pumpRouter(tester);
+        await go(tester, '/documents');
+
+        await tester.tap(
+          find.bySemanticsLabel(_en.documentsDeleteLabel('transcript.pdf')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AppConfirmSheet),
+            matching: find.widgetWithText(AppButton, _en.documentsDelete),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        verify(() => deleteDocument(DocumentType.attachment)).called(1);
+        expect(find.text(ltr('transcript.pdf')), findsNothing);
+        expect(find.text(ltr('passport.jpg')), findsOneWidget);
+      });
     });
 
     testWidgets('a failed fetch shows D.18 and Try again fetches again', (

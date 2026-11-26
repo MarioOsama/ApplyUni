@@ -12,6 +12,10 @@ part 'document_preview_state.freezed.dart';
 /// cover (FR-022a). It is kept across the cases, so a recording that starts
 /// while a file is loading still hides it once it shows.
 ///
+/// Every case carries [deleting] too: true while the delete request for this
+/// slot runs, when the page disables the trash and Replace (spec 007 US7).
+/// It is kept across the cases like [captured].
+///
 /// The bytes are the student's document (FR-022, FR-030): the generated
 /// `toString` is replaced by one that prints the case, never the bytes, and
 /// the states are only ever held by the cubit, which drops them on close.
@@ -20,12 +24,14 @@ sealed class DocumentPreviewState with _$DocumentPreviewState {
   /// The file is being fetched (D.17).
   const factory DocumentPreviewState.opening({
     @Default(false) bool captured,
+    @Default(false) bool deleting,
   }) = DocumentPreviewOpening;
 
   /// A JPEG or PNG, ready to show (D.15).
   const factory DocumentPreviewState.image({
     required Uint8List bytes,
     @Default(false) bool captured,
+    @Default(false) bool deleting,
   }) = DocumentPreviewImage;
 
   /// A PDF, ready to show (D.16).
@@ -38,12 +44,14 @@ sealed class DocumentPreviewState with _$DocumentPreviewState {
     @Default(1) int page,
     @Default(0) int pages,
     @Default(false) bool captured,
+    @Default(false) bool deleting,
   }) = DocumentPreviewPdf;
 
   /// The file is a type the app can't show, such as a text file the server
   /// accepted (D.18 with no Try again).
   const factory DocumentPreviewState.cannotShow({
     @Default(false) bool captured,
+    @Default(false) bool deleting,
   }) = DocumentPreviewCannotShow;
 
   /// The file could not be opened (D.18). [retryable] says whether D.18
@@ -51,30 +59,44 @@ sealed class DocumentPreviewState with _$DocumentPreviewState {
   const factory DocumentPreviewState.failure({
     required bool retryable,
     @Default(false) bool captured,
+    @Default(false) bool deleting,
   }) = DocumentPreviewFailure;
 
   /// There is no connection (D.19, with Try again).
   const factory DocumentPreviewState.offline({
     @Default(false) bool captured,
+    @Default(false) bool deleting,
   }) = DocumentPreviewOffline;
 
   const DocumentPreviewState._();
 
   @override
   String toString() => switch (this) {
-    DocumentPreviewOpening(:final captured) =>
-      'DocumentPreviewState.opening(captured: $captured)',
-    DocumentPreviewImage(:final captured) =>
-      'DocumentPreviewState.image(captured: $captured)',
-    DocumentPreviewPdf(:final page, :final pages, :final captured) =>
+    DocumentPreviewOpening(:final captured, :final deleting) =>
+      'DocumentPreviewState.opening(captured: $captured, '
+          'deleting: $deleting)',
+    DocumentPreviewImage(:final captured, :final deleting) =>
+      'DocumentPreviewState.image(captured: $captured, deleting: $deleting)',
+    DocumentPreviewPdf(
+      :final page,
+      :final pages,
+      :final captured,
+      :final deleting,
+    ) =>
       'DocumentPreviewState.pdf(page: $page, pages: $pages, '
-          'captured: $captured)',
-    DocumentPreviewCannotShow(:final captured) =>
-      'DocumentPreviewState.cannotShow(captured: $captured)',
-    DocumentPreviewFailure(:final retryable, :final captured) =>
+          'captured: $captured, deleting: $deleting)',
+    DocumentPreviewCannotShow(:final captured, :final deleting) =>
+      'DocumentPreviewState.cannotShow(captured: $captured, '
+          'deleting: $deleting)',
+    DocumentPreviewFailure(
+      :final retryable,
+      :final captured,
+      :final deleting,
+    ) =>
       'DocumentPreviewState.failure(retryable: $retryable, '
-          'captured: $captured)',
-    DocumentPreviewOffline(:final captured) =>
-      'DocumentPreviewState.offline(captured: $captured)',
+          'captured: $captured, deleting: $deleting)',
+    DocumentPreviewOffline(:final captured, :final deleting) =>
+      'DocumentPreviewState.offline(captured: $captured, '
+          'deleting: $deleting)',
   };
 }

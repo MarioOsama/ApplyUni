@@ -9,16 +9,19 @@ import 'package:apply_uni_app/features/documents/domain/entities/document_type.d
 import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/upload_job.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/cancel_upload_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/delete_document_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/dismiss_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/retry_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/upload_type_params.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/watch_documents_status_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/watch_uploads_usecase.dart';
+import 'package:apply_uni_app/features/documents/presentation/bloc/delete_outcome.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fpdart/fpdart.dart';
 
+export 'delete_outcome.dart';
 export 'documents_state.dart';
 
 /// My documents (D.1, D.10 – D.13; spec 007 US4, data-model §2.4).
@@ -35,6 +38,10 @@ export 'documents_state.dart';
 /// row; the state follows through the uploads stream, never from their
 /// results.
 ///
+/// [delete] removes a stored file and answers with a [DeleteOutcome]. The new
+/// list comes from the repository's status stream, which the cubit already
+/// follows, so a delete makes no request of its own to read it again.
+///
 /// A status that arrives while the state is `failure` or `offline` shows
 /// the list: it is fresh data from the server, so it beats the error. While
 /// the state is `loading` it is ignored; the load's own answer follows.
@@ -47,12 +54,14 @@ class DocumentsCubit extends Cubit<DocumentsState> {
     required RetryUploadUseCase retryUpload,
     required CancelUploadUseCase cancelUpload,
     required DismissUploadUseCase dismissUpload,
+    required DeleteDocumentUseCase deleteDocument,
     required WatchConnectivityUseCase watchConnectivity,
     required GetConnectivityStatusUseCase getConnectivity,
   }) : _getStatus = getStatus,
        _retryUpload = retryUpload,
        _cancelUpload = cancelUpload,
        _dismissUpload = dismissUpload,
+       _deleteDocument = deleteDocument,
        _getConnectivity = getConnectivity,
        super(const DocumentsState.loading()) {
     _subscriptions = [
@@ -66,6 +75,7 @@ class DocumentsCubit extends Cubit<DocumentsState> {
   final RetryUploadUseCase _retryUpload;
   final CancelUploadUseCase _cancelUpload;
   final DismissUploadUseCase _dismissUpload;
+  final DeleteDocumentUseCase _deleteDocument;
   final GetConnectivityStatusUseCase _getConnectivity;
   late final List<StreamSubscription<Object?>> _subscriptions;
 
@@ -73,6 +83,10 @@ class DocumentsCubit extends Cubit<DocumentsState> {
   // list shown later starts with them.
   Map<DocumentType, UploadJob> _uploads = const {};
   bool _offline = false;
+  // The slots whose delete is running. A field, like the two above, so a
+  // status or a refresh that rebuilds the loaded state keeps their trash
+  // disabled.
+  Set<DocumentType> _deleting = const {};
 
   // Each load, refresh and close takes a new number; an answer for an older
   // one is dropped.
@@ -152,8 +166,50 @@ class DocumentsCubit extends Cubit<DocumentsState> {
     await _dismissUpload(UploadTypeParams(type));
   }
 
-  DocumentsLoaded _loaded(DocumentsStatus status) =>
-      DocumentsLoaded(status: status, uploads: _uploads, offline: _offline);
+  /// Removes the file in the [type] slot (D.8 confirmed).
+  ///
+  /// [DeleteOutcome.ignored] without a call when no list is loaded or the
+  /// slot is already being deleted; [DeleteOutcome.offline] without a call
+  /// when the phone has no connection. While the request runs the slot is in
+  /// `deleting`, and leaves it afterwards whatever the answer. On success
+  /// nothing is read again: the repository's status stream brings the list
+  /// without the file. A 401 is [DeleteOutcome.signedOut], with no message;
+  /// any other failure is [DeleteOutcome.failed] and the row stays. A cubit
+  /// closed meanwhile still answers, and emits nothing.
+  Future<DeleteOutcome> delete(DocumentType type) async {
+    if (state is! DocumentsLoaded || _deleting.contains(type)) {
+      return DeleteOutcome.ignored;
+    }
+    if (_offline || await _isOffline()) return DeleteOutcome.offline;
+    // The connectivity check awaited: another tap or a reload may have come.
+    if (isClosed || state is! DocumentsLoaded || _deleting.contains(type)) {
+      return DeleteOutcome.ignored;
+    }
+    _setDeleting({..._deleting, type});
+    final result = await _deleteDocument(type);
+    _setDeleting({..._deleting}..remove(type));
+    return switch (result) {
+      Right() => DeleteOutcome.deleted,
+      Left(value: UnauthorizedFailure()) => DeleteOutcome.signedOut,
+      Left() => DeleteOutcome.failed,
+    };
+  }
+
+  void _setDeleting(Set<DocumentType> deleting) {
+    _deleting = deleting;
+    if (isClosed) return;
+    // Read again: the state may have changed during the await.
+    if (state case final DocumentsLoaded loaded) {
+      emit(loaded.copyWith(deleting: deleting));
+    }
+  }
+
+  DocumentsLoaded _loaded(DocumentsStatus status) => DocumentsLoaded(
+    status: status,
+    uploads: _uploads,
+    offline: _offline,
+    deleting: _deleting,
+  );
 
   void _onStatus(DocumentsStatus status) {
     if (isClosed || state is DocumentsLoading) return;

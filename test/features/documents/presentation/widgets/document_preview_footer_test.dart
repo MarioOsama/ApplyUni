@@ -22,6 +22,22 @@ void main() {
     expect(replaced, 1);
   });
 
+  testWidgets('replaceEnabled false draws Replace disabled', (tester) async {
+    var replaced = 0;
+    await tester.pumpApp(
+      DocumentPreviewFooter(
+        text: _line,
+        onReplace: () => replaced++,
+        replaceEnabled: false,
+      ),
+    );
+
+    expect(find.text('Replace'), findsOneWidget);
+    expect(tester.widget<AppButton>(find.byType(AppButton)).onPressed, isNull);
+    await tester.tap(find.text('Replace'));
+    expect(replaced, 0);
+  });
+
   testWidgets('without onReplace there is no button', (tester) async {
     await tester.pumpApp(const DocumentPreviewFooter(text: _line));
     expect(find.text(_line), findsOneWidget);

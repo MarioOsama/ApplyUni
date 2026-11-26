@@ -28,8 +28,10 @@ import 'package:flutter/widgets.dart';
 ///
 /// [onOpen] makes the row tappable and gets the slot's type; null makes it
 /// plain content. [onDelete] draws the trash button and gets the type; null
-/// draws no button at all. While [offline] a given [onDelete] is drawn
-/// disabled, and the row still opens.
+/// draws no button at all. The trash is drawn disabled (the row still opens)
+/// while [offline], while [deleting] (this slot's request is running) and
+/// while the slot's upload is running, since a replacement is on its way;
+/// a failed upload doesn't count.
 ///
 /// [onCancelUpload], [onRetryUpload] and [onDismissUpload] are the upload
 /// row's buttons and get the slot's type.
@@ -48,6 +50,7 @@ class DocumentGroup extends StatelessWidget {
     this.onOpen,
     this.onDelete,
     this.offline = false,
+    this.deleting = false,
     super.key,
   }) : assert(
          document != null || job != null,
@@ -81,11 +84,22 @@ class DocumentGroup extends StatelessWidget {
   /// Whether the phone has no connection: the trash is disabled.
   final bool offline;
 
+  /// Whether this slot's delete request is running: the trash is disabled.
+  final bool deleting;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final onOpen = this.onOpen;
     final onDelete = this.onDelete;
+    final job = this.job;
+    // A file going up replaces the stored one: deleting it now would race the
+    // replacement. A failed job is idle, as `_running` in the route has it.
+    final uploading =
+        job != null &&
+        job.state is! UploadJobFailed &&
+        job.state is! UploadJobCancelled;
+    final deleteEnabled = !offline && !deleting && !uploading;
     final label = switch (type) {
       DocumentType.passport => l10n.documentsPassport,
       DocumentType.attachment => l10n.documentsAttachment,
@@ -106,7 +120,13 @@ class DocumentGroup extends StatelessWidget {
         AppListCard(
           rows: [
             if (document case final document?)
-              _storedRow(context, document, onOpen: onOpen, onDelete: onDelete),
+              _storedRow(
+                context,
+                document,
+                onOpen: onOpen,
+                onDelete: onDelete,
+                deleteEnabled: deleteEnabled,
+              ),
             // A cancelled job is on its way out: an empty row would still
             // take a hairline.
             if (job case final job? when job.state is! UploadJobCancelled)
@@ -127,6 +147,7 @@ class DocumentGroup extends StatelessWidget {
     StoredDocument document, {
     required ValueChanged<DocumentType>? onOpen,
     required ValueChanged<DocumentType>? onDelete,
+    required bool deleteEnabled,
   }) {
     final l10n = context.l10n;
     final name = document.fileName;
@@ -140,10 +161,12 @@ class DocumentGroup extends StatelessWidget {
       meta: documentMeta(context, document),
       onTap: onOpen == null ? null : () => onOpen(type),
       semanticLabel: onOpen == null ? null : l10n.documentsOpenLabel(name),
-      // No trash without a handler; offline, the trash stays drawn but
+      // No trash without a handler; while disabled, the trash stays drawn but
       // takes no taps.
       deleteLabel: onDelete == null ? null : l10n.documentsDeleteLabel(name),
-      onDelete: onDelete == null || offline ? null : () => onDelete(type),
+      onDelete: onDelete == null || !deleteEnabled
+          ? null
+          : () => onDelete(type),
     );
   }
 }

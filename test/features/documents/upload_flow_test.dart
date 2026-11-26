@@ -31,6 +31,7 @@ import 'package:apply_uni_app/features/documents/domain/entities/pick_source.dar
 import 'package:apply_uni_app/features/documents/domain/entities/picked_file.dart';
 import 'package:apply_uni_app/features/documents/domain/repositories/document_picker.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/cancel_upload_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/delete_document_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/discard_picked_file_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/dismiss_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
@@ -223,6 +224,7 @@ void main() {
           retryUpload: RetryUploadUseCase(store),
           cancelUpload: CancelUploadUseCase(store),
           dismissUpload: DismissUploadUseCase(store),
+          deleteDocument: DeleteDocumentUseCase(repository),
           watchConnectivity: watchConnectivity,
           getConnectivity: GetConnectivityStatusUseCase(connectivity),
         ),

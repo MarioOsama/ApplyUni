@@ -31,6 +31,7 @@ import 'package:apply_uni_app/features/documents/domain/entities/picked_file.dar
 import 'package:apply_uni_app/features/documents/domain/entities/upload_job.dart';
 import 'package:apply_uni_app/features/documents/domain/repositories/document_picker.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/cancel_upload_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/delete_document_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/discard_picked_file_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/dismiss_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
@@ -70,6 +71,8 @@ class _MockRetry extends Mock implements RetryUploadUseCase {}
 class _MockCancel extends Mock implements CancelUploadUseCase {}
 
 class _MockDismiss extends Mock implements DismissUploadUseCase {}
+
+class _MockDelete extends Mock implements DeleteDocumentUseCase {}
 
 class _MockStart extends Mock implements StartUploadUseCase {}
 
@@ -187,6 +190,7 @@ void main() {
           retryUpload: _MockRetry(),
           cancelUpload: _MockCancel(),
           dismissUpload: _MockDismiss(),
+          deleteDocument: _MockDelete(),
           watchConnectivity: watchConnectivity,
           getConnectivity: getConnectivity,
         ),

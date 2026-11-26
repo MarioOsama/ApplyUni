@@ -11,6 +11,7 @@ import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart'
 import 'package:apply_uni_app/features/documents/domain/entities/stored_document.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/upload_job.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/cancel_upload_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/delete_document_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/dismiss_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/retry_upload_usecase.dart';
@@ -33,6 +34,8 @@ class _MockRetry extends Mock implements RetryUploadUseCase {}
 class _MockCancel extends Mock implements CancelUploadUseCase {}
 
 class _MockDismiss extends Mock implements DismissUploadUseCase {}
+
+class _MockDelete extends Mock implements DeleteDocumentUseCase {}
 
 class _MockWatchConnectivity extends Mock implements WatchConnectivityUseCase {}
 
@@ -74,6 +77,7 @@ void main() {
   late _MockRetry retry;
   late _MockCancel cancel;
   late _MockDismiss dismiss;
+  late _MockDelete delete;
   late _MockWatchConnectivity watchConnectivity;
   late _MockGetConnectivity getConnectivity;
   late StreamController<DocumentsStatus> statusChanges;
@@ -98,6 +102,7 @@ void main() {
     retryUpload: retry,
     cancelUpload: cancel,
     dismissUpload: dismiss,
+    deleteDocument: delete,
     watchConnectivity: watchConnectivity,
     getConnectivity: getConnectivity,
   );
@@ -115,6 +120,7 @@ void main() {
     registerFallbackValue(const GetDocumentsStatusParams());
     registerFallbackValue(const NoParams());
     registerFallbackValue(const UploadTypeParams(DocumentType.passport));
+    registerFallbackValue(DocumentType.passport);
   });
 
   setUp(() {
@@ -124,6 +130,8 @@ void main() {
     retry = _MockRetry();
     cancel = _MockCancel();
     dismiss = _MockDismiss();
+    delete = _MockDelete();
+    when(() => delete(any())).thenAnswer((_) async => const Right(unit));
     when(() => retry(any())).thenAnswer((_) async => const Right(unit));
     when(() => cancel(any())).thenAnswer((_) async => const Right(unit));
     when(() => dismiss(any())).thenAnswer((_) async => const Right(unit));
@@ -654,6 +662,189 @@ void main() {
       await pumpEventQueue();
 
       expect(states, isEmpty);
+    });
+  });
+
+  group('delete', () {
+    Future<void> loadBoth() async {
+      answer(const Right(_both));
+      await cubit.load();
+    }
+
+    test('success: deleting is set, then cleared, and nothing is read again; '
+        'the list follows the status stream', () async {
+      await loadBoth();
+      final reply = Completer<Either<Failure, Unit>>();
+      when(() => delete(any())).thenAnswer((_) => reply.future);
+      final states = record();
+
+      final outcome = cubit.delete(DocumentType.attachment);
+      await pumpEventQueue();
+      expect(loaded(cubit.state).deleting, {DocumentType.attachment});
+
+      reply.complete(const Right(unit));
+      expect(await outcome, DeleteOutcome.deleted);
+      statusChanges.add(_onlyPassport);
+      await pumpEventQueue();
+
+      expect(states, [
+        const DocumentsState.loaded(
+          status: _both,
+          deleting: {DocumentType.attachment},
+        ),
+        const DocumentsState.loaded(status: _both),
+        const DocumentsState.loaded(status: _onlyPassport),
+      ]);
+      verify(() => delete(DocumentType.attachment)).called(1);
+      // Only the load asked for the status: a delete reads nothing itself.
+      verify(() => getStatus(any())).called(1);
+    });
+
+    test('a failure: failed, the row stays and deleting clears', () async {
+      await loadBoth();
+      when(
+        () => delete(any()),
+      ).thenAnswer((_) async => const Left(Failure.server(statusCode: 500)));
+      final states = record();
+
+      expect(await cubit.delete(DocumentType.passport), DeleteOutcome.failed);
+      await pumpEventQueue();
+
+      final now = loaded(cubit.state);
+      expect(now.status, _both);
+      expect(now.deleting, isEmpty);
+      expect(states.map((s) => loaded(s).deleting), [
+        {DocumentType.passport},
+        <DocumentType>{},
+      ]);
+    });
+
+    test('any failure but a 401 is failed, a timeout and a network one '
+        'included', () async {
+      await loadBoth();
+      for (final failure in const [
+        Failure.network(),
+        Failure.timeout(),
+        Failure.unknown(),
+      ]) {
+        when(() => delete(any())).thenAnswer((_) async => Left(failure));
+        expect(await cubit.delete(DocumentType.passport), DeleteOutcome.failed);
+      }
+    });
+
+    test('a 401: signedOut, with deleting cleared', () async {
+      await loadBoth();
+      when(
+        () => delete(any()),
+      ).thenAnswer((_) async => const Left(Failure.unauthorized()));
+
+      expect(
+        await cubit.delete(DocumentType.passport),
+        DeleteOutcome.signedOut,
+      );
+
+      expect(loaded(cubit.state).deleting, isEmpty);
+    });
+
+    test('offline (the cubit knows): offline, no call', () async {
+      await loadBoth();
+      connection.add(ConnectivityStatus.offline);
+      await pumpEventQueue();
+
+      expect(await cubit.delete(DocumentType.passport), DeleteOutcome.offline);
+
+      verifyNever(() => delete(any()));
+    });
+
+    test('offline (the check says so): offline, no call', () async {
+      await loadBoth();
+      online(value: false);
+
+      expect(await cubit.delete(DocumentType.passport), DeleteOutcome.offline);
+
+      verifyNever(() => delete(any()));
+      expect(loaded(cubit.state).deleting, isEmpty);
+    });
+
+    test('a second delete of the same slot while one runs is ignored; '
+        'the other slot goes through', () async {
+      await loadBoth();
+      final reply = Completer<Either<Failure, Unit>>();
+      when(
+        () => delete(DocumentType.passport),
+      ).thenAnswer((_) => reply.future);
+      final first = cubit.delete(DocumentType.passport);
+      await pumpEventQueue();
+
+      expect(await cubit.delete(DocumentType.passport), DeleteOutcome.ignored);
+      expect(
+        await cubit.delete(DocumentType.attachment),
+        DeleteOutcome.deleted,
+      );
+      reply.complete(const Right(unit));
+      expect(await first, DeleteOutcome.deleted);
+
+      verify(() => delete(DocumentType.passport)).called(1);
+      verify(() => delete(DocumentType.attachment)).called(1);
+      expect(loaded(cubit.state).deleting, isEmpty);
+    });
+
+    test('two taps in the same instant send one request', () async {
+      await loadBoth();
+
+      final outcomes = await Future.wait([
+        cubit.delete(DocumentType.passport),
+        cubit.delete(DocumentType.passport),
+      ]);
+
+      expect(outcomes, [DeleteOutcome.deleted, DeleteOutcome.ignored]);
+      verify(() => delete(DocumentType.passport)).called(1);
+    });
+
+    test('not loaded (loading, failure, offline): ignored, no call', () async {
+      expect(await cubit.delete(DocumentType.passport), DeleteOutcome.ignored);
+
+      answer(const Left(Failure.server(statusCode: 500)));
+      await cubit.load();
+      expect(await cubit.delete(DocumentType.passport), DeleteOutcome.ignored);
+
+      verifyNever(() => delete(any()));
+    });
+
+    test('a status or a refresh arriving mid-request keeps the trash '
+        'disabled', () async {
+      await loadBoth();
+      final reply = Completer<Either<Failure, Unit>>();
+      when(() => delete(any())).thenAnswer((_) => reply.future);
+      final outcome = cubit.delete(DocumentType.passport);
+      await pumpEventQueue();
+
+      statusChanges.add(_both);
+      await pumpEventQueue();
+      expect(loaded(cubit.state).deleting, {DocumentType.passport});
+
+      await cubit.refresh();
+      expect(loaded(cubit.state).deleting, {DocumentType.passport});
+
+      reply.complete(const Left(Failure.server(statusCode: 500)));
+      expect(await outcome, DeleteOutcome.failed);
+      expect(loaded(cubit.state).deleting, isEmpty);
+    });
+
+    test('closed mid-request: answers, and emits nothing', () async {
+      await loadBoth();
+      final reply = Completer<Either<Failure, Unit>>();
+      when(() => delete(any())).thenAnswer((_) => reply.future);
+      final states = record();
+      final outcome = cubit.delete(DocumentType.passport);
+      await pumpEventQueue();
+      expect(states, hasLength(1));
+
+      await cubit.close();
+      reply.complete(const Right(unit));
+
+      expect(await outcome, DeleteOutcome.deleted);
+      expect(states, hasLength(1));
     });
   });
 

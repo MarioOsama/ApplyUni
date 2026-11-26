@@ -93,7 +93,7 @@ Use cases: `GetDocumentsStatusUseCase` (also used by apply, R14), `PickDocumentU
 
 ### 2.4 States
 
-- `DocumentsState`: `loading` · `loaded(status, uploads)` · `failure(Failure)` · `offline` (D.11–D.13; D.10 when loaded with both slots empty and no uploads). Transient: `deleting(type)`, `deleteFailed`. (D.6's rejection lives on `UploadFlowCubit`, below: Phase 6, 2026-11-25.)
+- `DocumentsState`: `loading` · `loaded(status, uploads)` · `failure(Failure)` · `offline` (D.11–D.13; D.10 when loaded with both slots empty and no uploads). Delete (Phase 11, 2026-11-26): `loaded.deleting` (the slots whose delete is running); a failure is the one-shot `DeleteOutcome.failed` from `delete(type)`, not a state. Success reloads nothing itself: the repository's `statusChanges` brings the list without the file. (D.6's rejection lives on `UploadFlowCubit`, below: Phase 6, 2026-11-25.)
 - `UploadFlowCubit` (sheets): `idle` → `typePicker(disabled: Set<DocumentType>)` → `confirmReplace(type, currentName)` → `sourcePicker(type)` → `picking(type)` → `started(type)` · `offline` · `rejected(FileRejection, name)` (the D.6 banner on D.1 and D.10, until the next Upload tap) · `accessDenied(source, type)`; a dismissed sheet returns to `idle`.
 - `DocumentPreviewState`: `opening` · `image(bytes)` · `pdf(bytes, page, pages)` · `cannotShow` · `failure` · `offline`; `captured: bool` (iOS recording hides contents).
 - `DocumentsSummaryState` (Profile row): `unknown` · `known(status)`.

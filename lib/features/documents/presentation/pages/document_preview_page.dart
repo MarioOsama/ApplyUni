@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
+import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/stored_document.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/document_preview_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_summary_cubit.dart';
+import 'package:apply_uni_app/features/documents/presentation/widgets/delete_document_sheet.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/document_meta.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/document_preview_bar.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/document_preview_footer.dart';
@@ -27,8 +31,8 @@ const Key coverKey = ValueKey('document-preview-cover');
 /// PROVISIONAL(R9): the bytes come from a download the backend doesn't have
 /// yet; everything here is built and tested against fakes.
 ///
-/// A top bar (close, name over type, no delete yet), the content by state,
-/// and a footer with the type, the details and Replace:
+/// A top bar (close, name over type, delete), the content by state, and a
+/// footer with the type, the details and Replace:
 /// - D.15: an image on the ink backdrop, pinch to zoom;
 /// - D.16: a PDF's pages on the Line colour with the "1 / 2" pill;
 /// - D.17: shown while the file is fetched, and while a PDF opens (no
@@ -43,14 +47,26 @@ const Key coverKey = ValueKey('document-preview-cover');
 /// the screen the content is replaced by a plain cover (FR-022a).
 ///
 /// Closing and Replace are the route's: [onClose] and [onReplace]. A null
-/// [onReplace] draws no Replace button. [pdfBuilder] is the seam for the PDF
-/// viewer.
+/// [onReplace] draws no Replace button.
+///
+/// Delete is the page's own flow, run through the cubit (spec 007 US7): the
+/// trash is drawn in every state, as the frames draw it (D.15 – D.19), when
+/// [onDeleted] is given. A tap while the phone is offline says so in a
+/// snackbar and opens nothing; otherwise D.8 names the file (the type when
+/// the name is not known), and on Delete the cubit sends the request. Success
+/// calls [onDeleted], which closes the preview; a failure shows a snackbar and
+/// the preview stays. The trash, and Replace, are disabled while the request
+/// runs, and the trash also while [canDelete] is false. A student who closed
+/// the preview meanwhile sees nothing more. [pdfBuilder] is the seam for the
+/// PDF viewer.
 class DocumentPreviewPage extends StatelessWidget {
   /// Creates the page for the [type] slot.
   const DocumentPreviewPage({
     required this.type,
     required this.onClose,
     this.onReplace,
+    this.onDeleted,
+    this.canDelete = true,
     this.pdfBuilder = pdfxPreviewBuilder,
     super.key,
   });
@@ -64,8 +80,49 @@ class DocumentPreviewPage extends StatelessWidget {
   /// Starts replacing the document; null draws no Replace button.
   final VoidCallback? onReplace;
 
+  /// Closes the preview once the document is deleted; null draws no trash
+  /// button.
+  final VoidCallback? onDeleted;
+
+  /// Whether the trash takes taps; false draws it disabled, as while the
+  /// slot's replacement is uploading. Ignored without [onDeleted].
+  final bool canDelete;
+
   /// Builds the PDF viewer.
   final PdfPreviewBuilder pdfBuilder;
+
+  // D.8 and the request. Every await may outlive the page, so each step
+  // checks `context.mounted` before it touches the context.
+  Future<void> _delete(BuildContext context, String name) async {
+    final cubit = context.read<DocumentPreviewCubit>();
+    final l10n = context.l10n;
+    if (await cubit.isOffline()) {
+      if (context.mounted) _say(context, l10n.offlineBanner);
+      return;
+    }
+    if (!context.mounted) return;
+    final confirmed = await showDeleteDocumentSheet(context, name: name);
+    if (confirmed != true || !context.mounted) return;
+    final outcome = await cubit.delete();
+    if (!context.mounted) return;
+    switch (outcome) {
+      case DeleteOutcome.deleted:
+        onDeleted?.call();
+      case DeleteOutcome.failed:
+        _say(context, l10n.documentsDeleteFailed, tone: AppSnackbarTone.failed);
+      case DeleteOutcome.offline:
+        _say(context, l10n.offlineBanner);
+      // The session handler owns the 401; a second tap has no effect.
+      case DeleteOutcome.signedOut || DeleteOutcome.ignored:
+        break;
+    }
+  }
+
+  void _say(
+    BuildContext context,
+    String message, {
+    AppSnackbarTone tone = AppSnackbarTone.neutral,
+  }) => showAppSnackbar(context, message: message, tone: tone);
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +157,12 @@ class DocumentPreviewPage extends StatelessWidget {
                 typeLabel: typeLabel,
                 name: document?.fileName,
                 onClose: onClose,
-                // TODO(T061): delete from the preview (D.8). Null: no trash.
+                onDelete: onDeleted == null
+                    ? null
+                    : () => unawaited(
+                        _delete(context, document?.fileName ?? typeLabel),
+                      ),
+                canDelete: canDelete && !state.deleting,
               ),
               Expanded(
                 // The bar pads the top inset and the footer the bottom one;
@@ -126,6 +188,7 @@ class DocumentPreviewPage extends StatelessWidget {
                       ? typeLabel
                       : l10n.documentsPreviewFooter(typeLabel, meta),
                   onReplace: replaceable ? onReplace : null,
+                  replaceEnabled: !state.deleting,
                 ),
             ],
           ),

@@ -8,6 +8,7 @@ import 'package:apply_uni_app/features/documents/domain/repositories/document_pi
 import 'package:apply_uni_app/features/documents/domain/repositories/document_uploads.dart';
 import 'package:apply_uni_app/features/documents/domain/repositories/documents_repository.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/cancel_upload_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/delete_document_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/discard_picked_file_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/dismiss_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/get_document_content_usecase.dart';
@@ -50,6 +51,9 @@ void registerDocumentsDependencies(GetIt sl) {
     )
     ..registerLazySingleton<GetDocumentContentUseCase>(
       () => GetDocumentContentUseCase(sl()),
+    )
+    ..registerLazySingleton<DeleteDocumentUseCase>(
+      () => DeleteDocumentUseCase(sl()),
     )
     ..registerLazySingleton<WatchDocumentsStatusUseCase>(
       () => WatchDocumentsStatusUseCase(sl()),
@@ -94,6 +98,7 @@ void registerDocumentsDependencies(GetIt sl) {
         retryUpload: sl(),
         cancelUpload: sl(),
         dismissUpload: sl(),
+        deleteDocument: sl(),
         watchConnectivity: sl(),
         getConnectivity: sl(),
       ),
@@ -108,6 +113,7 @@ void registerDocumentsDependencies(GetIt sl) {
     ..registerFactory<DocumentPreviewCubit>(
       () => DocumentPreviewCubit(
         getContent: sl(),
+        deleteDocument: sl(),
         getConnectivity: sl(),
         screenPrivacy: sl(),
       ),

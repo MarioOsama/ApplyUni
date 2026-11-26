@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
+import 'package:apply_uni_app/app/router/document_preview_options.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/utils/app_settings_opener.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
@@ -61,7 +62,6 @@ abstract final class DocumentsRoutes {
             child: DocumentsPage(
               onUpload: () => _beginUpload(context),
               onOpen: (type) => unawaited(_openPreview(context, type)),
-              // TODO(T061): delete a document. Null: no trash buttons.
             ),
           ),
         ),
@@ -75,13 +75,20 @@ abstract final class DocumentsRoutes {
           _typeOf(state) == null ? AppRoutes.documentsPath : null,
       // A full-screen dialog over D.1 (or over nothing, when a link opens it
       // cold). It makes its own cubits: the list's don't reach it.
-      pageBuilder: (context, state) => MaterialPage<DocumentPreviewResult>(
-        key: state.pageKey,
-        fullscreenDialog: true,
-        // Safe: the redirect above sends every other type away. The list
-        // that pushed the preview says whether Replace can work (`extra`).
-        child: _preview(_typeOf(state)!, canReplace: state.extra == true),
-      ),
+      pageBuilder: (context, state) {
+        final extra = state.extra;
+        return MaterialPage<DocumentPreviewResult>(
+          key: state.pageKey,
+          fullscreenDialog: true,
+          // Safe: the redirect above sends every other type away. The list
+          // that pushed the preview says whether the slot is idle (`extra`);
+          // a cold link has none, and so no Replace and no trash.
+          child: _preview(
+            _typeOf(state)!,
+            options: extra is DocumentPreviewOptions ? extra : null,
+          ),
+        );
+      },
     ),
   ];
 
@@ -93,37 +100,44 @@ abstract final class DocumentsRoutes {
     return null;
   }
 
-  static Widget _preview(DocumentType type, {required bool canReplace}) =>
-      MultiBlocProvider(
-        providers: [
-          BlocProvider<DocumentPreviewCubit>(
-            create: (_) {
-              final cubit = sl<DocumentPreviewCubit>();
-              unawaited(cubit.open(type));
-              return cubit;
-            },
-          ),
-          // The slot's name and date, from the session copy when there is one.
-          BlocProvider<DocumentsSummaryCubit>(
-            create: (_) {
-              final cubit = sl<DocumentsSummaryCubit>();
-              unawaited(cubit.load());
-              return cubit;
-            },
-          ),
-        ],
-        // A Builder, so the callbacks reach the router from below the page.
-        child: Builder(
-          builder: (context) => DocumentPreviewPage(
-            type: type,
-            onClose: () => _close(context),
-            // Replace answers the list under it, so only a preview that list
-            // pushed has one, and not for a slot whose replacement is still
-            // uploading (D.2 disables that type too).
-            onReplace: canReplace ? () => _replace(context) : null,
-          ),
-        ),
-      );
+  static Widget _preview(
+    DocumentType type, {
+    required DocumentPreviewOptions? options,
+  }) => MultiBlocProvider(
+    providers: [
+      BlocProvider<DocumentPreviewCubit>(
+        create: (_) {
+          final cubit = sl<DocumentPreviewCubit>();
+          unawaited(cubit.open(type));
+          return cubit;
+        },
+      ),
+      // The slot's name and date, from the session copy when there is one.
+      BlocProvider<DocumentsSummaryCubit>(
+        create: (_) {
+          final cubit = sl<DocumentsSummaryCubit>();
+          unawaited(cubit.load());
+          return cubit;
+        },
+      ),
+    ],
+    // A Builder, so the callbacks reach the router from below the page.
+    child: Builder(
+      builder: (context) => DocumentPreviewPage(
+        type: type,
+        onClose: () => _close(context),
+        // Replace answers the list under it, so only a preview that list
+        // pushed has one, and not for a slot whose replacement is still
+        // uploading (D.2 disables that type too).
+        onReplace: options?.slotIdle ?? false ? () => _replace(context) : null,
+        // Delete is the page's own flow; the route only closes after it.
+        // A cold link has no trash; with a replacement uploading it is
+        // drawn disabled, as on the list.
+        onDeleted: options == null ? null : () => _deleted(context),
+        canDelete: options?.slotIdle ?? false,
+      ),
+    ),
+  );
 
   // Both ignore a second tap: the first one is already leaving, and a second
   // pop would close the list too.
@@ -139,6 +153,17 @@ abstract final class DocumentsRoutes {
     }
   }
 
+  // The repository's status stream has already taken the file out of the
+  // list under the preview, so there is nothing to tell it but "deleted".
+  static void _deleted(BuildContext context) {
+    if (!_isCurrent(context)) return;
+    if (context.canPop()) {
+      context.pop(DocumentPreviewResult.deleted);
+    } else {
+      context.go(AppRoutes.documentsPath);
+    }
+  }
+
   static void _replace(BuildContext context) {
     if (!_isCurrent(context)) return;
     context.pop(DocumentPreviewResult.replace);
@@ -149,8 +174,9 @@ abstract final class DocumentsRoutes {
   // not push another, and `isCurrent` only changes once the push is parsed.
   static final Expando<bool> _previewOpen = Expando<bool>('previewOpen');
 
-  // Opens a document's preview over D.1. Replace, its one answer, goes to
-  // D.3 for that type (no D.9: the tap already chose to replace).
+  // Opens a document's preview over D.1. Replace goes to D.3 for that type
+  // (no D.9: the tap already chose to replace). A delete needs nothing more
+  // here: the list already follows the repository's status stream.
   static Future<void> _openPreview(
     BuildContext context,
     DocumentType type,
@@ -166,9 +192,12 @@ abstract final class DocumentsRoutes {
     try {
       result = await context.push<DocumentPreviewResult>(
         AppRoutes.documentPreviewPath(type),
-        // A replacement still uploading makes Replace pointless: the store
-        // would refuse the second file with no word to the student.
-        extra: !_running(documents.state).contains(type),
+        // A replacement still uploading makes Replace pointless (the store
+        // would refuse the second file with no word to the student) and
+        // deleting racy: the preview gets no Replace and a disabled trash.
+        extra: DocumentPreviewOptions(
+          slotIdle: !_running(documents.state).contains(type),
+        ),
       );
     } finally {
       if (route != null) _previewOpen[route] = false;

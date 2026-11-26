@@ -125,11 +125,11 @@ return offline(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function( DocumentsStatus status,  Map<DocumentType, UploadJob> uploads,  bool offline)?  loaded,TResult Function( Failure failure)?  failure,TResult Function()?  offline,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function( DocumentsStatus status,  Map<DocumentType, UploadJob> uploads,  bool offline,  Set<DocumentType> deleting)?  loaded,TResult Function( Failure failure)?  failure,TResult Function()?  offline,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case DocumentsLoading() when loading != null:
 return loading();case DocumentsLoaded() when loaded != null:
-return loaded(_that.status,_that.uploads,_that.offline);case DocumentsFailure() when failure != null:
+return loaded(_that.status,_that.uploads,_that.offline,_that.deleting);case DocumentsFailure() when failure != null:
 return failure(_that.failure);case DocumentsOffline() when offline != null:
 return offline();case _:
   return orElse();
@@ -149,11 +149,11 @@ return offline();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function( DocumentsStatus status,  Map<DocumentType, UploadJob> uploads,  bool offline)  loaded,required TResult Function( Failure failure)  failure,required TResult Function()  offline,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function( DocumentsStatus status,  Map<DocumentType, UploadJob> uploads,  bool offline,  Set<DocumentType> deleting)  loaded,required TResult Function( Failure failure)  failure,required TResult Function()  offline,}) {final _that = this;
 switch (_that) {
 case DocumentsLoading():
 return loading();case DocumentsLoaded():
-return loaded(_that.status,_that.uploads,_that.offline);case DocumentsFailure():
+return loaded(_that.status,_that.uploads,_that.offline,_that.deleting);case DocumentsFailure():
 return failure(_that.failure);case DocumentsOffline():
 return offline();}
 }
@@ -169,11 +169,11 @@ return offline();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function( DocumentsStatus status,  Map<DocumentType, UploadJob> uploads,  bool offline)?  loaded,TResult? Function( Failure failure)?  failure,TResult? Function()?  offline,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function( DocumentsStatus status,  Map<DocumentType, UploadJob> uploads,  bool offline,  Set<DocumentType> deleting)?  loaded,TResult? Function( Failure failure)?  failure,TResult? Function()?  offline,}) {final _that = this;
 switch (_that) {
 case DocumentsLoading() when loading != null:
 return loading();case DocumentsLoaded() when loaded != null:
-return loaded(_that.status,_that.uploads,_that.offline);case DocumentsFailure() when failure != null:
+return loaded(_that.status,_that.uploads,_that.offline,_that.deleting);case DocumentsFailure() when failure != null:
 return failure(_that.failure);case DocumentsOffline() when offline != null:
 return offline();case _:
   return null;
@@ -219,7 +219,7 @@ String toString() {
 
 
 class DocumentsLoaded implements DocumentsState {
-  const DocumentsLoaded({required this.status, final  Map<DocumentType, UploadJob> uploads = const <DocumentType, UploadJob>{}, this.offline = false}): _uploads = uploads;
+  const DocumentsLoaded({required this.status, final  Map<DocumentType, UploadJob> uploads = const <DocumentType, UploadJob>{}, this.offline = false, final  Set<DocumentType> deleting = const <DocumentType>{}}): _uploads = uploads,_deleting = deleting;
   
 
  final  DocumentsStatus status;
@@ -231,6 +231,13 @@ class DocumentsLoaded implements DocumentsState {
 }
 
 @JsonKey() final  bool offline;
+ final  Set<DocumentType> _deleting;
+@JsonKey() Set<DocumentType> get deleting {
+  if (_deleting is EqualUnmodifiableSetView) return _deleting;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableSetView(_deleting);
+}
+
 
 /// Create a copy of DocumentsState
 /// with the given fields replaced by the non-null parameter values.
@@ -242,16 +249,16 @@ $DocumentsLoadedCopyWith<DocumentsLoaded> get copyWith => _$DocumentsLoadedCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentsLoaded&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other._uploads, _uploads)&&(identical(other.offline, offline) || other.offline == offline));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentsLoaded&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other._uploads, _uploads)&&(identical(other.offline, offline) || other.offline == offline)&&const DeepCollectionEquality().equals(other._deleting, _deleting));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,const DeepCollectionEquality().hash(_uploads),offline);
+int get hashCode => Object.hash(runtimeType,status,const DeepCollectionEquality().hash(_uploads),offline,const DeepCollectionEquality().hash(_deleting));
 
 @override
 String toString() {
-  return 'DocumentsState.loaded(status: $status, uploads: $uploads, offline: $offline)';
+  return 'DocumentsState.loaded(status: $status, uploads: $uploads, offline: $offline, deleting: $deleting)';
 }
 
 
@@ -262,7 +269,7 @@ abstract mixin class $DocumentsLoadedCopyWith<$Res> implements $DocumentsStateCo
   factory $DocumentsLoadedCopyWith(DocumentsLoaded value, $Res Function(DocumentsLoaded) _then) = _$DocumentsLoadedCopyWithImpl;
 @useResult
 $Res call({
- DocumentsStatus status, Map<DocumentType, UploadJob> uploads, bool offline
+ DocumentsStatus status, Map<DocumentType, UploadJob> uploads, bool offline, Set<DocumentType> deleting
 });
 
 
@@ -279,12 +286,13 @@ class _$DocumentsLoadedCopyWithImpl<$Res>
 
 /// Create a copy of DocumentsState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? status = null,Object? uploads = null,Object? offline = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? status = null,Object? uploads = null,Object? offline = null,Object? deleting = null,}) {
   return _then(DocumentsLoaded(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as DocumentsStatus,uploads: null == uploads ? _self._uploads : uploads // ignore: cast_nullable_to_non_nullable
 as Map<DocumentType, UploadJob>,offline: null == offline ? _self.offline : offline // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,deleting: null == deleting ? _self._deleting : deleting // ignore: cast_nullable_to_non_nullable
+as Set<DocumentType>,
   ));
 }
 

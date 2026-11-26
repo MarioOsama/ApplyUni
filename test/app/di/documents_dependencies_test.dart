@@ -25,6 +25,7 @@ import 'package:apply_uni_app/features/documents/domain/repositories/document_pi
 import 'package:apply_uni_app/features/documents/domain/repositories/document_uploads.dart';
 import 'package:apply_uni_app/features/documents/domain/repositories/documents_repository.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/cancel_upload_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/delete_document_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/dismiss_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/get_document_content_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
@@ -123,6 +124,16 @@ void main() {
       identical(
         locator<GetDocumentContentUseCase>(),
         locator<GetDocumentContentUseCase>(),
+      ),
+      isTrue,
+    );
+  });
+
+  test('the delete use case is one instance, over the repository', () {
+    expect(
+      identical(
+        locator<DeleteDocumentUseCase>(),
+        locator<DeleteDocumentUseCase>(),
       ),
       isTrue,
     );

@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$DocumentPreviewState {
 
- bool get captured;
+ bool get captured; bool get deleting;
 /// Create a copy of DocumentPreviewState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,12 +25,12 @@ $DocumentPreviewStateCopyWith<DocumentPreviewState> get copyWith => _$DocumentPr
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentPreviewState&&(identical(other.captured, captured) || other.captured == captured));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentPreviewState&&(identical(other.captured, captured) || other.captured == captured)&&(identical(other.deleting, deleting) || other.deleting == deleting));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,captured);
+int get hashCode => Object.hash(runtimeType,captured,deleting);
 
 
 
@@ -41,7 +41,7 @@ abstract mixin class $DocumentPreviewStateCopyWith<$Res>  {
   factory $DocumentPreviewStateCopyWith(DocumentPreviewState value, $Res Function(DocumentPreviewState) _then) = _$DocumentPreviewStateCopyWithImpl;
 @useResult
 $Res call({
- bool captured
+ bool captured, bool deleting
 });
 
 
@@ -58,9 +58,10 @@ class _$DocumentPreviewStateCopyWithImpl<$Res>
 
 /// Create a copy of DocumentPreviewState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? captured = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? captured = null,Object? deleting = null,}) {
   return _then(_self.copyWith(
 captured: null == captured ? _self.captured : captured // ignore: cast_nullable_to_non_nullable
+as bool,deleting: null == deleting ? _self.deleting : deleting // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -158,15 +159,15 @@ return offline(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( bool captured)?  opening,TResult Function( Uint8List bytes,  bool captured)?  image,TResult Function( Uint8List bytes,  int page,  int pages,  bool captured)?  pdf,TResult Function( bool captured)?  cannotShow,TResult Function( bool retryable,  bool captured)?  failure,TResult Function( bool captured)?  offline,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( bool captured,  bool deleting)?  opening,TResult Function( Uint8List bytes,  bool captured,  bool deleting)?  image,TResult Function( Uint8List bytes,  int page,  int pages,  bool captured,  bool deleting)?  pdf,TResult Function( bool captured,  bool deleting)?  cannotShow,TResult Function( bool retryable,  bool captured,  bool deleting)?  failure,TResult Function( bool captured,  bool deleting)?  offline,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case DocumentPreviewOpening() when opening != null:
-return opening(_that.captured);case DocumentPreviewImage() when image != null:
-return image(_that.bytes,_that.captured);case DocumentPreviewPdf() when pdf != null:
-return pdf(_that.bytes,_that.page,_that.pages,_that.captured);case DocumentPreviewCannotShow() when cannotShow != null:
-return cannotShow(_that.captured);case DocumentPreviewFailure() when failure != null:
-return failure(_that.retryable,_that.captured);case DocumentPreviewOffline() when offline != null:
-return offline(_that.captured);case _:
+return opening(_that.captured,_that.deleting);case DocumentPreviewImage() when image != null:
+return image(_that.bytes,_that.captured,_that.deleting);case DocumentPreviewPdf() when pdf != null:
+return pdf(_that.bytes,_that.page,_that.pages,_that.captured,_that.deleting);case DocumentPreviewCannotShow() when cannotShow != null:
+return cannotShow(_that.captured,_that.deleting);case DocumentPreviewFailure() when failure != null:
+return failure(_that.retryable,_that.captured,_that.deleting);case DocumentPreviewOffline() when offline != null:
+return offline(_that.captured,_that.deleting);case _:
   return orElse();
 
 }
@@ -184,15 +185,15 @@ return offline(_that.captured);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( bool captured)  opening,required TResult Function( Uint8List bytes,  bool captured)  image,required TResult Function( Uint8List bytes,  int page,  int pages,  bool captured)  pdf,required TResult Function( bool captured)  cannotShow,required TResult Function( bool retryable,  bool captured)  failure,required TResult Function( bool captured)  offline,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( bool captured,  bool deleting)  opening,required TResult Function( Uint8List bytes,  bool captured,  bool deleting)  image,required TResult Function( Uint8List bytes,  int page,  int pages,  bool captured,  bool deleting)  pdf,required TResult Function( bool captured,  bool deleting)  cannotShow,required TResult Function( bool retryable,  bool captured,  bool deleting)  failure,required TResult Function( bool captured,  bool deleting)  offline,}) {final _that = this;
 switch (_that) {
 case DocumentPreviewOpening():
-return opening(_that.captured);case DocumentPreviewImage():
-return image(_that.bytes,_that.captured);case DocumentPreviewPdf():
-return pdf(_that.bytes,_that.page,_that.pages,_that.captured);case DocumentPreviewCannotShow():
-return cannotShow(_that.captured);case DocumentPreviewFailure():
-return failure(_that.retryable,_that.captured);case DocumentPreviewOffline():
-return offline(_that.captured);}
+return opening(_that.captured,_that.deleting);case DocumentPreviewImage():
+return image(_that.bytes,_that.captured,_that.deleting);case DocumentPreviewPdf():
+return pdf(_that.bytes,_that.page,_that.pages,_that.captured,_that.deleting);case DocumentPreviewCannotShow():
+return cannotShow(_that.captured,_that.deleting);case DocumentPreviewFailure():
+return failure(_that.retryable,_that.captured,_that.deleting);case DocumentPreviewOffline():
+return offline(_that.captured,_that.deleting);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -206,15 +207,15 @@ return offline(_that.captured);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( bool captured)?  opening,TResult? Function( Uint8List bytes,  bool captured)?  image,TResult? Function( Uint8List bytes,  int page,  int pages,  bool captured)?  pdf,TResult? Function( bool captured)?  cannotShow,TResult? Function( bool retryable,  bool captured)?  failure,TResult? Function( bool captured)?  offline,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( bool captured,  bool deleting)?  opening,TResult? Function( Uint8List bytes,  bool captured,  bool deleting)?  image,TResult? Function( Uint8List bytes,  int page,  int pages,  bool captured,  bool deleting)?  pdf,TResult? Function( bool captured,  bool deleting)?  cannotShow,TResult? Function( bool retryable,  bool captured,  bool deleting)?  failure,TResult? Function( bool captured,  bool deleting)?  offline,}) {final _that = this;
 switch (_that) {
 case DocumentPreviewOpening() when opening != null:
-return opening(_that.captured);case DocumentPreviewImage() when image != null:
-return image(_that.bytes,_that.captured);case DocumentPreviewPdf() when pdf != null:
-return pdf(_that.bytes,_that.page,_that.pages,_that.captured);case DocumentPreviewCannotShow() when cannotShow != null:
-return cannotShow(_that.captured);case DocumentPreviewFailure() when failure != null:
-return failure(_that.retryable,_that.captured);case DocumentPreviewOffline() when offline != null:
-return offline(_that.captured);case _:
+return opening(_that.captured,_that.deleting);case DocumentPreviewImage() when image != null:
+return image(_that.bytes,_that.captured,_that.deleting);case DocumentPreviewPdf() when pdf != null:
+return pdf(_that.bytes,_that.page,_that.pages,_that.captured,_that.deleting);case DocumentPreviewCannotShow() when cannotShow != null:
+return cannotShow(_that.captured,_that.deleting);case DocumentPreviewFailure() when failure != null:
+return failure(_that.retryable,_that.captured,_that.deleting);case DocumentPreviewOffline() when offline != null:
+return offline(_that.captured,_that.deleting);case _:
   return null;
 
 }
@@ -226,10 +227,11 @@ return offline(_that.captured);case _:
 
 
 class DocumentPreviewOpening extends DocumentPreviewState {
-  const DocumentPreviewOpening({this.captured = false}): super._();
+  const DocumentPreviewOpening({this.captured = false, this.deleting = false}): super._();
   
 
 @override@JsonKey() final  bool captured;
+@override@JsonKey() final  bool deleting;
 
 /// Create a copy of DocumentPreviewState
 /// with the given fields replaced by the non-null parameter values.
@@ -241,12 +243,12 @@ $DocumentPreviewOpeningCopyWith<DocumentPreviewOpening> get copyWith => _$Docume
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentPreviewOpening&&(identical(other.captured, captured) || other.captured == captured));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentPreviewOpening&&(identical(other.captured, captured) || other.captured == captured)&&(identical(other.deleting, deleting) || other.deleting == deleting));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,captured);
+int get hashCode => Object.hash(runtimeType,captured,deleting);
 
 
 
@@ -257,7 +259,7 @@ abstract mixin class $DocumentPreviewOpeningCopyWith<$Res> implements $DocumentP
   factory $DocumentPreviewOpeningCopyWith(DocumentPreviewOpening value, $Res Function(DocumentPreviewOpening) _then) = _$DocumentPreviewOpeningCopyWithImpl;
 @override @useResult
 $Res call({
- bool captured
+ bool captured, bool deleting
 });
 
 
@@ -274,9 +276,10 @@ class _$DocumentPreviewOpeningCopyWithImpl<$Res>
 
 /// Create a copy of DocumentPreviewState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? captured = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? captured = null,Object? deleting = null,}) {
   return _then(DocumentPreviewOpening(
 captured: null == captured ? _self.captured : captured // ignore: cast_nullable_to_non_nullable
+as bool,deleting: null == deleting ? _self.deleting : deleting // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -288,11 +291,12 @@ as bool,
 
 
 class DocumentPreviewImage extends DocumentPreviewState {
-  const DocumentPreviewImage({required this.bytes, this.captured = false}): super._();
+  const DocumentPreviewImage({required this.bytes, this.captured = false, this.deleting = false}): super._();
   
 
  final  Uint8List bytes;
 @override@JsonKey() final  bool captured;
+@override@JsonKey() final  bool deleting;
 
 /// Create a copy of DocumentPreviewState
 /// with the given fields replaced by the non-null parameter values.
@@ -304,12 +308,12 @@ $DocumentPreviewImageCopyWith<DocumentPreviewImage> get copyWith => _$DocumentPr
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentPreviewImage&&const DeepCollectionEquality().equals(other.bytes, bytes)&&(identical(other.captured, captured) || other.captured == captured));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentPreviewImage&&const DeepCollectionEquality().equals(other.bytes, bytes)&&(identical(other.captured, captured) || other.captured == captured)&&(identical(other.deleting, deleting) || other.deleting == deleting));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(bytes),captured);
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(bytes),captured,deleting);
 
 
 
@@ -320,7 +324,7 @@ abstract mixin class $DocumentPreviewImageCopyWith<$Res> implements $DocumentPre
   factory $DocumentPreviewImageCopyWith(DocumentPreviewImage value, $Res Function(DocumentPreviewImage) _then) = _$DocumentPreviewImageCopyWithImpl;
 @override @useResult
 $Res call({
- Uint8List bytes, bool captured
+ Uint8List bytes, bool captured, bool deleting
 });
 
 
@@ -337,10 +341,11 @@ class _$DocumentPreviewImageCopyWithImpl<$Res>
 
 /// Create a copy of DocumentPreviewState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? bytes = null,Object? captured = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? bytes = null,Object? captured = null,Object? deleting = null,}) {
   return _then(DocumentPreviewImage(
 bytes: null == bytes ? _self.bytes : bytes // ignore: cast_nullable_to_non_nullable
 as Uint8List,captured: null == captured ? _self.captured : captured // ignore: cast_nullable_to_non_nullable
+as bool,deleting: null == deleting ? _self.deleting : deleting // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -352,13 +357,14 @@ as bool,
 
 
 class DocumentPreviewPdf extends DocumentPreviewState {
-  const DocumentPreviewPdf({required this.bytes, this.page = 1, this.pages = 0, this.captured = false}): super._();
+  const DocumentPreviewPdf({required this.bytes, this.page = 1, this.pages = 0, this.captured = false, this.deleting = false}): super._();
   
 
  final  Uint8List bytes;
 @JsonKey() final  int page;
 @JsonKey() final  int pages;
 @override@JsonKey() final  bool captured;
+@override@JsonKey() final  bool deleting;
 
 /// Create a copy of DocumentPreviewState
 /// with the given fields replaced by the non-null parameter values.
@@ -370,12 +376,12 @@ $DocumentPreviewPdfCopyWith<DocumentPreviewPdf> get copyWith => _$DocumentPrevie
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentPreviewPdf&&const DeepCollectionEquality().equals(other.bytes, bytes)&&(identical(other.page, page) || other.page == page)&&(identical(other.pages, pages) || other.pages == pages)&&(identical(other.captured, captured) || other.captured == captured));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentPreviewPdf&&const DeepCollectionEquality().equals(other.bytes, bytes)&&(identical(other.page, page) || other.page == page)&&(identical(other.pages, pages) || other.pages == pages)&&(identical(other.captured, captured) || other.captured == captured)&&(identical(other.deleting, deleting) || other.deleting == deleting));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(bytes),page,pages,captured);
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(bytes),page,pages,captured,deleting);
 
 
 
@@ -386,7 +392,7 @@ abstract mixin class $DocumentPreviewPdfCopyWith<$Res> implements $DocumentPrevi
   factory $DocumentPreviewPdfCopyWith(DocumentPreviewPdf value, $Res Function(DocumentPreviewPdf) _then) = _$DocumentPreviewPdfCopyWithImpl;
 @override @useResult
 $Res call({
- Uint8List bytes, int page, int pages, bool captured
+ Uint8List bytes, int page, int pages, bool captured, bool deleting
 });
 
 
@@ -403,12 +409,13 @@ class _$DocumentPreviewPdfCopyWithImpl<$Res>
 
 /// Create a copy of DocumentPreviewState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? bytes = null,Object? page = null,Object? pages = null,Object? captured = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? bytes = null,Object? page = null,Object? pages = null,Object? captured = null,Object? deleting = null,}) {
   return _then(DocumentPreviewPdf(
 bytes: null == bytes ? _self.bytes : bytes // ignore: cast_nullable_to_non_nullable
 as Uint8List,page: null == page ? _self.page : page // ignore: cast_nullable_to_non_nullable
 as int,pages: null == pages ? _self.pages : pages // ignore: cast_nullable_to_non_nullable
 as int,captured: null == captured ? _self.captured : captured // ignore: cast_nullable_to_non_nullable
+as bool,deleting: null == deleting ? _self.deleting : deleting // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -420,10 +427,11 @@ as bool,
 
 
 class DocumentPreviewCannotShow extends DocumentPreviewState {
-  const DocumentPreviewCannotShow({this.captured = false}): super._();
+  const DocumentPreviewCannotShow({this.captured = false, this.deleting = false}): super._();
   
 
 @override@JsonKey() final  bool captured;
+@override@JsonKey() final  bool deleting;
 
 /// Create a copy of DocumentPreviewState
 /// with the given fields replaced by the non-null parameter values.
@@ -435,12 +443,12 @@ $DocumentPreviewCannotShowCopyWith<DocumentPreviewCannotShow> get copyWith => _$
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentPreviewCannotShow&&(identical(other.captured, captured) || other.captured == captured));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentPreviewCannotShow&&(identical(other.captured, captured) || other.captured == captured)&&(identical(other.deleting, deleting) || other.deleting == deleting));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,captured);
+int get hashCode => Object.hash(runtimeType,captured,deleting);
 
 
 
@@ -451,7 +459,7 @@ abstract mixin class $DocumentPreviewCannotShowCopyWith<$Res> implements $Docume
   factory $DocumentPreviewCannotShowCopyWith(DocumentPreviewCannotShow value, $Res Function(DocumentPreviewCannotShow) _then) = _$DocumentPreviewCannotShowCopyWithImpl;
 @override @useResult
 $Res call({
- bool captured
+ bool captured, bool deleting
 });
 
 
@@ -468,9 +476,10 @@ class _$DocumentPreviewCannotShowCopyWithImpl<$Res>
 
 /// Create a copy of DocumentPreviewState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? captured = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? captured = null,Object? deleting = null,}) {
   return _then(DocumentPreviewCannotShow(
 captured: null == captured ? _self.captured : captured // ignore: cast_nullable_to_non_nullable
+as bool,deleting: null == deleting ? _self.deleting : deleting // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -482,11 +491,12 @@ as bool,
 
 
 class DocumentPreviewFailure extends DocumentPreviewState {
-  const DocumentPreviewFailure({required this.retryable, this.captured = false}): super._();
+  const DocumentPreviewFailure({required this.retryable, this.captured = false, this.deleting = false}): super._();
   
 
  final  bool retryable;
 @override@JsonKey() final  bool captured;
+@override@JsonKey() final  bool deleting;
 
 /// Create a copy of DocumentPreviewState
 /// with the given fields replaced by the non-null parameter values.
@@ -498,12 +508,12 @@ $DocumentPreviewFailureCopyWith<DocumentPreviewFailure> get copyWith => _$Docume
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentPreviewFailure&&(identical(other.retryable, retryable) || other.retryable == retryable)&&(identical(other.captured, captured) || other.captured == captured));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentPreviewFailure&&(identical(other.retryable, retryable) || other.retryable == retryable)&&(identical(other.captured, captured) || other.captured == captured)&&(identical(other.deleting, deleting) || other.deleting == deleting));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,retryable,captured);
+int get hashCode => Object.hash(runtimeType,retryable,captured,deleting);
 
 
 
@@ -514,7 +524,7 @@ abstract mixin class $DocumentPreviewFailureCopyWith<$Res> implements $DocumentP
   factory $DocumentPreviewFailureCopyWith(DocumentPreviewFailure value, $Res Function(DocumentPreviewFailure) _then) = _$DocumentPreviewFailureCopyWithImpl;
 @override @useResult
 $Res call({
- bool retryable, bool captured
+ bool retryable, bool captured, bool deleting
 });
 
 
@@ -531,10 +541,11 @@ class _$DocumentPreviewFailureCopyWithImpl<$Res>
 
 /// Create a copy of DocumentPreviewState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? retryable = null,Object? captured = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? retryable = null,Object? captured = null,Object? deleting = null,}) {
   return _then(DocumentPreviewFailure(
 retryable: null == retryable ? _self.retryable : retryable // ignore: cast_nullable_to_non_nullable
 as bool,captured: null == captured ? _self.captured : captured // ignore: cast_nullable_to_non_nullable
+as bool,deleting: null == deleting ? _self.deleting : deleting // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -546,10 +557,11 @@ as bool,
 
 
 class DocumentPreviewOffline extends DocumentPreviewState {
-  const DocumentPreviewOffline({this.captured = false}): super._();
+  const DocumentPreviewOffline({this.captured = false, this.deleting = false}): super._();
   
 
 @override@JsonKey() final  bool captured;
+@override@JsonKey() final  bool deleting;
 
 /// Create a copy of DocumentPreviewState
 /// with the given fields replaced by the non-null parameter values.
@@ -561,12 +573,12 @@ $DocumentPreviewOfflineCopyWith<DocumentPreviewOffline> get copyWith => _$Docume
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentPreviewOffline&&(identical(other.captured, captured) || other.captured == captured));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentPreviewOffline&&(identical(other.captured, captured) || other.captured == captured)&&(identical(other.deleting, deleting) || other.deleting == deleting));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,captured);
+int get hashCode => Object.hash(runtimeType,captured,deleting);
 
 
 
@@ -577,7 +589,7 @@ abstract mixin class $DocumentPreviewOfflineCopyWith<$Res> implements $DocumentP
   factory $DocumentPreviewOfflineCopyWith(DocumentPreviewOffline value, $Res Function(DocumentPreviewOffline) _then) = _$DocumentPreviewOfflineCopyWithImpl;
 @override @useResult
 $Res call({
- bool captured
+ bool captured, bool deleting
 });
 
 
@@ -594,9 +606,10 @@ class _$DocumentPreviewOfflineCopyWithImpl<$Res>
 
 /// Create a copy of DocumentPreviewState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? captured = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? captured = null,Object? deleting = null,}) {
   return _then(DocumentPreviewOffline(
 captured: null == captured ? _self.captured : captured // ignore: cast_nullable_to_non_nullable
+as bool,deleting: null == deleting ? _self.deleting : deleting // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

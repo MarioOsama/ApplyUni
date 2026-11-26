@@ -20,7 +20,9 @@ import 'package:flutter/services.dart';
 /// the list is known) the type is the only line.
 ///
 /// [onDelete] draws the trash button; null leaves its place empty, so the
-/// title stays centred.
+/// title stays centred. With [canDelete] false the button is drawn but
+/// takes no taps (offline, a delete running, or the slot's replacement
+/// uploading), as the list's trash is.
 class DocumentPreviewBar extends StatelessWidget {
   /// Creates the bar.
   const DocumentPreviewBar({
@@ -28,6 +30,7 @@ class DocumentPreviewBar extends StatelessWidget {
     required this.onClose,
     this.name,
     this.onDelete,
+    this.canDelete = true,
     super.key,
   });
 
@@ -42,6 +45,10 @@ class DocumentPreviewBar extends StatelessWidget {
 
   /// Deletes the document; null draws no trash button.
   final VoidCallback? onDelete;
+
+  /// Whether the trash takes taps; false draws it disabled. Ignored without
+  /// [onDelete].
+  final bool canDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -126,7 +133,7 @@ class DocumentPreviewBar extends StatelessWidget {
                 icon: AppIcons.trash2,
                 color: AppColors.navy,
                 label: l10n.documentsPreviewDeleteLabel,
-                onPressed: onDelete,
+                onPressed: canDelete ? onDelete : null,
               ),
           ],
         ),

@@ -128,7 +128,6 @@ void main() {
   late _MockUploadFlowCubit flow;
   late MockConnectivityCubit connectivity;
   late List<DocumentType> opened;
-  late List<DocumentType> deleted;
   var uploads = 0;
 
   setUpAll(() {
@@ -145,18 +144,18 @@ void main() {
     when(() => cubit.dismissUpload(any())).thenAnswer((_) async {});
     flow = _MockUploadFlowCubit();
     opened = [];
-    deleted = [];
+    when(
+      () => cubit.delete(any()),
+    ).thenAnswer((_) async => DeleteOutcome.deleted);
     uploads = 0;
   });
 
   // [changes] feeds the cubit after the first frame; [connection] feeds the
   // phone's connectivity.
-  Widget buildPage({required bool withOpen, required bool withDelete}) =>
-      DocumentsPage(
-        onUpload: () => uploads++,
-        onOpen: withOpen ? opened.add : null,
-        onDelete: withDelete ? deleted.add : null,
-      );
+  Widget buildPage({required bool withOpen}) => DocumentsPage(
+    onUpload: () => uploads++,
+    onOpen: withOpen ? opened.add : null,
+  );
 
   Future<void> pumpPage(
     WidgetTester tester,
@@ -166,7 +165,6 @@ void main() {
     double textScale = 1,
     bool settle = true,
     bool withOpen = true,
-    bool withDelete = true,
     Stream<DocumentsState> changes = const Stream.empty(),
     UploadFlowState flowState = const UploadFlowState.idle(),
     Stream<UploadFlowState> flowChanges = const Stream.empty(),
@@ -188,8 +186,7 @@ void main() {
           routes: [
             GoRoute(
               path: '/documents',
-              builder: (_, _) =>
-                  buildPage(withOpen: withOpen, withDelete: withDelete),
+              builder: (_, _) => buildPage(withOpen: withOpen),
             ),
             GoRoute(
               path: '/profile',
@@ -337,19 +334,18 @@ void main() {
       expect(opened, [DocumentType.attachment, DocumentType.passport]);
     });
 
-    testWidgets('the trash calls onDelete with its type', (tester) async {
+    testWidgets('every stored row draws a trash, enabled', (tester) async {
       await pumpPage(tester, _both());
 
-      await tester.tap(_trash.first);
-
-      expect(deleted, [DocumentType.passport]);
+      expect(_trash, findsNWidgets(2));
+      expect(_disabledTrash, findsNothing);
     });
 
-    testWidgets('no trash, and rows that are plain, when the callbacks are '
-        'null', (tester) async {
-      await pumpPage(tester, _both(), withOpen: false, withDelete: false);
+    testWidgets('rows are plain when onOpen is null, and still have the '
+        'trash', (tester) async {
+      await pumpPage(tester, _both(), withOpen: false);
 
-      expect(_trash, findsNothing);
+      expect(_trash, findsNWidgets(2));
       await tester.tap(_text(ltr('passport.jpg')));
       expect(opened, isEmpty);
       for (final row in tester.widgetList<AppFileRow>(
@@ -390,7 +386,9 @@ void main() {
       expect(_text(l10n.offlineBanner), findsOneWidget);
       // The disabled trash swallows its tap.
       await tester.tap(_trash.first);
-      expect(deleted, isEmpty);
+      await tester.pumpAndSettle();
+      expect(find.byType(AppConfirmSheet), findsNothing);
+      verifyNever(() => cubit.delete(any()));
       expect(opened, isEmpty);
     });
 
@@ -404,6 +402,235 @@ void main() {
         isFalse,
       );
       expect(_disabledTrash, findsNWidgets(2));
+    });
+  });
+
+  group('D.1: delete (D.8, spec 007 US7)', () {
+    Finder sheetButton(String label) => find.descendant(
+      of: find.byType(AppConfirmSheet),
+      matching: _button(label),
+    );
+
+    for (final locale in ComponentLayout.locales) {
+      final code = locale.languageCode;
+      final l10n = _l10n(locale);
+
+      testWidgets('the trash opens D.8 naming the file; Delete calls the '
+          'cubit and says nothing on success in $code', (tester) async {
+        await pumpPage(tester, _both(), locale: locale);
+
+        await tester.tap(_trash.last);
+        await tester.pumpAndSettle();
+        expect(find.byType(AppConfirmSheet), findsOneWidget);
+        expect(_text(l10n.documentsDeleteTitle), findsOneWidget);
+        expect(
+          _text(
+            '${ltr('high-school-transcript.pdf')}\n'
+            '${l10n.documentsDeleteBody}',
+          ),
+          findsOneWidget,
+        );
+        verifyNever(() => cubit.delete(any()));
+
+        await tester.tap(sheetButton(l10n.documentsDelete));
+        await tester.pumpAndSettle();
+
+        verify(() => cubit.delete(DocumentType.attachment)).called(1);
+        expect(find.byType(AppConfirmSheet), findsNothing);
+        expect(find.byType(SnackBar), findsNothing);
+      });
+    }
+
+    testWidgets('Cancel, and a dismissed sheet, call nothing', (tester) async {
+      await pumpPage(tester, _both());
+      final l10n = _l10n(const Locale('en'));
+
+      await tester.tap(_trash.first);
+      await tester.pumpAndSettle();
+      await tester.tap(sheetButton(l10n.documentsDeleteCancel));
+      await tester.pumpAndSettle();
+      await tester.tap(_trash.first);
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(200, 20));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppConfirmSheet), findsNothing);
+      verifyNever(() => cubit.delete(any()));
+    });
+
+    testWidgets('a name the server did not send shows the type', (
+      tester,
+    ) async {
+      await pumpPage(tester, _both(name: ''));
+      final l10n = _l10n(const Locale('en'));
+
+      await tester.tap(_trash.first);
+      await tester.pumpAndSettle();
+
+      expect(
+        _text('${ltr('')}\n${l10n.documentsDeleteBody}'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a failure shows the error snackbar and the row stays', (
+      tester,
+    ) async {
+      when(
+        () => cubit.delete(any()),
+      ).thenAnswer((_) async => DeleteOutcome.failed);
+      await pumpPage(tester, _both());
+      final l10n = _l10n(const Locale('en'));
+
+      await tester.tap(_trash.first);
+      await tester.pumpAndSettle();
+      await tester.tap(sheetButton(l10n.documentsDelete));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: _text(l10n.documentsDeleteFailed),
+        ),
+        findsOneWidget,
+      );
+      expect(_text(ltr('passport.jpg')), findsOneWidget);
+    });
+
+    testWidgets('offline from the cubit: the neutral offline snackbar', (
+      tester,
+    ) async {
+      when(
+        () => cubit.delete(any()),
+      ).thenAnswer((_) async => DeleteOutcome.offline);
+      await pumpPage(tester, _both());
+      final l10n = _l10n(const Locale('en'));
+
+      await tester.tap(_trash.first);
+      await tester.pumpAndSettle();
+      await tester.tap(sheetButton(l10n.documentsDelete));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: _text(l10n.offlineBanner),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('signed out, and ignored: no message', (tester) async {
+      await pumpPage(tester, _both());
+      final l10n = _l10n(const Locale('en'));
+
+      for (final outcome in [DeleteOutcome.signedOut, DeleteOutcome.ignored]) {
+        when(() => cubit.delete(any())).thenAnswer((_) async => outcome);
+        await tester.tap(_trash.first);
+        await tester.pumpAndSettle();
+        await tester.tap(sheetButton(l10n.documentsDelete));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byType(SnackBar), findsNothing);
+      }
+    });
+
+    testWidgets('the page closed during the request: no snackbar, no '
+        'crash', (tester) async {
+      final reply = Completer<DeleteOutcome>();
+      when(() => cubit.delete(any())).thenAnswer((_) => reply.future);
+      await pumpPage(tester, _both());
+      final l10n = _l10n(const Locale('en'));
+
+      await tester.tap(_trash.first);
+      await tester.pumpAndSettle();
+      await tester.tap(sheetButton(l10n.documentsDelete));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+      reply.complete(DeleteOutcome.failed);
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets("a slot's delete running disables that trash only", (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        DocumentsState.loaded(
+          status: DocumentsStatus(
+            passport: _passport(),
+            attachment: _attachment(),
+            complete: true,
+          ),
+          deleting: const {DocumentType.attachment},
+        ),
+      );
+
+      expect(_disabledTrash, findsOneWidget);
+      expect(_trash, findsNWidgets(2));
+      // The enabled one is the passport's (first), the disabled one is last.
+      final buttons = tester
+          .widgetList<AppBareIconButton>(find.byType(AppBareIconButton))
+          .where((button) => button.icon == AppIcons.trash2)
+          .toList();
+      expect(buttons.first.onPressed, isNotNull);
+      expect(buttons.last.onPressed, isNull);
+    });
+
+    testWidgets('a replacement uploading disables that slot trash; a failed '
+        'job does not', (tester) async {
+      DocumentsState withJob(UploadJobState job) => DocumentsState.loaded(
+        status: DocumentsStatus(
+          passport: _passport(),
+          attachment: _attachment(),
+          complete: true,
+        ),
+        uploads: {DocumentType.attachment: _job(job)},
+      );
+
+      // The running row's bar animates, so the page never settles.
+      await pumpPage(
+        tester,
+        withJob(const UploadJobUploading()),
+        settle: false,
+      );
+      await tester.pump();
+      expect(_disabledTrash, findsOneWidget);
+      final buttons = tester
+          .widgetList<AppBareIconButton>(find.byType(AppBareIconButton))
+          .where((button) => button.icon == AppIcons.trash2)
+          .toList();
+      expect(buttons.first.onPressed, isNotNull);
+      expect(buttons.last.onPressed, isNull);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpPage(
+        tester,
+        withJob(const UploadJobFailed(UploadFailure.network)),
+      );
+      expect(_disabledTrash, findsNothing);
+    });
+
+    testWidgets('PTS: D.8 with a 120-character name at 360 x 640 @1.3 in '
+        'both languages', (tester) async {
+      for (final locale in ComponentLayout.locales) {
+        await pumpPage(
+          tester,
+          _both(name: _longName),
+          locale: locale,
+          size: ComponentLayout.smallSize,
+          textScale: ComponentLayout.largeTextScale,
+        );
+        await tester.tap(_trash.first);
+        await tester.pumpAndSettle();
+        expectNoOverflow(tester);
+        expect(find.byType(AppConfirmSheet), findsOneWidget);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
     });
   });
 
@@ -958,7 +1185,7 @@ void main() {
           ),
           GoRoute(
             path: '/documents',
-            builder: (_, _) => buildPage(withOpen: true, withDelete: true),
+            builder: (_, _) => buildPage(withOpen: true),
           ),
         ],
       );
