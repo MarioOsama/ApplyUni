@@ -33,6 +33,7 @@ import 'package:apply_uni_app/core/storage/preferences_service.dart';
 import 'package:apply_uni_app/core/storage/secure_storage_service.dart';
 import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
 import 'package:apply_uni_app/core/utils/applications_changed_notifier.dart';
+import 'package:apply_uni_app/core/utils/screen_privacy.dart';
 import 'package:apply_uni_app/core/utils/ticker.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_source.dart';
@@ -108,6 +109,14 @@ void main() {
     expect(locator<PreferencesService>(), isA<PreferencesService>());
     expect(locator<ConnectivityService>(), isA<ConnectivityService>());
     expect(locator<ErrorReporter>(), isA<NoopErrorReporter>());
+  });
+
+  test('ScreenPrivacy is one app-wide instance, over the channel', () {
+    expect(locator<ScreenPrivacy>(), isA<MethodChannelScreenPrivacy>());
+    expect(
+      identical(locator<ScreenPrivacy>(), locator<ScreenPrivacy>()),
+      isTrue,
+    );
   });
 
   test('ApplicationsChangedNotifier is one app-wide instance', () {

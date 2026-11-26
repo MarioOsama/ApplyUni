@@ -10,12 +10,14 @@ import 'package:apply_uni_app/features/documents/domain/repositories/documents_r
 import 'package:apply_uni_app/features/documents/domain/usecases/cancel_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/discard_picked_file_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/dismiss_upload_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/get_document_content_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/pick_document_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/retry_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/start_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/watch_documents_status_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/watch_uploads_usecase.dart';
+import 'package:apply_uni_app/features/documents/presentation/bloc/document_preview_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_summary_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/upload_flow_cubit.dart';
@@ -32,7 +34,8 @@ import 'package:get_it/get_it.dart';
 /// store keeps the uploads for the life of the app, so it is one instance,
 /// and a `UserDataScope` that cancels them on sign-out and expiry. The file
 /// preparer is one instance too, seen both as the picker and as the
-/// discarder of temporary files. The connectivity use cases come from core.
+/// discarder of temporary files. The connectivity use cases and screen privacy
+/// come from core; the preview cubit turns the latter on and off.
 void registerDocumentsDependencies(GetIt sl) {
   sl
     ..registerLazySingleton<DocumentsRemoteDataSource>(
@@ -44,6 +47,9 @@ void registerDocumentsDependencies(GetIt sl) {
     )
     ..registerLazySingleton<GetDocumentsStatusUseCase>(
       () => GetDocumentsStatusUseCase(sl()),
+    )
+    ..registerLazySingleton<GetDocumentContentUseCase>(
+      () => GetDocumentContentUseCase(sl()),
     )
     ..registerLazySingleton<WatchDocumentsStatusUseCase>(
       () => WatchDocumentsStatusUseCase(sl()),
@@ -97,6 +103,13 @@ void registerDocumentsDependencies(GetIt sl) {
         pickDocument: sl(),
         startUpload: sl(),
         discardPickedFile: sl(),
+      ),
+    )
+    ..registerFactory<DocumentPreviewCubit>(
+      () => DocumentPreviewCubit(
+        getContent: sl(),
+        getConnectivity: sl(),
+        screenPrivacy: sl(),
       ),
     )
     ..registerFactory<DocumentsSummaryCubit>(

@@ -3,6 +3,8 @@
 // bar, account-only, opened by the Profile row, which follows what My
 // documents reads. Use cases are mocked: no real network.
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
@@ -21,10 +23,12 @@ import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/core/utils/app_settings_opener.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
+import 'package:apply_uni_app/core/utils/screen_privacy.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/document_content.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
@@ -34,15 +38,18 @@ import 'package:apply_uni_app/features/documents/domain/entities/upload_job.dart
 import 'package:apply_uni_app/features/documents/domain/usecases/cancel_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/discard_picked_file_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/dismiss_upload_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/get_document_content_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/pick_document_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/retry_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/start_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/watch_documents_status_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/watch_uploads_usecase.dart';
+import 'package:apply_uni_app/features/documents/presentation/bloc/document_preview_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_summary_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/upload_flow_cubit.dart';
+import 'package:apply_uni_app/features/documents/presentation/pages/document_preview_page.dart';
 import 'package:apply_uni_app/features/documents/presentation/pages/documents_page.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/documents_entry_row.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
@@ -82,6 +89,16 @@ class _MockWatchStatus extends Mock implements WatchDocumentsStatusUseCase {}
 
 class _MockSettings extends Mock implements AppSettingsOpener {}
 
+class _MockGetContent extends Mock implements GetDocumentContentUseCase {}
+
+class _MockPrivacy extends Mock implements ScreenPrivacy {}
+
+// A 1 x 1 PNG, so the preview's image decodes.
+final Uint8List _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
+  '60e6kgAAAABJRU5ErkJggg==',
+);
+
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
 
 const DocumentsStatus _none = DocumentsStatus(complete: false);
@@ -107,10 +124,13 @@ void main() {
   late StreamController<DocumentsStatus> statusChanges;
   late int summaryCubitsMade;
   late StreamController<Map<DocumentType, UploadJob>> uploadChanges;
+  late _MockGetContent getContent;
+  late _MockPrivacy privacy;
 
   setUpAll(() {
     registerFallbackValue(const NoParams());
     registerFallbackValue(const GetDocumentsStatusParams());
+    registerFallbackValue(DocumentType.passport);
   });
 
   setUp(() {
@@ -181,6 +201,23 @@ void main() {
         watchStatus: watchStatus,
       );
     });
+    // The preview: an image for every slot, and a screen privacy that only
+    // records what it is asked.
+    getContent = _MockGetContent();
+    when(() => getContent(any())).thenAnswer(
+      (_) async => Right(DocumentContent(kind: FileKind.png, bytes: _png)),
+    );
+    privacy = _MockPrivacy();
+    when(() => privacy.enable()).thenAnswer((_) async {});
+    when(() => privacy.disable()).thenAnswer((_) async {});
+    when(() => privacy.captured).thenAnswer((_) => const Stream<bool>.empty());
+    sl.registerFactory<DocumentPreviewCubit>(
+      () => DocumentPreviewCubit(
+        getContent: getContent,
+        getConnectivity: getConnectivity,
+        screenPrivacy: privacy,
+      ),
+    );
     registerFakeSignIn(sl);
   });
 
@@ -402,5 +439,197 @@ void main() {
       findsOneWidget,
     );
     expect(find.text(_en.documentsAttachmentHint), findsOneWidget);
+  });
+
+  group('the preview (D.15 – D.19)', () {
+    Finder openRow(String name) => find.bySemanticsLabel(
+      RegExp(RegExp.escape(_en.documentsOpenLabel(name))),
+    );
+
+    testWidgets('a stored row opens the preview over D.1; close returns to '
+        'D.1, and screen privacy goes on and off', (tester) async {
+      await pumpRouter(tester);
+      await go(tester, '/documents');
+
+      await tester.tap(openRow('passport.jpg'));
+      await tester.pumpAndSettle();
+
+      expect(top(), '/documents/passport');
+      expect(find.byType(DocumentPreviewPage), findsOneWidget);
+      expect(find.byType(AppTabBar), findsNothing);
+      verify(() => getContent(DocumentType.passport)).called(1);
+      verify(() => privacy.enable()).called(1);
+      verifyNever(() => privacy.disable());
+      // The slot's name comes from the status.
+      expect(find.text(ltr('passport.jpg')), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel(_en.documentsClosePreview));
+      await tester.pumpAndSettle();
+
+      expect(top(), '/documents');
+      expect(find.byType(DocumentPreviewPage), findsNothing);
+      expect(find.byType(DocumentsPage), findsOneWidget);
+      // The cubit turns it off as it closes, after the page goes.
+      await tester.runAsync(pumpEventQueue);
+      verify(() => privacy.disable()).called(1);
+    });
+
+    testWidgets('the attachment row opens the attachment', (tester) async {
+      await pumpRouter(tester);
+      await go(tester, '/documents');
+
+      await tester.tap(openRow('transcript.pdf'));
+      await tester.pumpAndSettle();
+
+      expect(top(), '/documents/attachment');
+      verify(() => getContent(DocumentType.attachment)).called(1);
+      expect(find.text(ltr('transcript.pdf')), findsOneWidget);
+    });
+
+    testWidgets('two taps in one frame open one preview', (tester) async {
+      await pumpRouter(tester);
+      await go(tester, '/documents');
+
+      await tester.tap(openRow('passport.jpg'));
+      await tester.tap(openRow('passport.jpg'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      verify(() => getContent(DocumentType.passport)).called(1);
+
+      await tester.tap(find.bySemanticsLabel(_en.documentsClosePreview));
+      await tester.pumpAndSettle();
+      expect(find.byType(DocumentPreviewPage), findsNothing);
+      expect(find.byType(DocumentsPage), findsOneWidget);
+    });
+
+    testWidgets('two close taps in one frame close only the preview', (
+      tester,
+    ) async {
+      await pumpRouter(tester);
+      await go(tester, '/documents');
+      await tester.tap(openRow('passport.jpg'));
+      await tester.pumpAndSettle();
+
+      final close = find.bySemanticsLabel(_en.documentsClosePreview);
+      await tester.tap(close);
+      await tester.tap(close, warnIfMissed: false);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DocumentsPage), findsOneWidget);
+    });
+
+    testWidgets('an unknown type goes back to /documents', (tester) async {
+      await pumpRouter(tester);
+      await go(tester, '/documents/foo');
+
+      expect(uri(), '/documents');
+      expect(find.byType(DocumentsPage), findsOneWidget);
+      expect(find.byType(DocumentPreviewPage), findsNothing);
+      verifyNever(() => getContent(any()));
+    });
+
+    testWidgets('Replace closes the preview and opens D.3 for the type, '
+        'with no D.9', (tester) async {
+      await pumpRouter(tester);
+      await go(tester, '/documents');
+      await tester.tap(openRow('passport.jpg'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(_en.documentsReplace));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DocumentPreviewPage), findsNothing);
+      expect(find.text(_en.documentsAddPassportTitle), findsOneWidget);
+      expect(find.text(_en.documentsReplacePassportTitle), findsNothing);
+      expect(find.text(_en.documentsPickTypeTitle), findsNothing);
+    });
+
+    testWidgets('Replace on the attachment opens its D.3', (tester) async {
+      await pumpRouter(tester);
+      await go(tester, '/documents');
+      await tester.tap(openRow('transcript.pdf'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(_en.documentsReplace));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_en.documentsAddAttachmentTitle), findsOneWidget);
+      expect(find.text(_en.documentsReplaceAttachmentTitle), findsNothing);
+    });
+
+    testWidgets('a slot whose replacement is still uploading has no '
+        'Replace; a failed upload does not take it away', (tester) async {
+      await pumpRouter(tester);
+      await go(tester, '/documents');
+      uploadChanges.add({
+        DocumentType.passport: const UploadJob(
+          type: DocumentType.passport,
+          fileName: 'new-passport.jpg',
+          state: UploadJobUploading(),
+          progress: 0.5,
+        ),
+        DocumentType.attachment: const UploadJob(
+          type: DocumentType.attachment,
+          fileName: 'new.pdf',
+          state: UploadJobFailed(UploadFailure.network),
+        ),
+      });
+      await tester.pumpAndSettle();
+
+      await tester.tap(openRow('passport.jpg'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DocumentPreviewPage), findsOneWidget);
+      expect(find.text(_en.documentsReplace), findsNothing);
+      await tester.tap(find.bySemanticsLabel(_en.documentsClosePreview));
+      await tester.pumpAndSettle();
+
+      await tester.tap(openRow('transcript.pdf'));
+      await tester.pumpAndSettle();
+      expect(find.text(_en.documentsReplace), findsOneWidget);
+    });
+
+    testWidgets('a guest opening a preview lands on Sign in, with where '
+        'from', (tester) async {
+      await pumpRouter(tester, initial: const AuthState.guest());
+      await go(tester, '/documents/passport');
+
+      expect(find.byType(DocumentPreviewPage), findsNothing);
+      expect(find.byType(SignInPage), findsOneWidget);
+      expect(uri(), '/sign-in?from=%2Fdocuments%2Fpassport');
+      verifyNever(() => getContent(any()));
+    });
+
+    testWidgets('a preview opened cold has no Replace, and close goes to '
+        'My documents', (tester) async {
+      await pumpRouter(tester);
+      await go(tester, '/documents/passport');
+
+      expect(find.byType(DocumentPreviewPage), findsOneWidget);
+      // The name comes from the status the preview reads itself.
+      expect(find.text(ltr('passport.jpg')), findsOneWidget);
+      expect(find.text(_en.documentsReplace), findsNothing);
+
+      await tester.tap(find.bySemanticsLabel(_en.documentsClosePreview));
+      await tester.pumpAndSettle();
+
+      expect(uri(), '/documents');
+      expect(find.byType(DocumentsPage), findsOneWidget);
+    });
+
+    testWidgets('a failed fetch shows D.18 and Try again fetches again', (
+      tester,
+    ) async {
+      when(
+        () => getContent(any()),
+      ).thenAnswer((_) async => const Left(Failure.server(statusCode: 500)));
+      await pumpRouter(tester);
+      await go(tester, '/documents');
+      await tester.tap(openRow('passport.jpg'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_en.documentsPreviewErrorTitle), findsOneWidget);
+      await tester.tap(find.text(_en.documentsTryAgain));
+      await tester.pumpAndSettle();
+      verify(() => getContent(DocumentType.passport)).called(2);
+    });
   });
 }

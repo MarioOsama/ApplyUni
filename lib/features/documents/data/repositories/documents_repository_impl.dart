@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:apply_uni_app/core/error/exception_to_failure.dart';
 import 'package:apply_uni_app/core/error/exceptions.dart';
@@ -6,9 +8,11 @@ import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
 import 'package:apply_uni_app/features/documents/data/datasources/documents_remote_data_source.dart';
+import 'package:apply_uni_app/features/documents/data/file_inspector.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_content.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
 import 'package:apply_uni_app/features/documents/domain/repositories/documents_repository.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -90,12 +94,39 @@ class DocumentsRepositoryImpl implements DocumentsRepository, UserDataScope {
     }
   }
 
+  // PROVISIONAL(R9): the download does not exist yet; see the data source.
+  // Nothing is kept: the bytes go straight to the caller and are never
+  // logged, only the exception type is.
   @override
   Future<Either<Failure, DocumentContent>> fetchContent(
     DocumentType type,
   ) async {
-    // TODO(T055): read the bytes once the download contract is known.
-    return const Left(Failure.unknown());
+    try {
+      final bytes = await _remote.getContent(type);
+      return Right(DocumentContent(kind: _kindOf(bytes), bytes: bytes));
+    } on Object catch (e) {
+      _logger.warning('Document content failed: ${e.runtimeType}');
+      return Left(_failureOf(e));
+    }
+  }
+
+  // The kind comes from the bytes' first bytes, never from a name (R6).
+  // Convertible images (HEIC, WebP) can't be shown here, so they are
+  // unknown too, and so are empty bytes.
+  static FileKind _kindOf(Uint8List bytes) {
+    final head = Uint8List.sublistView(
+      bytes,
+      0,
+      math.min(bytes.length, fileHeadBytes),
+    );
+    return switch (detectKind(head)) {
+      DetectedKind.pdf => FileKind.pdf,
+      DetectedKind.jpg => FileKind.jpg,
+      DetectedKind.png => FileKind.png,
+      DetectedKind.convertible ||
+      DetectedKind.empty ||
+      DetectedKind.unsupported => FileKind.unknown,
+    };
   }
 
   @override

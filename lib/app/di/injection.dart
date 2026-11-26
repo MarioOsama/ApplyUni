@@ -31,6 +31,7 @@ import 'package:apply_uni_app/core/storage/secure_storage_service_impl.dart';
 import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
 import 'package:apply_uni_app/core/utils/app_settings_opener.dart';
 import 'package:apply_uni_app/core/utils/applications_changed_notifier.dart';
+import 'package:apply_uni_app/core/utils/screen_privacy.dart';
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -100,6 +101,10 @@ void registerCoreDependencies(
     // Spec 007: D.7's "Open Settings" (iOS only).
     ..registerLazySingleton<AppSettingsOpener>(
       () => AppSettingsOpener(logger: sl()),
+    )
+    // The document preview turns it on; nothing else uses it (spec 007).
+    ..registerLazySingleton<ScreenPrivacy>(
+      () => MethodChannelScreenPrivacy(logger: sl()),
     )
     // Sentry is initialised only when crash reporting is enabled (see
     // bootstrap), so every other build drops reports instead.

@@ -136,6 +136,66 @@ void main() {
     });
   });
 
+  // PROVISIONAL(R9): the download does not exist yet. The replies are
+  // hand-made (ASCII, so the scripted adapter's text body is the bytes);
+  // recapture when the backend ships it.
+  group('getContent (PROVISIONAL)', () {
+    const fileText = '%PDF-1.7 hand-made, not json';
+
+    test('GET Documents/file?type=Passport with the token; the raw '
+        'bytes', () async {
+      api.adapter.enqueue(const FakeResponse(body: fileText));
+
+      final bytes = await remote.getContent(DocumentType.passport);
+
+      expect(utf8.decode(bytes), fileText);
+      final sent = api.adapter.requests.single;
+      expect(sent.method, 'GET');
+      expect(sent.path, ApiEndpoints.documentsFile);
+      expect(sent.queryParameters, {'type': 'Passport'});
+      expect(sent.responseType, ResponseType.bytes);
+      expect(sent.headers['Authorization'], 'Bearer token');
+    });
+
+    test('the attachment slot asks for type=Attachment', () async {
+      api.adapter.enqueue(const FakeResponse(body: fileText));
+      await remote.getContent(DocumentType.attachment);
+      expect(api.adapter.requests.single.queryParameters, {
+        'type': 'Attachment',
+      });
+    });
+
+    test('404 → ServerException(404)', () async {
+      api.adapter.enqueue(const FakeResponse(statusCode: 404));
+      await expectLater(
+        remote.getContent(DocumentType.passport),
+        throwsA(
+          isA<ServerException>().having((e) => e.statusCode, 'status', 404),
+        ),
+      );
+    });
+
+    test('401 → UnauthorizedException, and the session ends', () async {
+      api.adapter.enqueue(documentsResponse('mine_no_token_401'));
+      final expired = expectLater(api.sessionExpired.stream, emits(anything));
+      await expectLater(
+        remote.getContent(DocumentType.passport),
+        throwsA(isA<UnauthorizedException>()),
+      );
+      await expired;
+    });
+
+    test('a connection error → NetworkException', () async {
+      api.adapter.enqueue(
+        const FakeResponse(throwType: DioExceptionType.connectionError),
+      );
+      await expectLater(
+        remote.getContent(DocumentType.passport),
+        throwsA(isA<NetworkException>()),
+      );
+    });
+  });
+
   group('upload', () {
     late Directory dir;
 

@@ -1303,7 +1303,7 @@ The data source is **PROVISIONAL** until the backend's download exists (R9, a re
 2-page PDF → "1 / 2", scroll → "2 / 2". Offline → D.19. A `.txt` slot → D.18 with no Try again.
 Close → D.1. On Android a screenshot is blocked while open and works on D.1.
 
-- [ ] T054 [P] [US6] Add `ScreenPrivacy` in `lib/core/utils/screen_privacy.dart` (RT §6, R10).
+- [X] T054 [P] [US6] Add `ScreenPrivacy` in `lib/core/utils/screen_privacy.dart` (RT §6, R10).
   - The interface `{enable(); disable(); Stream<bool> captured}`.
   - `MethodChannelScreenPrivacy` on channel `apply_uni/screen_privacy`: methods `enable` and
     `disable`; iOS sends `captureChanged(bool)` to Dart.
@@ -1318,7 +1318,7 @@ Close → D.1. On Android a screenshot is blocked while open and works on D.1.
   - Test: `test/core/utils/screen_privacy_test.dart` with a mocked channel (calls, captured
     stream, a missing plugin → no throw). The native parts are checked in QS 7.
 
-- [ ] T055 [US6] Fetch content (PROVISIONAL).
+- [X] T055 [US6] Fetch content (PROVISIONAL).
   - `DocumentsRemoteDataSource.getContent(type)` → `ApiClient.getBytes(ApiEndpoints.documentsFile,
     query: {'type': type.wireValue})`, with `// PROVISIONAL(R9): placeholder path; recapture
     when the backend ships the download`.
@@ -1330,7 +1330,7 @@ Close → D.1. On Android a screenshot is blocked while open and works on D.1.
   - Tests: the data source with a hand-made bytes reply (marked PROVISIONAL); the repository
     (pdf / jpg / png / text → unknown; 404; offline; 401).
 
-- [ ] T056 [US6] Add `DocumentPreviewCubit` + freezed state.
+- [X] T056 [US6] Add `DocumentPreviewCubit` + freezed state.
   - States: `opening` · `image(bytes)` · `pdf(bytes, page, pages)` · `cannotShow` ·
     `failure(retryable)` · `offline`, plus `captured: bool` from `ScreenPrivacy.captured`.
   - `open(type)`.
@@ -1339,7 +1339,7 @@ Close → D.1. On Android a screenshot is blocked while open and works on D.1.
   - Test: `test/features/documents/presentation/bloc/document_preview_cubit_test.dart` (each
     state; unknown kind → `cannotShow`; captured true/false; close → `disable` called).
 
-- [ ] T057 [US6] Build the preview page and chrome in `lib/features/documents/presentation/`.
+- [X] T057 [US6] Build the preview page and chrome in `lib/features/documents/presentation/`.
   - Widgets:
     - `widgets/document_preview_bar.dart`: close at the start, name + type centred (LTR isolate,
       ellipsis), delete at the end;
@@ -1359,7 +1359,7 @@ Close → D.1. On Android a screenshot is blocked while open and works on D.1.
     enable/disable called; captured hides content); the PDF view behind a seam so tests don't need
     the platform renderer.
 
-- [ ] T058 [US6] Add the route and actions.
+- [X] T058 [US6] Add the route and actions.
   - `/documents/:type` in `documents_routes.dart`: a root full-screen dialog; an unknown `:type`
     → redirect to `/documents`.
   - Builder: `DocumentPreviewCubit..open(type)`.
@@ -1369,6 +1369,66 @@ Close → D.1. On Android a screenshot is blocked while open and works on D.1.
   - Register the cubit in DI.
   - Test: extend `documents_routes_test.dart` (open, close → D.1, `/documents/foo` → `/documents`,
     Replace → D.3 with no D.9).
+
+- Phase 10 notes (2026-11-26):
+  - **Screen privacy (T054):**
+    - `ScreenPrivacy` and `MethodChannelScreenPrivacy` (`apply_uni/screen_privacy`), reference-counted. A missing
+      plugin or a platform error never throws.
+    - Registered in core DI.
+    - Android: `MainActivity.kt` sets and clears `FLAG_SECURE` on the UI thread. The dev x64 debug APK builds.
+    - iOS: `AppDelegate.swift` adds a cover on `willResignActive`, using the hard-coded `AppColors.ghost` RGB, and
+      sends `captureChanged`. **Unverified: no iOS toolchain here.**
+  - **Content (T055, PROVISIONAL R9):**
+    - `getContent(type)` gets the bytes of `Documents/file?type=`.
+    - `fetchContent` reads the kind from the bytes; anything that isn't a PDF, JPG or PNG is `unknown`, including
+      empty bytes and HEIC.
+    - `GetDocumentContentUseCase` takes a `DocumentType`.
+    - The tests use hand-made bytes; the fixtures README lists them as PROVISIONAL.
+  - **Cubit (T056):**
+    - `DocumentPreviewCubit` **owns screen privacy** (a deviation from T057's text and R10, recorded there): it
+      enables privacy before fetching and disables it once on close.
+    - States: `opening`, `image`, `pdf(page, pages; pages == 0 hides the pill)`, `cannotShow`,
+      `failure(retryable)`, `offline`. Every state carries `captured`.
+    - A 404 or any other failure gives D.18 with Try again; a 401 is left to the session handler.
+    - `contentUnreadable()` handles a damaged file.
+    - No state's `toString` prints bytes.
+  - **Page and chrome (T057):**
+    - Widgets: `DocumentPreviewPage`, `DocumentPreviewBar`, `DocumentPreviewFooter`, `PdfPagePill`,
+      `DocumentPreviewLoading` (D.17), `DocumentPreviewMessage` (D.18 and D.19), `ImagePreviewView` and
+      `PdfPreviewView`.
+    - Images show in an `InteractiveViewer` with `BoxFit.contain`, not fit to width, so a tall photo fits the
+      screen.
+    - PDFs use pdfx `PdfViewPinch` behind the `PdfPreviewBuilder` seam. That viewer is checked on a device
+      only, in T071.
+    - `documentMeta()` moved to `widgets/document_meta.dart`, so D.1 and the footer share it.
+    - pdfx finding: see research R9. On Android our own copy is deleted on close. A copy that can't be
+      written fails to D.18 (lead's correction: the agent's fallback to `openData` would leave pdfx's copy).
+  - **Route (T058):**
+    - `/documents/:type` is a full-screen dialog; an unknown type redirects to `/documents`.
+    - Its builder provides the preview cubit and `DocumentsSummaryCubit`, which gives the name and date and works
+      on a cold link.
+    - A stored row on D.1 opens it, guarded against double taps.
+    - Replace pops with `DocumentPreviewResult.replace`, and D.1 calls `skipReplace`, which goes to D.3 with no
+      D.9.
+    - Replace shows only on a preview D.1 pushed, and not while that type is uploading. A cold link has none.
+    - Delete is absent (`TODO(T061)`).
+    - The cubit is a DI factory.
+  - **Frame calls for T072:**
+    - D.18 uses `circleAlert`, D.19 `cloudOff`, and D.18 without Try again `file`. The frame's file-with-x is not
+      in the icon set.
+    - D.18 and D.19 are `AppEmptyState` with a primary button, as on D.12.
+    - The pill is navy, because the frame's light purple has no token.
+    - PDF pages have no shadow, because there is no elevation token.
+    - "Pinch to zoom" is text only.
+    - Replace is on both types, where the frame's D.16 attachment has none.
+    - D.17's footer has no size, which the server doesn't send.
+    - D.19's offline bar is static.
+  - **Full checks:** analyze, format and tokens are clean; 8722 tests and 10 goldens pass.
+  - **Not done yet (T071, QS 7, blocked until the download exists):**
+    - A PNG, a JPG and a PDF open; pinch zoom works; the pill works.
+    - Android: the screenshot is blocked and the recents thumbnail is blank.
+    - iOS: the cover shows in the app switcher, and the content hides while the screen is recorded.
+    - No PDF copy is left in `cache` or `code_cache` after closing (research R9).
 
 **Checkpoint**: US6 passes with fakes; QS 7 is **blocked** until the download exists (recorded in
 T071). The PROVISIONAL list is in `test/fixtures/api/documents/README.md`.

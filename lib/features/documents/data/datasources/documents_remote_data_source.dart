@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:apply_uni_app/core/network/api_client.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
 import 'package:apply_uni_app/core/network/upload_progress.dart';
@@ -13,7 +15,7 @@ import 'package:dio/dio.dart';
 ///
 /// Every call carries the session's token, so a 401 is an expiry. Every
 /// method throws the client's typed `AppException`s and nothing else.
-/// Content and delete are added by their stories.
+/// Delete is added by its story.
 class DocumentsRemoteDataSource {
   /// Creates the data source over [_client].
   const DocumentsRemoteDataSource(this._client);
@@ -62,6 +64,16 @@ class DocumentsRemoteDataSource {
     cancelToken: cancelToken,
     sendTimeout: uploadSendTimeout,
     receiveTimeout: uploadReceiveTimeout,
+  );
+
+  /// The bytes of the file in the [type] slot, for the preview.
+  ///
+  /// PROVISIONAL(R9): placeholder path; recapture when the backend ships
+  /// the download. The path, the `type` query and the reply being the raw
+  /// file are assumptions until then. The bytes are never logged.
+  Future<Uint8List> getContent(DocumentType type) => _client.getBytes(
+    ApiEndpoints.documentsFile,
+    query: {'type': type.wireValue},
   );
 
   // An unknown kind never gets here (the picker refuses it). If it did, it

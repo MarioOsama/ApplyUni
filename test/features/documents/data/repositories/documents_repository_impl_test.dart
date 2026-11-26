@@ -1,4 +1,5 @@
 import 'dart:async' show Completer;
+import 'dart:typed_data';
 
 import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
@@ -6,8 +7,10 @@ import 'package:apply_uni_app/features/documents/data/datasources/documents_remo
 import 'package:apply_uni_app/features/documents/data/models/document_slot_model.dart';
 import 'package:apply_uni_app/features/documents/data/models/documents_mine_model.dart';
 import 'package:apply_uni_app/features/documents/data/repositories/documents_repository_impl.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/document_content.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
@@ -47,6 +50,8 @@ void main() {
   late _MockRemote remote;
   late MockAppLogger logger;
   late DocumentsRepositoryImpl repository;
+
+  setUpAll(() => registerFallbackValue(DocumentType.passport));
 
   setUp(() {
     remote = _MockRemote();
@@ -325,14 +330,122 @@ void main() {
     });
   });
 
-  group('later stories', () {
-    test('fetchContent returns an UnknownFailure until T055', () async {
+  // PROVISIONAL(R9): the download does not exist yet; the replies are
+  // hand-made.
+  group('fetchContent (PROVISIONAL)', () {
+    Uint8List bytes(List<int> head) =>
+        Uint8List.fromList([...head, ...List.filled(100, 7)]);
+
+    Future<DocumentContent> contentOf(Uint8List reply) async {
+      when(() => remote.getContent(DocumentType.passport)).thenAnswer(
+        (_) async => reply,
+      );
+      final result = await repository.fetchContent(DocumentType.passport);
+      return result.getOrElse((_) => throw StateError('expected content'));
+    }
+
+    test('a PDF: kind pdf, the same bytes', () async {
+      final reply = bytes('%PDF-1.7'.codeUnits);
+      final content = await contentOf(reply);
+      expect(content.kind, FileKind.pdf);
+      expect(content.bytes, same(reply));
+    });
+
+    test('a JPEG: kind jpg', () async {
       expect(
-        await repository.fetchContent(DocumentType.passport),
-        const Left<Failure, Object>(Failure.unknown()),
+        (await contentOf(bytes(const [0xFF, 0xD8, 0xFF, 0xE0]))).kind,
+        FileKind.jpg,
       );
     });
 
+    test('a PNG: kind png', () async {
+      expect(
+        (await contentOf(
+          bytes(const [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
+        )).kind,
+        FileKind.png,
+      );
+    });
+
+    test('text: kind unknown, even from a short reply', () async {
+      expect(
+        (await contentOf(Uint8List.fromList('just notes'.codeUnits))).kind,
+        FileKind.unknown,
+      );
+    });
+
+    test('a HEIC photo can not be shown: kind unknown', () async {
+      final heic = bytes([
+        0, 0, 0, 24, ...'ftypheic'.codeUnits, //
+        0, 0, 0, 0, ...'mif1'.codeUnits,
+      ]);
+      expect((await contentOf(heic)).kind, FileKind.unknown);
+    });
+
+    test('a name never decides: the kind is read from the bytes', () async {
+      // A passport slot whose file is named .pdf but holds a PNG.
+      final png = bytes(const [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+      expect((await contentOf(png)).kind, FileKind.png);
+    });
+
+    test('empty bytes: Right with kind unknown, not a failure', () async {
+      final content = await contentOf(Uint8List(0));
+      expect(content.kind, FileKind.unknown);
+      expect(content.bytes, isEmpty);
+    });
+
+    test('asks for the slot asked for, and every time', () async {
+      when(
+        () => remote.getContent(any()),
+      ).thenAnswer((_) async => Uint8List(1));
+
+      await repository.fetchContent(DocumentType.attachment);
+      await repository.fetchContent(DocumentType.attachment);
+
+      verify(() => remote.getContent(DocumentType.attachment)).called(2);
+    });
+
+    Future<Failure> failureOf(Object error) async {
+      when(() => remote.getContent(any())).thenThrow(error);
+      final result = await repository.fetchContent(DocumentType.passport);
+      return result.match((f) => f, (_) => fail('expected Left'));
+    }
+
+    test('404 → ServerFailure(404)', () async {
+      final failure = await failureOf(const ServerException(404, null));
+      expect(failure, isA<ServerFailure>());
+      expect((failure as ServerFailure).statusCode, 404);
+    });
+
+    test('offline → NetworkFailure', () async {
+      expect(await failureOf(const NetworkException()), isA<NetworkFailure>());
+    });
+
+    test('401 → UnauthorizedFailure', () async {
+      expect(
+        await failureOf(const UnauthorizedException()),
+        isA<UnauthorizedFailure>(),
+      );
+    });
+
+    test('a timeout → TimeoutFailure; anything else → UnknownFailure, '
+        'never a throw', () async {
+      expect(await failureOf(const TimeoutException()), isA<TimeoutFailure>());
+      expect(
+        await failureOf(const RequestCancelledException()),
+        isA<UnknownFailure>(),
+      );
+      expect(await failureOf(StateError('boom')), isA<UnknownFailure>());
+    });
+
+    test('the log names the exception type only', () async {
+      await failureOf(const NetworkException());
+      final lines = verify(() => logger.warning(captureAny())).captured;
+      expect(lines, ['Document content failed: NetworkException']);
+    });
+  });
+
+  group('later stories', () {
     test('deleteDocument returns an UnknownFailure until T062', () async {
       expect(
         await repository.deleteDocument(DocumentType.attachment),

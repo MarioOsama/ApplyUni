@@ -26,12 +26,14 @@ import 'package:apply_uni_app/features/documents/domain/repositories/document_up
 import 'package:apply_uni_app/features/documents/domain/repositories/documents_repository.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/cancel_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/dismiss_upload_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/get_document_content_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/pick_document_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/retry_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/start_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/watch_documents_status_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/watch_uploads_usecase.dart';
+import 'package:apply_uni_app/features/documents/presentation/bloc/document_preview_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_summary_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/upload_flow_cubit.dart';
@@ -111,6 +113,16 @@ void main() {
       identical(
         locator<GetDocumentsStatusUseCase>(),
         locator<GetDocumentsStatusUseCase>(),
+      ),
+      isTrue,
+    );
+  });
+
+  test('the content use case is one instance, over the repository', () {
+    expect(
+      identical(
+        locator<GetDocumentContentUseCase>(),
+        locator<GetDocumentContentUseCase>(),
       ),
       isTrue,
     );
@@ -250,6 +262,17 @@ void main() {
     expect(identical(summary, locator<DocumentsSummaryCubit>()), isFalse);
     expect(summary.state, const DocumentsSummaryState.unknown());
     expect(documents.state, const DocumentsState.loading());
+    verifyNever(mineCall);
+  });
+
+  test('the preview cubit is new each time and opens nothing when made', () {
+    final first = locator<DocumentPreviewCubit>();
+    final second = locator<DocumentPreviewCubit>();
+    addTearDown(first.close);
+    addTearDown(second.close);
+
+    expect(identical(first, second), isFalse);
+    expect(first.state, const DocumentPreviewState.opening());
     verifyNever(mineCall);
   });
 

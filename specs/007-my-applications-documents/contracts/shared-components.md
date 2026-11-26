@@ -96,6 +96,16 @@ AppFileRow.failed({ name, kind, required String message, required VoidCallback o
 - D.7 (Phase 9): the shared blush icon bubble and `text.title`, where the frame draws a white bordered bubble
   and a 24/800 title. The photos variant (`imageOff`) and the no-Settings variant (no primary button; "Choose a
   file instead" stays outline) have no frame.
+- D.15–D.19 (Phase 10):
+  - D.18 and D.19 are `AppEmptyState` with a primary Try again, as on D.12.
+  - Icons: `circleAlert`, `cloudOff`, and `file` when the file can't be shown. The frame's file-with-x isn't in the
+    icon set.
+  - The page pill is navy with white text; the frame's light purple has no token.
+  - PDF pages have no shadow (there is no elevation token).
+  - "Pinch to zoom" is text only.
+  - Replace is on both types.
+  - D.17's footer has no file size.
+  - D.19's offline bar is static.
 - MA.7: the content sits under the bar, as MA.3, slightly higher than the frame; the icon is Lucide
   `file-search` (new `AppIcons.fileSearch`).
 - D.2–D.9 (Phase 6):

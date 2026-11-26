@@ -1,0 +1,600 @@
+// The document preview (D.15 – D.19; spec 007 US6, T057) against the page
+// test standard (tasks.md, PTS), over a mocked DocumentPreviewCubit and a
+// fake PDF viewer (the real one needs the platform renderer).
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:apply_uni_app/core/theme/app_icons.dart';
+import 'package:apply_uni_app/core/utils/bidi.dart';
+import 'package:apply_uni_app/core/utils/long_day_format.dart';
+import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/stored_document.dart';
+import 'package:apply_uni_app/features/documents/presentation/bloc/document_preview_cubit.dart';
+import 'package:apply_uni_app/features/documents/presentation/bloc/documents_summary_cubit.dart';
+import 'package:apply_uni_app/features/documents/presentation/pages/document_preview_page.dart';
+import 'package:apply_uni_app/features/documents/presentation/widgets/document_preview_bar.dart';
+import 'package:apply_uni_app/features/documents/presentation/widgets/document_preview_footer.dart';
+import 'package:apply_uni_app/features/documents/presentation/widgets/document_preview_loading.dart';
+import 'package:apply_uni_app/features/documents/presentation/widgets/image_preview_view.dart';
+import 'package:apply_uni_app/features/documents/presentation/widgets/pdf_page_pill.dart';
+import 'package:apply_uni_app/l10n/app_localizations.dart';
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../../../../helpers/component_harness.dart';
+import '../../../../helpers/pump_app.dart';
+
+class _MockPreviewCubit extends MockCubit<DocumentPreviewState>
+    implements DocumentPreviewCubit {}
+
+class _MockSummaryCubit extends MockCubit<DocumentsSummaryState>
+    implements DocumentsSummaryCubit {}
+
+/// 120 characters, no spaces, nowhere to break (PTS).
+final String _longName = '${'x' * 116}.pdf';
+
+// A 1 x 1 PNG, so the image decodes.
+final Uint8List _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
+  '60e6kgAAAABJRU5ErkJggg==',
+);
+final Uint8List _pdf = Uint8List.fromList([0x25, 0x50, 0x44, 0x46]);
+final Uint8List _garbage = Uint8List.fromList([1, 2, 3, 4, 5]);
+
+final DateTime _day = DateTime(2026, 10, 8);
+
+DocumentsSummaryState _slots({String? passport, String? attachment}) =>
+    DocumentsSummaryState.known(
+      DocumentsStatus(
+        complete: false,
+        passport: passport == null
+            ? null
+            : StoredDocument(
+                type: DocumentType.passport,
+                fileName: passport,
+                kind: FileKind.jpg,
+                uploadedOn: _day,
+              ),
+        attachment: attachment == null
+            ? null
+            : StoredDocument(
+                type: DocumentType.attachment,
+                fileName: attachment,
+                kind: FileKind.pdf,
+                uploadedOn: _day,
+              ),
+      ),
+    );
+
+void main() {
+  late _MockPreviewCubit cubit;
+  late _MockSummaryCubit summary;
+  late int closed;
+  late int replaced;
+  void Function(int, int)? reportPage;
+  VoidCallback? reportUnreadable;
+  EdgeInsets? viewerPadding;
+
+  setUp(() {
+    cubit = _MockPreviewCubit();
+    summary = _MockSummaryCubit();
+    closed = 0;
+    replaced = 0;
+    reportPage = null;
+    reportUnreadable = null;
+    viewerPadding = null;
+    when(() => cubit.retry()).thenAnswer((_) async {});
+  });
+
+  Widget fakePdf({
+    required Uint8List bytes,
+    required void Function(int page, int pages) onPageChanged,
+    required VoidCallback onUnreadable,
+  }) {
+    reportPage = onPageChanged;
+    reportUnreadable = onUnreadable;
+    return Builder(
+      builder: (context) {
+        viewerPadding = MediaQuery.paddingOf(context);
+        return const SizedBox.expand(key: Key('fake-pdf'));
+      },
+    );
+  }
+
+  Future<void> pumpPage(
+    WidgetTester tester,
+    DocumentPreviewState state, {
+    DocumentType type = DocumentType.passport,
+    DocumentsSummaryState? slots,
+    Locale locale = const Locale('en'),
+    Size size = ComponentLayout.designSize,
+    double textScale = 1,
+    bool settle = true,
+    bool withReplace = true,
+    Stream<DocumentPreviewState> changes = const Stream.empty(),
+  }) {
+    whenListen(cubit, changes, initialState: state);
+    whenListen(
+      summary,
+      const Stream<DocumentsSummaryState>.empty(),
+      initialState:
+          slots ??
+          _slots(
+            passport: 'passport.jpg',
+            attachment: 'high-school-transcript.pdf',
+          ),
+    );
+    return tester.pumpApp(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<DocumentPreviewCubit>.value(value: cubit),
+          BlocProvider<DocumentsSummaryCubit>.value(value: summary),
+        ],
+        child: DocumentPreviewPage(
+          type: type,
+          onClose: () => closed++,
+          onReplace: withReplace ? () => replaced++ : null,
+          pdfBuilder: fakePdf,
+        ),
+      ),
+      locale: locale,
+      size: size,
+      textScale: textScale,
+      settle: settle,
+    );
+  }
+
+  AppLocalizations l10n(Locale locale) => lookupAppLocalizations(locale);
+
+  group('PTS: long names at 360 x 640 @1.3', () {
+    for (final locale in ComponentLayout.locales) {
+      final code = locale.languageCode;
+      final states = <String, DocumentPreviewState>{
+        'D.15 image': DocumentPreviewState.image(bytes: _png),
+        'D.16 pdf': DocumentPreviewState.pdf(bytes: _pdf, pages: 12),
+        'D.16 pdf, opening': DocumentPreviewState.pdf(bytes: _pdf),
+        'D.17 opening': const DocumentPreviewState.opening(),
+        'D.18 failure': const DocumentPreviewState.failure(retryable: true),
+        'D.18 cannot show': const DocumentPreviewState.cannotShow(),
+        'D.19 offline': const DocumentPreviewState.offline(),
+        'image, captured': DocumentPreviewState.image(
+          bytes: _png,
+          captured: true,
+        ),
+      };
+      for (final MapEntry(key: name, value: state) in states.entries) {
+        testWidgets('$name in $code: no overflow', (tester) async {
+          await pumpPage(
+            tester,
+            state,
+            slots: _slots(passport: _longName, attachment: _longName),
+            locale: locale,
+            size: ComponentLayout.smallSize,
+            textScale: ComponentLayout.largeTextScale,
+            settle: false,
+          );
+          expectNoOverflow(tester);
+        });
+      }
+    }
+
+    testWidgets('close and Replace take 48 x 48', (tester) async {
+      await pumpPage(
+        tester,
+        DocumentPreviewState.image(bytes: _png),
+        size: ComponentLayout.smallSize,
+        textScale: ComponentLayout.largeTextScale,
+        settle: false,
+      );
+      expectMinTapTarget(
+        tester,
+        find.ancestor(
+          of: find.byIcon(AppIcons.x),
+          matching: find.byType(AppBareIconButton),
+        ),
+      );
+      expectMinTapTarget(tester, find.byType(AppButton));
+    });
+  });
+
+  group('system insets', () {
+    testWidgets('the bars clear a notch and a home indicator, and the '
+        'viewer is not padded again', (tester) async {
+      const insets = FakeViewPadding(top: 47, bottom: 34);
+      tester.view
+        ..padding = insets
+        ..viewPadding = insets;
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewPadding);
+
+      await pumpPage(tester, DocumentPreviewState.pdf(bytes: _pdf, pages: 2));
+
+      // The viewer (pdfx wraps its pages in a SafeArea) sees no inset.
+      expect(viewerPadding, EdgeInsets.zero);
+      // The bar's content starts under the status bar, the footer's button
+      // ends above the home indicator.
+      expect(
+        tester.getTopLeft(find.byIcon(AppIcons.x)).dy,
+        greaterThanOrEqualTo(47),
+      );
+      expect(
+        tester.getBottomLeft(find.byType(AppButton)).dy,
+        lessThanOrEqualTo(ComponentLayout.designSize.height - 34),
+      );
+    });
+
+    testWidgets('a message with no footer clears the home indicator itself', (
+      tester,
+    ) async {
+      const insets = FakeViewPadding(top: 47, bottom: 34);
+      tester.view
+        ..padding = insets
+        ..viewPadding = insets;
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewPadding);
+
+      await pumpPage(
+        tester,
+        const DocumentPreviewState.offline(),
+        size: ComponentLayout.smallSize,
+        textScale: ComponentLayout.largeTextScale,
+      );
+
+      expectNoOverflow(tester);
+      final scroll = tester.widget<SingleChildScrollView>(
+        find.byType(SingleChildScrollView),
+      );
+      expect(
+        (scroll.padding! as EdgeInsetsDirectional).bottom,
+        greaterThanOrEqualTo(34),
+      );
+    });
+  });
+
+  group('the bar and the footer', () {
+    for (final locale in ComponentLayout.locales) {
+      final code = locale.languageCode;
+      final strings = lookupAppLocalizations(locale);
+
+      testWidgets('D.15 in $code: name, type, details, Replace', (
+        tester,
+      ) async {
+        await pumpPage(
+          tester,
+          DocumentPreviewState.image(bytes: _png),
+          locale: locale,
+        );
+
+        // The name is isolated, left to right, with the type under it.
+        expect(find.text(ltr('passport.jpg')), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(DocumentPreviewBar),
+            matching: find.text(strings.documentsPassport),
+          ),
+          findsOneWidget,
+        );
+        // Type · JPG · date, in the active language.
+        final footer = tester.widget<Text>(
+          find
+              .descendant(
+                of: find.byType(DocumentPreviewFooter),
+                matching: find.byType(Text),
+              )
+              .first,
+        );
+        expect(
+          footer.data,
+          strings.documentsPreviewFooter(
+            strings.documentsPassport,
+            strings.documentsRowMeta(ltr('JPG'), formatLongDay(_day, locale)),
+          ),
+        );
+        // Western digits in both languages.
+        expect(footer.data, isNot(contains('٢')));
+        expect(find.text(strings.documentsReplace), findsOneWidget);
+        // The zoom hint.
+        expect(find.text(strings.documentsPreviewZoomHint), findsOneWidget);
+      });
+    }
+
+    testWidgets('no delete control while delete is not wired', (tester) async {
+      await pumpPage(tester, DocumentPreviewState.image(bytes: _png));
+      expect(find.byIcon(AppIcons.trash2), findsNothing);
+      expect(
+        find.bySemanticsLabel(
+          l10n(const Locale('en')).documentsPreviewDeleteLabel,
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('close calls onClose, Replace calls onReplace', (tester) async {
+      await pumpPage(tester, DocumentPreviewState.image(bytes: _png));
+      final strings = l10n(const Locale('en'));
+
+      await tester.tap(find.bySemanticsLabel(strings.documentsClosePreview));
+      expect(closed, 1);
+      await tester.tap(find.text(strings.documentsReplace));
+      expect(replaced, 1);
+    });
+
+    testWidgets('a null onReplace draws no Replace button', (tester) async {
+      await pumpPage(
+        tester,
+        DocumentPreviewState.image(bytes: _png),
+        withReplace: false,
+      );
+      expect(find.byType(AppButton), findsNothing);
+      expect(find.byType(DocumentPreviewFooter), findsOneWidget);
+    });
+
+    testWidgets('an attachment also has Replace', (tester) async {
+      await pumpPage(
+        tester,
+        DocumentPreviewState.pdf(bytes: _pdf, pages: 2),
+        type: DocumentType.attachment,
+      );
+      final strings = l10n(const Locale('en'));
+      expect(find.text(ltr('high-school-transcript.pdf')), findsOneWidget);
+      expect(find.text(strings.documentsReplace), findsOneWidget);
+    });
+
+    testWidgets('a slot not known yet shows the type only', (tester) async {
+      await pumpPage(
+        tester,
+        DocumentPreviewState.image(bytes: _png),
+        slots: const DocumentsSummaryState.unknown(),
+      );
+      final strings = l10n(const Locale('en'));
+
+      // The type is the bar's one line and the footer's whole text.
+      expect(find.text(strings.documentsPassport), findsNWidgets(2));
+      expect(find.text(ltr('passport.jpg')), findsNothing);
+    });
+  });
+
+  group('states', () {
+    testWidgets('D.17 shows the placeholder and no Replace', (tester) async {
+      await pumpPage(
+        tester,
+        const DocumentPreviewState.opening(),
+        settle: false,
+      );
+      final strings = l10n(const Locale('en'));
+
+      expect(find.byType(DocumentPreviewLoading), findsOneWidget);
+      expect(find.text(strings.documentsPreviewOpening), findsOneWidget);
+      expect(find.byType(DocumentPreviewFooter), findsOneWidget);
+      expect(find.text(strings.documentsReplace), findsNothing);
+    });
+
+    testWidgets('D.16 hides the pill and shows D.17 until the pages are '
+        'known', (tester) async {
+      await pumpPage(
+        tester,
+        DocumentPreviewState.pdf(bytes: _pdf),
+        settle: false,
+      );
+
+      expect(find.byKey(const Key('fake-pdf')), findsOneWidget);
+      expect(find.byType(PdfPagePill), findsNothing);
+      expect(find.byType(DocumentPreviewLoading), findsOneWidget);
+      expect(
+        find.text(l10n(const Locale('en')).documentsReplace),
+        findsNothing,
+      );
+    });
+
+    testWidgets('D.16 shows "1 / 2" and follows the page', (tester) async {
+      final changes = StreamController<DocumentPreviewState>.broadcast();
+      await pumpPage(
+        tester,
+        DocumentPreviewState.pdf(bytes: _pdf, pages: 2),
+        changes: changes.stream,
+      );
+
+      expect(find.byType(DocumentPreviewLoading), findsNothing);
+      expect(find.text(ltr('1 / 2')), findsOneWidget);
+
+      changes.add(DocumentPreviewState.pdf(bytes: _pdf, page: 2, pages: 2));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(ltr('2 / 2')), findsOneWidget);
+      expect(find.text(ltr('1 / 2')), findsNothing);
+      await changes.close();
+    });
+
+    testWidgets('the pill reads left to right in Arabic with Western '
+        'digits', (tester) async {
+      await pumpPage(
+        tester,
+        DocumentPreviewState.pdf(bytes: _pdf, page: 3, pages: 12),
+        locale: const Locale('ar'),
+      );
+      expect(find.text(ltr('3 / 12')), findsOneWidget);
+    });
+
+    testWidgets("the viewer's reports reach the cubit", (tester) async {
+      await pumpPage(
+        tester,
+        DocumentPreviewState.pdf(bytes: _pdf, pages: 2),
+      );
+
+      reportPage!(2, 2);
+      verify(() => cubit.pageChanged(2, 2)).called(1);
+      reportUnreadable!();
+      verify(() => cubit.contentUnreadable()).called(1);
+    });
+
+    testWidgets("an image that can't be decoded is reported once, after "
+        'the frame', (tester) async {
+      await pumpPage(
+        tester,
+        DocumentPreviewState.image(bytes: _garbage),
+        settle: false,
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      verify(() => cubit.contentUnreadable()).called(1);
+    });
+
+    testWidgets('a readable image is not reported', (tester) async {
+      await pumpPage(
+        tester,
+        DocumentPreviewState.image(bytes: _png),
+        settle: false,
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pump();
+
+      verifyNever(() => cubit.contentUnreadable());
+    });
+
+    for (final locale in ComponentLayout.locales) {
+      final code = locale.languageCode;
+      final strings = lookupAppLocalizations(locale);
+
+      testWidgets('D.18 in $code: title, body, Try again asks again', (
+        tester,
+      ) async {
+        await pumpPage(
+          tester,
+          const DocumentPreviewState.failure(retryable: true),
+          locale: locale,
+        );
+
+        expect(find.text(strings.documentsPreviewErrorTitle), findsOneWidget);
+        expect(find.text(strings.documentsPreviewErrorBody), findsOneWidget);
+        expect(find.byType(DocumentPreviewFooter), findsNothing);
+        await tester.tap(find.text(strings.documentsTryAgain));
+        verify(() => cubit.retry()).called(1);
+      });
+
+      testWidgets('D.19 in $code: the offline bar and Try again', (
+        tester,
+      ) async {
+        await pumpPage(
+          tester,
+          const DocumentPreviewState.offline(),
+          locale: locale,
+        );
+
+        expect(find.text(strings.offlineBanner), findsOneWidget);
+        expect(find.text(strings.documentsPreviewOfflineTitle), findsOneWidget);
+        expect(find.byType(DocumentPreviewFooter), findsNothing);
+        await tester.tap(find.text(strings.documentsTryAgain));
+        verify(() => cubit.retry()).called(1);
+      });
+    }
+
+    testWidgets("D.18 for a file the app can't show has no Try again", (
+      tester,
+    ) async {
+      await pumpPage(tester, const DocumentPreviewState.cannotShow());
+      final strings = l10n(const Locale('en'));
+
+      expect(
+        find.text(strings.documentsPreviewCannotShowTitle),
+        findsOneWidget,
+      );
+      expect(find.text(strings.documentsPreviewCannotShowBody), findsOneWidget);
+      expect(find.text(strings.documentsTryAgain), findsNothing);
+      expect(find.byType(AppButton), findsNothing);
+    });
+
+    testWidgets("a failure that can't be retried reads as D.18 with no "
+        'button', (tester) async {
+      await pumpPage(
+        tester,
+        const DocumentPreviewState.failure(retryable: false),
+      );
+      expect(
+        find.text(l10n(const Locale('en')).documentsTryAgain),
+        findsNothing,
+      );
+    });
+  });
+
+  group('captured (FR-022a)', () {
+    testWidgets('the image goes under a plain cover and stays mounted', (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        DocumentPreviewState.image(bytes: _png, captured: true),
+        settle: false,
+      );
+
+      expect(find.byKey(coverKey), findsOneWidget);
+      expect(find.byType(ImagePreviewView), findsOneWidget);
+      // Not announced either.
+      expect(
+        find.bySemanticsLabel(
+          l10n(const Locale('en')).documentsPreviewImageLabel('passport.jpg'),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('no cover when the screen is not captured', (tester) async {
+      await pumpPage(
+        tester,
+        DocumentPreviewState.image(bytes: _png),
+        settle: false,
+      );
+      expect(find.byKey(coverKey), findsNothing);
+    });
+
+    testWidgets('a PDF goes under the cover and keeps its viewer', (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        DocumentPreviewState.pdf(bytes: _pdf, pages: 2, captured: true),
+        settle: false,
+      );
+      expect(find.byKey(coverKey), findsOneWidget);
+      expect(find.byKey(const Key('fake-pdf')), findsOneWidget);
+    });
+
+    testWidgets('the cover appears and goes with the state, same viewer', (
+      tester,
+    ) async {
+      final changes = StreamController<DocumentPreviewState>.broadcast();
+      await pumpPage(
+        tester,
+        DocumentPreviewState.pdf(bytes: _pdf, pages: 2),
+        changes: changes.stream,
+      );
+      final viewer = tester.element(find.byKey(const Key('fake-pdf')));
+
+      changes.add(
+        DocumentPreviewState.pdf(bytes: _pdf, pages: 2, captured: true),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(coverKey), findsOneWidget);
+      expect(tester.element(find.byKey(const Key('fake-pdf'))), same(viewer));
+
+      changes.add(DocumentPreviewState.pdf(bytes: _pdf, pages: 2));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(coverKey), findsNothing);
+      await changes.close();
+    });
+  });
+}

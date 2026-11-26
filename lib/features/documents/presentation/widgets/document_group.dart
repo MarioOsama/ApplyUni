@@ -2,13 +2,12 @@ import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_colors_extension.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
-import 'package:apply_uni_app/core/utils/bidi.dart';
-import 'package:apply_uni_app/core/utils/long_day_format.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/stored_document.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/upload_job.dart';
+import 'package:apply_uni_app/features/documents/presentation/widgets/document_meta.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/upload_row.dart';
 import 'package:flutter/widgets.dart';
 
@@ -138,7 +137,7 @@ class DocumentGroup extends StatelessWidget {
         FileKind.jpg || FileKind.png => AppFileKind.image,
         FileKind.unknown => AppFileKind.unknown,
       },
-      meta: _meta(context, document),
+      meta: documentMeta(context, document),
       onTap: onOpen == null ? null : () => onOpen(type),
       semanticLabel: onOpen == null ? null : l10n.documentsOpenLabel(name),
       // No trash without a handler; offline, the trash stays drawn but
@@ -146,28 +145,5 @@ class DocumentGroup extends StatelessWidget {
       deleteLabel: onDelete == null ? null : l10n.documentsDeleteLabel(name),
       onDelete: onDelete == null || offline ? null : () => onDelete(type),
     );
-  }
-
-  // "PDF · 8 October 2026"; each part is left out when it is unknown.
-  String? _meta(BuildContext context, StoredDocument document) {
-    // The type is Latin in both languages: PDF, JPG, PNG.
-    final kind = switch (document.kind) {
-      FileKind.unknown => null,
-      final known => known.name.toUpperCase(),
-    };
-    final uploadedOn = document.uploadedOn;
-    final date = uploadedOn == null
-        ? null
-        : formatLongDay(uploadedOn, Localizations.localeOf(context));
-    // The type is Latin in both languages, so it reads left to right.
-    return switch ((kind, date)) {
-      (final kind?, final date?) => context.l10n.documentsRowMeta(
-        ltr(kind),
-        date,
-      ),
-      (final kind?, null) => ltr(kind),
-      (null, final date?) => date,
-      (null, null) => null,
-    };
   }
 }

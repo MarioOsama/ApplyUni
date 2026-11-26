@@ -55,7 +55,7 @@ matches the message and never shows it.
 | File | Why |
 |---|---|
 | `mine_prod_404.json` | Hand-made: the bare 404 (no body, no headers) a server gives for a path it lacks, as the dev server did for `GET Application/{id}` with a text id (`app_by_id_text_A`). It stands for "prod has no documents service yet" (the documents endpoints are on dev only). Replace it with a capture of prod. |
-| `file_PROVISIONAL.md` | Note only: the API has no download of an uploaded file yet (research R9), so there is no capture. The preview is built against an assumed contract. |
+| `file_PROVISIONAL.md` | Note only: the API has no download of an uploaded file yet (research R9), so there is no capture and **no real fixture exists**. The preview is built against an assumed contract (`GET Documents/file?type=`, the raw bytes). Its data source test (`documents_remote_data_source_test.dart`, `getContent (PROVISIONAL)`) and repository test (`documents_repository_impl_test.dart`, `fetchContent (PROVISIONAL)`) use hand-made replies (a few magic bytes, an ASCII PDF header) and are marked PROVISIONAL; recapture and replace them when the backend ships the download. The preview's page, widget and route tests (`document_preview_page_test.dart`, `image_preview_view_test.dart`, `pdf_preview_document_test.dart`, the preview group of `documents_routes_test.dart`) run on a mocked content use case and a fake PDF viewer, so they stand in for the same missing download; the device check is in the note. |
 
 The delete endpoint is not on the server yet, so there is no delete fixture. The missing download
 and the missing delete are both release blockers for spec 007 (CLAUDE.md §15).

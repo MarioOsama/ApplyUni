@@ -229,14 +229,35 @@ approves it"); the longer send timeout is covered by §5's "uploads use a longer
   is deleted when the preview closes (`PdfDocument.close()` and a check), and the task records it.
 - **Type**: from the bytes' magic (R6), not the name. Anything else (a text file the server
   accepted) → D.18 with no Try again.
+- **Checked 2026-11-26 (T057), from pdfx 2.11.0's source** (`~/.pub-cache/hosted/pub.dev/pdfx-2.11.0/`):
+  - **Android `openData` writes a file and never deletes it.** `openDataDocument` in
+    `android/src/main/kotlin/io/scer/pdfx/Messages.kt` (lines 359–364) writes the bytes to
+    `File(cacheDir, "<32-hex>.pdf")`. Neither `Document.close()` nor `DocumentRepository.close()`
+    deletes it.
+  - **iOS `openData` stays in memory** (`CGDataProvider(data:)`, `SwiftPdfxPlugin.swift`
+    lines 265–266).
+  - **`PdfViewPinch` draws to textures and writes no page files.** Only the simple `PdfView`
+    renders pages to files; pdfx deletes those after reading them, and the app doesn't use it.
+- **So, on Android** `PdfPreviewDocument` writes the bytes itself to `<systemTemp>/document_preview/`,
+  opens them with `openFile`, and deletes the copy on close. The folder is emptied on each open, so
+  a copy left by a killed app goes on the next preview.
+- **If the copy can't be written, the preview fails to D.18.** It never falls back to `openData`,
+  whose copy would stay.
+- **On iOS** the preview uses `openData`, so no file is written.
+- **To confirm in T071:** that `Directory.systemTemp` is app-private on Android, and that no
+  `document_preview/*.pdf` or 32-hex `.pdf` is left after closing a preview:
+  `adb shell run-as <applicationId> ls -R cache code_cache`.
 
 ## R10. Screen privacy on the preview (own native code)
 
 Maro chose own code over `no_screenshot` (plan question, 2026-11-25).
 
 - A `MethodChannel('apply_uni/screen_privacy')` with `enable()` / `disable()`, wrapped by
-  `ScreenPrivacy` in `core/utils/` (an existing folder, so no folder-structure change). The
-  preview page enables on open and disables on close (and on dispose).
+  `ScreenPrivacy` in `core/utils/` (an existing folder, so no folder-structure change).
+  **As built (T056):** the preview cubit enables privacy when it opens, before the bytes, and
+  disables it when it closes. The page doesn't touch it, because a widget may not reach `getIt`
+  (CLAUDE.md §4). Calls are reference-counted, so only the first enable and the last disable reach
+  the native code.
 - **Android**: `FLAG_SECURE` on the activity's window while enabled: blocks screenshots and
   recording, blanks the app-switcher thumbnail.
 - **iOS**: while enabled, a native cover view is added on `willResignActive` (app-switcher
