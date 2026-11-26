@@ -1526,7 +1526,7 @@ application or My documents ask them to sign in, then open for the new account.
 **Independent Test**: as a guest → Applications: G.5. Profile: G.7, with no documents row.
 `/applications/25` → Sign in → MA.2 (or MA.7). `/documents` → Sign in → D.1.
 
-- [ ] T063 [US9] Add the guest and deep-link tests. Change code only if a test fails.
+- [X] T063 [US9] Add the guest and deep-link tests. Change code only if a test fails.
   - Test: `test/app/router/spec007_guest_routing_test.dart`:
     - guest Applications → G.5, and signing in from it → MA.1;
     - guest Profile → `GuestProfilePage` with no `DocumentsEntryRow`;
@@ -1535,11 +1535,33 @@ application or My documents ask them to sign in, then open for the new account.
     - guest `/documents/passport` → sign in → the preview;
     - `isValidReturnPath` accepts all three.
 
-- [ ] T064 [US9] Test session expiry and a switch of account across the two features (FR-027).
+- [X] T064 [US9] Test session expiry and a switch of account across the two features (FR-027).
   - Expiry during an upload: the job stops, its temp file is deleted, and the spec 003 flow runs.
   - Sign-out → the lists and the store are cleared.
   - Signing in as another account → no previous applications, documents or uploads.
   - Test: `test/features/documents/session_cleanup_test.dart` (the real cleaner, fakes below it).
+
+- Phase 12 notes (2026-11-26): tests only; no test found a bug, so no app code changed.
+  - **Guests (T063):** `test/app/router/spec007_guest_routing_test.dart`, 11 tests on the real `AppRouter`,
+    `AuthGuard`, Sign in page and `AuthBloc`, with mocked use cases.
+    - Applications → G.5 → sign in → MA.1. Profile → G.7, with no documents row and no status request.
+    - `/applications/25` → Sign in (`from`) → MA.2, or MA.7 when not found. `/documents` → D.1.
+    - `/documents/passport` → the preview opened cold: no Replace, no trash; close → D.1.
+    - `isValidReturnPath` is checked against the real route table. `/documents/foo` passes the path check (the
+      pattern takes any type), and the route's redirect then lands on `/documents`. That is the intended behaviour.
+  - **Session end (T064):** `test/features/documents/session_cleanup_test.dart`, 7 tests. Everything below the UI is
+    real: the auth bloc and repository, `UserDataCleaner`, both repositories, `DocumentUploadStore`, the data
+    sources, and the API stack with a scripted adapter, so a 401 goes through the real interceptors.
+    - Expiry, from another request's 401 or from the upload's own: the upload is cancelled with no failed row, its
+      temp file is deleted, the picker cache is wiped, and the spec 003 expiry path runs.
+    - Sign-out clears the lists and the store.
+    - Another account: late answers from the old session are dropped (generation counters), and nothing of the old
+      account's applications, documents or uploads reaches the new one. The agent showed that removing those checks
+      makes the tests fail.
+    - Not covered by these tests: the real `FilePreparer` picker-cache wipe (a plugin call), and the spec 006 stores
+      in the cleaner (already covered by their own tests).
+  - **Full checks:** analyze, format and tokens are clean; 8811 tests (+18) and 10 goldens pass.
+  - QS 9 and QS 10 on dev stay with T071's device run.
 
 **Checkpoint**: US9 passes; QS 9 and QS 10 on dev.
 
