@@ -254,6 +254,13 @@ abstract final class AppIcons {
   /// Lucide `camera` (U+E068): "Take a photo" (spec 007, D.3).
   static const IconData camera = IconData(0xe068, fontFamily: _family);
 
+  /// Lucide `camera-off` (U+E069): the camera access sheet (spec 007, D.7).
+  static const IconData cameraOff = IconData(0xe069, fontFamily: _family);
+
+  /// Lucide `image-off` (U+E1BF): the photos access sheet (spec 007, D.7,
+  /// photos variant; the frame draws the camera one only).
+  static const IconData imageOff = IconData(0xe1bf, fontFamily: _family);
+
   /// Every icon above, in data-model §6 order, for the gallery's icon grid.
   ///
   /// A `const` list, so the gallery never builds an [IconData] at runtime.
@@ -330,6 +337,8 @@ abstract final class AppIcons {
     idCard,
     paperclip,
     camera,
+    cameraOff,
+    imageOff,
   ];
 
   /// The Lucide name of each entry in [all], at the same index.
@@ -406,5 +415,7 @@ abstract final class AppIcons {
     'id-card',
     'paperclip',
     'camera',
+    'camera-off',
+    'image-off',
   ];
 }

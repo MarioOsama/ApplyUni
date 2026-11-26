@@ -29,6 +29,7 @@ import 'package:apply_uni_app/core/storage/preferences_service_impl.dart';
 import 'package:apply_uni_app/core/storage/secure_storage_service.dart';
 import 'package:apply_uni_app/core/storage/secure_storage_service_impl.dart';
 import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
+import 'package:apply_uni_app/core/utils/app_settings_opener.dart';
 import 'package:apply_uni_app/core/utils/applications_changed_notifier.dart';
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
@@ -95,6 +96,10 @@ void registerCoreDependencies(
     // listens (spec 007), so neither feature imports the other.
     ..registerLazySingleton<ApplicationsChangedNotifier>(
       ApplicationsChangedNotifier.new,
+    )
+    // Spec 007: D.7's "Open Settings" (iOS only).
+    ..registerLazySingleton<AppSettingsOpener>(
+      () => AppSettingsOpener(logger: sl()),
     )
     // Sentry is initialised only when crash reporting is enabled (see
     // bootstrap), so every other build drops reports instead.

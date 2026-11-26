@@ -164,7 +164,7 @@ class SheetsSection extends StatelessWidget {
               icon: confirm.icon,
               title: confirm.title,
               body: confirm.body,
-              confirmLabel: confirm.confirmLabel,
+              confirmLabel: l10n.signOutConfirm,
               cancelLabel: confirm.cancelLabel,
             ),
           ),

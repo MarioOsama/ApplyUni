@@ -1226,14 +1226,14 @@ Settings" (iOS, when it can), "Choose a file instead" and "Not now". Files never
 **Independent Test** (iOS simulator; Android shows no prompt): refuse the camera → D.7 → "Choose a
 file instead" opens Files. Allow it in Settings → come back → the camera opens.
 
-- [ ] T051 [P] [US8] Add `AppSettingsOpener` in `lib/core/utils/app_settings_opener.dart`.
+- [X] T051 [P] [US8] Add `AppSettingsOpener` in `lib/core/utils/app_settings_opener.dart`.
   - `Future<bool> canOpen()` / `Future<void> open()` over `url_launcher`:
     - iOS: `app-settings:` with `canLaunchUrl` first;
     - Android: `canOpen()` is false (R11).
   - Register it in core DI.
   - Test: `test/core/utils/app_settings_opener_test.dart` with `test/helpers/fake_url_launcher.dart`.
 
-- [ ] T052 [US8] Add `AccessDeniedSheet` in
+- [X] T052 [US8] Add `AccessDeniedSheet` in
   `lib/features/documents/presentation/widgets/access_denied_sheet.dart`: D.7 over T011's
   three-action `AppConfirmSheet`, opened with `showAppConfirmChoiceSheet` (it returns an
   `AppConfirmChoice`: `confirm`, `cancel` or `secondary`; null when dismissed).
@@ -1247,10 +1247,41 @@ file instead" opens Files. Allow it in Settings → come back → the camera ope
       open);
     - extend `upload_flow_cubit_test.dart` (access denied → choose a file → the Files pick runs).
 
-- [ ] T053 [US8] Check that no permission is requested at launch or on opening a screen (US8 #1).
+- [X] T053 [US8] Check that no permission is requested at launch or on opening a screen (US8 #1).
   - Grep for any `requestPermission` or picker call outside `FilePreparer`.
   - Add `test/features/documents/no_early_permission_test.dart`: pump Applications, Profile and
     D.1 with a picker fake that fails if called.
+
+- Phase 9 notes (2026-11-26):
+  - **Settings opener (T051):**
+    - `AppSettingsOpener` (`lib/core/utils/`, a core DI lazy singleton). On iOS it runs `canLaunchUrl('app-settings:')`,
+      then `launchUrl` in external-application mode. On any other platform `canOpen()` is false.
+    - It never throws, and its warning carries no data.
+    - `FakeUrlLauncher` gains `canLaunchResult`, `checks` and error switches.
+  - **D.7 (T052):**
+    - `showAccessDeniedSheet` returns `AccessDeniedChoice` (`openSettings`, `chooseFile`, `notNow`), over
+      `showAppConfirmChoiceSheet`.
+    - The buttons follow the frame: Open Settings is the primary button, Choose a file instead the outline one, Not now
+      the text one.
+    - **Shared change:** `AppConfirmSheet.confirmLabel` may be null, which leaves the primary button out when the phone
+      can't open Settings.
+    - New icons `AppIcons.cameraOff` (U+E069) and `imageOff` (U+E1BF), checked against the bundled font.
+    - The cubit gains `chooseFileInstead()` (the Files pick for the same slot; `accessDenied` now carries the slot's
+      `currentName`) and `accessDeniedClosed()`. Both are ignored outside `accessDenied`.
+    - `UploadFlowListener` takes the opener from the route builder and asks `canOpen()` when D.7 opens. "Open Settings",
+      "Not now" and a dismissal all go back to idle: no auto-retry.
+  - **No early permission (T053):**
+    - A grep of `lib/` finds no picker or permission call outside `file_preparer*.dart`.
+    - `no_early_permission_test.dart` pumps Applications, Profile and D.1 over the real router, with a picker that
+      throws and recorders on the image_picker and file_picker channels: zero calls.
+  - **Frame calls for T072:**
+    - D.7's icon bubble is the shared blush one, not the frame's white bubble with a border.
+    - The title uses `text.title`, not the frame's 24/800.
+    - The photos variant (with `imageOff`) and the no-Settings variant have no frame. Without Settings, "Choose a file
+      instead" stays an outline button.
+  - **Full checks:** analyze, format and tokens are clean; 8579 tests and 10 goldens pass.
+  - **Not done yet:** the iOS run (QS 5) in T071. On iOS, also check that `canLaunchUrl('app-settings:')` answers true
+    with no `LSApplicationQueriesSchemes` entry; if it doesn't, "Open Settings" stays hidden.
 
 **Checkpoint**: US8 passes in tests; the iOS part is recorded as open in T071 (no simulator on
 Linux).

@@ -13,6 +13,7 @@ import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/network/upload_progress.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
+import 'package:apply_uni_app/core/utils/app_settings_opener.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/documents/data/datasources/documents_remote_data_source.dart';
@@ -77,6 +78,18 @@ class _FakePicker implements DocumentPicker {
   Future<void> discard(PickedFile file) async {}
 }
 
+/// D.7's "Open Settings": answers [canOpenResult] and records each open.
+class _FakeSettingsOpener implements AppSettingsOpener {
+  bool canOpenResult = true;
+  int opened = 0;
+
+  @override
+  Future<bool> canOpen() async => canOpenResult;
+
+  @override
+  Future<void> open() async => opened++;
+}
+
 class _FakeDiscarder implements PickedFileDiscarder {
   final List<String> discarded = [];
 
@@ -131,6 +144,7 @@ void main() {
   late _MockRemote remote;
   late _FakePicker picker;
   late _FakeDiscarder discarder;
+  late _FakeSettingsOpener settings;
   late MockConnectivityService connectivity;
   late DocumentsRepositoryImpl repository;
   late DocumentUploadStore store;
@@ -148,6 +162,7 @@ void main() {
     remote = _MockRemote();
     picker = _FakePicker();
     discarder = _FakeDiscarder();
+    settings = _FakeSettingsOpener();
     connectivity = MockConnectivityService();
     onServer = _server();
     uploads = [];
@@ -198,6 +213,7 @@ void main() {
       initialState: const ConnectivityState(),
     );
     sl
+      ..registerLazySingleton<AppSettingsOpener>(() => settings)
       ..registerFactory<ConnectivityCubit>(() => connectivityCubit)
       ..registerFactory<DocumentsCubit>(
         () => DocumentsCubit(
@@ -467,6 +483,154 @@ void main() {
       expect(find.text(ltr('new-passport.jpg')), findsOneWidget);
       expect(find.byType(AppFileRow), findsOneWidget);
       expect(find.byType(UploadRow), findsNothing);
+    });
+  });
+
+  group('camera or photos access refused (D.7)', () {
+    Finder inAccessSheet(String text) => find.descendant(
+      of: find.byType(AppConfirmSheet),
+      matching: find.text(text),
+    );
+
+    Future<void> refuse(
+      WidgetTester tester, {
+      PickSource source = PickSource.camera,
+      DocumentType type = DocumentType.passport,
+    }) async {
+      picker.queue.add(AccessDenied(source));
+      await chooseSource(tester, type, source);
+    }
+
+    void expectNothingSent() {
+      expect(uploads, isEmpty);
+      verifyNever(
+        () => remote.upload(
+          type: any(named: 'type'),
+          file: any(named: 'file'),
+          onProgress: any(named: 'onProgress'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      );
+    }
+
+    testWidgets('the camera refused: D.7 with the three actions and the '
+        'passport wording', (tester) async {
+      await openDocuments(tester);
+      await refuse(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppConfirmSheet), findsOneWidget);
+      expect(inAccessSheet(_en.documentsCameraOffTitle), findsOneWidget);
+      expect(
+        inAccessSheet(_en.documentsCameraOffPassportBody),
+        findsOneWidget,
+      );
+      expect(inAccessSheet(_en.documentsOpenSettings), findsOneWidget);
+      expect(inAccessSheet(_en.documentsChooseFileInstead), findsOneWidget);
+      expect(inAccessSheet(_en.documentsNotNow), findsOneWidget);
+      expectNothingSent();
+    });
+
+    testWidgets('photos refused for an attachment: the photos wording', (
+      tester,
+    ) async {
+      await openDocuments(tester);
+      await refuse(
+        tester,
+        source: PickSource.photos,
+        type: DocumentType.attachment,
+      );
+      await tester.pumpAndSettle();
+
+      expect(inAccessSheet(_en.documentsPhotosOffTitle), findsOneWidget);
+      expect(
+        inAccessSheet(_en.documentsPhotosOffAttachmentBody),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('"Choose a file instead": the Files pick runs for the same '
+        'type, and its file uploads', (tester) async {
+      await openDocuments(tester);
+      await refuse(tester, type: DocumentType.attachment);
+      await tester.pumpAndSettle();
+      picker.queue.add(Picked(_file('transcript.pdf', FileKind.pdf)));
+
+      await tester.tap(inAccessSheet(_en.documentsChooseFileInstead));
+      await run(tester);
+
+      expect(picker.calls.last, (
+        PickSource.files,
+        DocumentType.attachment,
+        null,
+      ));
+      expect(uploads.single.type, DocumentType.attachment);
+      expect(find.byType(AppConfirmSheet), findsNothing);
+      expect(settings.opened, 0);
+    });
+
+    testWidgets('"Open Settings": the opener runs, nothing is uploaded, and '
+        'Upload works again', (tester) async {
+      await openDocuments(tester);
+      await refuse(tester);
+      await tester.pumpAndSettle();
+
+      await tester.tap(inAccessSheet(_en.documentsOpenSettings));
+      await run(tester);
+
+      expect(settings.opened, 1);
+      expect(picker.calls, hasLength(1), reason: 'no retry on return');
+      expectNothingSent();
+      expect(find.byType(AppConfirmSheet), findsNothing);
+      await tester.tap(find.text(_en.documentsUpload));
+      await tester.pumpAndSettle();
+      expect(find.text(_en.documentsPickTypeTitle), findsOneWidget);
+    });
+
+    testWidgets('"Not now": idle, nothing is uploaded, and Upload works '
+        'again', (tester) async {
+      await openDocuments(tester);
+      await refuse(tester);
+      await tester.pumpAndSettle();
+
+      await tester.tap(inAccessSheet(_en.documentsNotNow));
+      await run(tester);
+
+      expect(settings.opened, 0);
+      expect(picker.calls, hasLength(1));
+      expectNothingSent();
+      expect(find.byType(AppConfirmSheet), findsNothing);
+      await tester.tap(find.text(_en.documentsUpload));
+      await tester.pumpAndSettle();
+      expect(find.text(_en.documentsPickTypeTitle), findsOneWidget);
+    });
+
+    testWidgets('dismissing the sheet is "Not now"', (tester) async {
+      await openDocuments(tester);
+      await refuse(tester);
+      await tester.pumpAndSettle();
+
+      await tester.tapAt(const Offset(20, 20));
+      await run(tester);
+
+      expect(find.byType(AppConfirmSheet), findsNothing);
+      expectNothingSent();
+      await tester.tap(find.text(_en.documentsUpload));
+      await tester.pumpAndSettle();
+      expect(find.text(_en.documentsPickTypeTitle), findsOneWidget);
+    });
+
+    testWidgets('where Settings cannot open (Android): no Settings button, '
+        'the message and two actions', (tester) async {
+      settings.canOpenResult = false;
+      await openDocuments(tester);
+      await refuse(tester);
+      await tester.pumpAndSettle();
+
+      expect(inAccessSheet(_en.documentsCameraOffTitle), findsOneWidget);
+      expect(inAccessSheet(_en.documentsOpenSettings), findsNothing);
+      expect(inAccessSheet(_en.documentsChooseFileInstead), findsOneWidget);
+      expect(inAccessSheet(_en.documentsNotNow), findsOneWidget);
     });
   });
 

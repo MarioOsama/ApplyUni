@@ -460,6 +460,171 @@ void main() {
     },
   );
 
+  group('D.7: access denied (spec 007 US8)', () {
+    Future<UploadFlowCubit> denied({
+      PickSource source = PickSource.camera,
+      DocumentType type = DocumentType.passport,
+      String? currentName,
+    }) async {
+      picks(AccessDenied(source));
+      final cubit = build()..skipReplace(type, currentName: currentName);
+      await cubit.sourceChosen(source);
+      expect(
+        cubit.state,
+        UploadFlowState.accessDenied(
+          source: source,
+          type: type,
+          currentName: currentName,
+        ),
+      );
+      return cubit;
+    }
+
+    test('choose a file instead: the Files pick runs for the same type and '
+        'the upload starts', () async {
+      final cubit = await denied(type: DocumentType.attachment);
+      picks(const Picked(_secretFile));
+      starts(UploadStartResult.started);
+      final states = <UploadFlowState>[];
+      final subscription = cubit.stream.listen(states.add);
+
+      await cubit.chooseFileInstead();
+      await pumpEventQueue();
+      await subscription.cancel();
+
+      expect(states, [
+        const UploadFlowState.picking(type: DocumentType.attachment),
+        const UploadFlowState.started(type: DocumentType.attachment),
+      ]);
+      verify(
+        () => pick(
+          const PickDocumentParams(PickSource.files, DocumentType.attachment),
+        ),
+      ).called(1);
+      verify(
+        () => start(
+          const StartUploadParams(DocumentType.attachment, _secretFile),
+        ),
+      ).called(1);
+      await cubit.close();
+    });
+
+    test('choose a file instead keeps the replace answer: the current name '
+        'goes to the pick', () async {
+      final cubit = await denied(
+        source: PickSource.photos,
+        currentName: 'old.jpg',
+      );
+      picks(const PickCancelled());
+
+      await cubit.chooseFileInstead();
+
+      verify(
+        () => pick(
+          const PickDocumentParams(
+            PickSource.files,
+            DocumentType.passport,
+            currentName: 'old.jpg',
+          ),
+        ),
+      ).called(1);
+      expect(cubit.state, const UploadFlowState.idle());
+      await cubit.close();
+    });
+
+    test(
+      'choose a file instead can end like any pick: a refusal shows D.6',
+      () async {
+        final cubit = await denied();
+        picks(const Rejected(UnsupportedType(), 'x.txt'));
+
+        await cubit.chooseFileInstead();
+
+        expect(cubit.state, isA<UploadFlowRejected>());
+        verifyNever(() => start(any()));
+        await cubit.close();
+      },
+    );
+
+    test('closed: back to idle, nothing is picked or started, and Upload '
+        'works again', () async {
+      final cubit = await denied();
+      clearInteractions(pick);
+
+      cubit.accessDeniedClosed();
+      expect(cubit.state, const UploadFlowState.idle());
+
+      cubit.begin({});
+      expect(cubit.state, const UploadFlowState.typePicker(disabled: {}));
+      verifyNever(() => pick(any()));
+      verifyNever(() => start(any()));
+      await cubit.close();
+    });
+
+    test('stale calls are ignored outside accessDenied', () async {
+      final cubit = build();
+      await cubit.chooseFileInstead();
+      cubit.accessDeniedClosed();
+      expect(cubit.state, const UploadFlowState.idle());
+
+      cubit.begin({});
+      await cubit.chooseFileInstead();
+      cubit.accessDeniedClosed();
+      expect(cubit.state, const UploadFlowState.typePicker(disabled: {}));
+
+      verifyNever(() => pick(any()));
+      await cubit.close();
+    });
+
+    test(
+      'a second "choose a file" answer while the pick runs is ignored',
+      () async {
+        final cubit = await denied();
+        final gate = Completer<PickResult>();
+        when(
+          () => pick(any()),
+        ).thenAnswer((_) async => Right(await gate.future));
+
+        clearInteractions(pick);
+
+        final first = cubit.chooseFileInstead();
+        await cubit.chooseFileInstead();
+        cubit.accessDeniedClosed();
+        expect(
+          cubit.state,
+          const UploadFlowState.picking(type: DocumentType.passport),
+        );
+
+        gate.complete(const PickCancelled());
+        await first;
+        verify(() => pick(any())).called(1);
+        await cubit.close();
+      },
+    );
+
+    test('after a close, the calls do nothing', () async {
+      final cubit = await denied();
+      await cubit.close();
+      clearInteractions(pick);
+
+      await cubit.chooseFileInstead();
+      cubit.accessDeniedClosed();
+
+      verifyNever(() => pick(any()));
+    });
+
+    test('the state prints no file name', () {
+      expect(
+        const UploadFlowState.accessDenied(
+          source: PickSource.camera,
+          type: DocumentType.passport,
+          currentName: 'secret.jpg',
+        ).toString(),
+        isNot(contains('secret')),
+      );
+    });
+  });
+
   test('the states print no file name', () {
     expect(
       const UploadFlowState.rejected(

@@ -19,6 +19,7 @@ import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
+import 'package:apply_uni_app/core/utils/app_settings_opener.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
@@ -78,6 +79,8 @@ class _MockCancel extends Mock implements CancelUploadUseCase {}
 class _MockDismiss extends Mock implements DismissUploadUseCase {}
 
 class _MockWatchStatus extends Mock implements WatchDocumentsStatusUseCase {}
+
+class _MockSettings extends Mock implements AppSettingsOpener {}
 
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
 
@@ -150,6 +153,7 @@ void main() {
     ).thenAnswer((_) async => const Right(ConnectivityStatus.online));
 
     sl
+      ..registerLazySingleton<AppSettingsOpener>(_MockSettings.new)
       ..registerFactory<DocumentsCubit>(
         () => DocumentsCubit(
           getStatus: getStatus,

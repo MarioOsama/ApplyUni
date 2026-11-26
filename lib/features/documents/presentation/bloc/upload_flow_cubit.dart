@@ -105,10 +105,38 @@ class UploadFlowCubit extends Cubit<UploadFlowState> {
     final current = state;
     if (isClosed || current is! UploadFlowSourcePicker) return;
     if (source == null) return emit(const UploadFlowState.idle());
-    final type = current.type;
+    await _pick(source, current.type, current.currentName);
+  }
+
+  /// D.7's "Choose a file instead": runs the Files pick for the slot whose
+  /// camera or photos access was refused, as if D.3 had answered Files.
+  /// Files needs no access, so this can't be denied again.
+  ///
+  /// Ignored unless access was denied.
+  Future<void> chooseFileInstead() async {
+    final current = state;
+    if (isClosed || current is! UploadFlowAccessDenied) return;
+    await _pick(PickSource.files, current.type, current.currentName);
+  }
+
+  /// D.7 is over without a pick: "Not now", a dismissal, or "Open Settings"
+  /// (nothing is retried; coming back needs a new Upload tap). Returns to
+  /// idle so Upload works again.
+  ///
+  /// Ignored unless access was denied.
+  void accessDeniedClosed() {
+    if (isClosed || state is! UploadFlowAccessDenied) return;
+    emit(const UploadFlowState.idle());
+  }
+
+  Future<void> _pick(
+    PickSource source,
+    DocumentType type,
+    String? currentName,
+  ) async {
     emit(UploadFlowState.picking(type: type));
     final picked = await _pickDocument(
-      PickDocumentParams(source, type, currentName: current.currentName),
+      PickDocumentParams(source, type, currentName: currentName),
     );
     if (isClosed) {
       // The student left, or the session ended, during the pick: nobody
@@ -136,7 +164,13 @@ class UploadFlowCubit extends Cubit<UploadFlowState> {
       case Right(value: Rejected(:final rejection, :final name)):
         emit(UploadFlowState.rejected(rejection: rejection, name: name));
       case Right(value: AccessDenied(source: final denied)):
-        emit(UploadFlowState.accessDenied(source: denied, type: type));
+        emit(
+          UploadFlowState.accessDenied(
+            source: denied,
+            type: type,
+            currentName: currentName,
+          ),
+        );
       case Right(value: PickCancelled()) || Left():
         emit(const UploadFlowState.idle());
     }

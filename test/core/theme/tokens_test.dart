@@ -262,6 +262,9 @@ const Map<String, (int, bool)> _specIcons = {
   'id-card': (0xe61b, false),
   'paperclip': (0xe130, false),
   'camera': (0xe068, false),
+  // Spec 007, the access sheet (D.7).
+  'camera-off': (0xe069, false),
+  'image-off': (0xe1bf, false),
 };
 
 // The type.button size (data-model §2, T type.button).

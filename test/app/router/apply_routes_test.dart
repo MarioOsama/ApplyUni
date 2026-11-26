@@ -15,6 +15,7 @@ import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
+import 'package:apply_uni_app/core/utils/app_settings_opener.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/apply/data/repositories/selection_repository_impl.dart';
 import 'package:apply_uni_app/features/apply/data/selection_store.dart';
@@ -72,6 +73,8 @@ class _MockDocumentsCubit extends MockCubit<DocumentsState>
 
 class _MockUploadFlowCubit extends MockCubit<UploadFlowState>
     implements UploadFlowCubit {}
+
+class _MockSettingsOpener extends Mock implements AppSettingsOpener {}
 
 /// The apply flow's routes on the app's real router (spec 006, T030 and
 /// T049; contracts/routing-and-slots.md §1).
@@ -381,6 +384,7 @@ void main() {
         initialState: const UploadFlowState.idle(),
       );
       sl
+        ..registerLazySingleton<AppSettingsOpener>(_MockSettingsOpener.new)
         ..registerFactory<DocumentsCubit>(() => documents)
         ..registerFactory<UploadFlowCubit>(() => upload);
       repository.saveDraft(

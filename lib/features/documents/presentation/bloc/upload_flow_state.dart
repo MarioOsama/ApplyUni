@@ -53,10 +53,13 @@ sealed class UploadFlowState with _$UploadFlowState {
     required String name,
   }) = UploadFlowRejected;
 
-  /// The student denied the permission [source] needs (D.7, spec 007 US8).
+  /// The student denied the permission [source] needs for the [type] slot
+  /// (D.7, spec 007 US8). [currentName] is the file now in the slot, if any,
+  /// kept for "Choose a file instead".
   const factory UploadFlowState.accessDenied({
     required PickSource source,
     required DocumentType type,
+    String? currentName,
   }) = UploadFlowAccessDenied;
 
   /// The upload of the [type] slot started; its row now shows the progress.

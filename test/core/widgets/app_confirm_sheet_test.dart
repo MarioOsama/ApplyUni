@@ -344,6 +344,31 @@ void main() {
       expect(find.byType(AppButton), findsNWidgets(2));
     });
 
+    testWidgets('without a confirmLabel there is no primary button', (
+      tester,
+    ) async {
+      await pumpComponent(
+        tester,
+        (_) => AppConfirmSheet(
+          icon: AppIcons.logOut,
+          title: en.documentsCameraOffTitle,
+          body: en.documentsCameraOffPassportBody,
+          cancelLabel: en.documentsChooseFileInstead,
+          secondaryLabel: en.documentsNotNow,
+        ),
+        gutter: false,
+      );
+      expect(find.byType(AppButton), findsNWidgets(2));
+      expect(
+        find.widgetWithText(AppButton, en.documentsChooseFileInstead),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(AppButton, en.documentsNotNow),
+        findsOneWidget,
+      );
+    });
+
     Future<_ChoiceResult> showChoice(WidgetTester tester) async {
       final result = _ChoiceResult();
       await pumpComponent(

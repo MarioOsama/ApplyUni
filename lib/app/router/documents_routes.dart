@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
+import 'package:apply_uni_app/core/utils/app_settings_opener.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/upload_job.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_cubit.dart';
@@ -47,6 +48,7 @@ abstract final class DocumentsRoutes {
         // A Builder, so the callbacks read the cubits the providers made.
         child: Builder(
           builder: (context) => UploadFlowListener(
+            settingsOpener: sl<AppSettingsOpener>(),
             child: DocumentsPage(
               onUpload: () => _beginUpload(context),
               // TODO(T058): open the preview. Null: rows are not tappable.

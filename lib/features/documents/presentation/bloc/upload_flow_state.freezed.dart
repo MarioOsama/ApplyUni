@@ -136,7 +136,7 @@ return offline(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  idle,TResult Function( Set<DocumentType> disabled)?  typePicker,TResult Function( DocumentType type,  String currentName)?  confirmReplace,TResult Function( DocumentType type,  String? currentName)?  sourcePicker,TResult Function( DocumentType type)?  picking,TResult Function( FileRejection rejection,  String name)?  rejected,TResult Function( PickSource source,  DocumentType type)?  accessDenied,TResult Function( DocumentType type)?  started,TResult Function()?  offline,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  idle,TResult Function( Set<DocumentType> disabled)?  typePicker,TResult Function( DocumentType type,  String currentName)?  confirmReplace,TResult Function( DocumentType type,  String? currentName)?  sourcePicker,TResult Function( DocumentType type)?  picking,TResult Function( FileRejection rejection,  String name)?  rejected,TResult Function( PickSource source,  DocumentType type,  String? currentName)?  accessDenied,TResult Function( DocumentType type)?  started,TResult Function()?  offline,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case UploadFlowIdle() when idle != null:
 return idle();case UploadFlowTypePicker() when typePicker != null:
@@ -145,7 +145,7 @@ return confirmReplace(_that.type,_that.currentName);case UploadFlowSourcePicker(
 return sourcePicker(_that.type,_that.currentName);case UploadFlowPicking() when picking != null:
 return picking(_that.type);case UploadFlowRejected() when rejected != null:
 return rejected(_that.rejection,_that.name);case UploadFlowAccessDenied() when accessDenied != null:
-return accessDenied(_that.source,_that.type);case UploadFlowStarted() when started != null:
+return accessDenied(_that.source,_that.type,_that.currentName);case UploadFlowStarted() when started != null:
 return started(_that.type);case UploadFlowOffline() when offline != null:
 return offline();case _:
   return orElse();
@@ -165,7 +165,7 @@ return offline();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  idle,required TResult Function( Set<DocumentType> disabled)  typePicker,required TResult Function( DocumentType type,  String currentName)  confirmReplace,required TResult Function( DocumentType type,  String? currentName)  sourcePicker,required TResult Function( DocumentType type)  picking,required TResult Function( FileRejection rejection,  String name)  rejected,required TResult Function( PickSource source,  DocumentType type)  accessDenied,required TResult Function( DocumentType type)  started,required TResult Function()  offline,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  idle,required TResult Function( Set<DocumentType> disabled)  typePicker,required TResult Function( DocumentType type,  String currentName)  confirmReplace,required TResult Function( DocumentType type,  String? currentName)  sourcePicker,required TResult Function( DocumentType type)  picking,required TResult Function( FileRejection rejection,  String name)  rejected,required TResult Function( PickSource source,  DocumentType type,  String? currentName)  accessDenied,required TResult Function( DocumentType type)  started,required TResult Function()  offline,}) {final _that = this;
 switch (_that) {
 case UploadFlowIdle():
 return idle();case UploadFlowTypePicker():
@@ -174,7 +174,7 @@ return confirmReplace(_that.type,_that.currentName);case UploadFlowSourcePicker(
 return sourcePicker(_that.type,_that.currentName);case UploadFlowPicking():
 return picking(_that.type);case UploadFlowRejected():
 return rejected(_that.rejection,_that.name);case UploadFlowAccessDenied():
-return accessDenied(_that.source,_that.type);case UploadFlowStarted():
+return accessDenied(_that.source,_that.type,_that.currentName);case UploadFlowStarted():
 return started(_that.type);case UploadFlowOffline():
 return offline();}
 }
@@ -190,7 +190,7 @@ return offline();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  idle,TResult? Function( Set<DocumentType> disabled)?  typePicker,TResult? Function( DocumentType type,  String currentName)?  confirmReplace,TResult? Function( DocumentType type,  String? currentName)?  sourcePicker,TResult? Function( DocumentType type)?  picking,TResult? Function( FileRejection rejection,  String name)?  rejected,TResult? Function( PickSource source,  DocumentType type)?  accessDenied,TResult? Function( DocumentType type)?  started,TResult? Function()?  offline,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  idle,TResult? Function( Set<DocumentType> disabled)?  typePicker,TResult? Function( DocumentType type,  String currentName)?  confirmReplace,TResult? Function( DocumentType type,  String? currentName)?  sourcePicker,TResult? Function( DocumentType type)?  picking,TResult? Function( FileRejection rejection,  String name)?  rejected,TResult? Function( PickSource source,  DocumentType type,  String? currentName)?  accessDenied,TResult? Function( DocumentType type)?  started,TResult? Function()?  offline,}) {final _that = this;
 switch (_that) {
 case UploadFlowIdle() when idle != null:
 return idle();case UploadFlowTypePicker() when typePicker != null:
@@ -199,7 +199,7 @@ return confirmReplace(_that.type,_that.currentName);case UploadFlowSourcePicker(
 return sourcePicker(_that.type,_that.currentName);case UploadFlowPicking() when picking != null:
 return picking(_that.type);case UploadFlowRejected() when rejected != null:
 return rejected(_that.rejection,_that.name);case UploadFlowAccessDenied() when accessDenied != null:
-return accessDenied(_that.source,_that.type);case UploadFlowStarted() when started != null:
+return accessDenied(_that.source,_that.type,_that.currentName);case UploadFlowStarted() when started != null:
 return started(_that.type);case UploadFlowOffline() when offline != null:
 return offline();case _:
   return null;
@@ -563,11 +563,12 @@ as String,
 
 
 class UploadFlowAccessDenied extends UploadFlowState {
-  const UploadFlowAccessDenied({required this.source, required this.type}): super._();
+  const UploadFlowAccessDenied({required this.source, required this.type, this.currentName}): super._();
   
 
  final  PickSource source;
  final  DocumentType type;
+ final  String? currentName;
 
 /// Create a copy of UploadFlowState
 /// with the given fields replaced by the non-null parameter values.
@@ -579,12 +580,12 @@ $UploadFlowAccessDeniedCopyWith<UploadFlowAccessDenied> get copyWith => _$Upload
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UploadFlowAccessDenied&&(identical(other.source, source) || other.source == source)&&(identical(other.type, type) || other.type == type));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UploadFlowAccessDenied&&(identical(other.source, source) || other.source == source)&&(identical(other.type, type) || other.type == type)&&(identical(other.currentName, currentName) || other.currentName == currentName));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,source,type);
+int get hashCode => Object.hash(runtimeType,source,type,currentName);
 
 
 
@@ -595,7 +596,7 @@ abstract mixin class $UploadFlowAccessDeniedCopyWith<$Res> implements $UploadFlo
   factory $UploadFlowAccessDeniedCopyWith(UploadFlowAccessDenied value, $Res Function(UploadFlowAccessDenied) _then) = _$UploadFlowAccessDeniedCopyWithImpl;
 @useResult
 $Res call({
- PickSource source, DocumentType type
+ PickSource source, DocumentType type, String? currentName
 });
 
 
@@ -612,11 +613,12 @@ class _$UploadFlowAccessDeniedCopyWithImpl<$Res>
 
 /// Create a copy of UploadFlowState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? source = null,Object? type = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? source = null,Object? type = null,Object? currentName = freezed,}) {
   return _then(UploadFlowAccessDenied(
 source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as PickSource,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
-as DocumentType,
+as DocumentType,currentName: freezed == currentName ? _self.currentName : currentName // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

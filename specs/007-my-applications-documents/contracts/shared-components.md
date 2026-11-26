@@ -58,6 +58,8 @@ AppFileRow.failed({ name, kind, required String message, required VoidCallback o
   `showAppConfirmChoiceSheet(…, required secondaryLabel)` → `Future<AppConfirmChoice?>` (null =
   dismissed). `showAppConfirmSheet` keeps `Future<bool?>`, and its callers are unchanged.
 - New icons: `AppIcons.trash2`, `file`, `image`.
+- `AppConfirmSheet.confirmLabel` / `showAppConfirmChoiceSheet(confirmLabel:)` are optional (Phase 9): with none,
+  the primary button is left out (D.7 when Settings can't open). New icons `AppIcons.cameraOff`, `imageOff`.
 - `AppBanner.warning({required body, title})` (Phase 7): the Apricot Tint card with an Apricot border
   and a navy `circleAlert`, laid out as `AppBanner.error`. It is for an action still to take, not a
   fault, and Review's documents notice uses it. It has a gallery specimen tagged `derived`.
@@ -91,6 +93,9 @@ AppFileRow.failed({ name, kind, required String message, required VoidCallback o
     frame has no Change password.
 - Review's documents notice (Phase 7, token-drawn): the new `AppBanner.warning` with the sentence in
   the body style (not bold), and an outline "Go to My documents" under it.
+- D.7 (Phase 9): the shared blush icon bubble and `text.title`, where the frame draws a white bordered bubble
+  and a 24/800 title. The photos variant (`imageOff`) and the no-Settings variant (no primary button; "Choose a
+  file instead" stays outline) have no frame.
 - MA.7: the content sits under the bar, as MA.3, slightly higher than the frame; the icon is Lucide
   `file-search` (new `AppIcons.fileSearch`).
 - D.2–D.9 (Phase 6):

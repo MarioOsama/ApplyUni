@@ -65,16 +65,17 @@ Future<bool?> showAppConfirmSheet(
 /// which of the three the student chose, or null when the sheet is
 /// dismissed (a tap on the dimmed page, a drag down or back).
 ///
-/// [secondaryLabel] is the third action's text, such as "Not now". The
-/// other parameters are as on [showAppConfirmSheet].
+/// [secondaryLabel] is the third action's text, such as "Not now". A null
+/// [confirmLabel] leaves the primary button out (D.7 without "Open
+/// Settings"). The other parameters are as on [showAppConfirmSheet].
 Future<AppConfirmChoice?> showAppConfirmChoiceSheet(
   BuildContext context, {
   required IconData icon,
   required String title,
   required String body,
-  required String confirmLabel,
   required String cancelLabel,
   required String secondaryLabel,
+  String? confirmLabel,
   String? emphasis,
   Widget? details,
 }) => _show(
@@ -94,7 +95,7 @@ Future<AppConfirmChoice?> _show(
   required IconData icon,
   required String title,
   required String body,
-  required String confirmLabel,
+  required String? confirmLabel,
   required String cancelLabel,
   String? secondaryLabel,
   String? emphasis,
@@ -149,8 +150,8 @@ class AppConfirmSheet extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.body,
-    required this.confirmLabel,
     required this.cancelLabel,
+    this.confirmLabel,
     this.secondaryLabel,
     this.emphasis,
     this.details,
@@ -166,8 +167,9 @@ class AppConfirmSheet extends StatelessWidget {
   /// What confirming means for the student.
   final String body;
 
-  /// The primary button's label.
-  final String confirmLabel;
+  /// The primary button's label, or null for no primary button (spec 007's
+  /// D.7 when the phone can't open Settings).
+  final String? confirmLabel;
 
   /// The outline button's label.
   final String cancelLabel;
@@ -248,12 +250,14 @@ class AppConfirmSheet extends StatelessWidget {
               ),
             ),
             SizedBox(height: AppSpacing.s24),
-            AppButton.primary(
-              label: confirmLabel,
-              onPressed: () =>
-                  Navigator.of(context).pop(AppConfirmChoice.confirm),
-            ),
-            SizedBox(height: AppSpacing.s10),
+            if (confirmLabel case final label?) ...[
+              AppButton.primary(
+                label: label,
+                onPressed: () =>
+                    Navigator.of(context).pop(AppConfirmChoice.confirm),
+              ),
+              SizedBox(height: AppSpacing.s10),
+            ],
             AppButton.outline(
               label: cancelLabel,
               onPressed: () =>
