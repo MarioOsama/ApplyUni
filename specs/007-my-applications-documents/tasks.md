@@ -1183,7 +1183,7 @@ send also makes an already-loaded MA.1 reload.
 application first. Send another from "Keep exploring" → open Applications → it is there without a
 pull.
 
-- [ ] T050 [US3] Check the end-to-end flow:
+- [X] T050 [US3] Check the end-to-end flow:
   - AP.13's existing `onApplications` (`lib/app/router/apply_routes.dart:140`) goes to
     `/applications`;
   - T047's notify → T022's stale mark → T024's reload.
@@ -1193,6 +1193,26 @@ pull.
     - send → AP.13 → "Go to Applications" → the new card first;
     - MA.1 loaded earlier → send through "Keep exploring" → reopen the tab → reloaded with no
       pull (SC-002).
+
+- Phase 8 notes (2026-11-26):
+  - **Chain checked, no fix needed:**
+    - AP.13's `onApplications` goes to `/applications`, MA.1.
+    - A 200 calls `notify()` (T047). The applications repository marks its copy stale, then emits (T022).
+    - `ApplicationsCubit` reloads with `refresh: true` when it has loaded before. Otherwise the tab's
+      `load()` refetches through the stale mark (T024).
+  - **Route detail:** the form, Review and Sent are reached with `context.go`, which disposes the shell and its
+    `ApplicationsCubit`. After "Keep exploring", the tab opens with a fresh cubit, and the stale mark serves the
+    new list. The live reload covers a list that stays open while a send happens.
+  - **Changed:** `ApplicationSentPage`'s doc comment, a comment on `onApplications`, and an optional
+    `submitApplication` on `ApplyFlowHarness` (existing tests unchanged).
+  - **Test:** `after_apply_flow_test.dart` (3 tests) runs over the real router, shell and repositories, the real
+    notifier and the real cubit. Only the two remote data sources are fake.
+    - "Go to Applications" shows the new card first, with one `mine` call.
+    - MA.1 loaded before, then a send and "Keep exploring", then the tab reopens: 2 calls in total, and no more
+      after 5 s (SC-002).
+    - An open list reloads by itself after a send.
+  - **Full checks:** analyze, format and tokens are clean; 8531 tests and 10 goldens pass.
+  - **Not done yet:** QS 1's last step on dev, in T071. It needs an application send, which Maro must approve.
 
 **Checkpoint**: US3 passes; QS 1's last step on dev.
 

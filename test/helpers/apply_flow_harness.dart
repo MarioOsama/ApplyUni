@@ -24,6 +24,7 @@ import 'package:apply_uni_app/features/apply/domain/usecases/get_apply_countries
 import 'package:apply_uni_app/features/apply/domain/usecases/refresh_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/remove_university_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/save_application_draft_usecase.dart';
+import 'package:apply_uni_app/features/apply/domain/usecases/submit_application_usecase.dart';
 import 'package:apply_uni_app/features/apply/domain/usecases/watch_selection_usecase.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/apply_form_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/bloc/review_cubit.dart';
@@ -101,6 +102,10 @@ final class ApplyFlowHarness {
   /// The prefill the form was last opened with.
   ApplicantPrefill? prefill;
 
+  /// The send Review uses, when a test wants a real chain behind it (spec
+  /// 007 T050); a mock that answers nothing by default. Set before [pump].
+  SubmitApplicationUseCase? submitApplication;
+
   /// Registers the apply flow's dependencies with `sl`. Call in `setUp`.
   void setUp() {
     registerFallbackValue(const NoParams());
@@ -168,7 +173,8 @@ final class ApplyFlowHarness {
           ownerUserId: owner,
           watchSelection: watch,
           getDraft: GetApplicationDraftUseCase(repository),
-          submitApplication: MockSubmitApplicationUseCase(),
+          submitApplication:
+              submitApplication ?? MockSubmitApplicationUseCase(),
           clearSelection: ClearSelectionUseCase(repository),
           removeUniversity: RemoveUniversityUseCase(repository),
           findMissing: MockFindMissingUniversitiesUseCase(),

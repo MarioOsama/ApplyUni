@@ -140,6 +140,7 @@ abstract final class ApplyRoutes {
       builder: (context, state) => ApplicationSentPage(
         // The redirect above let it through only with one.
         sent: state.extra! as SentApplication,
+        // The tab root (MA.1); the send already told the list (spec 007 US3).
         onApplications: () => context.go(AppRoutes.applicationsPath),
         onExplore: () => context.go(AppRoutes.explorePath),
       ),
