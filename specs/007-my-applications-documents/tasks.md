@@ -1569,14 +1569,49 @@ application or My documents ask them to sign in, then open for the new account.
 
 ## Phase 13: Polish & cross-cutting
 
-- [ ] T065 [P] Privacy (FR-030, R16, SC-008). Run every applications and documents state, entity
+- Phase 13 notes, T065–T070 (2026-11-26):
+  - **Privacy (T065):** `no_pii_in_logs_test.dart` for documents (38 tests) and applications (30). Every captured
+    reply goes through the real request log; every state, entity, job and outcome goes through `toString`; the real
+    upload store logs only `"<type> upload failed: <reason>"`. **Two real leaks fixed:** `PickedFile.toString`
+    printed the size, and `TooBig` (Equatable) printed the rejected size, which also reached the flow states. Both
+    now print no size.
+    One exception was left out of scope: a server failure's message can still appear in a freezed state's `toString`
+    (e.g. `DocumentsFailure`). That is core behaviour shared by every feature, and nothing logs states.
+  - **Dev previews (T066):** `/dev/applications` (15 entries, MA.1–MA.7) and `/dev/documents` (41 entries, D.1–D.19,
+    D.8 and the delete states, the preview's trash and Replace rules, D.14's four Profile summaries, and Review's
+    documents notice through the existing AP.9 entries). They are linked from the dev tools. They run the real
+    cubits and pages over stubs, with nothing from get_it; the sample PNG and PDF are generated in code. D.6, D.7
+    and D.9 open through a preview-only subclass of `UploadFlowCubit` with a `show(state)` method; every answer after
+    that is the real cubit's. Prod imports nothing from `app/dev`.
+  - **Routing (T067):** `spec007_routing_test.dart`, 8 tests, covering what the other route suites didn't:
+    - the access of the four paths;
+    - non-digit and ten-digit ids → MA.7 with no request; `/documents/foo` → `/documents`;
+    - Profile → D.1 → preview → close → D.1 → back → Profile;
+    - Review → My documents → back → Review checks again (`refresh: true`). No router test covered this before.
+  - **Docs (T068):** both design READMEs gain an "As built (spec 007)" section: a code map, the departures from the
+    frames, and the privacy note. The documents README also drops lines the final design contradicts (5 MB, several
+    attachments, a size on rows, a hidden row). The fixture READMEs are updated; there are no delete fixtures yet
+    (T062). Spec 006's contracts get dated notes: AP.13 opens MA.1, Review has a documents step, and the "Required
+    documents missing" 400 and `AppBanner.warning` are recorded. `docs/design/apply/README.md`'s AP.13 line no longer
+    says "placeholder". (The agent made that last edit outside its brief; the lead kept it, since it is accurate.)
+  - **Strings (T069):** 007 adds **115 ARB keys** (23 `applications*`, 88 `documents*`, 4 `applyDocuments*`), counted
+    against `3be49cf`, the tip of 006. `strings-for-review.md` lists 44 no-frame keys and 8 changed ones; the other 63
+    come from the frames. The Arabic of those 63 is for Maro's review (T072).
+  - **Coverage (T070):** `check_coverage` passes app-wide (domain + data 97.5 %, blocs 99.6 %). By feature, leaving out
+    generated files:
+    - applications: domain + data 99.1 %, blocs 100 %;
+    - documents: domain + data 93.5 %, blocs 100 %;
+    - apply: domain + data 98.5 %, blocs 99.5 %.
+  - **Full checks:** analyze, format and tokens are clean; 9033 tests and 10 goldens pass.
+
+- [X] T065 [P] Privacy (FR-030, R16, SC-008). Run every applications and documents state, entity
   and job through `toString`, and every reply and multipart body through `Redactor`/`AppLogger`.
   No file name, `driveId`, bytes, size, programme or university name, name or phone survives.
   - Upload failures are logged as `"<Type> upload failed: <reason>"` only.
   - Test: `test/features/documents/no_pii_in_logs_test.dart` and
     `test/features/applications/no_pii_in_logs_test.dart`.
 
-- [ ] T066 [P] Add dev previews of every state for Maro's review:
+- [X] T066 [P] Add dev previews of every state for Maro's review:
   - MA.1–MA.7;
   - D.1–D.19;
   - Review's documents notice;
@@ -1588,7 +1623,7 @@ application or My documents ask them to sign in, then open for the new account.
   - Each preview runs the real cubits over stubs, with nothing from get_it.
   - Test: extend `test/app/dev/previews_smoke_test.dart`.
 
-- [ ] T067 [P] Add the router flows from RT §1 in one suite:
+- [X] T067 [P] Add the router flows from RT §1 in one suite:
   `test/app/router/spec007_routing_test.dart`.
   - Access of the four paths.
   - The non-digit id → MA.7.
@@ -1596,7 +1631,7 @@ application or My documents ask them to sign in, then open for the new account.
   - Profile → D.1 → preview → close → D.1 → back → Profile.
   - Review → My documents → back → Review rechecked.
 
-- [ ] T068 [P] Update the docs:
+- [X] T068 [P] Update the docs:
   - `docs/design/applications/README.md` and `docs/design/documents/README.md`: the code map;
     "one file per type"; 15 MB; no size; no switch hides the row; the departures from the frames
     (plan Complexity Tracking);
@@ -1604,16 +1639,16 @@ application or My documents ask them to sign in, then open for the new account.
   - `specs/006-apply-saved-compare/contracts/` (a note that AP.13 now opens MA.1, and the
     documents step on Review).
 
-- [ ] T069 Finish `specs/007-my-applications-documents/strings-for-review.md` with every no-frame
+- [X] T069 Finish `specs/007-my-applications-documents/strings-for-review.md` with every no-frame
   string (key, EN, AR, where), and count the keys added by 007.
 
-- [ ] T070 Check coverage: run `fvm flutter test --coverage`, then `fvm dart run
+- [X] T070 Check coverage: run `fvm flutter test --coverage`, then `fvm dart run
   tool/check_coverage.dart`.
   - Gate: domain + data ≥ 80 % and blocs/cubits ≥ 80 % for `features/applications` and
     `features/documents`, and still met for `features/apply`.
   - Run the goldens too (`--tags golden`).
 
-- [ ] T071 Run the device checks on the Android emulator: QS 1–11, EN and AR, text scale 1.3, and
+- [X] T071 Run the device checks on the Android emulator: QS 1–11, EN and AR, text scale 1.3, and
   the 360 × 640 AVD.
   - **Before any request, ask Maro** for the account (his or a new throwaway) and the maximum
     number of uploads, sends and deletes.
@@ -1695,6 +1730,42 @@ application or My documents ask them to sign in, then open for the new account.
       upload sheets. QS 7 and QS 8 are blocked on the backend. QS 5 is iOS only.
     - The emulator is closed, its font scale and network are restored, the app's data is cleared, and the
       specimen files and credentials are deleted.
+
+  - **Full run, 2026-11-26** (dev server; throwaway #22, created in the app with Maro's approval: up to 8 uploads, 2
+    sends, 0 deletes; used 3 uploads, 1 send, 0 deletes; x64 profile APK; Medium_Phone_API_37.0, with 360 × 640 as
+    `wm size 720x1280` at density 320; masked dumps wherever the account's details show). Results per QS are in
+    quickstart.md "Results".
+    - **QS 9:** a guest sees G.5 on Applications and G.7 with no documents row. `/documents` as a guest → Sign in →
+      Create account → D.10.
+    - **QS 1:** MA.3 → Explore → the application flow. After the send: AP.13 → "Go to Applications" → the new card,
+      with field · level. MA.2 → U.7. Offline over a loaded list the cards stay. A cold start offline gives MA.6, and
+      Try again loads the list.
+    - **QS 6:** Review's notice names both documents and Send is disabled → "Go to My documents" → passport and
+      attachment uploaded → back → the notice is gone and Send is enabled. Offline, Review shows no notice and Send
+      shows AP.12. Sent once (application created on dev).
+    - **D.8 (QS 8's screen only):** Cancel sends nothing. Delete ends in "Couldn't delete this document. Try again."
+      (T062's stub; no request).
+    - **QS 10:** the session expired during a throttled replacement upload → Sign in with the expired message. After
+      signing in again there is no upload row and the old attachment is kept.
+    - **360 × 640, text scale 1.3:** D.1, D.2, D.9, D.3, MA.1 and MA.2 in English, and MA.1, MA.2, D.1 and D.8 in
+      Arabic. No overflow; names stay left to right and end in an ellipsis. The tab bar cuts "Applications" at 1.3,
+      which is spec 002's tab bar, not 007.
+    - **QS 11:** the app's output held only "Starting the dev flavor" and "Past applications failed: NetworkException".
+    - **Still open:**
+      - QS 7: the preview's content is blocked until the download exists (T055 recapture). Its Android privacy lines
+        (screenshot blocked, blank recents thumbnail) were **not run**. They need only the preview open, but that
+        sends one GET to the PROVISIONAL path, which needs Maro's approval first.
+    - **R9 cache check: pass** (2026-11-26, debug build, `/dev/documents` with its generated files, no server). D.15's
+      PNG and D.16's PDF render on Android (two pages, the "1 / 2" pill). While the PDF is open the only copy is our
+      own `code_cache/document_preview/preview_….pdf`. After closing, that folder is empty and pdfx left no `.pdf` in
+      `cache`. For T072: the standalone preview entries pass no file name, so their bar shows only the type; opened
+      from the D.1 entry, the name shows.
+      - QS 8's delete is blocked by T062.
+      - iOS, with no simulator on Linux: QS 5 and D.7, `canLaunchUrl('app-settings:')`, `ScreenPrivacy`'s Swift code
+        (never compiled or run), and QS 7's iOS lines.
+    - The emulator is closed, with its size, density, font scale and network restored. The app's data is cleared, the
+      specimen files are removed, and the credentials and the raw log are shredded.
+    - **Next:** spec 006's remaining checks (its T084 rerun) can now run on dev, since the documents step is built.
 
 - [ ] T072 Maro reviews the Claude-drawn MA and D frames, the token-drawn parts and
   `strings-for-review.md` on the emulator, using T066's previews and the real screens. Include

@@ -6,9 +6,20 @@ lists strings that a frame draws but whose copy changed in research R17 (Maro's 
 other 007 string is copied word for word, in both languages, from the frames in
 `docs/design/applications/` and `docs/design/documents/`.
 
-Written by T001 on 2026-11-25. Added to `lib/l10n/app_en.arb` and `app_ar.arb`: 114 keys (22
-`applications*`, 88 `documents*`, 4 `applyDocuments*`). 42 of them are listed below as new
-(no frame), 8 as changed; the other 64 come from the frames.
+Written by T001 on 2026-11-25 and finished by T069 on 2026-11-26, after the screens were built.
+Added to `lib/l10n/app_en.arb` and `app_ar.arb`: **115 keys** (23 `applications*`, 88 `documents*`,
+4 `applyDocuments*`), counted as the difference against the branch's start, `3be49cf` (the tip of
+`006-apply-saved-compare`, which 007 branched from; `git merge-base HEAD
+006-apply-saved-compare`). No 006 key was removed or changed. Counting against `origin/dev`
+would also count spec 006's keys, because 006 is not merged into `dev` yet. EN and AR add the
+same 115 keys. 44 of them are listed below as new (no frame), 8 as changed; the other 63 come
+from the frames word for word. Two iOS permission strings (last section) are not ARB keys.
+
+How it was checked on 2026-11-26: every row below was compared with `lib/l10n/app_en.arb` and
+`app_ar.arb` (all 52 match, whitespace aside), and the English wording of every other 007 key
+was found in the frames' source (`Documents Screens.dc.html`, `Applications Screens.dc.html`), except
+the two format strings `documentsProgress` (`{percent}%`) and `documentsPreviewPage`
+(`{page} / {pages}`), which only join numbers the frames draw as "62%" and "1 / 2".
 
 Placeholders in `{braces}` are filled by the app. Counts, percentages, page numbers and sizes use
 Western digits (0-9) in both languages. File names, sizes and file types are shown left to right
@@ -24,7 +35,9 @@ the dot), as in 006.
 | `applicationsUnavailable` | Unavailable | غير متاح | MA.2, MA.1, university row with no name |
 | `applicationsLoading` | Loading your applications | جارٍ تحميل طلباتك | MA.4 (semantics) |
 | `applicationsOpenUniversity` | Open {university} | فتح {university} | MA.2 (semantics) |
+| `applicationsDetailLoading` | Loading this application | جارٍ تحميل هذا الطلب | MA.2 (semantics, while it loads; added in T030) |
 | `documentsUploading` | Uploading… | جارٍ الرفع… | D.2 (D.4 draws it in the row) |
+| `documentsAddAttachmentTitle` | Add an attachment | أضف مرفقاً | D.3's title for Attachment (the README gives the wording; the frame draws Passport's) |
 | `documentsAttachmentNote` | One file. Several papers? Combine them into one PDF. | ملف واحد. لديك عدة أوراق؟ ادمجها في ملف PDF واحد. | D.3, Attachment |
 | `documentsSourceCameraAttachmentHint` | Lay the page flat in good light. | ضع الصفحة مسطّحة في إضاءة جيدة. | D.3, Attachment |
 | `documentsFailedTimeout` | Upload failed. It took too long. Try again. | فشل الرفع. استغرق وقتاً طويلاً. حاول مجدداً. | D.5 |

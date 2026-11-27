@@ -52,6 +52,13 @@ It blocks nothing: it only pins how the app reads a missing name.
 
 ## Tests that use them
 
-`test/features/applications/applications_fixtures_test.dart` checks the status, the envelope and
-the key fields of each file. Parsed and replayed by the model, data source and repository tests
-under `test/features/applications/` (later tasks).
+- `test/features/applications/applications_fixtures_test.dart` checks the status, the envelope and
+  the key fields of each file.
+- Parsed and replayed by `test/features/applications/data/models/applications_models_test.dart`,
+  `data/datasources/applications_remote_data_source_test.dart` and
+  `data/repositories/applications_repository_impl_test.dart`.
+- `test/features/applications/no_pii_in_logs_test.dart` replays them through the request log to
+  check that no name, phone, sheet id or programme and university name is logged (spec 007
+  FR-030).
+- Spec 006 keeps its own copies under `test/fixtures/api/apply/` (`mine_empty_200`, `mine_one_200`
+  with its application 6, and `mine_three_200`, the same body as this folder's but with the real `sheetId`).

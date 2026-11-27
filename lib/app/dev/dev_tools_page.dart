@@ -28,6 +28,9 @@ import 'package:go_router/go_router.dart';
 /// - a link to the Saved screens and one to the Compare screens, spec 006's
 ///   Saved tab, heart and comparison in every state without an account or
 ///   the server;
+/// - a link to the Applications screens and one to the My documents screens,
+///   spec 007's Applications tab, application page, document list, upload
+///   flow and preview in every state without an account or the server;
 /// - "Open location", which goes to any app location, as opening a
 ///   university or programme by its identifier would (spec 005, US6);
 /// - "Simulate session expiry", which ends the session as a 401 on the
@@ -139,6 +142,21 @@ class DevToolsPage extends StatelessWidget {
                   leading: const AppRowLeading.icon(AppIcons.columns3),
                   trailing: AppRowTrailing.chevron,
                   onTap: () => context.pushNamed(AppRoutes.devCompare),
+                ),
+                AppListRow(
+                  title: 'Applications screens',
+                  subtitle:
+                      'Every 007 Applications screen and state, no server',
+                  leading: const AppRowLeading.icon(AppIcons.send),
+                  trailing: AppRowTrailing.chevron,
+                  onTap: () => context.pushNamed(AppRoutes.devApplications),
+                ),
+                AppListRow(
+                  title: 'My documents screens',
+                  subtitle: 'Every 007 document screen and state, no server',
+                  leading: const AppRowLeading.icon(AppIcons.folder),
+                  trailing: AppRowTrailing.chevron,
+                  onTap: () => context.pushNamed(AppRoutes.devDocuments),
                 ),
               ],
             ),

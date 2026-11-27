@@ -57,7 +57,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'applications_preview_tests.dart';
 import 'dev_app_harness.dart';
+import 'documents_preview_tests.dart';
 
 Finder _row(String title) => find.byWidgetPredicate(
   (widget) => widget is AppListRow && widget.title == title,
@@ -907,4 +909,7 @@ void main() {
       expect(find.byType(CompareHeaderCell), findsNWidgets(2));
     });
   });
+
+  applicationsPreviewTests(harness);
+  documentsPreviewTests(harness);
 }

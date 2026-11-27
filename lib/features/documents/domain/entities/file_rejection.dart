@@ -26,6 +26,11 @@ final class TooBig extends FileRejection {
 
   @override
   List<Object?> get props => [sizeBytes];
+
+  // Equatable would print the size, which tells the student's file apart
+  // (FR-030, SC-008).
+  @override
+  String toString() => 'TooBig()';
 }
 
 /// The file could not be read or converted.

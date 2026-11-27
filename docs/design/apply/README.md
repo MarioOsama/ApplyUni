@@ -48,8 +48,13 @@ Notes
 - AP.7 is filled from the account; edits stay in this application. Step counter 1/2 → 2/2.
 - AP.10: everything is disabled while sending; the button can't be pressed twice.
 - AP.11/AP.12 keep the form and the selection; Try again resends.
-- AP.13 clears the selection. "Go to Applications" opens the Applications placeholder until
-  spec 007. 4.3's "Turn on notifications" card is left out (notifications are spec 008).
+- AP.9 (spec 007, no frame, token-drawn): while the student has a document still to upload (or the
+  server refuses a send for missing documents), a warning banner naming what is missing and "Go
+  to My documents" (`../documents/`) stand at the top where AP.11 would, and Send is unavailable.
+  Coming back from My documents checks again, from the server; the selection and the form are
+  untouched.
+- AP.13 clears the selection. "Go to Applications" opens MA.1 (`../applications/`; since spec 007,
+  which replaced the placeholder), and the new application is at its top. 4.3's "Turn on notifications" card is left out (notifications are spec 008).
 - Wording: "Sign in" everywhere (not "Log in"), as in specs 003–005.
 - Digits: Western digits in both languages, as the app does (spec 005); these frames already
   draw them that way. Fees, programme names, durations and intakes print as the API sends them,

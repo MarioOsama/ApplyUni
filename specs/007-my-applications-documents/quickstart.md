@@ -80,3 +80,26 @@ Coverage ≥ 80% for domain + data and for the cubits.
     output (only `<redacted>`).
 
 Close the emulator when done; record results (and what was blocked) in `tasks.md`.
+
+## Results (Android emulator, dev server)
+
+Partial run on 2026-11-25 (QS 2, 3, 4, 10, 11 and Arabic for the upload sheets); full run on 2026-11-26 (T071,
+throwaway #22, created in the app with Maro's approval: up to 8 uploads, 2 sends, 0 deletes; used 3 uploads (one stopped
+by the expiry), 1 send, 0 deletes; x64 profile APK on Medium_Phone_API_37.0, with 360 × 640 as `wm size 720x1280` at
+density 320). Details are in tasks.md under T071.
+
+| QS | Result |
+|---|---|
+| 1 Applications | **Pass**: MA.3 for the new account → Explore; send → AP.13 → "Go to Applications" → the new card first, with field · level; MA.2 → U.7; offline over a list keeps the cards; a cold start offline → MA.6 → Try again. |
+| 2 Not found | **Pass** for `/applications/abc` (2026-11-25). Another student's or a missing id was not probed (own ids only). |
+| 3 Documents list | **Pass** (2026-11-25; D.1 with both rechecked 2026-11-26). |
+| 4 Upload | **Pass** (2026-11-25, with the two fixes rechecked); EN at 1.3 and 360 × 640 for D.1, D.2, D.3 and D.9 on 2026-11-26. |
+| 5 Permissions | Android: no prompt (pass). **iOS open** (no simulator on Linux). |
+| 6 Documents before applying | **Pass**: Review's notice names both and Send is disabled → My documents → both uploaded → back → notice gone, Send enabled; offline Review → no notice, Send shows AP.12. |
+| 7 Preview | Content **blocked** until the download exists (T055 recapture). Android privacy lines **not run** (one GET to the PROVISIONAL path, needs approval); the R9 cache check **passes** with the dev preview's PDF (see T071). iOS open. |
+| 8 Delete | **Blocked** until the endpoint exists (T062). D.8 itself was checked: Cancel sends nothing; Delete ends in "Couldn't delete this document" (the stub; no request). |
+| 9 Guests | **Pass**: G.5, G.7 with no documents row; `/documents` as a guest → Sign in → Create account → D.10. |
+| 10 Session expiry | **Pass**: expiry during a throttled replacement upload → Sign in with the expired message; after signing in, no upload row and the old attachment kept. |
+| 11 Logs | **Pass**: the app logged only "Starting the dev flavor" and "Past applications failed: NetworkException". |
+| AR, 1.3, 360 × 640 | **Pass**: MA.1, MA.2, D.1 and D.8 mirror, names stay LTR, no overflow. The tab bar cuts "Applications" to "Applicatio…" at 1.3 (spec 002's tab bar). |
+

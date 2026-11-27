@@ -23,6 +23,15 @@ link, or after it was cleared) goes to Explore.
 create account → Account created → `/apply`; F.9 → sign in → P.1 with the programme saved and the
 flag gone; Sent → back exits to Explore, not Review; `accessOf` for each new path.
 
+**Note, 2026-11-26 (spec 007):** AP.13's "Go to Applications" (`context.go(AppRoutes.applicationsPath)`)
+now opens **MA.1**, the real Applications list, which replaced the tab placeholder; the list
+reloads after a send and shows the new application at the top (spec 007's
+`contracts/routing-and-slots.md` §3). Review (AP.9) also gains a **documents step**: while a
+document is missing it shows a notice with "Go to My documents", which **pushes** `/documents`
+(D.1) over `/apply/review`; coming back, Review checks the documents again from the server. The
+selection and the draft live in the apply stores, so the push leaves them untouched (spec 007
+§4; `test/app/router/spec007_routing_test.dart`). The rows and the paths above are unchanged.
+
 ## 2. Catalogue slots
 
 `features/catalogue/presentation/catalogue_slots.dart`:

@@ -392,6 +392,18 @@ abstract final class AppRoutes {
   /// Path of the dev-only Compare screens, on the root navigator.
   static const String devComparePath = '/dev/compare';
 
+  /// Name of the dev-only Applications screens (spec 007, T066).
+  static const String devApplications = 'devApplications';
+
+  /// Path of the dev-only Applications screens, on the root navigator.
+  static const String devApplicationsPath = '/dev/applications';
+
+  /// Name of the dev-only My documents screens (spec 007, T066).
+  static const String devDocuments = 'devDocuments';
+
+  /// Path of the dev-only My documents screens, on the root navigator.
+  static const String devDocumentsPath = '/dev/documents';
+
   /// Name stem of the dev-only sample sub-screen nested in each tab.
   ///
   /// go_router rejects two routes with the same name, and this sub-screen

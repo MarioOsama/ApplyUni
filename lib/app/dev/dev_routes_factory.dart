@@ -1,9 +1,11 @@
+import 'package:apply_uni_app/app/dev/applications_preview_page.dart';
 import 'package:apply_uni_app/app/dev/apply_preview_page.dart';
 import 'package:apply_uni_app/app/dev/catalogue_preview_page.dart';
 import 'package:apply_uni_app/app/dev/compare_preview_page.dart';
 import 'package:apply_uni_app/app/dev/dev_flow_page.dart';
 import 'package:apply_uni_app/app/dev/dev_tab_sub_page.dart';
 import 'package:apply_uni_app/app/dev/dev_tools_page.dart';
+import 'package:apply_uni_app/app/dev/documents_preview_page.dart';
 import 'package:apply_uni_app/app/dev/gallery/gallery_cubit.dart';
 import 'package:apply_uni_app/app/dev/gallery/gallery_page.dart';
 import 'package:apply_uni_app/app/dev/recovery_preview_page.dart';
@@ -28,7 +30,9 @@ import 'package:go_router/go_router.dart';
 ///   ([RecoveryPreviewPage]) and `/dev/catalogue`
 ///   ([CataloguePreviewPage]), `/dev/apply` ([ApplyPreviewPage]),
 ///   `/dev/saved` ([SavedPreviewPage]) and `/dev/compare`
-///   ([ComparePreviewPage]), on the root navigator so they cover the tab
+///   ([ComparePreviewPage]), `/dev/applications`
+///   ([ApplicationsPreviewPage]) and `/dev/documents`
+///   ([DocumentsPreviewPage]), on the root navigator so they cover the tab
 ///   bar.
 /// - `tabSubRoutes`: one `dev-sub` route per tab ([DevTabSubPage]), named
 ///   with `AppRoutes.devTabSubOf` because go_router rejects duplicate
@@ -91,6 +95,18 @@ DevRoutes createDevRoutes(DevServices services) => DevRoutes(
       path: AppRoutes.devComparePath,
       parentNavigatorKey: AppRouter.rootNavigatorKey,
       builder: (_, _) => const ComparePreviewPage(),
+    ),
+    GoRoute(
+      name: AppRoutes.devApplications,
+      path: AppRoutes.devApplicationsPath,
+      parentNavigatorKey: AppRouter.rootNavigatorKey,
+      builder: (_, _) => const ApplicationsPreviewPage(),
+    ),
+    GoRoute(
+      name: AppRoutes.devDocuments,
+      path: AppRoutes.devDocumentsPath,
+      parentNavigatorKey: AppRouter.rootNavigatorKey,
+      builder: (_, _) => const DocumentsPreviewPage(),
     ),
   ],
   tabSubRoutes: (tab) => [

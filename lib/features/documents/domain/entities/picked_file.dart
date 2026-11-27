@@ -27,8 +27,8 @@ class PickedFile extends Equatable {
   @override
   List<Object?> get props => [name, lengthInBytes, kind, path];
 
-  // The name and the path identify the student's file (FR-030).
+  // The name and the path identify the student's file, and its size tells
+  // it apart from the others (FR-030, SC-008): the kind only.
   @override
-  String toString() =>
-      'PickedFile(kind: ${kind.name}, lengthInBytes: $lengthInBytes)';
+  String toString() => 'PickedFile(kind: ${kind.name})';
 }

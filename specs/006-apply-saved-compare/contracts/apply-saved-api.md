@@ -70,6 +70,14 @@ Every send creates a new application, an exact repeat included.
 Errors are the plain envelope `{success: false, message, data: null}`; the message is matched,
 never shown (the UI shows its own localized text).
 
+**Note, 2026-11-26 (spec 007):** since 2026-11-25 the dev server also refuses a send with 400
+"Required documents missing: Attachment, Passport. Upload them first." (the message lists the
+ones missing) until both documents are uploaded (`Documents/upload`). The table above is
+unchanged; spec 007 adds the reply `DocumentsMissing` (the types named, both when none can be
+read), and Review's documents step stops it before the send. Fixture:
+`test/fixtures/api/apply/apply_documents_missing_400.json`. After a 200 the repository also tells
+spec 007's Applications list to reload.
+
 Fixtures (`test/fixtures/api/apply/`, from the 2026-11-21 captures): `apply_success_200.json`,
 `apply_duplicate_200.json`, `apply_empty_items_400.json`, `apply_blank_name_400.json`,
 `apply_unknown_university_400.json`, `apply_unknown_programme_400.json`,
