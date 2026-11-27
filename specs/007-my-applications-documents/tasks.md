@@ -1751,26 +1751,38 @@ application or My documents ask them to sign in, then open for the new account.
       Arabic. No overflow; names stay left to right and end in an ellipsis. The tab bar cuts "Applications" at 1.3,
       which is spec 002's tab bar, not 007.
     - **QS 11:** the app's output held only "Starting the dev flavor" and "Past applications failed: NetworkException".
-    - **Still open:**
-      - QS 7: the preview's content is blocked until the download exists (T055 recapture). Its Android privacy lines
-        (screenshot blocked, blank recents thumbnail) were **not run**. They need only the preview open, but that
-        sends one GET to the PROVISIONAL path, which needs Maro's approval first.
     - **R9 cache check: pass** (2026-11-26, debug build, `/dev/documents` with its generated files, no server). D.15's
       PNG and D.16's PDF render on Android (two pages, the "1 / 2" pill). While the PDF is open the only copy is our
       own `code_cache/document_preview/preview_….pdf`. After closing, that folder is empty and pdfx left no `.pdf` in
       `cache`. For T072: the standalone preview entries pass no file name, so their bar shows only the type; opened
       from the D.1 entry, the name shows.
-      - QS 8's delete is blocked by T062.
-      - iOS, with no simulator on Linux: QS 5 and D.7, `canLaunchUrl('app-settings:')`, `ScreenPrivacy`'s Swift code
-        (never compiled or run), and QS 7's iOS lines.
     - The emulator is closed, with its size, density, font scale and network restored. The app's data is cleared, the
       specimen files are removed, and the credentials and the raw log are shredded.
-    - **Next:** spec 006's remaining checks (its T084 rerun) can now run on dev, since the documents step is built.
+  - *Notes (2026-11-27, second run)*: Maro approved throwaway #23 for this run (up to 2 uploads, 1 send, 0 deletes,
+    and the GET to the PROVISIONAL path). It used 2 uploads, 1 send, 0 deletes and 1 GET. Profile build on the emulator,
+    created in the app through onboarding's Create account.
+    - **006's apply check with the documents step: pass.** Programme → one university → form → Review shows the
+      notice and a disabled Send → Go to My documents → passport JPG and transcript PDF uploaded → back → notice gone
+      → Send → AP.13 → Go to Applications → the new card, "1 sent".
+    - **QS 7's Android privacy lines: pass.** Opening the passport from D.1 sent the one GET; the server has no
+      download yet, so the preview showed D.18 with Try again. With the preview open the window carries `SECURE`,
+      `screencap` returns an all-black image, and the recents thumbnail is black. After closing, D.1's window no
+      longer carries `SECURE`.
+    - The emulator is closed, the app's data is cleared, the specimen files are removed and the credentials are
+      shredded. No device setting was changed.
+    - **Still open:**
+      - QS 7's content (zoom, the page pill, D.19 offline) on the real server: blocked until the download exists
+        (T055 recapture).
+      - QS 8's delete: blocked by T062.
+      - iOS, with no simulator on Linux: QS 5 and D.7, `canLaunchUrl('app-settings:')`, `ScreenPrivacy`'s Swift code
+        (never compiled or run), and QS 7's iOS lines.
 
-- [ ] T072 Maro reviews the Claude-drawn MA and D frames, the token-drawn parts and
+- [X] T072 Maro reviews the Claude-drawn MA and D frames, the token-drawn parts and
   `strings-for-review.md` on the emulator, using T066's previews and the real screens. Include
   the calls listed in contracts/shared-components.md, "For Maro's frame review". Apply his
   changes.
+  - *Notes (2026-11-27)*: Maro approved the frames as built ("approve using these frames"), with the calls in
+    contracts/shared-components.md and the 115 strings in `strings-for-review.md`. No changes requested.
 
 - [ ] T073 At the PR:
   - CLAUDE.md §15 row 007 → 🟡, with what it waits on: T071's blocked and iOS parts, T072, and

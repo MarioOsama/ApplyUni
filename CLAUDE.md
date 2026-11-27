@@ -378,7 +378,7 @@ fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-fr
 | 004 | Password recovery & change password                        | `Auth/forgot-password`, `verify-otp`, `reset-password`, `change-password`          | 🟡     |
 | 005 | University & programme discovery                           | `Universities`, `departments`, `degrees`, `programs`                               | 🟡     |
 | 006 | Multi-select apply, favourite programmes & compare         | `Application/apply`, `Application/mine` (read only: duplicate warning), `Wishlist` (list, add, remove), `Dropdowns/Countries`; reuses 005's `programs` (with `q`), `programs/{id}`, `Universities` | 🟡     |
-| 007 | My applications and my documents (upload, list, preview, delete) | `Application/mine`, `Application/{id}`, `Documents/upload`, `Documents/mine`, the documents delete endpoint (being added by backend), the documents download (requested from backend); reuses 005's `Universities`, `programs/{id}` | ⬜     |
+| 007 | My applications and my documents (upload, list, preview, delete) | `Application/mine`, `Application/{id}`, `Documents/upload`, `Documents/mine`, the documents delete endpoint (being added by backend), the documents download (requested from backend); reuses 005's `Universities`, `programs/{id}` | 🟡     |
 | 008 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`) | ⬜     |
 | 009 | Profile, settings, contact us & account deletion           | `ContactUs/PostContactUs`, account-deletion endpoint (being built by backend)      | ⬜     |
 | 010 | Release readiness (stores)                                 | —                                                                                  | ⬜     |
@@ -394,6 +394,11 @@ stopwatch timing of a real password change (SC-006).
 006 waits on its iOS simulator run (T084; the Android checks passed on 2026-11-12 and
 2026-11-22; no iOS simulator on Linux) and the release blocker below; Maro reviewed its frames
 and strings on 2026-11-23 (T085).
+007 waits on its iOS simulator run (QS 5, QS 7's iOS lines and the screen-privacy Swift code; no
+iOS simulator on Linux), the checks the backend blocks (QS 7's preview content until the download
+exists, T055's recapture; QS 8's delete until the endpoint exists, T062) and the release blockers
+below; the Android checks passed on 2026-11-26 and 2026-11-27, and Maro reviewed its frames and
+strings on 2026-11-27 (T072).
 
 003's guest-mode blocker is cleared: prod answers `GET Universities` without a session since at
 least 2026-11-13 (read-only check; it answered `401` on 2026-11-05).
@@ -409,9 +414,11 @@ rule is final for V1 (Maro, 2026-11-22).
 
 Blocker for 007's prod release: prod must serve the documents endpoints (`Documents/upload`,
 `Documents/mine`, the delete endpoint and the download; dev only on 2026-11-25), captured there.
-No switch hides My documents (Maro, 2026-11-25). Since 2026-11-25 the dev server refuses an
-application until both documents are uploaded; 007's documents step (US10) handles it, and 006's
-remaining checks wait for it (Maro, 2026-11-25).
+No switch hides My documents (Maro, 2026-11-25). Dev has no download or delete yet (2026-11-27):
+the preview is built against an assumed path (PROVISIONAL) and the delete against fakes. Since
+2026-11-25 the dev server refuses an application until both documents are uploaded; 007's
+documents step (US10) handles it, and 006's apply check passed with it on Android on 2026-11-27.
+007 also ships on top of 006, so 006's blocker applies to it.
 
 Blocker for 009/010: Apple requires in-app account deletion for any app that allows sign-up.
 The backend team is building the endpoint; 010 can't ship without it. Since 2026-11-05 the dev
@@ -422,6 +429,9 @@ endpoint.
 
 ## Changelog
 
+- 2026-11-27 — status only, no rule change (stays v1.16): §15 row 007 → 🟡, with what it waits on;
+  007's blocker notes that dev has no download or delete yet, that 006's apply check passed with
+  the documents step, and that 006's blocker applies to 007 too. Spec 007, T073, approved by Maro.
 - 2026-11-25 — status only, no rule change (stays v1.16): §15 row 007 lists the documents download
   (requested from the backend; spec 007's preview is built against it, PROVISIONAL); 007's prod
   blocker includes it; dev now refuses applications without both documents (007's US10; 006's

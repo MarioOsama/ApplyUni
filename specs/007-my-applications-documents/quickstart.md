@@ -95,8 +95,8 @@ density 320). Details are in tasks.md under T071.
 | 3 Documents list | **Pass** (2026-11-25; D.1 with both rechecked 2026-11-26). |
 | 4 Upload | **Pass** (2026-11-25, with the two fixes rechecked); EN at 1.3 and 360 × 640 for D.1, D.2, D.3 and D.9 on 2026-11-26. |
 | 5 Permissions | Android: no prompt (pass). **iOS open** (no simulator on Linux). |
-| 6 Documents before applying | **Pass**: Review's notice names both and Send is disabled → My documents → both uploaded → back → notice gone, Send enabled; offline Review → no notice, Send shows AP.12. |
-| 7 Preview | Content **blocked** until the download exists (T055 recapture). Android privacy lines **not run** (one GET to the PROVISIONAL path, needs approval); the R9 cache check **passes** with the dev preview's PDF (see T071). iOS open. |
+| 6 Documents before applying | **Pass**: Review's notice names both and Send is disabled → My documents → both uploaded → back → notice gone, Send enabled; offline Review → no notice, Send shows AP.12. Rerun on 2026-11-27 with a new account (006's apply check): **pass**. |
+| 7 Preview | Content **blocked** until the download exists (T055 recapture). Android privacy lines **pass** (2026-11-27): with the preview open, `screencap` is all black and the recents thumbnail is black; D.1 is not secured after closing. The R9 cache check **passes** with the dev preview's PDF (see T071). iOS open. |
 | 8 Delete | **Blocked** until the endpoint exists (T062). D.8 itself was checked: Cancel sends nothing; Delete ends in "Couldn't delete this document" (the stub; no request). |
 | 9 Guests | **Pass**: G.5, G.7 with no documents row; `/documents` as a guest → Sign in → Create account → D.10. |
 | 10 Session expiry | **Pass**: expiry during a throttled replacement upload → Sign in with the expired message; after signing in, no upload row and the old attachment kept. |

@@ -309,9 +309,11 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   final for V1 (Maro, 2026-11-22).
 - Blocker for 007's prod release: prod MUST serve the documents endpoints (`Documents/upload`,
   `Documents/mine`, the delete endpoint and the download; dev only on 2026-11-25), captured there.
-  007 MUST NOT ship until it clears. No switch hides My documents (Maro, 2026-11-25). Since
-  2026-11-25 the dev server refuses an application until both documents are uploaded; 007's
-  documents step (US10) handles it, and 006's remaining checks wait for it.
+  007 MUST NOT ship until it clears. No switch hides My documents (Maro, 2026-11-25). Dev has no
+  download or delete yet (2026-11-27): the preview is built against an assumed path (PROVISIONAL)
+  and the delete against fakes. Since 2026-11-25 the dev server refuses an application until both
+  documents are uploaded; 007's documents step (US10) handles it, and 006's apply check passed
+  with it on Android on 2026-11-27. 007 also ships on top of 006, so 006's blocker applies to it.
 - Blocker for 009/010: Apple requires in-app account deletion for any app that allows sign-up.
   The backend team is building the endpoint; 010 MUST NOT ship without it.
 
@@ -410,4 +412,4 @@ other violation requires amending `CLAUDE.md` first.*
 5. **Compliance review.** Every `plan.md` MUST pass the Constitution Check before Phase 0 and after
    Phase 1. Every PR MUST be reviewed against the Definition of Done (Principle XIV).
 
-**Version**: 1.16.1 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-11-25
+**Version**: 1.16.2 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-11-27
