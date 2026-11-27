@@ -397,7 +397,7 @@ and strings on 2026-11-23 (T085).
 007 waits on its iOS simulator run (QS 5, QS 7's iOS lines and the screen-privacy Swift code; no
 iOS simulator on Linux), the checks the backend blocks (QS 7's preview content until the download
 exists, T055's recapture; QS 8's delete until the endpoint exists, T062) and the release blockers
-below; the Android checks passed on 2026-11-26 and 2026-11-27, and Maro reviewed its frames and
+below; the Android checks passed from 2026-11-25 to 2026-11-27, and Maro reviewed its frames and
 strings on 2026-11-27 (T072).
 
 003's guest-mode blocker is cleared: prod answers `GET Universities` without a session since at

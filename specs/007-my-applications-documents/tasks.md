@@ -1767,7 +1767,8 @@ application or My documents ask them to sign in, then open for the new account.
     - **QS 7's Android privacy lines: pass.** Opening the passport from D.1 sent the one GET; the server has no
       download yet, so the preview showed D.18 with Try again. With the preview open the window carries `SECURE`,
       `screencap` returns an all-black image, and the recents thumbnail is black. After closing, D.1's window no
-      longer carries `SECURE`.
+      longer carries `SECURE`. The screen under the flag was D.18, since there is no download yet; the flag is set
+      when the preview opens, before the fetch, so the result holds for a shown file too.
     - The emulator is closed, the app's data is cleared, the specimen files are removed and the credentials are
       shredded. No device setting was changed.
     - **Still open:**
@@ -1784,7 +1785,7 @@ application or My documents ask them to sign in, then open for the new account.
   - *Notes (2026-11-27)*: Maro approved the frames as built ("approve using these frames"), with the calls in
     contracts/shared-components.md and the 115 strings in `strings-for-review.md`. No changes requested.
 
-- [ ] T073 At the PR:
+- [X] T073 At the PR:
   - CLAUDE.md §15 row 007 → 🟡, with what it waits on: T071's blocked and iOS parts, T072, and
     the release blockers — the download (T055 recapture), the delete (T062), the documents on
     prod, and 006's prod contract. This is a status-only edit, so ask Maro first, then sync the
@@ -1797,6 +1798,13 @@ application or My documents ask them to sign in, then open for the new account.
     - the release blockers.
   - **No Claude signature line** in the PR body.
   - ✅ only once the blockers clear and Maro approves.
+  - *Notes (2026-11-27)*: Maro: "do T073". CLAUDE.md §15 row 007 → 🟡 with what it waits on (status only, stays
+    v1.16); the constitution's 007 blocker line is synced (1.16.2). No rebase was needed: PR #7 merged into `dev`
+    as a merge commit whose tree equals `3be49cf`, 007's base, and the branch merges cleanly. PR #8 opened into
+    `dev` (https://github.com/MarioOsama/ApplyUni/pull/8), with no Claude signature line. Its 14 screenshots (MA.1,
+    MA.2, D.1, D.2, D.5, D.8, D.16; EN and AR) are from the dev previews, on the `pr-assets` branch. Checks before the
+    PR: analyze, format and tokens clean; 9033 tests and 10 goldens pass; coverage: domain + data 97.5 %, blocs
+    99.6 %.
 
 ---
 
