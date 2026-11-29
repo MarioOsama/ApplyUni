@@ -4,6 +4,11 @@ Date: 2026-11-25. Every API fact below comes from a reply captured on the dev se
 (R1). Raw captures stay outside the repo in `~/Projects/apply_uni/api-captures/2026-11-25/`;
 `api-samples-2026-11-25.json` in this folder is the redacted log.
 
+**Updated 2026-11-29**: the backend changed the documents contract on dev (2026-11-27) and added
+the download (2026-11-29). R1 gains the new captures, R2 the new contract, R7a the attachment
+limit; R7, R9, R13, R15, R16 and R17 carry dated changes. The 2026-11-25 text stays where it is
+history, with a line saying what replaced it.
+
 ## R0. Corrections to the inputs
 
 - **The documents endpoints are `Documents/upload` and `Documents/mine`**, not the `Data/*` trio
@@ -11,7 +16,8 @@ Date: 2026-11-25. Every API fact below comes from a reply captured on the dev se
   `dataDeleteFile`, `dropdownClientStatuses` and `dropdownRequestStatuses` from spec 001; 007
   removes them (nothing uses them) and adds the Documents and `Application/{id}` constants.
 - **One file per type**, not "Attachments (any number)": the server's list has exactly two slots
-  (R2). Spec updated (plan session, 2026-11-25).
+  (R2). Spec updated (plan session, 2026-11-25). *Superseded 2026-11-29: the Attachment holds up
+  to 10 files, as the frames draw (R2 "2026-11-29"); the Passport stays one file.*
 - **The server now refuses an application without both documents** (R3). Spec 006's flow, on dev,
   shows "couldn't send" for every student without documents until User Story 10 is built.
 - **Profile is `ProfileSignOutPage` in `features/auth/presentation/pages/`**, built by
@@ -65,7 +71,35 @@ created), no deletes.**
 The 2026-11-21 captures (spec 006 research R16) still hold for `mine` with several applications
 and its `createdDate` without an offset.
 
+### R1a. Captures of 2026-11-27 and 2026-11-29 (dev server): the new documents contract
+
+Raw files (outside the repo, credentials masked or absent; file names are specimen names; never
+copy a `driveId`): `~/Projects/apply_uni/api-captures/2026-11-27/dev-docs/raw/` and
+`2026-11-29/{dev-docs,dev-docs-curl,dev-docs-owner,dev-docs-multi}/raw/`. Throwaway students
+#24-#29, each approved by Maro; specimen files only.
+
+| Capture | Request | Result |
+|---|---|---|
+| 2026-11-27 | `GET Documents/mine` after uploads | 200 `{complete, maxAttachments: 10, documents: [{type, uploaded, files: [{id, fileName, driveId, createdDate}]}]}` (both types always present, `files: []` when none) |
+| 2026-11-27 | `POST Documents/upload` (Passport JPG, Attachment PDF) | 200 `{success, message, data: {type, files: [{id, fileName, driveId, createdDate (+02:00)}], failed: []}}` |
+| 2026-11-27 | `DELETE Documents/{id}` (own) | 200 `{success: true, message: "Document deleted", data: {id}}` |
+| 2026-11-27 | `DELETE Documents/{id}` again; another student's id | 404 `{success: false, message: "Document not found.", data: null}` (both) |
+| 2026-11-27 | `DELETE Documents/{id}`, no token | 401, empty body, `WWW-Authenticate: Bearer` |
+| 2026-11-27 | `GET Data/file/{id}` (own Documents id) | 404 "File not found.": **not the download** (another id space, back-office); never used again |
+| 2026-11-27 | `GET Documents/file/{id}`, no token | 401, empty body |
+| 2026-11-29 | `GET Documents/file/{id}` (PDF, JPG, PNG) | 200 raw bytes (equal to the upload), `Content-Type` of the file, `Content-Disposition: attachment; filename=<name>; filename*=UTF-8''<name>` |
+| 2026-11-29 | `GET Documents/file/{id}` of another student's id, and of a deleted id | 404 `{success: false, message: "Document not found.", data: null}` (both) |
+| 2026-11-29 | passport uploaded twice | one file: the second **replaces** it in place (same `id`, new `fileName`/`driveId`/date) |
+| 2026-11-29 | 10 attachment uploads (same names kept as separate files) | 200 each; each adds a file with a new `id`; `mine` lists them oldest first |
+| 2026-11-29 | an 11th attachment | **400** `{success: false, message: "You can keep up to 10 attachments (10 already uploaded). Delete some first.", data: null}` (English text: never shown) |
+| 2026-11-29 | delete one attachment, then upload again | the freed place is usable |
+| 2026-11-29 | delete the passport | 200; `mine` has `complete: false`, `Passport` with `uploaded: false`, `files: []` |
+
 ## R2. The documents contract
+
+*Superseded 2026-11-29 for the shapes of `mine` and the upload reply, the one-file Attachment, and
+the missing download and delete: see "R2 (2026-11-29)" at the end of this section. The notes below
+are the 2026-11-25 contract, kept as history.*
 
 - **Upload**: `POST /api/Documents/upload`, multipart `Type` (`Passport` | `Attachment`, case
   ignored) and `File`. The app sends `Passport` / `Attachment` exactly. 200 →
@@ -90,6 +124,35 @@ and its `createdDate` without an offset.
 
 **Decision**: data layer from these replies (no PROVISIONAL), except the download (R9) and the
 delete (R15).
+
+### R2 (2026-11-29): the current contract
+
+Dev only; prod has no `Documents/*` yet. Source: R1a.
+
+- **Upload**: `POST /api/Documents/upload`, multipart `Type` (`Passport` | `Attachment`) and one
+  `File`. 200 → `{success, message, data: {type, files: [{id: int, fileName, driveId, createdDate}],
+  failed: []}}`. The app sends one file, so it reads `files[0]`; `failed` was `[]` in every capture
+  and is ignored; an empty `files` is a failure. Swagger also lists a `Files` array field, which the
+  app doesn't use.
+- **List**: `GET /api/Documents/mine` → `data: {complete, maxAttachments, documents: [{type, uploaded,
+  files: [{id, fileName, driveId, createdDate}]}]}`. Both types are always present, with `files: []`
+  when none; files are oldest first. `maxAttachments` is 10; the app uses 10 when it is missing.
+  `complete` = a passport **and** at least one attachment; the server's value wins (as before).
+- **Passport**: one file. An upload replaces it in place (same `id`).
+- **Attachment**: up to `maxAttachments`. Each upload adds a file (a new `id`); same names are kept
+  as separate files. The 11th → 400 with English text (R1a): **never shown and never matched**. The
+  app decides "limit reached" from the phone's count and, after a 400, from a refreshed `mine`
+  (R7a).
+- **Delete**: `DELETE /api/Documents/{id}` → 200 `{success: true, message: "Document deleted", data:
+  {id}}`; missing, already deleted or another student's id → 404 `{success: false, message:
+  "Document not found.", data: null}`; no session → 401 (empty body). A 404 means the file is gone:
+  refresh `mine` and treat it as deleted (R15).
+- **Download**: `GET /api/Documents/file/{id}` → 200 raw bytes, `Content-Type` of the file,
+  `Content-Disposition` with the file name (R16); 404 JSON as above for a missing, deleted or
+  another student's id; 401 with no session (R9).
+- **Not used**: `GET Data/file/{id}` is not the download (R1a); back-office, never probed again.
+- **Unchanged**: 15 MB check ("File is too large (max 15 MB)." 400), `Type` check, no check of the
+  file type, timings (R8), `driveId` never mapped (R16).
 
 ## R3. The applications contract and the documents rule
 
@@ -167,7 +230,9 @@ already used by 006).
   `.png` for a library PNG sent as it is (spec FR-015a, amended 2026-11-25: the pickers give no real
   names for library photos; Files keep theirs;
   the `-2` suffix only matters if a same-named file is listed, which with one slot per type means
-  the type's current file).
+  the type's current file). *Changed 2026-11-29: with several attachments the suffix is chosen
+  against every listed attachment and every upload running (two photos on one day become
+  `attachment-2026-11-29.jpg` and `attachment-2026-11-29-2.jpg`).*
 - **Temporary files**: the pickers put copies in the app's cache; the compressor returns bytes.
   The upload job deletes the picked copy when it finishes, is cancelled or its failed row is closed
   (FR-020); `FilePicker.clearTemporaryFiles` runs too. No `path_provider` needed.
@@ -177,6 +242,13 @@ already used by 006).
 file from Files).
 
 ## R7. Uploads that outlive the screen
+
+*Changed 2026-11-29: "at most one job per type" below is replaced. The store keeps **one job per
+file**, each with a job id: at most one **passport** job (it replaces the passport), and any number
+of **attachment** jobs, counted against the limit (R7a). Retry, cancel and dismiss take the job id,
+not the type. A done job triggers the `mine` reload as before. A job also remembers the attachment
+ids present when it started, for the check before Retry (R7a). The 2026-11-25 text below stays as
+history.*
 
 - **`DocumentUploadStore`** (documents/data, lazy singleton, like 006's `SelectionStore`) owns
   the running jobs: at most **one per type**. Each job: type, file name, the picked file, progress,
@@ -197,6 +269,34 @@ file from Files).
 - **Offline**: starting an upload checks connectivity first (`ConnectivityService`); offline →
   the offline message, no job.
 
+## R7a. The attachment limit (2026-11-29)
+
+- **Source of the number**: `maxAttachments` from the list (10 on dev); 10 when it is missing.
+- **On the phone**: `attachments listed + attachment jobs running (uploading, or failed and kept for
+  Retry) >= max` → D.2 shows Attachment disabled, with the note ("You can keep up to 10
+  attachments. Delete one to add another."). Passport is unaffected. Starting an attachment upload
+  re-checks the same rule inside the store (a double tap or a race can't pass it). A failed job
+  counts: Retry would take its place again.
+- **From the server**: a 400 on an attachment upload (another phone, a race) → the job fails and the
+  app **refreshes `mine`**; if `attachments >= max`, D.5's reason is the limit reason ("You already
+  have 10 attachments. Delete one to add another."), otherwise the existing refused or failed
+  reason. **No text matching** on the server's message (R2's English text is never read).
+- **Delete frees a place**: the repository's `statusChanges` brings the new list, so D.2 follows.
+- **Token-drawn** (no frame): Maro approved drawing the disabled option and the limit reason from
+  the tokens on 2026-11-29; his review is pending (plan, Complexity Tracking).
+- **Check before Retry (Maro, 2026-11-29)**: the server keeps two copies when an attachment is sent
+  twice (a reply lost in transit, then Retry). So when a job starts, the store records the ids of
+  the attachments listed at that moment. **Before an attachment Retry sends again, the store
+  reloads `mine` (`refresh: true`)**: if the list holds an attachment with the **same file name**
+  and an **id not in the recorded set**, the job ends as uploaded (done, the temp file discarded)
+  and nothing is sent; otherwise Retry sends as usual. If the reload fails, Retry follows its
+  usual failure (the job stays failed). No new screen. Passport retries are unchanged (a send
+  replaces in place). A cancel at the last moment is not covered: the file may show on the next
+  load (spec Edge Cases). The match is on the name and the new id only; the server's text is not
+  read.
+- **D.5's limit reason has no Retry (Maro, 2026-11-29)**: the row shows the reason and the close
+  (X) only (Retry would fail until a file is deleted).
+
 ## R8. Timeouts for 15 MB
 
 Measured: 14 MB took 25.8 s end to end, 16 MB 23 s to be refused, from a fast line; the server
@@ -211,24 +311,35 @@ Both use §5's named-endpoint rule ("a longer receive timeout when its plan reco
 approves it"); the longer send timeout is covered by §5's "uploads use a longer send timeout".
 **Approved by Maro, 2026-11-25** (plan, Complexity Tracking).
 
-## R9. Preview without a download (PROVISIONAL)
+## R9. Preview from the download by file id (was: without a download, PROVISIONAL)
 
-- The API has no download; Maro chose to ask the backend for one (plan session). The app never
-  touches `driveId`.
-- **Built as**: `DocumentsRepository.fetchContent(DocumentType)` → `Either<Failure,
-  DocumentContent>` (bytes + kind). Its data source calls a placeholder endpoint
-  (`Documents/file?type=`), **PROVISIONAL**: renamed to the real path and recaptured when it
-  exists. Presentation and domain are built and tested with fakes.
-- **Bytes**: a new `ApiClient.getBytes(path, {query})` (dio `ResponseType.bytes` for that request
-  only; 401 and errors mapped as for `get`; never logged). Bytes live in the preview cubit's
-  state and are dropped on close (FR-022).
+*Rewritten 2026-11-29: the backend delivered the download, so the PROVISIONAL placeholder is gone.
+The pdfx findings of 2026-11-26 below still apply and are kept as they were.*
+
+- **The download**: `GET /api/Documents/file/{id}` (R2 2026-11-29): 200 raw bytes, `Content-Type` of
+  the file (`image/jpeg`, `image/png`, `application/pdf`), the bytes equal the upload; 404
+  "Document not found." for a missing, deleted or another student's id; 401 with no session. The
+  app never touches `driveId`.
+- **Built as**: `DocumentsRepository.fetchContent(int id)` → `Either<Failure, DocumentContent>`
+  (bytes + kind). Its data source calls `ApiEndpoints.documentsFile(id)` with `ApiClient.getBytes`
+  (dio `ResponseType.bytes` for that request only; 401 and errors mapped as for `get`; the bytes
+  and the response headers are never logged, R16). Bytes live in the preview cubit's state and are
+  dropped on close (FR-022).
+- **Kind from the bytes' magic** (R6), not from the name or from `Content-Type`: a type the app
+  doesn't show (a `.txt` the server accepted) → D.18 without Try again.
+- **404** → the file is gone: D.18, and the repository refreshes the `mine` copy so D.1 and the
+  summary drop the row. No error message about it. **Offline** → D.19. **401** → session expiry.
+- **One file**: the preview route carries the file id (R13). It resolves the file from the status
+  (the `StoredDocument` passed as `extra` from D.1; otherwise the cached status, refreshed once if
+  the id isn't there); not found → `/documents`. Every preview therefore shows the type and file
+  name; the trash always; Replace for the passport only.
 - **Images**: `Image.memory` in an `InteractiveViewer` (pinch to zoom), on the ink backdrop.
-- **PDFs**: `pdfx ^2.11.0` (Maro, 2026-11-25), `PdfDocument.openData(bytes)`, pages rendered on
-  demand, vertical scroll, page pill. **To verify in the first preview task**: whether pdfx's
-  Android implementation writes the bytes to a cache file for `PdfRenderer`; if it does, that file
-  is deleted when the preview closes (`PdfDocument.close()` and a check), and the task records it.
-- **Type**: from the bytes' magic (R6), not the name. Anything else (a text file the server
-  accepted) → D.18 with no Try again.
+- **PDFs**: `pdfx ^2.11.0` (Maro, 2026-11-25), `PdfDocument.openData(bytes)` (iOS) or the private
+  temp copy (Android, below), pages rendered on demand, vertical scroll, page pill.
+- **History (2026-11-25, replaced)**: the app was built against an assumed
+  `Documents/file?type=` placeholder, with fakes, marked `PROVISIONAL(R9)`; `file_PROVISIONAL.md`
+  was the fixture note. All of that is removed in Phase 14, with the fixtures rebuilt from the real
+  captures.
 - **Checked 2026-11-26 (T057), from pdfx 2.11.0's source** (`~/.pub-cache/hosted/pub.dev/pdfx-2.11.0/`):
   - **Android `openData` writes a file and never deletes it.** `openDataDocument` in
     `android/src/main/kotlin/io/scer/pdfx/Messages.kt` (lines 359–364) writes the bytes to
@@ -305,6 +416,8 @@ Maro chose own code over `no_screenshot` (plan question, 2026-11-25).
   own `DocumentsSummaryCubit` (route-scoped), which reads the status and the upload store.
 - Summary: "Passport · Attachment" when both; "Passport · Attachment missing" / "Passport missing ·
   Attachment" style wording for one (strings for review); no summary while loading or on error.
+  *Changed 2026-11-29: "Passport · {n} attachments" (plural), "Passport missing", "No
+  attachments", "Nothing uploaded yet" (R17 2026-11-29).*
 - Guests get `GuestProfilePage` (G.7), unchanged.
 
 ## R13. Routes and refresh
@@ -314,6 +427,15 @@ Maro chose own code over `no_screenshot` (plan question, 2026-11-25).
 - `/documents` and `/documents/:type` (`passport` | `attachment`): root-level full-screen routes
   (outside the shell: D.1 and the preview have no tab bar), account-only by rule 4. Profile's row
   pushes `/documents`; Review's notice pushes it too and re-checks when it pops (FR-023c).
+- **Changed 2026-11-29: the preview route is `/documents/:id`**, where `:id` is a file id
+  (`^[0-9]{1,9}$`, as `/applications/:id`). Anything else, including the old `/documents/passport`
+  and `/documents/attachment`, **redirects to `/documents`**. The page resolves the file by id
+  from the status (R9): the `StoredDocument` pushed as `extra` from D.1, else the cached status
+  refreshed once; not found → `/documents`. So there is no cold-link special case: every preview
+  has the type, the name, the trash, and Replace for the passport only. `isValidReturnPath`
+  accepts `/documents/<digits>` (so a guest who opens a preview link signs in and returns to it;
+  the file may then be gone, which goes to `/documents`). `AppRoutes.documentPreviewPath` takes a
+  file id instead of a `DocumentType`. Router tests change (contracts/routing-and-slots.md).
 - **After a send**: a small `ApplicationsChangedNotifier` in `core/utils/` (the
   `SessionExpiredNotifier` pattern of spec 003) is fired by apply's repository when
   `Application/apply` answers 200. The applications repository listens (wired in `app/di/`), marks
@@ -339,6 +461,17 @@ Maro chose own code over `no_screenshot` (plan question, 2026-11-25).
 
 ## R15. Delete (waits for the endpoint)
 
+- **Delivered 2026-11-27 (R1a, R2 2026-11-29): `DELETE /api/Documents/{id}`**, by **file id**. The
+  rules below are the 2026-11-25 plan, kept as history; this list is the current design:
+  - `DeleteDocumentUseCase(id)` → `DocumentsRepository.deleteDocument(int id)`; the data source
+    calls `ApiEndpoints.documentsDelete(id)`.
+  - 200 → the file leaves the session copy and `statusChanges` emits the status without it (the
+    cubits make no reload of their own, as built in Phase 11).
+  - **404 "Document not found." → the file is already gone**: the repository refreshes `mine` and
+    returns success (no error; the row leaves). Other failures leave the copy as it was.
+  - "Already deleting" and "disabled" are **per file id**. The passport's trash is disabled while a
+    passport replacement uploads; an attachment's trash is not affected by other uploads.
+  - Confirm with D.8 (the sheet is unchanged and names the file). This finishes T062.
 - No delete exists on dev (rechecked 2026-11-25 13:05). Maro: the backend adds it during 007.
 - Built now: D.8, `DeleteDocumentUseCase(type)`, the cubit flow and their tests, against a
   repository contract. **The data source method and its fixtures are written only after the
@@ -357,6 +490,12 @@ Maro chose own code over `no_screenshot` (plan question, 2026-11-25).
   files>`. `SentryScrubber` uses the same `Redactor`.
 - Upload failures are logged by type and reason only (`Passport upload failed: network`).
 - Bytes from the preview are never logged.
+- **2026-11-29: the download's `Content-Disposition` header carries the file name**
+  (`filename=<name>; filename*=UTF-8''<name>`). It is personal data: the logging interceptor must
+  drop or redact it (and the other response headers of a bytes reply are not printed either), and
+  the Sentry scrubber must remove it from breadcrumbs and request/response headers. Tests: a bytes
+  reply with the header through `LoggingInterceptor`, `Redactor` and `SentryScrubber` leaves no
+  name. Ids with names, `driveId` and bytes: never in `toString`, logs or Sentry, as before.
 
 ## R17. Copy and frame changes (for Maro's review)
 
@@ -369,3 +508,21 @@ Maro chose own code over `no_screenshot` (plan question, 2026-11-25).
 - Rows and the preview footer drop the size.
 
 All strings go to `strings-for-review.md` for Maro (as 005 and 006).
+
+### R17 (2026-11-29): copy and frame changes for several attachments
+
+*Replaces the D.1, D.3 and D.9 lines above; the rest of R17 stands.*
+
+- D.1: **Passport "1 of 1"** and **"Attachments" "{n} files"** counters, as the frame draws them
+  (the 2026-11-25 line "Attachments · {n} files → Attachment" is withdrawn). Files oldest first.
+- D.14: "Passport · {n} attachments" (plural), or what is missing ("Passport missing", "No
+  attachments", "Nothing uploaded yet").
+- D.2: **Attachment disabled at the limit, with a note** (token-drawn). Passport keeps "Uploading…"
+  while its upload runs.
+- D.3 for Attachment: no "combine your papers into one PDF"; a short note about adding one file at a
+  time and the limit.
+- D.5: a limit reason when the account is full (token-drawn).
+- D.9: **Passport only**; "Replace your attachment?" is removed (title, body).
+- Preview and D.8: per file; Replace on the passport's preview only.
+- Exact English and proposed Arabic (ICU plurals, AR zero/one/two/few/many/other) are in
+  `strings-for-review.md`, section of 2026-11-29, for Maro's review.

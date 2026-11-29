@@ -1,5 +1,14 @@
 # Contract: shared components (spec 007)
 
+> **2026-11-29 note (no component changes).** D.2's attachment-limit row needs no new component:
+> `AppPickerItem` already has `enabled: false` with a `subLabel` for the reason (see "Extended
+> (T011)"). `AppFileRow` is unchanged. Some wording below describes the 2026-11-25 design and is
+> **superseded by tasks.md Phase 14**: "one file per type", "no counter", singular group labels,
+> "Replace is on both types", "a cold link has neither Replace nor trash", and D.3's Attachment
+> note. The current rules are in spec.md (session 2026-11-29) and
+> `docs/design/documents/README.md` ("As built"). The code tasks update the "For Maro's frame
+> review" list when they land.
+
 Reused as they are: `AppScaffold`, `AppAppBar` (large for MA.1, back for MA.2 / D.1, modal for the
 preview), `AppListCard` + `AppListCardRow` (MA.2's universities and details, D.1's groups),
 `AppLogoTile`, `AppEmptyState` (MA.3, D.10; also MA.5 and MA.6 with the frames' icons, as Saved

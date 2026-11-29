@@ -1329,6 +1329,11 @@ Close → D.1. On Android a screenshot is blocked while open and works on D.1.
   - `GetDocumentContentUseCase`.
   - Tests: the data source with a hand-made bytes reply (marked PROVISIONAL); the repository
     (pdf / jpg / png / text → unknown; 404; offline; 401).
+  - *Note 2026-11-29: the backend delivered the real download, `GET Documents/file/{id}`, captured on
+    dev (research R1a, R9 rewritten). The recapture and the switch from `documentsFile?type=` to
+    the id are **Phase 14, T074 (fixtures), T075 (endpoint), T080 and T081 (data source and
+    repository)**; T091 and T086 move the preview to the file id. This box stays as it is until the
+    lead ticks T055's recapture.*
 
 - [X] T056 [US6] Add `DocumentPreviewCubit` + freezed state.
   - States: `opening` · `image(bytes)` · `pdf(bytes, page, pages)` · `cannotShow` ·
@@ -1474,6 +1479,12 @@ leaves the list. Cancel → nothing changes. A failure → the row stays and the
   5. Update API "Delete" and R15.
   - Tests: the data source and repository against the new fixtures.
   - Until this is done, 007 can't be released (CLAUDE.md §15).
+  - *Note 2026-11-29 (dependencies cleared): the endpoint is on dev since 2026-11-27 (`DELETE
+    Documents/{id}`, by file id) and Maro approved the captures; they exist
+    (`~/Projects/apply_uni/api-captures/2026-11-27/` and `2026-11-29/`, research R1a). Steps 1 and 2
+    are done; steps 3 to 5 are **Phase 14, T074 (fixtures `delete_*`), T075 (`documentsDelete(id)`),
+    T080 (data source) and T081 (repository; a 404 is "already gone")**. This box stays unticked until
+    the lead ticks it when that code lands.*
 
 - Phase 11 notes (2026-11-26):
   - **Endpoint check:** the dev Swagger was read on 2026-11-26 and lists only `Documents/upload` and
@@ -1808,6 +1819,369 @@ application or My documents ask them to sign in, then open for the new account.
 
 ---
 
+## Phase 14: Up to 10 attachments, the real delete and download (2026-11-29)
+
+**Why**: on 2026-11-27 and 2026-11-29 the dev server changed (research R1a, R2 "2026-11-29"; API
+contract): `Documents/mine` and the upload reply list each type's `files` with an `id`, the
+Attachment holds up to `maxAttachments` (10), `DELETE Documents/{id}` and `GET Documents/file/{id}`
+exist. Maro decided (2026-11-29): **up to 10 attachments, the passport stays one file with Replace,
+the limit state is token-drawn** (spec, session 2026-11-29; plan, Complexity Tracking). This phase
+switches the code to the real contract and removes every PROVISIONAL mark. **It finishes the work of
+T055 (recapture, by id) and T062 (the delete data layer)**: the lead ticks those two once the code
+here lands (decisions: T062's boxes stay unticked until then).
+
+**Ids**: they continue after T073. (The "T084" the Phase 7 notes mention is spec 006's iOS task, not
+this phase's T084.)
+
+**Rules**:
+- The rules at the top of this file apply, with two changes. Rule 9: no real request except the
+  device run (T096), after Maro approves the account and the counts; the delete and download
+  captures of T062 and T055 already exist (2026-11-27 and 2026-11-29), so no capture request is
+  needed. Rule 5: unchanged.
+- **T078–T081 are one compile unit.** The status shape (passport and a list of attachments) and
+  the job ids touch every call site, so implement T078 to T081 in order in one session and tick
+  them together when the whole suite is green again. Every other task is green on its own.
+- Page tests follow the PTS. New widgets and states also run in `en` and `ar` at 360 × 640, 1.3,
+  with a 120-character file name, and with the maximum count (10 attachments).
+- Never log, print or send to Sentry a file name, `driveId`, an id with a name, bytes, or the
+  download's `Content-Disposition` header (R16).
+
+**Independent Test** (fakes in the suite; the device run T096 on dev): the QS 3, 4, 7 and 8
+rewrites in quickstart.md.
+
+### Fixtures, constants, privacy, strings (all [P])
+
+- [ ] T074 [P] Rebuild `test/fixtures/api/documents/` from the captures (API "Fixtures" table; raw
+  files in `~/Projects/apply_uni/api-captures/2026-11-27/` and `2026-11-29/`).
+  - Add, in the existing envelope format (`status`, `headers`, `body`) with every `driveId` →
+    `FAKE-DRIVE-ID-NN`: `mine_passport_only_200`, `mine_attachment_only_200`, `mine_complete_200`,
+    `mine_ten_attachments_200`, `mine_ten_attachments_no_passport_200`, `mine_empty_200`
+    (**PROVISIONAL, hand-derived**: no capture of an empty account in the new shape exists; say so in
+    the README and recapture it in T096 if Maro approves a new throwaway's first `mine`),
+    `upload_passport_200`, `upload_passport_replace_200` (same `id` as the first),
+    `upload_attachment_200`, `upload_attachment_limit_400`, `delete_200`, `delete_passport_200`,
+    `delete_not_found_404`, `delete_no_token_401`, `file_pdf_200`, `file_png_200`, `file_jpg_200`
+    (status and headers only, including `content-disposition` with a specimen name, plus a note of
+    byte count and magic), `file_not_found_404`, `file_no_token_401`.
+  - Keep `mine_no_token_401`, `mine_prod_404` (hand-made, PROVISIONAL: prod), `upload_too_large_400`,
+    `upload_bad_type_400`, `upload_no_token_401`.
+  - Delete the old-shape bodies that the new files replace, `mine_unknown_kind_200.json` and
+    `file_PROVISIONAL.md`.
+  - Rewrite `test/fixtures/api/documents/README.md` (source dates, redactions, a row per file, what
+    is PROVISIONAL, no `Data/file/*` fixtures because it is not used).
+  - Add `test/features/documents/specimen_files.dart`: small in-memory PDF, PNG and JPG byte arrays
+    for the download tests (never committed as files).
+  - Update `test/features/documents/documents_fixtures.dart` (a helper for header-only fixtures) and
+    `documents_fixtures_test.dart` (status, envelope, key fields; no `driveId` other than
+    `FAKE-DRIVE-ID-NN` or null; ids are ints; `maxAttachments` is 10; the `Content-Disposition`
+    value is a specimen name).
+
+- [ ] T075 [P] Endpoint constants in `lib/core/network/api_endpoints.dart`: replace the
+  PROVISIONAL `documentsFile` with `documentsFile(int id)` (`/api/Documents/file/{id}`) and add
+  `documentsDelete(int id)` (`/api/Documents/{id}`); drop the PROVISIONAL doc comment.
+  - Test: `test/core/network/api_endpoints_test.dart`.
+
+- [ ] T076 [P] Privacy of the download's `Content-Disposition` (R16, FR-030).
+  - `lib/core/network/interceptors/logging_interceptor.dart`: a bytes reply's headers are
+    redacted (`content-disposition` is dropped; the body is never printed).
+  - `lib/core/logging/redactor.dart`: `content-disposition` is a redacted header name.
+  - `lib/core/logging/sentry_scrubber.dart`: remove it from breadcrumbs and request/response
+    headers.
+  - Tests: `test/core/network/logging_interceptor_test.dart`,
+    `test/core/logging/redactor_test.dart`, `test/core/logging/sentry_scrubber_test.dart`, and
+    `test/features/documents/no_pii_in_logs_test.dart` (replay `file_pdf_200.json`'s headers
+    through the request log and Sentry: no file name survives; also every new fixture and state
+    through `toString`).
+
+- [ ] T077 [P] Strings, EN and AR (strings-for-review.md, section "2026-11-29").
+  - `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb`: add the Attachments group label, the "{n} files"
+    counter and "{count} of {max}" counter, D.2's limit note, D.5's limit reason, D.14's
+    "Passport · {n} attachments"; change D.3's Attachment note (no "combine") and
+    `documentsSummaryNoAttachment` ("No attachments"); remove `documentsReplaceAttachmentTitle`,
+    `documentsReplaceAttachmentBody` and `documentsSummaryBoth`. ICU plurals: English `=1`/`other`,
+    Arabic `zero`/`one`/`two`/`few`/`many`/`other`. Write a `@key` description for each (Western
+    digits; `{max}` and `{count}` meanings). Run `fvm flutter gen-l10n`.
+  - Fix the three removed keys' users in the same change only if it still compiles; otherwise leave
+    the removals to T088 and T090 (the first tasks that stop using them), and note it.
+  - Update `strings-for-review.md` with the real key names and the new key count (mark "for Maro's
+    review" until T097).
+  - Tests: `test/l10n/arb_parity_test.dart` and `no_break_separator_test.dart` (existing), plus a
+    new `test/l10n/documents_plurals_test.dart`: every new plural renders in `en` and `ar` for 0,
+    1, 2, 3, 10, 11 and 100, with Western digits.
+
+### Domain and data (T078 to T081: one compile unit)
+
+- [ ] T078 Entities, and every call site.
+  - `lib/features/documents/domain/entities/stored_document.dart`: add `id: int` (`toString` still
+    prints no name).
+  - `lib/features/documents/domain/entities/documents_status.dart`: `passport: StoredDocument?`,
+    `attachments: List<StoredDocument>`, `maxAttachments: int`, `complete: bool`; `missing`
+    (passport if none, attachment if the list is empty), `attachmentsFull`, and a way to find a file by
+    id; keep `of(type)` only if still useful.
+  - `lib/features/documents/domain/entities/upload_job.dart`: a job id; one job per file.
+  - `lib/features/documents/domain/entities/upload_failure.dart`: add `attachmentLimit`.
+  - `lib/features/documents/domain/entities/upload_start_result.dart`: add `limitReached`; `busy`
+    is for the passport only.
+  - Update every call site of `DocumentsStatus(` and `UploadJob(` in `lib` and `test`, including
+    `lib/features/documents/data/models/documents_mine_model.dart`,
+    `lib/features/apply/presentation/bloc/review_cubit.dart`,
+    `lib/app/dev/apply/apply_preview_documents.dart`, `lib/app/dev/documents/documents_preview_samples.dart`,
+    `lib/app/dev/documents/documents_preview_repository.dart`, `test/features/apply/apply_mocks.dart`,
+    `test/features/apply/presentation/bloc/review_cubit_documents_test.dart`,
+    `test/features/apply/presentation/pages/review_page_test.dart`,
+    `test/app/router/apply_routes_test.dart`, and the documents tests that build a status.
+  - Tests: `test/features/documents/domain/entities/documents_status_test.dart` (`missing`, `complete`,
+    `attachmentsFull`, find by id, a default maximum),
+    `documents_entities_privacy_test.dart` (no name or id-with-name in `toString`).
+
+- [ ] T079 DTOs and mappers (R2 "2026-11-29"; API).
+  - `lib/features/documents/data/models/documents_mine_model.dart` (`maxAttachments`),
+    `document_slot_model.dart` (`files`), new `document_file_model.dart` (`id`, `fileName`, `driveId`,
+    `createdDate`), `uploaded_document_model.dart` (`files`, `failed`), each with `toEntity()`;
+    regenerate with `fvm dart run build_runner build --delete-conflicting-outputs`.
+  - Rules: `driveId` parsed, never mapped; unknown `type` skipped; an empty `fileName` skipped;
+    `createdDate` read as the day it names; a missing `maxAttachments` is 10; kind from the name.
+  - Test: `test/features/documents/data/models/documents_models_test.dart`, against the new
+    fixtures (every `mine_*`, both uploads, the limit 400 is not a model; a name edited to `.txt`
+    gives `FileKind.unknown`).
+
+- [ ] T080 Data source (upload, `mine`, download by id, delete by id).
+  - `lib/features/documents/data/datasources/documents_remote_data_source.dart`: parse the new
+    `mine` and upload replies (the upload reads `files[0]`; an empty `files` is a failure);
+    `getContent(int id)` calls `ApiClient.getBytes` on `ApiEndpoints.documentsFile(id)` (no
+    `query`, remove every `PROVISIONAL(R9)` comment); `delete(int id)` calls the `DELETE`.
+  - Test: `test/features/documents/data/datasources/documents_remote_data_source_test.dart` over the
+    fake adapter and the new fixtures (a download with the specimen bytes and the
+    `content-disposition` header; 404; 401; delete 200, 404 and 401; the 400s; no file name or
+    header in any log).
+
+- [ ] T081 Repository, contract and use cases (finishes T062's data layer).
+  - `lib/features/documents/domain/repositories/documents_repository.dart` (`fetchContent(int id)`,
+    `deleteDocument(int id)`, doc comments without PROVISIONAL or waiting text) and
+    `lib/features/documents/data/repositories/documents_repository_impl.dart`:
+    - the session copy holds the passport and the attachments;
+    - delete 200: the file leaves the copy and `statusChanges` emits;
+    - **delete 404: the file is already gone: refresh `mine` and return success** (no error);
+    - download 404: refresh `mine`, return `ServerFailure(404)` (the preview shows D.18);
+    - remove the `TODO(T062)` stub.
+  - `lib/features/documents/domain/usecases/delete_document_usecase.dart` and
+    `get_document_content_usecase.dart` take the file id.
+  - Tests: `test/features/documents/data/repositories/documents_repository_impl_test.dart` (success
+    and each failure: 401, offline, timeout, 404 for both calls), `domain/usecases/delete_document_usecase_test.dart`,
+    `get_document_content_usecase_test.dart`, `watch_documents_status_usecase_test.dart`,
+    `get_documents_status_usecase_test.dart`.
+
+### Uploads per job and the limit
+
+- [ ] T082 Upload contract, use cases, error mapper and store: one job per file, the limit (R7, R7a).
+  - `lib/features/documents/domain/repositories/document_uploads.dart`: jobs keyed by job id;
+    `retry`, `cancel`, `dismiss` take the id.
+  - `lib/features/documents/domain/usecases/start_upload_usecase.dart`, `retry_upload_usecase.dart`,
+    `cancel_upload_usecase.dart`, `dismiss_upload_usecase.dart`, `watch_uploads_usecase.dart`,
+    `upload_type_params.dart` (job-id params).
+  - `lib/features/documents/data/document_upload_store.dart`: at most one passport job (a new
+    passport replaces a failed one); any number of attachment jobs; **`start` returns
+    `limitReached` when attachments listed + attachment jobs running (including failed jobs kept for
+    Retry) >= the maximum**, re-checked inside the store; a done job reloads the status; on a 400
+    for an attachment it refreshes `mine` and fails with `attachmentLimit` when the list is full,
+    otherwise `server`; the limit message is never read.
+  - **Check before an attachment Retry (Maro, 2026-11-29; FR-018d, R7a)**: a job records the ids of
+    the attachments listed when it started (`attachmentIdsAtStart`, ids only); `retry(jobId)` for an
+    attachment first reloads the status (`refresh: true`); if an attachment with the job's file name
+    is listed whose id is not in that set, the job ends as done (temp file discarded, **no send**);
+    if the reload fails, the job stays failed with its usual reason; passport retries send
+    directly; no new screen. A job failed with `attachmentLimit` is not retried.
+  - `lib/features/documents/data/upload_error_mapper.dart`: only the "too large" and "Type must be"
+    matches stay; the limit 400 maps to a plain refusal that the store then resolves from the list.
+  - Tests: `test/features/documents/data/document_upload_store_test.dart` (several attachment jobs
+    at once; the 11th stopped before sending; a failed job counted; cancel and dismiss of one job
+    leave the others and delete its temp file; the 400 → refresh → `attachmentLimit` or `server`;
+    sign-out and expiry cancel all; **Retry after a lost reply: the file is listed with a new id →
+    done, nothing sent; not listed → sent; same name but an id already in the start set → sent;
+    the reload fails → stays failed; two retries at once act once; a passport retry sends
+    directly**), `upload_error_mapper_test.dart`, the four use-case tests under
+    `test/features/documents/domain/usecases/`, `test/features/documents/upload_flow_test.dart`,
+    `session_cleanup_test.dart`.
+
+- [ ] T083 [P] Photo names against every document and running upload (FR-015a, clarified
+  2026-11-29).
+  - `lib/features/documents/data/file_preparer.dart` and
+    `lib/features/documents/domain/usecases/pick_document_usecase.dart`: the names to avoid are
+    every listed document's and every running job's; `-2`, `-3` … follow.
+  - Tests: `test/features/documents/data/file_preparer_test.dart`,
+    `domain/usecases/pick_document_usecase_test.dart` (two photos on one day; a listed
+    `attachment-<date>.jpg`; a job still running).
+
+### Cubits (after T078 to T082; the three are [P])
+
+- [ ] T084 [P] `DocumentsCubit` and `DocumentsSummaryCubit` (per file).
+  - `lib/features/documents/presentation/bloc/documents_cubit.dart`, `documents_state.dart`,
+    `delete_outcome.dart`: `loaded.deleting` is a set of file ids; `delete(id)` (a second tap is
+    `ignored`; a repository success after a 404 is `deleted`); jobs come as a list; the group data
+    (passport, attachments, counts) is derived for D.1.
+  - `lib/features/documents/presentation/bloc/documents_summary_cubit.dart`,
+    `documents_summary_state.dart`: the summary knows the passport and the attachment count.
+  - `DocumentsCubit.retryUpload(jobId)` goes through the store's check before Retry (T082): a job
+    ended as done shows no error and the list shows the file once; a limit-failed job is not
+    retried (its row has no Retry).
+  - Tests: `test/features/documents/presentation/bloc/documents_cubit_test.dart` (retry after a lost
+    reply → one row, no second send; retry of a limit job ignored),
+    `documents_summary_cubit_test.dart` (3 attachments, 1, 0, passport only, attachments only,
+    neither; delete one among several; delete the passport; delete of a file already gone).
+
+- [ ] T085 [P] `UploadFlowCubit`: passport-only replace and the limit.
+  - `lib/features/documents/presentation/bloc/upload_flow_cubit.dart`, `upload_flow_state.dart`:
+    `typePicker` carries `disabled` (Passport while a passport job runs; Attachment only at the
+    limit) and the maximum for the note; D.9 (`confirmReplace`) for the passport only; an attachment
+    goes straight to the source; `limitReached` from `start` returns to D.2 (or shows D.5 through the
+    job) without sending; no "Uploading…" for attachments.
+  - Test: `test/features/documents/presentation/bloc/upload_flow_cubit_test.dart`.
+
+- [ ] T086 [P] `DocumentPreviewCubit`: open by file id.
+  - `lib/features/documents/presentation/bloc/document_preview_cubit.dart`,
+    `document_preview_state.dart`: `open(id)` resolves the file (the `StoredDocument` passed in,
+    else the cached status refreshed once; not found → a not-found outcome for the route);
+    download 404 → D.18 (not retryable); delete by id (404 = deleted); Replace allowed for the
+    passport only.
+  - Test: `test/features/documents/presentation/bloc/document_preview_cubit_test.dart` (image, pdf,
+    cannot show, offline, 404, resolved from `extra`, resolved after a refresh, not found, delete
+    ok/404/failed/offline, privacy enable and disable as before).
+
+### Screens (D.1, D.2, D.3, D.5, D.9, D.14)
+
+- [ ] T087 D.1: groups, counters, per-file rows.
+  - `lib/features/documents/presentation/widgets/document_group.dart`, `documents_list_view.dart`,
+    `lib/features/documents/presentation/pages/documents_page.dart`: Passport group (counter
+    "{count} of {max}" = "1 of 1") and **Attachments** group (counter "{n} files"), rows oldest first,
+    a row per file, each trash per file id (the passport's disabled while its replacement uploads;
+    an attachment's not affected by other uploads; offline disabled), upload rows inside their
+    group after the listed files, groups with no file left out, same names kept as separate rows.
+  - Tests: `test/features/documents/presentation/widgets/document_group_test.dart`,
+    `pages/documents_page_test.dart` (PTS; 1, 3 and 10 attachments; passport only; attachments only;
+    D.10 for none; EN and AR counters).
+
+- [ ] T088 [P] D.2's limit row, D.3's wording, D.9 for the passport only (token-drawn; FR-018, FR-018a/b).
+  - `lib/features/documents/presentation/widgets/document_type_sheet.dart`: Attachment as an
+    `AppPickerItem` with `enabled: false` and the limit note as `subLabel` when the state says so;
+    Passport keeps "Uploading…" while its job runs.
+  - `lib/features/documents/presentation/widgets/document_source_sheet.dart`: the new Attachment
+    note (no "combine").
+  - `lib/features/documents/presentation/widgets/replace_document_sheet.dart`: passport wording
+    only; remove the attachment variant.
+  - `lib/features/documents/presentation/widgets/upload_flow_listener.dart`: an attachment skips D.9.
+  - Tests: `document_type_sheet_test.dart`, `document_source_sheet_test.dart`,
+    `replace_document_sheet_test.dart`, `test/features/documents/upload_flow_test.dart` (PTS; EN and
+    AR; 1.3; the disabled row is announced as disabled and says why).
+
+- [ ] T089 [P] D.5's limit reason and per-job rows.
+  - `lib/features/documents/presentation/widgets/upload_row.dart`: a row per job id; the message
+    for `attachmentLimit`, which has **the close X only and no Retry** (Maro, 2026-11-29); every
+    other failed row keeps Retry and the X.
+  - Test: `test/features/documents/presentation/widgets/upload_row_test.dart` (the limit row shows
+    the reason and the X and **no Retry**; other failed rows still show Retry; PTS).
+
+- [ ] T090 [P] D.14's summary.
+  - `lib/features/documents/presentation/widgets/documents_entry_row.dart`: "Passport · {n}
+    attachments", "Passport missing", "No attachments", "Nothing uploaded yet"; none while unknown.
+  - Test: `test/features/documents/presentation/widgets/documents_entry_row_test.dart`,
+    `test/app/router/tab_root_page_test.dart` if it asserts the text.
+
+### Preview route `/documents/:id` and guests
+
+- [ ] T091 Route, resolution and return paths (RT §1; R13).
+  - `lib/app/router/app_routes.dart`: the preview pattern is `/documents/:id`;
+    `documentPreviewPath(int id)`; the param name is an id (drop `documentTypeParam`).
+  - `lib/app/router/documents_routes.dart`: redirect any `:id` that isn't `^[0-9]{1,9}$`
+    (including `/documents/passport`) to `/documents`; build the preview with the id and the
+    `StoredDocument` from `extra` when it is there; D.1's row pushes `/documents/<id>` with the file.
+  - `lib/app/router/document_preview_options.dart`: whether a passport replacement is uploading.
+  - `lib/app/router/route_access.dart`: `isValidReturnPath` accepts `/documents/<digits>`
+    (check `accessOf`; the path stays account-only).
+  - `lib/features/documents/presentation/pages/document_preview_page.dart`,
+    `widgets/document_preview_bar.dart`, `widgets/document_preview_footer.dart`: the bar's trash
+    is per file; Replace in the footer for the passport only; no cold-link variant; remove the
+    PROVISIONAL doc comment on the page.
+  - Tests (router tests that change, RT §1): `test/app/router/documents_routes_test.dart`,
+    `spec007_routing_test.dart`, `spec007_guest_routing_test.dart`, `app_routes_test.dart`,
+    `route_access_test.dart`, `auth_guard_test.dart` if it lists return paths;
+    `test/features/documents/presentation/pages/document_preview_page_test.dart`,
+    `widgets/document_preview_bar_test.dart`, `document_preview_footer_test.dart` (PTS).
+  - The preview's content for an attachment among several is the right file: a test with three files.
+
+### Dev previews, goldens, docs, checks
+
+- [ ] T092 Dev previews (`/dev/documents`, `/dev/apply` where it builds a status).
+  - `lib/app/dev/documents/documents_preview_samples.dart`, `documents_preview_repository.dart`,
+    `documents_preview_bytes.dart` (no PROVISIONAL text), `documents_preview_entries_lists.dart`,
+    `documents_preview_entries_preview.dart`, `documents_preview_entries_sheets.dart`,
+    `documents_preview_uploads.dart`, `documents_preview_stubs.dart`, `documents_preview_profile.dart`,
+    `documents_preview_openings.dart`, `documents_preview_kinds.dart`, `lib/app/dev/apply/apply_preview_documents.dart`:
+    - D.1 with three attachments, with ten (and the D.2 limit row), with the passport only, with
+      attachments only;
+    - D.2 with the limit; D.5 with the limit reason; D.14's four or five summaries;
+    - the preview of an attachment (no Replace) and of the passport (Replace);
+    - remove the "D.9 attachment" entry and the cold-link entries.
+  - Test: `test/app/dev/documents_preview_tests.dart`, `previews_smoke_test.dart`.
+
+- [ ] T093 [P] Goldens for the new D.1 groups and the disabled D.2 row (EN, AR, 1.3).
+  - `test/core/widgets/goldens/documents_groups_golden_test.dart` (D.1's two groups with counters)
+    and `documents_type_sheet_golden_test.dart` (D.2 with the disabled Attachment row), tagged
+    `golden`, using `golden_helpers.dart` and writing PNGs next to the existing ones under
+    `test/core/widgets/goldens/goldens/`; `AppFileRow`'s goldens (`file_rows_{en,ar}.png`) are
+    unchanged.
+  - Run `fvm flutter test --tags golden --update-goldens` once, then without the flag.
+
+- [ ] T094 Update the docs to what was built.
+  - `docs/design/documents/README.md` ("As built": the code map rows marked "to be updated by the
+    code tasks", the rules, the departures, the privacy note); `contracts/shared-components.md`
+    ("For Maro's frame review": counters, the limit state, Replace for the passport only, no
+    cold link, D.3's note, and drop the 2026-11-29 supersede note's "to update" line);
+    `strings-for-review.md` (the real keys; the count); `data-model.md` and
+    `contracts/*.md` where the code differs from the plan (plan first, then the code, per CLAUDE.md §2.7).
+  - Mark T055 and T062's notes "done in Phase 14" only when the lead ticks them.
+
+- [ ] T095 The five checks and the coverage gate.
+  - `fvm flutter analyze --fatal-infos --fatal-warnings`; `fvm dart format --output=none
+    --set-exit-if-changed lib test tool`; `fvm dart run tool/check_design_tokens.dart` (0
+    violations); `fvm flutter test --exclude-tags golden`; `fvm flutter test --tags golden`;
+    `fvm flutter test --coverage` then `fvm dart run tool/check_coverage.dart` (domain + data ≥ 80 %
+    and blocs ≥ 80 % for `features/documents`, still met for `applications` and `apply`).
+  - `grep -rn "PROVISIONAL(R9\|TODO(T062" lib test` finds nothing; no `documentsFile` use
+    with a `type` query remains.
+
+- [ ] T096 Device run on the dev server: QS 3, 4, 7 and 8 (quickstart, the 2026-11-29 rewrites),
+  EN then AR, text scale 1.0 and 1.3, plus the 360 × 640 AVD; QS 6 and 11 again for the new
+  documents shape.
+  - **Before any request, ask Maro** for a new throwaway (never keep credentials; memory:
+    dev check test account) and the maximum counts (about 14 uploads, 0 sends, up to 4 deletes).
+  - Specimen files only; masked UI dumps where the email shows (memory); close the emulator at the
+    end.
+  - Add a second session (another throwaway login or a script) for the "another phone" checks:
+    the server's 400 at the limit, a file deleted elsewhere, and a file the server already holds
+    when Retry is tapped (QS 4: one row, nothing sent twice).
+  - Record the results in `quickstart.md` ("Results", dated), and recapture the empty `mine`
+    fixture if Maro approves (T074).
+
+- [ ] T097 Maro reviews the new and changed frames and strings: D.1's groups and counters, D.2's
+  disabled Attachment option and note and D.5's limit reason (**token-drawn**, approved to be drawn
+  on 2026-11-29), D.3's new Attachment note, D.14's summaries, D.9 for the passport only, and
+  `strings-for-review.md` (section "2026-11-29"), using T092's previews and the real screens.
+  Apply his changes.
+
+- [ ] T098 At the PR (#8 already open).
+  - Update the PR body (what changed, the new contract, the release blockers now: prod's
+    `Documents/*`, 006's prod contract, iOS) and add EN + AR screenshots from the dev previews (no
+    personal data): D.1 with several attachments, D.2 at the limit, D.5's limit reason, an
+    attachment's preview, D.14. **No Claude signature line** in the PR body.
+  - CLAUDE.md §15 row 007 and the blocker text: a status-only edit, **ask Maro first**, then sync the
+    constitution (the lead does it; sub-agents never touch CLAUDE.md or `.specify/memory/constitution.md`).
+  - Commits only when Maro asks.
+
+**Checkpoint**: up to 10 attachments, the real delete and download pass with fakes; QS 3, 4, 7 and 8
+pass on dev (T096); prod's documents endpoints remain the release blocker.
+
+---
+
 ## Dependencies & execution order
 
 ### Phases
@@ -1822,8 +2196,14 @@ application or My documents ask them to sign in, then open for the new account.
 - **US8 (Phase 9)**: after US5 (T039's `AccessDenied`, T042's state).
 - **US6 (Phase 10)**: after US4. Replace needs US5.
 - **US7 (Phase 11)**: after US4; the preview's delete needs US6. **T062 waits for the backend.**
+  *(2026-11-29: the endpoint is on dev; T062's data layer is built in Phase 14.)*
 - **US9 (Phase 12)**: after US2, US4 and US6 (the paths it tests).
 - **Polish (Phase 13)**: after the stories it covers; T071 → T072 → T073.
+- **Phase 14 (2026-11-29)**: after Phases 1 to 13. Order: T074, T075, T076 and T077 together
+  (different files); then T078 → T079 → T080 → T081 as one compile unit; T082 after T081
+  (and T083 beside it); the cubits T084, T085 and T086 together after T082; then T087 (after T084),
+  T088 and T089 (after T085) and T090 (after T084) together, and T091 (after T086);
+  T092 and T093 after the screens; T094, then T095 → T096 (needs Maro's approval) → T097 → T098.
 
 ### Within a story
 
@@ -1877,10 +2257,15 @@ the MVP: it doesn't depend on Phases 3–4.
   - the delete endpoint (T062);
   - the documents endpoints on prod;
   - 006's application contract captured on prod.
+  - *As of 2026-11-29: the download and the delete are delivered on dev and captured; what is left
+    of them is switching the code (Phase 14). Still blocking: all `Documents/*` endpoints on prod,
+    006's prod contract, the iOS runs, and Maro's review of the new token-drawn limit states
+    (T097).*
   
   No switch hides My documents.
 - **Real requests** happen only in T062 (a new approval) and T071 (a new approval). The
-  2026-11-25 captures cover everything else.
+  2026-11-25 captures cover everything else. *2026-11-29: T062's captures are done; the only real
+  requests left are the device run T096 (a new approval, a new throwaway).*
 - **Commits**: only when Maro asks. Use Conventional Commits: `feat(applications): …`,
   `feat(documents): …`, `feat(apply): …`, `test(…)`, `docs(007): …`.
 - **Who implements**: tasks are implemented by Sonnet 5.5 sub-agents at high effort; Claude plans,

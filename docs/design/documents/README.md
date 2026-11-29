@@ -30,19 +30,30 @@ form). Every frame was built by Claude on 2026-11-25 from 4.1's file rows, 6.2's
 A.12's sheet and the design tokens. They are not Claude Design exports: review them, or redraw
 them in Claude Design.
 
+> **2026-11-29 (spec 007, Phase 14): up to 10 attachments, the real delete and download.** The
+> frames' groups and counters now stand: Passport "1 of 1", Attachments "{n} files". The sections
+> below were written on 2026-11-25 when the server kept one file per type; lines changed on
+> 2026-11-29 say so, and "As built" at the end has the current rules. Source files named there
+> that the code tasks (tasks.md Phase 14) will change are marked "to be updated by the code
+> tasks".
+
 ## Preview (D.15–D.19, added 2026-11-25)
 
 - A row in D.1 opens a full-screen preview: close (X) at the start, file name and type in the
   middle, delete at the end (opens D.8). The footer repeats type · date (no size: the server
   sends none); both types get Replace (D.3 for the type, then D.9).
+  *Changed 2026-11-29: the preview shows one file, by its own id. Only the passport's preview has
+  Replace (D.3, no D.9); an attachment's preview has delete only.*
 - D.15 images sit on an ink backdrop (#110C2D), fitted to the width, pinch to zoom. The passport
   in the frame is a drawn specimen, not a real document.
 - D.16 PDFs show page by page on the line colour (#ECEAF5), scrolling vertically, with a
   "1 / 2" page pill. D.17 while it opens, D.18 if it can't, D.19 offline (nothing is cached).
-- Preview needs the documents API to return the file. It does not yet: the app is built against
-  an assumed download (`GET Documents/file?type=`, the raw bytes), **PROVISIONAL**, and the
-  preview waits for the backend. PDFs are drawn by `pdfx`, approved in spec 007's plan. Nothing
-  is written to the phone beyond what the viewer needs while open (see "Privacy" below).
+- Preview needs the documents API to return the file. It did not on 2026-11-25: the app was built
+  against an assumed download (`GET Documents/file?type=`, the raw bytes), **PROVISIONAL**.
+  *Resolved 2026-11-29: the backend delivered `GET Documents/file/{id}` (the file's bytes by its
+  id; dev only, prod pending). The preview is no longer PROVISIONAL.* PDFs are drawn by `pdfx`,
+  approved in spec 007's plan. Nothing is written to the phone beyond what the viewer needs while
+  open (see "Privacy" below).
 
 ## Flow
 
@@ -50,15 +61,17 @@ Profile → My documents (D.14 → D.1) → Upload a document → type (D.2: Pas
 → source (D.3: take a photo, choose from photos, choose a file) → the file is checked on the
 phone (D.6 if it's not PDF/JPG/PNG or over 15 MB; D.7 if camera or photos access is off) → it
 uploads in the list (D.4: progress and cancel; D.5: failed, Retry) → it appears under its type.
-The trash button asks first (D.8). Uploading to a type that already has a file asks to replace it
-(D.9).
+The trash button asks first (D.8). Uploading a passport when one exists asks to replace it (D.9).
+*Changed 2026-11-29: an attachment upload adds a file (up to 10) and never asks; at 10, D.2's
+Attachment option is disabled with a note.*
 
 Notes
 - Entry: 1a's Profile (6.2) has a "My files" row; the app's Profile is still A.11, so D.14 adds
   a "My documents" row to it. Guests don't get the row (G.7).
-- D.1 groups by type: Passport and Attachment, **one file each** (see "As built"). Each row: file
-  type icon, name (ellipsised), kind · upload date, delete. Tapping a row opens its preview
-  (D.15–D.19).
+- D.1 groups by type: Passport (counter "1 of 1") and Attachments (counter "{n} files"), files
+  oldest first (see "As built"). Each row: file type icon, name (ellipsised), kind · upload date,
+  delete. Tapping a row opens its preview (D.15–D.19). *Changed 2026-11-29: was "Passport and
+  Attachment, one file each".*
 - D.2: tapping a type goes straight to D.3; D.3's title follows the type ("Add your passport" /
   "Add an attachment").
 - D.4: the upload keeps running while the app is open; the X cancels. The Upload button stays
@@ -66,11 +79,13 @@ Notes
 - D.6 copy for a wrong type: "That file type isn't supported" + "Choose a PDF, JPG or PNG".
 - D.7 is the same sheet for photos access ("Photos access is off"); "Open Settings" only where
   the app can open them, else the message alone.
-- D.9: the API keeps one file per type and an upload replaces it (spec 007 research R2), so D.9
-  now also asks "Replace your attachment?".
+- D.9: the API keeps one passport and an upload replaces it (spec 007 research R2), so D.9 asks
+  "Replace your passport?". *2026-11-25 added "Replace your attachment?"; withdrawn 2026-11-29
+  because an attachment upload now adds a file.*
 - D.13: documents aren't cached, so offline shows no list; upload and delete are disabled.
-- The documents endpoints are on the dev server only for now. No switch hides D.14's row (Maro,
-  2026-11-25): on prod it opens D.12 until the endpoints ship (a release blocker, CLAUDE.md §15).
+- The documents endpoints (upload, list, delete, download) are on the dev server only for now. No
+  switch hides D.14's row (Maro, 2026-11-25): on prod it opens D.12 until the endpoints ship (a
+  release blocker, CLAUDE.md §15).
 - Wording and digits as in the other folders: "Sign in", Western digits in both languages;
   file names, sizes, fees and programme names stay LTR inside Arabic (`<bdi dir="ltr">`).
   Dates are drawn as "12 October 2026" / "12 أكتوبر 2026"; the app formats them with `intl`.
@@ -84,28 +99,49 @@ Every screen is in `lib/features/documents/presentation/`; routes in `lib/app/ro
 
 | Frame | Drawn by |
 |---|---|
-| D.1 My documents | `pages/documents_page.dart` → `widgets/documents_list_view.dart`, `document_group.dart` (one group per type, rows are the shared `AppFileRow` in `lib/core/widgets/app_file_row.dart`), `document_meta.dart` (kind · date); state: `bloc/documents_cubit.dart` |
-| D.2 type picker | `widgets/document_type_sheet.dart` (over `AppPickerSheet`); flow: `bloc/upload_flow_cubit.dart`, `widgets/upload_flow_listener.dart` |
+| D.1 My documents | `pages/documents_page.dart` → `widgets/documents_list_view.dart`, `document_group.dart` (one group per type, rows are the shared `AppFileRow` in `lib/core/widgets/app_file_row.dart`), `document_meta.dart` (kind · date); state: `bloc/documents_cubit.dart`. **To be updated by the code tasks (Phase 14): the group counters ("1 of 1", "{n} files"), several attachment rows and the per-file delete** |
+| D.2 type picker | `widgets/document_type_sheet.dart` (over `AppPickerSheet`); flow: `bloc/upload_flow_cubit.dart`, `widgets/upload_flow_listener.dart`. **To be updated by the code tasks (Phase 14): the disabled Attachment option and its note at the limit** |
 | D.3 source picker | `widgets/document_source_sheet.dart` |
-| D.4 upload in progress, D.5 failed | `widgets/upload_row.dart` (`AppFileRow.uploading` / `.failed`) in `document_group.dart`; jobs live in `data/document_upload_store.dart`, so they outlive the page |
+| D.4 upload in progress, D.5 failed | `widgets/upload_row.dart` (`AppFileRow.uploading` / `.failed`) in `document_group.dart`; jobs live in `data/document_upload_store.dart`, so they outlive the page. **To be updated by the code tasks (Phase 14): jobs per file, and D.5's limit reason** |
 | D.6 file rejected | `widgets/file_rejected_banner.dart`, `file_size_text.dart` (above D.1 and D.10) |
 | D.7 camera or photos access off | `widgets/access_denied_sheet.dart` |
 | D.8 delete confirmation | `widgets/delete_document_sheet.dart` (from D.1's trash and the preview's) |
-| D.9 replace | `widgets/replace_document_sheet.dart` (passport and attachment wording) |
+| D.9 replace | `widgets/replace_document_sheet.dart` (passport and attachment wording; **to be updated by the code tasks (Phase 14): passport only**) |
 | D.10 empty, D.12 error, D.13 offline | `widgets/documents_status_view.dart` |
 | D.11 loading | `widgets/documents_skeleton.dart` |
 | D.14 Profile row | `widgets/documents_entry_row.dart`, fed by `bloc/documents_summary_cubit.dart`; placed in Profile by the app layer (`lib/app/router/tab_root_page.dart`) |
-| D.15 image, D.16 PDF | `pages/document_preview_page.dart` → `widgets/image_preview_view.dart`, `pdf_preview_view.dart`, `pdf_preview_document.dart`, `pdf_page_pill.dart`, `document_preview_bar.dart`, `document_preview_footer.dart`; state: `bloc/document_preview_cubit.dart` |
+| D.15 image, D.16 PDF | (**route `/documents/:id`**, `lib/app/router/documents_routes.dart`; to be updated by the code tasks (Phase 14)) `pages/document_preview_page.dart` → `widgets/image_preview_view.dart`, `pdf_preview_view.dart`, `pdf_preview_document.dart`, `pdf_page_pill.dart`, `document_preview_bar.dart`, `document_preview_footer.dart`; state: `bloc/document_preview_cubit.dart` |
 | D.17 opening | `widgets/document_preview_loading.dart` |
 | D.18 can't open, D.19 offline | `widgets/document_preview_message.dart` |
 | Review's documents notice (no frame) | `lib/features/apply/presentation/widgets/documents_needed_notice.dart` (see `../apply/` AP.9) |
 
 ### Rules the frames don't show
 
-- **One file per type.** The server keeps one Passport and one Attachment, and an upload
-  replaces that type's file, so the group labels are singular, there is no "1 of 1" / "2 files"
-  counter, and D.2 and D.9 treat Attachment like Passport. The frames draw many attachments; the
-  backend is asked for that (backend note #4).
+- ~~**One file per type.**~~ *(2026-11-25; replaced 2026-11-29, see the next bullets.)* The server
+  kept one Passport and one Attachment, so the group labels were singular, there was no
+  "1 of 1" / "2 files" counter, and D.2 and D.9 treated Attachment like Passport.
+- **Counters as in the frame (2026-11-29).** The **Passport** group has one file and the counter
+  "1 of 1" (the group is left out when there is no passport). The **Attachments** group (plural
+  label) lists the attachments oldest first, with the counter "{n} files" ("1 file" for one; Arabic
+  plural forms), and is left out when there are none. The counters count the listed files, not the
+  uploads running. Files with the same name are separate rows.
+- **Up to 10 attachments; the limit state is token-drawn (2026-11-29).** The server's list says
+  the maximum (10). When the attachments listed plus the attachment uploads running reach it, D.2's
+  **Attachment option is disabled with a short note** ("You can keep up to 10 attachments. Delete
+  one to add another."), built from `AppPickerItem` disabled with a `subLabel`; Passport stays
+  available. If the server still refuses an attachment (another phone, a race), D.5 shows a
+  **limit reason** ("You already have 10 attachments. Delete one to add another.") when the
+  reloaded list is full; that row has the close (X) only, **no Retry** (Maro, 2026-11-29).
+  Retry of any other failed attachment first reloads the list and, if the file is already on
+  the server, ends the upload as done instead of sending it twice (no new screen). No frame draws these two states: Maro approved drawing them from the
+  tokens on 2026-11-29; his review is pending.
+- **D.9 is for the passport only (2026-11-29).** An attachment upload adds a file and never asks;
+  "Replace your attachment?" and D.3's "combine your papers into one PDF" are gone.
+- **D.14's summary (2026-11-29)** is "Passport · {n} attachments", or what is missing ("Passport
+  missing", "No attachments", "Nothing uploaded yet").
+- **The preview and the trash work on one file (2026-11-29).** The preview's link names the file
+  (an id); Replace shows on the passport's preview only; deleting a file that is already gone
+  leaves the list with no error.
 - **15 MB, not 5 MB.** The privacy note (D.1), D.3 and D.6 say 15 MB. A photo is reduced on the
   phone to under 5 MB; a PDF is sent as it is. D.6 prints the refused size rounded up to one
   decimal ("15.1 MB" for 15 MB and one byte).
@@ -117,9 +153,10 @@ Every screen is in `lib/features/documents/presentation/`; routes in `lib/app/ro
 
 ### Departures from the frames (spec 007 plan, Complexity Tracking; for Maro's review)
 
-- **Token-drawn, no frame:** Review's documents notice; D.9's Attachment wording; D.5's close
-  (X); D.2's "Uploading…" row; D.18 without Try again; D.6 above D.10; the snackbar for an upload
-  refused offline.
+- **Token-drawn, no frame:** Review's documents notice; D.9's Attachment wording *(withdrawn
+  2026-11-29)*; D.5's close (X); D.2's "Uploading…" row *(the passport's only since 2026-11-29)*;
+  **D.2's disabled Attachment option with its note and D.5's limit reason (2026-11-29, review
+  pending)**; D.18 without Try again; D.6 above D.10; the snackbar for an upload refused offline.
 - **No dashed upload tile** (CLAUDE.md §8 expected one): D.1 and D.10 use the gradient "Upload a
   document" button, so `dotted_border` is not used.
 - **D.1 / D.10–D.13:** the title starts after the back arrow (the shared back bar); D.10 uses the
@@ -127,10 +164,12 @@ Every screen is in `lib/features/documents/presentation/`; routes in `lib/app/ro
   content sits a little higher than the frame.
 - **D.14:** no pink highlight border (read as the designer marking the new row); the summary is
   "Passport · Attachment" or which one is missing, not "2 attachments"; the row sits between the
-  account card and the Change password / Sign out card.
+  account card and the Change password / Sign out card. *Changed 2026-11-29: the summary counts
+  attachments, "Passport · {n} attachments" (see "Rules the frames don't show").*
 - **D.2 / D.3:** icons `idCard`, `paperclip`, `camera`, `image` and `folder` (the frame draws
   `images` and `folder-open`, not in the set) in a rounded-square tile with an end chevron; the
-  Attachment note is a second line of the sheet's message.
+  Attachment note is a second line of the sheet's message. *2026-11-29: the note no longer asks to
+  combine papers; it says to add one file at a time and the limit (copy in strings-for-review.md).*
 - **D.4 / D.5:** "Uploading… 62%" keeps the percent left to right in Arabic; at 100 % the bar
   sweeps and the label has no number. D.5's close X leaves less room, so long names are cut
   sooner.
@@ -140,11 +179,13 @@ Every screen is in `lib/features/documents/presentation/`; routes in `lib/app/ro
 - **D.8:** the gap between the name and the body is a line break, about 11 pt tighter than the
   frame. The preview's trash is drawn in every state and stays enabled offline (a tap gives the
   offline note); D.1's trash is disabled offline.
-- **D.9:** uses the type's own icon (ID card or paperclip).
+- **D.9:** uses the type's own icon (ID card or paperclip). *2026-11-29: passport only, so the ID
+  card.*
 - **D.15–D.19:** D.18 and D.19 are the shared empty state with a primary Try again, as on D.12;
   icons `circleAlert`, `cloudOff` and `file` (the frame's file-with-x isn't in the set); the PDF
   page pill is navy (the frame's light purple has no token); PDF pages have no shadow (no
-  elevation token); "Pinch to zoom" is text only; Replace is on both types; D.17's footer has no
+  elevation token); "Pinch to zoom" is text only; Replace is on both types *(2026-11-29: the
+  passport's only)*; D.17's footer has no
   size; D.19's offline bar is static.
 - **Pressed and focus:** a tapped stored row shows the repo's pressed overlay and focus ring, not
   a Material ripple.
@@ -154,5 +195,6 @@ Every screen is in `lib/features/documents/presentation/`; routes in `lib/app/ro
 - The preview's bytes live in memory only, and the screen is protected while it shows (Android
   `FLAG_SECURE`; on iOS a cover in the app switcher and while the screen is recorded).
 - File names, storage ids, sizes and content never reach a log or Sentry (research R16;
-  `test/features/documents/no_pii_in_logs_test.dart`).
+  `test/features/documents/no_pii_in_logs_test.dart`). *2026-11-29: this includes the download's
+  `Content-Disposition` header, which carries the file name.*
 - A picked file is copied to the pickers' cache and deleted when its job ends.

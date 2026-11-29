@@ -45,6 +45,8 @@ clarifications.)
   current one" ends the upload. From the preview's Replace button, D.9 is skipped (that tap already
   chose to replace) and D.3 opens. The old passport stays until the new upload finishes.
   *Extended 2026-11-25 (plan): the same applies to the Attachment, which also holds one file.*
+  *Changed 2026-11-29: D.9 asks for the passport only. An attachment upload adds a file and replaces
+  nothing (session 2026-11-29, below).*
 - Q: Can a student remove a failed upload's row (D.5) without retrying? → A: **Yes: a close (X)
   beside Retry** removes the row and its temporary copy, without confirmation (nothing was
   uploaded). D.5 gains the X; Maro reviews it with the other frames.
@@ -60,6 +62,10 @@ clarifications.)
   *Superseded 2026-11-25 (plan): with one file per type, the replace sheet (D.9) asks before every
   upload into a filled slot, so this check has nothing left to catch; no "Already uploaded" sheet
   is built (FR-018a).*
+  *2026-11-29: that reason no longer holds, because attachments now add files and the same name can
+  be uploaded twice (the server keeps both). No sheet is built. Maro decided on 2026-11-29 how to
+  avoid the duplicate after a lost reply: check the list before Retry (session 2026-11-29, below;
+  FR-018d).*
 
 ### Session 2026-11-25 (Maro, plan, after the dev-server captures)
 
@@ -74,6 +80,8 @@ application now needs both documents** (400 "Required documents missing").
   The backend note asks for many attachments; a later change lifts the limit if they add it.
   *This supersedes the clarify answer on "Already uploaded" (FR-018a): the replace sheet now asks
   before every upload into a filled slot, so a separate same-file check has nothing left to catch.*
+  *Superseded 2026-11-29 for the Attachment: the backend delivered many attachments; see session
+  2026-11-29. The Passport stays one file.*
 - Q: The server refuses an application until both documents are uploaded; spec 006's flow shows a
   generic "couldn't send". → A: **007 adds a documents step to applying** (User Story 10): before
   Review and on that refusal, a token-drawn notice asks the student to upload their passport and
@@ -82,6 +90,8 @@ application now needs both documents** (400 "Required documents missing").
   preview get the file? → A: **The backend is asked for an authenticated download**; the preview is
   built against it as PROVISIONAL and is a release blocker until it exists and is captured. The
   storage id is never used directly by the app.
+  *Resolved 2026-11-29: the backend delivered the download (it opens one file by its own
+  identifier). The preview is no longer PROVISIONAL. The storage id is still never used.*
 - Q: For "isn't mine", may one throwaway send an application and the other read it? → A: **Yes**
   (captured): another student's application answers exactly like a missing one, so MA.7 covers both.
 
@@ -91,6 +101,43 @@ application now needs both documents** (400 "Required documents missing").
   the iOS photo library gives generated names too, so "library photos keep their own names" can't
   be met. What are they called? → A: **Like camera photos**: `{type}-{YYYY-MM-DD}`, with `.png` for a
   PNG sent as it is and `.jpg` otherwise. Files keep their own names.
+
+### Session 2026-11-29 (Maro, after the backend's new documents replies)
+
+Captured on the dev server on 2026-11-27 and 2026-11-29 with throwaway students (research R1): each
+type now lists its **files, each with its own identifier**; the Passport is still one file (a new
+upload replaces it in place); the Attachment holds **up to 10 files** (the list says the maximum;
+the 11th is refused); one file can be **deleted** and one file can be **downloaded** by its
+identifier, and both answer "not found" for another student's file. The 2026-11-25 rule "one slot
+per type" is replaced for attachments.
+
+- Q: The frames draw several attachments (Passport "1 of 1", Attachments "2 files") and the server
+  now keeps up to 10. What does 007 build? → A: **Up to 10 attachments** (the maximum the server
+  sends; 10 when it sends none); **the passport stays one file, with Replace**. D.1 follows the
+  frame: a Passport group with "1 of 1" and an Attachments group with "{n} files", files oldest
+  first, each with its trash. This replaces "one slot each" (plan session, 2026-11-25) for the
+  Attachment, and removes the "Replace your attachment?" sheet and "combine your papers into one
+  PDF" from the copy.
+- Q: What happens at the limit? → A: **The Attachment option in D.2 is disabled, with a short note**
+  ("You can keep up to 10 attachments. Delete one to add another."), counting the attachments on the
+  account plus the attachment uploads running. If the server still refuses an attachment (another
+  phone, a race), the app refreshes the list and, if the account is full, D.5 shows a limit reason
+  instead of a generic failure; the app never reads the server's text. These two states have no
+  frame: **Maro approved drawing them from the design tokens (2026-11-29); his review is pending**
+  (plan, Complexity Tracking).
+- Q: D.14's summary and the preview and delete flows? → A: D.14 reads "Passport · {n} attachments"
+  (or what is missing); the preview and delete work **on one file** (Replace only on the passport);
+  a file that is already gone (deleted on another phone) leaves the list without an error. Both
+  endpoints are delivered on dev, so the preview and delete are no longer PROVISIONAL or waiting;
+  prod still has no documents endpoints (release blocker, unchanged).
+- Q: A reply lost after the server stored an attachment would make Retry add it twice (the server
+  keeps both). What does the app do? → A: **Check before Retry** (Maro, 2026-11-29): before an
+  attachment is sent again by Retry, the app reloads the list; if an attachment with the same file
+  name appears that was not in the list when the upload started, the upload counts as done and
+  nothing is sent a second time. No new screen and no question to the student. Passport retries are
+  unchanged (they replace).
+- Q: D.5's limit reason: Retry or not? → A: **No Retry** (Maro, 2026-11-29): the row shows the limit
+  reason and the close (X) only, because Retry would fail until a file is deleted.
 
 ### Resolved from the brief, the designs and the captured replies (2026-11-25)
 
@@ -116,8 +163,10 @@ application now needs both documents** (400 "Required documents missing").
 - **Documents are two slots**, Passport and Attachment, one file each (D.1; plan session above). A
   second file of a type asks to replace the first (D.9); the first stays until the new one has
   finished uploading.
-- **No file size in the list**: the server doesn't return it, so rows and the preview footer show
-  type · upload date. The file type comes from the name's ending; a name the app doesn't recognise
+  *Changed 2026-11-29: the Passport is one file and keeps this rule (D.9, Replace). The Attachment
+  holds up to 10 files and each upload adds one.*
+- **No file size in the list** (still true 2026-11-29: the new replies carry none): the server
+  doesn't return it, so rows and the preview footer show type · upload date. The file type comes from the name's ending; a name the app doesn't recognise
   (the server accepts any file) shows a plain file icon with no type.
 - **Wording**: "Sign in" everywhere; Western digits in both languages; file names, sizes and
   programme names stay left-to-right inside Arabic; dates are formatted in the active language
@@ -128,7 +177,8 @@ application now needs both documents** (400 "Required documents missing").
 The exports below are the source of truth for every screen in this spec. Where this spec and an
 export disagree on a visual value, the export wins, except where CLAUDE.md, accessibility rules or
 a decision above override it (the "5 MB" copy, the "Your details" section, every status
-element, the size in rows, and the Attachments group, which holds one file).
+element and the size in rows). *Changed 2026-11-29: the Attachments group is drawn as the frame has
+it, with several files and the counters "1 of 1" and "{n} files"; it is no longer a departure.*
 
 | Screen | Exports (EN and AR, 402 × 874) |
 | --- | --- |
@@ -149,7 +199,8 @@ element, the size in rows, and the Attachments group, which holds one file).
 | D.14 Profile · My documents row | `docs/design/documents/en/D14-profile-entry.png`, `ar/…` |
 | D.15 / D.16 Preview · image / PDF | `docs/design/documents/en/D15-preview-image.png`, `D16-preview-pdf.png`, `ar/…` |
 | D.17 / D.18 / D.19 Preview · opening / can't open / offline | `docs/design/documents/en/D17-preview-loading.png`, `D18-preview-error.png`, `D19-preview-offline.png`, `ar/…` |
-| Replace your attachment? (sheet) | D.9 with the Attachment wording (plan session, 2026-11-25) |
+| Replace your attachment? (sheet) | D.9 with the Attachment wording (plan session, 2026-11-25). **Withdrawn 2026-11-29**: an attachment upload adds a file and replaces nothing |
+| Attachment limit reached: D.2's disabled Attachment option with its note, and D.5's limit reason | No export: drawn from the design tokens and D.2 / D.5, approved by Maro to be drawn on 2026-11-29, his review pending (CLAUDE.md §8; plan, Complexity Tracking) |
 | Documents needed before applying (notice on Review) | No export: drawn from the design tokens and AP.9 / AP.11, for Maro's approval (CLAUDE.md §8; plan session, 2026-11-25) |
 | G.5 Applications · guest, G.7 Profile · guest | `docs/design/guest/` (spec 005, reused) |
 | AP.13 Sent (success) | `docs/design/apply/` (spec 006; its "Go to Applications" now opens MA.1) |
@@ -253,29 +304,38 @@ shows the new application first, with today's date.
 
 ### User Story 4 - See my documents (Priority: P1)
 
-Profile has a "My documents" row (D.14) with a short summary ("Passport · Attachment", or what is
-missing). It opens My documents (D.1): a Passport group and an Attachment group, one file each, each
-row with a file-type icon, the name (shortened with an ellipsis when long), type · upload date, and
-a delete button; the privacy note; and "Upload a document" at the bottom. Loading (D.11), empty
-(D.10), error (D.12) and offline (D.13) states show as drawn.
+Profile has a "My documents" row (D.14) with a short summary ("Passport · 3 attachments", or what
+is missing). It opens My documents (D.1): a **Passport** group with its one file (counter "1 of 1")
+and an **Attachments** group with every attachment (counter "{n} files"), oldest first. Each row
+has a file-type icon, the name (shortened with an ellipsis when long), type · upload date, and a
+delete button; the privacy note; and "Upload a document" at the bottom. Loading (D.11), empty
+(D.10), error (D.12) and offline (D.13) states show as drawn. *Changed 2026-11-29: several
+attachments and the counters, as the frame draws them (session 2026-11-29).*
 
 **Why this priority**: Students must see what the universities will receive before they can fix
 or complete it.
 
-**Independent Test**: With an account holding a passport and an attachment, open Profile: the row
-reads "Passport · Attachment". Open it: D.1 with both groups. With a new account: D.10. Offline:
-D.13 with upload and delete disabled.
+**Independent Test**: With an account holding a passport and three attachments, open Profile: the
+row reads "Passport · 3 attachments". Open it: D.1 with "Passport 1 of 1" and "Attachments 3
+files", the three attachments oldest first. With a new account: D.10. Offline: D.13 with upload
+and delete disabled.
 
 **Acceptance Scenarios**:
 
 1. **Given** a signed-in student on Profile, **Then** the "My documents" row shows, with the summary
    once the documents are known and without it while unknown.
-2. **Given** D.1, **Then** documents show as Passport then Attachment, one row each, with icon,
-   name, type · date (each part left out when unknown) and delete; a type with no file is left out.
+2. **Given** D.1, **Then** the Passport group shows first with "1 of 1", then the Attachments group
+   with "{n} files" ("1 file" for one); each file is one row with icon, name, type · date (each
+   part left out when unknown) and delete; a group with no file is left out; attachments appear
+   in the order the server lists them (oldest first), and files with the same name stay separate
+   rows.
 3. **Given** no documents, **Then** D.10 shows with an upload action.
 4. **Given** the list can't be loaded, **Then** D.12 shows with Try again; with no connection, D.13
    shows with Try again, and upload and delete are disabled.
 5. **Given** D.1, **When** the student pulls down, **Then** the list reloads.
+6. **Given** the student has a passport and no attachment (or the reverse), **Then** the Profile
+   summary names what is missing ("No attachments", "Passport missing"), and both missing reads
+   "Nothing uploaded yet".
 
 ---
 
@@ -284,25 +344,29 @@ D.13 with upload and delete disabled.
 The student taps "Upload a document", picks the type (D.2: Passport or Attachment), then the source
 (D.3: take a photo, choose from photos, choose a file). The file is checked on the phone: only PDF,
 JPG and PNG; PDFs up to 15 MB; photos and images are always reduced to under 5 MB while staying
-readable. A
-file that fails is rejected before anything is sent (D.6). Otherwise it uploads in the list under
-its type with progress and a cancel button (D.4); a failure shows Retry (D.5). When it finishes, it
-appears in the list as a normal row. If a file of that type already exists, D.9 asks before the
-source is chosen.
+readable. A file that fails is rejected before anything is sent (D.6). Otherwise it uploads in the
+list under its type with progress and a cancel button (D.4); a failure shows Retry (D.5). When it
+finishes, it appears in the list as a normal row. If a passport already exists, D.9 asks before the
+source is chosen. An attachment is **added** next to the others, up to the limit (10); several
+attachments can upload at the same time. At the limit, D.2's Attachment option is disabled with a
+note. *Changed 2026-11-29: several attachments, the limit, and D.9 for the passport only (session
+2026-11-29).*
 
 **Why this priority**: Universities need the student's documents; uploading from the phone is the
 core of My documents.
 
-**Independent Test**: Upload a PDF attachment from Files: progress, then a row. Take a photo of a
-passport: it uploads under 5 MB and shows under Passport. Choose a 20 MB PDF: D.6, nothing sent.
-Upload a second passport: D.9, Replace: the new one replaces the old once uploaded; the same for an
-attachment. Turn off the
-connection mid-upload: D.5; turn it on, Retry: it finishes.
+**Independent Test**: Upload a PDF attachment from Files: progress, then a row. Upload a second and
+a third attachment, one right after the other: both show progress at once, then three rows. Take a
+photo of a passport: it uploads under 5 MB and shows under Passport. Choose a 20 MB PDF: D.6,
+nothing sent. Upload a second passport: D.9, Replace: the new one replaces the old once uploaded.
+With 10 attachments, open the type picker: Attachment is disabled with its note; delete one: it is
+available again. Turn off the connection mid-upload: D.5; turn it on, Retry: it finishes.
 
 **Acceptance Scenarios**:
 
 1. **Given** D.1, **When** the student taps "Upload a document", **Then** D.2 opens; **When** they
-   tap a type, **Then** D.3 opens titled "Add your passport" or "Add an attachment".
+   tap a type, **Then** D.3 opens titled "Add your passport" or "Add an attachment" (for the
+   passport, after D.9 when one exists).
 2. **Given** D.3, **When** they pick a PDF, JPG or PNG within the limits, **Then** it starts
    uploading at once, shown under its type with the name, a progress bar with percent, and cancel.
 3. **Given** a photo or image (camera or library), **Then** it is reduced to under 5 MB before
@@ -319,34 +383,52 @@ connection mid-upload: D.5; turn it on, Retry: it finishes.
    same file uploads again; **When** they tap the failed row's close (X), **Then** the row goes,
    without confirmation, and nothing is kept on the phone.
 7. **Given** an upload finishes, **Then** the row becomes a normal document row (type, date) in its
-   group, and the Profile row's summary updates.
-8. **Given** a file of a type exists, **When** the student taps that type in D.2, **Then** D.9 asks
-   first ("Replace your passport?" / "Replace your attachment?"); **Replace** opens D.3, and once the
-   new file has uploaded the old one is gone from the list; **Keep the current one** closes the
-   sheet and nothing is sent.
-9. **Given** an upload of one type in progress, **When** the student taps "Upload a document" again,
-   **Then** D.2 shows that type as "Uploading…" and disabled, and the other type can start; each
-   file is sent once.
+   group (an attachment joins the end of the Attachments group), the group's counter updates, and
+   the Profile row's summary updates.
+8. **Given** a passport exists, **When** the student taps Passport in D.2, **Then** D.9 asks first
+   ("Replace your passport?"); **Replace** opens D.3, and once the new file has uploaded the old
+   one is gone from the list; **Keep the current one** closes the sheet and nothing is sent.
+   **Given** attachments exist, **When** they tap Attachment, **Then** D.3 opens directly: no
+   question, nothing is replaced.
+9. **Given** a passport upload in progress, **When** the student taps "Upload a document" again,
+   **Then** D.2 shows Passport as "Uploading…" and disabled, and Attachment stays available.
+   **Given** attachment uploads in progress and room left, **Then** Attachment stays available, and
+   each further file starts its own upload; each file is sent once.
+10. **Given** the attachments on the account plus the attachment uploads running reach the limit
+    (10), **When** the student opens D.2, **Then** Attachment is disabled with a short note that
+    says the limit and to delete one to add another, and Passport is unaffected; **When** they
+    delete an attachment, **Then** Attachment is available again.
+11. **Given** the server refuses an attachment because the account is full (another phone filled it,
+    or two uploads raced), **Then** the app reloads the list; **When** the list shows the limit
+    reached, **Then** the row shows D.5 with the limit reason ("You already have 10 attachments.
+    Delete one to add another.") and the close (X), with no Retry; **When** it doesn't, **Then** the
+    row shows the usual refused or failed reason. The reason comes from the reloaded list, never from the server's text.
+12. **Given** an attachment upload failed after the server had stored the file (the reply was
+    lost), **When** the student taps Retry, **Then** the app first reloads the list; **When** the
+    file is already there (same name, a new id), **Then** the row becomes a normal row and the
+    file is not sent again; **When** it isn't, **Then** Retry sends it again.
 
 ---
 
 ### User Story 6 - Open and preview a document (Priority: P2)
 
-Tapping a document row opens a full-screen preview: close at the start, the file name and type in
-the middle, delete at the end, and a footer with type · date and Replace.
-Images sit on a dark backdrop, fitted to the width, with pinch to zoom (D.15). PDFs show page by
-page, scrolling vertically, with a "{page} / {pages}" pill (D.16). D.17 shows while it opens, D.18 if
-it can't, D.19 with no connection.
+Tapping a document row opens a full-screen preview of **that file**: close at the start, the file
+name and type in the middle, delete at the end, and a footer with type · date (and Replace, for the
+passport only). Images sit on a dark backdrop, fitted to the width, with pinch to zoom (D.15). PDFs
+show page by page, scrolling vertically, with a "{page} / {pages}" pill (D.16). D.17 shows while it
+opens, D.18 if it can't, D.19 with no connection.
 
 **Why this priority**: Students need to check they uploaded the right, readable file; it's less
-urgent than uploading itself. It waits on the backend's download (PROVISIONAL until captured).
+urgent than uploading itself. The server's download of one file was delivered on 2026-11-29, so
+this story is no longer provisional (it was, until then).
 
-**Independent Test**: Tap a passport photo: D.15, pinch to zoom. Tap a 2-page PDF: D.16 with "1 /
-2", scroll: "2 / 2". Turn off the connection and tap a row: D.19. Close: back to D.1.
+**Independent Test**: Tap a passport photo: D.15, pinch to zoom. Tap a 2-page PDF attachment: D.16
+with "1 / 2", scroll: "2 / 2". Turn off the connection and tap a row: D.19. Close: back to D.1.
+Open the preview of one attachment among several: only that file shows.
 
 **Acceptance Scenarios**:
 
-1. **Given** D.1, **When** the student taps a row, **Then** D.17 shows and then the document's
+1. **Given** D.1, **When** the student taps a row, **Then** D.17 shows and then that file's
    preview (D.15 for an image, D.16 for a PDF).
 2. **Given** a PDF preview, **Then** the pill shows the current page and the page count as the
    student scrolls.
@@ -354,35 +436,51 @@ urgent than uploading itself. It waits on the backend's download (PROVISIONAL un
    such as a text file the server accepted), **Then** D.18 shows (with Try again unless the type
    can't be shown); with no connection, D.19 shows with Try again.
 4. **Given** a preview, **When** the student taps delete, **Then** D.8 asks first (User Story 7);
-   **When** they tap Replace, **Then** that type's D.3 opens directly (no D.9).
+   **When** they tap Replace (the passport's preview only), **Then** the passport's D.3 opens
+   directly (no D.9). An attachment's preview has no Replace.
 5. **Given** a preview is closed, **Then** nothing of the document stays on the phone.
 6. **Given** a preview is open, **When** the student takes a screenshot, records the screen or
    opens the app switcher, **Then** the document's contents don't appear (where the phone allows);
    **given** D.1, **Then** screenshots work as usual.
+7. **Given** the server says the file is gone (deleted on another phone), **Then** D.18 shows and
+   the list reloads, so the row goes; **given** a link to a preview of a file the student no
+   longer has (an old link), **Then** My documents opens instead.
 
 ---
 
 ### User Story 7 - Delete a document (Priority: P2)
 
-The trash button on a row or in the preview opens D.8. Confirming deletes the document: it leaves
-the list. If deleting fails, it stays and an error shows. With no connection, delete is disabled.
+The trash button on a row or in the preview opens D.8, which names **that file**. Confirming
+deletes that file only: it leaves the list and the group's counter drops. If deleting fails, it
+stays and an error shows. With no connection, delete is disabled. Deleting an attachment frees a
+place under the limit.
 
 **Why this priority**: Removing a wrong file matters, but students can work around it by uploading
-the right one; it also waits on the backend's delete endpoint.
+the right one. The server's delete (by the file's identifier) was delivered on 2026-11-27, so this
+story is no longer waiting on the backend.
 
-**Independent Test**: Delete the attachment, confirm: it leaves the list and doesn't come back on
-refresh. Cancel D.8: nothing changes. Make the delete fail: the row stays with an error.
+**Independent Test**: With three attachments, delete the second, confirm: the other two stay, the
+counter reads "2 files", and it doesn't come back on refresh. Delete the passport: its group goes
+and Profile reads "Passport missing". Cancel D.8: nothing changes. Make the delete fail: the row
+stays with an error.
 
 **Acceptance Scenarios**:
 
-1. **Given** a row or a preview, **When** the student taps delete, **Then** D.8 names the document
-   and asks to confirm.
-2. **Given** D.8, **When** they confirm, **Then** the document is deleted and leaves the list (and
-   the preview closes); **When** they cancel or dismiss, **Then** nothing changes.
-3. **Given** the server refuses or doesn't answer, **Then** the document stays and a localized error
+1. **Given** a row or a preview, **When** the student taps delete, **Then** D.8 names that file and
+   asks to confirm.
+2. **Given** D.8, **When** they confirm, **Then** that file is deleted and leaves the list (and the
+   preview closes), and the others stay; **When** they cancel or dismiss, **Then** nothing changes.
+3. **Given** the server refuses or doesn't answer, **Then** the file stays and a localized error
    shows.
 4. **Given** no connection, **Then** delete is disabled or shows the offline message, and nothing
    changes.
+5. **Given** a passport replacement is uploading, **Then** the passport's trash is disabled until
+   it ends; **given** attachment uploads are running, **Then** an attachment's trash is not
+   affected by them.
+6. **Given** the server says the file is already gone (deleted on another phone), **Then** it
+   leaves the list as if the delete had worked, with no error.
+7. **Given** a delete is running for a file, **When** the student taps its trash again, **Then**
+   nothing is sent twice.
 
 ---
 
@@ -417,8 +515,8 @@ camera access on in Settings, come back, Take a photo: the camera opens.
 ### User Story 9 - Guests (Priority: P3)
 
 A guest's Applications tab shows G.5 with Sign in and Create an account. Their Profile tab is G.7,
-with no "My documents" row. Opening an application or My documents directly as a guest asks them to
-sign in; after signing in they land where they were going.
+with no "My documents" row. Opening an application, My documents or a document's preview directly as
+a guest asks them to sign in; after signing in they land where they were going.
 
 **Why this priority**: Guest browsing exists since spec 003; this only keeps it consistent.
 
@@ -442,6 +540,8 @@ When a student reaches Review in the apply flow (spec 006) without both, Review 
 place of sending: "Upload your passport and an attachment first", naming what is missing, with "Go
 to My documents". Their selection and form are kept; after uploading, they come back (through the
 selection bar) and send. The same notice shows if the server refuses a send for missing documents.
+"Both" means a passport and at least one attachment (since 2026-11-29 a student may keep several
+attachments; one is enough to apply).
 
 **Why this priority**: Without it, every first-time applicant on the server's current rules hits a
 generic "couldn't send" with no way forward.
@@ -476,13 +576,26 @@ through the selection bar to Review: no notice, Send works. With the documents c
 - **Switching to another app during an upload**: the upload continues while the phone allows it. If
   the phone stops it, the row shows D.5 with Retry when the student comes back; it is never lost
   silently and never sent twice.
-- **Never twice by accident**: double taps on a source, Retry, Replace or Upload act once; a type
-  being uploaded can't be chosen again until its upload ends; a file is sent again only by Retry
-  after a failure. A retry after a lost reply only replaces that type's file again, so the account
-  never ends up with two copies.
+- **Never twice by accident**: double taps on a source, Retry, Replace or Upload act once; the
+  passport can't be chosen again until its upload ends; a file is sent again only by Retry after a
+  failure. A retry after a lost reply only replaces the passport again, so the account never ends
+  up with two passports. *Changed 2026-11-29: the server replaces only the passport. An attachment
+  sent again would be added again, so Retry of an attachment first reloads the list and, if the
+  file is already there (same name, an id not in the list when the upload started), counts the
+  upload as done instead of sending it again (Maro, 2026-11-29; FR-018d).*
 - **Cancel at the last moment**: if the server already stored the file when cancel is tapped, the
   document appears in the list on the next load; the app doesn't hide it.
-- **Replacing a document fails or is cancelled**: the old file of that type stays.
+- **Replacing the passport fails or is cancelled**: the old passport stays.
+- **Limit reached** (10 attachments, or the maximum the server says): D.2's Attachment option is
+  disabled with its note, counting the attachments on the account and the attachment uploads
+  running; deleting one frees a place. A file already being prepared when the limit is reached
+  still ends in the server's decision (see the next two lines).
+- **Another phone**: documents added or deleted on another phone show after the next load of the
+  list; until then the phone's count may be stale. An attachment the server refuses for the limit
+  reloads the list and shows the limit reason when the account is full (User Story 5 #11).
+- **A deleted file opened from an old link**, or a preview or delete of a file already gone: the
+  preview link goes back to My documents; a file the server no longer has leaves the list with no
+  error (User Stories 6 #7 and 7 #6).
 - **The session expires** on these screens or during an upload: the spec 003 flow runs (sign in
   again with "session expired"); uploads in progress stop and are dropped; after signing in as the
   same student they can upload again. A different account never sees the previous student's
@@ -500,7 +613,8 @@ through the selection bar to Review: no notice, Send works. With the documents c
   wording; nothing is sent. Only a PDF over 15 MB gets D.6's "too big" wording.
 - **The server rejects an upload** (its size limit, an unknown type value): the row shows a
   localized failure, never the server's text.
-- **Two uploads at once**: one per type at most; each has its own row, progress and cancel.
+- **Two uploads at once**: one passport upload at a time; any number of attachment uploads at once
+  (within the limit); each has its own row, progress and cancel. *Changed 2026-11-29.*
 - **A file the server holds that the app can't show** (another type, uploaded elsewhere): its row
   shows the name with a plain file icon; its preview shows D.18 without Try again.
 - **Slow uploads**: a 15 MB file can take tens of seconds on the server's side after it is sent;
@@ -540,12 +654,16 @@ through the selection bar to Review: no notice, Send works. With the documents c
 **My documents**
 
 - **FR-010**: Profile MUST show a "My documents" row for signed-in students (D.14) with the summary
-  of their documents when known ("Passport · Attachment", or which is missing); it MUST open D.1.
-  There is no switch that hides it.
-- **FR-011**: D.1 MUST list the student's documents from the server: at most one Passport and one
-  Attachment, each row with file-type icon (a plain icon for an unrecognised type), name
-  (ellipsised), type · upload date (each left out when unknown) and delete, plus the privacy note
-  and "Upload a document".
+  of their documents when known ("Passport · {n} attachments", or which is missing: "Passport
+  missing", "No attachments", "Nothing uploaded yet"); it MUST open D.1. There is no switch that
+  hides it. *Changed 2026-11-29 (the summary counts attachments).*
+- **FR-011**: D.1 MUST list the student's documents from the server in two groups: **Passport**
+  (at most one file, counter "1 of 1") and **Attachments** (up to the server's maximum, 10 when it
+  sends none; counter "{n} files"), files in the order the server lists them (oldest first, same
+  names kept as separate rows), a group with no file left out. Each row has a file-type icon (a
+  plain icon for an unrecognised type), name (ellipsised), type · upload date (each left out when
+  unknown) and delete; D.1 also has the privacy note and "Upload a document". *Changed
+  2026-11-29 (groups, counters, several files).*
 - **FR-012**: D.1 MUST have loading (D.11), empty (D.10), error (D.12) and offline (D.13) states, the
   last two with Try again, and pull to refresh.
 
@@ -565,22 +683,42 @@ through the selection bar to Review: no notice, Send works. With the documents c
   `{type}-{YYYY-MM-DD}` in English (`passport-…`, `attachment-…`) whatever the app language, ending
   in `.png` for a PNG sent as it is and `.jpg` otherwise, with `-2`, `-3` … added when the student
   already has a document of that name. Files picked from Files MUST keep their own names; a file
-  turned into a JPG keeps its name with the `.jpg` ending.
+  turned into a JPG keeps its name with the `.jpg` ending. *Clarified 2026-11-29: "already has a
+  document of that name" covers every attachment listed and every upload running, since several
+  attachments can now be taken on the same day.*
 - **FR-016**: An upload MUST show its row under its type with the name, progress (percent) and
   cancel (D.4). Cancel MUST stop it and remove the row. A failure MUST show D.5's localized message
   with Retry, which sends the same file again, and a close (X) that removes the failed row without
   confirmation. A finished upload MUST become a normal row.
-- **FR-017**: Uploads MUST keep running while the app is open, whichever screen the student is on,
+- **FR-017**: Uploads (several at once for attachments) MUST keep running while the app is open, whichever screen the student is on,
   and while the app is in the background for as long as the phone allows; an upload the phone stops
   MUST show D.5 with Retry. Uploads MUST stop when the app closes, the student signs out, or the
   session expires. Each file MUST be sent once per choice or Retry; repeated taps MUST act once.
-- **FR-018**: With a file of a type on the account, tapping that type in D.2 MUST ask first (D.9,
-  with the type's wording), before the source; the preview's Replace MUST skip D.9 and open D.3.
-  The old file MUST stay until the new one has uploaded and then MUST no longer be listed; a
-  cancelled or failed replace MUST leave the old one.
-- **FR-018a**: *Superseded on 2026-11-25 (plan): with one file per type, FR-018's replace sheet asks
-  before every upload into a filled slot.* While a type is uploading, D.2 MUST show it as
-  "Uploading…" and disabled; the other type stays available.
+- **FR-018**: With a passport on the account, tapping Passport in D.2 MUST ask first (D.9,
+  "Replace your passport?"), before the source; the passport preview's Replace MUST skip D.9 and
+  open D.3. The old passport MUST stay until the new one has uploaded and then MUST no longer be
+  listed; a cancelled or failed replace MUST leave the old one. An attachment upload MUST add a
+  file and MUST NOT ask, nor replace anything. *Changed 2026-11-29 (was: for either type).*
+- **FR-018a**: *Rewritten 2026-11-29 (was: a type uploading is disabled in D.2).* While a passport
+  upload runs, D.2 MUST show Passport as "Uploading…" and disabled. Attachment stays available
+  while there is room under the limit, and several attachment uploads MAY run at once.
+- **FR-018b**: *New 2026-11-29.* When the attachments on the account plus the attachment uploads
+  running reach the maximum (the number the server's list says; 10 when it says none), D.2 MUST show
+  Attachment disabled with a short note that names the limit and says to delete one to add another;
+  Passport MUST stay available. The state and its note have no frame: token-drawn (CLAUDE.md §8),
+  Maro approved it on 2026-11-29 and reviews it with the other frames.
+- **FR-018c**: *New 2026-11-29.* If the server refuses an attachment upload (another phone filled
+  the account, or two uploads raced), the app MUST reload the list. If the attachments then reach
+  the maximum, the failed row (D.5) MUST give the limit reason ("You already have 10 attachments.
+  Delete one to add another."); otherwise it MUST give the usual refused or failed reason. The app
+  MUST decide from the reloaded list and MUST NOT read the server's message. That failed row
+  (the limit reason) MUST show the close (X) only, with **no Retry** (Maro, 2026-11-29).
+- **FR-018d**: *New 2026-11-29.* Before an attachment is sent again by Retry, the app MUST reload
+  the list. If it holds an attachment with the same file name whose id was not in the list when
+  that upload started, the upload MUST be treated as done (the row becomes a normal row, the job
+  ends) and nothing MUST be sent again. Otherwise Retry sends as usual. This adds no screen.
+  Passport retries are unchanged (they replace). If the reload fails (no connection, server error),
+  Retry follows its usual failure.
 - **FR-019**: With no connection, upload MUST be blocked with the offline message.
 - **FR-020**: Temporary copies made to check, reduce or convert a file MUST be deleted when its
   upload finishes, is cancelled, or its failed row is closed (or the app closes); nothing of a document is kept on the phone.
@@ -590,8 +728,12 @@ through the selection bar to Review: no notice, Send works. With the documents c
 - **FR-021**: A document row MUST open a full-screen preview (D.15 for images, fitted with pinch to
   zoom; D.16 for PDFs, page by page with the page pill), with close, name and type, delete, and the
   footer (type · date; Replace). It MUST show D.17 while opening, D.18 with Try again when it can't
-  open (without Try again for a type the app can't show), and D.19 with no connection. Until the
-  backend's download exists and is captured, the preview is PROVISIONAL.
+  open (without Try again for a type the app can't show), and D.19 with no connection. The preview
+  MUST show one file, named by its own identifier in the link, and Replace MUST show on the
+  passport's preview only. A link to a preview of a file the student no longer has MUST open My
+  documents instead; a file the server says is gone MUST show D.18 and reload the list. *Changed
+  2026-11-29: the server's download of one file is delivered, so the preview is no longer
+  PROVISIONAL.*
 - **FR-022**: The preview MUST NOT keep the document on the phone after it closes.
 - **FR-022a**: While a preview is open, the app MUST block screenshots and screen recording, and
   MUST hide the preview's contents from the app switcher; where the phone doesn't allow blocking a
@@ -600,13 +742,18 @@ through the selection bar to Review: no notice, Send works. With the documents c
 
 **Deleting**
 
-- **FR-023**: Delete (row or preview) MUST ask first (D.8). On confirm, the document MUST be deleted
-  on the server and leave the list; on failure it MUST stay with a localized error; with no
-  connection, delete MUST be blocked with the offline message.
+- **FR-023**: Delete (row or preview) MUST ask first (D.8, naming the file). On confirm, that file
+  MUST be deleted on the server (by its identifier) and leave the list, the others staying; on
+  failure it MUST stay with a localized error; with no connection, delete MUST be blocked with the
+  offline message. A file the server says is already gone MUST leave the list with no error. The
+  passport's delete MUST be disabled while its replacement uploads; an attachment's delete MUST NOT
+  be affected by other uploads; a delete in progress MUST NOT be sent twice. *Changed 2026-11-29
+  (per file; was per type and waiting for the backend).*
 
 **Documents before applying**
 
-- **FR-023a**: When Review opens for a signed-in student, the app MUST check their documents. Only a
+- **FR-023a**: When Review opens for a signed-in student, the app MUST check their documents ("complete" =
+  a passport and at least one attachment, as the server says). Only a
   confirmed "incomplete" answer MUST show the notice (User Story 10) and make Send unavailable; a
   failed check (no connection, server error, or a server with no documents service) MUST NOT block
   Review or Send.
@@ -627,8 +774,8 @@ through the selection bar to Review: no notice, Send works. With the documents c
 **Guests, session and shared rules**
 
 - **FR-026**: Guests MUST see G.5 on Applications and G.7 (without "My documents") on Profile.
-  Opening an application or My documents directly as a guest MUST ask them to sign in and then open
-  it for the signed-in account.
+  Opening an application, My documents or a document's preview directly as a guest MUST ask them to
+  sign in and then open it for the signed-in account.
 - **FR-027**: A session that expires on these screens or during an upload MUST follow spec 003's
   flow; another account MUST never see the previous student's applications, documents or uploads.
 - **FR-028**: Every screen MUST match its frame in English and Arabic (right to left) at text scale
@@ -645,13 +792,17 @@ through the selection bar to Review: no notice, Send works. With the documents c
   status.
 - **Application details sent**: the name and phone sent with one application; shown only when the
   server returns them for that application.
-- **Document**: the file in one of the student's two slots (Passport, Attachment): its type, name,
-  file type (from the name: PDF, JPG, PNG, or unknown), upload date, and a way to fetch its contents
-  for the preview (PROVISIONAL). No size.
-- **Documents status**: whether both slots are filled ("complete"), used by Profile's summary and
-  the apply flow's documents step.
+- **Document**: one file the student uploaded: its own **identifier**, its type (Passport or
+  Attachment), name, file type (from the name: PDF, JPG, PNG, or unknown), upload date, and a way to
+  fetch its contents for the preview by that identifier. No size. *Changed 2026-11-29 (identifier;
+  one per file, not one per slot).*
+- **Documents status**: the passport (none or one), the attachments (a list, oldest first, up to the
+  **maximum** the server says), and whether the student is "complete" (a passport and at least one
+  attachment), used by Profile's summary and the apply flow's documents step.
 - **Upload**: a file the student chose, while it is checked, reduced and sent: its type, name,
-  progress and state (uploading, failed, done, cancelled). Lives on the phone while the app is open.
+  progress and state (uploading, failed, done, cancelled). There is one per file: one passport
+  upload at most, and several attachment uploads at once. Lives on the phone while the app is
+  open. *Changed 2026-11-29 (was one per type).*
 
 ## Success Criteria *(mandatory)*
 
@@ -667,9 +818,12 @@ through the selection bar to Review: no notice, Send works. With the documents c
 - **SC-004**: 100% of camera and library photos are sent under 5 MB, and a counsellor can read a
   passport's data page in each test upload; no PDF over 15 MB is sent.
 - **SC-005**: 100% of wrong-type and too-big files, and every refused permission, are stopped on the
-  phone before any data is sent.
+  phone before any data is sent; so is every attachment beyond the limit that the phone knows of
+  (2026-11-29).
 - **SC-006**: In 100% of cancel, failure-then-Retry and leave-the-screen tests, each file ends up on
-  the server at most once per choice.
+  the server at most once per choice. *2026-11-29: for attachments, a reply lost after the server
+  stored the file is covered by the check before Retry (FR-018d). The remaining exception is a
+  cancel at the last moment (Edge Cases), after which the student may see the file listed.*
 - **SC-007**: Every loading, empty, error, offline, not-found and guest state in this spec can be
   reached and matches its frame in English and Arabic.
 - **SC-008**: No file name, document content, application detail, name or phone appears in any log
@@ -678,6 +832,9 @@ through the selection bar to Review: no notice, Send works. With the documents c
 - **SC-010**: In 100% of test runs, a student without both documents reaches Review and sees the
   notice instead of a generic failure, and after uploading both sends successfully; when the check
   fails, sending is never blocked by the app.
+- **SC-011** (2026-11-29): A student can keep 10 attachments listed and open or delete any one of
+  them; the 11th is stopped on the phone with a note, and when another phone made the account full,
+  the student sees the limit reason and never the server's text, in 100% of test runs.
 
 ## Assumptions
 
@@ -690,8 +847,12 @@ through the selection bar to Review: no notice, Send works. With the documents c
   plan question, and the backend note asks for a time zone.
 - My documents lists only the student's own documents (the documents endpoint is per student); the
   documents aren't tied to an application.
-- With one Attachment, a student with several supporting papers combines them into one PDF; D.3's
-  Attachment wording says so (copy for Maro's review).
+- *Removed 2026-11-29:* "With one Attachment, a student combines several papers into one PDF".
+  A student may keep up to 10 attachments, one file each; D.3's Attachment wording no longer asks
+  to combine them (copy for Maro's review).
+- The maximum number of attachments comes with the documents list (10 on dev); when a list doesn't
+  carry it, the app uses 10. Attachments are listed oldest first, as the server sends them, and
+  two files with the same name are two attachments (2026-11-29).
 - A failed upload stays in the list with Retry and close (X) while the app is open, and is
   forgotten when the app closes.
 - The note on MA.2 ("A counsellor calls you within two working days…") is the design's copy, the
@@ -709,23 +870,25 @@ through the selection bar to Review: no notice, Send works. With the documents c
     uploads (passport JPG/PNG, attachment PDF/PNG, a replace of each, a text file, lower-case and
     unknown and missing type values, 14 MB and 16 MB PDFs, without a session); a send refused for
     missing documents and one accepted.
-  - Delete: the endpoint the backend is adding; success, unknown id, another account's id (with
-    approval), without a session. Until it exists and is captured, deleting (User Story 7, D.8) is
+  - **Captured 2026-11-27 and 2026-11-29** (research R1): the new upload and list replies (each
+    type with its files and identifiers; up to 10 attachments; the 11th refused), deleting one
+    file (own, already deleted, another student's, without a session), and downloading one file
+    (PDF, JPG, PNG; another student's and a deleted one; without a session).
+  - Delete: delivered by the backend (dev since 2026-11-27); no longer PROVISIONAL.
+  - Fetching a document's contents for the preview: delivered (dev since 2026-11-29); no longer
     PROVISIONAL.
-  - Fetching a document's contents for the preview: success, an empty slot, without a session,
-    once the backend's download exists (PROVISIONAL until then).
-- **The delete endpoint** is being added by the backend during this spec (Maro, 2026-11-25). If it
-  isn't on dev when its tasks come up, they wait.
-- **Replacing**: the server replaces a type's file on upload (captured), so no delete is needed to
-  replace.
-- **The download** for the preview is asked of the backend (plan session); until it exists, the
-  preview is PROVISIONAL and blocks release.
+- **The delete endpoint** was added by the backend during this spec (Maro, 2026-11-25); it is on
+  dev since 2026-11-27. *Prod still has no documents endpoints.*
+- **Replacing**: the server replaces the **passport** on upload (captured), so no delete is needed
+  to replace it. An attachment upload adds a file (2026-11-29).
+- **The download** for the preview was asked of the backend (plan session) and delivered on dev on
+  2026-11-29. It blocks release only until prod serves it too (below).
 - **Documents before applying**: the dev server requires both documents before an application is
   sent (captured 2026-11-25). Whether prod will is asked in the backend note; spec 006's apply flow
   is affected on dev until User Story 10 is built, and 006's remaining checks (T084, iOS) wait for
   it (Maro, 2026-11-25).
-- **Prod**: the documents endpoints aren't on prod. 007 can't ship to the stores until prod serves
-  them and they are captured there (no switch; Clarifications). Spec 006's prod blocker (the new
+- **Prod**: the documents endpoints (upload, list, delete, download) aren't on prod. 007 can't ship
+  to the stores until prod serves them and they are captured there (no switch; Clarifications). Spec 006's prod blocker (the new
   application contract on prod) also covers My applications.
 - **CLAUDE.md v1.16** (approved by Maro and applied 2026-11-25; `.specify/memory/constitution.md`
   regenerated as 1.16.0; a status-only §15 edit the same day lists the requested download and the
@@ -735,16 +898,23 @@ through the selection bar to Review: no notice, Send works. With the documents c
   - §1 product and V1 scope, and §15 row 007: drop "status" and the status dropdowns; list the
     applications list, application by id, and the documents endpoints; add the prod documents
     release blocker.
-- **Backend note** (Maro forwards it to the backend team): per-application details sent (name, phone, country), a time zone on dates, the
-  delete endpoint, the server's upload limit and passport rule, and a document download for the
-  preview.
+  - *2026-11-29, status only (stays v1.16, approved by Maro): §15 row 007 names the delete and the
+    download of one file, which dev serves since 2026-11-27 and 2026-11-29, and its blocker says
+    what is left: switching the code to dev's new upload and list replies, the delete and the
+    download (this spec's Phase 14), and prod.*
+- **Backend note** (Maro forwards it to the backend team): per-application details sent (name,
+  phone, country), a time zone on dates, the server's upload limit and passport rule, and prod's
+  documents endpoints. *2026-11-29: the delete, the download and several attachments are delivered
+  on dev (backend-note.md).*
 - **Plan-level decisions for Maro** (raised in the plan, not here): any new package (for example a
   PDF viewer, opening the app's settings, image reduction), and keeping uploads running across
   screens, which may need app-wide state beyond the two global blocs CLAUDE.md allows.
 - **Frame review**: Maro reviews the Claude-drawn MA and D frames, with the "15 MB" copy, the
-  removed "Your details", status and size elements, the single-file Attachment group, D.5's added
-  close (X), D.9's Attachment wording, and the token-drawn documents notice on Review, before
-  release.
+  removed "Your details", status and size elements, D.5's added close (X), and the token-drawn
+  documents notice on Review, before release. *Changed 2026-11-29: the single-file Attachment group
+  and D.9's Attachment wording are gone; the new token-drawn parts for his review are D.2's
+  disabled Attachment option with its note and D.5's limit reason, the counters, D.14's new
+  summary and D.3's new Attachment wording (strings-for-review.md, section of 2026-11-29).*
 - **Specs 002–006**: the tab shell, guest states (G.5, G.7), App* components (including the upload
   tile and file row, added here), the catalogue's university details and data, the sign-in return
   path and AP.13 are reused. This branch is stacked on `006-apply-saved-compare` (PR #7, open).

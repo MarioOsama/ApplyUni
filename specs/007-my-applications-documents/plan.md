@@ -4,13 +4,23 @@
 
 **Input**: Feature specification from `specs/007-my-applications-documents/spec.md`
 
+**Updated 2026-11-29** (Maro: up to 10 attachments; the backend delivered the delete and the
+download): Summary, Technical Context, Constitution Check, Complexity Tracking and the PROVISIONAL
+table carry dated notes below; the work is tasks.md Phase 14. Text from 2026-11-25 that the new
+contract replaces stays, with a dated line saying so (research R1, R2, R7, R9, R13, R15, R17).
+
 ## Summary
 
 Signed-in students see the applications they sent (newest first, with details and a not-found
-state) and manage their two documents, a **Passport** and an **Attachment**: upload from the
+state) and manage their documents, **one Passport and up to 10 Attachments**: upload from the
 camera, photos or files (checked and reduced on the phone), see them, preview them, delete them.
 Applying (spec 006) gains a documents step, because the server now refuses an application until
-both documents are uploaded.
+a passport and at least one attachment are uploaded.
+
+*Changed 2026-11-29: the text above said "their two documents, a Passport and an Attachment". The
+backend now keeps a list of files per type with an identifier each, so the Attachment holds up to
+10 files (the server's `maxAttachments`) and the Passport stays one file (a new upload replaces it
+in place).*
 
 Approach:
 
@@ -19,16 +29,26 @@ Approach:
   other; apply imports the documents domain for its documents step (research R5, R14).
 - **Uploads live in `DocumentUploadStore`**, an app-lifetime lazy singleton with a stream (one job
   per type), read by route-scoped cubits, cleared through `UserDataCleaner`. Still two global
-  blocs (R7).
+  blocs (R7). *Changed 2026-11-29: one job per **file** (a job id), not per type: one passport job
+  at most and several attachment jobs, counted against the limit (R7).*
 - **On the phone**: content check by magic bytes; PDFs ≤ 15 MB as they are; images reduced under
   5 MB (never below 2200 px), HEIC/WebP → JPG; camera and photo-library photos named
   `{type}-{date}.jpg` (`.png` for a library PNG sent as it is; FR-015a amended 2026-11-25) (R6).
 - **Preview** in memory: images in an `InteractiveViewer`, PDFs with `pdfx`; screenshots and
   recording blocked by own native code (R9, R10). **PROVISIONAL** until the backend's download
-  exists.
+  exists. *Resolved 2026-11-29: `GET Documents/file/{id}` is on dev and captured; the preview reads
+  one file by its id (R9).*
 - **Delete** UI and domain now; data layer once the backend's endpoint is captured (R15).
+  *Delivered 2026-11-27/29: `DELETE Documents/{id}`, by file id (R15).*
 - **Routes**: `/applications/:id`, `/documents`, `/documents/:type`; Profile's row through a slot;
   a core notifier, fired by apply after a send, marks the applications list stale (R12, R13).
+  *Changed 2026-11-29: the preview route is `/documents/:id`, a file id (R13).*
+
+**Captured on 2026-11-27 and 2026-11-29** on the dev server (research R1, throwaways #24-#29): the
+new upload and `mine` replies (a list of files per type, `maxAttachments: 10`), the delete by file
+id, the download by file id, the limit (the 11th attachment refused), and the cross-student and
+deleted-id 404s. Raw files stay outside the repo in `~/Projects/apply_uni/api-captures/2026-11-27/`
+and `2026-11-29/`.
 
 **Captured on 2026-11-25** on the dev server (research R1): 29 requests with two throwaway students
 (Maro's approvals: "New throwaway, up to 12 uploads", "2nd throwaway + 1 send", "A sends 1, B reads
@@ -38,10 +58,12 @@ it"): 11 uploads, 2 sends (1 application created), no deletes. Redacted log:
 **Plan-time answers from Maro (2026-11-25)**, recorded in the spec (Session "plan"):
 
 - the server keeps **one file per type**: build one Passport and one Attachment, replace with a
-  sheet; ask the backend for many attachments;
+  sheet; ask the backend for many attachments; *(superseded 2026-11-29, Maro: up to 10
+  attachments, the passport stays one file with Replace; the backend delivered the list.)*
 - the server **refuses applications without both documents**: 007 adds a documents step to
   applying (User Story 10);
 - **no download** exists: ask the backend; the preview is PROVISIONAL and blocks release;
+  *(resolved 2026-11-29: delivered, `Documents/file/{id}`.)*
 - packages approved: `image_picker`, `file_picker`, `flutter_image_compress`, `pdfx`; screen
   privacy as own native code; no permission package.
 
@@ -71,6 +93,12 @@ pickers' cache, deleted when their job ends.
 
 **Project Type**: mobile app (Flutter), feature-first Clean Architecture.
 
+**Updates 2026-11-29**: no new package. The limit state and its note use existing components
+(`AppPickerItem` with `enabled: false` and a `subLabel`, T011; `AppBanner` for D.5's row). The new
+`Content-Disposition` header on the download carries a file name, so the logging interceptor and
+Sentry scrubbing must drop it (R16). Counts in Scale/Scope below: 2 token-drawn states more (D.2's
+limit row, D.5's limit reason), about 10 strings changed or added (strings-for-review.md).
+
 **Performance Goals**: MA.1 in ≤ 3 s after the server's first reply (SC-001); camera photo to
 listed passport < 1 min (SC-003); image reduction < 3 s for a 12 MP photo (native); uploads of up
 to 15 MB complete on a 1 Mbps uplink (R8; send 300 s, receive 90 s, approved).
@@ -92,10 +120,14 @@ redactor); ~70 new strings.
 - [x] `spec.md` has no packages, classes or paths.
 - [x] Nothing guessed: every used reply captured (R1); the download and the delete are
       **PROVISIONAL / waiting** (below), each a release blocker.
+      *2026-11-29: both are captured on dev (R1); the code is switched to them in Phase 14, and
+      only prod remains a blocker.*
 - [x] **Endpoints**: `Application/mine`, `Application/{id}`, `Documents/upload`, `Documents/mine`,
       the coming delete and the requested download (`Documents/file`, PROVISIONAL) are in §15 row
       007 (status-only edit, Maro, 2026-11-25); 005's catalogue reuse (`Universities`,
-      `programs/{id}`) too.
+      `programs/{id}`) too. *Updated 2026-11-29 (status-only edit, Maro; CLAUDE.md §15 row 007
+      now names `DELETE Documents/{id}` and `Documents/file/{id}`). `Data/file/{id}` is not the
+      download and is never used (back-office).*
 - [x] Registration untouched.
 
 **Stack & dependencies**
@@ -127,7 +159,8 @@ redactor); ~70 new strings.
 - [x] **Timeouts**: default except `Documents/upload` (send 300 s, receive 90 s; §5 named-endpoint
       rule; R8), approved by Maro 2026-11-25 (Complexity Tracking).
 - [x] Uploads: PDF/JPG/PNG by content, PDFs ≤ 15 MB, images < 5 MB, progress, cancel, retry;
-      delete confirmed first.
+      delete confirmed first. *2026-11-29: up to 10 attachments, checked on the phone (server
+      count + running uploads) and by the server's 400 (R7a).*
 
 **Security & privacy**
 
@@ -140,7 +173,8 @@ redactor); ~70 new strings.
 
 **UI & localization**
 
-- [x] Frames linked in the spec; token-drawn parts approved (Complexity Tracking).
+- [x] Frames linked in the spec; token-drawn parts approved (Complexity Tracking). *2026-11-29:
+      the limit state is token-drawn; Maro approved drawing it, his review is pending.*
 - [x] MA.1, MA.2, D.1, the preview: loading, empty, error, offline.
 - [x] Tokens and `core/widgets/`; new `AppFileRow` (contracts/shared-components.md).
 - [x] ARB EN + AR; file names LTR; directional layouts; `intl` dates; Western digits.
@@ -184,6 +218,7 @@ lib/
     router/
       app_routes.dart                         # applicationDetails, documents, documentPreview
       app_router.dart                         # /documents, /documents/:type (root)
+                                              # 2026-11-29: /documents/:id (a file id; R13)
       applications_routes.dart                # /applications/:id (new)
       documents_routes.dart                   # new
       tab_root_page.dart                      # Applications → ApplicationsPage; Profile slot
@@ -204,6 +239,7 @@ lib/
       data/{datasources,models,repositories,document_upload_store.dart,file_preparer.dart}
       domain/{entities,repositories,usecases}       # status, pick, start/retry/cancel/dismiss,
                                                     # watch, content (PROVISIONAL), delete
+                                                    # 2026-11-29: content and delete go by file id; not PROVISIONAL
       presentation/{bloc,pages,widgets}             # D.1–D.19, Profile row
     apply/
       domain/entities/apply_outcome.dart            # + DocumentsMissing
@@ -243,17 +279,31 @@ their edges; `core/` gains files only in existing folders.
    return.
 7. **Preview (US6, P2, PROVISIONAL)**: `getBytes` data source on the placeholder path, preview
    cubit, D.15–D.19, pdfx (with the cache-file check), screen privacy on/off, Replace.
+   *(2026-11-29: the path is `Documents/file/{id}`, no longer a placeholder; Phase 14.)*
 8. **Delete (US7, P2, waits)**: D.8, use case, cubit flow with fakes now; data source, fixtures
-   and capture once the endpoint exists (new approval).
+   and capture once the endpoint exists (new approval). *(2026-11-29: delivered; Phase 14.)*
 9. **Guests and session (US9)**: guest deep links, expiry during upload, sign-out cleanup tests.
 10. **Checks**: router tests, `strings-for-review.md`, quickstart scenarios on the emulator (EN/AR,
     1.3, 360 × 640), Maro's frame review, docs (design READMEs: one attachment, 15 MB, no size),
     CLAUDE.md §15 row 007 → 🟡 at the PR; ✅ only once the release blockers clear and Maro
     approves.
+11. **Up to 10 attachments, the real delete and download (2026-11-29, tasks.md Phase 14)**:
+    fixtures rebuilt from the captures; DTOs, entities and mappers for `files[]`, `id`,
+    `maxAttachments`; data source and repository for upload, `mine`, delete by id and download by
+    id; the upload store per job with the limit check; cubits; D.1 groups and counters, D.2's limit
+    row, D.5's limit reason, D.9 for the passport only, D.14's summary; the preview route
+    `/documents/:id`; privacy for `Content-Disposition`; strings; dev previews; checks; a device
+    run on dev; Maro's review; PR #8 body and the §15 status.
 
 ## Open questions for Maro
 
-None open. Answered 2026-11-25 (plan):
+**Open (2026-11-29): none.** Answered 2026-11-29 (Maro): up to 10 attachments, the passport stays
+one file with Replace; the limit state is drawn from the design tokens (his review pending);
+**an attachment Retry first reloads the list and counts the upload as done if the same file name
+appears with an id not seen when the upload started** (no new screen; FR-018d, R7a); **D.5's limit
+reason has no Retry**, only the close (X).
+
+None other open. Answered 2026-11-25 (plan):
 
 - Upload timeouts for `Documents/upload`: **send 300 s, receive 90 s** (approved).
 - The requested download: **use it as PROVISIONAL, and §15 lists it** (status-only edit applied;
@@ -270,15 +320,16 @@ None open. Answered 2026-11-25 (plan):
 | **`flutter_image_compress ^2.5.1`** | Images from any source must be reduced under 5 MB and HEIC/WebP turned into JPG; Flutter can't encode JPEG, and the pure-Dart `image` takes seconds per 12 MP photo and has no HEIC. fluttercandies.com, 150 pts, ~1.2M dl/30 d, July 2026 | Maro, 2026-11-25 (plan) |
 | **`pdfx ^2.11.0`** | PDF preview (D.16): renders pages with the phone's own engine (PdfRenderer / PDFKit) from bytes, no bundled engine. 150 pts, ~530k dl/30 d, Aug 2026. Alternative `pdfrx` bundles PDFium (bigger app) | Maro, 2026-11-25 (plan) |
 | **Own native code for screen privacy** (Kotlin `FLAG_SECURE`, Swift cover + capture events) | FR-022a; Maro preferred it to `no_screenshot` | Maro, 2026-11-25 (plan): "Own small native code" |
-| **One file per type** (frames draw many attachments) | The server keeps one per type (R2); the backend is asked for many | Maro, 2026-11-25 (plan): "One slot each, ask backend for many" |
+| **One file per type** (frames draw many attachments) | The server keeps one per type (R2); the backend is asked for many | Maro, 2026-11-25 (plan): "One slot each, ask backend for many". **Superseded 2026-11-29 for the Attachment** (up to 10, as the frames draw; the Passport stays one file); this row is kept as history |
 | **Documents step in spec 006's apply flow** (new outcome, Review notice, recheck), built in 007 | The server refuses applications without both documents (R3) | Maro, 2026-11-25 (plan): "007 adds a documents step" |
-| **PROVISIONAL preview** against a requested download | No download exists (R9) | Maro, 2026-11-25 (plan): "Ask backend for a download" |
-| **Delete without a data layer until the endpoint exists** | The endpoint is being added (R15) | Maro, 2026-11-25 (specify) |
-| **Token-drawn parts**: Review's documents notice; D.9's Attachment wording; D.5's close (X); D.2's "Uploading…" row; D.18 without Try again | The spec needs them; no frame draws them | §8 v1.12 (token frames, Maro reviews): Maro, 2026-11-25 (clarify, plan) |
+| **PROVISIONAL preview** against a requested download | No download exists (R9) | Maro, 2026-11-25 (plan): "Ask backend for a download". **Resolved 2026-11-29**: `GET Documents/file/{id}` is on dev and captured; no longer PROVISIONAL (still a release blocker for prod) |
+| **Delete without a data layer until the endpoint exists** | The endpoint is being added (R15) | Maro, 2026-11-25 (specify). **Resolved 2026-11-27/29**: `DELETE Documents/{id}` is on dev and captured (Phase 14 finishes T062) |
+| **Token-drawn parts**: Review's documents notice; D.9's Attachment wording; D.5's close (X); D.2's "Uploading…" row; D.18 without Try again | The spec needs them; no frame draws them | §8 v1.12 (token frames, Maro reviews): Maro, 2026-11-25 (clarify, plan). *D.9's Attachment wording withdrawn 2026-11-29; D.2's "Uploading…" row is now the passport's only* |
+| **Token-drawn attachment limit state** (2026-11-29): D.2's disabled Attachment option with a short note ("You can keep up to 10 attachments. Delete one to add another."), and D.5's limit reason ("You already have 10 attachments. Delete one to add another.") | With up to 10 attachments the student needs to know why Attachment can't be chosen and what to do; no frame draws it. Built from existing components (`AppPickerItem` disabled with a `subLabel`; D.5's row), the tokens, and D.2 / D.5 | §8 v1.12: Maro approved drawing it from the tokens on 2026-11-29; **his review of the drawn states and strings is pending** (tasks.md Phase 14; strings-for-review.md) |
 | **Frames drawn by Claude**, not Claude Design: all MA and D frames | Built for this spec on 2026-11-25 | §8 v1.12: Maro reviews them before release |
-| **Departures from the frames**: 15 MB copy; no size in rows or footer; Attachment holds one file; "Your details" hidden; no status; no dashed upload tile (§8 expected one; no frame draws it) | Spec clarifications and captures | Maro, 2026-11-25 (specify, clarify, plan) |
+| **Departures from the frames**: 15 MB copy; no size in rows or footer; Attachment holds one file; "Your details" hidden; no status; no dashed upload tile (§8 expected one; no frame draws it) | Spec clarifications and captures | Maro, 2026-11-25 (specify, clarify, plan). *"Attachment holds one file" ended 2026-11-29: D.1 now follows the frame's groups and counters* |
 | **Upload timeouts for `Documents/upload`**: send 300 s, receive 90 s (§5 named endpoint) | 14 MB took 25.8 s on dev, mostly after sending; 120 s send needs ~1 Mbps for 15 MB (R8) | Maro, 2026-11-25 (plan): "send 300 s, receive 90 s" |
-| **Requested download used as PROVISIONAL**, listed in §15 row 007 | The preview's only source (R9) | Maro, 2026-11-25 (plan): "record it and edit §15" (CLAUDE.md status-only change, same day) |
+| **Requested download used as PROVISIONAL**, listed in §15 row 007 | The preview's only source (R9) | Maro, 2026-11-25 (plan): "record it and edit §15" (CLAUDE.md status-only change, same day). **Resolved 2026-11-29** by `Documents/file/{id}` (§15 status-only edit, same day) |
 
 No other violations.
 
@@ -286,9 +337,10 @@ No other violations.
 
 | Item | Why | Handling |
 |---|---|---|
-| **Download** (`Documents/file?type=`) | Not on the server (backend note #1) | Built with fakes; data source on the placeholder; recaptured and renamed when it exists; **blocks release** |
-| **Delete** | Not on the server yet (backend note #2) | UI and domain now; data source after capture (new approval); **blocks release** |
+| **Download** (`Documents/file?type=`) | Not on the server (backend note #1) | Built with fakes; data source on the placeholder; recaptured and renamed when it exists; **blocks release**. **Resolved 2026-11-29**: `GET Documents/file/{id}` captured on dev; Phase 14 replaces the placeholder and removes the PROVISIONAL marks. Prod only remains |
+| **Delete** | Not on the server yet (backend note #2) | UI and domain now; data source after capture (new approval); **blocks release**. **Resolved 2026-11-27/29**: `DELETE Documents/{id}` captured on dev; Phase 14 builds the data layer (T062's work). Prod only remains |
 | **Documents on prod** | `Documents/*` dev only (CLAUDE.md §15) | **Blocks release**; no switch |
 | **006's apply contract on prod** | §15 006 blocker | Also covers My applications |
 | `createdDate` without offset | Server time zone unknown | Day as written; backend note #9 |
-| Many attachments | Server keeps one | One slot; backend note #4; a later change if the backend adds it |
+| Many attachments | Server keeps one | One slot; backend note #4; a later change if the backend adds it. **Delivered 2026-11-27**: up to 10 (`maxAttachments`); Phase 14 builds them |
+| Duplicate attachment after a lost reply | The server keeps two copies (2026-11-29) | **Decided 2026-11-29 (Maro)**: check the list before an attachment Retry (FR-018d, R7a); built in Phase 14 (T082) |

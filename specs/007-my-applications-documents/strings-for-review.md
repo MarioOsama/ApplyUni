@@ -28,6 +28,71 @@ inside Arabic (the app isolates them). Dates arrive already formatted in the act
 only. The no-break space before each " · " is kept on purpose (a wrapped line never starts with
 the dot), as in 006.
 
+## 2026-11-29: strings for several attachments (for Maro's review)
+
+Up to 10 attachments, the limit and D.14's new summary change or add the strings below. They are
+**proposals for Maro's review**: the English follows the frames' tone, the Arabic is proposed by
+Claude and must be checked by a native reader. The code tasks (tasks.md Phase 14) add them to
+`lib/l10n/app_en.arb` and `app_ar.arb`; the final key names are theirs to settle, and this list
+is then updated with the real keys. Nothing in this section is in the ARB files yet. The earlier
+sections keep the 2026-11-25 text and are marked where this section replaces a row.
+
+How plurals are written: ICU plurals. English uses `=1` and `other`. Arabic uses the CLDR
+categories `zero`, `one`, `two`, `few` (3-10), `many` (11-99) and `other` (100+); the existing
+007 keys use `=1`/`=2`/`few`/`many`/`other`, and either style works as long as the file is
+consistent. Counts and `{max}` use Western digits in both languages. `{max}` is the server's
+maximum (10 on dev); `{count}` is a number of files.
+
+### Added
+
+| Key (proposed) | English | Arabic (proposed) | Where |
+|---|---|---|---|
+| `documentsAttachmentsGroup` | Attachments | المرفقات | D.1, the Attachments group's label (plural; the frame's). The Passport group keeps `documentsPassport`; `documentsAttachment` ("Attachment") stays as the type's name in D.2, D.3's title, D.16 and the preview |
+| `documentsFilesCount` | `{count, plural, =1{1 file} other{{count} files}}` | `{count, plural, zero{لا ملفات} one{ملف واحد} two{ملفان} few{{count} ملفات} many{{count} ملفاً} other{{count} ملف}}` | D.1, the Attachments group's counter ("2 files" in the frame; the Arabic frame draws "ملفان") |
+| `documentsGroupCountOf` | `{count} of {max}` | `{count} من {max}` | D.1, the Passport group's counter, "1 of 1" (the frame's; Arabic frame "1 من 1") |
+| `documentsAttachmentLimitNote` | You can keep up to `{max, plural, =1{1 attachment} other{{max} attachments}}`. Delete one to add another. | يمكنك الاحتفاظ بما يصل إلى `{max, plural, zero{لا مرفقات} one{مرفق واحد} two{مرفقين} few{{max} مرفقات} many{{max} مرفقاً} other{{max} مرفق}}`. احذف مرفقاً لإضافة آخر. | D.2, the disabled Attachment option's note (the row's `subLabel`). **Token-drawn, no frame** |
+| `documentsFailedAttachmentLimit` | You already have `{max, plural, =1{1 attachment} other{{max} attachments}}`. Delete one to add another. | لديك بالفعل `{max, plural, zero{لا مرفقات} one{مرفق واحد} two{مرفقان} few{{max} مرفقات} many{{max} مرفقاً} other{{max} مرفق}}`. احذف مرفقاً لإضافة آخر. | D.5, the failed row's limit reason, after a refused upload and a full list. **Token-drawn, no frame** |
+| `documentsSummaryPassportAttachments` | Passport · `{count, plural, =1{1 attachment} other{{count} attachments}}` | جواز السفر · `{count, plural, zero{لا مرفقات} one{مرفق واحد} two{مرفقان} few{{count} مرفقات} many{{count} مرفقاً} other{{count} مرفق}}` | D.14, Profile's row when a passport and at least one attachment exist (the no-break space before " · " is kept) |
+
+### Changed
+
+| Key | Was (2026-11-25) | Now (English / Arabic proposed) | Where and why |
+|---|---|---|---|
+| `documentsAttachmentNote` | One file. Several papers? Combine them into one PDF. / ملف واحد. لديك عدة أوراق؟ ادمجها في ملف PDF واحد. | Add one file at a time. You can keep up to `{max, plural, =1{1 attachment} other{{max} attachments}}`. / أضف ملفاً واحداً في كل مرة. يمكنك الاحتفاظ بما يصل إلى `{max, plural, zero{لا مرفقات} one{مرفق واحد} two{مرفقين} few{{max} مرفقات} many{{max} مرفقاً} other{{max} مرفق}}`. | D.3, Attachment's second line: no "combine" (the spec's assumption is removed); it now says how many a student may keep |
+| `documentsSummaryNoAttachment` | Attachment missing / ينقصك المرفق | No attachments / لا توجد مرفقات | D.14, a passport and no attachment (decision: "No attachments") |
+| `documentsSummaryBoth` | Passport · Attachment / جواز السفر · مرفق | **Replaced** by `documentsSummaryPassportAttachments` above (remove the old key) | D.14 |
+| `documentsAttachment` (description only) | "One file only, so it is singular." | Same text (Attachment / مرفق); the key's description is reworded: it is the type's name, not the group label | D.2, D.3, D.16, the preview |
+| `documentsUploading` (description only) | D.2's "Uploading…" for either type | Same text (Uploading… / جارٍ الرفع…); only Passport shows it now (Attachment stays available until the limit) | D.2 |
+
+### Unchanged (checked 2026-11-29)
+
+`documentsPassport`, `documentsSummaryNoPassport` (Passport missing / ينقصك جواز السفر),
+`documentsSummaryNone` (Nothing uploaded yet / لم يُرفع شيء بعد), `documentsAddAttachmentTitle`,
+`documentsAttachmentHint` ("Certificates, transcripts and any other supporting file."),
+`documentsPassportHint`, `documentsReplacePassportTitle` / `…Body` (D.9, passport), the D.5
+reasons, D.6, D.7, D.8 (names the file), the privacy note and `applyDocumentsMissing*` (the
+Review notice: "an attachment" still means at least one).
+
+### Removed
+
+| Key | English / Arabic | Why |
+|---|---|---|
+| `documentsReplaceAttachmentTitle` | Replace your attachment? / استبدال المرفق؟ | D.9 is for the passport only: an attachment upload adds a file and replaces nothing |
+| `documentsReplaceAttachmentBody` *(removed 2026-11-29)* | You can keep one attachment. The new one replaces {name} once it's uploaded. / يمكنك الاحتفاظ بمرفق واحد. سيحل الجديد محل {name} بعد رفعه. | Same |
+| `documentsSummaryBoth` | (see Changed) | Replaced |
+
+### Wording calls for Maro
+
+- **D.14 with attachments only** reads "Passport missing" (as before); with a passport only, "No
+  attachments"; with neither, "Nothing uploaded yet". Only the passport-only line changed.
+- **The counter "1 of 1"** appears only when a passport exists (a missing group isn't drawn).
+  The attachments counter says how many files, not "n of 10": the limit is told by D.2's note.
+- **D.5's limit reason** is shown with the close (X) only and **no Retry** (Maro, 2026-11-29):
+  Retry would fail until a file is deleted. No new string for the check before an attachment
+  Retry: it adds no screen.
+- **No new string** for the preview, D.8 or the trash: they name the file already
+  (`documentsOpenLabel`, `documentsDeleteLabel`).
+
 ## New copy, no frame
 
 | Key | English | Arabic | Where |
@@ -38,7 +103,7 @@ the dot), as in 006.
 | `applicationsDetailLoading` | Loading this application | جارٍ تحميل هذا الطلب | MA.2 (semantics, while it loads; added in T030) |
 | `documentsUploading` | Uploading… | جارٍ الرفع… | D.2 (D.4 draws it in the row) |
 | `documentsAddAttachmentTitle` | Add an attachment | أضف مرفقاً | D.3's title for Attachment (the README gives the wording; the frame draws Passport's) |
-| `documentsAttachmentNote` | One file. Several papers? Combine them into one PDF. | ملف واحد. لديك عدة أوراق؟ ادمجها في ملف PDF واحد. | D.3, Attachment |
+| `documentsAttachmentNote` *(changed 2026-11-29, see the section above)* | One file. Several papers? Combine them into one PDF. | ملف واحد. لديك عدة أوراق؟ ادمجها في ملف PDF واحد. | D.3, Attachment |
 | `documentsSourceCameraAttachmentHint` | Lay the page flat in good light. | ضع الصفحة مسطّحة في إضاءة جيدة. | D.3, Attachment |
 | `documentsFailedTimeout` | Upload failed. It took too long. Try again. | فشل الرفع. استغرق وقتاً طويلاً. حاول مجدداً. | D.5 |
 | `documentsFailedTooLarge` | Upload failed. This file is too big. | فشل الرفع. هذا الملف كبير جداً. | D.5 |
@@ -52,10 +117,10 @@ the dot), as in 006.
 | `documentsPhotosOffPassportBody` | To choose a photo of your passport, allow photos access for Apply Uni in Settings. You can also take a photo or choose a file instead. | لاختيار صورة لجواز سفرك، اسمح لتطبيق Apply Uni بالوصول إلى الصور من الإعدادات. ويمكنك بدلاً من ذلك التقاط صورة أو اختيار ملف. | D.7, photos variant |
 | `documentsPhotosOffAttachmentBody` | To choose a photo of a document, allow photos access for Apply Uni in Settings. You can also take a photo or choose a file instead. | لاختيار صورة لمستند، اسمح لتطبيق Apply Uni بالوصول إلى الصور من الإعدادات. ويمكنك بدلاً من ذلك التقاط صورة أو اختيار ملف. | D.7, photos variant, Attachment |
 | `documentsDeleteFailed` | Couldn’t delete this document. Try again. | تعذّر حذف هذا المستند. حاول مجدداً. | after D.8, on D.1 |
-| `documentsReplaceAttachmentTitle` | Replace your attachment? | استبدال المرفق؟ | D.9, Attachment |
+| `documentsReplaceAttachmentTitle` *(removed 2026-11-29)* | Replace your attachment? | استبدال المرفق؟ | D.9, Attachment |
 | `documentsReplaceAttachmentBody` | You can keep one attachment. The new one replaces {name} once it’s uploaded. | يمكنك الاحتفاظ بمرفق واحد. سيحل الجديد محل {name} بعد رفعه. | D.9, Attachment |
 | `documentsSummaryNoPassport` | Passport missing | ينقصك جواز السفر | D.14 |
-| `documentsSummaryNoAttachment` | Attachment missing | ينقصك المرفق | D.14 |
+| `documentsSummaryNoAttachment` *(changed 2026-11-29)* | Attachment missing | ينقصك المرفق | D.14 |
 | `documentsSummaryNone` | Nothing uploaded yet | لم يُرفع شيء بعد | D.14 |
 | `documentsPreviewCannotShowTitle` | We can’t show this file here | لا يمكننا عرض هذا الملف هنا | D.18, no Try again |
 | `documentsPreviewCannotShowBody` | It’s still saved in your documents. It just can’t be previewed. | ما زال محفوظاً في مستنداتك، لكن لا يمكن معاينته. | D.18, no Try again |
@@ -81,13 +146,13 @@ the dot), as in 006.
 
 | Key | English | Arabic | Where and what changed |
 |---|---|---|---|
-| `documentsAttachment` | Attachment | مرفق | D.1, D.2, D.16 (D.1's frame says 'Attachments' with a file count; the app has one attachment) |
+| `documentsAttachment` | Attachment | مرفق | D.1, D.2, D.16 (D.1's frame says 'Attachments' with a file count; the app has one attachment). *2026-11-29: D.1 now uses the frame's plural group label (new key above); this key is the type's name* *2026-11-29: D.1 now uses the frame's plural group label (new key in the section above); this key is the type's name.* |
 | `documentsPrivacyNote` | Only you and your counsellor see these. They go to the universities you apply to. PDF, JPG or PNG, up to 15 MB each. | لا يراها إلا أنت ومستشارك، وتصل إلى الجامعات التي تتقدّم إليها. PDF أو JPG أو PNG، حتى 15 MB لكل ملف. | D.1 (frame says 5 MB) |
 | `documentsFormatsHint` | PDF, JPG or PNG, up to 15 MB each. | PDF أو JPG أو PNG، حتى 15 MB لكل ملف. | D.10 (frame says 5 MB) |
 | `documentsRowMeta` | {kind} · {date} | {kind} · {date} | D.1 (frame also shows the size) |
 | `documentsSourceHint` | PDF, JPG or PNG, up to 15 MB. Photos are made smaller automatically. | PDF أو JPG أو PNG، حتى 15 MB. تُصغَّر الصور تلقائياً. | D.3 (frame says 5 MB) |
 | `documentsRejectedBigBody` | {name} is {size}. Choose a PDF, JPG or PNG up to 15 MB. Nothing was uploaded. | {name} حجمه {size}. اختر ملف PDF أو JPG أو PNG حتى 15 MB. لم يُرفع شيء. | D.6 (frame says 5 MB) |
-| `documentsSummaryBoth` | Passport · Attachment | جواز السفر · مرفق | D.14 (frame says '2 attachments') |
+| `documentsSummaryBoth` *(replaced 2026-11-29)* | Passport · Attachment | جواز السفر · مرفق | D.14 (frame says '2 attachments') |
 | `documentsPreviewFooter` | {type} · {meta} | {type} · {meta} | D.15-D.17 (frame also shows the size) |
 
 ## Wording calls

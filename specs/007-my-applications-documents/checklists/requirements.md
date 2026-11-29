@@ -53,3 +53,12 @@
 - Deviations from the frames, by decision: "5 MB" copy → "15 MB"; MA.2's "Your details" hidden
   until the server returns per-application details; no status elements; no size; the Attachment
   group holds one file.
+- Fourth pass (2026-11-29, after Maro's decision on up to 10 attachments and the backend's delivered
+  delete and download): the spec briefly carried one `[NEEDS CLARIFICATION]` (a duplicate attachment
+  after a reply lost in transit). Maro answered the same day (check the list before an attachment
+  Retry, FR-018d; D.5's limit reason has no Retry), so **no markers remain again** and the item
+  "No [NEEDS CLARIFICATION] markers remain" passes. Everything else was re-checked: the new stories, FRs (FR-018a to
+  FR-018c, FR-023), entities and SC-011 are testable; the spec names no path, class or package
+  (the delete and the download appear only as "the delete" and "the download of one file", with
+  paths kept in plan, research and contracts); "Scope is clearly bounded" still holds. The
+  "Success criteria are technology-agnostic" and "no implementation details" items still pass.

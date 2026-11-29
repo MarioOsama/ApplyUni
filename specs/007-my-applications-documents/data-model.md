@@ -46,19 +46,24 @@ errors).
 
 ## 2. Documents (`features/documents/`)
 
+**Updated 2026-11-29** (research R1a, R2 2026-11-29, R7a): a document has an `id`; the status holds a
+passport and a list of attachments with a maximum; uploads are per job, not per type; delete and
+preview go by file id. Cells changed on that date say so; the names below are the plan's, and the
+code tasks (tasks.md Phase 14) settle the exact Dart names.
+
 ### 2.1 Entities
 
 | Entity | Fields | Notes |
 |---|---|---|
 | `DocumentType` (enum) | `passport`, `attachment` | Wire values `Passport` / `Attachment` (server ignores case). Unknown `type` strings in a reply are skipped, never a crash |
 | `FileKind` (enum) | `pdf`, `jpg`, `png`, `unknown` | From the name's ending in lists; from magic bytes for picked files and preview bytes |
-| `StoredDocument` | `type: DocumentType`, `fileName: String`, `kind: FileKind`, `uploadedOn: DateTime?` | One filled slot. No size, no storage id in the entity |
-| `DocumentsStatus` | `passport: StoredDocument?`, `attachment: StoredDocument?`, `complete: bool` | `complete` from the server; `missing` = the null slots |
+| `StoredDocument` | `id: int` (2026-11-29), `type: DocumentType`, `fileName: String`, `kind: FileKind`, `uploadedOn: DateTime?` | One file. No size, no storage id in the entity. Was "one filled slot"; the `id` is the server's file id, used for delete, download and the preview route. `toString` never prints `fileName` |
+| `DocumentsStatus` | `passport: StoredDocument?`, `attachments: List<StoredDocument>` (oldest first, as sent), `maxAttachments: int` (10 when the reply has none), `complete: bool` (2026-11-29; was `attachment: StoredDocument?`) | `complete` from the server (a passport and at least one attachment); `missing` = `passport` if null, `attachment` if the list is empty (so apply's `Set<DocumentType>` keeps working); `of(id)` finds a file by id; `attachmentsFull` = `attachments.length >= maxAttachments` |
 | `DocumentContent` | `kind: FileKind`, `bytes: Uint8List` | Preview only; never persisted. PROVISIONAL source (R9) |
 | `PickedFile` | `name: String`, `bytes length`, `kind: FileKind`, `path: String` (temp) | After the content check and reduction |
-| `UploadJob` | `type`, `fileName`, `progress: double?`, `state: UploadJobState` | One per type at most |
+| `UploadJob` | `id` (a job id, 2026-11-29), `type`, `fileName`, `progress: double?`, `state: UploadJobState`, `attachmentIdsAtStart: Set<int>` (attachment jobs only; empty for the passport; 2026-11-29) | **One per file** (2026-11-29; was one per type): at most one passport job; any number of attachment jobs. `attachmentIdsAtStart` is the ids of the attachments listed when the upload started, so Retry can tell a file that arrived while the reply was lost (R7a). It holds ids only, never names; the entity's `toString` prints none of it |
 | `UploadJobState` (sealed) | `preparing` · `uploading` · `done` · `failed(UploadFailure)` · `cancelled` | `failed` keeps the file for Retry |
-| `UploadFailure` (enum) | `network`, `timeout`, `tooLarge`, `server`, `sessionExpired` | Maps to D.5's localized line; `sessionExpired` drops the job |
+| `UploadFailure` (enum) | `network`, `timeout`, `tooLarge`, `server`, `attachmentLimit` (2026-11-29), `sessionExpired` | Maps to D.5's localized line; `sessionExpired` drops the job. `attachmentLimit` is set only after a 400 on an attachment upload **and** a refreshed status with `attachmentsFull` (R7a); the server's text is never read |
 | `FileRejection` (sealed; `TooBig` carries the size) | `UnsupportedType()`, `TooBig(sizeBytes)`, `Unusable()` | D.6's three wordings (FR-014) |
 | `PickSource` (enum) | `camera`, `photos`, `files` | D.3 |
 | `PickResult` (sealed) | `Picked(PickedFile)` · `Rejected(FileRejection, name)` · `AccessDenied(PickSource)` · `PickCancelled()` | |
@@ -66,24 +71,28 @@ errors).
 Rules:
 - `FileKind` by magic bytes: `%PDF-` → pdf; `FF D8 FF` → jpg; PNG signature → png; HEIC/HEIF/WebP → converted to jpg; else unsupported.
 - Limits: PDF ≤ 15 × 1024 × 1024 bytes; images < 5 × 1024 × 1024 after reduction (research R6 ladder), never below 2200 px long side.
-- Camera name: `{passport|attachment}-{yyyy-MM-dd}.jpg` (Latin digits, English, device date); `-2` if it equals the type's current file name.
+- Camera name: `{passport|attachment}-{yyyy-MM-dd}.jpg` (Latin digits, English, device date); `-2`, `-3` … if it equals a listed document's name or a running upload's name (2026-11-29: was "the type's current file name"; with several attachments it checks them all).
+- Limit: attachments listed + attachment jobs running (uploading, or failed and kept for Retry) `>= maxAttachments` → no new attachment upload (R7a).
 - Converted image name: original base + `.jpg`.
 
 ### 2.2 DTOs
 
-- `DocumentsMineModel` ← `{complete: bool, documents: [DocumentSlotModel]}`.
-- `DocumentSlotModel` ← `{type: String, uploaded: bool, fileName: String?, driveId: String?, createdDate: String?}`; `driveId` parsed, never mapped.
-- `UploadedDocumentModel` ← `{type, fileName, driveId, createdDate}` (the upload reply; used only to confirm, then the list is reloaded).
+- `DocumentsMineModel` ← `{complete: bool, maxAttachments: int?, documents: [DocumentSlotModel]}` (2026-11-29: `maxAttachments` added; missing → 10 in the mapper).
+- `DocumentSlotModel` ← `{type: String, uploaded: bool, files: [DocumentFileModel]}` (2026-11-29: was `{type, uploaded, fileName, driveId, createdDate}`).
+- `DocumentFileModel` ← `{id: int, fileName: String, driveId: String?, createdDate: String?}`; `driveId` parsed, never mapped (2026-11-29).
+- `UploadedDocumentModel` ← `{type, files: [DocumentFileModel], failed: [...]}` (2026-11-29; was `{type, fileName, driveId, createdDate}`): the app reads `files[0]` to confirm (an empty `files` is a failure), ignores `failed`, then the list is reloaded.
 
 ### 2.3 Repository, store and use cases
 
 `DocumentsRepository`:
 - `getStatus({bool refresh})` → `Either<Failure, DocumentsStatus>` (session cache; `UserDataScope`).
 - No `upload` here: `ApiClient.upload` takes dio's `CancelToken`, which the domain can't import. Uploads go through the domain contract `DocumentUploads` (below), implemented by the store (tasks, 2026-11-25).
-- `fetchContent(type)` → `Either<Failure, DocumentContent>` **PROVISIONAL** (no endpoint yet).
-- `deleteDocument(type)` → `Either<Failure, Unit>` **waits for the endpoint** (R15).
+- `fetchContent(id)` → `Either<Failure, DocumentContent>` (2026-11-29: by file id, `GET Documents/file/{id}`; was `fetchContent(type)` **PROVISIONAL**). A 404 refreshes the status copy (R9).
+- `deleteDocument(id)` → `Either<Failure, Unit>` (2026-11-29: by file id, `DELETE Documents/{id}`; was `deleteDocument(type)` waiting for the endpoint). A 404 refreshes the status copy and counts as success (R15).
 
 `DocumentUploads` (domain contract) / `DocumentUploadStore` (data, lazy singleton, `UserDataScope`, owns the dio `CancelToken`s and calls the data source): `Stream<Map<DocumentType, UploadJob>>`, `start(type, PickedFile)`, `retry(type)`, `cancel(type)`, `dismiss(type)`; after a done upload it reloads `getStatus(refresh: true)`. Errors map to `UploadFailure`; a 400 "too large" → `tooLarge`; 401 → `sessionExpired` (the session flow runs too). `start` returns `UploadStartResult` (`started` · `offline` · `busy`); a running (uploading or done) job makes it `busy`, while a failed job of that type is replaced by the new file (Phase 6, 2026-11-25).
+
+*Changed 2026-11-29 (per job).* The store keys jobs by a **job id**: `Stream<List<UploadJob>>` (insertion order) or a map by id, `start(type, PickedFile)`, `retry(jobId)`, `cancel(jobId)`, `dismiss(jobId)`. `UploadStartResult` gains `limitReached` for an attachment that would pass the maximum (checked inside the store, from the status copy plus the running attachment jobs) and keeps `busy` for **passport** only (a running passport job); an attachment is never `busy`. A failed passport job is still replaced by a new passport file. After a 400 on an attachment the store refreshes the status and sets `UploadFailure.attachmentLimit` if the list is full, else `server` (R7a). A done job reloads `getStatus(refresh: true)` as before. Delete by id is not part of this contract. **Retry of an attachment job (Maro, 2026-11-29)** first calls `getStatus(refresh: true)`; if an attachment with the job's file name is listed whose id is not in `attachmentIdsAtStart`, the job ends as done (temp file discarded, no send); if the reload fails, the job stays failed with its usual reason; passport retries send directly. A job failed with `attachmentLimit` offers no Retry (the row has the close X only).
 
 `FilePreparer` (data; wraps the pickers and the compressor): `pick(PickSource, DocumentType)` → `PickResult`.
 
@@ -94,9 +103,12 @@ Use cases: `GetDocumentsStatusUseCase` (also used by apply, R14), `PickDocumentU
 ### 2.4 States
 
 - `DocumentsState`: `loading` · `loaded(status, uploads)` · `failure(Failure)` · `offline` (D.11–D.13; D.10 when loaded with both slots empty and no uploads). Delete (Phase 11, 2026-11-26): `loaded.deleting` (the slots whose delete is running); a failure is the one-shot `DeleteOutcome.failed` from `delete(type)`, not a state. Success reloads nothing itself: the repository's `statusChanges` brings the list without the file. (D.6's rejection lives on `UploadFlowCubit`, below: Phase 6, 2026-11-25.)
+  *Changed 2026-11-29:* `loaded.deleting` is a **set of file ids**; `delete(id)` (a 404 is `DeleteOutcome.deleted`, no error); `uploads` is the list of jobs, each shown in its type's group (a passport job in Passport, attachment jobs in Attachments, as rows after the listed files); the group counters read the listed files only ("1 of 1", "{n} files"), not the running jobs.
 - `UploadFlowCubit` (sheets): `idle` → `typePicker(disabled: Set<DocumentType>)` → `confirmReplace(type, currentName)` → `sourcePicker(type)` → `picking(type)` → `started(type)` · `offline` · `rejected(FileRejection, name)` (the D.6 banner on D.1 and D.10, until the next Upload tap) · `accessDenied(source, type)`; a dismissed sheet returns to `idle`.
+  *Changed 2026-11-29:* `typePicker(disabled, attachmentLimit: bool)`: `disabled` holds Passport while a passport job runs, and Attachment only when the limit is reached (`attachmentLimit` carries the max for the note). `confirmReplace` is for the passport only (an attachment goes straight to `sourcePicker`). `started(type)` and the D.5 reasons gain the limit reason.
 - `DocumentPreviewState`: `opening` · `image(bytes)` · `pdf(bytes, page, pages)` · `cannotShow` · `failure` · `offline`; `captured: bool` (iOS recording hides contents).
-- `DocumentsSummaryState` (Profile row): `unknown` · `known(status)`.
+  *Changed 2026-11-29:* `open(id)` resolves the file from the status (the `StoredDocument` passed in, else the cached status refreshed once; not found → a `notFound` outcome that the page turns into `/documents`); it keeps the resolved `StoredDocument` (type, name, `kind`) for the bar and footer. A 404 from the download → `failure(notRetryable)` (D.18) after a status refresh. `delete()` uses the file id; a 404 counts as deleted.
+- `DocumentsSummaryState` (Profile row): `unknown` · `known(status)`. *Changed 2026-11-29:* the row's text is built from `passport` present or not and `attachments.length` ("Passport · {n} attachments", "Passport missing", "No attachments", "Nothing uploaded yet").
 
 ## 3. Changes to spec 006's apply feature
 
@@ -108,6 +120,6 @@ Use cases: `GetDocumentsStatusUseCase` (also used by apply, R14), `PickDocumentU
 ## 4. Lifecycles
 
 - Applications list: loaded on the tab's first show; reloaded on pull, on `changes` (after a send), and after sign-in. Cleared on sign-out / expiry.
-- Documents status: loaded by D.1, the Profile row and Review; one in-memory copy, refreshed after every finished upload, delete and pull.
-- Upload job: `uploading → done` (the file is prepared before the job exists, while D.1's Upload is disabled; `preparing` is not emitted, Phase 6) (dropped after the list reloads) · `→ failed` (Retry → `uploading`; X → removed) · `→ cancelled` (removed). Ends with the app, sign-out or expiry. Its temp file is deleted when it leaves the store.
+- Documents status: loaded by D.1, the Profile row and Review; one in-memory copy, refreshed after every finished upload, delete and pull (2026-11-29: also after a 400 on an attachment, after a 404 on delete or download).
+- Upload job (2026-11-29: one per file; the lines below are per job): `uploading → done` (the file is prepared before the job exists, while D.1's Upload is disabled; `preparing` is not emitted, Phase 6) (dropped after the list reloads) · `→ failed` (Retry → `uploading`; X → removed) · `→ cancelled` (removed). Ends with the app, sign-out or expiry. Its temp file is deleted when it leaves the store.
 - Preview bytes: in the cubit only; dropped on close.

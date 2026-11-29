@@ -292,7 +292,7 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   | 004 | Password recovery & change password                        | `Auth/forgot-password`, `verify-otp`, `reset-password`, `change-password`          |
   | 005 | University & programme discovery                           | `Universities`, `departments`, `degrees`, `programs`                               |
   | 006 | Multi-select apply, favourite programmes & compare         | `Application/apply`, `Application/mine` (read only: duplicate warning), `Wishlist` (list, add, remove), `Dropdowns/Countries`; reuses 005's `programs` (with `q`), `programs/{id}`, `Universities` |
-  | 007 | My applications and my documents (upload, list, preview, delete) | `Application/mine`, `Application/{id}`, `Documents/upload`, `Documents/mine`, the documents delete endpoint (being added by backend), the documents download (requested from backend); reuses 005's `Universities`, `programs/{id}` |
+  | 007 | My applications and my documents (upload, list, preview, delete) | `Application/mine`, `Application/{id}`, `Documents/upload`, `Documents/mine`, `DELETE Documents/{id}`, `Documents/file/{id}` (download); reuses 005's `Universities`, `programs/{id}` |
   | 008 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`) |
   | 009 | Profile, settings, contact us & account deletion           | `ContactUs/PostContactUs`, account-deletion endpoint (being built by backend)      |
   | 010 | Release readiness (stores)                                 | —                                                                                  |
@@ -308,12 +308,16 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   without a session) but is untested with an account. The one-department-per-application rule is
   final for V1 (Maro, 2026-11-22).
 - Blocker for 007's prod release: prod MUST serve the documents endpoints (`Documents/upload`,
-  `Documents/mine`, the delete endpoint and the download; dev only on 2026-11-25), captured there.
-  007 MUST NOT ship until it clears. No switch hides My documents (Maro, 2026-11-25). Dev has no
-  download or delete yet (2026-11-27): the preview is built against an assumed path (PROVISIONAL)
-  and the delete against fakes. Since 2026-11-25 the dev server refuses an application until both
-  documents are uploaded; 007's documents step (US10) handles it, and 006's apply check passed
-  with it on Android on 2026-11-27. 007 also ships on top of 006, so 006's blocker applies to it.
+  `Documents/mine`, `DELETE Documents/{id}` and `Documents/file/{id}`; dev only on 2026-11-29),
+  captured there. 007 MUST NOT ship until it clears. No switch hides My documents (Maro,
+  2026-11-25). Dev has both since 2026-11-29: `DELETE Documents/{id}` (since 2026-11-27) and the
+  download `GET Documents/file/{id}` (the file's bytes); each answers `404` for another student's
+  file. Dev's upload and `mine` replies changed on 2026-11-27 (each type lists its files with an
+  `id`; up to 10 attachments). 007's code still uses the old replies, an assumed download path
+  (PROVISIONAL) and fakes for the delete until it switches (T055, T062). Since 2026-11-25 the dev
+  server refuses an application until both documents are uploaded; 007's documents step (US10)
+  handles it, and 006's apply check passed with it on Android on 2026-11-27. 007 also ships on top
+  of 006, so 006's blocker applies to it.
 - Blocker for 009/010: Apple requires in-app account deletion for any app that allows sign-up.
   The backend team is building the endpoint; 010 MUST NOT ship without it.
 
@@ -412,4 +416,4 @@ other violation requires amending `CLAUDE.md` first.*
 5. **Compliance review.** Every `plan.md` MUST pass the Constitution Check before Phase 0 and after
    Phase 1. Every PR MUST be reviewed against the Definition of Done (Principle XIV).
 
-**Version**: 1.16.2 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-11-27
+**Version**: 1.16.3 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-11-29
