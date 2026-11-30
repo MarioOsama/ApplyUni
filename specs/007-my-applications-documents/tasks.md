@@ -2151,7 +2151,7 @@ rewrites in quickstart.md.
   - `grep -rn "PROVISIONAL(R9\|TODO(T062" lib test` finds nothing; no `documentsFile` use
     with a `type` query remains.
 
-- [ ] T096 Device run on the dev server: QS 3, 4, 7 and 8 (quickstart, the 2026-11-29 rewrites),
+- [X] T096 Device run on the dev server: QS 3, 4, 7 and 8 (quickstart, the 2026-11-29 rewrites),
   EN then AR, text scale 1.0 and 1.3, plus the 360 × 640 AVD; QS 6 and 11 again for the new
   documents shape.
   - **Before any request, ask Maro** for a new throwaway (never keep credentials; memory:
@@ -2164,6 +2164,11 @@ rewrites in quickstart.md.
   - Record the results in `quickstart.md` ("Results", dated), and recapture the empty `mine`
     fixture if Maro approves (T074).
 
+  - *Done 2026-11-30 (throwaway #30; Maro: 14 uploads, 4 deletes, 1 send; used 14, 3, 1): results in
+    quickstart.md (Results rows 3, 4, 6, 7, 8, 11). One bug found and fixed the same day: a download
+    404 showed D.18 ("still saved"); it now closes the preview to the refreshed D.1 (decision 16). Not
+    done: the 360 × 640 AVD (widget tests cover it) and the empty `mine` recapture (the account was never
+    empty; `mine_empty_200.json` stays hand-derived, PROVISIONAL).*
 - [ ] T097 Maro reviews the new and changed frames and strings: D.1's groups and counters, D.2's
   disabled Attachment option and note and D.5's limit reason (**token-drawn**, approved to be drawn
   on 2026-11-29), D.3's new Attachment note, D.14's summaries, D.9 for the passport only, and

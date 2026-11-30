@@ -24,8 +24,10 @@ Rules:
   - the cached status, refreshed **once** if the id isn't there;
   - not found (after that one refresh) → `/documents`.
   So a cold link needs no special case: every preview has the type and file name, the trash, and
-  Replace for the passport only. A 404 from the download while it is open is not a route concern:
-  the preview shows D.18 and the status is refreshed (research R9).
+  Replace for the passport only. *Changed 2026-11-30:* a 404 from the download while it is open is
+  the same not-found path (the cubit emits `notFound`, the page's `onNotFound` closes the preview:
+  pop to D.1, or go to `/documents` from a link) and the status is refreshed (research R9), so D.1
+  shows the list without the file. D.18 stays for files that can't be shown.
   *As built (2026-11-30, Phase 14), where the code is more exact than the lines above:*
   - **`extra` is `DocumentPreviewOptions {document, passportReplacing}`** (`document_preview_options.dart`).
     `document` is the `StoredDocument` D.1 pushes, and `passportReplacing` is true while a passport

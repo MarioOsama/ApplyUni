@@ -327,8 +327,10 @@ The pdfx findings of 2026-11-26 below still apply and are kept as they were.*
   dropped on close (FR-022).
 - **Kind from the bytes' magic** (R6), not from the name or from `Content-Type`: a type the app
   doesn't show (a `.txt` the server accepted) → D.18 without Try again.
-- **404** → the file is gone: D.18, and the repository refreshes the `mine` copy so D.1 and the
-  summary drop the row. No error message about it. **Offline** → D.19. **401** → session expiry.
+- **404** → the file is gone: the repository refreshes the `mine` copy so D.1 and the summary drop
+  the row, and the preview takes the not-found path (closes to D.1, or `/documents` from a link).
+  *Changed 2026-11-30 (device run, T096): it was D.18, whose "It's still saved in your documents" is
+  false for a deleted file.* No error message about it. **Offline** → D.19. **401** → session expiry.
 - **One file**: the preview route carries the file id (R13). It resolves the file from the status
   (the `StoredDocument` passed as `extra` from D.1; otherwise the cached status, refreshed once if
   the id isn't there); not found → `/documents`. Every preview therefore shows the type and file

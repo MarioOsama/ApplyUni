@@ -442,8 +442,10 @@ Open the preview of one attachment among several: only that file shows.
 6. **Given** a preview is open, **When** the student takes a screenshot, records the screen or
    opens the app switcher, **Then** the document's contents don't appear (where the phone allows);
    **given** D.1, **Then** screenshots work as usual.
-7. **Given** the server says the file is gone (deleted on another phone), **Then** D.18 shows and
-   the list reloads, so the row goes; **given** a link to a preview of a file the student no
+7. **Given** the server says the file is gone (deleted on another phone), **Then** the preview
+   closes to My documents and the list reloads, so the row goes (*changed 2026-11-30: not D.18,
+   whose "it's still saved in your documents" would be false; seen on the device run*);
+   **given** a link to a preview of a file the student no
    longer has (an old link), **Then** My documents opens instead.
 
 ---
@@ -594,7 +596,8 @@ through the selection bar to Review: no notice, Send works. With the documents c
   list; until then the phone's count may be stale. An attachment the server refuses for the limit
   reloads the list and shows the limit reason when the account is full (User Story 5 #11).
 - **A deleted file opened from an old link**, or a preview or delete of a file already gone: the
-  preview link goes back to My documents; a file the server no longer has leaves the list with no
+  preview link goes back to My documents, and so does a preview whose download answers 404 (a stale
+  list opened a file another phone deleted; 2026-11-30); a file the server no longer has leaves the list with no
   error (User Stories 6 #7 and 7 #6).
 - **The session expires** on these screens or during an upload: the spec 003 flow runs (sign in
   again with "session expired"); uploads in progress stop and are dropped; after signing in as the
@@ -731,7 +734,8 @@ through the selection bar to Review: no notice, Send works. With the documents c
   open (without Try again for a type the app can't show), and D.19 with no connection. The preview
   MUST show one file, named by its own identifier in the link, and Replace MUST show on the
   passport's preview only. A link to a preview of a file the student no longer has MUST open My
-  documents instead; a file the server says is gone MUST show D.18 and reload the list. *Changed
+  documents instead; a file the server says is gone (the download answers 404) MUST close the
+  preview to My documents and reload the list, never D.18 (*changed 2026-11-30*). *Changed
   2026-11-29: the server's download of one file is delivered, so the preview is no longer
   PROVISIONAL.*
 - **FR-022**: The preview MUST NOT keep the document on the phone after it closes.

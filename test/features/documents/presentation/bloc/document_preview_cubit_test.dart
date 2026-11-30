@@ -253,13 +253,13 @@ void main() {
 
     blocTest<DocumentPreviewCubit, DocumentPreviewState>(
       'a download that answers "not found" (the repository refreshed its '
-      'list): D.18 with no Try again',
+      'list): not found, so the route closes the preview',
       setUp: () => fails(const ServerFailure(statusCode: 404)),
       build: build,
       act: (cubit) => cubit.open(_passportId),
       expect: () => [
         const DocumentPreviewState.opening(),
-        const DocumentPreviewState.failure(retryable: false),
+        const DocumentPreviewState.notFound(),
       ],
     );
 

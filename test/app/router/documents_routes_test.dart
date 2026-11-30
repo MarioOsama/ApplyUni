@@ -891,20 +891,28 @@ void main() {
     });
 
     testWidgets('a file gone from the server while D.1 still shows it: the '
-        'download answers 404, and D.18 has no Try again', (tester) async {
+        'download answers 404, the preview closes to D.1 and the file is '
+        'gone from the list', (tester) async {
       await pumpRouter(tester);
       await go(tester, '/documents');
       expect(find.text(ltr('passport.jpg')), findsOneWidget);
-      when(() => getContent(1)).thenAnswer(
-        (_) async => const Left(Failure.server(statusCode: 404)),
-      );
+      // The repository refreshes its copy on a download 404, so the list's
+      // stream carries the status without the file.
+      when(() => getContent(1)).thenAnswer((_) async {
+        statusChanges.add(_onlyAttachment);
+        return const Left(Failure.server(statusCode: 404));
+      });
 
       await tester.tap(openRow('passport.jpg'));
       await tester.pumpAndSettle();
 
-      // A 404 from the download is D.18, with no Try again.
-      expect(find.text(_en.documentsPreviewCannotShowTitle), findsOneWidget);
-      expect(find.text(_en.documentsTryAgain), findsNothing);
+      expect(find.byType(DocumentPreviewPage), findsNothing);
+      expect(top(), '/documents');
+      expect(find.byType(DocumentsPage), findsOneWidget);
+      expect(find.text(ltr('passport.jpg')), findsNothing);
+      expect(find.text(ltr('transcript.pdf')), findsOneWidget);
+      // D.18 ("still saved in your documents") is never shown for it.
+      expect(find.text(_en.documentsPreviewCannotShowTitle), findsNothing);
     });
 
     group('delete (D.8)', () {

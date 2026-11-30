@@ -118,8 +118,9 @@ only: **prod has no `Documents/*`** (a release blocker, unchanged).
   filename*=UTF-8''<name>`. The header carries a **file name: personal data**, never logged or sent
   to Sentry (R16). The app takes the kind from the bytes' magic (R6), not from the header.
 - 404 `{success: false, message: "Document not found.", data: null}` for a missing, a deleted and
-  **another student's** id (the same reply) → the file is gone: D.18, and the status copy is
-  refreshed (R9).
+  **another student's** id (the same reply) → the file is gone: the app refreshes the status copy
+  and the preview closes to My documents, like a file the lookup can't find (R9; 2026-11-30: not
+  D.18, whose copy says the file is still saved).
 - 401 (no session; empty body) → session expiry.
 
 ## `DELETE Documents/{id}` → `Unit` (was "waits")

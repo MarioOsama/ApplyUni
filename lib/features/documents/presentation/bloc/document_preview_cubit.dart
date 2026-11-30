@@ -31,9 +31,10 @@ export 'document_preview_state.dart';
 /// PDFs are shown, any other file is `cannotShow` (D.18 with no Try again).
 /// A lost connection, before or during the fetch, is `offline` (D.19). A 404
 /// from the download means the file is gone (the repository refreshes the
-/// status): D.18 with no Try again. Every other failure is `failure` with Try
-/// again. A 401 emits nothing: the session handler signs the student out, and
-/// the opening state stays under it until the router replaces the page.
+/// status): `notFound`, like a file the lookup could not find, so the route
+/// closes the preview. Every other failure is `failure` with Try again. A 401
+/// emits nothing: the session handler signs the student out, and the opening
+/// state stays under it until the router replaces the page.
 ///
 /// This cubit owns screen privacy (FR-022a): the first [open] turns it on,
 /// before any bytes are fetched, and [close] turns it off, once. The page
@@ -156,12 +157,13 @@ class DocumentPreviewCubit extends Cubit<DocumentPreviewState> {
         break;
       case Left(value: NetworkFailure()):
         emit(_offline());
-      // The file is gone (the repository refreshed the list): Try again
-      // would only repeat the 404.
+      // The file is gone (the repository refreshed the list): like a file the
+      // lookup could not find, the route closes the preview. D.18 would say
+      // it is still saved, which is false.
       case Left(value: ServerFailure(statusCode: 404)):
+        _fileId = null;
         emit(
-          DocumentPreviewState.failure(
-            retryable: false,
+          DocumentPreviewState.notFound(
             captured: _captured,
             deleting: _deleting,
           ),
