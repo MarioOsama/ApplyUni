@@ -1,13 +1,19 @@
 # Contract: shared components (spec 007)
 
-> **2026-11-29 note (no component changes).** D.2's attachment-limit row needs no new component:
-> `AppPickerItem` already has `enabled: false` with a `subLabel` for the reason (see "Extended
-> (T011)"). `AppFileRow` is unchanged. Some wording below describes the 2026-11-25 design and is
-> **superseded by tasks.md Phase 14**: "one file per type", "no counter", singular group labels,
-> "Replace is on both types", "a cold link has neither Replace nor trash", and D.3's Attachment
-> note. The current rules are in spec.md (session 2026-11-29) and
-> `docs/design/documents/README.md` ("As built"). The code tasks update the "For Maro's frame
-> review" list when they land.
+> **2026-11-29 note.** D.2's attachment-limit row needs no new component: `AppPickerItem` already
+> has `enabled: false` with a `subLabel` for the reason (see "Extended (T011)"). Some wording below
+> describes the 2026-11-25 design and is **superseded by tasks.md Phase 14**: "one file per
+> type", "no counter", singular group labels, "Replace is on both types", "a cold link has neither
+> Replace nor trash", and D.3's Attachment note. The current rules are in spec.md (session
+> 2026-11-29) and `docs/design/documents/README.md` ("As built").
+>
+> **2026-11-30 note (Phase 14, one shared API change).** `AppFileRow.failed`'s `onRetry` and
+> `retryLabel` are **optional now** (they were required): a failure that trying again can't fix, D.5's
+> attachment-limit reason, shows the message and the close button only, with no Retry pill.
+> `retryText` stays optional as before. Every other `AppFileRow` API is unchanged, and the goldens
+> `file_rows_{en,ar}.png` are unchanged. The group counters ("1 of 1", "{n} files") are the
+> feature's `DocumentGroupHeader`, not a shared component. Phase 14 adds the goldens
+> `documents_groups_*.png` and `documents_type_sheet_limit_*.png` (T093).
 
 Reused as they are: `AppScaffold`, `AppAppBar` (large for MA.1, back for MA.2 / D.1, modal for the
 preview), `AppListCard` + `AppListCardRow` (MA.2's universities and details, D.1's groups),
@@ -39,9 +45,10 @@ AppFileRow.uploading({ name, kind, required double? progress, required String pr
                        required VoidCallback onCancel, required String cancelLabel,
                        String? semanticLabel })  // announced instead of the name + progress label (T043/T044)
 
-AppFileRow.failed({ name, kind, required String message, required VoidCallback onRetry,
-                    required String retryLabel, required VoidCallback onDismiss,
+AppFileRow.failed({ name, kind, required String message, required VoidCallback onDismiss,
                     required String dismissLabel,
+                    VoidCallback? onRetry,  // null (with no retryLabel) = no Retry pill (2026-11-30)
+                    String? retryLabel,     // semantics of the Retry pill
                     String? retryText,   // the visible pill text ("Retry"); retryLabel is semantics
                     double? progress })  // D.5's partly filled bar; null = no bar
 ```
@@ -87,17 +94,25 @@ AppFileRow.failed({ name, kind, required String message, required VoidCallback o
   - A row has a chevron only when the catalogue still lists the university.
   - Until the catalogue answers, rows show the application's own name, with no fee or chevron.
 - D.1, D.10–D.13:
-  - One file per type: the group labels are singular, with no "1 of 1" / "2 files" counter and no
-    size (the server sends none). The privacy note says 15 MB; the frames say 5 MB, which is
-    outdated.
+  - *(2026-11-30, as built)* **Groups and counters as the frame draws them**: Passport with "1 of 1"
+    and Attachments (plural label) with "{n} files", up to ten files oldest first, each with its
+    own trash; the counter counts the listed files, not the uploads running, and is left out while
+    a group holds only a first upload. Attachment uploads (several at once) sit under the listed
+    files in the same card. No size anywhere (the server sends none). The privacy note says 15 MB;
+    the frames say 5 MB, which is outdated.
+  - **The limit state is token-drawn, no frame** (Maro approved drawing it on 2026-11-29; his review
+    is pending, T097): D.2's Attachment option is disabled with the note "You can keep up to 10
+    attachments. Delete one to add another.", and D.5's limit reason has the close X only, no
+    Retry. Goldens: `documents_groups_*.png`, `documents_type_sheet_limit_*.png`.
+  - ~~One file per type: singular labels, no counter~~ *(2026-11-25, replaced as above).*
   - The title starts after the back arrow, as on every back page.
   - D.10 uses `AppIcons.folder`: the icon set has no `folder-open`.
   - D.11 draws one row per group.
   - The D.10, D.12 and D.13 content sits a little higher than the frames, as on MA.3.
 - D.14:
   - No pink highlight border: read as the designer marking the new row.
-  - The summary is "Passport · Attachment", or which one is missing. The frame's "2 attachments"
-    is outdated.
+  - The summary is "Passport · {n} attachments", or what is missing ("Passport missing", "No
+    attachments", "Nothing uploaded yet") *(2026-11-29; was "Passport · Attachment")*.
   - The row sits between the account card and the card with Change password and Sign out; the
     frame has no Change password.
 - Review's documents notice (Phase 7, token-drawn): the new `AppBanner.warning` with the sentence in
@@ -112,7 +127,9 @@ AppFileRow.failed({ name, kind, required String message, required VoidCallback o
   - The page pill is navy with white text; the frame's light purple has no token.
   - PDF pages have no shadow (there is no elevation token).
   - "Pinch to zoom" is text only.
-  - Replace is on both types.
+  - Replace is on the passport's preview only *(2026-11-29; was both types)*; an attachment's
+    preview has the trash only. There is no cold-link variant: a link finds its file by id (the
+    bar says "My documents", the footer is hidden and the trash is disabled until it is found).
   - D.17's footer has no file size.
   - D.19's offline bar is static.
 - MA.7: the content sits under the bar, as MA.3, slightly higher than the frame; the icon is Lucide
@@ -122,13 +139,16 @@ AppFileRow.failed({ name, kind, required String message, required VoidCallback o
     uploaded is dimmed with "Uploading…".
   - D.3: the photos and files rows use `AppIcons.image` and `folder` (the frame draws Lucide
     `images` and `folder-open`, not in the set); the camera row uses the new `AppIcons.camera`. For
-    Attachment, the note "One file. Several papers? …" is a second line of the sheet's message.
+    Attachment, the note is a second line of the sheet's message: "Add one file at a time. You can
+    keep up to 10 attachments." *(2026-11-29; was "One file. Several papers? Combine them into one
+    PDF.")*
   - D.4: "Uploading… 62%" with the percent kept left to right in Arabic; while the server stores
     the file (100 %), the bar sweeps and the label has no number.
   - D.5: the close X (below) leaves less room, so long names are cut sooner than in the frame.
   - D.6 also shows above D.10 (a first file refused on the empty screen); no frame draws that.
     The size is rounded up to one decimal ("15.1 MB" for 15 MB and 1 byte).
-  - D.9 uses the type's own icon (ID card or paperclip), as the frame does for Passport.
+  - D.9 is for the passport only, so it uses the ID card icon *(2026-11-29; the Attachment wording
+    and its paperclip are withdrawn)*.
   - An upload or Retry refused offline shows the "You're offline" snackbar (no frame).
 
 - D.5's failed row has a close X after Retry. The frame draws none, but the student must be able to
@@ -150,9 +170,11 @@ AppFileRow.failed({ name, kind, required String message, required VoidCallback o
 ## Document preview chrome (feature widgets, not shared)
 
 `DocumentPreviewBar` (close at start, name + type centred, delete at end), `DocumentPreviewFooter`
-(type · date, Replace), `PdfPagePill`. They live in `features/documents/presentation/widgets/`.
+(type · date, Replace for the passport only), `PdfPagePill`, and the D.1 group's
+`DocumentGroupHeader` (label and counter). They live in `features/documents/presentation/widgets/`.
 
-Delete (Phase 11): the bar's trash is drawn in every preview state (D.15–D.19 draw it), disabled
-while deleting or while the slot's replacement uploads, absent on a link opened cold. D.8 is
+Delete (Phase 11; per file since 2026-11-29): the bar's trash is drawn in every preview state
+(D.15–D.19 draw it), disabled while deleting, while the passport's replacement uploads (the
+passport only), and until the file is found on a link. D.8 is
 `showDeleteDocumentSheet` over `AppConfirmSheet`: the LTR name is the bold first line of the body
 (`emphasis`), about 11 pt closer to the body than the frame (for Maro's review, T072).

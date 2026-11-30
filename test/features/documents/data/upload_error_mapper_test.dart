@@ -58,13 +58,34 @@ void main() {
     expect(logged, contains('passport'));
   });
 
-  test('another 400 → server, not logged', () {
-    expectFailed(const ServerException(400, 'Nope'), UploadFailure.server);
+  test('another 400 → a plain refusal, not logged: the store reads the '
+      'reason from the list', () {
+    expect(
+      attemptOf(const ServerException(400, 'Nope')),
+      isA<UploadAttemptRefused>(),
+    );
     verifyZeroInteractions(logger);
   });
 
-  test('a 400 with no message → server', () {
-    expectFailed(const ServerException(400, null), UploadFailure.server);
+  test('the limit 400 is a plain refusal too: its text is never read', () {
+    expect(
+      attemptOf(
+        const ServerException(
+          400,
+          'You can keep up to 10 attachments (10 already uploaded). Delete '
+          'some first.',
+        ),
+      ),
+      isA<UploadAttemptRefused>(),
+    );
+    verifyZeroInteractions(logger);
+  });
+
+  test('a 400 with no message → a plain refusal', () {
+    expect(
+      attemptOf(const ServerException(400, null)),
+      isA<UploadAttemptRefused>(),
+    );
   });
 
   test('500 → server, even with a "too large" message', () {

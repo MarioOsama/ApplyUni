@@ -389,7 +389,7 @@ void main() {
       adapter.enqueue(const FakeResponse(body: fileText));
 
       final bytes = await client.getBytes(
-        ApiEndpoints.documentsFile,
+        ApiEndpoints.documentsFile(21),
         query: const {'type': 'Passport'},
       );
 
@@ -406,7 +406,7 @@ void main() {
         ..enqueue(const FakeResponse(body: fileText))
         ..enqueue(FakeResponse.json(const {'success': true, 'data': 1}));
 
-      await client.getBytes(ApiEndpoints.documentsFile);
+      await client.getBytes(ApiEndpoints.documentsFile(21));
       await getMine();
 
       expect(adapter.requests[0].responseType, ResponseType.bytes);
@@ -417,7 +417,7 @@ void main() {
       adapter.enqueue(const FakeResponse(statusCode: 401));
 
       await expectLater(
-        client.getBytes(ApiEndpoints.documentsFile),
+        client.getBytes(ApiEndpoints.documentsFile(21)),
         throwsA(isA<UnauthorizedException>()),
       );
       expect(emissions, hasLength(1));
@@ -427,7 +427,7 @@ void main() {
       adapter.enqueue(const FakeResponse(statusCode: 404));
 
       await expectLater(
-        client.getBytes(ApiEndpoints.documentsFile),
+        client.getBytes(ApiEndpoints.documentsFile(21)),
         throwsA(
           isA<ServerException>().having((e) => e.statusCode, 'status', 404),
         ),
@@ -443,7 +443,7 @@ void main() {
       );
 
       await expectLater(
-        client.getBytes(ApiEndpoints.documentsFile),
+        client.getBytes(ApiEndpoints.documentsFile(21)),
         throwsA(
           isA<ServerException>()
               .having((e) => e.statusCode, 'status', 400)
@@ -458,7 +458,7 @@ void main() {
       );
 
       await expectLater(
-        client.getBytes(ApiEndpoints.documentsFile),
+        client.getBytes(ApiEndpoints.documentsFile(21)),
         throwsA(isA<NetworkException>()),
       );
     });
@@ -466,7 +466,7 @@ void main() {
     test('an already cancelled token → RequestCancelledException', () async {
       await expectLater(
         client.getBytes(
-          ApiEndpoints.documentsFile,
+          ApiEndpoints.documentsFile(21),
           cancelToken: CancelToken()..cancel(),
         ),
         throwsA(isA<RequestCancelledException>()),

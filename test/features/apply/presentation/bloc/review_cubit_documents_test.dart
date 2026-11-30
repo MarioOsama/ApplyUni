@@ -40,12 +40,14 @@ const _draft = ApplicationDraft(
 );
 
 const _passport = StoredDocument(
+  id: 1,
   type: DocumentType.passport,
   fileName: 'p.pdf',
   kind: FileKind.pdf,
 );
 
 const _attachment = StoredDocument(
+  id: 2,
   type: DocumentType.attachment,
   fileName: 'a.pdf',
   kind: FileKind.pdf,
@@ -192,7 +194,7 @@ void main() {
           DocumentsStatus(
             complete: false,
             passport: _passport,
-            attachment: _attachment,
+            attachments: [_attachment],
           ),
         ),
       );

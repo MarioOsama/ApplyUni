@@ -63,15 +63,15 @@ class _MockRemote extends Mock implements DocumentsRemoteDataSource {}
 /// asked.
 class _FakePicker implements DocumentPicker {
   final List<PickResult> queue = [];
-  final List<(PickSource, DocumentType, String?)> calls = [];
+  final List<(PickSource, DocumentType, String)> calls = [];
 
   @override
   Future<PickResult> pick(
     PickSource source,
     DocumentType type, {
-    String? currentName,
+    Set<String> takenNames = const {},
   }) async {
-    calls.add((source, type, currentName));
+    calls.add((source, type, (takenNames.toList()..sort()).join('|')));
     return queue.removeAt(0);
   }
 
@@ -124,22 +124,57 @@ PickedFile _file(String name, FileKind kind, {int size = 1000}) => PickedFile(
   path: '/tmp/picked/$name',
 );
 
+var _nextId = 100;
+
 Map<String, Object?> _slot(DocumentType type, String? name) => {
   'type': type.wireValue,
   'uploaded': name != null,
-  'fileName': name,
-  'driveId': name == null ? null : 'FAKE-DRIVE-ID-1',
-  'createdDate': name == null ? null : '2026-11-25T13:09:08',
+  'files': [
+    if (name != null)
+      {
+        'id': _nextId++,
+        'fileName': name,
+        'driveId': 'FAKE-DRIVE-ID-01',
+        'createdDate': '2026-11-25T13:09:08',
+      },
+  ],
 };
 
 DocumentsMineModel _server({String? passport, String? attachment}) =>
     DocumentsMineModel.fromData({
       'complete': passport != null && attachment != null,
+      'maxAttachments': 10,
       'documents': [
         _slot(DocumentType.attachment, attachment),
         _slot(DocumentType.passport, passport),
       ],
     });
+
+/// A server with [attachments] attachment files, named `attachment-N.pdf`.
+DocumentsMineModel _serverWith({
+  String? passport,
+  int attachments = 0,
+  int max = 10,
+}) => DocumentsMineModel.fromData({
+  'complete': passport != null && attachments > 0,
+  'maxAttachments': max,
+  'documents': [
+    {
+      'type': DocumentType.attachment.wireValue,
+      'uploaded': attachments > 0,
+      'files': [
+        for (var i = 0; i < attachments; i++)
+          {
+            'id': 500 + i,
+            'fileName': 'attachment-$i.pdf',
+            'driveId': 'FAKE-DRIVE-ID-01',
+            'createdDate': '2026-11-25T13:09:08',
+          },
+      ],
+    },
+    _slot(DocumentType.passport, passport),
+  ],
+});
 
 void main() {
   late _MockRemote remote;
@@ -231,7 +266,11 @@ void main() {
       )
       ..registerFactory<UploadFlowCubit>(
         () => UploadFlowCubit(
-          pickDocument: PickDocumentUseCase(picker),
+          pickDocument: PickDocumentUseCase(
+            picker: picker,
+            documents: repository,
+            uploads: store,
+          ),
           startUpload: StartUploadUseCase(store),
           discardPickedFile: DiscardPickedFileUseCase(picker),
         ),
@@ -318,7 +357,7 @@ void main() {
       expect(picker.calls.single, (
         PickSource.files,
         DocumentType.attachment,
-        null,
+        '',
       ));
       expect(uploads.single.type, DocumentType.attachment);
       expect(find.byType(UploadRow), findsOneWidget);
@@ -341,7 +380,7 @@ void main() {
 
       expect(find.byType(UploadRow), findsNothing);
       expect(find.text(ltr('transcript.pdf')), findsOneWidget);
-      expect(find.text(_en.documentsAttachment), findsOneWidget);
+      expect(find.text(_en.documentsAttachmentsGroup), findsOneWidget);
       // Back on the list: the privacy note and the trash.
       expect(find.text(_en.documentsPrivacyNote), findsOneWidget);
       expect(discarder.discarded, ['/tmp/picked/transcript.pdf']);
@@ -359,7 +398,7 @@ void main() {
       expect(picker.calls.single, (
         PickSource.camera,
         DocumentType.passport,
-        null,
+        '',
       ));
       expect(uploads.single.file.name, 'passport-2026-11-25.jpg');
       expect(find.text(ltr('passport-2026-11-25.jpg')), findsOneWidget);
@@ -379,7 +418,7 @@ void main() {
       expect(picker.calls.single, (
         PickSource.photos,
         DocumentType.attachment,
-        null,
+        '',
       ));
       expect(uploads.single.file.name, 'attachment-2026-11-25.jpg');
       expect(find.text(ltr('attachment-2026-11-25.jpg')), findsOneWidget);
@@ -488,6 +527,143 @@ void main() {
     });
   });
 
+  group('attachments, up to ten (spec 007 FR-018)', () {
+    testWidgets('an attachment is never asked to replace: D.2 goes straight '
+        'to D.3, and the new file is added under the stored ones', (
+      tester,
+    ) async {
+      onServer = _serverWith(passport: 'passport.jpg', attachments: 2);
+      await openDocuments(tester);
+      expect(find.text(_en.documentsFilesCount(2)), findsOneWidget);
+      picker.queue.add(Picked(_file('third.pdf', FileKind.pdf)));
+
+      await tester.tap(find.text(_en.documentsUpload));
+      await tester.pumpAndSettle();
+      await tester.tap(inSheet(_en.documentsAttachment));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_en.documentsReplacePassportTitle), findsNothing);
+      expect(find.text(_en.documentsAddAttachmentTitle), findsOneWidget);
+      await tester.tap(inSourceSheet(_en.documentsSourceFile));
+      await run(tester);
+
+      // The picker is told no file is there to avoid: attachments add.
+      expect(picker.calls.single.$2, DocumentType.attachment);
+      expect(uploads.single.type, DocumentType.attachment);
+      expect(find.text(ltr('third.pdf')), findsOneWidget);
+      expect(find.text(ltr('attachment-0.pdf')), findsOneWidget);
+      expect(find.text(ltr('attachment-1.pdf')), findsOneWidget);
+
+      onServer = _serverWith(passport: 'passport.jpg', attachments: 3);
+      uploads.single.reply.complete(
+        UploadedDocumentModel(type: DocumentType.attachment.wireValue),
+      );
+      await run(tester);
+
+      expect(find.byType(UploadRow), findsNothing);
+      expect(find.text(_en.documentsFilesCount(3)), findsOneWidget);
+      expect(find.text(ltr('attachment-2.pdf')), findsOneWidget);
+    });
+
+    testWidgets('with ten attachments D.2 disables Attachment and says '
+        'why; the passport still works', (tester) async {
+      onServer = _serverWith(passport: 'passport.jpg', attachments: 10);
+      await openDocuments(tester);
+      expect(find.text(_en.documentsFilesCount(10)), findsOneWidget);
+
+      await tester.tap(find.text(_en.documentsUpload));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_en.documentsAttachmentLimitNote(10)), findsOneWidget);
+      await tester.tap(inSheet(_en.documentsAttachment));
+      await tester.pumpAndSettle();
+      expect(find.text(_en.documentsAddAttachmentTitle), findsNothing);
+      expect(find.byType(AppPickerSheet<DocumentType>), findsOneWidget);
+      await tester.tap(inSheet(_en.documentsPassport));
+      await tester.pumpAndSettle();
+      expect(find.text(_en.documentsReplacePassportTitle), findsOneWidget);
+    });
+
+    testWidgets('deleting one frees a place: Attachment works again', (
+      tester,
+    ) async {
+      onServer = _serverWith(passport: 'passport.jpg', attachments: 10);
+      when(() => remote.delete(any())).thenAnswer((_) async {
+        onServer = _serverWith(passport: 'passport.jpg', attachments: 9);
+      });
+      await openDocuments(tester);
+
+      await tester.tap(
+        find.bySemanticsLabel(_en.documentsDeleteLabel('attachment-0.pdf')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AppConfirmSheet),
+          matching: find.widgetWithText(AppButton, _en.documentsDelete),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(_en.documentsFilesCount(9)), findsOneWidget);
+
+      await tester.tap(find.text(_en.documentsUpload));
+      await tester.pumpAndSettle();
+      expect(find.text(_en.documentsAttachmentLimitNote(10)), findsNothing);
+      await tester.tap(inSheet(_en.documentsAttachment));
+      await tester.pumpAndSettle();
+      expect(find.text(_en.documentsAddAttachmentTitle), findsOneWidget);
+    });
+
+    testWidgets('the server refuses an eleventh (another phone): D.5 gives '
+        'the limit reason with the close button only', (tester) async {
+      onServer = _serverWith(passport: 'passport.jpg', attachments: 9);
+      await openDocuments(tester);
+      picker.queue.add(Picked(_file('extra.pdf', FileKind.pdf)));
+      await chooseSource(tester, DocumentType.attachment, PickSource.files);
+
+      // Another phone filled the last place meanwhile.
+      onServer = _serverWith(passport: 'passport.jpg', attachments: 10);
+      uploads.single.reply.completeError(
+        const ServerException(400, 'English server text, never shown'),
+      );
+      await run(tester);
+
+      expect(
+        find.text(_en.documentsFailedAttachmentLimit(10)),
+        findsOneWidget,
+      );
+      expect(find.text('English server text, never shown'), findsNothing);
+      expect(find.text(_en.documentsRetry), findsNothing);
+      expect(find.text(ltr('extra.pdf')), findsOneWidget);
+      // The X closes the row (ten rows above it: scroll to it).
+      final close = find.descendant(
+        of: find.byType(UploadRow),
+        matching: find.byIcon(AppIcons.x),
+      );
+      await tester.ensureVisible(close);
+      await tester.pump();
+      await tester.tap(close);
+      await run(tester);
+      expect(find.byType(UploadRow), findsNothing);
+    });
+
+    testWidgets('a refusal with places left reads as a plain failure, with '
+        'Retry', (tester) async {
+      onServer = _serverWith(passport: 'passport.jpg', attachments: 2);
+      await openDocuments(tester);
+      picker.queue.add(Picked(_file('extra.pdf', FileKind.pdf)));
+      await chooseSource(tester, DocumentType.attachment, PickSource.files);
+
+      uploads.single.reply.completeError(
+        const ServerException(400, 'something else'),
+      );
+      await run(tester);
+
+      expect(find.text(_en.documentsFailedServer), findsOneWidget);
+      expect(find.text(_en.documentsRetry), findsOneWidget);
+    });
+  });
+
   group('camera or photos access refused (D.7)', () {
     Finder inAccessSheet(String text) => find.descendant(
       of: find.byType(AppConfirmSheet),
@@ -564,7 +740,7 @@ void main() {
       expect(picker.calls.last, (
         PickSource.files,
         DocumentType.attachment,
-        null,
+        '',
       ));
       expect(uploads.single.type, DocumentType.attachment);
       expect(find.byType(AppConfirmSheet), findsNothing);
@@ -695,8 +871,8 @@ void main() {
       expect(find.text(ltr('transcript.pdf')), findsOneWidget);
     });
 
-    testWidgets('a failed upload does not block picking that type again: '
-        'the new file replaces the failed row', (tester) async {
+    testWidgets('a failed attachment upload does not block picking another: '
+        'the new file gets its own row beside the failed one', (tester) async {
       await openDocuments(tester);
       picker.queue
         ..add(Picked(_file('first.pdf', FileKind.pdf)))
@@ -711,8 +887,9 @@ void main() {
       expect(uploads, hasLength(2));
       expect(uploads.last.file.name, 'second.pdf');
       expect(find.text(ltr('second.pdf')), findsOneWidget);
-      expect(find.text(ltr('first.pdf')), findsNothing);
-      expect(discarder.discarded, ['/tmp/picked/first.pdf']);
+      // The failed file keeps its row (and its Retry); nothing is discarded.
+      expect(find.text(ltr('first.pdf')), findsOneWidget);
+      expect(discarder.discarded, isEmpty);
     });
 
     testWidgets('closing a running upload cancels it and removes the row', (
@@ -827,7 +1004,7 @@ void main() {
 
       final status = (summary.state as DocumentsSummaryKnown).status;
       expect(status.passport?.fileName, 'passport.jpg');
-      expect(status.attachment, isNull);
+      expect(status.attachments, isEmpty);
       expect(status.complete, isFalse);
     });
   });

@@ -6,10 +6,11 @@ import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/core/utils/screen_privacy.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_content.dart';
-import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/stored_document.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/delete_document_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/get_document_content_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/delete_outcome.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/document_preview_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -20,13 +21,19 @@ export 'document_preview_state.dart';
 
 /// The preview of one document (D.15 – D.19; spec 007 US6).
 ///
-/// [open] fetches the file of a slot and shows it by what its bytes are:
-/// images and PDFs are shown, any other file is `cannotShow` (D.18 with no
-/// Try again). A lost connection, before or during the fetch, is `offline`
-/// (D.19); every other failure, a 404 included, is `failure` with Try
-/// again, as a missing file may be a race with a delete. A 401 emits
-/// nothing: the session handler signs the student out, and the opening
-/// state stays under it until the router replaces the page.
+/// [open] takes the file's server id. It finds the file in the order the
+/// student would expect: the [StoredDocument] the list passed in, else the
+/// documents status the session holds, else one fresh read of it; a file that
+/// is on none of them is `notFound` (deleted from another phone, or an id
+/// that isn't theirs), which the route turns into a return to My documents.
+/// The found file is kept as [document] for the bar and the footer. It then
+/// fetches the bytes by that id and shows them by what they are: images and
+/// PDFs are shown, any other file is `cannotShow` (D.18 with no Try again).
+/// A lost connection, before or during the fetch, is `offline` (D.19). A 404
+/// from the download means the file is gone (the repository refreshes the
+/// status): D.18 with no Try again. Every other failure is `failure` with Try
+/// again. A 401 emits nothing: the session handler signs the student out, and
+/// the opening state stays under it until the router replaces the page.
 ///
 /// This cubit owns screen privacy (FR-022a): the first [open] turns it on,
 /// before any bytes are fetched, and [close] turns it off, once. The page
@@ -34,24 +41,26 @@ export 'document_preview_state.dart';
 /// the page can only reach the service through the locator, which CLAUDE.md
 /// §4 keeps for route builders).
 ///
-/// [delete] removes the slot's file (D.8 confirmed) and answers with a
-/// [DeleteOutcome], like the list's cubit does. While it runs every state has
-/// `deleting`; a failure clears it and leaves the preview as it was. After
-/// [DeleteOutcome.deleted] the cubit emits nothing more: the page closes, and
-/// a late answer of the fetch must not draw a file that is gone. The list
-/// follows through the repository's status stream, which the route's
-/// summary cubit also hears.
+/// [delete] removes the file by its id (D.8 confirmed) and answers with a
+/// [DeleteOutcome], like the list's cubit does; the repository counts a 404
+/// as deleted. While it runs every state has `deleting`; a failure clears it
+/// and leaves the preview as it was. After [DeleteOutcome.deleted] the cubit
+/// emits nothing more: the page closes, and a late answer of the fetch must
+/// not draw a file that is gone. The list follows through the repository's
+/// status stream, which the route's summary cubit also hears.
 ///
 /// The bytes live only in the state, and go with the cubit when [close]
 /// runs (FR-022). Nothing is logged here.
 class DocumentPreviewCubit extends Cubit<DocumentPreviewState> {
   /// Creates the cubit. Call [open] to fetch the file.
   DocumentPreviewCubit({
+    required GetDocumentsStatusUseCase getStatus,
     required GetDocumentContentUseCase getContent,
     required DeleteDocumentUseCase deleteDocument,
     required GetConnectivityStatusUseCase getConnectivity,
     required ScreenPrivacy screenPrivacy,
-  }) : _getContent = getContent,
+  }) : _getStatus = getStatus,
+       _getContent = getContent,
        _deleteDocument = deleteDocument,
        _getConnectivity = getConnectivity,
        _screenPrivacy = screenPrivacy,
@@ -61,13 +70,19 @@ class DocumentPreviewCubit extends Cubit<DocumentPreviewState> {
     _capturedSubscription = screenPrivacy.captured.listen(_onCaptured);
   }
 
+  final GetDocumentsStatusUseCase _getStatus;
   final GetDocumentContentUseCase _getContent;
   final DeleteDocumentUseCase _deleteDocument;
   final GetConnectivityStatusUseCase _getConnectivity;
   final ScreenPrivacy _screenPrivacy;
   late final StreamSubscription<bool> _capturedSubscription;
 
-  DocumentType? _type;
+  // The id the preview was opened for, kept for Try again.
+  int? _id;
+  // The file being shown, once found.
+  StoredDocument? _document;
+  // The server id of the file being shown, once found; delete needs it.
+  int? _fileId;
   bool _captured = false;
   bool _privacyOn = false;
   // Kept here, like `_captured`, so every emit carries it, whichever state
@@ -80,13 +95,21 @@ class DocumentPreviewCubit extends Cubit<DocumentPreviewState> {
   // one is dropped.
   int _generation = 0;
 
-  /// Fetches the [type] slot's file, through the opening state.
+  /// The file being shown (its type, name and kind); null until [open] has
+  /// found it.
+  StoredDocument? get document => _document;
+
+  /// Opens the file with the server id [id], through the opening state.
   ///
-  /// The first call turns screen privacy on.
-  Future<void> open(DocumentType type) async {
+  /// [document] is the file as the list knows it, when the preview was
+  /// pushed from there; it saves the lookup. The first call turns screen
+  /// privacy on.
+  Future<void> open(int id, {StoredDocument? document}) async {
     // The file is gone: nothing to fetch, and nothing more to emit.
     if (_deleted) return;
-    _type = type;
+    _id = id;
+    final known = document ?? _document;
+    _document = known != null && known.id == id ? known : null;
     final generation = ++_generation;
     emit(
       DocumentPreviewState.opening(captured: _captured, deleting: _deleting),
@@ -94,17 +117,36 @@ class DocumentPreviewCubit extends Cubit<DocumentPreviewState> {
     await _enablePrivacy();
     if (!_isCurrent(generation)) return;
     if (await isOffline()) {
-      if (_isCurrent(generation)) {
-        emit(
-          DocumentPreviewState.offline(
-            captured: _captured,
-            deleting: _deleting,
-          ),
-        );
-      }
+      if (_isCurrent(generation)) emit(_offline());
       return;
     }
-    final result = await _getContent(type);
+    var found = _document;
+    if (found == null) {
+      final lookup = await _lookUp(id);
+      if (!_isCurrent(generation)) return;
+      switch (lookup) {
+        case Right(value: final value?):
+          found = value;
+        case Right():
+          // Gone (deleted from another phone): nothing to fetch.
+          _fileId = null;
+          return emit(
+            DocumentPreviewState.notFound(
+              captured: _captured,
+              deleting: _deleting,
+            ),
+          );
+        case Left(value: UnauthorizedFailure()):
+          return;
+        case Left(value: NetworkFailure()):
+          return emit(_offline());
+        case Left():
+          return emit(_unreadable());
+      }
+    }
+    _document = found;
+    _fileId = found.id;
+    final result = await _getContent(found.id);
     if (!_isCurrent(generation)) return;
     switch (result) {
       case Right(value: final content):
@@ -113,8 +155,13 @@ class DocumentPreviewCubit extends Cubit<DocumentPreviewState> {
       case Left(value: UnauthorizedFailure()):
         break;
       case Left(value: NetworkFailure()):
+        emit(_offline());
+      // The file is gone (the repository refreshed the list): Try again
+      // would only repeat the 404.
+      case Left(value: ServerFailure(statusCode: 404)):
         emit(
-          DocumentPreviewState.offline(
+          DocumentPreviewState.failure(
+            retryable: false,
             captured: _captured,
             deleting: _deleting,
           ),
@@ -124,11 +171,26 @@ class DocumentPreviewCubit extends Cubit<DocumentPreviewState> {
     }
   }
 
+  // The file with [id] from the status the session holds, or from one fresh
+  // read when that one lacks it; Right(null) when neither has it.
+  Future<Either<Failure, StoredDocument?>> _lookUp(int id) async {
+    final cached = await _getStatus(const GetDocumentsStatusParams());
+    // A failed read stays a failure, as the caller maps it.
+    final status = cached.toNullable();
+    if (status == null) return cached.map<StoredDocument?>((_) => null);
+    final found = status.of(id);
+    if (found != null) return Right(found);
+    final fresh = await _getStatus(
+      const GetDocumentsStatusParams(refresh: true),
+    );
+    return fresh.map((status) => status.of(id));
+  }
+
   /// Try again (D.18, D.19): fetches the same file once more. Does nothing
   /// before [open].
   Future<void> retry() async {
-    final type = _type;
-    if (type != null) await open(type);
+    final id = _id;
+    if (id != null) await open(id);
   }
 
   /// The viewer reports the PDF's current [page] and its [pages] count.
@@ -150,6 +212,9 @@ class DocumentPreviewCubit extends Cubit<DocumentPreviewState> {
     if (_deleted) return;
     emit(_unreadable());
   }
+
+  DocumentPreviewState _offline() =>
+      DocumentPreviewState.offline(captured: _captured, deleting: _deleting);
 
   DocumentPreviewState _unreadable() => DocumentPreviewState.failure(
     retryable: true,
@@ -199,7 +264,7 @@ class DocumentPreviewCubit extends Cubit<DocumentPreviewState> {
         ConnectivityStatus.offline;
   }
 
-  /// Removes the file of the opened slot (D.8 confirmed).
+  /// Removes the file being shown (D.8 confirmed), by its id.
   ///
   /// [DeleteOutcome.ignored] without a call before [open], while a delete is
   /// running, or after one succeeded; [DeleteOutcome.offline] without a call
@@ -207,14 +272,14 @@ class DocumentPreviewCubit extends Cubit<DocumentPreviewState> {
   /// with no message; any other failure is [DeleteOutcome.failed], and the
   /// preview stays.
   Future<DeleteOutcome> delete() async {
-    final type = _type;
-    if (type == null || _deleting || _deleted) return DeleteOutcome.ignored;
+    final id = _fileId;
+    if (id == null || _deleting || _deleted) return DeleteOutcome.ignored;
     if (await isOffline()) return DeleteOutcome.offline;
     // The connectivity check awaited: a second tap may have got in first.
     if (isClosed || _deleting || _deleted) return DeleteOutcome.ignored;
     _deleting = true;
     emit(state.copyWith(deleting: true));
-    final result = await _deleteDocument(type);
+    final result = await _deleteDocument(id);
     if (result.isRight()) {
       // `deleting` stays true: the trash stays disabled while the page closes.
       _deleted = true;

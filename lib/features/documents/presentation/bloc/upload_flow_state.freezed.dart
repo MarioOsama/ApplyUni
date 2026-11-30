@@ -136,11 +136,11 @@ return offline(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  idle,TResult Function( Set<DocumentType> disabled)?  typePicker,TResult Function( DocumentType type,  String currentName)?  confirmReplace,TResult Function( DocumentType type,  String? currentName)?  sourcePicker,TResult Function( DocumentType type)?  picking,TResult Function( FileRejection rejection,  String name)?  rejected,TResult Function( PickSource source,  DocumentType type,  String? currentName)?  accessDenied,TResult Function( DocumentType type)?  started,TResult Function()?  offline,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  idle,TResult Function( Set<DocumentType> disabled,  int maxAttachments)?  typePicker,TResult Function( DocumentType type,  String currentName)?  confirmReplace,TResult Function( DocumentType type,  String? currentName)?  sourcePicker,TResult Function( DocumentType type)?  picking,TResult Function( FileRejection rejection,  String name)?  rejected,TResult Function( PickSource source,  DocumentType type,  String? currentName)?  accessDenied,TResult Function( DocumentType type)?  started,TResult Function()?  offline,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case UploadFlowIdle() when idle != null:
 return idle();case UploadFlowTypePicker() when typePicker != null:
-return typePicker(_that.disabled);case UploadFlowConfirmReplace() when confirmReplace != null:
+return typePicker(_that.disabled,_that.maxAttachments);case UploadFlowConfirmReplace() when confirmReplace != null:
 return confirmReplace(_that.type,_that.currentName);case UploadFlowSourcePicker() when sourcePicker != null:
 return sourcePicker(_that.type,_that.currentName);case UploadFlowPicking() when picking != null:
 return picking(_that.type);case UploadFlowRejected() when rejected != null:
@@ -165,11 +165,11 @@ return offline();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  idle,required TResult Function( Set<DocumentType> disabled)  typePicker,required TResult Function( DocumentType type,  String currentName)  confirmReplace,required TResult Function( DocumentType type,  String? currentName)  sourcePicker,required TResult Function( DocumentType type)  picking,required TResult Function( FileRejection rejection,  String name)  rejected,required TResult Function( PickSource source,  DocumentType type,  String? currentName)  accessDenied,required TResult Function( DocumentType type)  started,required TResult Function()  offline,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  idle,required TResult Function( Set<DocumentType> disabled,  int maxAttachments)  typePicker,required TResult Function( DocumentType type,  String currentName)  confirmReplace,required TResult Function( DocumentType type,  String? currentName)  sourcePicker,required TResult Function( DocumentType type)  picking,required TResult Function( FileRejection rejection,  String name)  rejected,required TResult Function( PickSource source,  DocumentType type,  String? currentName)  accessDenied,required TResult Function( DocumentType type)  started,required TResult Function()  offline,}) {final _that = this;
 switch (_that) {
 case UploadFlowIdle():
 return idle();case UploadFlowTypePicker():
-return typePicker(_that.disabled);case UploadFlowConfirmReplace():
+return typePicker(_that.disabled,_that.maxAttachments);case UploadFlowConfirmReplace():
 return confirmReplace(_that.type,_that.currentName);case UploadFlowSourcePicker():
 return sourcePicker(_that.type,_that.currentName);case UploadFlowPicking():
 return picking(_that.type);case UploadFlowRejected():
@@ -190,11 +190,11 @@ return offline();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  idle,TResult? Function( Set<DocumentType> disabled)?  typePicker,TResult? Function( DocumentType type,  String currentName)?  confirmReplace,TResult? Function( DocumentType type,  String? currentName)?  sourcePicker,TResult? Function( DocumentType type)?  picking,TResult? Function( FileRejection rejection,  String name)?  rejected,TResult? Function( PickSource source,  DocumentType type,  String? currentName)?  accessDenied,TResult? Function( DocumentType type)?  started,TResult? Function()?  offline,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  idle,TResult? Function( Set<DocumentType> disabled,  int maxAttachments)?  typePicker,TResult? Function( DocumentType type,  String currentName)?  confirmReplace,TResult? Function( DocumentType type,  String? currentName)?  sourcePicker,TResult? Function( DocumentType type)?  picking,TResult? Function( FileRejection rejection,  String name)?  rejected,TResult? Function( PickSource source,  DocumentType type,  String? currentName)?  accessDenied,TResult? Function( DocumentType type)?  started,TResult? Function()?  offline,}) {final _that = this;
 switch (_that) {
 case UploadFlowIdle() when idle != null:
 return idle();case UploadFlowTypePicker() when typePicker != null:
-return typePicker(_that.disabled);case UploadFlowConfirmReplace() when confirmReplace != null:
+return typePicker(_that.disabled,_that.maxAttachments);case UploadFlowConfirmReplace() when confirmReplace != null:
 return confirmReplace(_that.type,_that.currentName);case UploadFlowSourcePicker() when sourcePicker != null:
 return sourcePicker(_that.type,_that.currentName);case UploadFlowPicking() when picking != null:
 return picking(_that.type);case UploadFlowRejected() when rejected != null:
@@ -241,7 +241,7 @@ int get hashCode => runtimeType.hashCode;
 
 
 class UploadFlowTypePicker extends UploadFlowState {
-  const UploadFlowTypePicker({required final  Set<DocumentType> disabled}): _disabled = disabled,super._();
+  const UploadFlowTypePicker({required final  Set<DocumentType> disabled, this.maxAttachments = DocumentsStatus.defaultMaxAttachments}): _disabled = disabled,super._();
   
 
  final  Set<DocumentType> _disabled;
@@ -251,6 +251,7 @@ class UploadFlowTypePicker extends UploadFlowState {
   return EqualUnmodifiableSetView(_disabled);
 }
 
+@JsonKey() final  int maxAttachments;
 
 /// Create a copy of UploadFlowState
 /// with the given fields replaced by the non-null parameter values.
@@ -262,12 +263,12 @@ $UploadFlowTypePickerCopyWith<UploadFlowTypePicker> get copyWith => _$UploadFlow
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UploadFlowTypePicker&&const DeepCollectionEquality().equals(other._disabled, _disabled));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UploadFlowTypePicker&&const DeepCollectionEquality().equals(other._disabled, _disabled)&&(identical(other.maxAttachments, maxAttachments) || other.maxAttachments == maxAttachments));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_disabled));
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_disabled),maxAttachments);
 
 
 
@@ -278,7 +279,7 @@ abstract mixin class $UploadFlowTypePickerCopyWith<$Res> implements $UploadFlowS
   factory $UploadFlowTypePickerCopyWith(UploadFlowTypePicker value, $Res Function(UploadFlowTypePicker) _then) = _$UploadFlowTypePickerCopyWithImpl;
 @useResult
 $Res call({
- Set<DocumentType> disabled
+ Set<DocumentType> disabled, int maxAttachments
 });
 
 
@@ -295,10 +296,11 @@ class _$UploadFlowTypePickerCopyWithImpl<$Res>
 
 /// Create a copy of UploadFlowState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? disabled = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? disabled = null,Object? maxAttachments = null,}) {
   return _then(UploadFlowTypePicker(
 disabled: null == disabled ? _self._disabled : disabled // ignore: cast_nullable_to_non_nullable
-as Set<DocumentType>,
+as Set<DocumentType>,maxAttachments: null == maxAttachments ? _self.maxAttachments : maxAttachments // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 

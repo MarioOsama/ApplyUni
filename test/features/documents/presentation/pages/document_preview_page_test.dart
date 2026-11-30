@@ -10,11 +10,9 @@ import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/utils/long_day_format.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
-import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/stored_document.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/document_preview_cubit.dart';
-import 'package:apply_uni_app/features/documents/presentation/bloc/documents_summary_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/pages/document_preview_page.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/document_preview_bar.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/document_preview_footer.dart';
@@ -34,9 +32,6 @@ import '../../../../helpers/pump_app.dart';
 class _MockPreviewCubit extends MockCubit<DocumentPreviewState>
     implements DocumentPreviewCubit {}
 
-class _MockSummaryCubit extends MockCubit<DocumentsSummaryState>
-    implements DocumentsSummaryCubit {}
-
 /// 120 characters, no spaces, nowhere to break (PTS).
 final String _longName = '${'x' * 116}.pdf';
 
@@ -50,45 +45,41 @@ final Uint8List _garbage = Uint8List.fromList([1, 2, 3, 4, 5]);
 
 final DateTime _day = DateTime(2026, 10, 8);
 
-DocumentsSummaryState _slots({String? passport, String? attachment}) =>
-    DocumentsSummaryState.known(
-      DocumentsStatus(
-        complete: false,
-        passport: passport == null
-            ? null
-            : StoredDocument(
-                type: DocumentType.passport,
-                fileName: passport,
-                kind: FileKind.jpg,
-                uploadedOn: _day,
-              ),
-        attachment: attachment == null
-            ? null
-            : StoredDocument(
-                type: DocumentType.attachment,
-                fileName: attachment,
-                kind: FileKind.pdf,
-                uploadedOn: _day,
-              ),
-      ),
-    );
+StoredDocument _passportDoc([String name = 'passport.jpg']) => StoredDocument(
+  id: 1,
+  type: DocumentType.passport,
+  fileName: name,
+  kind: FileKind.jpg,
+  uploadedOn: _day,
+);
+
+StoredDocument _attachmentDoc({
+  String name = 'high-school-transcript.pdf',
+  int id = 2,
+}) => StoredDocument(
+  id: id,
+  type: DocumentType.attachment,
+  fileName: name,
+  kind: FileKind.pdf,
+  uploadedOn: _day,
+);
 
 void main() {
   late _MockPreviewCubit cubit;
-  late _MockSummaryCubit summary;
   late int closed;
   late int replaced;
   late int deletedCalls;
+  late int notFoundCalls;
   void Function(int, int)? reportPage;
   VoidCallback? reportUnreadable;
   EdgeInsets? viewerPadding;
 
   setUp(() {
     cubit = _MockPreviewCubit();
-    summary = _MockSummaryCubit();
     closed = 0;
     replaced = 0;
     deletedCalls = 0;
+    notFoundCalls = 0;
     reportPage = null;
     reportUnreadable = null;
     viewerPadding = null;
@@ -116,39 +107,35 @@ void main() {
     WidgetTester tester,
     DocumentPreviewState state, {
     DocumentType type = DocumentType.passport,
-    DocumentsSummaryState? slots,
+    StoredDocument? document,
+    bool noDocument = false,
+    bool passportReplacing = false,
     Locale locale = const Locale('en'),
     Size size = ComponentLayout.designSize,
     double textScale = 1,
     bool settle = true,
     bool withReplace = true,
-    bool withDelete = true,
-    bool canDelete = true,
     Stream<DocumentPreviewState> changes = const Stream.empty(),
   }) {
     whenListen(cubit, changes, initialState: state);
-    whenListen(
-      summary,
-      const Stream<DocumentsSummaryState>.empty(),
-      initialState:
-          slots ??
-          _slots(
-            passport: 'passport.jpg',
-            attachment: 'high-school-transcript.pdf',
-          ),
+    // The cubit finds the file; the page reads it back from there.
+    when(() => cubit.document).thenReturn(
+      noDocument
+          ? null
+          : document ??
+                (type == DocumentType.passport
+                    ? _passportDoc()
+                    : _attachmentDoc()),
     );
     return tester.pumpApp(
-      MultiBlocProvider(
-        providers: [
-          BlocProvider<DocumentPreviewCubit>.value(value: cubit),
-          BlocProvider<DocumentsSummaryCubit>.value(value: summary),
-        ],
+      BlocProvider<DocumentPreviewCubit>.value(
+        value: cubit,
         child: DocumentPreviewPage(
-          type: type,
           onClose: () => closed++,
           onReplace: withReplace ? () => replaced++ : null,
-          onDeleted: withDelete ? () => deletedCalls++ : null,
-          canDelete: canDelete,
+          onDeleted: () => deletedCalls++,
+          onNotFound: () => notFoundCalls++,
+          passportReplacing: passportReplacing,
           pdfBuilder: fakePdf,
         ),
       ),
@@ -182,7 +169,7 @@ void main() {
           await pumpPage(
             tester,
             state,
-            slots: _slots(passport: _longName, attachment: _longName),
+            document: _passportDoc(_longName),
             locale: locale,
             size: ComponentLayout.smallSize,
             textScale: ComponentLayout.largeTextScale,
@@ -313,21 +300,6 @@ void main() {
       });
     }
 
-    testWidgets('a null onDeleted draws no delete control', (tester) async {
-      await pumpPage(
-        tester,
-        DocumentPreviewState.image(bytes: _png),
-        withDelete: false,
-      );
-      expect(find.byIcon(AppIcons.trash2), findsNothing);
-      expect(
-        find.bySemanticsLabel(
-          l10n(const Locale('en')).documentsPreviewDeleteLabel,
-        ),
-        findsNothing,
-      );
-    });
-
     testWidgets('close calls onClose, Replace calls onReplace', (tester) async {
       await pumpPage(tester, DocumentPreviewState.image(bytes: _png));
       final strings = l10n(const Locale('en'));
@@ -348,7 +320,8 @@ void main() {
       expect(find.byType(DocumentPreviewFooter), findsOneWidget);
     });
 
-    testWidgets('an attachment also has Replace', (tester) async {
+    testWidgets('an attachment has the name, the type and the trash, and '
+        'no Replace, even with an onReplace', (tester) async {
       await pumpPage(
         tester,
         DocumentPreviewState.pdf(bytes: _pdf, pages: 2),
@@ -356,20 +329,115 @@ void main() {
       );
       final strings = l10n(const Locale('en'));
       expect(find.text(ltr('high-school-transcript.pdf')), findsOneWidget);
-      expect(find.text(strings.documentsReplace), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(DocumentPreviewBar),
+          matching: find.text(strings.documentsAttachment),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(strings.documentsReplace), findsNothing);
+      expect(find.byType(AppButton), findsNothing);
+      expect(find.byIcon(AppIcons.trash2), findsOneWidget);
+      // The footer still names the type and the details.
+      expect(
+        find.text(
+          strings.documentsPreviewFooter(
+            strings.documentsAttachment,
+            strings.documentsRowMeta(ltr('PDF'), '8 October 2026'),
+          ),
+        ),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('a slot not known yet shows the type only', (tester) async {
+    testWidgets('the passport has Replace; a replacement uploading takes it '
+        'away', (tester) async {
+      final strings = l10n(const Locale('en'));
+      await pumpPage(tester, DocumentPreviewState.image(bytes: _png));
+      expect(find.text(strings.documentsReplace), findsOneWidget);
+
       await pumpPage(
         tester,
         DocumentPreviewState.image(bytes: _png),
-        slots: const DocumentsSummaryState.unknown(),
+        passportReplacing: true,
+      );
+      expect(find.text(strings.documentsReplace), findsNothing);
+    });
+
+    testWidgets('a passport replacement uploading does not touch an '
+        "attachment's preview", (tester) async {
+      await pumpPage(
+        tester,
+        DocumentPreviewState.image(bytes: _png),
+        type: DocumentType.attachment,
+        passportReplacing: true,
+      );
+
+      expect(
+        tester
+            .widget<AppBareIconButton>(
+              find.ancestor(
+                of: find.byIcon(AppIcons.trash2),
+                matching: find.byType(AppBareIconButton),
+              ),
+            )
+            .onPressed,
+        isNotNull,
+      );
+    });
+
+    testWidgets('three attachments: the bar names the file this preview '
+        'shows', (tester) async {
+      for (final (id, name) in [
+        (11, 'first.pdf'),
+        (12, 'second.pdf'),
+        (13, 'third.pdf'),
+      ]) {
+        await pumpPage(
+          tester,
+          DocumentPreviewState.pdf(bytes: _pdf, pages: 2),
+          document: _attachmentDoc(name: name, id: id),
+        );
+        expect(find.text(ltr(name)), findsOneWidget);
+        for (final other in ['first.pdf', 'second.pdf', 'third.pdf']) {
+          if (other != name) expect(find.text(ltr(other)), findsNothing);
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
+
+    testWidgets('a file not found yet (a link, before the list is read): '
+        'the bar says "My documents", no footer, trash disabled', (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        const DocumentPreviewState.opening(),
+        noDocument: true,
+        settle: false,
       );
       final strings = l10n(const Locale('en'));
 
-      // The type is the bar's one line and the footer's whole text.
-      expect(find.text(strings.documentsPassport), findsNWidgets(2));
-      expect(find.text(ltr('passport.jpg')), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(DocumentPreviewBar),
+          matching: find.text(strings.documentsTitle),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(DocumentPreviewFooter), findsNothing);
+      expect(
+        tester
+            .widget<AppBareIconButton>(
+              find.ancestor(
+                of: find.byIcon(AppIcons.trash2),
+                matching: find.byType(AppBareIconButton),
+              ),
+            )
+            .onPressed,
+        isNull,
+      );
     });
   });
 
@@ -528,6 +596,48 @@ void main() {
       expect(find.byType(AppButton), findsNothing);
     });
 
+    testWidgets('a file that is not on the list calls onNotFound once, '
+        'when the state arrives', (tester) async {
+      final changes = StreamController<DocumentPreviewState>.broadcast();
+      await pumpPage(
+        tester,
+        const DocumentPreviewState.opening(),
+        noDocument: true,
+        changes: changes.stream,
+        settle: false,
+      );
+      expect(notFoundCalls, 0);
+
+      changes.add(const DocumentPreviewState.notFound());
+      await tester.pump();
+      expect(notFoundCalls, 1);
+      // A later change of the same case (a recording starting) is not a new
+      // arrival.
+      changes.add(const DocumentPreviewState.notFound(captured: true));
+      await tester.pump();
+      expect(notFoundCalls, 1);
+      await changes.close();
+    });
+
+    testWidgets('a preview that starts on not-found calls onNotFound too, '
+        'and meanwhile reads as D.18 with no button', (tester) async {
+      await pumpPage(
+        tester,
+        const DocumentPreviewState.notFound(),
+        noDocument: true,
+        settle: false,
+      );
+
+      // The initial state is not a transition: the route's redirect is
+      // driven by the cubit's emission, and a page built on it is already
+      // on its way out.
+      expect(
+        find.text(l10n(const Locale('en')).documentsPreviewCannotShowTitle),
+        findsOneWidget,
+      );
+      expect(find.byType(AppButton), findsNothing);
+    });
+
     testWidgets("a failure that can't be retried reads as D.18 with no "
         'button', (tester) async {
       await pumpPage(
@@ -658,13 +768,12 @@ void main() {
       }
     });
 
-    testWidgets('canDelete false draws the trash disabled: no sheet', (
-      tester,
-    ) async {
+    testWidgets('a passport replacement uploading draws the passport trash '
+        'disabled: no sheet', (tester) async {
       await pumpPage(
         tester,
         DocumentPreviewState.image(bytes: _png),
-        canDelete: false,
+        passportReplacing: true,
       );
       expect(trashEnabled(tester), isFalse);
 
@@ -730,11 +839,11 @@ void main() {
       });
     }
 
-    testWidgets('a slot not known yet: D.8 names the type', (tester) async {
+    testWidgets("an attachment's D.8 names that attachment", (tester) async {
       await pumpPage(
         tester,
-        DocumentPreviewState.image(bytes: _png),
-        slots: const DocumentsSummaryState.unknown(),
+        DocumentPreviewState.pdf(bytes: _pdf, pages: 2),
+        document: _attachmentDoc(name: 'second.pdf', id: 12),
       );
       final strings = l10n(const Locale('en'));
 
@@ -742,11 +851,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text(
-          '${ltr(strings.documentsPassport)}\n${strings.documentsDeleteBody}',
-        ),
+        find.text('${ltr('second.pdf')}\n${strings.documentsDeleteBody}'),
         findsOneWidget,
       );
+      await tester.tap(sheetButton(strings.documentsDelete));
+      await tester.pumpAndSettle();
+      verify(() => cubit.delete()).called(1);
+      expect(deletedCalls, 1);
     });
 
     testWidgets('Cancel and a dismissed sheet call nothing', (tester) async {
@@ -866,7 +977,7 @@ void main() {
         await pumpPage(
           tester,
           DocumentPreviewState.image(bytes: _png),
-          slots: _slots(passport: _longName),
+          document: _passportDoc(_longName),
           locale: locale,
           size: ComponentLayout.smallSize,
           textScale: ComponentLayout.largeTextScale,

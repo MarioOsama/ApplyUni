@@ -2,6 +2,7 @@ import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/widgets/app_picker_sheet.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/pick_source.dart';
 import 'package:flutter/widgets.dart';
 
@@ -10,12 +11,13 @@ import 'package:flutter/widgets.dart';
 ///
 /// Returns the tapped [PickSource], or null when the sheet is dismissed.
 /// The line under the title gives the format and size limit; for an
-/// Attachment it adds the note "One file. Several papers? Combine them into
-/// one PDF." on a second line, which the frame doesn't draw (strings for
-/// review). The camera row's hint follows the [type].
+/// Attachment it adds the note "Add one file at a time. You can keep up to
+/// [maxAttachments] attachments." on a second line, which the frame doesn't
+/// draw (strings for review). The camera row's hint follows the [type].
 Future<PickSource?> showDocumentSourceSheet(
   BuildContext context, {
   required DocumentType type,
+  int maxAttachments = DocumentsStatus.defaultMaxAttachments,
 }) {
   final l10n = context.l10n;
   final passport = type == DocumentType.passport;
@@ -26,7 +28,8 @@ Future<PickSource?> showDocumentSourceSheet(
         : l10n.documentsAddAttachmentTitle,
     message: passport
         ? l10n.documentsSourceHint
-        : '${l10n.documentsSourceHint}\n${l10n.documentsAttachmentNote}',
+        : '${l10n.documentsSourceHint}\n'
+              '${l10n.documentsAttachmentNote(maxAttachments)}',
     selected: null,
     closeLabel: l10n.actionClose,
     items: [

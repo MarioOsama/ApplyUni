@@ -531,6 +531,7 @@ void main() {
           DocumentsStatus(
             complete: false,
             passport: StoredDocument(
+              id: 1,
               type: DocumentType.passport,
               fileName: 'p.pdf',
               kind: FileKind.pdf,

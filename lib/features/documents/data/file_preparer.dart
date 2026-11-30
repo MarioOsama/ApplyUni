@@ -62,7 +62,7 @@ class FilePreparer implements DocumentPicker, PickedFileDiscarder {
   Future<PickResult> pick(
     PickSource source,
     DocumentType type, {
-    String? currentName,
+    Set<String> takenNames = const {},
   }) async {
     final SourceFile? chosen;
     try {
@@ -88,7 +88,7 @@ class FilePreparer implements DocumentPicker, PickedFileDiscarder {
     // from Files keeps its own (FR-015a).
     final generated = isCamera || source == PickSource.photos;
     String nameFor(String extension) => generated
-        ? photoName(type, _now(), currentName, extension: extension)
+        ? photoName(type, _now(), takenNames, extension: extension)
         : ownName;
     final rejectedName = nameFor('jpg');
     PickResult result;

@@ -16,13 +16,13 @@ import 'package:flutter/services.dart';
 ///
 /// It is white, paints through the status bar's inset like the app's nav
 /// bars, and closes with a Line hairline. The name is one line, always left
-/// to right, cut with an ellipsis. With no [name] (a link opened cold, before
-/// the list is known) the type is the only line.
+/// to right, cut with an ellipsis. With no [name] (a link, before its file is
+/// found) [typeLabel] is the only line.
 ///
-/// [onDelete] draws the trash button; null leaves its place empty, so the
-/// title stays centred. With [canDelete] false the button is drawn but
-/// takes no taps (offline, a delete running, or the slot's replacement
-/// uploading), as the list's trash is.
+/// [onDelete] draws the trash button, for every file; null leaves its place
+/// empty, so the title stays centred. With [canDelete] false the button is
+/// drawn but takes no taps (no file yet, a delete running, or the
+/// passport's replacement uploading), as the list's trash is.
 class DocumentPreviewBar extends StatelessWidget {
   /// Creates the bar.
   const DocumentPreviewBar({
@@ -34,7 +34,8 @@ class DocumentPreviewBar extends StatelessWidget {
     super.key,
   });
 
-  /// The document's type, "Passport" or "Attachment".
+  /// The file's type, "Passport" or "Attachment" (or the screen's own title
+  /// while a link's file is being found).
   final String typeLabel;
 
   /// The file's name, or null while it is not known.

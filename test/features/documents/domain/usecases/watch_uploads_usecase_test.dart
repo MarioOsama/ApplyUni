@@ -31,29 +31,29 @@ void main() {
 
   group('WatchUploadsUseCase', () {
     test('passes the contract stream through, in order', () async {
-      final controller =
-          StreamController<Map<DocumentType, UploadJob>>.broadcast();
+      final controller = StreamController<List<UploadJob>>.broadcast();
       addTearDown(controller.close);
       when(() => uploads.jobs).thenAnswer((_) => controller.stream);
-      final seen = <Map<DocumentType, UploadJob>>[];
+      final seen = <List<UploadJob>>[];
       final subscription = WatchUploadsUseCase(uploads)(
         const NoParams(),
       ).listen(seen.add);
       addTearDown(subscription.cancel);
 
       const job = UploadJob(
+        id: 1,
         type: DocumentType.passport,
         fileName: 'a.jpg',
         state: UploadJobUploading(),
       );
       controller
-        ..add(const {})
-        ..add(const {DocumentType.passport: job});
+        ..add(const [])
+        ..add(const [job]);
       await Future<void>.delayed(Duration.zero);
 
       expect(seen, [
-        const <DocumentType, UploadJob>{},
-        const {DocumentType.passport: job},
+        const <UploadJob>[],
+        const [job],
       ]);
     });
   });

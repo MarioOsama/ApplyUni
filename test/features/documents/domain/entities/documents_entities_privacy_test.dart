@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:apply_uni_app/features/documents/domain/entities/document_content.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/file_rejection.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/pick_result.dart';
@@ -27,6 +28,7 @@ void main() {
     test('StoredDocument', () {
       hides(
         const StoredDocument(
+          id: 7,
           type: DocumentType.passport,
           fileName: _name,
           kind: FileKind.jpg,
@@ -60,11 +62,51 @@ void main() {
     test('UploadJob', () {
       hides(
         const UploadJob(
-          type: DocumentType.passport,
+          id: 3,
+          type: DocumentType.attachment,
           fileName: _name,
           state: UploadJobUploading(),
+          attachmentIdsAtStart: {4, 5},
         ),
       );
+    });
+
+    test('DocumentsStatus holds files, and prints none of their names', () {
+      const status = DocumentsStatus(
+        passport: StoredDocument(
+          id: 1,
+          type: DocumentType.passport,
+          fileName: _name,
+          kind: FileKind.jpg,
+        ),
+        attachments: [
+          StoredDocument(
+            id: 2,
+            type: DocumentType.attachment,
+            fileName: _name,
+            kind: FileKind.jpg,
+          ),
+        ],
+        complete: true,
+      );
+      // Equatable's props are not printed unless asked: the default text is
+      // the type name only.
+      hides(status);
+      hides(status.passport!);
+      hides(status.attachments);
+    });
+
+    test('UploadJob names its id and type, never the ids at start', () {
+      const job = UploadJob(
+        id: 3,
+        type: DocumentType.attachment,
+        fileName: _name,
+        state: UploadJobUploading(),
+        attachmentIdsAtStart: {41, 52},
+      );
+      expect(job.toString(), contains('id: 3'));
+      expect(job.toString(), isNot(contains('41')));
+      expect(job.toString(), isNot(contains('52')));
     });
   });
 

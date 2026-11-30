@@ -1467,7 +1467,7 @@ leaves the list. Cancel → nothing changes. A failure → the row stays and the
   - Test: extend `documents_cubit_test.dart` and `documents_page_test.dart`, and add a preview
     route test (confirm → gone; cancel → no call; failure → stays + snackbar; offline → no call).
 
-- [ ] T062 [US7] **Blocked until the backend's delete endpoint is on dev.** Build the data layer
+- [X] T062 [US7] **Blocked until the backend's delete endpoint is on dev.** Build the data layer
   then:
   1. Ask Maro to approve the capture: the account and a maximum number of deletes.
   2. Capture success, an empty slot, an unknown type value and no token. For "another account's",
@@ -1537,6 +1537,8 @@ application or My documents ask them to sign in, then open for the new account.
 **Independent Test**: as a guest → Applications: G.5. Profile: G.7, with no documents row.
 `/applications/25` → Sign in → MA.2 (or MA.7). `/documents` → Sign in → D.1.
 
+  - *Done 2026-11-30: steps 3 to 5 landed with Phase 14 (T074, T075, T079–T081); the delete uses
+    `DELETE Documents/{id}` on dev. The device check is T096 (QS 8).*
 - [X] T063 [US9] Add the guest and deep-link tests. Change code only if a test fails.
   - Test: `test/app/router/spec007_guest_routing_test.dart`:
     - guest Applications → G.5, and signing in from it → MA.1;
@@ -1851,7 +1853,7 @@ rewrites in quickstart.md.
 
 ### Fixtures, constants, privacy, strings (all [P])
 
-- [ ] T074 [P] Rebuild `test/fixtures/api/documents/` from the captures (API "Fixtures" table; raw
+- [X] T074 [P] Rebuild `test/fixtures/api/documents/` from the captures (API "Fixtures" table; raw
   files in `~/Projects/apply_uni/api-captures/2026-11-27/` and `2026-11-29/`).
   - Add, in the existing envelope format (`status`, `headers`, `body`) with every `driveId` →
     `FAKE-DRIVE-ID-NN`: `mine_passport_only_200`, `mine_attachment_only_200`, `mine_complete_200`,
@@ -1876,12 +1878,12 @@ rewrites in quickstart.md.
     `FAKE-DRIVE-ID-NN` or null; ids are ints; `maxAttachments` is 10; the `Content-Disposition`
     value is a specimen name).
 
-- [ ] T075 [P] Endpoint constants in `lib/core/network/api_endpoints.dart`: replace the
+- [X] T075 [P] Endpoint constants in `lib/core/network/api_endpoints.dart`: replace the
   PROVISIONAL `documentsFile` with `documentsFile(int id)` (`/api/Documents/file/{id}`) and add
   `documentsDelete(int id)` (`/api/Documents/{id}`); drop the PROVISIONAL doc comment.
   - Test: `test/core/network/api_endpoints_test.dart`.
 
-- [ ] T076 [P] Privacy of the download's `Content-Disposition` (R16, FR-030).
+- [X] T076 [P] Privacy of the download's `Content-Disposition` (R16, FR-030).
   - `lib/core/network/interceptors/logging_interceptor.dart`: a bytes reply's headers are
     redacted (`content-disposition` is dropped; the body is never printed).
   - `lib/core/logging/redactor.dart`: `content-disposition` is a redacted header name.
@@ -1893,7 +1895,7 @@ rewrites in quickstart.md.
     through the request log and Sentry: no file name survives; also every new fixture and state
     through `toString`).
 
-- [ ] T077 [P] Strings, EN and AR (strings-for-review.md, section "2026-11-29").
+- [X] T077 [P] Strings, EN and AR (strings-for-review.md, section "2026-11-29").
   - `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb`: add the Attachments group label, the "{n} files"
     counter and "{count} of {max}" counter, D.2's limit note, D.5's limit reason, D.14's
     "Passport · {n} attachments"; change D.3's Attachment note (no "combine") and
@@ -1911,7 +1913,7 @@ rewrites in quickstart.md.
 
 ### Domain and data (T078 to T081: one compile unit)
 
-- [ ] T078 Entities, and every call site.
+- [X] T078 Entities, and every call site.
   - `lib/features/documents/domain/entities/stored_document.dart`: add `id: int` (`toString` still
     prints no name).
   - `lib/features/documents/domain/entities/documents_status.dart`: `passport: StoredDocument?`,
@@ -1934,7 +1936,7 @@ rewrites in quickstart.md.
     `attachmentsFull`, find by id, a default maximum),
     `documents_entities_privacy_test.dart` (no name or id-with-name in `toString`).
 
-- [ ] T079 DTOs and mappers (R2 "2026-11-29"; API).
+- [X] T079 DTOs and mappers (R2 "2026-11-29"; API).
   - `lib/features/documents/data/models/documents_mine_model.dart` (`maxAttachments`),
     `document_slot_model.dart` (`files`), new `document_file_model.dart` (`id`, `fileName`, `driveId`,
     `createdDate`), `uploaded_document_model.dart` (`files`, `failed`), each with `toEntity()`;
@@ -1945,7 +1947,7 @@ rewrites in quickstart.md.
     fixtures (every `mine_*`, both uploads, the limit 400 is not a model; a name edited to `.txt`
     gives `FileKind.unknown`).
 
-- [ ] T080 Data source (upload, `mine`, download by id, delete by id).
+- [X] T080 Data source (upload, `mine`, download by id, delete by id).
   - `lib/features/documents/data/datasources/documents_remote_data_source.dart`: parse the new
     `mine` and upload replies (the upload reads `files[0]`; an empty `files` is a failure);
     `getContent(int id)` calls `ApiClient.getBytes` on `ApiEndpoints.documentsFile(id)` (no
@@ -1955,7 +1957,7 @@ rewrites in quickstart.md.
     `content-disposition` header; 404; 401; delete 200, 404 and 401; the 400s; no file name or
     header in any log).
 
-- [ ] T081 Repository, contract and use cases (finishes T062's data layer).
+- [X] T081 Repository, contract and use cases (finishes T062's data layer).
   - `lib/features/documents/domain/repositories/documents_repository.dart` (`fetchContent(int id)`,
     `deleteDocument(int id)`, doc comments without PROVISIONAL or waiting text) and
     `lib/features/documents/data/repositories/documents_repository_impl.dart`:
@@ -1973,7 +1975,7 @@ rewrites in quickstart.md.
 
 ### Uploads per job and the limit
 
-- [ ] T082 Upload contract, use cases, error mapper and store: one job per file, the limit (R7, R7a).
+- [X] T082 Upload contract, use cases, error mapper and store: one job per file, the limit (R7, R7a).
   - `lib/features/documents/domain/repositories/document_uploads.dart`: jobs keyed by job id;
     `retry`, `cancel`, `dismiss` take the id.
   - `lib/features/documents/domain/usecases/start_upload_usecase.dart`, `retry_upload_usecase.dart`,
@@ -2003,7 +2005,7 @@ rewrites in quickstart.md.
     `test/features/documents/domain/usecases/`, `test/features/documents/upload_flow_test.dart`,
     `session_cleanup_test.dart`.
 
-- [ ] T083 [P] Photo names against every document and running upload (FR-015a, clarified
+- [X] T083 [P] Photo names against every document and running upload (FR-015a, clarified
   2026-11-29).
   - `lib/features/documents/data/file_preparer.dart` and
     `lib/features/documents/domain/usecases/pick_document_usecase.dart`: the names to avoid are
@@ -2014,7 +2016,7 @@ rewrites in quickstart.md.
 
 ### Cubits (after T078 to T082; the three are [P])
 
-- [ ] T084 [P] `DocumentsCubit` and `DocumentsSummaryCubit` (per file).
+- [X] T084 [P] `DocumentsCubit` and `DocumentsSummaryCubit` (per file).
   - `lib/features/documents/presentation/bloc/documents_cubit.dart`, `documents_state.dart`,
     `delete_outcome.dart`: `loaded.deleting` is a set of file ids; `delete(id)` (a second tap is
     `ignored`; a repository success after a 404 is `deleted`); jobs come as a list; the group data
@@ -2029,7 +2031,7 @@ rewrites in quickstart.md.
     `documents_summary_cubit_test.dart` (3 attachments, 1, 0, passport only, attachments only,
     neither; delete one among several; delete the passport; delete of a file already gone).
 
-- [ ] T085 [P] `UploadFlowCubit`: passport-only replace and the limit.
+- [X] T085 [P] `UploadFlowCubit`: passport-only replace and the limit.
   - `lib/features/documents/presentation/bloc/upload_flow_cubit.dart`, `upload_flow_state.dart`:
     `typePicker` carries `disabled` (Passport while a passport job runs; Attachment only at the
     limit) and the maximum for the note; D.9 (`confirmReplace`) for the passport only; an attachment
@@ -2037,7 +2039,7 @@ rewrites in quickstart.md.
     job) without sending; no "Uploading…" for attachments.
   - Test: `test/features/documents/presentation/bloc/upload_flow_cubit_test.dart`.
 
-- [ ] T086 [P] `DocumentPreviewCubit`: open by file id.
+- [X] T086 [P] `DocumentPreviewCubit`: open by file id.
   - `lib/features/documents/presentation/bloc/document_preview_cubit.dart`,
     `document_preview_state.dart`: `open(id)` resolves the file (the `StoredDocument` passed in,
     else the cached status refreshed once; not found → a not-found outcome for the route);
@@ -2049,7 +2051,7 @@ rewrites in quickstart.md.
 
 ### Screens (D.1, D.2, D.3, D.5, D.9, D.14)
 
-- [ ] T087 D.1: groups, counters, per-file rows.
+- [X] T087 D.1: groups, counters, per-file rows.
   - `lib/features/documents/presentation/widgets/document_group.dart`, `documents_list_view.dart`,
     `lib/features/documents/presentation/pages/documents_page.dart`: Passport group (counter
     "{count} of {max}" = "1 of 1") and **Attachments** group (counter "{n} files"), rows oldest first,
@@ -2060,7 +2062,7 @@ rewrites in quickstart.md.
     `pages/documents_page_test.dart` (PTS; 1, 3 and 10 attachments; passport only; attachments only;
     D.10 for none; EN and AR counters).
 
-- [ ] T088 [P] D.2's limit row, D.3's wording, D.9 for the passport only (token-drawn; FR-018, FR-018a/b).
+- [X] T088 [P] D.2's limit row, D.3's wording, D.9 for the passport only (token-drawn; FR-018, FR-018a/b).
   - `lib/features/documents/presentation/widgets/document_type_sheet.dart`: Attachment as an
     `AppPickerItem` with `enabled: false` and the limit note as `subLabel` when the state says so;
     Passport keeps "Uploading…" while its job runs.
@@ -2073,14 +2075,14 @@ rewrites in quickstart.md.
     `replace_document_sheet_test.dart`, `test/features/documents/upload_flow_test.dart` (PTS; EN and
     AR; 1.3; the disabled row is announced as disabled and says why).
 
-- [ ] T089 [P] D.5's limit reason and per-job rows.
+- [X] T089 [P] D.5's limit reason and per-job rows.
   - `lib/features/documents/presentation/widgets/upload_row.dart`: a row per job id; the message
     for `attachmentLimit`, which has **the close X only and no Retry** (Maro, 2026-11-29); every
     other failed row keeps Retry and the X.
   - Test: `test/features/documents/presentation/widgets/upload_row_test.dart` (the limit row shows
     the reason and the X and **no Retry**; other failed rows still show Retry; PTS).
 
-- [ ] T090 [P] D.14's summary.
+- [X] T090 [P] D.14's summary.
   - `lib/features/documents/presentation/widgets/documents_entry_row.dart`: "Passport · {n}
     attachments", "Passport missing", "No attachments", "Nothing uploaded yet"; none while unknown.
   - Test: `test/features/documents/presentation/widgets/documents_entry_row_test.dart`,
@@ -2088,7 +2090,7 @@ rewrites in quickstart.md.
 
 ### Preview route `/documents/:id` and guests
 
-- [ ] T091 Route, resolution and return paths (RT §1; R13).
+- [X] T091 Route, resolution and return paths (RT §1; R13).
   - `lib/app/router/app_routes.dart`: the preview pattern is `/documents/:id`;
     `documentPreviewPath(int id)`; the param name is an id (drop `documentTypeParam`).
   - `lib/app/router/documents_routes.dart`: redirect any `:id` that isn't `^[0-9]{1,9}$`
@@ -2110,7 +2112,7 @@ rewrites in quickstart.md.
 
 ### Dev previews, goldens, docs, checks
 
-- [ ] T092 Dev previews (`/dev/documents`, `/dev/apply` where it builds a status).
+- [X] T092 Dev previews (`/dev/documents`, `/dev/apply` where it builds a status).
   - `lib/app/dev/documents/documents_preview_samples.dart`, `documents_preview_repository.dart`,
     `documents_preview_bytes.dart` (no PROVISIONAL text), `documents_preview_entries_lists.dart`,
     `documents_preview_entries_preview.dart`, `documents_preview_entries_sheets.dart`,
@@ -2123,7 +2125,7 @@ rewrites in quickstart.md.
     - remove the "D.9 attachment" entry and the cold-link entries.
   - Test: `test/app/dev/documents_preview_tests.dart`, `previews_smoke_test.dart`.
 
-- [ ] T093 [P] Goldens for the new D.1 groups and the disabled D.2 row (EN, AR, 1.3).
+- [X] T093 [P] Goldens for the new D.1 groups and the disabled D.2 row (EN, AR, 1.3).
   - `test/core/widgets/goldens/documents_groups_golden_test.dart` (D.1's two groups with counters)
     and `documents_type_sheet_golden_test.dart` (D.2 with the disabled Attachment row), tagged
     `golden`, using `golden_helpers.dart` and writing PNGs next to the existing ones under
@@ -2131,7 +2133,7 @@ rewrites in quickstart.md.
     unchanged.
   - Run `fvm flutter test --tags golden --update-goldens` once, then without the flag.
 
-- [ ] T094 Update the docs to what was built.
+- [X] T094 Update the docs to what was built.
   - `docs/design/documents/README.md` ("As built": the code map rows marked "to be updated by the
     code tasks", the rules, the departures, the privacy note); `contracts/shared-components.md`
     ("For Maro's frame review": counters, the limit state, Replace for the passport only, no
@@ -2140,7 +2142,7 @@ rewrites in quickstart.md.
     `contracts/*.md` where the code differs from the plan (plan first, then the code, per CLAUDE.md §2.7).
   - Mark T055 and T062's notes "done in Phase 14" only when the lead ticks them.
 
-- [ ] T095 The five checks and the coverage gate.
+- [X] T095 The five checks and the coverage gate.
   - `fvm flutter analyze --fatal-infos --fatal-warnings`; `fvm dart format --output=none
     --set-exit-if-changed lib test tool`; `fvm dart run tool/check_design_tokens.dart` (0
     violations); `fvm flutter test --exclude-tags golden`; `fvm flutter test --tags golden`;

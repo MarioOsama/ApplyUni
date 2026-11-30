@@ -27,6 +27,8 @@ const _jwt =
 const _email = 'student@example.com';
 const _password = 'Hunter2-Secret!';
 const _otp = '482913';
+const _disposition =
+    "attachment; filename=Jane Roe passport; filename*=UTF-8''Jane%20Roe";
 
 Object? identity(Object? json) => json;
 
@@ -230,7 +232,7 @@ void main() {
     adapter.enqueue(const FakeResponse(body: content));
 
     final bytes = await client().getBytes(
-      ApiEndpoints.documentsFile,
+      ApiEndpoints.documentsFile(21),
       query: const {'type': 'Passport'},
     );
 
@@ -242,6 +244,49 @@ void main() {
     expect(text, isNot(contains('%PDF')));
     // The query value is still redacted.
     expect(text, isNot(contains('type=Passport')));
+  });
+
+  test('a download reply logs its headers without content-disposition, '
+      'the file name and the bytes', () async {
+    adapter.enqueue(
+      FakeResponse(
+        headers: const {
+          Headers.contentTypeHeader: ['application/pdf'],
+          'content-disposition': [_disposition],
+        },
+        bodyBytes: Uint8List.fromList(utf8.encode('%PDF-1.7 secret')),
+      ),
+    );
+
+    await client().getBytes(ApiEndpoints.documentsFile(21));
+
+    final text = logged();
+    expect(text, contains('application/pdf'));
+    expect(text.toLowerCase(), isNot(contains('content-disposition')));
+    expect(text, isNot(contains('Jane')));
+    expect(text, isNot(contains('Roe')));
+    expect(text, isNot(contains('filename')));
+    expect(text, contains('<bytes: 15>'));
+    expect(text, isNot(contains('secret')));
+  });
+
+  test('a document delete is logged with its path and no body', () async {
+    adapter.enqueue(
+      FakeResponse.json({
+        'success': true,
+        'message': 'Document deleted',
+        'data': {'id': 14},
+      }),
+    );
+
+    await client().delete(
+      ApiEndpoints.documentsDelete(14),
+      parse: identity,
+    );
+
+    final text = logged();
+    expect(text, contains('--> DELETE'));
+    expect(text, contains('/api/Documents/14'));
   });
 
   test('a long response body is truncated after redaction', () async {

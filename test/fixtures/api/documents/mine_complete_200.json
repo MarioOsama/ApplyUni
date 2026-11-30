@@ -8,20 +8,31 @@
     "message": "",
     "data": {
       "complete": true,
+      "maxAttachments": 10,
       "documents": [
         {
           "type": "Attachment",
           "uploaded": true,
-          "fileName": "certificate-specimen.png",
-          "driveId": "FAKE-DRIVE-ID-02",
-          "createdDate": "2026-11-25T13:09:24.0121586"
+          "files": [
+            {
+              "id": 14,
+              "fileName": "transcript-specimen.pdf",
+              "driveId": "FAKE-DRIVE-ID-02",
+              "createdDate": "2026-11-27T20:26:35.7947967"
+            }
+          ]
         },
         {
           "type": "Passport",
           "uploaded": true,
-          "fileName": "passport-specimen.jpg",
-          "driveId": "FAKE-DRIVE-ID-01",
-          "createdDate": "2026-11-25T13:09:08.9225517"
+          "files": [
+            {
+              "id": 13,
+              "fileName": "passport-specimen.jpg",
+              "driveId": "FAKE-DRIVE-ID-01",
+              "createdDate": "2026-11-27T20:26:33.7182715"
+            }
+          ]
         }
       ]
     }

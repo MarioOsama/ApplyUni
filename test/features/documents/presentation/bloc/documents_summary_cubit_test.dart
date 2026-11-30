@@ -22,15 +22,33 @@ const _none = DocumentsStatus(complete: false);
 const _both = DocumentsStatus(
   complete: true,
   passport: StoredDocument(
+    id: 1,
     type: DocumentType.passport,
     fileName: 'secret-passport.jpg',
     kind: FileKind.jpg,
   ),
-  attachment: StoredDocument(
-    type: DocumentType.attachment,
-    fileName: 'secret-attachment.pdf',
-    kind: FileKind.pdf,
-  ),
+  attachments: [
+    StoredDocument(
+      id: 2,
+      type: DocumentType.attachment,
+      fileName: 'secret-attachment.pdf',
+      kind: FileKind.pdf,
+    ),
+  ],
+);
+
+StoredDocument _attachment(int id) => StoredDocument(
+  id: id,
+  type: DocumentType.attachment,
+  fileName: 'secret-attachment-$id.pdf',
+  kind: FileKind.pdf,
+);
+
+const _passportFile = StoredDocument(
+  id: 1,
+  type: DocumentType.passport,
+  fileName: 'secret-passport.jpg',
+  kind: FileKind.jpg,
 );
 
 void main() {
@@ -172,6 +190,117 @@ void main() {
 
     expect(states, isEmpty);
     expect(changes.hasListener, isFalse);
+  });
+
+  group('what the row knows: the passport and the attachment count', () {
+    DocumentsSummaryKnown known(DocumentsStatus status) =>
+        DocumentsSummaryState.known(status) as DocumentsSummaryKnown;
+
+    final cases = <(String, DocumentsStatus, bool, int)>[
+      (
+        'three attachments and a passport',
+        DocumentsStatus(
+          complete: true,
+          passport: _passportFile,
+          attachments: [_attachment(2), _attachment(3), _attachment(4)],
+        ),
+        true,
+        3,
+      ),
+      (
+        'one attachment and a passport',
+        DocumentsStatus(
+          complete: true,
+          passport: _passportFile,
+          attachments: [_attachment(2)],
+        ),
+        true,
+        1,
+      ),
+      (
+        'a passport only',
+        const DocumentsStatus(
+          complete: false,
+          passport: _passportFile,
+        ),
+        true,
+        0,
+      ),
+      (
+        'attachments only',
+        DocumentsStatus(
+          complete: false,
+          attachments: [_attachment(2), _attachment(3)],
+        ),
+        false,
+        2,
+      ),
+      ('neither', _none, false, 0),
+    ];
+    for (final (name, status, passport, count) in cases) {
+      test(name, () {
+        expect(known(status).hasPassport, passport);
+        expect(known(status).attachmentCount, count);
+      });
+    }
+
+    blocTest<DocumentsSummaryCubit, DocumentsSummaryState>(
+      'deleting one among several lowers the count; deleting the passport '
+      'drops it; a file already gone changes nothing more',
+      build: build,
+      act: (cubit) async {
+        final all = DocumentsStatus(
+          complete: true,
+          passport: _passportFile,
+          attachments: [_attachment(2), _attachment(3), _attachment(4)],
+        );
+        changes
+          ..add(all)
+          ..add(
+            DocumentsStatus(
+              complete: true,
+              passport: _passportFile,
+              attachments: [_attachment(2), _attachment(4)],
+            ),
+          )
+          ..add(
+            DocumentsStatus(
+              complete: false,
+              attachments: [_attachment(2), _attachment(4)],
+            ),
+          )
+          // The repository refreshed after a 404: the same list again.
+          ..add(
+            DocumentsStatus(
+              complete: false,
+              attachments: [_attachment(2), _attachment(4)],
+            ),
+          );
+        await Future<void>.delayed(Duration.zero);
+      },
+      verify: (cubit) {
+        final state = cubit.state as DocumentsSummaryKnown;
+        expect(state.hasPassport, isFalse);
+        expect(state.attachmentCount, 2);
+      },
+      expect: () => [
+        isA<DocumentsSummaryKnown>().having(
+          (s) => s.attachmentCount,
+          'count',
+          3,
+        ),
+        isA<DocumentsSummaryKnown>().having(
+          (s) => s.attachmentCount,
+          'count',
+          2,
+        ),
+        isA<DocumentsSummaryKnown>().having(
+          (s) => s.hasPassport,
+          'passport',
+          false,
+        ),
+      ],
+    );
   });
 
   test('toString never prints a file name', () {

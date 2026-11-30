@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$UploadedDocumentModel {
 
- String get type; String? get fileName; String? get driveId; String? get createdDate;
+ String get type; List<DocumentFileModel> get files;
 /// Create a copy of UploadedDocumentModel
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -26,12 +26,12 @@ $UploadedDocumentModelCopyWith<UploadedDocumentModel> get copyWith => _$Uploaded
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UploadedDocumentModel&&(identical(other.type, type) || other.type == type)&&(identical(other.fileName, fileName) || other.fileName == fileName)&&(identical(other.driveId, driveId) || other.driveId == driveId)&&(identical(other.createdDate, createdDate) || other.createdDate == createdDate));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UploadedDocumentModel&&(identical(other.type, type) || other.type == type)&&const DeepCollectionEquality().equals(other.files, files));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,type,fileName,driveId,createdDate);
+int get hashCode => Object.hash(runtimeType,type,const DeepCollectionEquality().hash(files));
 
 
 
@@ -42,7 +42,7 @@ abstract mixin class $UploadedDocumentModelCopyWith<$Res>  {
   factory $UploadedDocumentModelCopyWith(UploadedDocumentModel value, $Res Function(UploadedDocumentModel) _then) = _$UploadedDocumentModelCopyWithImpl;
 @useResult
 $Res call({
- String type, String? fileName, String? driveId, String? createdDate
+ String type, List<DocumentFileModel> files
 });
 
 
@@ -59,13 +59,11 @@ class _$UploadedDocumentModelCopyWithImpl<$Res>
 
 /// Create a copy of UploadedDocumentModel
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? type = null,Object? fileName = freezed,Object? driveId = freezed,Object? createdDate = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? type = null,Object? files = null,}) {
   return _then(_self.copyWith(
 type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
-as String,fileName: freezed == fileName ? _self.fileName : fileName // ignore: cast_nullable_to_non_nullable
-as String?,driveId: freezed == driveId ? _self.driveId : driveId // ignore: cast_nullable_to_non_nullable
-as String?,createdDate: freezed == createdDate ? _self.createdDate : createdDate // ignore: cast_nullable_to_non_nullable
-as String?,
+as String,files: null == files ? _self.files : files // ignore: cast_nullable_to_non_nullable
+as List<DocumentFileModel>,
   ));
 }
 
@@ -150,10 +148,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String type,  String? fileName,  String? driveId,  String? createdDate)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String type,  List<DocumentFileModel> files)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _UploadedDocumentModel() when $default != null:
-return $default(_that.type,_that.fileName,_that.driveId,_that.createdDate);case _:
+return $default(_that.type,_that.files);case _:
   return orElse();
 
 }
@@ -171,10 +169,10 @@ return $default(_that.type,_that.fileName,_that.driveId,_that.createdDate);case 
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String type,  String? fileName,  String? driveId,  String? createdDate)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String type,  List<DocumentFileModel> files)  $default,) {final _that = this;
 switch (_that) {
 case _UploadedDocumentModel():
-return $default(_that.type,_that.fileName,_that.driveId,_that.createdDate);case _:
+return $default(_that.type,_that.files);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -191,10 +189,10 @@ return $default(_that.type,_that.fileName,_that.driveId,_that.createdDate);case 
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String type,  String? fileName,  String? driveId,  String? createdDate)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String type,  List<DocumentFileModel> files)?  $default,) {final _that = this;
 switch (_that) {
 case _UploadedDocumentModel() when $default != null:
-return $default(_that.type,_that.fileName,_that.driveId,_that.createdDate);case _:
+return $default(_that.type,_that.files);case _:
   return null;
 
 }
@@ -206,13 +204,17 @@ return $default(_that.type,_that.fileName,_that.driveId,_that.createdDate);case 
 @JsonSerializable(createToJson: false)
 
 class _UploadedDocumentModel extends UploadedDocumentModel {
-  const _UploadedDocumentModel({required this.type, this.fileName, this.driveId, this.createdDate}): super._();
+  const _UploadedDocumentModel({required this.type, final  List<DocumentFileModel> files = const <DocumentFileModel>[]}): _files = files,super._();
   factory _UploadedDocumentModel.fromJson(Map<String, dynamic> json) => _$UploadedDocumentModelFromJson(json);
 
 @override final  String type;
-@override final  String? fileName;
-@override final  String? driveId;
-@override final  String? createdDate;
+ final  List<DocumentFileModel> _files;
+@override@JsonKey() List<DocumentFileModel> get files {
+  if (_files is EqualUnmodifiableListView) return _files;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_files);
+}
+
 
 /// Create a copy of UploadedDocumentModel
 /// with the given fields replaced by the non-null parameter values.
@@ -224,12 +226,12 @@ _$UploadedDocumentModelCopyWith<_UploadedDocumentModel> get copyWith => __$Uploa
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _UploadedDocumentModel&&(identical(other.type, type) || other.type == type)&&(identical(other.fileName, fileName) || other.fileName == fileName)&&(identical(other.driveId, driveId) || other.driveId == driveId)&&(identical(other.createdDate, createdDate) || other.createdDate == createdDate));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _UploadedDocumentModel&&(identical(other.type, type) || other.type == type)&&const DeepCollectionEquality().equals(other._files, _files));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,type,fileName,driveId,createdDate);
+int get hashCode => Object.hash(runtimeType,type,const DeepCollectionEquality().hash(_files));
 
 
 
@@ -240,7 +242,7 @@ abstract mixin class _$UploadedDocumentModelCopyWith<$Res> implements $UploadedD
   factory _$UploadedDocumentModelCopyWith(_UploadedDocumentModel value, $Res Function(_UploadedDocumentModel) _then) = __$UploadedDocumentModelCopyWithImpl;
 @override @useResult
 $Res call({
- String type, String? fileName, String? driveId, String? createdDate
+ String type, List<DocumentFileModel> files
 });
 
 
@@ -257,13 +259,11 @@ class __$UploadedDocumentModelCopyWithImpl<$Res>
 
 /// Create a copy of UploadedDocumentModel
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? type = null,Object? fileName = freezed,Object? driveId = freezed,Object? createdDate = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? type = null,Object? files = null,}) {
   return _then(_UploadedDocumentModel(
 type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
-as String,fileName: freezed == fileName ? _self.fileName : fileName // ignore: cast_nullable_to_non_nullable
-as String?,driveId: freezed == driveId ? _self.driveId : driveId // ignore: cast_nullable_to_non_nullable
-as String?,createdDate: freezed == createdDate ? _self.createdDate : createdDate // ignore: cast_nullable_to_non_nullable
-as String?,
+as String,files: null == files ? _self._files : files // ignore: cast_nullable_to_non_nullable
+as List<DocumentFileModel>,
   ));
 }
 

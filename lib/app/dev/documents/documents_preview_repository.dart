@@ -4,7 +4,6 @@ import 'package:apply_uni_app/app/dev/documents/documents_preview_bytes.dart';
 import 'package:apply_uni_app/app/dev/documents/documents_preview_kinds.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_content.dart';
-import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
 import 'package:apply_uni_app/features/documents/domain/repositories/documents_repository.dart';
@@ -13,12 +12,11 @@ import 'package:fpdart/fpdart.dart';
 /// An in-memory [DocumentsRepository] for the My documents screens (spec
 /// 007, T066): the status starts as `initial` and answers as [read] says,
 /// the bytes are generated in code as [content] says, and a delete answers
-/// as [delete] says. A delete that succeeds takes the file out of its slot and
-/// tells [statusChanges], as the real repository does. Nothing leaves the
-/// phone.
+/// as [delete] says. A delete that succeeds takes the file out of the status
+/// and tells [statusChanges], as the real repository does. Nothing leaves
+/// the phone.
 ///
-/// PROVISIONAL(R9, R15): the app has no download and no delete yet; the
-/// bytes and the delete come from here, never the network.
+/// The bytes and the delete come from here, never the network.
 final class DocumentsPreviewRepository implements DocumentsRepository {
   /// Creates the stub.
   DocumentsPreviewRepository({
@@ -59,7 +57,7 @@ final class DocumentsPreviewRepository implements DocumentsRepository {
   };
 
   @override
-  Future<Either<Failure, DocumentContent>> fetchContent(DocumentType type) =>
+  Future<Either<Failure, DocumentContent>> fetchContent(int id) =>
       switch (content) {
         DocumentsPreviewContent.loading => _never.future,
         DocumentsPreviewContent.failed => Future.value(
@@ -92,23 +90,25 @@ final class DocumentsPreviewRepository implements DocumentsRepository {
       };
 
   @override
-  Future<Either<Failure, Unit>> deleteDocument(DocumentType type) async {
+  Future<Either<Failure, Unit>> deleteDocument(int id) async {
     switch (delete) {
       case DocumentsPreviewDelete.hangs:
         return _never.future;
       case DocumentsPreviewDelete.failed:
         return const Left(Failure.server(statusCode: 500));
       case DocumentsPreviewDelete.ok:
-        _status = switch (type) {
-          DocumentType.passport => DocumentsStatus(
-            complete: false,
-            attachment: _status.attachment,
-          ),
-          DocumentType.attachment => DocumentsStatus(
-            complete: false,
-            passport: _status.passport,
-          ),
-        };
+        final passport = _status.passport?.id == id ? null : _status.passport;
+        final attachments = [
+          for (final attachment in _status.attachments)
+            if (attachment.id != id) attachment,
+        ];
+        // Complete as the server says it: a passport and an attachment.
+        _status = DocumentsStatus(
+          complete: passport != null && attachments.isNotEmpty,
+          passport: passport,
+          attachments: attachments,
+          maxAttachments: _status.maxAttachments,
+        );
         if (!_changes.isClosed) _changes.add(_status);
         return const Right(unit);
     }

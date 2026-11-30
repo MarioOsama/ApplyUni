@@ -6,9 +6,11 @@ import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/logging/redactor.dart';
+import 'package:apply_uni_app/core/logging/sentry_scrubber.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
 import 'package:apply_uni_app/features/documents/data/datasources/documents_remote_data_source.dart';
 import 'package:apply_uni_app/features/documents/data/document_upload_store.dart';
+import 'package:apply_uni_app/features/documents/data/models/document_file_model.dart';
 import 'package:apply_uni_app/features/documents/data/models/document_slot_model.dart';
 import 'package:apply_uni_app/features/documents/data/models/documents_mine_model.dart';
 import 'package:apply_uni_app/features/documents/data/models/uploaded_document_model.dart';
@@ -36,12 +38,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:logger/logger.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 
 import '../../helpers/fake_http_client_adapter.dart';
 import '../../helpers/fixture.dart';
 import '../../helpers/mocks.dart';
 import '../auth/auth_api_harness.dart';
 import 'documents_fixtures.dart';
+import 'specimen_files.dart';
 
 /// Spec 007 FR-030 / SC-008, research R16: a student's documents never reach
 /// a log line or Sentry. The file name, the storage id (`driveId`), the
@@ -74,25 +78,38 @@ const _secretDrive = 'drive-id-amal-9981';
 const _mineFixtures = [
   'mine_empty_200',
   'mine_passport_only_200',
+  'mine_attachment_only_200',
   'mine_complete_200',
-  'mine_unknown_kind_200',
+  'mine_ten_attachments_200',
+  'mine_ten_attachments_no_passport_200',
 ];
+
+const _uploadFixtures = [
+  'upload_passport_200',
+  'upload_passport_replace_200',
+  'upload_attachment_200',
+];
+
+// A reply's file names and drive ids: the specimen names of the fixtures.
+const _specimenWords = ['specimen'];
 
 /// Every `fileName` and `driveId` a `mine` or `upload` fixture holds.
 Set<String> _secretsOf(String name) {
   final body = fixture('documents/$name.json')['body'];
   if (body is! Map<String, Object?>) return {};
   final data = body['data'];
-  final slots = switch (data) {
-    {'documents': final List<Object?> documents} =>
-      documents.cast<Map<String, Object?>>(),
-    final Map<String, Object?> single => [single],
+  final files = switch (data) {
+    {'documents': final List<Object?> documents} => [
+      for (final slot in documents.cast<Map<String, Object?>>())
+        ...(slot['files']! as List<Object?>).cast<Map<String, Object?>>(),
+    ],
+    {'files': final List<Object?> files} => files.cast<Map<String, Object?>>(),
     _ => const <Map<String, Object?>>[],
   };
   return {
-    for (final slot in slots)
+    for (final file in files)
       for (final key in ['fileName', 'driveId'])
-        if (slot[key] case final String value) value,
+        if (file[key] case final String value) value,
   };
 }
 
@@ -147,7 +164,7 @@ void main() {
       });
     }
 
-    for (final name in ['upload_passport_200', 'upload_attachment_200']) {
+    for (final name in _uploadFixtures) {
       test('$name: the multipart body and the reply are not logged', () async {
         final secrets = _secretsOf(name);
         expect(secrets, isNotEmpty);
@@ -182,6 +199,7 @@ void main() {
     for (final name in [
       'upload_too_large_400',
       'upload_bad_type_400',
+      'upload_attachment_limit_400',
       'upload_no_token_401',
     ]) {
       test('$name: a refused upload logs no name and no server text', () async {
@@ -212,24 +230,141 @@ void main() {
       });
     }
 
-    test('a preview download is logged as <bytes: N> (PROVISIONAL)', () async {
-      // PROVISIONAL(R9): hand-made bytes, the download is not on the server.
-      const content = '%PDF-1.7 $_secretMarker';
-      api.adapter.enqueue(const FakeResponse(body: content));
+    test('a preview download is logged as <bytes: N>, with no content and '
+        'no Content-Disposition', () async {
+      final bytes = Uint8List.fromList([
+        ...specimenPdf(),
+        ...utf8.encode(_secretMarker),
+      ]);
+      api.adapter.enqueue(documentsFileResponse('file_pdf_200', bytes));
 
-      await remote.getContent(DocumentType.passport);
+      await remote.getContent(16);
 
-      expect(recorder.text, contains('<bytes: ${content.length}>'));
+      expect(recorder.text, contains(ApiEndpoints.documentsFile(16)));
+      expect(recorder.text, contains('<bytes: ${bytes.length}>'));
       expectNoSecret(recorder.text, [_secretMarker, '%PDF']);
+      // The header names the file: not a word of it is logged, not even the
+      // header's own name.
+      expect(recorder.text.toLowerCase(), isNot(contains('disposition')));
+      expect(recorder.text, isNot(contains('transcript-specimen')));
+      expect(recorder.text, isNot(contains('filename')));
+      // The rest of the headers are logged.
+      expect(recorder.text, contains('application/pdf'));
+    });
+
+    for (final name in ['file_png_200', 'file_jpg_200']) {
+      test(
+        '$name: no file name from its Content-Disposition is logged',
+        () async {
+          api.adapter.enqueue(
+            documentsFileResponse(
+              name,
+              name == 'file_png_200' ? specimenPng() : specimenJpg(),
+            ),
+          );
+
+          await remote.getContent(21);
+
+          expectNoSecret(recorder.text, _specimenWords);
+          expect(recorder.text.toLowerCase(), isNot(contains('disposition')));
+        },
+      );
+    }
+
+    test('delete_200 and delete_not_found_404 log the id in the path and no '
+        'name', () async {
+      api.adapter
+        ..enqueue(documentsResponse('delete_200'))
+        ..enqueue(documentsResponse('delete_not_found_404'));
+
+      await remote.delete(14);
+      await expectLater(remote.delete(14), throwsA(isA<Object>()));
+
+      expect(recorder.text, contains('/api/Documents/14'));
+      expectNoSecret(recorder.text, _specimenWords);
+    });
+
+    for (final name in ['file_not_found_404', 'file_no_token_401']) {
+      test('$name: a refused download logs no name', () async {
+        api.adapter.enqueue(documentsResponse(name));
+        await expectLater(remote.getContent(16), throwsA(isA<Object>()));
+        expect(recorder.text, contains(ApiEndpoints.documentsFile(16)));
+        expectNoSecret(recorder.text, [..._specimenWords, 'not found']);
+      });
+    }
+  });
+
+  group('Sentry never gets a downloads Content-Disposition', () {
+    const scrubber = SentryScrubber(Redactor());
+
+    // The headers of the captured download, as an HTTP breadcrumb and a
+    // request/response event would carry them.
+    Map<String, String> downloadHeaders() => {
+      for (final MapEntry(:key, :value)
+          in (fixture('documents/file_pdf_200.json')['headers']!
+                  as Map<String, Object?>)
+              .entries)
+        key: '$value',
+    };
+
+    test('file_pdf_200: the breadcrumb loses the header and the name', () {
+      final headers = downloadHeaders();
+      expect(headers['content-disposition'], contains('specimen'));
+
+      final crumb = scrubber.beforeBreadcrumb(
+        Breadcrumb(
+          message: 'GET /api/Documents/file/16 -> 200',
+          category: 'http',
+          data: {'status_code': 200, 'response_headers': headers},
+        ),
+        Hint(),
+      )!;
+
+      final json = jsonEncode(crumb.toJson());
+      expect(json.toLowerCase(), isNot(contains('disposition')));
+      expectNoSecret(json, _specimenWords);
+      expect(json, contains('application/pdf'));
+    });
+
+    test('file_pdf_200: the event loses the header and the name', () {
+      final event = SentryEvent(
+        message: SentryMessage(
+          'download failed, ${downloadHeaders()['content-disposition']}',
+        ),
+        request: SentryRequest(
+          url: 'https://api.example.com/api/Documents/file/16',
+          method: 'GET',
+          headers: downloadHeaders(),
+        ),
+        contexts: Contexts(
+          response: SentryResponse(statusCode: 200, headers: downloadHeaders()),
+        ),
+      );
+
+      final json = jsonEncode(scrubber.beforeSend(event, Hint())!.toJson());
+
+      expect(json.toLowerCase(), isNot(contains('disposition')));
+      expectNoSecret(json, _specimenWords);
+    });
+
+    test('the Redactor masks the header whole, in a map and in text', () {
+      final headers = downloadHeaders();
+      expect(
+        (redactor.redact(headers)!
+            as Map<Object?, Object?>)['content-disposition'],
+        Redactor.placeholder,
+      );
+      expectNoSecret(
+        redactor.redactText(
+          'content-disposition: ${headers['content-disposition']}',
+        ),
+        _specimenWords,
+      );
     });
   });
 
   group('Redactor on every captured reply', () {
-    for (final name in [
-      ..._mineFixtures,
-      'upload_passport_200',
-      'upload_attachment_200',
-    ]) {
+    for (final name in [..._mineFixtures, ..._uploadFixtures]) {
       test('$name: the decoded body keeps no file name and no driveId', () {
         final secrets = _secretsOf(name);
         final body = fixture('documents/$name.json')['body'];
@@ -324,6 +459,9 @@ void main() {
       ).thenAnswer((_) async => ConnectivityStatus.online);
       when(() => discarder.discard(any())).thenAnswer((_) async {});
       when(() => discarder.clearPickerCache()).thenAnswer((_) async {});
+      when(repository.getStatus).thenAnswer(
+        (_) async => const Right(DocumentsStatus(complete: false)),
+      );
       when(() => repository.getStatus(refresh: true)).thenAnswer(
         (_) async => const Right(DocumentsStatus(complete: false)),
       );
@@ -349,7 +487,7 @@ void main() {
       final file = File('${dir.path}/stored.bin')
         ..writeAsBytesSync(utf8.encode(_secretMarker));
       final failed = store.jobs
-          .map((jobs) => jobs[type])
+          .map((jobs) => jobs.where((job) => job.type == type).firstOrNull)
           .firstWhere((job) => job?.state is UploadJobFailed)
           .timeout(const Duration(seconds: 10));
 
@@ -430,6 +568,7 @@ void main() {
     const sizeText = '15728641';
 
     const stored = StoredDocument(
+      id: 18,
       type: DocumentType.passport,
       fileName: _secretName,
       kind: FileKind.jpg,
@@ -437,11 +576,20 @@ void main() {
     const status = DocumentsStatus(
       complete: true,
       passport: stored,
-      attachment: StoredDocument(
-        type: DocumentType.attachment,
-        fileName: _secretName,
-        kind: FileKind.pdf,
-      ),
+      attachments: [
+        StoredDocument(
+          id: 19,
+          type: DocumentType.attachment,
+          fileName: _secretName,
+          kind: FileKind.pdf,
+        ),
+        StoredDocument(
+          id: 20,
+          type: DocumentType.attachment,
+          fileName: _secretName,
+          kind: FileKind.pdf,
+        ),
+      ],
     );
     const picked = PickedFile(
       name: _secretName,
@@ -450,15 +598,18 @@ void main() {
       path: _secretPath,
     );
     const job = UploadJob(
+      id: 1,
       type: DocumentType.passport,
       fileName: _secretName,
       progress: 0.5,
       state: UploadJobUploading(),
     );
     const failedJob = UploadJob(
+      id: 2,
       type: DocumentType.attachment,
       fileName: _secretName,
-      state: UploadJobFailed(UploadFailure.network),
+      state: UploadJobFailed(UploadFailure.attachmentLimit),
+      attachmentIdsAtStart: {19, 20},
     );
 
     void hides(Object value) {
@@ -473,8 +624,13 @@ void main() {
         _secretDrive,
         sizeText,
       ]);
-      // A printed byte list shows as `[77, 65, …]`.
-      expect(text, isNot(contains('[')), reason: 'prints a list: $text');
+      // A printed byte list shows as `[77, 65, …]`; a list of entities (the
+      // attachments) shows their own toStrings, which hold no digits run.
+      expect(
+        text,
+        isNot(matches(RegExp(r'\[\d+, \d+'))),
+        reason: 'prints a byte list: $text',
+      );
     }
 
     test('the entities', () {
@@ -506,21 +662,22 @@ void main() {
     });
 
     test('the data models', () {
-      const slot = DocumentSlotModel(
-        type: 'Passport',
-        uploaded: true,
+      const file = DocumentFileModel(
+        id: 18,
         fileName: _secretName,
         driveId: _secretDrive,
         createdDate: '2026-11-25T13:09:08.9225517',
       );
+      const slot = DocumentSlotModel(
+        type: 'Passport',
+        uploaded: true,
+        files: [file],
+      );
       <Object>[
+        file,
         slot,
         const DocumentsMineModel(complete: true, documents: [slot]),
-        const UploadedDocumentModel(
-          type: 'Passport',
-          fileName: _secretName,
-          driveId: _secretDrive,
-        ),
+        const UploadedDocumentModel(type: 'Passport', files: [file]),
       ].forEach(hides);
     });
 
@@ -540,12 +697,9 @@ void main() {
         const DocumentsState.loading(),
         const DocumentsState.loaded(
           status: status,
-          uploads: {
-            DocumentType.passport: job,
-            DocumentType.attachment: failedJob,
-          },
+          uploads: [job, failedJob],
           offline: true,
-          deleting: {DocumentType.passport},
+          deleting: {18, 19},
         ),
         const DocumentsState.failure(Failure.network()),
         const DocumentsState.offline(),

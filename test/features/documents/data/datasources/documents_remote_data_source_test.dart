@@ -28,6 +28,7 @@ import '../../../../helpers/fake_http_client_adapter.dart';
 import '../../../../helpers/mocks.dart';
 import '../../../auth/auth_api_harness.dart';
 import '../../documents_fixtures.dart';
+import '../../specimen_files.dart';
 
 /// Fails every request with a raw `dart:io` [error], as dio's IO adapter
 /// does when the socket drops while it writes the body or reads the reply.
@@ -73,24 +74,39 @@ void main() {
       expect(sent.headers['Authorization'], 'Bearer token');
     });
 
-    test('mine_passport_only_200: the passport slot is filled', () async {
-      api.adapter.enqueue(documentsResponse('mine_passport_only_200'));
-      final mine = await remote.getMine();
-      expect(mine.toEntity().passport?.fileName, 'passport-specimen.jpg');
-      expect(mine.toEntity().attachment, isNull);
-    });
+    test(
+      'mine_passport_only_200: the passport is listed with its id',
+      () async {
+        api.adapter.enqueue(documentsResponse('mine_passport_only_200'));
+        final mine = await remote.getMine();
+        expect(mine.toEntity().passport?.fileName, 'passport-specimen.jpg');
+        expect(mine.toEntity().passport?.id, 13);
+        expect(mine.toEntity().attachments, isEmpty);
+      },
+    );
 
-    test('mine_complete_200: complete with both slots', () async {
+    test('mine_complete_200: complete with both types', () async {
       api.adapter.enqueue(documentsResponse('mine_complete_200'));
       final mine = await remote.getMine();
       expect(mine.complete, isTrue);
       expect(mine.toEntity().missing, isEmpty);
     });
 
-    test('mine_unknown_kind_200: notes.txt parses', () async {
-      api.adapter.enqueue(documentsResponse('mine_unknown_kind_200'));
-      final mine = await remote.getMine();
-      expect(mine.toEntity().attachment?.fileName, 'notes.txt');
+    test('mine_ten_attachments_200: ten files and the maximum', () async {
+      api.adapter.enqueue(documentsResponse('mine_ten_attachments_200'));
+      final status = (await remote.getMine()).toEntity();
+      expect(status.attachments, hasLength(10));
+      expect(status.maxAttachments, 10);
+      expect(status.attachmentsFull, isTrue);
+    });
+
+    test('mine_attachment_only_200 and mine_ten_attachments_no_passport_200 '
+        'parse', () async {
+      api.adapter
+        ..enqueue(documentsResponse('mine_attachment_only_200'))
+        ..enqueue(documentsResponse('mine_ten_attachments_no_passport_200'));
+      expect((await remote.getMine()).toEntity().attachments, hasLength(1));
+      expect((await remote.getMine()).toEntity().passport, isNull);
     });
 
     test('mine_no_token_401 → UnauthorizedException, and the session '
@@ -136,50 +152,70 @@ void main() {
     });
   });
 
-  // PROVISIONAL(R9): the download does not exist yet. The replies are
-  // hand-made (ASCII, so the scripted adapter's text body is the bytes);
-  // recapture when the backend ships it.
-  group('getContent (PROVISIONAL)', () {
-    const fileText = '%PDF-1.7 hand-made, not json';
+  group('getContent (GET Documents/file/{id})', () {
+    test('file_pdf_200: the raw bytes, the token, and nothing sent but the '
+        'id', () async {
+      final bytes = specimenPdf();
+      api.adapter.enqueue(documentsFileResponse('file_pdf_200', bytes));
 
-    test('GET Documents/file?type=Passport with the token; the raw '
-        'bytes', () async {
-      api.adapter.enqueue(const FakeResponse(body: fileText));
+      final got = await remote.getContent(16);
 
-      final bytes = await remote.getContent(DocumentType.passport);
-
-      expect(utf8.decode(bytes), fileText);
+      expect(got, bytes);
       final sent = api.adapter.requests.single;
       expect(sent.method, 'GET');
-      expect(sent.path, ApiEndpoints.documentsFile);
-      expect(sent.queryParameters, {'type': 'Passport'});
+      expect(sent.path, ApiEndpoints.documentsFile(16));
+      expect(sent.path, '/api/Documents/file/16');
+      expect(sent.queryParameters, isEmpty);
       expect(sent.responseType, ResponseType.bytes);
       expect(sent.headers['Authorization'], 'Bearer token');
     });
 
-    test('the attachment slot asks for type=Attachment', () async {
-      api.adapter.enqueue(const FakeResponse(body: fileText));
-      await remote.getContent(DocumentType.attachment);
-      expect(api.adapter.requests.single.queryParameters, {
-        'type': 'Attachment',
-      });
+    test('file_png_200 and file_jpg_200: bytes with a non-ASCII head arrive '
+        'unchanged', () async {
+      api.adapter
+        ..enqueue(documentsFileResponse('file_png_200', specimenPng()))
+        ..enqueue(documentsFileResponse('file_jpg_200', specimenJpg()));
+      expect(await remote.getContent(18), specimenPng());
+      expect(await remote.getContent(21), specimenJpg());
     });
 
-    test('404 → ServerException(404)', () async {
-      api.adapter.enqueue(const FakeResponse(statusCode: 404));
+    test('no file name and no header is logged for a download', () async {
+      // A second stack with request logging on, over a recording logger.
+      final logger = MockAppLogger();
+      final logged = AuthApiHarness(logger: logger);
+      addTearDown(logged.dispose);
+      when(logged.secureStorage.readToken).thenAnswer((_) async => 'token');
+      logged.adapter.enqueue(
+        documentsFileResponse('file_pdf_200', specimenPdf()),
+      );
+
+      await DocumentsRemoteDataSource(logged.client).getContent(16);
+
+      final text = verify(
+        () => logger.debug(captureAny()),
+      ).captured.cast<String>().join('\n').toLowerCase();
+      expect(text, contains('/api/documents/file/16'));
+      expect(text, isNot(contains('specimen')));
+      expect(text, isNot(contains('disposition')));
+      expect(text, isNot(contains('filename')));
+    });
+
+    test('file_not_found_404 → ServerException(404)', () async {
+      api.adapter.enqueue(documentsResponse('file_not_found_404'));
       await expectLater(
-        remote.getContent(DocumentType.passport),
+        remote.getContent(17),
         throwsA(
           isA<ServerException>().having((e) => e.statusCode, 'status', 404),
         ),
       );
     });
 
-    test('401 → UnauthorizedException, and the session ends', () async {
-      api.adapter.enqueue(documentsResponse('mine_no_token_401'));
+    test('file_no_token_401 → UnauthorizedException, and the session '
+        'ends', () async {
+      api.adapter.enqueue(documentsResponse('file_no_token_401'));
       final expired = expectLater(api.sessionExpired.stream, emits(anything));
       await expectLater(
-        remote.getContent(DocumentType.passport),
+        remote.getContent(16),
         throwsA(isA<UnauthorizedException>()),
       );
       await expired;
@@ -190,9 +226,75 @@ void main() {
         const FakeResponse(throwType: DioExceptionType.connectionError),
       );
       await expectLater(
-        remote.getContent(DocumentType.passport),
+        remote.getContent(16),
         throwsA(isA<NetworkException>()),
       );
+    });
+
+    test('a receive timeout → TimeoutException', () async {
+      api.adapter.enqueue(
+        const FakeResponse(throwType: DioExceptionType.receiveTimeout),
+      );
+      await expectLater(
+        remote.getContent(16),
+        throwsA(isA<TimeoutException>()),
+      );
+    });
+  });
+
+  group('delete (DELETE Documents/{id})', () {
+    test(
+      'delete_200: DELETE with the token and the id, nothing returned',
+      () async {
+        api.adapter.enqueue(documentsResponse('delete_200'));
+
+        await remote.delete(14);
+
+        final sent = api.adapter.requests.single;
+        expect(sent.method, 'DELETE');
+        expect(sent.path, ApiEndpoints.documentsDelete(14));
+        expect(sent.path, '/api/Documents/14');
+        expect(sent.headers['Authorization'], 'Bearer token');
+      },
+    );
+
+    test('delete_passport_200 succeeds too', () async {
+      api.adapter.enqueue(documentsResponse('delete_passport_200'));
+      await remote.delete(18);
+      expect(api.adapter.requests.single.path, '/api/Documents/18');
+    });
+
+    test('delete_not_found_404 → ServerException(404)', () async {
+      api.adapter.enqueue(documentsResponse('delete_not_found_404'));
+      await expectLater(
+        remote.delete(14),
+        throwsA(
+          isA<ServerException>().having((e) => e.statusCode, 'status', 404),
+        ),
+      );
+    });
+
+    test('delete_no_token_401 → UnauthorizedException, and the session '
+        'ends', () async {
+      api.adapter.enqueue(documentsResponse('delete_no_token_401'));
+      final expired = expectLater(api.sessionExpired.stream, emits(anything));
+      await expectLater(
+        remote.delete(14),
+        throwsA(isA<UnauthorizedException>()),
+      );
+      await expired;
+    });
+
+    test('a connection error → NetworkException; a timeout → '
+        'TimeoutException', () async {
+      api.adapter.enqueue(
+        const FakeResponse(throwType: DioExceptionType.connectionError),
+      );
+      await expectLater(remote.delete(14), throwsA(isA<NetworkException>()));
+      api.adapter.enqueue(
+        const FakeResponse(throwType: DioExceptionType.receiveTimeout),
+      );
+      await expectLater(remote.delete(14), throwsA(isA<TimeoutException>()));
     });
   });
 
@@ -235,6 +337,7 @@ void main() {
 
       expect(model.type, 'Passport');
       expect(model.toEntity()?.fileName, 'passport-specimen.jpg');
+      expect(model.toEntity()?.id, 18);
       final sent = api.adapter.requests.single;
       expect(sent.method, 'POST');
       expect(sent.path, ApiEndpoints.documentsUpload);
@@ -266,6 +369,7 @@ void main() {
       );
 
       expect(model.type, 'Attachment');
+      expect(model.toEntity()?.id, 16);
       final body = sentBody();
       expect(
         body,
@@ -344,6 +448,56 @@ void main() {
         await outcome;
       },
     );
+
+    test('upload_passport_replace_200: the same id comes back', () async {
+      api.adapter
+        ..enqueue(documentsResponse('upload_passport_200'))
+        ..enqueue(documentsResponse('upload_passport_replace_200'));
+      final file = await fileOf(FileKind.jpg, 'a.jpg');
+      final first = await remote.upload(
+        type: DocumentType.passport,
+        file: file,
+      );
+      final second = await remote.upload(
+        type: DocumentType.passport,
+        file: file,
+      );
+      expect(second.toEntity()?.id, first.toEntity()?.id);
+    });
+
+    test(
+      'a 200 whose files are empty is a ParseException (a failure)',
+      () async {
+        api.adapter.enqueue(
+          FakeResponse.json({
+            'success': true,
+            'message': 'Attachment uploaded successfully',
+            'data': {
+              'type': 'Attachment',
+              'files': <Object?>[],
+              'failed': <Object?>[],
+            },
+          }),
+        );
+        final file = await fileOf(FileKind.pdf, 'a.pdf');
+        await expectLater(
+          remote.upload(type: DocumentType.attachment, file: file),
+          throwsA(isA<ParseException>()),
+        );
+      },
+    );
+
+    test('upload_attachment_limit_400 → ServerException(400, message); the '
+        'message is not read here', () async {
+      api.adapter.enqueue(documentsResponse('upload_attachment_limit_400'));
+      final file = await fileOf(FileKind.pdf, 'a.pdf');
+      await expectLater(
+        remote.upload(type: DocumentType.attachment, file: file),
+        throwsA(
+          isA<ServerException>().having((e) => e.statusCode, 'status', 400),
+        ),
+      );
+    });
 
     test('upload_too_large_400 → ServerException(400, message)', () async {
       api.adapter.enqueue(documentsResponse('upload_too_large_400'));

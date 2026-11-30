@@ -88,6 +88,19 @@ final class DocumentsPreviewKit {
           passport: DocumentsPreviewSamples.passport,
           attachment: DocumentsPreviewSamples.attachment,
         ),
+        DocumentsPreviewHolds.several => DocumentsPreviewSamples.status(
+          passport: DocumentsPreviewSamples.passport,
+          files: DocumentsPreviewSamples.attachments(3),
+        ),
+        DocumentsPreviewHolds.ten => DocumentsPreviewSamples.status(
+          passport: DocumentsPreviewSamples.passport,
+          files: DocumentsPreviewSamples.attachments(
+            DocumentsStatus.defaultMaxAttachments,
+          ),
+        ),
+        DocumentsPreviewHolds.attachments => DocumentsPreviewSamples.status(
+          files: DocumentsPreviewSamples.attachments(3),
+        ),
         DocumentsPreviewHolds.passport => DocumentsPreviewSamples.status(
           passport: DocumentsPreviewSamples.passport,
         ),
@@ -105,46 +118,64 @@ final class DocumentsPreviewKit {
         ),
       };
 
-  static Map<DocumentType, UploadJob> _jobsOf(DocumentsPreviewJobs jobs) {
+  static List<UploadJob> _jobsOf(DocumentsPreviewJobs jobs) {
     const passport = DocumentType.passport;
     const attachment = DocumentType.attachment;
     const passportName = DocumentsPreviewSamples.uploadingName;
     const attachmentName = DocumentsPreviewSamples.attachmentUploadingName;
     return switch (jobs) {
-      DocumentsPreviewJobs.none => const {},
-      DocumentsPreviewJobs.uploading || DocumentsPreviewJobs.replacing => {
-        passport: DocumentsPreviewUploads.uploading(passport, passportName),
-      },
-      DocumentsPreviewJobs.preparing => {
-        attachment: DocumentsPreviewUploads.preparing(
-          attachment,
-          attachmentName,
-        ),
-      },
-      DocumentsPreviewJobs.failedNetworkAndTimeout => {
-        passport: DocumentsPreviewUploads.failed(
+      DocumentsPreviewJobs.none => const [],
+      DocumentsPreviewJobs.uploading || DocumentsPreviewJobs.replacing => [
+        DocumentsPreviewUploads.uploading(passport, passportName),
+      ],
+      DocumentsPreviewJobs.preparing => [
+        DocumentsPreviewUploads.preparing(attachment, attachmentName),
+      ],
+      DocumentsPreviewJobs.failedNetworkAndTimeout => [
+        DocumentsPreviewUploads.failed(
           passport,
           passportName,
           UploadFailure.network,
         ),
-        attachment: DocumentsPreviewUploads.failed(
+        DocumentsPreviewUploads.failed(
           attachment,
           attachmentName,
           UploadFailure.timeout,
         ),
-      },
-      DocumentsPreviewJobs.failedTooLargeAndServer => {
-        passport: DocumentsPreviewUploads.failed(
+      ],
+      DocumentsPreviewJobs.failedTooLargeAndServer => [
+        DocumentsPreviewUploads.failed(
           passport,
           passportName,
           UploadFailure.tooLarge,
         ),
-        attachment: DocumentsPreviewUploads.failed(
+        DocumentsPreviewUploads.failed(
           attachment,
           attachmentName,
           UploadFailure.server,
         ),
-      },
+      ],
+      DocumentsPreviewJobs.attachmentsRunning => [
+        // Ids 1 and 2 are the seeds' defaults for the passport and the
+        // attachment; these are two attachments, so they take 2 and 3.
+        DocumentsPreviewUploads.uploading(
+          attachment,
+          attachmentName,
+          id: 2,
+        ),
+        DocumentsPreviewUploads.uploading(
+          attachment,
+          DocumentsPreviewSamples.secondAttachmentUploadingName,
+          id: 3,
+        ),
+      ],
+      DocumentsPreviewJobs.failedAttachmentLimit => [
+        DocumentsPreviewUploads.failed(
+          attachment,
+          attachmentName,
+          UploadFailure.attachmentLimit,
+        ),
+      ],
     };
   }
 
@@ -182,13 +213,18 @@ final class DocumentsPreviewKit {
 
   /// The upload flow's cubit, which can also be put in a state at once.
   DocumentsPreviewFlowCubit flowCubit() => DocumentsPreviewFlowCubit(
-    pickDocument: PickDocumentUseCase(picker),
+    pickDocument: PickDocumentUseCase(
+      picker: picker,
+      documents: repository,
+      uploads: uploads,
+    ),
     startUpload: StartUploadUseCase(uploads),
     discardPickedFile: DiscardPickedFileUseCase(picker),
   );
 
   /// A document's preview cubit; the route calls `open` on it.
   DocumentPreviewCubit previewCubit() => DocumentPreviewCubit(
+    getStatus: GetDocumentsStatusUseCase(repository),
     getContent: GetDocumentContentUseCase(repository),
     deleteDocument: DeleteDocumentUseCase(repository),
     getConnectivity: _getConnectivity,

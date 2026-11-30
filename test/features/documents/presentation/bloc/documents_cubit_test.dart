@@ -9,13 +9,14 @@ import 'package:apply_uni_app/features/documents/domain/entities/document_type.d
 import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/stored_document.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/upload_failure.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/upload_job.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/cancel_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/delete_document_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/dismiss_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/retry_upload_usecase.dart';
-import 'package:apply_uni_app/features/documents/domain/usecases/upload_type_params.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/upload_job_params.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/watch_documents_status_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/watch_uploads_usecase.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_cubit.dart';
@@ -45,12 +46,16 @@ class _MockGetConnectivity extends Mock
 const _secretPassport = 'secret-passport.jpg';
 const _secretAttachment = 'secret-attachment.pdf';
 
+const _passportId = 1;
+const _attachmentId = 2;
 const _passport = StoredDocument(
+  id: _passportId,
   type: DocumentType.passport,
   fileName: _secretPassport,
   kind: FileKind.jpg,
 );
 const _attachment = StoredDocument(
+  id: _attachmentId,
   type: DocumentType.attachment,
   fileName: _secretAttachment,
   kind: FileKind.pdf,
@@ -59,15 +64,33 @@ const _none = DocumentsStatus(complete: false);
 const _onlyPassport = DocumentsStatus(passport: _passport, complete: false);
 const _both = DocumentsStatus(
   passport: _passport,
-  attachment: _attachment,
+  attachments: [_attachment],
   complete: true,
 );
 
 const _job = UploadJob(
+  id: 1,
   type: DocumentType.passport,
   fileName: 'new-passport.png',
   state: UploadJobUploading(),
   progress: 0.4,
+);
+
+StoredDocument _attachmentNo(int id) => StoredDocument(
+  id: id,
+  type: DocumentType.attachment,
+  fileName: 'attachment-$id.pdf',
+  kind: FileKind.pdf,
+);
+
+UploadJob _attachmentJob(
+  int id, {
+  UploadJobState state = const UploadJobUploading(),
+}) => UploadJob(
+  id: id,
+  type: DocumentType.attachment,
+  fileName: 'new-$id.pdf',
+  state: state,
 );
 
 void main() {
@@ -81,7 +104,7 @@ void main() {
   late _MockWatchConnectivity watchConnectivity;
   late _MockGetConnectivity getConnectivity;
   late StreamController<DocumentsStatus> statusChanges;
-  late StreamController<Map<DocumentType, UploadJob>> uploads;
+  late StreamController<List<UploadJob>> uploads;
   late StreamController<ConnectivityStatus> connection;
   late DocumentsCubit cubit;
 
@@ -119,7 +142,7 @@ void main() {
   setUpAll(() {
     registerFallbackValue(const GetDocumentsStatusParams());
     registerFallbackValue(const NoParams());
-    registerFallbackValue(const UploadTypeParams(DocumentType.passport));
+    registerFallbackValue(const UploadJobParams(1));
     registerFallbackValue(DocumentType.passport);
   });
 
@@ -138,7 +161,7 @@ void main() {
     watchConnectivity = _MockWatchConnectivity();
     getConnectivity = _MockGetConnectivity();
     statusChanges = StreamController<DocumentsStatus>.broadcast();
-    uploads = StreamController<Map<DocumentType, UploadJob>>.broadcast();
+    uploads = StreamController<List<UploadJob>>.broadcast();
     connection = StreamController<ConnectivityStatus>.broadcast();
     when(() => watchStatus(any())).thenAnswer((_) => statusChanges.stream);
     when(() => watchUploads(any())).thenAnswer((_) => uploads.stream);
@@ -195,7 +218,7 @@ void main() {
       answer(const Right(_none));
       await cubit.load();
 
-      uploads.add({DocumentType.passport: _job});
+      uploads.add([_job]);
       await pumpEventQueue();
 
       expect(loaded(cubit.state).isEmpty, isFalse);
@@ -507,14 +530,14 @@ void main() {
     test('keeps the uploads and the connection of the list', () async {
       answer(const Right(_none));
       await cubit.load();
-      uploads.add({DocumentType.passport: _job});
+      uploads.add([_job]);
       connection.add(ConnectivityStatus.offline);
       await pumpEventQueue();
 
       statusChanges.add(_onlyPassport);
       await pumpEventQueue();
 
-      expect(loaded(cubit.state).uploads, {DocumentType.passport: _job});
+      expect(loaded(cubit.state).uploads, [_job]);
       expect(loaded(cubit.state).offline, isTrue);
     });
   });
@@ -564,38 +587,234 @@ void main() {
       await cubit.load();
       expect(loaded(cubit.state).uploads, isEmpty);
 
-      uploads.add({DocumentType.passport: _job});
+      uploads.add([_job]);
       await pumpEventQueue();
-      expect(loaded(cubit.state).uploads, {DocumentType.passport: _job});
+      expect(loaded(cubit.state).uploads, [_job]);
 
-      uploads.add(const {});
+      uploads.add(const []);
       await pumpEventQueue();
       expect(loaded(cubit.state).uploads, isEmpty);
     });
 
     test('uploads seen before the list shows are in it when it does', () async {
-      uploads.add({DocumentType.passport: _job});
+      uploads.add([_job]);
       await pumpEventQueue();
       answer(const Right(_none));
 
       await cubit.load();
 
-      expect(loaded(cubit.state).uploads, {DocumentType.passport: _job});
+      expect(loaded(cubit.state).uploads, [_job]);
+    });
+  });
+
+  group('D.1 groups from the status and the uploads', () {
+    test('the passport, the attachments in the server order and the counter '
+        'read the listed files only', () async {
+      answer(
+        Right(
+          DocumentsStatus(
+            passport: _passport,
+            attachments: [_attachmentNo(5), _attachmentNo(3), _attachmentNo(9)],
+            complete: true,
+          ),
+        ),
+      );
+      await cubit.load();
+      uploads.add([_attachmentJob(11), _attachmentJob(12)]);
+      await pumpEventQueue();
+
+      final state = loaded(cubit.state);
+      expect(state.passport, _passport);
+      expect(state.attachments.map((d) => d.id), [5, 3, 9]);
+      expect(state.attachmentCount, 3);
+      expect(state.attachmentJobs.map((job) => job.id), [11, 12]);
+      expect(state.passportJob, isNull);
+    });
+
+    test('a passport job, and a cancelled job that draws nothing', () async {
+      answer(const Right(_both));
+      await cubit.load();
+      uploads.add([
+        _job,
+        _attachmentJob(2, state: const UploadJobCancelled()),
+        _attachmentJob(3),
+      ]);
+      await pumpEventQueue();
+
+      final state = loaded(cubit.state);
+      expect(state.passportJob, _job);
+      expect(state.attachmentJobs.map((job) => job.id), [3]);
+      expect(state.shownUploads.map((job) => job.id), [1, 3]);
+    });
+
+    test('empty with only cancelled jobs is still empty (D.10)', () async {
+      answer(const Right(_none));
+      await cubit.load();
+      uploads.add([_attachmentJob(2, state: const UploadJobCancelled())]);
+      await pumpEventQueue();
+
+      expect(loaded(cubit.state).isEmpty, isTrue);
+    });
+
+    test("the passport upload disables D.2's Passport; a failed one does "
+        'not', () async {
+      answer(const Right(_both));
+      await cubit.load();
+
+      uploads.add([_job]);
+      await pumpEventQueue();
+      expect(loaded(cubit.state).passportUploading, isTrue);
+      expect(loaded(cubit.state).disabledTypes, {DocumentType.passport});
+      expect(cubit.state.isIdleFor(DocumentType.passport), isFalse);
+      expect(cubit.state.isIdleFor(DocumentType.attachment), isTrue);
+
+      uploads.add([
+        const UploadJob(
+          id: 1,
+          type: DocumentType.passport,
+          fileName: 'p.jpg',
+          state: UploadJobFailed(UploadFailure.network),
+        ),
+      ]);
+      await pumpEventQueue();
+      expect(loaded(cubit.state).passportUploading, isFalse);
+      expect(loaded(cubit.state).disabledTypes, isEmpty);
+    });
+
+    test('the limit counts the listed attachments and the jobs: Attachment '
+        'is disabled at the maximum, whatever the order', () async {
+      answer(
+        Right(
+          DocumentsStatus(
+            attachments: [for (var i = 1; i <= 8; i++) _attachmentNo(i)],
+            complete: false,
+          ),
+        ),
+      );
+      await cubit.load();
+      expect(loaded(cubit.state).attachmentsAtLimit, isFalse);
+
+      uploads.add([_attachmentJob(20), _attachmentJob(21)]);
+      await pumpEventQueue();
+
+      expect(loaded(cubit.state).attachmentsAtLimit, isTrue);
+      expect(loaded(cubit.state).disabledTypes, {DocumentType.attachment});
+      // Passport and attachments never block each other's trash or D.2.
+      expect(cubit.state.isIdleFor(DocumentType.attachment), isTrue);
+    });
+
+    test('a job the limit stopped holds no place', () async {
+      answer(
+        Right(
+          DocumentsStatus(
+            attachments: [for (var i = 1; i <= 9; i++) _attachmentNo(i)],
+            complete: false,
+          ),
+        ),
+      );
+      await cubit.load();
+
+      uploads.add([
+        _attachmentJob(
+          20,
+          state: const UploadJobFailed(UploadFailure.attachmentLimit),
+        ),
+      ]);
+      await pumpEventQueue();
+
+      expect(loaded(cubit.state).attachmentsAtLimit, isFalse);
+    });
+
+    test("the server's maximum is used", () async {
+      answer(
+        Right(
+          DocumentsStatus(
+            attachments: [_attachmentNo(1), _attachmentNo(2)],
+            maxAttachments: 2,
+            complete: false,
+          ),
+        ),
+      );
+      await cubit.load();
+
+      expect(loaded(cubit.state).attachmentsAtLimit, isTrue);
+    });
+
+    test('an upload that ended as uploaded leaves one row: the job goes and '
+        'the file is on the list once', () async {
+      answer(const Right(_none));
+      await cubit.load();
+      uploads.add([_attachmentJob(4)]);
+      await pumpEventQueue();
+
+      // The store's check before Retry found the file: the list brings it,
+      // the job ends.
+      statusChanges.add(
+        DocumentsStatus(attachments: [_attachmentNo(40)], complete: false),
+      );
+      uploads.add(const []);
+      await pumpEventQueue();
+
+      final state = loaded(cubit.state);
+      expect(state.attachments.map((d) => d.id), [40]);
+      expect(state.shownUploads, isEmpty);
+      expect(state.isEmpty, isFalse);
     });
   });
 
   group('retry, cancel and dismiss', () {
-    test('retryUpload sends the slot to the use case and says so', () async {
+    test('retryUpload sends the job id to the use case and says so', () async {
       answer(const Right(_both));
       await cubit.load();
 
-      final sent = await cubit.retryUpload(DocumentType.passport);
+      final sent = await cubit.retryUpload(1);
 
       expect(sent, isTrue);
       verify(
-        () => retry(const UploadTypeParams(DocumentType.passport)),
+        () => retry(const UploadJobParams(1)),
       ).called(1);
     });
+
+    test('retryUpload of a job the attachment limit stopped does nothing: its '
+        'row has no Retry', () async {
+      answer(const Right(_both));
+      await cubit.load();
+      uploads.add([
+        _attachmentJob(
+          7,
+          state: const UploadJobFailed(UploadFailure.attachmentLimit),
+        ),
+      ]);
+      await pumpEventQueue();
+
+      final sent = await cubit.retryUpload(7);
+
+      expect(sent, isTrue);
+      verifyNever(() => retry(any()));
+    });
+
+    test(
+      'retryUpload of another failed job still goes through, by its id',
+      () async {
+        answer(const Right(_both));
+        await cubit.load();
+        uploads.add([
+          _attachmentJob(
+            7,
+            state: const UploadJobFailed(UploadFailure.network),
+          ),
+          _attachmentJob(
+            8,
+            state: const UploadJobFailed(UploadFailure.attachmentLimit),
+          ),
+        ]);
+        await pumpEventQueue();
+
+        await cubit.retryUpload(7);
+
+        verify(() => retry(const UploadJobParams(7))).called(1);
+      },
+    );
 
     test('retryUpload sends nothing once the cubit knows it is offline, '
         'and says so', () async {
@@ -604,7 +823,7 @@ void main() {
       connection.add(ConnectivityStatus.offline);
       await pumpEventQueue();
 
-      final sent = await cubit.retryUpload(DocumentType.passport);
+      final sent = await cubit.retryUpload(1);
 
       expect(sent, isFalse);
       verifyNever(() => retry(any()));
@@ -616,7 +835,7 @@ void main() {
       await cubit.load();
       online(value: false);
 
-      final sent = await cubit.retryUpload(DocumentType.attachment);
+      final sent = await cubit.retryUpload(2);
 
       expect(sent, isFalse);
       verifyNever(() => retry(any()));
@@ -630,7 +849,7 @@ void main() {
       connection.add(ConnectivityStatus.online);
       await pumpEventQueue();
 
-      expect(await cubit.retryUpload(DocumentType.passport), isTrue);
+      expect(await cubit.retryUpload(1), isTrue);
     });
 
     test('cancelUpload and dismissUpload go to their use cases, even '
@@ -640,14 +859,14 @@ void main() {
       connection.add(ConnectivityStatus.offline);
       await pumpEventQueue();
 
-      await cubit.cancelUpload(DocumentType.attachment);
-      await cubit.dismissUpload(DocumentType.passport);
+      await cubit.cancelUpload(2);
+      await cubit.dismissUpload(1);
 
       verify(
-        () => cancel(const UploadTypeParams(DocumentType.attachment)),
+        () => cancel(const UploadJobParams(2)),
       ).called(1);
       verify(
-        () => dismiss(const UploadTypeParams(DocumentType.passport)),
+        () => dismiss(const UploadJobParams(1)),
       ).called(1);
     });
 
@@ -656,9 +875,9 @@ void main() {
       await cubit.load();
       final states = record();
 
-      await cubit.retryUpload(DocumentType.passport);
-      await cubit.cancelUpload(DocumentType.passport);
-      await cubit.dismissUpload(DocumentType.passport);
+      await cubit.retryUpload(1);
+      await cubit.cancelUpload(1);
+      await cubit.dismissUpload(1);
       await pumpEventQueue();
 
       expect(states, isEmpty);
@@ -678,9 +897,9 @@ void main() {
       when(() => delete(any())).thenAnswer((_) => reply.future);
       final states = record();
 
-      final outcome = cubit.delete(DocumentType.attachment);
+      final outcome = cubit.delete(_attachmentId);
       await pumpEventQueue();
-      expect(loaded(cubit.state).deleting, {DocumentType.attachment});
+      expect(loaded(cubit.state).deleting, {_attachmentId});
 
       reply.complete(const Right(unit));
       expect(await outcome, DeleteOutcome.deleted);
@@ -690,12 +909,12 @@ void main() {
       expect(states, [
         const DocumentsState.loaded(
           status: _both,
-          deleting: {DocumentType.attachment},
+          deleting: {_attachmentId},
         ),
         const DocumentsState.loaded(status: _both),
         const DocumentsState.loaded(status: _onlyPassport),
       ]);
-      verify(() => delete(DocumentType.attachment)).called(1);
+      verify(() => delete(_attachmentId)).called(1);
       // Only the load asked for the status: a delete reads nothing itself.
       verify(() => getStatus(any())).called(1);
     });
@@ -707,15 +926,15 @@ void main() {
       ).thenAnswer((_) async => const Left(Failure.server(statusCode: 500)));
       final states = record();
 
-      expect(await cubit.delete(DocumentType.passport), DeleteOutcome.failed);
+      expect(await cubit.delete(_passportId), DeleteOutcome.failed);
       await pumpEventQueue();
 
       final now = loaded(cubit.state);
       expect(now.status, _both);
       expect(now.deleting, isEmpty);
       expect(states.map((s) => loaded(s).deleting), [
-        {DocumentType.passport},
-        <DocumentType>{},
+        {_passportId},
+        <int>{},
       ]);
     });
 
@@ -728,7 +947,7 @@ void main() {
         Failure.unknown(),
       ]) {
         when(() => delete(any())).thenAnswer((_) async => Left(failure));
-        expect(await cubit.delete(DocumentType.passport), DeleteOutcome.failed);
+        expect(await cubit.delete(_passportId), DeleteOutcome.failed);
       }
     });
 
@@ -739,7 +958,7 @@ void main() {
       ).thenAnswer((_) async => const Left(Failure.unauthorized()));
 
       expect(
-        await cubit.delete(DocumentType.passport),
+        await cubit.delete(_passportId),
         DeleteOutcome.signedOut,
       );
 
@@ -751,7 +970,7 @@ void main() {
       connection.add(ConnectivityStatus.offline);
       await pumpEventQueue();
 
-      expect(await cubit.delete(DocumentType.passport), DeleteOutcome.offline);
+      expect(await cubit.delete(_passportId), DeleteOutcome.offline);
 
       verifyNever(() => delete(any()));
     });
@@ -760,32 +979,32 @@ void main() {
       await loadBoth();
       online(value: false);
 
-      expect(await cubit.delete(DocumentType.passport), DeleteOutcome.offline);
+      expect(await cubit.delete(_passportId), DeleteOutcome.offline);
 
       verifyNever(() => delete(any()));
       expect(loaded(cubit.state).deleting, isEmpty);
     });
 
-    test('a second delete of the same slot while one runs is ignored; '
-        'the other slot goes through', () async {
+    test('a second delete of the same file while one runs is ignored; '
+        'another file goes through', () async {
       await loadBoth();
       final reply = Completer<Either<Failure, Unit>>();
       when(
-        () => delete(DocumentType.passport),
+        () => delete(_passportId),
       ).thenAnswer((_) => reply.future);
-      final first = cubit.delete(DocumentType.passport);
+      final first = cubit.delete(_passportId);
       await pumpEventQueue();
 
-      expect(await cubit.delete(DocumentType.passport), DeleteOutcome.ignored);
+      expect(await cubit.delete(_passportId), DeleteOutcome.ignored);
       expect(
-        await cubit.delete(DocumentType.attachment),
+        await cubit.delete(_attachmentId),
         DeleteOutcome.deleted,
       );
       reply.complete(const Right(unit));
       expect(await first, DeleteOutcome.deleted);
 
-      verify(() => delete(DocumentType.passport)).called(1);
-      verify(() => delete(DocumentType.attachment)).called(1);
+      verify(() => delete(_passportId)).called(1);
+      verify(() => delete(_attachmentId)).called(1);
       expect(loaded(cubit.state).deleting, isEmpty);
     });
 
@@ -793,20 +1012,20 @@ void main() {
       await loadBoth();
 
       final outcomes = await Future.wait([
-        cubit.delete(DocumentType.passport),
-        cubit.delete(DocumentType.passport),
+        cubit.delete(_passportId),
+        cubit.delete(_passportId),
       ]);
 
       expect(outcomes, [DeleteOutcome.deleted, DeleteOutcome.ignored]);
-      verify(() => delete(DocumentType.passport)).called(1);
+      verify(() => delete(_passportId)).called(1);
     });
 
     test('not loaded (loading, failure, offline): ignored, no call', () async {
-      expect(await cubit.delete(DocumentType.passport), DeleteOutcome.ignored);
+      expect(await cubit.delete(_passportId), DeleteOutcome.ignored);
 
       answer(const Left(Failure.server(statusCode: 500)));
       await cubit.load();
-      expect(await cubit.delete(DocumentType.passport), DeleteOutcome.ignored);
+      expect(await cubit.delete(_passportId), DeleteOutcome.ignored);
 
       verifyNever(() => delete(any()));
     });
@@ -816,19 +1035,66 @@ void main() {
       await loadBoth();
       final reply = Completer<Either<Failure, Unit>>();
       when(() => delete(any())).thenAnswer((_) => reply.future);
-      final outcome = cubit.delete(DocumentType.passport);
+      final outcome = cubit.delete(_passportId);
       await pumpEventQueue();
 
       statusChanges.add(_both);
       await pumpEventQueue();
-      expect(loaded(cubit.state).deleting, {DocumentType.passport});
+      expect(loaded(cubit.state).deleting, {_passportId});
 
       await cubit.refresh();
-      expect(loaded(cubit.state).deleting, {DocumentType.passport});
+      expect(loaded(cubit.state).deleting, {_passportId});
 
       reply.complete(const Left(Failure.server(statusCode: 500)));
       expect(await outcome, DeleteOutcome.failed);
       expect(loaded(cubit.state).deleting, isEmpty);
+    });
+
+    test('several attachments: deleting holds each id, and one finishing '
+        'leaves the others disabled', () async {
+      const second = StoredDocument(
+        id: 3,
+        type: DocumentType.attachment,
+        fileName: 'another.pdf',
+        kind: FileKind.pdf,
+      );
+      answer(
+        const Right(
+          DocumentsStatus(
+            passport: _passport,
+            attachments: [_attachment, second],
+            complete: true,
+          ),
+        ),
+      );
+      await cubit.load();
+      final first = Completer<Either<Failure, Unit>>();
+      final other = Completer<Either<Failure, Unit>>();
+      when(() => delete(_attachmentId)).thenAnswer((_) => first.future);
+      when(() => delete(3)).thenAnswer((_) => other.future);
+
+      final one = cubit.delete(_attachmentId);
+      final two = cubit.delete(3);
+      await pumpEventQueue();
+      expect(loaded(cubit.state).deleting, {_attachmentId, 3});
+
+      first.complete(const Right(unit));
+      expect(await one, DeleteOutcome.deleted);
+      expect(loaded(cubit.state).deleting, {3});
+
+      other.complete(const Right(unit));
+      expect(await two, DeleteOutcome.deleted);
+      expect(loaded(cubit.state).deleting, isEmpty);
+    });
+
+    test('a file that is already gone (the repository answers success after '
+        'a 404) is deleted, with no error', () async {
+      await loadBoth();
+      when(
+        () => delete(_attachmentId),
+      ).thenAnswer((_) async => const Right(unit));
+
+      expect(await cubit.delete(_attachmentId), DeleteOutcome.deleted);
     });
 
     test('closed mid-request: answers, and emits nothing', () async {
@@ -836,7 +1102,7 @@ void main() {
       final reply = Completer<Either<Failure, Unit>>();
       when(() => delete(any())).thenAnswer((_) => reply.future);
       final states = record();
-      final outcome = cubit.delete(DocumentType.passport);
+      final outcome = cubit.delete(_passportId);
       await pumpEventQueue();
       expect(states, hasLength(1));
 
@@ -891,7 +1157,7 @@ void main() {
     test('a state prints no file name', () async {
       answer(const Right(_both));
       await cubit.load();
-      uploads.add({DocumentType.passport: _job});
+      uploads.add([_job]);
       await pumpEventQueue();
 
       final text = cubit.state.toString();

@@ -2,6 +2,7 @@ import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/app_file_row.dart';
 import 'package:apply_uni_app/core/widgets/app_list_card_row.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/upload_failure.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/upload_job.dart';
@@ -21,17 +22,21 @@ import 'package:flutter/widgets.dart';
 ///   percent once it is known. Done keeps the bar indeterminate: the server
 ///   has the file and the list is reloading.
 /// - Failed: an `AppFileRow.failed` with the reason in words, a Retry pill
-///   and a close button; the bar keeps how far the upload got.
+///   and a close button; the bar keeps how far the upload got. A file the
+///   attachment limit refused (D.5's limit reason) has the close button only:
+///   trying again would fail until a file is deleted.
 class UploadRow extends StatelessWidget implements AppListCardRow {
   /// Creates the row for [job].
   ///
   /// [onCancel] stops an upload under way, [onRetry] sends a failed file
-  /// again and [onDismiss] removes a failed row.
+  /// again and [onDismiss] removes a failed row. [maxAttachments] is the
+  /// most the server allows, which the limit reason names.
   const UploadRow({
     required this.job,
     required this.onCancel,
     required this.onRetry,
     required this.onDismiss,
+    this.maxAttachments = DocumentsStatus.defaultMaxAttachments,
     this.divider = false,
     super.key,
   });
@@ -48,6 +53,9 @@ class UploadRow extends StatelessWidget implements AppListCardRow {
   /// Removes the failed row.
   final VoidCallback onDismiss;
 
+  /// The most attachments the server lets the student keep.
+  final int maxAttachments;
+
   /// Whether a hairline runs across the top of the row.
   final bool divider;
 
@@ -57,6 +65,7 @@ class UploadRow extends StatelessWidget implements AppListCardRow {
     onCancel: onCancel,
     onRetry: onRetry,
     onDismiss: onDismiss,
+    maxAttachments: maxAttachments,
     divider: divider ?? this.divider,
     key: key,
   );
@@ -79,16 +88,25 @@ class UploadRow extends StatelessWidget implements AppListCardRow {
           UploadFailure.network => l10n.documentsFailedNetwork,
           UploadFailure.timeout => l10n.documentsFailedTimeout,
           UploadFailure.tooLarge => l10n.documentsFailedTooLarge,
+          UploadFailure.attachmentLimit => l10n.documentsFailedAttachmentLimit(
+            maxAttachments,
+          ),
           // sessionExpired never reaches a row (the session ends and the
           // job is dropped); the server line is the safe words if it did.
           UploadFailure.server ||
           UploadFailure.sessionExpired => l10n.documentsFailedServer,
         },
-        retryText: l10n.documentsRetry,
-        retryLabel: l10n.documentsRetryLabel(name),
+        // The limit has no Retry (Maro, 2026-11-29): it would fail again
+        // until a file is deleted.
+        retryText: failure == UploadFailure.attachmentLimit
+            ? null
+            : l10n.documentsRetry,
+        retryLabel: failure == UploadFailure.attachmentLimit
+            ? null
+            : l10n.documentsRetryLabel(name),
         dismissLabel: l10n.documentsCloseFailedLabel(name),
         progress: job.progress,
-        onRetry: onRetry,
+        onRetry: failure == UploadFailure.attachmentLimit ? null : onRetry,
         onDismiss: onDismiss,
       ),
       UploadJobPreparing() ||

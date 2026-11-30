@@ -19,6 +19,12 @@ const List<DocumentsPreviewEntry> documentsSheetEntries = [
     opening: DocumentsPreviewOpening.typeSheet,
   ),
   DocumentsPreviewEntry(
+    'D.2 Choose a type, attachment limit',
+    'Ten attachments are stored: the Attachment row is disabled and says why',
+    holds: DocumentsPreviewHolds.ten,
+    opening: DocumentsPreviewOpening.typeSheet,
+  ),
+  DocumentsPreviewEntry(
     'D.3 Choose a source, passport',
     'Take a photo, Choose from photos, Choose a file',
     holds: DocumentsPreviewHolds.none,
@@ -73,10 +79,5 @@ const List<DocumentsPreviewEntry> documentsSheetEntries = [
     'D.9 Replace your passport?',
     'Replace goes on to D.3; Keep the current one ends it',
     opening: DocumentsPreviewOpening.replacePassport,
-  ),
-  DocumentsPreviewEntry(
-    'D.9 Replace your attachment?',
-    'The Attachment wording',
-    opening: DocumentsPreviewOpening.replaceAttachment,
   ),
 ];

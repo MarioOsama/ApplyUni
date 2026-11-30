@@ -224,8 +224,8 @@ void main() {
       .timeout(const Duration(seconds: 5));
 
   /// The jobs the store reports, from now on.
-  List<Map<DocumentType, UploadJob>> watchJobs() {
-    final seen = <Map<DocumentType, UploadJob>>[];
+  List<List<UploadJob>> watchJobs() {
+    final seen = <List<UploadJob>>[];
     final subscription = store.jobs.listen(seen.add);
     addTearDown(subscription.cancel);
     return seen;
@@ -268,7 +268,7 @@ void main() {
       final file = await primeWithUploadInFlight();
       final jobs = watchJobs();
       await settle();
-      expect(jobs.last.keys, [DocumentType.passport]);
+      expect(jobs.last.map((job) => job.type), [DocumentType.passport]);
 
       // The list's reload meets the expiry, as a pull to refresh would.
       api.adapter.onPath(
@@ -328,7 +328,7 @@ void main() {
 
       expect(cleaner.expired, 1);
       expect(
-        jobs.expand((snapshot) => snapshot.values).map((j) => j.state),
+        jobs.expand((snapshot) => snapshot).map((j) => j.state),
         everyElement(isNot(isA<UploadJobFailed>())),
         reason: 'an expiry is never shown as an upload error',
       );
@@ -498,17 +498,14 @@ void main() {
       await store.start(DocumentType.passport, fileB);
       await settle();
       expect(holding.held, hasLength(2));
-      expect(jobs.last.keys, [DocumentType.passport]);
+      expect(jobs.last.map((job) => job.type), [DocumentType.passport]);
 
       // A's reply arrives late: B's job is untouched, nothing is reloaded.
       holding.held.first.complete(
         UploadedDocumentModel(type: DocumentType.passport.wireValue),
       );
       await settle();
-      expect(
-        jobs.last[DocumentType.passport]?.state,
-        isA<UploadJobUploading>(),
-      );
+      expect(jobs.last.single.state, isA<UploadJobUploading>());
       expect(File(fileB.path).existsSync(), isTrue);
       expect(hits(ApiEndpoints.documentsMine), 0);
 

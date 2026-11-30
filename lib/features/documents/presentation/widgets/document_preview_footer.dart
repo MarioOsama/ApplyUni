@@ -12,8 +12,9 @@ import 'package:flutter/widgets.dart';
 /// details on the start side, and Replace at the end.
 ///
 /// [text] is the localized "{type} · {meta}" line; it wraps rather than
-/// clipping at large text sizes. [onReplace] draws the Replace button; null
-/// draws only the line (while the file opens). With [replaceEnabled] false
+/// clipping at large text sizes. [onReplace] draws the Replace button, which
+/// only the passport's preview has; null draws only the line (an attachment,
+/// or while the file opens). With [replaceEnabled] false
 /// the button is drawn but takes no taps (a delete is running). The bar is
 /// white, closes with
 /// a Line hairline above it and pads the bottom inset itself.

@@ -436,6 +436,14 @@ Maro chose own code over `no_screenshot` (plan question, 2026-11-25).
   accepts `/documents/<digits>` (so a guest who opens a preview link signs in and returns to it;
   the file may then be gone, which goes to `/documents`). `AppRoutes.documentPreviewPath` takes a
   file id instead of a `DocumentType`. Router tests change (contracts/routing-and-slots.md).
+  *As built (2026-11-30, Phase 14):* the route's `extra` is `DocumentPreviewOptions
+  {document, passportReplacing}` (a bare `StoredDocument` is accepted too). A file that is not on
+  the list is the **page's** call (`onNotFound` closes the preview), not a router redirect, and the
+  preview route provides only `DocumentPreviewCubit`. On a link the bar reads "My documents", the
+  footer is hidden and the trash is disabled until the file is found (the spec's FR-021 holds: one
+  file by its id, Replace for the passport only). **Replace from a link-opened passport preview**
+  has no list under it to answer, so it goes to `/documents` and the student taps Upload again
+  (decided by the lead, 2026-11-30); from a preview pushed by D.1 it goes to D.3, as before.
 - **After a send**: a small `ApplicationsChangedNotifier` in `core/utils/` (the
   `SessionExpiredNotifier` pattern of spec 003) is fired by apply's repository when
   `Application/apply` answers 200. The applications repository listens (wired in `app/di/`), marks

@@ -9,10 +9,10 @@ import 'package:fpdart/fpdart.dart';
 
 /// What [StartUploadUseCase] is asked.
 class StartUploadParams extends Equatable {
-  /// Creates the params: send [file] into the [type] slot.
+  /// Creates the params: send [file] as a [type] document.
   const StartUploadParams(this.type, this.file);
 
-  /// The slot to fill.
+  /// What the file is uploaded as.
   final DocumentType type;
 
   /// The prepared file.
@@ -24,7 +24,8 @@ class StartUploadParams extends Equatable {
 
 /// Starts an upload (spec 007, FR-017).
 ///
-/// Always `Right`: the outcomes (offline, busy) are [UploadStartResult]s,
+/// Always `Right`: the outcomes (offline, busy, the attachment limit) are
+/// [UploadStartResult]s,
 /// and a failed send shows up on the job, not here.
 class StartUploadUseCase
     implements UseCase<UploadStartResult, StartUploadParams> {

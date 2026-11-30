@@ -4,10 +4,10 @@ import 'package:apply_uni_app/app/dev/documents/documents_preview_entry.dart';
 import 'package:apply_uni_app/app/dev/documents/documents_preview_flow_cubit.dart';
 import 'package:apply_uni_app/app/dev/documents/documents_preview_kinds.dart';
 import 'package:apply_uni_app/app/dev/documents/documents_preview_kit.dart';
+import 'package:apply_uni_app/app/dev/documents/documents_preview_samples.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/pick_result.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/pick_source.dart';
-import 'package:apply_uni_app/features/documents/domain/entities/upload_job.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/document_preview_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/upload_flow_cubit.dart';
@@ -35,15 +35,13 @@ Future<void> runDocumentsListOpening({
     case DocumentsPreviewOpening.none:
       break;
     case DocumentsPreviewOpening.typeSheet:
-      flow.begin(runningUploads(documents.state));
+      flow.beginFor(documents.state);
     case DocumentsPreviewOpening.sourcePassport:
       flow.skipReplace(DocumentType.passport);
     case DocumentsPreviewOpening.sourceAttachment:
       flow.skipReplace(DocumentType.attachment);
     case DocumentsPreviewOpening.replacePassport:
-      _confirmReplace(documents, flow, DocumentType.passport);
-    case DocumentsPreviewOpening.replaceAttachment:
-      _confirmReplace(documents, flow, DocumentType.attachment);
+      _confirmReplacePassport(documents, flow);
     case DocumentsPreviewOpening.rejected:
       final picked = await kit.picker.pick(
         PickSource.files,
@@ -71,7 +69,7 @@ Future<void> runDocumentsListOpening({
     case DocumentsPreviewOpening.goOffline:
       kit.connectivity.goOffline();
     case DocumentsPreviewOpening.deleting:
-      unawaited(documents.delete(DocumentType.passport));
+      unawaited(documents.delete(DocumentsPreviewSamples.passport.id));
   }
 }
 
@@ -91,26 +89,21 @@ Future<void> runDocumentsPreviewOpening({
   if (!preview.isClosed) unawaited(preview.delete());
 }
 
-// D.9 for [type], naming the file now in the slot, as D.2's answer would.
-void _confirmReplace(
+// D.9 for the passport, naming the file now in the slot, as D.2's answer
+// would. Only the passport is ever replaced: an attachment adds a file.
+void _confirmReplacePassport(
   DocumentsCubit documents,
   DocumentsPreviewFlowCubit flow,
-  DocumentType type,
 ) {
   final name = switch (documents.state) {
-    DocumentsLoaded(:final status) => status.of(type)?.fileName,
+    DocumentsLoaded(:final status) => status.passport?.fileName,
     _ => null,
   };
   if (name == null) return;
-  flow.show(UploadFlowState.confirmReplace(type: type, currentName: name));
+  flow.show(
+    UploadFlowState.confirmReplace(
+      type: DocumentType.passport,
+      currentName: name,
+    ),
+  );
 }
-
-/// The types with a file going up, which D.2 disables: a failed or
-/// cancelled job isn't one, since a new pick replaces it. The same rule as
-/// `DocumentsRoutes`, which keeps its own private.
-Set<DocumentType> runningUploads(DocumentsState documents) => {
-  if (documents is DocumentsLoaded)
-    for (final MapEntry(:key, :value) in documents.uploads.entries)
-      if (value.state is! UploadJobFailed && value.state is! UploadJobCancelled)
-        key,
-};

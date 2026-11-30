@@ -8,9 +8,15 @@
     "message": "Attachment uploaded successfully",
     "data": {
       "type": "Attachment",
-      "fileName": "transcript-specimen.pdf",
-      "driveId": "FAKE-DRIVE-ID-05",
-      "createdDate": "2026-11-25T13:09:21.7278852+02:00"
+      "files": [
+        {
+          "id": 16,
+          "fileName": "transcript-specimen.pdf",
+          "driveId": "FAKE-DRIVE-ID-03",
+          "createdDate": "2026-11-29T11:26:33.5639331+02:00"
+        }
+      ],
+      "failed": []
     }
   }
 }

@@ -17,3 +17,12 @@ sealed class DocumentsSummaryState with _$DocumentsSummaryState {
   const factory DocumentsSummaryState.known(DocumentsStatus status) =
       DocumentsSummaryKnown;
 }
+
+/// What the Profile row says about a known status (D.14).
+extension DocumentsSummaryKnownX on DocumentsSummaryKnown {
+  /// Whether a passport is listed.
+  bool get hasPassport => status.passport != null;
+
+  /// How many attachments are listed.
+  int get attachmentCount => status.attachments.length;
+}

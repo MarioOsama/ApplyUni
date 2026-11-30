@@ -8,13 +8,13 @@ import 'package:apply_uni_app/features/documents/domain/entities/upload_job.dart
 import 'package:apply_uni_app/features/documents/presentation/widgets/document_group.dart';
 import 'package:flutter/widgets.dart';
 
-/// D.1's content: the Passport group, then the Attachment group, each only
-/// when its slot holds a file or has an upload (running or failed), then the
+/// D.1's content: the Passport group, then the Attachments group, each only
+/// when it holds a file or has an upload (running or failed), then the
 /// privacy note.
 ///
 /// It always scrolls, even when it fits, so a pull to refresh reaches it. It
 /// has no side padding: the page's body already insets it. While [offline]
-/// the trash buttons are disabled, and so is a slot's while it is in
+/// the trash buttons are disabled, and so is a file's while it is in
 /// [deleting].
 class DocumentsListView extends StatelessWidget {
   /// Creates the list for [status].
@@ -25,7 +25,7 @@ class DocumentsListView extends StatelessWidget {
     required this.onRetryUpload,
     required this.onDismissUpload,
     required this.onDelete,
-    this.uploads = const {},
+    this.uploads = const [],
     this.deleting = const {},
     this.banner,
     this.onOpen,
@@ -38,57 +38,68 @@ class DocumentsListView extends StatelessWidget {
   /// Whether the phone has no connection.
   final bool offline;
 
-  /// The uploads in progress, by slot.
-  final Map<DocumentType, UploadJob> uploads;
+  /// The uploads in progress, one job per file.
+  final List<UploadJob> uploads;
 
-  /// Stops an upload under way; gets the slot's type.
-  final ValueChanged<DocumentType> onCancelUpload;
+  /// Stops an upload under way; gets the job's id.
+  final ValueChanged<int> onCancelUpload;
 
-  /// Sends a failed upload again; gets the slot's type.
-  final ValueChanged<DocumentType> onRetryUpload;
+  /// Sends a failed upload again; gets the job's id.
+  final ValueChanged<int> onRetryUpload;
 
-  /// Removes a failed upload's row; gets the slot's type.
-  final ValueChanged<DocumentType> onDismissUpload;
+  /// Removes a failed upload's row; gets the job's id.
+  final ValueChanged<int> onDismissUpload;
 
   /// D.6's rejection banner, drawn above the first group; null draws none.
   final Widget? banner;
 
-  /// Opens a document's preview; null makes the rows not tappable.
-  final ValueChanged<DocumentType>? onOpen;
+  /// Opens a file's preview; gets the tapped file. Null makes the rows not
+  /// tappable.
+  final ValueChanged<StoredDocument>? onOpen;
 
-  /// Deletes a document; gets the slot's type. Every stored row draws a
-  /// trash button.
-  final ValueChanged<DocumentType> onDelete;
+  /// Deletes a document; gets the file. Every stored row draws a trash
+  /// button.
+  final ValueChanged<StoredDocument> onDelete;
 
-  /// The slots whose delete request is running: their trash is disabled.
-  final Set<DocumentType> deleting;
+  /// The ids of the files whose delete request is running: their trash is
+  /// disabled.
+  final Set<int> deleting;
 
-  (StoredDocument?, UploadJob?) _group(DocumentType type) {
-    final job = uploads[type];
-    return (status.of(type), job?.state is UploadJobCancelled ? null : job);
+  // The group's files and the uploads that draw a row: a cancelled job is on
+  // its way out and draws nothing.
+  (List<StoredDocument>, List<UploadJob>) _group(DocumentType type) {
+    final documents = switch (type) {
+      DocumentType.passport => [?status.passport],
+      DocumentType.attachment => status.attachments,
+    };
+    final jobs = [
+      for (final job in uploads)
+        if (job.type == type && job.state is! UploadJobCancelled) job,
+    ];
+    return (documents, jobs);
   }
 
   @override
   Widget build(BuildContext context) {
     final groups = [
       for (final type in DocumentType.values)
-        // A cancelled job is on its way out and draws nothing.
         if (_group(type) case (
-          final document,
-          final job,
-        ) when document != null || job != null)
+          final documents,
+          final jobs,
+        ) when documents.isNotEmpty || jobs.isNotEmpty)
           DocumentGroup(
             key: ValueKey(type),
             type: type,
-            document: document,
-            job: job,
+            documents: documents,
+            jobs: jobs,
             onOpen: onOpen,
             onDelete: onDelete,
-            deleting: deleting.contains(type),
+            deleting: deleting,
             onCancelUpload: onCancelUpload,
             onRetryUpload: onRetryUpload,
             onDismissUpload: onDismissUpload,
             offline: offline,
+            maxAttachments: status.maxAttachments,
           ),
     ];
     return ListView(

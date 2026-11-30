@@ -25,6 +25,15 @@ final class UploadAttemptFailed extends UploadAttempt {
   final UploadFailure failure;
 }
 
+/// The server answered 400 and it is neither "too large" nor "Type must be":
+/// a plain refusal. The store reads the reason from the list, not from the
+/// server's text: for an attachment it may be the limit (research R7a), and
+/// otherwise it is [UploadFailure.server].
+final class UploadAttemptRefused extends UploadAttempt {
+  /// Creates an [UploadAttemptRefused].
+  const UploadAttemptRefused();
+}
+
 /// The student cancelled: not a failure.
 final class UploadAttemptCancelled extends UploadAttempt {
   /// Creates an [UploadAttemptCancelled].
@@ -38,8 +47,10 @@ final class UploadAttemptCancelled extends UploadAttempt {
 /// large" is [UploadFailure.tooLarge]. "Type must be" means the app sent a
 /// type the server doesn't know, a bug of ours, so it is [UploadFailure.server]
 /// and is logged with [logger]: only [type] and the reason, never the
-/// server's text or the file's name. Anything that is not an [AppException]
-/// is [UploadFailure.server] too.
+/// server's text or the file's name. Any other 400 is an
+/// [UploadAttemptRefused]; its text is never read (the attachment limit is
+/// told from the list instead). Anything that is not an [AppException] is
+/// [UploadFailure.server].
 UploadAttempt uploadAttemptOf(
   Object error,
   AppLogger logger, {
@@ -64,8 +75,9 @@ UploadAttempt uploadAttemptOf(
           '${type?.name ?? 'Document'} upload refused: '
           'the server does not know the type (app bug)',
         );
+        return const UploadAttemptFailed(UploadFailure.server);
       }
-      return const UploadAttemptFailed(UploadFailure.server);
+      return const UploadAttemptRefused();
     default:
       return const UploadAttemptFailed(UploadFailure.server);
   }

@@ -1,28 +1,25 @@
-import 'package:apply_uni_app/core/utils/written_day.dart';
+import 'package:apply_uni_app/features/documents/data/models/document_file_model.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
-import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/stored_document.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'document_slot_model.freezed.dart';
 part 'document_slot_model.g.dart';
 
-/// One slot of `GET Documents/mine`, written from the captured replies
-/// (`test/fixtures/api/documents/mine_*_200.json`, 2026-11-25; spec 007
-/// data-model §2.2).
+/// One type's entry of `GET Documents/mine`, written from the captured
+/// replies (`test/fixtures/api/documents/mine_*_200.json`, 2026-11-27 and
+/// 2026-11-29; spec 007 data-model §2.2).
 ///
-/// An empty slot has `uploaded: false` and null `fileName`, `driveId` and
-/// `createdDate`. `driveId` is parsed but never mapped: the app doesn't use
-/// it, and it must not reach the domain or a log.
+/// Both types are always present. `files` is empty when there is none and
+/// holds the type's files oldest first: one for a passport, up to
+/// `maxAttachments` for attachments.
 @Freezed(toJson: false)
 abstract class DocumentSlotModel with _$DocumentSlotModel {
   /// Creates a [DocumentSlotModel].
   const factory DocumentSlotModel({
     required String type,
     @Default(false) bool uploaded,
-    String? fileName,
-    String? driveId,
-    String? createdDate,
+    @Default(<DocumentFileModel>[]) List<DocumentFileModel> files,
   }) = _DocumentSlotModel;
 
   const DocumentSlotModel._();
@@ -34,24 +31,19 @@ abstract class DocumentSlotModel with _$DocumentSlotModel {
   /// The slot's type; null when the server named one the app doesn't know.
   DocumentType? get documentType => DocumentType.fromWire(type);
 
-  /// The document in this slot; null when the slot is empty (not uploaded,
-  /// or no file name) or its type is unknown.
-  ///
-  /// `uploadedOn` is the day written in `createdDate`, with no zone
-  /// conversion (spec 007, research R4).
-  StoredDocument? toStoredDocument() {
+  /// The slot's files, in the server's order; empty when the type is unknown.
+  /// A file with no name is skipped.
+  List<StoredDocument> toStoredDocuments() {
     final documentType = this.documentType;
-    final name = fileName?.trim() ?? '';
-    if (documentType == null || !uploaded || name.isEmpty) return null;
-    return StoredDocument(
-      type: documentType,
-      fileName: name,
-      kind: FileKind.fromFileName(name),
-      uploadedOn: writtenDay(createdDate),
-    );
+    if (documentType == null) return const [];
+    return [
+      for (final file in files) ?file.toStoredDocument(documentType),
+    ];
   }
 
-  // The file name and the storage id are the student's data (FR-030).
+  // The files hold the student's file names and storage ids (FR-030).
   @override
-  String toString() => 'DocumentSlotModel(type: $type, uploaded: $uploaded)';
+  String toString() =>
+      'DocumentSlotModel(type: $type, uploaded: $uploaded, '
+      'files: ${files.length})';
 }

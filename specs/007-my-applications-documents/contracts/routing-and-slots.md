@@ -26,6 +26,22 @@ Rules:
   So a cold link needs no special case: every preview has the type and file name, the trash, and
   Replace for the passport only. A 404 from the download while it is open is not a route concern:
   the preview shows D.18 and the status is refreshed (research R9).
+  *As built (2026-11-30, Phase 14), where the code is more exact than the lines above:*
+  - **`extra` is `DocumentPreviewOptions {document, passportReplacing}`** (`document_preview_options.dart`).
+    `document` is the `StoredDocument` D.1 pushes, and `passportReplacing` is true while a passport
+    replacement uploads. The route also accepts a **bare `StoredDocument`** as `extra` (it means the
+    same with no replacement running); any other `extra`, or none, means no options.
+  - **Not found is the page's, not a redirect's.** The preview route's only redirect is the id
+    pattern above. The route provides only `DocumentPreviewCubit`; when the cubit reaches
+    `notFound` (the id is not on the status, even after one refresh), `DocumentPreviewPage` calls
+    its `onNotFound`, which the route wires to close the preview (back over D.1, or
+    `/documents` when nothing is under it). So the route needs no status read of its own.
+  - **On a link** the preview shows "My documents" in the bar, no footer and a disabled trash until
+    the file is found; then it has the type, the name, the trash, and Replace for the passport only
+    (research R13).
+  - **Replace from a link-opened passport preview** has no list under it to answer, so the route
+    goes to `/documents`, and the student taps Upload again. From a preview D.1 pushed, Replace
+    answers D.1, which goes to D.3 (no D.9), as before.
 - `AppRoutes.documentPreviewPath` takes the file id (an `int`), not a `DocumentType`; `documentTypeParam`
   becomes an id param. `DocumentPreviewOptions` keeps what D.1 knows that the preview needs: whether
   a **passport** replacement is uploading (it disables the passport's trash and Replace); attachment

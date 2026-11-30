@@ -121,14 +121,18 @@ class AppFileRow extends StatelessWidget implements AppListCardRow {
   /// "Retry uploading passport.pdf". The button's visible text is
   /// [retryText], such as "Retry"; without it the pill would repeat
   /// [retryLabel], which is too long for the row.
+  ///
+  /// A failure that trying again can't fix (the attachment limit) leaves
+  /// [onRetry] or [retryLabel] null: the row then shows the message and the
+  /// close button only.
   const AppFileRow.failed({
     required String name,
     required AppFileKind kind,
     required String message,
-    required VoidCallback onRetry,
-    required String retryLabel,
     required VoidCallback onDismiss,
     required String dismissLabel,
+    VoidCallback? onRetry,
+    String? retryLabel,
     String? retryText,
     double? progress,
     Key? key,

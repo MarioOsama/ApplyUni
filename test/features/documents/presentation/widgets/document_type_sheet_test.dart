@@ -20,7 +20,8 @@ class _Result {
 Future<void> _open(
   WidgetTester tester,
   _Result result, {
-  Set<DocumentType> uploading = const {},
+  Set<DocumentType> disabled = const {},
+  int maxAttachments = 10,
   Locale locale = const Locale('en'),
   Size size = ComponentLayout.smallSize,
   double textScale = ComponentLayout.largeTextScale,
@@ -32,7 +33,8 @@ Future<void> _open(
         result.returned = false;
         final answer = await showDocumentTypeSheet(
           context,
-          uploading: uploading,
+          disabled: disabled,
+          maxAttachments: maxAttachments,
         );
         result
           ..value = answer
@@ -81,7 +83,7 @@ void main() {
           tester,
           result,
           locale: locale,
-          uploading: {DocumentType.passport},
+          disabled: {DocumentType.passport},
         );
         expectNoOverflow(tester);
         expect(find.text(l10n.documentsUploading), findsOneWidget);
@@ -95,8 +97,64 @@ void main() {
         await tester.pumpAndSettle();
         expect(result.value, DocumentType.attachment);
       });
+
+      testWidgets('at the limit the Attachment row is disabled and names '
+          'the limit; the passport still works', (tester) async {
+        final l10n = _l10n(locale);
+        final result = _Result();
+        await _open(
+          tester,
+          result,
+          locale: locale,
+          disabled: {DocumentType.attachment},
+        );
+        expectNoOverflow(tester);
+        expect(
+          find.text(l10n.documentsAttachmentLimitNote(10)),
+          findsOneWidget,
+        );
+        // The note replaces the hint, and "Uploading…" belongs to the
+        // passport only.
+        expect(find.text(l10n.documentsAttachmentHint), findsNothing);
+        expect(find.text(l10n.documentsUploading), findsNothing);
+        expect(find.text(l10n.documentsPassportHint), findsOneWidget);
+        await tester.tap(find.byIcon(AppIcons.paperclip));
+        await tester.pumpAndSettle();
+        expect(result.returned, isFalse);
+        expect(find.byType(AppPickerSheet<DocumentType>), findsOneWidget);
+        await tester.tap(find.byIcon(AppIcons.idCard));
+        await tester.pumpAndSettle();
+        expect(result.value, DocumentType.passport);
+      });
+
+      testWidgets("the limit note carries the server's maximum", (
+        tester,
+      ) async {
+        final l10n = _l10n(locale);
+        await _open(
+          tester,
+          _Result(),
+          locale: locale,
+          disabled: {DocumentType.attachment},
+          maxAttachments: 5,
+        );
+        expectNoOverflow(tester);
+        expect(find.text(l10n.documentsAttachmentLimitNote(5)), findsOneWidget);
+        expect(find.text(l10n.documentsAttachmentLimitNote(10)), findsNothing);
+      });
     });
   }
+
+  testWidgets('English reads as the design note: "You can keep up to 10 '
+      'attachments. Delete one to add another."', (tester) async {
+    await _open(tester, _Result(), disabled: {DocumentType.attachment});
+    expect(
+      find.text(
+        'You can keep up to 10 attachments. Delete one to add another.',
+      ),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('tapping a row returns its type at once', (tester) async {
     final result = _Result();
@@ -110,10 +168,15 @@ void main() {
 
   testWidgets('both types uploading: nothing can be picked', (tester) async {
     final result = _Result();
-    await _open(tester, result, uploading: DocumentType.values.toSet());
+    await _open(tester, result, disabled: DocumentType.values.toSet());
+    // The passport is uploading; the attachment is at its limit.
     expect(
       find.text(_l10n(const Locale('en')).documentsUploading),
-      findsNWidgets(2),
+      findsOneWidget,
+    );
+    expect(
+      find.text(_l10n(const Locale('en')).documentsAttachmentLimitNote(10)),
+      findsOneWidget,
     );
     await tester.tap(find.byIcon(AppIcons.idCard));
     await tester.tap(find.byIcon(AppIcons.paperclip));
@@ -141,15 +204,19 @@ void main() {
         tester,
         _Result(),
         locale: locale,
-        uploading: {DocumentType.attachment},
+        disabled: {DocumentType.attachment},
       );
       expect(
         tester.getSemantics(find.text(l10n.documentsPickTypeTitle)),
         containsSemantics(isHeader: true),
       );
       expect(find.bySemanticsLabel(l10n.actionClose), findsWidgets);
+      // The disabled row is named by its text and why it is disabled.
       final disabled = find.bySemanticsLabel(
-        RegExp('${l10n.documentsAttachment}\n${l10n.documentsUploading}'),
+        RegExp(
+          '${RegExp.escape(l10n.documentsAttachment)}\n'
+          '${RegExp.escape(l10n.documentsAttachmentLimitNote(10))}',
+        ),
       );
       expect(disabled, findsOneWidget);
       expect(

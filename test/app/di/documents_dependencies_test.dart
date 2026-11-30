@@ -233,7 +233,7 @@ void main() {
       ),
     ).thenAnswer((_) => pending.future);
     final uploads = locator<DocumentUploads>();
-    final seen = <Map<DocumentType, UploadJob>>[];
+    final seen = <List<UploadJob>>[];
     final subscription = uploads.jobs.listen(seen.add);
     addTearDown(subscription.cancel);
 
@@ -251,7 +251,7 @@ void main() {
         ),
       );
       await pumpEventQueue();
-      expect(seen.last.keys, [DocumentType.passport]);
+      expect(seen.last.map((job) => job.type), [DocumentType.passport]);
 
       await end();
       await pumpEventQueue();

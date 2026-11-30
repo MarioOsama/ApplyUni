@@ -58,7 +58,10 @@ void main() {
         expectNoOverflow(tester);
         expect(find.text(l10n.documentsAddPassportTitle), findsOneWidget);
         expect(find.text(l10n.documentsSourceHint), findsOneWidget);
-        expect(find.textContaining(l10n.documentsAttachmentNote), findsNothing);
+        expect(
+          find.textContaining(l10n.documentsAttachmentNote(10)),
+          findsNothing,
+        );
         expect(find.textContaining(l10n.documentsSourceCamera), findsOneWidget);
         expect(
           find.textContaining(l10n.documentsSourceCameraPassportHint),
@@ -93,7 +96,7 @@ void main() {
         expect(find.text(l10n.documentsAddAttachmentTitle), findsOneWidget);
         expect(
           find.text(
-            '${l10n.documentsSourceHint}\n${l10n.documentsAttachmentNote}',
+            '${l10n.documentsSourceHint}\n${l10n.documentsAttachmentNote(10)}',
           ),
           findsOneWidget,
         );

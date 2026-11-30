@@ -39,6 +39,7 @@ UploadJob _job(
   double? progress,
   String name = _name,
 }) => UploadJob(
+  id: 1,
   type: DocumentType.attachment,
   fileName: name,
   state: state,
@@ -50,11 +51,13 @@ UploadRow _row(
   VoidCallback? onCancel,
   VoidCallback? onRetry,
   VoidCallback? onDismiss,
+  int maxAttachments = 10,
 }) => UploadRow(
   job: job,
   onCancel: onCancel ?? () {},
   onRetry: onRetry ?? () {},
   onDismiss: onDismiss ?? () {},
+  maxAttachments: maxAttachments,
 );
 
 Finder _button(IconData icon) => find.byWidgetPredicate(
@@ -250,6 +253,110 @@ void main() {
             expect(_bar.color, AppColors.raspberryDeep);
           },
         );
+      }
+    });
+
+    testWidgets('the attachment limit says so, with the close button only '
+        'and no Retry (Maro, 2026-11-29)', (tester) async {
+      await forEachLayout(
+        tester,
+        (context) => _row(
+          _job(const UploadJobFailed(UploadFailure.attachmentLimit)),
+        ),
+        layouts: _smallest,
+        (layout) {
+          final l10n = _l10n(layout);
+          expectNoOverflow(tester);
+          expect(
+            find.text(l10n.documentsFailedAttachmentLimit(10)),
+            findsOneWidget,
+          );
+          expect(find.text(l10n.documentsRetry), findsNothing);
+          expect(find.byType(FileRowRetryPill), findsNothing);
+          expect(_button(AppIcons.x), findsOneWidget);
+          // The server's English text never reaches the row.
+          expect(find.text(l10n.documentsFailedServer), findsNothing);
+        },
+      );
+    });
+
+    testWidgets('the limit row names the maximum the server sent', (
+      tester,
+    ) async {
+      await pumpComponent(
+        tester,
+        (context) => _row(
+          _job(const UploadJobFailed(UploadFailure.attachmentLimit)),
+          maxAttachments: 5,
+        ),
+      );
+      expect(
+        find.text(
+          'You already have 5 attachments. Delete one to add another.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the limit row: the close button is announced with the file, '
+        'there is no Retry announcement, and the close takes 48 x 48', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      var dismissals = 0;
+      await forEachLayout(
+        tester,
+        (context) => _row(
+          _job(const UploadJobFailed(UploadFailure.attachmentLimit)),
+          onDismiss: () => dismissals++,
+        ),
+        layouts: _smallest,
+        (layout) async {
+          final l10n = _l10n(layout);
+          expect(
+            find.bySemanticsLabel(l10n.documentsCloseFailedLabel(_name)),
+            findsOneWidget,
+          );
+          expect(
+            find.bySemanticsLabel(l10n.documentsRetryLabel(_name)),
+            findsNothing,
+          );
+          expectMinTapTarget(tester, _button(AppIcons.x));
+          await tester.tap(_button(AppIcons.x));
+          expect(dismissals, 1);
+          dismissals = 0;
+        },
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('the limit row with a 120-character name fits at 360 x 640 '
+        '@1.3 in en and ar', (tester) async {
+      await forEachLayout(
+        tester,
+        (context) => _row(
+          _job(
+            const UploadJobFailed(UploadFailure.attachmentLimit),
+            progress: 0.9,
+            name: _longName,
+          ),
+        ),
+        layouts: _smallest,
+        (_) => expectNoOverflow(tester),
+      );
+    });
+
+    testWidgets('every other failed row keeps Retry and the close button', (
+      tester,
+    ) async {
+      for (final failure in UploadFailure.values) {
+        if (failure == UploadFailure.attachmentLimit) continue;
+        await pumpComponent(
+          tester,
+          (context) => _row(_job(UploadJobFailed(failure))),
+        );
+        expect(find.text('Retry'), findsOneWidget, reason: failure.name);
+        expect(_button(AppIcons.x), findsOneWidget, reason: failure.name);
       }
     });
 

@@ -29,11 +29,13 @@ AppLocalizations _l10n(Locale locale) =>
     locale.languageCode == 'ar' ? _ar : _en;
 
 final _passport = StoredDocument(
+  id: 1,
   type: DocumentType.passport,
   fileName: 'p'.padRight(120, 'p'),
   kind: FileKind.jpg,
 );
 final _attachment = StoredDocument(
+  id: 2,
   type: DocumentType.attachment,
   fileName: 'a'.padRight(120, 'a'),
   kind: FileKind.pdf,
@@ -75,17 +77,35 @@ void main() {
   final summaries =
       <(String, DocumentsStatus, String Function(AppLocalizations))>[
         (
-          'both',
+          'passport and one attachment',
           DocumentsStatus(
             complete: true,
             passport: _passport,
-            attachment: _attachment,
+            attachments: [_attachment],
           ),
-          (l10n) => l10n.documentsSummaryBoth,
+          (l10n) => l10n.documentsSummaryPassportAttachments(1),
+        ),
+        (
+          'passport and three attachments',
+          DocumentsStatus(
+            complete: true,
+            passport: _passport,
+            attachments: [_attachment, _attachment, _attachment],
+          ),
+          (l10n) => l10n.documentsSummaryPassportAttachments(3),
+        ),
+        (
+          'passport and ten attachments',
+          DocumentsStatus(
+            complete: true,
+            passport: _passport,
+            attachments: List.filled(10, _attachment),
+          ),
+          (l10n) => l10n.documentsSummaryPassportAttachments(10),
         ),
         (
           'no passport',
-          DocumentsStatus(complete: false, attachment: _attachment),
+          DocumentsStatus(complete: false, attachments: [_attachment]),
           (l10n) => l10n.documentsSummaryNoPassport,
         ),
         (
@@ -118,6 +138,63 @@ void main() {
     });
   }
 
+  // A no-break space keeps "Passport" with the dot, as the other ARB
+  // strings with a separator do.
+  testWidgets('the English summaries read as the design copy', (tester) async {
+    final copies = <(DocumentsStatus, String)>[
+      (
+        DocumentsStatus(
+          complete: true,
+          passport: _passport,
+          attachments: [_attachment],
+        ),
+        'Passport\u00A0· 1 attachment',
+      ),
+      (
+        DocumentsStatus(
+          complete: true,
+          passport: _passport,
+          attachments: [_attachment, _attachment, _attachment],
+        ),
+        'Passport\u00A0· 3 attachments',
+      ),
+      (
+        DocumentsStatus(complete: false, attachments: [_attachment]),
+        'Passport missing',
+      ),
+      (
+        DocumentsStatus(complete: false, passport: _passport),
+        'No attachments',
+      ),
+      (const DocumentsStatus(complete: false), 'Nothing uploaded yet'),
+    ];
+    for (final (status, text) in copies) {
+      show(DocumentsSummaryState.known(status));
+      await pumpComponent(tester, row);
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+  });
+
+  testWidgets('the Arabic summary counts the attachments in Western digits', (
+    tester,
+  ) async {
+    show(
+      DocumentsSummaryState.known(
+        DocumentsStatus(
+          complete: true,
+          passport: _passport,
+          attachments: [_attachment, _attachment, _attachment],
+        ),
+      ),
+    );
+    await pumpComponent(tester, row, locale: const Locale('ar'));
+    expect(
+      find.text(_ar.documentsSummaryPassportAttachments(3)),
+      findsOneWidget,
+    );
+    expect(_ar.documentsSummaryPassportAttachments(3), contains('3'));
+  });
+
   testWidgets('the summary follows `missing`, not `complete`', (
     tester,
   ) async {
@@ -147,7 +224,7 @@ void main() {
         isNull,
       );
       for (final text in [
-        l10n.documentsSummaryBoth,
+        l10n.documentsSummaryPassportAttachments(1),
         l10n.documentsSummaryNoPassport,
         l10n.documentsSummaryNoAttachment,
         l10n.documentsSummaryNone,

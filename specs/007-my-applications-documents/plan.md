@@ -219,16 +219,21 @@ lib/
       app_routes.dart                         # applicationDetails, documents, documentPreview
       app_router.dart                         # /documents, /documents/:type (root)
                                               # 2026-11-29: /documents/:id (a file id; R13)
+      document_preview_options.dart           # the preview's `extra`: {document, passportReplacing}
       applications_routes.dart                # /applications/:id (new)
       documents_routes.dart                   # new
       tab_root_page.dart                      # Applications → ApplicationsPage; Profile slot
   core/
     network/api_client.dart, dio_api_client.dart   # getBytes; per-call upload timeouts
     network/api_endpoints.dart                      # application(id), documents*, Data/* removed
-    logging/redactor.dart                           # + driveid
+                                                    # 2026-11-29: documentsFile(id), documentsDelete(id)
+    logging/redactor.dart                           # + driveid; 2026-11-29: + content-disposition
+    logging/sentry_scrubber.dart, network/interceptors/logging_interceptor.dart
+                                                    # 2026-11-29: drop content-disposition (R16)
     utils/screen_privacy.dart                       # method channel wrapper
     utils/applications_changed_notifier.dart        # apply fires after a send; applications listens
     widgets/app_file_row.dart                       # new (3 states); widgets.dart exports it
+                                                    # 2026-11-29: failed's onRetry/retryLabel optional
   features/
     applications/
       data/{datasources,models,repositories}
@@ -237,10 +242,15 @@ lib/
       presentation/{bloc,pages,widgets}             # MA.1–MA.7
     documents/
       data/{datasources,models,repositories,document_upload_store.dart,file_preparer.dart}
+                                                    # 2026-11-29: models/document_file_model.dart
+                                                    # (files[]), upload_run.dart (one job's run)
       domain/{entities,repositories,usecases}       # status, pick, start/retry/cancel/dismiss,
                                                     # watch, content (PROVISIONAL), delete
                                                     # 2026-11-29: content and delete go by file id; not PROVISIONAL
+                                                    # entities/attachment_limit.dart (the one limit
+                                                    # check); usecases/upload_job_params.dart
       presentation/{bloc,pages,widgets}             # D.1–D.19, Profile row
+                                                    # 2026-11-29: widgets/document_group_header.dart
     apply/
       domain/entities/apply_outcome.dart            # + DocumentsMissing
       data/repositories/apply_repository_impl.dart  # maps the 400; notifies after a send
@@ -248,11 +258,16 @@ lib/
     auth/presentation/pages/profile_sign_out_page.dart  # documentsEntry slot
   l10n/app_en.arb, app_ar.arb
   app/dev/                                          # gallery: AppFileRow; previews for new states
+                                                    # 2026-11-29: documents/ previews rebuilt around
+                                                    # file ids (3 and 10 attachments, the limit)
 android/app/src/main/kotlin/…/MainActivity.kt       # FLAG_SECURE channel
 ios/Runner/AppDelegate.swift, Info.plist, {en,ar}.lproj/InfoPlist.strings  # privacy cover,
                                                     # capture events, usage strings
 test/  (mirrors lib/)
   fixtures/api/applications/*.json, documents/*.json, apply/apply_documents_missing_400.json
+  core/widgets/goldens/                             # file_rows_*; 2026-11-29: documents_groups_*,
+                                                    # documents_type_sheet_limit_* (EN, AR, 1.3)
+  features/documents/specimen_files.dart            # 2026-11-29: in-memory PDF/PNG/JPG bytes
 ```
 
 **Structure Decision**: feature-first, two new features; apply, auth and the router change at

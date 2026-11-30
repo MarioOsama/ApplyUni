@@ -152,7 +152,8 @@ void main() {
     String name,
     Uint8List bytes, {
     PickSource source = PickSource.files,
-    String? currentName,
+    Set<String> takenNames = const {},
+    DocumentType type = DocumentType.passport,
   }) {
     final chosen = write(name, bytes);
     if (source == PickSource.files) {
@@ -160,11 +161,7 @@ void main() {
     } else {
       images.photo = chosen;
     }
-    return preparer.pick(
-      source,
-      DocumentType.passport,
-      currentName: currentName,
-    );
+    return preparer.pick(source, type, takenNames: takenNames);
   }
 
   PickedFile picked(PickResult result) {
@@ -440,7 +437,7 @@ void main() {
           'IMG_1.jpg',
           jpg(1000),
           source: PickSource.camera,
-          currentName: 'passport-2026-11-25.jpg',
+          takenNames: {'passport-2026-11-25.jpg'},
         ),
       );
       expect(file.name, 'passport-2026-11-25-2.jpg');
@@ -509,10 +506,37 @@ void main() {
           '46.jpg',
           jpg(1000),
           source: PickSource.photos,
-          currentName: 'passport-2026-11-25.jpg',
+          takenNames: {'passport-2026-11-25.jpg'},
         ),
       );
       expect(file.name, 'passport-2026-11-25-2.jpg');
+    });
+
+    test('two photos on one day, a listed photo and a running upload each '
+        'push the counter on (-2, -3, -4)', () async {
+      final names = <String>{};
+      for (var i = 0; i < 3; i++) {
+        final file = picked(
+          await pickFile(
+            '${i + 40}.jpg',
+            jpg(1000),
+            source: PickSource.photos,
+            type: DocumentType.attachment,
+            takenNames: {
+              // A listed photo of the day, and one still uploading.
+              'attachment-2026-11-25.jpg',
+              if (i > 0) 'attachment-2026-11-25-2.jpg',
+              if (i > 1) 'attachment-2026-11-25-3.jpg',
+            },
+          ),
+        );
+        names.add(file.name);
+      }
+      expect(names, {
+        'attachment-2026-11-25-2.jpg',
+        'attachment-2026-11-25-3.jpg',
+        'attachment-2026-11-25-4.jpg',
+      });
     });
 
     test('a PNG next to a current .jpg of the day needs no counter', () async {
@@ -521,7 +545,7 @@ void main() {
           '46.png',
           png(1000),
           source: PickSource.photos,
-          currentName: 'passport-2026-11-25.jpg',
+          takenNames: {'passport-2026-11-25.jpg'},
         ),
       );
       expect(file.name, 'passport-2026-11-25.png');
@@ -559,12 +583,12 @@ void main() {
       expect(file.name, 'Scan 1.jpg');
     });
 
-    test("the slot's current name changes nothing", () async {
+    test('a taken name changes nothing for a file from Files', () async {
       final file = picked(
         await pickFile(
           'passport-2026-11-25.jpg',
           jpg(1000),
-          currentName: 'passport-2026-11-25.jpg',
+          takenNames: {'passport-2026-11-25.jpg'},
         ),
       );
       expect(file.name, 'passport-2026-11-25.jpg');

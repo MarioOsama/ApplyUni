@@ -49,18 +49,24 @@ final class UploadJobCancelled extends UploadJobState {
   const UploadJobCancelled();
 }
 
-/// One upload of one slot; at most one per [DocumentType] (spec 007,
-/// data-model §2.1).
+/// The upload of one file (spec 007, data-model §2.1): at most one passport
+/// job, any number of attachment jobs.
 class UploadJob extends Equatable {
   /// Creates an [UploadJob].
   const UploadJob({
+    required this.id,
     required this.type,
     required this.fileName,
     required this.state,
     this.progress,
+    this.attachmentIdsAtStart = const {},
   });
 
-  /// The slot being filled.
+  /// This job's id, unique among the jobs of the session. It names the job
+  /// to retry, cancel and dismiss; it is not the server's file id.
+  final int id;
+
+  /// What the file is uploaded as.
   final DocumentType type;
 
   /// The name of the file being sent.
@@ -72,11 +78,24 @@ class UploadJob extends Equatable {
   /// Where the upload is.
   final UploadJobState state;
 
+  /// The ids of the attachments listed when this job started, so a Retry
+  /// can tell a file that arrived while the reply was lost (research R7a).
+  /// Empty for a passport job. Ids only, never names.
+  final Set<int> attachmentIdsAtStart;
+
   @override
-  List<Object?> get props => [type, fileName, progress, state];
+  List<Object?> get props => [
+    id,
+    type,
+    fileName,
+    progress,
+    state,
+    attachmentIdsAtStart,
+  ];
 
   // The file name is the student's personal data (FR-030).
   @override
   String toString() =>
-      'UploadJob(type: ${type.name}, progress: $progress, state: $state)';
+      'UploadJob(id: $id, type: ${type.name}, progress: $progress, '
+      'state: $state)';
 }

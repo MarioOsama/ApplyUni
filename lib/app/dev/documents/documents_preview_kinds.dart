@@ -15,13 +15,23 @@ enum DocumentsPreviewScreen {
 
 /// What the stub's `Documents/mine` holds.
 enum DocumentsPreviewHolds {
-  /// Both documents: a PNG passport and a PDF certificate.
+  /// Both documents: a PNG passport and one PDF certificate.
   both,
+
+  /// A passport and three attachments (D.1's counter reads "3 files").
+  several,
+
+  /// A passport and ten attachments, the most the server allows (D.2's
+  /// Attachment option is disabled).
+  ten,
+
+  /// Three attachments and no passport.
+  attachments,
 
   /// Only the passport.
   passport,
 
-  /// Only the attachment.
+  /// Only one attachment.
   attachment,
 
   /// Neither (D.10).
@@ -68,6 +78,14 @@ enum DocumentsPreviewJobs {
   /// The passport was too large for the server and the attachment hit a
   /// server error (D.5).
   failedTooLargeAndServer,
+
+  /// Two attachments are uploading at once, next to the listed files (D.4:
+  /// several uploads of a type run together).
+  attachmentsRunning,
+
+  /// An attachment was refused because the student already keeps the most
+  /// the server allows (D.5's limit reason: the X only, no Try again).
+  failedAttachmentLimit,
 }
 
 /// How the stub answers the fetch of a document's bytes (the preview).
@@ -136,9 +154,6 @@ enum DocumentsPreviewOpening {
   /// D.9 opens for the passport.
   replacePassport,
 
-  /// D.9 opens for the attachment.
-  replaceAttachment,
-
   /// D.6's banner shows for the refusal the entry's pick holds.
   rejected,
 
@@ -156,15 +171,15 @@ enum DocumentsPreviewOpening {
 }
 
 /// How a preview was opened, which decides its Replace and trash buttons
-/// (`DocumentsRoutes` passes `DocumentPreviewOptions` the same way).
+/// (`DocumentsRoutes` passes `DocumentPreviewOptions` the same way). There
+/// is no cold-link case: the preview finds its file by id whichever way it
+/// is opened (research R13).
 enum DocumentsPreviewSlot {
-  /// By a link with no list under it: no Replace and no trash.
-  cold,
-
-  /// From the list, the slot idle: Replace and an enabled trash.
+  /// From the list, nothing uploading: an enabled trash, and Replace for the
+  /// passport.
   idle,
 
-  /// From the list while the slot's replacement uploads: no Replace, and a
-  /// disabled trash.
+  /// From the list while the passport's replacement uploads: no Replace, and
+  /// a disabled trash.
   busy,
 }

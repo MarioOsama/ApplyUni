@@ -6,7 +6,18 @@ import 'package:apply_uni_app/app/dev/documents/documents_preview_kinds.dart';
 const List<DocumentsPreviewEntry> documentsListEntries = [
   DocumentsPreviewEntry(
     'D.1 My documents',
-    'A passport and a certificate; tap a row for the preview',
+    'A passport (1 of 1) and one attachment (1 file); tap a row for the '
+        'preview',
+  ),
+  DocumentsPreviewEntry(
+    'D.1 Three attachments',
+    'Passport 1 of 1 and Attachments 3 files, each row with its trash',
+    holds: DocumentsPreviewHolds.several,
+  ),
+  DocumentsPreviewEntry(
+    'D.1 Ten attachments',
+    'The most the server allows: 10 files; Upload opens D.2 with the limit',
+    holds: DocumentsPreviewHolds.ten,
   ),
   DocumentsPreviewEntry(
     'D.1 Long file names',
@@ -20,8 +31,13 @@ const List<DocumentsPreviewEntry> documentsListEntries = [
   ),
   DocumentsPreviewEntry(
     'D.1 Only an attachment',
-    'The Passport group is left out',
+    'One file; the Passport group is left out',
     holds: DocumentsPreviewHolds.attachment,
+  ),
+  DocumentsPreviewEntry(
+    'D.1 Only attachments',
+    'Three files; the Passport group is left out',
+    holds: DocumentsPreviewHolds.attachments,
   ),
   DocumentsPreviewEntry(
     'D.1 Phone offline, trash disabled',
@@ -46,6 +62,12 @@ const List<DocumentsPreviewEntry> documentsListEntries = [
     jobs: DocumentsPreviewJobs.uploading,
   ),
   DocumentsPreviewEntry(
+    'D.4 Attachments uploading next to listed files',
+    'Two attachments go up at once under the three stored ones',
+    holds: DocumentsPreviewHolds.several,
+    jobs: DocumentsPreviewJobs.attachmentsRunning,
+  ),
+  DocumentsPreviewEntry(
     'D.4 Preparing the file',
     'No progress yet: the bar sweeps',
     holds: DocumentsPreviewHolds.passport,
@@ -62,6 +84,12 @@ const List<DocumentsPreviewEntry> documentsListEntries = [
     'The other two reasons, with Retry and the X',
     holds: DocumentsPreviewHolds.none,
     jobs: DocumentsPreviewJobs.failedTooLargeAndServer,
+  ),
+  DocumentsPreviewEntry(
+    'D.5 Upload failed, attachment limit',
+    'The reason and the X only: no Try again until a file is deleted',
+    holds: DocumentsPreviewHolds.ten,
+    jobs: DocumentsPreviewJobs.failedAttachmentLimit,
   ),
   DocumentsPreviewEntry(
     'D.10 My documents empty',
@@ -84,9 +112,15 @@ const List<DocumentsPreviewEntry> documentsListEntries = [
     offline: true,
   ),
   DocumentsPreviewEntry(
-    'D.14 Profile row, both uploaded',
-    'Passport · Attachment',
+    'D.14 Profile row, one attachment',
+    'Passport · 1 attachment',
     screen: DocumentsPreviewScreen.profile,
+  ),
+  DocumentsPreviewEntry(
+    'D.14 Profile row, three attachments',
+    'Passport · 3 attachments',
+    screen: DocumentsPreviewScreen.profile,
+    holds: DocumentsPreviewHolds.several,
   ),
   DocumentsPreviewEntry(
     'D.14 Profile row, nothing uploaded',
@@ -102,7 +136,7 @@ const List<DocumentsPreviewEntry> documentsListEntries = [
   ),
   DocumentsPreviewEntry(
     'D.14 Profile row, no attachment',
-    'The row says the attachment is missing',
+    'The row says there are no attachments',
     screen: DocumentsPreviewScreen.profile,
     holds: DocumentsPreviewHolds.passport,
   ),

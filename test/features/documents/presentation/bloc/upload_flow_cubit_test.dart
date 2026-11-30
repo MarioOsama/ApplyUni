@@ -1,15 +1,19 @@
 import 'dart:async';
 
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/file_rejection.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/pick_result.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/pick_source.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/picked_file.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/stored_document.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/upload_job.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/upload_start_result.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/discard_picked_file_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/pick_document_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/start_upload_usecase.dart';
+import 'package:apply_uni_app/features/documents/presentation/bloc/documents_state.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/upload_flow_cubit.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -104,6 +108,86 @@ void main() {
     );
   });
 
+  group('the limit of attachments in D.2', () {
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'begin carries the maximum for the note, and what is disabled',
+      build: build,
+      act: (cubit) => cubit.begin({DocumentType.attachment}, maxAttachments: 7),
+      expect: () => [
+        const UploadFlowState.typePicker(
+          disabled: {DocumentType.attachment},
+          maxAttachments: 7,
+        ),
+      ],
+    );
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'the maximum defaults to ten',
+      build: build,
+      act: (cubit) => cubit.begin({}),
+      verify: (cubit) =>
+          expect((cubit.state as UploadFlowTypePicker).maxAttachments, 10),
+    );
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'the store refusing an attachment (limitReached) comes back to D.2 '
+      'with Attachment disabled and the same note; nothing was sent',
+      setUp: () {
+        picks(const Picked(_secretFile));
+        starts(UploadStartResult.limitReached);
+      },
+      build: build,
+      act: (cubit) async {
+        cubit
+          ..begin({DocumentType.passport}, maxAttachments: 7)
+          ..typeChosen(DocumentType.attachment);
+        await cubit.sourceChosen(PickSource.files);
+      },
+      skip: 3,
+      expect: () => [
+        const UploadFlowState.typePicker(
+          disabled: {DocumentType.passport, DocumentType.attachment},
+          maxAttachments: 7,
+        ),
+      ],
+    );
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'a dismissed D.2 after the refusal returns to idle',
+      setUp: () {
+        picks(const Picked(_secretFile));
+        starts(UploadStartResult.limitReached);
+      },
+      build: build,
+      act: (cubit) async {
+        cubit
+          ..begin({})
+          ..typeChosen(DocumentType.attachment);
+        await cubit.sourceChosen(PickSource.files);
+        cubit.typeChosen(null);
+      },
+      skip: 4,
+      expect: () => [const UploadFlowState.idle()],
+    );
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'a passport that is busy is not the limit: back to idle',
+      setUp: () {
+        picks(const Picked(_secretFile));
+        starts(UploadStartResult.busy);
+      },
+      build: build,
+      act: (cubit) async {
+        cubit
+          ..begin({})
+          ..typeChosen(DocumentType.passport);
+        await cubit.sourceChosen(PickSource.files);
+      },
+      skip: 3,
+      expect: () => [const UploadFlowState.idle()],
+    );
+  });
+
   group('choosing a type', () {
     blocTest<UploadFlowCubit, UploadFlowState>(
       'an empty slot goes straight to D.3',
@@ -118,18 +202,41 @@ void main() {
     );
 
     blocTest<UploadFlowCubit, UploadFlowState>(
-      'a filled attachment asks D.9 first (both types are asked)',
+      'a filled passport asks D.9 first',
+      build: build,
+      act: (cubit) => cubit
+        ..begin({})
+        ..typeChosen(DocumentType.passport, currentName: 'old.jpg'),
+      skip: 1,
+      expect: () => [
+        const UploadFlowState.confirmReplace(
+          type: DocumentType.passport,
+          currentName: 'old.jpg',
+        ),
+      ],
+    );
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'an attachment goes straight to D.3, even when a name is passed: it '
+      'adds a file and replaces none',
       build: build,
       act: (cubit) => cubit
         ..begin({})
         ..typeChosen(DocumentType.attachment, currentName: 'old.pdf'),
       skip: 1,
       expect: () => [
-        const UploadFlowState.confirmReplace(
-          type: DocumentType.attachment,
-          currentName: 'old.pdf',
-        ),
+        const UploadFlowState.sourcePicker(type: DocumentType.attachment),
       ],
+    );
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'a type D.2 showed disabled cannot be chosen: the flow ends',
+      build: build,
+      act: (cubit) => cubit
+        ..begin({DocumentType.attachment})
+        ..typeChosen(DocumentType.attachment),
+      skip: 1,
+      expect: () => [const UploadFlowState.idle()],
     );
 
     blocTest<UploadFlowCubit, UploadFlowState>(
@@ -192,6 +299,52 @@ void main() {
     );
   });
 
+  group('beginFor (what the list says)', () {
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'a loaded list with a passport upload and a full attachment list '
+      'disables both and carries the server maximum',
+      build: build,
+      act: (cubit) => cubit.beginFor(
+        DocumentsState.loaded(
+          status: DocumentsStatus(
+            complete: true,
+            maxAttachments: 2,
+            attachments: [
+              for (var i = 1; i <= 2; i++)
+                StoredDocument(
+                  id: i,
+                  type: DocumentType.attachment,
+                  fileName: 'a$i.pdf',
+                  kind: FileKind.pdf,
+                ),
+            ],
+          ),
+          uploads: const [
+            UploadJob(
+              id: 1,
+              type: DocumentType.passport,
+              fileName: 'p.jpg',
+              state: UploadJobUploading(),
+            ),
+          ],
+        ),
+      ),
+      expect: () => [
+        const UploadFlowState.typePicker(
+          disabled: {DocumentType.passport, DocumentType.attachment},
+          maxAttachments: 2,
+        ),
+      ],
+    );
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'a list that is not loaded disables nothing',
+      build: build,
+      act: (cubit) => cubit.beginFor(const DocumentsState.loading()),
+      expect: () => [const UploadFlowState.typePicker(disabled: {})],
+    );
+  });
+
   group("skipReplace (the preview's Replace)", () {
     blocTest<UploadFlowCubit, UploadFlowState>(
       'goes straight to D.3',
@@ -203,6 +356,16 @@ void main() {
           type: DocumentType.passport,
           currentName: 'old.jpg',
         ),
+      ],
+    );
+
+    blocTest<UploadFlowCubit, UploadFlowState>(
+      'an attachment keeps no current name: only the passport is replaced',
+      build: build,
+      act: (cubit) =>
+          cubit.skipReplace(DocumentType.attachment, currentName: 'old.pdf'),
+      expect: () => [
+        const UploadFlowState.sourcePicker(type: DocumentType.attachment),
       ],
     );
 

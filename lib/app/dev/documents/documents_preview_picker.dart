@@ -25,7 +25,7 @@ final class DocumentsPreviewPicker implements DocumentPicker {
   Future<PickResult> pick(
     PickSource source,
     DocumentType type, {
-    String? currentName,
+    Set<String> takenNames = const {},
   }) async => switch (result) {
     DocumentsPreviewPick.file => _file(type),
     DocumentsPreviewPick.unsupported => const Rejected(

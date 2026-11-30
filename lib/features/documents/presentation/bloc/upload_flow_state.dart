@@ -1,4 +1,5 @@
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/file_rejection.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/pick_source.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -22,20 +23,25 @@ sealed class UploadFlowState with _$UploadFlowState {
   /// Nothing under way.
   const factory UploadFlowState.idle() = UploadFlowIdle;
 
-  /// D.2 is open. The [disabled] types already have a file going up.
+  /// D.2 is open. [disabled] holds the types that can't be chosen: the
+  /// passport while its replacement uploads, and the attachment only when
+  /// the student holds the most the server allows ([maxAttachments], for
+  /// D.2's note).
   const factory UploadFlowState.typePicker({
     required Set<DocumentType> disabled,
+    @Default(DocumentsStatus.defaultMaxAttachments) int maxAttachments,
   }) = UploadFlowTypePicker;
 
-  /// D.9 is open: the [type] slot holds [currentName], and the new file
-  /// would replace it.
+  /// D.9 is open: the passport holds [currentName], and the new file would
+  /// replace it. Only the passport is ever replaced; an attachment adds a
+  /// file.
   const factory UploadFlowState.confirmReplace({
     required DocumentType type,
     required String currentName,
   }) = UploadFlowConfirmReplace;
 
-  /// D.3 is open for the [type] slot. [currentName] is the file now in it,
-  /// when there is one.
+  /// D.3 is open for [type]. [currentName] is the file now in the passport,
+  /// when there is one; an attachment has none.
   const factory UploadFlowState.sourcePicker({
     required DocumentType type,
     String? currentName,
@@ -62,7 +68,7 @@ sealed class UploadFlowState with _$UploadFlowState {
     String? currentName,
   }) = UploadFlowAccessDenied;
 
-  /// The upload of the [type] slot started; its row now shows the progress.
+  /// The upload of a [type] file started; its row now shows the progress.
   const factory UploadFlowState.started({required DocumentType type}) =
       UploadFlowStarted;
 

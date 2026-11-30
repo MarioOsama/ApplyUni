@@ -508,6 +508,47 @@ void main() {
       );
     });
 
+    testWidgets('without onRetry or a retry label the row has the close '
+        'button only (a failure trying again cannot fix)', (tester) async {
+      var dismisses = 0;
+      await forEachLayout(
+        tester,
+        (context) => AppFileRow.failed(
+          name: _name,
+          kind: AppFileKind.pdf,
+          message: 'You already have 10 attachments.',
+          onDismiss: () => dismisses++,
+          dismissLabel: context.l10n.documentsCloseFailedLabel(_name),
+        ),
+        (_) async {
+          expectNoOverflow(tester);
+          expect(find.text('You already have 10 attachments.'), findsOne);
+          expect(find.byType(FileRowRetryPill), findsNothing);
+          expect(_button(AppIcons.x), findsOneWidget);
+          await tester.tap(_button(AppIcons.x));
+          expect(dismisses, 1);
+          dismisses = 0;
+        },
+      );
+    });
+
+    testWidgets('a retry callback without its label draws no pill either', (
+      tester,
+    ) async {
+      await pumpComponent(
+        tester,
+        (context) => AppFileRow.failed(
+          name: _name,
+          kind: AppFileKind.pdf,
+          message: 'Upload failed.',
+          onRetry: () {},
+          onDismiss: () {},
+          dismissLabel: context.l10n.documentsCloseFailedLabel(_name),
+        ),
+      );
+      expect(find.byType(FileRowRetryPill), findsNothing);
+    });
+
     testWidgets('retry and close each call their callback once', (
       tester,
     ) async {

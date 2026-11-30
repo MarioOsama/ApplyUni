@@ -19,12 +19,14 @@ final class ApplyPreviewDocumentsRepository implements DocumentsRepository {
   final ApplyPreviewDocuments documents;
 
   static const StoredDocument _passport = StoredDocument(
+    id: 1,
     type: DocumentType.passport,
     fileName: 'passport.pdf',
     kind: FileKind.pdf,
   );
 
   static const StoredDocument _attachment = StoredDocument(
+    id: 2,
     type: DocumentType.attachment,
     fileName: 'certificate.pdf',
     kind: FileKind.pdf,
@@ -37,14 +39,14 @@ final class ApplyPreviewDocumentsRepository implements DocumentsRepository {
     ApplyPreviewDocuments.complete => const DocumentsStatus(
       complete: true,
       passport: _passport,
-      attachment: _attachment,
+      attachments: [_attachment],
     ),
     ApplyPreviewDocuments.bothMissing => const DocumentsStatus(
       complete: false,
     ),
     ApplyPreviewDocuments.passportMissing => const DocumentsStatus(
       complete: false,
-      attachment: _attachment,
+      attachments: [_attachment],
     ),
     ApplyPreviewDocuments.attachmentMissing => const DocumentsStatus(
       complete: false,
@@ -53,11 +55,11 @@ final class ApplyPreviewDocumentsRepository implements DocumentsRepository {
   });
 
   @override
-  Future<Either<Failure, DocumentContent>> fetchContent(DocumentType type) =>
+  Future<Either<Failure, DocumentContent>> fetchContent(int id) =>
       Future.value(const Left(Failure.unknown()));
 
   @override
-  Future<Either<Failure, Unit>> deleteDocument(DocumentType type) =>
+  Future<Either<Failure, Unit>> deleteDocument(int id) =>
       Future.value(const Left(Failure.unknown()));
 
   @override

@@ -116,15 +116,19 @@ final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
 const DocumentsStatus _both = DocumentsStatus(
   complete: true,
   passport: StoredDocument(
+    id: 1,
     type: DocumentType.passport,
     fileName: 'passport.jpg',
     kind: FileKind.jpg,
   ),
-  attachment: StoredDocument(
-    type: DocumentType.attachment,
-    fileName: 'transcript.pdf',
-    kind: FileKind.pdf,
-  ),
+  attachments: [
+    StoredDocument(
+      id: 2,
+      type: DocumentType.attachment,
+      fileName: 'transcript.pdf',
+      kind: FileKind.pdf,
+    ),
+  ],
 );
 
 void main() {
@@ -178,7 +182,7 @@ void main() {
     when(() => watchStatus(any())).thenAnswer((_) => const Stream.empty());
     final watchUploads = _MockWatchUploads();
     when(() => watchUploads(any())).thenAnswer(
-      (_) => Stream.value(const <DocumentType, UploadJob>{}),
+      (_) => Stream.value(const <UploadJob>[]),
     );
     final watchConnectivity = MockWatchConnectivityUseCase();
     when(
@@ -221,14 +225,18 @@ void main() {
     when(privacy.enable).thenAnswer((_) async {});
     when(privacy.disable).thenAnswer((_) async {});
     when(() => privacy.captured).thenAnswer((_) => const Stream<bool>.empty());
-    sl.registerFactory<DocumentPreviewCubit>(
-      () => DocumentPreviewCubit(
-        getContent: getContent,
-        deleteDocument: deleteDocument,
-        getConnectivity: getConnectivity,
-        screenPrivacy: privacy,
-      ),
-    );
+    // The route's temporary type-to-id bridge (T091) reads the status itself.
+    sl
+      ..registerLazySingleton<GetDocumentsStatusUseCase>(() => documentsStatus)
+      ..registerFactory<DocumentPreviewCubit>(
+        () => DocumentPreviewCubit(
+          getStatus: documentsStatus,
+          getContent: getContent,
+          deleteDocument: deleteDocument,
+          getConnectivity: getConnectivity,
+          screenPrivacy: privacy,
+        ),
+      );
   });
 
   tearDown(sl.reset);
@@ -264,11 +272,11 @@ void main() {
         RouteAccess.accountOnly,
       );
       expect(accessOf(AppRoutes.documentsPath), RouteAccess.accountOnly);
-      for (final type in DocumentType.values) {
+      for (final id in [1, 18, 999999999]) {
         expect(
-          accessOf(AppRoutes.documentPreviewPath(type)),
+          accessOf(AppRoutes.documentPreviewPath(id)),
           RouteAccess.accountOnly,
-          reason: type.name,
+          reason: '$id',
         );
       }
     });
@@ -277,14 +285,7 @@ void main() {
       expect(AppRoutes.applicationsPath, '/applications');
       expect(AppRoutes.applicationDetailsPath(25), '/applications/25');
       expect(AppRoutes.documentsPath, '/documents');
-      expect(
-        AppRoutes.documentPreviewPath(DocumentType.passport),
-        '/documents/passport',
-      );
-      expect(
-        AppRoutes.documentPreviewPath(DocumentType.attachment),
-        '/documents/attachment',
-      );
+      expect(AppRoutes.documentPreviewPath(18), '/documents/18');
     });
   });
 
@@ -349,9 +350,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(top(), AppRoutes.documentPreviewPath(DocumentType.passport));
+      expect(top(), AppRoutes.documentPreviewPath(1));
       expect(find.byType(DocumentPreviewPage), findsOneWidget);
-      verify(() => getContent(DocumentType.passport)).called(1);
+      verify(() => getContent(1)).called(1);
 
       // Close goes back to D.1, which was kept under it.
       await tester.tap(find.bySemanticsLabel(_en.documentsClosePreview));
@@ -378,6 +379,7 @@ void main() {
     const missingAttachment = DocumentsStatus(
       complete: false,
       passport: StoredDocument(
+        id: 1,
         type: DocumentType.passport,
         fileName: 'passport.jpg',
         kind: FileKind.jpg,

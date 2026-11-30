@@ -110,20 +110,25 @@ const DocumentsStatus _none = DocumentsStatus(complete: false);
 const DocumentsStatus _both = DocumentsStatus(
   complete: true,
   passport: StoredDocument(
+    id: 1,
     type: DocumentType.passport,
     fileName: 'passport.jpg',
     kind: FileKind.jpg,
   ),
-  attachment: StoredDocument(
-    type: DocumentType.attachment,
-    fileName: 'transcript.pdf',
-    kind: FileKind.pdf,
-  ),
+  attachments: [
+    StoredDocument(
+      id: 2,
+      type: DocumentType.attachment,
+      fileName: 'transcript.pdf',
+      kind: FileKind.pdf,
+    ),
+  ],
 );
 
 const DocumentsStatus _onlyPassport = DocumentsStatus(
   complete: false,
   passport: StoredDocument(
+    id: 1,
     type: DocumentType.passport,
     fileName: 'passport.jpg',
     kind: FileKind.jpg,
@@ -131,11 +136,60 @@ const DocumentsStatus _onlyPassport = DocumentsStatus(
 );
 const DocumentsStatus _onlyAttachment = DocumentsStatus(
   complete: false,
-  attachment: StoredDocument(
-    type: DocumentType.attachment,
-    fileName: 'transcript.pdf',
-    kind: FileKind.pdf,
+  attachments: [
+    StoredDocument(
+      id: 2,
+      type: DocumentType.attachment,
+      fileName: 'transcript.pdf',
+      kind: FileKind.pdf,
+    ),
+  ],
+);
+
+// The student's three attachments, for the previews that pick one of several.
+const DocumentsStatus _three = DocumentsStatus(
+  complete: true,
+  passport: StoredDocument(
+    id: 1,
+    type: DocumentType.passport,
+    fileName: 'passport.jpg',
+    kind: FileKind.jpg,
   ),
+  attachments: [
+    StoredDocument(
+      id: 11,
+      type: DocumentType.attachment,
+      fileName: 'first.pdf',
+      kind: FileKind.pdf,
+    ),
+    StoredDocument(
+      id: 12,
+      type: DocumentType.attachment,
+      fileName: 'second.pdf',
+      kind: FileKind.pdf,
+    ),
+    StoredDocument(
+      id: 13,
+      type: DocumentType.attachment,
+      fileName: 'third.pdf',
+      kind: FileKind.pdf,
+    ),
+  ],
+);
+
+// Ten attachments: the most the server allows.
+final DocumentsStatus _ten = DocumentsStatus(
+  complete: true,
+  passport: _both.passport,
+  attachments: [
+    for (var i = 0; i < 10; i++)
+      StoredDocument(
+        id: 100 + i,
+        type: DocumentType.attachment,
+        fileName: 'file-$i.pdf',
+        kind: FileKind.pdf,
+      ),
+  ],
 );
 
 void main() {
@@ -145,7 +199,7 @@ void main() {
   late _MockWatchStatus watchStatus;
   late StreamController<DocumentsStatus> statusChanges;
   late int summaryCubitsMade;
-  late StreamController<Map<DocumentType, UploadJob>> uploadChanges;
+  late StreamController<List<UploadJob>> uploadChanges;
   late _MockGetContent getContent;
   late _MockPrivacy privacy;
   late _MockDelete deleteDocument;
@@ -178,11 +232,11 @@ void main() {
     watchStatus = _MockWatchStatus();
     when(() => watchStatus(any())).thenAnswer((_) => statusChanges.stream);
     // No upload in flight until a test adds one.
-    uploadChanges = StreamController<Map<DocumentType, UploadJob>>.broadcast();
+    uploadChanges = StreamController<List<UploadJob>>.broadcast();
     addTearDown(uploadChanges.close);
     final watchUploads = _MockWatchUploads();
-    Stream<Map<DocumentType, UploadJob>> uploadsThenChanges() async* {
-      yield const <DocumentType, UploadJob>{};
+    Stream<List<UploadJob>> uploadsThenChanges() async* {
+      yield const <UploadJob>[];
       yield* uploadChanges.stream;
     }
 
@@ -200,10 +254,8 @@ void main() {
     // file on its stream, which both cubits follow.
     deleteDocument = _MockDelete();
     when(() => deleteDocument(any())).thenAnswer((invocation) async {
-      final type = invocation.positionalArguments.first as DocumentType;
-      statusChanges.add(
-        type == DocumentType.passport ? _onlyAttachment : _onlyPassport,
-      );
+      final id = invocation.positionalArguments.first as int;
+      statusChanges.add(id == 1 ? _onlyAttachment : _onlyPassport);
       return const Right(unit);
     });
 
@@ -249,6 +301,7 @@ void main() {
     when(() => privacy.captured).thenAnswer((_) => const Stream<bool>.empty());
     sl.registerFactory<DocumentPreviewCubit>(
       () => DocumentPreviewCubit(
+        getStatus: getStatus,
         getContent: getContent,
         deleteDocument: deleteDocument,
         getConnectivity: getConnectivity,
@@ -306,9 +359,10 @@ void main() {
   test('My documents is account-only, and the pattern builds', () {
     expect(accessOf(AppRoutes.documentsPath), RouteAccess.accountOnly);
     expect(
-      accessOf(AppRoutes.documentPreviewPath(DocumentType.passport)),
+      accessOf(AppRoutes.documentPreviewPath(18)),
       RouteAccess.accountOnly,
     );
+    expect(AppRoutes.documentPreviewPath(18), '/documents/18');
     expect(AppRoutes.documentsPath, '/documents');
   });
 
@@ -382,7 +436,10 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel(_en.actionBack));
     await tester.pumpAndSettle();
-    expect(find.text(_en.documentsSummaryBoth), findsOneWidget);
+    expect(
+      find.text(_en.documentsSummaryPassportAttachments(1)),
+      findsOneWidget,
+    );
     expect(find.text(_en.documentsSummaryNone), findsNothing);
     // Coming back asked nothing more: the row held its cubit.
     expect(calls, 2);
@@ -450,19 +507,21 @@ void main() {
       'one', (tester) async {
     await pumpRouter(tester);
     await go(tester, '/documents');
-    uploadChanges.add({
-      DocumentType.passport: const UploadJob(
+    uploadChanges.add([
+      const UploadJob(
+        id: 1,
         type: DocumentType.passport,
         fileName: 'new-passport.jpg',
         state: UploadJobUploading(),
         progress: 0.5,
       ),
-      DocumentType.attachment: const UploadJob(
+      const UploadJob(
+        id: 2,
         type: DocumentType.attachment,
         fileName: 'new.pdf',
         state: UploadJobFailed(UploadFailure.network),
       ),
-    });
+    ]);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text(_en.documentsUpload));
@@ -478,6 +537,53 @@ void main() {
     expect(find.text(_en.documentsAttachmentHint), findsOneWidget);
   });
 
+  testWidgets('D.2 disables Attachment at the limit with its note, and the '
+      'passport still works', (tester) async {
+    when(() => getStatus(any())).thenAnswer((_) async => Right(_ten));
+    await pumpRouter(tester);
+    await go(tester, '/documents');
+
+    await tester.tap(find.text(_en.documentsUpload));
+    await tester.pumpAndSettle();
+
+    expect(find.text(_en.documentsAttachmentLimitNote(10)), findsOneWidget);
+    expect(find.text(_en.documentsAttachmentHint), findsNothing);
+    expect(find.text(_en.documentsUploading), findsNothing);
+    expect(find.text(_en.documentsPassportHint), findsOneWidget);
+    // Tapping the disabled row opens nothing.
+    await tester.tap(find.byIcon(AppIcons.paperclip));
+    await tester.pumpAndSettle();
+    expect(find.text(_en.documentsAddAttachmentTitle), findsNothing);
+    expect(find.text(_en.documentsPickTypeTitle), findsOneWidget);
+  });
+
+  testWidgets('nine attachments and one upload running reach the limit '
+      'too', (tester) async {
+    final nine = DocumentsStatus(
+      complete: true,
+      passport: _both.passport,
+      attachments: _ten.attachments.take(9).toList(),
+    );
+    when(() => getStatus(any())).thenAnswer((_) async => Right(nine));
+    await pumpRouter(tester);
+    await go(tester, '/documents');
+    uploadChanges.add([
+      const UploadJob(
+        id: 5,
+        type: DocumentType.attachment,
+        fileName: 'new.pdf',
+        state: UploadJobUploading(),
+        progress: 0.5,
+      ),
+    ]);
+    await tester.pump();
+
+    await tester.tap(find.text(_en.documentsUpload));
+    await tester.pumpAndSettle();
+
+    expect(find.text(_en.documentsAttachmentLimitNote(10)), findsOneWidget);
+  });
+
   group('the preview (D.15 – D.19)', () {
     Finder openRow(String name) => find.bySemanticsLabel(
       RegExp(RegExp.escape(_en.documentsOpenLabel(name))),
@@ -491,13 +597,13 @@ void main() {
       await tester.tap(openRow('passport.jpg'));
       await tester.pumpAndSettle();
 
-      expect(top(), '/documents/passport');
+      expect(top(), '/documents/1');
       expect(find.byType(DocumentPreviewPage), findsOneWidget);
       expect(find.byType(AppTabBar), findsNothing);
-      verify(() => getContent(DocumentType.passport)).called(1);
+      verify(() => getContent(1)).called(1);
       verify(() => privacy.enable()).called(1);
       verifyNever(() => privacy.disable());
-      // The slot's name comes from the status.
+      // The file D.1 passed gives the bar its name.
       expect(find.text(ltr('passport.jpg')), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel(_en.documentsClosePreview));
@@ -518,9 +624,42 @@ void main() {
       await tester.tap(openRow('transcript.pdf'));
       await tester.pumpAndSettle();
 
-      expect(top(), '/documents/attachment');
-      verify(() => getContent(DocumentType.attachment)).called(1);
+      expect(top(), '/documents/2');
+      verify(() => getContent(2)).called(1);
       expect(find.text(ltr('transcript.pdf')), findsOneWidget);
+    });
+
+    testWidgets('three attachments: the middle row opens that file, and '
+        'only it', (tester) async {
+      when(() => getStatus(any())).thenAnswer((_) async => const Right(_three));
+      await pumpRouter(tester);
+      await go(tester, '/documents');
+
+      await tester.tap(openRow('second.pdf'));
+      await tester.pumpAndSettle();
+
+      expect(top(), '/documents/12');
+      verify(() => getContent(12)).called(1);
+      verifyNever(() => getContent(11));
+      verifyNever(() => getContent(13));
+      expect(find.text(ltr('second.pdf')), findsOneWidget);
+      expect(find.text(ltr('first.pdf')), findsNothing);
+      // The attachment's preview: its type, the trash, and no Replace.
+      expect(find.text(_en.documentsAttachment), findsWidgets);
+      expect(find.text(_en.documentsReplace), findsNothing);
+      expect(find.byIcon(AppIcons.trash2), findsOneWidget);
+    });
+
+    testWidgets('D.1 passes the file: the preview reads no status of its '
+        'own', (tester) async {
+      await pumpRouter(tester);
+      await go(tester, '/documents');
+      verify(() => getStatus(any())).called(1);
+
+      await tester.tap(openRow('transcript.pdf'));
+      await tester.pumpAndSettle();
+
+      verifyNever(() => getStatus(any()));
     });
 
     testWidgets('two taps in one frame open one preview', (tester) async {
@@ -530,7 +669,7 @@ void main() {
       await tester.tap(openRow('passport.jpg'));
       await tester.tap(openRow('passport.jpg'), warnIfMissed: false);
       await tester.pumpAndSettle();
-      verify(() => getContent(DocumentType.passport)).called(1);
+      verify(() => getContent(1)).called(1);
 
       await tester.tap(find.bySemanticsLabel(_en.documentsClosePreview));
       await tester.pumpAndSettle();
@@ -554,13 +693,54 @@ void main() {
       expect(find.byType(DocumentsPage), findsOneWidget);
     });
 
-    testWidgets('an unknown type goes back to /documents', (tester) async {
+    testWidgets('/documents/passport goes back to /documents', (tester) async {
       await pumpRouter(tester);
-      await go(tester, '/documents/foo');
+      await go(tester, '/documents/passport');
 
       expect(uri(), '/documents');
       expect(find.byType(DocumentsPage), findsOneWidget);
       expect(find.byType(DocumentPreviewPage), findsNothing);
+      verifyNever(() => getContent(any()));
+    });
+
+    testWidgets('a nine-digit id is a preview; ten digits is not', (
+      tester,
+    ) async {
+      when(() => getStatus(any())).thenAnswer(
+        (_) async => const Right(
+          DocumentsStatus(
+            complete: false,
+            attachments: [
+              StoredDocument(
+                id: 999999999,
+                type: DocumentType.attachment,
+                fileName: 'big-id.pdf',
+                kind: FileKind.pdf,
+              ),
+            ],
+          ),
+        ),
+      );
+      await pumpRouter(tester);
+      await go(tester, '/documents/999999999');
+      expect(find.byType(DocumentPreviewPage), findsOneWidget);
+      verify(() => getContent(999999999)).called(1);
+
+      await go(tester, '/documents/1234567890');
+      expect(uri(), '/documents');
+      expect(find.byType(DocumentPreviewPage), findsNothing);
+    });
+
+    testWidgets('an id the list does not hold goes back to /documents, '
+        'after one refresh', (tester) async {
+      await pumpRouter(tester);
+      await go(tester, '/documents/999');
+
+      expect(uri(), '/documents');
+      expect(find.byType(DocumentsPage), findsOneWidget);
+      expect(find.byType(DocumentPreviewPage), findsNothing);
+      // The cached status, then one fresh read; the file is never fetched.
+      verify(() => getStatus(any())).called(greaterThanOrEqualTo(2));
       verifyNever(() => getContent(any()));
     });
 
@@ -580,36 +760,37 @@ void main() {
       expect(find.text(_en.documentsPickTypeTitle), findsNothing);
     });
 
-    testWidgets('Replace on the attachment opens its D.3', (tester) async {
+    testWidgets('an attachment has no Replace at all', (tester) async {
       await pumpRouter(tester);
       await go(tester, '/documents');
       await tester.tap(openRow('transcript.pdf'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text(_en.documentsReplace));
-      await tester.pumpAndSettle();
-
-      expect(find.text(_en.documentsAddAttachmentTitle), findsOneWidget);
-      expect(find.text(_en.documentsReplaceAttachmentTitle), findsNothing);
+      expect(find.byType(DocumentPreviewPage), findsOneWidget);
+      expect(find.text(_en.documentsReplace), findsNothing);
     });
 
-    testWidgets('a slot whose replacement is still uploading has no '
-        'Replace; a failed upload does not take it away', (tester) async {
+    testWidgets("a passport replacement still uploading takes the passport's "
+        'Replace away; a failed attachment upload takes nothing', (
+      tester,
+    ) async {
       await pumpRouter(tester);
       await go(tester, '/documents');
-      uploadChanges.add({
-        DocumentType.passport: const UploadJob(
+      uploadChanges.add([
+        const UploadJob(
+          id: 1,
           type: DocumentType.passport,
           fileName: 'new-passport.jpg',
           state: UploadJobUploading(),
           progress: 0.5,
         ),
-        DocumentType.attachment: const UploadJob(
+        const UploadJob(
+          id: 2,
           type: DocumentType.attachment,
           fileName: 'new.pdf',
           state: UploadJobFailed(UploadFailure.network),
         ),
-      });
+      ]);
       await tester.pumpAndSettle();
 
       await tester.tap(openRow('passport.jpg'));
@@ -619,37 +800,111 @@ void main() {
       await tester.tap(find.bySemanticsLabel(_en.documentsClosePreview));
       await tester.pumpAndSettle();
 
+      // An attachment never has Replace, and the upload doesn't touch its
+      // trash.
       await tester.tap(openRow('transcript.pdf'));
       await tester.pumpAndSettle();
-      expect(find.text(_en.documentsReplace), findsOneWidget);
+      expect(find.text(_en.documentsReplace), findsNothing);
+      expect(
+        tester
+            .widget<AppBareIconButton>(
+              find.ancestor(
+                of: find.byIcon(AppIcons.trash2),
+                matching: find.byType(AppBareIconButton),
+              ),
+            )
+            .onPressed,
+        isNotNull,
+      );
     });
 
     testWidgets('a guest opening a preview lands on Sign in, with where '
         'from', (tester) async {
       await pumpRouter(tester, initial: const AuthState.guest());
-      await go(tester, '/documents/passport');
+      await go(tester, '/documents/18');
 
       expect(find.byType(DocumentPreviewPage), findsNothing);
       expect(find.byType(SignInPage), findsOneWidget);
-      expect(uri(), '/sign-in?from=%2Fdocuments%2Fpassport');
+      expect(uri(), '/sign-in?from=%2Fdocuments%2F18');
       verifyNever(() => getContent(any()));
     });
 
-    testWidgets('a preview opened cold has no Replace, and close goes to '
-        'My documents', (tester) async {
+    testWidgets('a link needs no special case: it has the type, the name, '
+        'the trash and, for the passport, Replace; close goes to My '
+        'documents', (tester) async {
       await pumpRouter(tester);
-      await go(tester, '/documents/passport');
+      await go(tester, '/documents/1');
 
       expect(find.byType(DocumentPreviewPage), findsOneWidget);
-      // The name comes from the status the preview reads itself.
+      // The preview finds the file by its id in the status.
       expect(find.text(ltr('passport.jpg')), findsOneWidget);
-      expect(find.text(_en.documentsReplace), findsNothing);
+      expect(find.text(_en.documentsPassport), findsWidgets);
+      expect(find.text(_en.documentsReplace), findsOneWidget);
+      expect(find.byIcon(AppIcons.trash2), findsOneWidget);
+      verify(() => getContent(1)).called(1);
 
       await tester.tap(find.bySemanticsLabel(_en.documentsClosePreview));
       await tester.pumpAndSettle();
 
       expect(uri(), '/documents');
       expect(find.byType(DocumentsPage), findsOneWidget);
+    });
+
+    testWidgets('a link to an attachment shows its name and type, with no '
+        'Replace', (tester) async {
+      when(() => getStatus(any())).thenAnswer((_) async => const Right(_three));
+      await pumpRouter(tester);
+      await go(tester, '/documents/13');
+
+      expect(find.text(ltr('third.pdf')), findsOneWidget);
+      expect(find.text(_en.documentsAttachment), findsWidgets);
+      expect(find.text(_en.documentsReplace), findsNothing);
+      expect(find.byIcon(AppIcons.trash2), findsOneWidget);
+      verify(() => getContent(13)).called(1);
+    });
+
+    testWidgets("Replace on a link's passport lands on My documents, where "
+        'Upload goes on', (tester) async {
+      await pumpRouter(tester);
+      await go(tester, '/documents/1');
+
+      await tester.tap(find.text(_en.documentsReplace));
+      await tester.pumpAndSettle();
+
+      expect(uri(), '/documents');
+      expect(find.byType(DocumentsPage), findsOneWidget);
+      expect(find.byType(DocumentPreviewPage), findsNothing);
+    });
+
+    testWidgets('a link to an id the list does not hold, pushed over D.1, '
+        'pops back to D.1', (tester) async {
+      await pumpRouter(tester);
+      await go(tester, '/documents');
+
+      unawaited(router.push<Object?>('/documents/999'));
+      await tester.pumpAndSettle();
+
+      expect(top(), '/documents');
+      expect(find.byType(DocumentsPage), findsOneWidget);
+      expect(find.byType(DocumentPreviewPage), findsNothing);
+      verifyNever(() => getContent(any()));
+    });
+
+    testWidgets('a file gone from the server while D.1 still shows it: the '
+        'download answers 404, and D.18 has no Try again', (tester) async {
+      await pumpRouter(tester);
+      await go(tester, '/documents');
+      expect(find.text(ltr('passport.jpg')), findsOneWidget);
+      when(() => getContent(1)).thenAnswer(
+        (_) async => const Left(Failure.server(statusCode: 404)),
+      );
+
+      await tester.tap(openRow('passport.jpg'));
+      await tester.pumpAndSettle();
+
+      // A 404 from the download is D.18, with no Try again.
+      expect(find.text(_en.documentsPreviewCannotShowTitle), findsOneWidget);
+      expect(find.text(_en.documentsTryAgain), findsNothing);
     });
 
     group('delete (D.8)', () {
@@ -670,8 +925,8 @@ void main() {
       testWidgets('trash → Delete closes the preview, and D.1 no longer '
           'lists the file, with no second read', (tester) async {
         await openPassport(tester);
-        // D.1's load and the preview's summary: two reads so far.
-        verify(() => getStatus(any())).called(2);
+        // D.1's load is the only read: D.1 passes the file to the preview.
+        verify(() => getStatus(any())).called(1);
 
         await tester.tap(trash());
         await tester.pumpAndSettle();
@@ -680,7 +935,7 @@ void main() {
         await tester.tap(sheetButton(_en.documentsDelete));
         await tester.pumpAndSettle();
 
-        verify(() => deleteDocument(DocumentType.passport)).called(1);
+        verify(() => deleteDocument(1)).called(1);
         expect(find.byType(DocumentPreviewPage), findsNothing);
         expect(top(), '/documents');
         expect(find.byType(DocumentsPage), findsOneWidget);
@@ -763,31 +1018,64 @@ void main() {
         expect(find.byType(DocumentPreviewPage), findsOneWidget);
       });
 
-      testWidgets('a preview opened cold has no trash', (tester) async {
+      testWidgets("an attachment's trash deletes that attachment and "
+          'closes the preview', (tester) async {
+        when(
+          () => getStatus(any()),
+        ).thenAnswer((_) async => const Right(_three));
         await pumpRouter(tester);
-        await go(tester, '/documents/passport');
+        await go(tester, '/documents');
+        await tester.tap(openRow('second.pdf'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(trash());
+        await tester.pumpAndSettle();
+        expect(
+          find.text('${ltr('second.pdf')}\n${_en.documentsDeleteBody}'),
+          findsOneWidget,
+        );
+        await tester.tap(sheetButton(_en.documentsDelete));
+        await tester.pumpAndSettle();
+
+        verify(() => deleteDocument(12)).called(1);
+        expect(find.byType(DocumentPreviewPage), findsNothing);
+        expect(find.byType(DocumentsPage), findsOneWidget);
+      });
+
+      testWidgets('a link has the trash, and it works', (tester) async {
+        await pumpRouter(tester);
+        await go(tester, '/documents/1');
 
         expect(find.byType(DocumentPreviewPage), findsOneWidget);
-        expect(find.byIcon(AppIcons.trash2), findsNothing);
+        await tester.tap(trash());
+        await tester.pumpAndSettle();
+        await tester.tap(sheetButton(_en.documentsDelete));
+        await tester.pumpAndSettle();
+
+        verify(() => deleteDocument(1)).called(1);
+        expect(uri(), '/documents');
+        expect(find.byType(DocumentsPage), findsOneWidget);
       });
 
       testWidgets('a replacement still uploading draws the trash disabled; '
           'a failed upload does not', (tester) async {
         await pumpRouter(tester);
         await go(tester, '/documents');
-        uploadChanges.add({
-          DocumentType.passport: const UploadJob(
+        uploadChanges.add([
+          const UploadJob(
+            id: 1,
             type: DocumentType.passport,
             fileName: 'new-passport.jpg',
             state: UploadJobUploading(),
             progress: 0.5,
           ),
-          DocumentType.attachment: const UploadJob(
+          const UploadJob(
+            id: 2,
             type: DocumentType.attachment,
             fileName: 'new.pdf',
             state: UploadJobFailed(UploadFailure.network),
           ),
-        });
+        ]);
         await tester.pumpAndSettle();
 
         await tester.tap(openRow('passport.jpg'));
@@ -828,7 +1116,7 @@ void main() {
         await tester.tap(button, warnIfMissed: false);
         await tester.pumpAndSettle();
 
-        verify(() => deleteDocument(DocumentType.passport)).called(1);
+        verify(() => deleteDocument(1)).called(1);
       });
     });
 
@@ -851,7 +1139,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        verify(() => deleteDocument(DocumentType.attachment)).called(1);
+        verify(() => deleteDocument(2)).called(1);
         expect(find.text(ltr('transcript.pdf')), findsNothing);
         expect(find.text(ltr('passport.jpg')), findsOneWidget);
       });
@@ -871,7 +1159,7 @@ void main() {
       expect(find.text(_en.documentsPreviewErrorTitle), findsOneWidget);
       await tester.tap(find.text(_en.documentsTryAgain));
       await tester.pumpAndSettle();
-      verify(() => getContent(DocumentType.passport)).called(2);
+      verify(() => getContent(1)).called(2);
     });
   });
 }

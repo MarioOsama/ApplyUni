@@ -14,6 +14,7 @@ import 'package:apply_uni_app/app/router/document_preview_options.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/stored_document.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/document_preview_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_summary_cubit.dart';
@@ -54,7 +55,7 @@ class _DocumentsPreviewHostState extends State<DocumentsPreviewHost> {
   static const String _listPath = 'documents';
   static const String _previewPath = 'preview';
   static const String _profilePath = 'profile';
-  static const String _typeParam = 'type';
+  static const String _idParam = 'id';
 
   late final DocumentsPreviewKit _kit = DocumentsPreviewKit(widget.entry);
   late final ConnectivityCubit _connectivity = _kit.connectivityCubit();
@@ -83,17 +84,15 @@ class _DocumentsPreviewHostState extends State<DocumentsPreviewHost> {
         DocumentsPreviewScreen.list => '$base/$_listPath',
         DocumentsPreviewScreen.profile => '$base/$_profilePath',
         DocumentsPreviewScreen.preview =>
-          '$base/$_previewPath/${_entry.type.name}',
+          '$base/$_previewPath/${_entry.fileId}',
       },
-      // A preview entry stands for how the list pushed it, or a cold link.
+      // A preview entry stands for how the list pushed it. The options carry
+      // no file: the preview finds it by its id in the stub's status.
       initialExtra: switch (_entry.slot) {
         _ when _entry.screen != DocumentsPreviewScreen.preview => null,
-        DocumentsPreviewSlot.cold => null,
-        DocumentsPreviewSlot.idle => const DocumentPreviewOptions(
-          slotIdle: true,
-        ),
+        DocumentsPreviewSlot.idle => const DocumentPreviewOptions(),
         DocumentsPreviewSlot.busy => const DocumentPreviewOptions(
-          slotIdle: false,
+          passportReplacing: true,
         ),
       },
       routes: [
@@ -110,16 +109,15 @@ class _DocumentsPreviewHostState extends State<DocumentsPreviewHost> {
               ),
             ),
             GoRoute(
-              path: '$_previewPath/:$_typeParam',
+              path: '$_previewPath/:$_idParam',
               pageBuilder: (context, state) {
                 final extra = state.extra;
                 return MaterialPage<DocumentPreviewResult>(
                   key: state.pageKey,
                   fullscreenDialog: true,
                   child: _preview(
-                    state.pathParameters[_typeParam] == 'attachment'
-                        ? DocumentType.attachment
-                        : DocumentType.passport,
+                    // The entries and the rows only build valid ids.
+                    int.tryParse(state.pathParameters[_idParam] ?? '') ?? 0,
                     options: extra is DocumentPreviewOptions ? extra : null,
                   ),
                 );
@@ -181,7 +179,7 @@ class _DocumentsPreviewHostState extends State<DocumentsPreviewHost> {
           settingsOpener: _settings,
           child: DocumentsPage(
             onUpload: () => _beginUpload(context),
-            onOpen: (type) => unawaited(_openPreview(context, type)),
+            onOpen: (document) => unawaited(_openPreview(context, document)),
           ),
         ),
       ),
@@ -189,17 +187,17 @@ class _DocumentsPreviewHostState extends State<DocumentsPreviewHost> {
   );
 
   // A document's preview, as `DocumentsRoutes` builds it: its own cubits,
-  // opening at once. Replace answers the list under it, so only a preview
-  // the list pushed has one; a link has no trash.
+  // opening at once. Replace answers the list under it and is drawn for the
+  // passport only.
   Widget _preview(
-    DocumentType type, {
+    int id, {
     required DocumentPreviewOptions? options,
   }) => MultiBlocProvider(
     providers: [
       BlocProvider<DocumentPreviewCubit>(
         create: (_) {
           final cubit = _kit.previewCubit();
-          unawaited(cubit.open(type));
+          unawaited(cubit.open(id, document: options?.document));
           unawaited(
             runDocumentsPreviewOpening(entry: _entry, preview: cubit),
           );
@@ -210,12 +208,12 @@ class _DocumentsPreviewHostState extends State<DocumentsPreviewHost> {
     ],
     child: Builder(
       builder: (context) => DocumentPreviewPage(
-        type: type,
         pdfBuilder: DocumentsPreviewKit.pdfBuilder,
+        passportReplacing: options?.passportReplacing ?? false,
         onClose: () => _close(context),
-        onReplace: options?.slotIdle ?? false ? () => _replace(context) : null,
-        onDeleted: options == null ? null : () => _deleted(context),
-        canDelete: options?.slotIdle ?? false,
+        onReplace: () => _replace(context),
+        onDeleted: () => _deleted(context),
+        onNotFound: () => _close(context),
       ),
     ),
   );
@@ -247,9 +245,12 @@ class _DocumentsPreviewHostState extends State<DocumentsPreviewHost> {
     context.pop(DocumentPreviewResult.replace);
   }
 
-  // Opens a document's preview over the list; Replace goes to D.3 for that
-  // type (no D.9: the tap already chose to replace).
-  Future<void> _openPreview(BuildContext context, DocumentType type) async {
+  // Opens a file's preview over the list; Replace (the passport's only) goes
+  // to D.3 (no D.9: the tap already chose to replace).
+  Future<void> _openPreview(
+    BuildContext context,
+    StoredDocument document,
+  ) async {
     final route = ModalRoute.of(context);
     if (route != null && (!route.isCurrent || (_previewOpen[route] ?? false))) {
       return;
@@ -259,19 +260,22 @@ class _DocumentsPreviewHostState extends State<DocumentsPreviewHost> {
     final DocumentPreviewResult? result;
     try {
       result = await context.push<DocumentPreviewResult>(
-        '${AppRoutes.explorePath}/$_previewPath/${type.name}',
+        '${AppRoutes.explorePath}/$_previewPath/${document.id}',
         extra: DocumentPreviewOptions(
-          slotIdle: !runningUploads(documents.state).contains(type),
+          document: document,
+          passportReplacing: !documents.state.isIdleFor(DocumentType.passport),
         ),
       );
     } finally {
       if (route != null) _previewOpen[route] = false;
     }
     if (result != DocumentPreviewResult.replace) return;
+    // Only the passport is ever replaced: an attachment adds a file.
+    if (document.type != DocumentType.passport) return;
     _flow.skipReplace(
-      type,
+      DocumentType.passport,
       currentName: switch (documents.state) {
-        DocumentsLoaded(:final status) => status.of(type)?.fileName,
+        DocumentsLoaded(:final status) => status.passport?.fileName,
         _ => null,
       },
     );
@@ -280,7 +284,7 @@ class _DocumentsPreviewHostState extends State<DocumentsPreviewHost> {
   // Opens D.2. A type with a file going up is disabled there.
   void _beginUpload(BuildContext context) => context
       .read<UploadFlowCubit>()
-      .begin(runningUploads(context.read<DocumentsCubit>().state));
+      .beginFor(context.read<DocumentsCubit>().state);
 
   @override
   Widget build(BuildContext context) => MultiBlocProvider(

@@ -14,8 +14,9 @@ import 'package:dio/dio.dart';
 /// contracts/applications-documents-api.md).
 ///
 /// Every call carries the session's token, so a 401 is an expiry. Every
-/// method throws the client's typed `AppException`s and nothing else.
-/// Delete is added by its story.
+/// method throws the client's typed `AppException`s and nothing else. A 404
+/// on [getContent] or [delete] (a missing, deleted or another student's
+/// file) is a `ServerException(404)`: the repository tells it apart.
 class DocumentsRemoteDataSource {
   /// Creates the data source over [_client].
   const DocumentsRemoteDataSource(this._client);
@@ -31,19 +32,22 @@ class DocumentsRemoteDataSource {
 
   final ApiClient _client;
 
-  /// What the student has uploaded (`GET Documents/mine`): both slots,
-  /// empty or filled.
+  /// What the student has uploaded (`GET Documents/mine`): both types, each
+  /// with its files, and the most attachments the server allows.
   Future<DocumentsMineModel> getMine() => _client.get(
     ApiEndpoints.documentsMine,
     parse: DocumentsMineModel.fromData,
   );
 
-  /// Sends [file] into the [type] slot (`POST Documents/upload`, multipart
-  /// `Type` and `File`).
+  /// Sends [file] as a [type] document (`POST Documents/upload`, multipart
+  /// `Type` and one `File`).
   ///
   /// [onProgress] hears the bytes sent; [cancelToken] stops the call with a
-  /// `RequestCancelledException`. The reply only confirms the upload: the
-  /// list is reloaded afterwards.
+  /// `RequestCancelledException`. The reply only confirms the upload (it
+  /// lists the file stored, the first of `files`; a 200 with none is a parse
+  /// failure): the list is reloaded afterwards. A passport replaces the
+  /// stored one in place, an attachment is added; the 11th attachment is a
+  /// 400.
   Future<UploadedDocumentModel> upload({
     required DocumentType type,
     required PickedFile file,
@@ -66,15 +70,24 @@ class DocumentsRemoteDataSource {
     receiveTimeout: uploadReceiveTimeout,
   );
 
-  /// The bytes of the file in the [type] slot, for the preview.
+  /// The bytes of the file with the server id [id], for the preview
+  /// (`GET Documents/file/{id}`).
   ///
-  /// PROVISIONAL(R9): placeholder path; recapture when the backend ships
-  /// the download. The path, the `type` query and the reply being the raw
-  /// file are assumptions until then. The bytes are never logged.
-  Future<Uint8List> getContent(DocumentType type) => _client.getBytes(
-    ApiEndpoints.documentsFile,
-    query: {'type': type.wireValue},
-  );
+  /// The reply is the raw file, with its own `Content-Type` and a
+  /// `Content-Disposition` that names it: neither is read here, and the
+  /// bytes and the header are never logged.
+  Future<Uint8List> getContent(int id) =>
+      _client.getBytes(ApiEndpoints.documentsFile(id));
+
+  /// Removes the file with the server id [id] (`DELETE Documents/{id}`).
+  ///
+  /// The reply only confirms the id; the caller reads nothing from it.
+  Future<void> delete(int id) async {
+    await _client.delete<Object?>(
+      ApiEndpoints.documentsDelete(id),
+      parse: (json) => json,
+    );
+  }
 
   // An unknown kind never gets here (the picker refuses it). If it did, it
   // is sent as plain bytes and the server refuses it, rather than claiming a

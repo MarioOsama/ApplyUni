@@ -111,20 +111,22 @@ bool _startsWith(Uint8List bytes, int offset, List<int> pattern) {
 /// (FR-015a). English whatever the app language, with Latin digits (built by
 /// hand, not with `intl`, so the locale can't change them) from the device's
 /// [today]. [extension] follows what is sent: `png` for a PNG sent as it is,
-/// `jpg` for everything else. While the name equals [currentName] (the type's
-/// current file, compared ignoring case) a counter is added: `-2`, `-3`, …
+/// `jpg` for everything else. While the name equals one of the [taken] ones
+/// (every listed document's and every running upload's, compared ignoring
+/// case) a counter is added: `-2`, `-3`, … so two photos of one day never
+/// share a name.
 String photoName(
   DocumentType type,
   DateTime today,
-  String? currentName, {
+  Iterable<String> taken, {
   String extension = 'jpg',
 }) {
   final base =
       '${type.name}-${_four(today.year)}-${_two(today.month)}'
       '-${_two(today.day)}';
-  final taken = currentName?.toLowerCase();
+  final lowered = {for (final name in taken) name.toLowerCase()};
   var candidate = '$base.$extension';
-  for (var counter = 2; candidate.toLowerCase() == taken; counter++) {
+  for (var counter = 2; lowered.contains(candidate.toLowerCase()); counter++) {
     candidate = '$base-$counter.$extension';
   }
   return candidate;

@@ -68,6 +68,15 @@ sealed class DocumentPreviewState with _$DocumentPreviewState {
     @Default(false) bool deleting,
   }) = DocumentPreviewOffline;
 
+  /// The file is not on the student's list any more, even after a refresh
+  /// (deleted from another phone, or a link to an id that isn't theirs).
+  /// There is nothing to show: the route sends the student back to My
+  /// documents.
+  const factory DocumentPreviewState.notFound({
+    @Default(false) bool captured,
+    @Default(false) bool deleting,
+  }) = DocumentPreviewNotFound;
+
   const DocumentPreviewState._();
 
   @override
@@ -97,6 +106,9 @@ sealed class DocumentPreviewState with _$DocumentPreviewState {
           'captured: $captured, deleting: $deleting)',
     DocumentPreviewOffline(:final captured, :final deleting) =>
       'DocumentPreviewState.offline(captured: $captured, '
+          'deleting: $deleting)',
+    DocumentPreviewNotFound(:final captured, :final deleting) =>
+      'DocumentPreviewState.notFound(captured: $captured, '
           'deleting: $deleting)',
   };
 }

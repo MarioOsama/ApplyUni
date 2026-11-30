@@ -71,13 +71,16 @@ class _DocumentsEntryRowState extends State<DocumentsEntryRow> {
     );
   }
 
-  /// Which documents are there, by what is missing: R12's wording.
+  /// Which documents are there, by what is missing: R12's wording, with the
+  /// attachments counted ("Passport · 3 attachments").
   String _summary(AppLocalizations l10n, DocumentsStatus status) {
     final missing = status.missing;
     final noPassport = missing.contains(DocumentType.passport);
     final noAttachment = missing.contains(DocumentType.attachment);
     return switch ((noPassport, noAttachment)) {
-      (false, false) => l10n.documentsSummaryBoth,
+      (false, false) => l10n.documentsSummaryPassportAttachments(
+        status.attachments.length,
+      ),
       (true, false) => l10n.documentsSummaryNoPassport,
       (false, true) => l10n.documentsSummaryNoAttachment,
       (true, true) => l10n.documentsSummaryNone,

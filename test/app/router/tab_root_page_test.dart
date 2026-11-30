@@ -401,7 +401,10 @@ void main() {
       expect(find.byType(DocumentsEntryRow), findsOneWidget);
       expect(find.text(isolate(_en.documentsTitle)), findsOneWidget);
       expect(find.text(_en.documentsSummaryNone), findsNothing);
-      expect(find.text(_en.documentsSummaryBoth), findsNothing);
+      expect(
+        find.text(_en.documentsSummaryPassportAttachments(1)),
+        findsNothing,
+      );
     });
   });
 

@@ -1830,6 +1830,74 @@ class AppLocalizationsAr extends AppLocalizations {
   String get documentsAttachment => 'مرفق';
 
   @override
+  String get documentsAttachmentsGroup => 'المرفقات';
+
+  @override
+  String documentsFilesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ملف',
+      many: '$count ملفاً',
+      few: '$count ملفات',
+      two: 'ملفان',
+      one: 'ملف واحد',
+      zero: 'لا ملفات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String documentsGroupCountOf(int count, int max) {
+    return '$count من $max';
+  }
+
+  @override
+  String documentsAttachmentLimitNote(int max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      max,
+      locale: localeName,
+      other: '$max مرفق',
+      many: '$max مرفقاً',
+      few: '$max مرفقات',
+      two: 'مرفقين',
+      one: 'مرفق واحد',
+      zero: 'لا مرفقات',
+    );
+    return 'يمكنك الاحتفاظ بما يصل إلى $_temp0. احذف مرفقاً لإضافة آخر.';
+  }
+
+  @override
+  String documentsFailedAttachmentLimit(int max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      max,
+      locale: localeName,
+      other: '$max مرفق',
+      many: '$max مرفقاً',
+      few: '$max مرفقات',
+      two: 'مرفقان',
+      one: 'مرفق واحد',
+      zero: 'لا مرفقات',
+    );
+    return 'لديك بالفعل $_temp0. احذف مرفقاً لإضافة آخر.';
+  }
+
+  @override
+  String documentsSummaryPassportAttachments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مرفق',
+      many: '$count مرفقاً',
+      few: '$count مرفقات',
+      two: 'مرفقان',
+      one: 'مرفق واحد',
+      zero: 'لا مرفقات',
+    );
+    return 'جواز السفر · $_temp0';
+  }
+
+  @override
   String get documentsPrivacyNote =>
       'لا يراها إلا أنت ومستشارك، وتصل إلى الجامعات التي تتقدّم إليها. PDF أو JPG أو PNG، حتى 15 MB لكل ملف.';
 
@@ -1869,8 +1937,19 @@ class AppLocalizationsAr extends AppLocalizations {
       'PDF أو JPG أو PNG، حتى 15 MB. تُصغَّر الصور تلقائياً.';
 
   @override
-  String get documentsAttachmentNote =>
-      'ملف واحد. لديك عدة أوراق؟ ادمجها في ملف PDF واحد.';
+  String documentsAttachmentNote(int max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      max,
+      locale: localeName,
+      other: '$max مرفق',
+      many: '$max مرفقاً',
+      few: '$max مرفقات',
+      two: 'مرفقين',
+      one: 'مرفق واحد',
+      zero: 'لا مرفقات',
+    );
+    return 'أضف ملفاً واحداً في كل مرة. يمكنك الاحتفاظ بما يصل إلى $_temp0.';
+  }
 
   @override
   String get documentsSourceCamera => 'التقاط صورة';
@@ -1995,14 +2074,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get documentsReplaceAttachmentTitle => 'استبدال المرفق؟';
-
-  @override
-  String documentsReplaceAttachmentBody(String name) {
-    return 'يمكنك الاحتفاظ بمرفق واحد. سيحل الجديد محل $name بعد رفعه.';
-  }
-
-  @override
   String get documentsReplace => 'استبدال';
 
   @override
@@ -2033,13 +2104,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get documentsTryAgain => 'حاول مجدداً';
 
   @override
-  String get documentsSummaryBoth => 'جواز السفر · مرفق';
-
-  @override
   String get documentsSummaryNoPassport => 'ينقصك جواز السفر';
 
   @override
-  String get documentsSummaryNoAttachment => 'ينقصك المرفق';
+  String get documentsSummaryNoAttachment => 'لا توجد مرفقات';
 
   @override
   String get documentsSummaryNone => 'لم يُرفع شيء بعد';

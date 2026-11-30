@@ -2,7 +2,7 @@ import 'package:apply_uni_app/app/dev/documents/documents_preview_entries_lists.
 import 'package:apply_uni_app/app/dev/documents/documents_preview_entries_preview.dart';
 import 'package:apply_uni_app/app/dev/documents/documents_preview_entries_sheets.dart';
 import 'package:apply_uni_app/app/dev/documents/documents_preview_kinds.dart';
-import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
+import 'package:apply_uni_app/app/dev/documents/documents_preview_samples.dart';
 
 /// One My documents screens entry (spec 007, T066): the real screen, in the
 /// state Maro reviews, over stubs. Labels are English: the page is never
@@ -22,7 +22,7 @@ final class DocumentsPreviewEntry {
     this.delete = DocumentsPreviewDelete.ok,
     this.pick = DocumentsPreviewPick.file,
     this.opening = DocumentsPreviewOpening.none,
-    this.type = DocumentType.passport,
+    this.fileId = DocumentsPreviewSamples.passportId,
     this.slot = DocumentsPreviewSlot.idle,
   });
 
@@ -59,8 +59,8 @@ final class DocumentsPreviewEntry {
   /// What the entry does by itself once its screen is up.
   final DocumentsPreviewOpening opening;
 
-  /// The slot a preview shows.
-  final DocumentType type;
+  /// The server id of the file a preview shows (the passport's by default).
+  final int fileId;
 
   /// How a preview was opened.
   final DocumentsPreviewSlot slot;

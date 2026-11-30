@@ -167,22 +167,27 @@ void main() {
 
     test('type, date and .jpg by default', () {
       expect(
-        photoName(DocumentType.passport, day, null),
+        photoName(DocumentType.passport, day, const <String>[]),
         'passport-2026-11-25.jpg',
       );
       expect(
-        photoName(DocumentType.attachment, day, null),
+        photoName(DocumentType.attachment, day, const <String>[]),
         'attachment-2026-11-25.jpg',
       );
     });
 
     test('the extension follows what is sent', () {
       expect(
-        photoName(DocumentType.attachment, day, null, extension: 'png'),
+        photoName(
+          DocumentType.attachment,
+          day,
+          const <String>[],
+          extension: 'png',
+        ),
         'attachment-2026-11-25.png',
       );
       expect(
-        photoName(DocumentType.attachment, day, null),
+        photoName(DocumentType.attachment, day, const <String>[]),
         'attachment-2026-11-25.jpg',
       );
     });
@@ -192,7 +197,7 @@ void main() {
         photoName(
           DocumentType.passport,
           day,
-          'passport-2026-11-25.png',
+          ['passport-2026-11-25.png'],
           extension: 'png',
         ),
         'passport-2026-11-25-2.png',
@@ -201,7 +206,7 @@ void main() {
         photoName(
           DocumentType.passport,
           day,
-          'passport-2026-11-25.jpg',
+          ['passport-2026-11-25.jpg'],
           extension: 'png',
         ),
         'passport-2026-11-25.png',
@@ -210,7 +215,11 @@ void main() {
 
     test('month and day are zero-padded', () {
       expect(
-        photoName(DocumentType.passport, DateTime(2027, 3, 4), null),
+        photoName(
+          DocumentType.passport,
+          DateTime(2027, 3, 4),
+          const <String>[],
+        ),
         'passport-2027-03-04.jpg',
       );
     });
@@ -220,25 +229,25 @@ void main() {
       Intl.defaultLocale = 'ar';
       addTearDown(() => Intl.defaultLocale = previous);
       expect(
-        photoName(DocumentType.passport, day, null),
+        photoName(DocumentType.passport, day, const <String>[]),
         'passport-2026-11-25.jpg',
       );
     });
 
-    test('a different current name changes nothing', () {
+    test('a different taken name changes nothing', () {
       expect(
-        photoName(DocumentType.passport, day, 'passport-2026-11-24.jpg'),
+        photoName(DocumentType.passport, day, ['passport-2026-11-24.jpg']),
         'passport-2026-11-25.jpg',
       );
       expect(
-        photoName(DocumentType.passport, day, 'my passport.pdf'),
+        photoName(DocumentType.passport, day, ['my passport.pdf']),
         'passport-2026-11-25.jpg',
       );
     });
 
-    test('the same current name gets -2', () {
+    test('the same taken name gets -2', () {
       expect(
-        photoName(DocumentType.passport, day, 'passport-2026-11-25.jpg'),
+        photoName(DocumentType.passport, day, ['passport-2026-11-25.jpg']),
         'passport-2026-11-25-2.jpg',
       );
     });
@@ -247,14 +256,30 @@ void main() {
       // Only one name is compared (the type's current file), so -3 can't come
       // up; the loop would add it if the base and -2 were both taken.
       expect(
-        photoName(DocumentType.passport, day, 'passport-2026-11-25-2.jpg'),
+        photoName(DocumentType.passport, day, ['passport-2026-11-25-2.jpg']),
         'passport-2026-11-25.jpg',
+      );
+    });
+
+    test('every taken name counts: -2 and -3 follow, whatever the order', () {
+      expect(
+        photoName(DocumentType.attachment, day, [
+          'attachment-2026-11-25-2.jpg',
+          'attachment-2026-11-25.jpg',
+        ]),
+        'attachment-2026-11-25-3.jpg',
+      );
+      expect(
+        photoName(DocumentType.attachment, day, [
+          'attachment-2026-11-25.jpg',
+        ]),
+        'attachment-2026-11-25-2.jpg',
       );
     });
 
     test('the comparison ignores case', () {
       expect(
-        photoName(DocumentType.passport, day, 'Passport-2026-11-25.JPG'),
+        photoName(DocumentType.passport, day, ['Passport-2026-11-25.JPG']),
         'passport-2026-11-25-2.jpg',
       );
     });

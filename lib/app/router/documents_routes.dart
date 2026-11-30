@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/document_preview_options.dart';
+import 'package:apply_uni_app/app/router/route_access.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/utils/app_settings_opener.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
-import 'package:apply_uni_app/features/documents/domain/entities/upload_job.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/stored_document.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/document_preview_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_cubit.dart';
-import 'package:apply_uni_app/features/documents/presentation/bloc/documents_summary_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/upload_flow_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/pages/document_preview_page.dart';
 import 'package:apply_uni_app/features/documents/presentation/pages/document_preview_result.dart';
@@ -28,9 +28,12 @@ import 'package:go_router/go_router.dart';
 /// the catalogue as account-only, so a guest who opens it lands on Sign in
 /// and returns here after signing in.
 ///
-/// `/documents/:type` is a document's preview (D.15 – D.19), a full-screen
-/// dialog on the root navigator, pushed over D.1 by a row's tap. An unknown
-/// `:type` redirects to `/documents`.
+/// `/documents/:id` is one stored file's preview (D.15 – D.19), a full-screen
+/// dialog on the root navigator, pushed over D.1 by a row's tap with the file
+/// as `extra`. An `:id` that is not one to nine digits (the old
+/// `/documents/passport` too) redirects to `/documents`, and so does an id
+/// the student's list doesn't hold. The preview resolves the file itself, so
+/// a link needs no special case.
 abstract final class DocumentsRoutes {
   /// The top-level routes: My documents.
   static List<RouteBase> rootRoutes() => [
@@ -61,7 +64,7 @@ abstract final class DocumentsRoutes {
             settingsOpener: sl<AppSettingsOpener>(),
             child: DocumentsPage(
               onUpload: () => _beginUpload(context),
-              onOpen: (type) => unawaited(_openPreview(context, type)),
+              onOpen: (document) => unawaited(_openPreview(context, document)),
             ),
           ),
         ),
@@ -70,71 +73,56 @@ abstract final class DocumentsRoutes {
     GoRoute(
       name: AppRoutes.documentPreview,
       path: AppRoutes.documentPreviewPattern,
-      // A type that is neither slot goes back to the list.
+      // Anything but a file id (the old `/documents/passport` included) goes
+      // back to the list.
       redirect: (_, state) =>
-          _typeOf(state) == null ? AppRoutes.documentsPath : null,
+          isDocumentPreviewId(state.pathParameters[AppRoutes.documentIdParam])
+          ? null
+          : AppRoutes.documentsPath,
       // A full-screen dialog over D.1 (or over nothing, when a link opens it
       // cold). It makes its own cubits: the list's don't reach it.
       pageBuilder: (context, state) {
+        // Safe: the redirect above sends every other id away, and nine
+        // digits fit an int.
+        final id = int.parse(state.pathParameters[AppRoutes.documentIdParam]!);
         final extra = state.extra;
+        final options = switch (extra) {
+          DocumentPreviewOptions() => extra,
+          StoredDocument() => DocumentPreviewOptions(document: extra),
+          _ => const DocumentPreviewOptions(),
+        };
         return MaterialPage<DocumentPreviewResult>(
           key: state.pageKey,
           fullscreenDialog: true,
-          // Safe: the redirect above sends every other type away. The list
-          // that pushed the preview says whether the slot is idle (`extra`);
-          // a cold link has none, and so no Replace and no trash.
-          child: _preview(
-            _typeOf(state)!,
-            options: extra is DocumentPreviewOptions ? extra : null,
-          ),
+          child: _preview(id, options: options),
         );
       },
     ),
   ];
 
-  static DocumentType? _typeOf(GoRouterState state) {
-    final name = state.pathParameters[AppRoutes.documentTypeParam];
-    for (final type in DocumentType.values) {
-      if (type.name == name) return type;
-    }
-    return null;
-  }
-
   static Widget _preview(
-    DocumentType type, {
-    required DocumentPreviewOptions? options,
-  }) => MultiBlocProvider(
-    providers: [
-      BlocProvider<DocumentPreviewCubit>(
-        create: (_) {
-          final cubit = sl<DocumentPreviewCubit>();
-          unawaited(cubit.open(type));
-          return cubit;
-        },
-      ),
-      // The slot's name and date, from the session copy when there is one.
-      BlocProvider<DocumentsSummaryCubit>(
-        create: (_) {
-          final cubit = sl<DocumentsSummaryCubit>();
-          unawaited(cubit.load());
-          return cubit;
-        },
-      ),
-    ],
+    int id, {
+    required DocumentPreviewOptions options,
+  }) => BlocProvider<DocumentPreviewCubit>(
+    create: (_) {
+      final cubit = sl<DocumentPreviewCubit>();
+      // The cubit finds the file: the one the list passed, else the session's
+      // status (read once more if the id isn't there).
+      unawaited(cubit.open(id, document: options.document));
+      return cubit;
+    },
     // A Builder, so the callbacks reach the router from below the page.
     child: Builder(
       builder: (context) => DocumentPreviewPage(
-        type: type,
+        passportReplacing: options.passportReplacing,
         onClose: () => _close(context),
-        // Replace answers the list under it, so only a preview that list
-        // pushed has one, and not for a slot whose replacement is still
-        // uploading (D.2 disables that type too).
-        onReplace: options?.slotIdle ?? false ? () => _replace(context) : null,
+        // Replace answers the list under it; the page draws it for the
+        // passport only.
+        onReplace: () => _replace(context),
         // Delete is the page's own flow; the route only closes after it.
-        // A cold link has no trash; with a replacement uploading it is
-        // drawn disabled, as on the list.
-        onDeleted: options == null ? null : () => _deleted(context),
-        canDelete: options?.slotIdle ?? false,
+        onDeleted: () => _deleted(context),
+        // Not on the list (deleted from another phone, or not theirs).
+        onNotFound: () => _close(context),
       ),
     ),
   );
@@ -164,9 +152,15 @@ abstract final class DocumentsRoutes {
     }
   }
 
+  // Replace answers the list under the preview. A link has none under it, so
+  // the student lands on My documents and uses Upload from there.
   static void _replace(BuildContext context) {
     if (!_isCurrent(context)) return;
-    context.pop(DocumentPreviewResult.replace);
+    if (context.canPop()) {
+      context.pop(DocumentPreviewResult.replace);
+    } else {
+      context.go(AppRoutes.documentsPath);
+    }
   }
 
   // Per list route (an Expando, so nothing outlives it): true while a preview
@@ -174,12 +168,12 @@ abstract final class DocumentsRoutes {
   // not push another, and `isCurrent` only changes once the push is parsed.
   static final Expando<bool> _previewOpen = Expando<bool>('previewOpen');
 
-  // Opens a document's preview over D.1. Replace goes to D.3 for that type
-  // (no D.9: the tap already chose to replace). A delete needs nothing more
-  // here: the list already follows the repository's status stream.
+  // Opens a file's preview over D.1. Replace (the passport's only) goes to
+  // D.3 (no D.9: the tap already chose to replace). A delete needs nothing
+  // more here: the list already follows the repository's status stream.
   static Future<void> _openPreview(
     BuildContext context,
-    DocumentType type,
+    StoredDocument document,
   ) async {
     final route = ModalRoute.of(context);
     if (route != null && (!route.isCurrent || (_previewOpen[route] ?? false))) {
@@ -191,41 +185,35 @@ abstract final class DocumentsRoutes {
     final DocumentPreviewResult? result;
     try {
       result = await context.push<DocumentPreviewResult>(
-        AppRoutes.documentPreviewPath(type),
-        // A replacement still uploading makes Replace pointless (the store
-        // would refuse the second file with no word to the student) and
-        // deleting racy: the preview gets no Replace and a disabled trash.
+        AppRoutes.documentPreviewPath(document.id),
+        // A passport replacement still uploading makes Replace pointless (the
+        // store would refuse the second file with no word to the student)
+        // and deleting racy: the passport's preview gets no Replace and a
+        // disabled trash. Attachments are never blocked by uploads.
         extra: DocumentPreviewOptions(
-          slotIdle: !_running(documents.state).contains(type),
+          document: document,
+          passportReplacing: !documents.state.isIdleFor(DocumentType.passport),
         ),
       );
     } finally {
       if (route != null) _previewOpen[route] = false;
     }
     if (result != DocumentPreviewResult.replace) return;
+    // Only the passport is ever replaced: an attachment adds a file.
+    if (document.type != DocumentType.passport) return;
     flow.skipReplace(
-      type,
+      DocumentType.passport,
       currentName: switch (documents.state) {
-        DocumentsLoaded(:final status) => status.of(type)?.fileName,
+        DocumentsLoaded(:final status) => status.passport?.fileName,
         _ => null,
       },
     );
   }
 
-  // Opens D.2. A type with a file going up is disabled there; a failed one
-  // isn't, since a new pick replaces it.
-  static void _beginUpload(BuildContext context) {
-    final documents = context.read<DocumentsCubit>().state;
-    context.read<UploadFlowCubit>().begin(_running(documents));
-  }
-
-  // The types with a file going up: a failed or cancelled job isn't one,
-  // since a new pick replaces it.
-  static Set<DocumentType> _running(DocumentsState documents) => {
-    if (documents is DocumentsLoaded)
-      for (final MapEntry(:key, :value) in documents.uploads.entries)
-        if (value.state is! UploadJobFailed &&
-            value.state is! UploadJobCancelled)
-          key,
-  };
+  // Opens D.2. The passport is disabled while its replacement uploads, and
+  // the attachment at the limit; a failed job isn't running, since a new
+  // pick replaces it.
+  static void _beginUpload(BuildContext context) => context
+      .read<UploadFlowCubit>()
+      .beginFor(context.read<DocumentsCubit>().state);
 }

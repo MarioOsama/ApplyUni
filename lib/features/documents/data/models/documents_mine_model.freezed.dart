@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$DocumentsMineModel {
 
- bool get complete; List<DocumentSlotModel> get documents;
+ bool get complete; int? get maxAttachments; List<DocumentSlotModel> get documents;
 /// Create a copy of DocumentsMineModel
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -26,12 +26,12 @@ $DocumentsMineModelCopyWith<DocumentsMineModel> get copyWith => _$DocumentsMineM
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentsMineModel&&(identical(other.complete, complete) || other.complete == complete)&&const DeepCollectionEquality().equals(other.documents, documents));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentsMineModel&&(identical(other.complete, complete) || other.complete == complete)&&(identical(other.maxAttachments, maxAttachments) || other.maxAttachments == maxAttachments)&&const DeepCollectionEquality().equals(other.documents, documents));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,complete,const DeepCollectionEquality().hash(documents));
+int get hashCode => Object.hash(runtimeType,complete,maxAttachments,const DeepCollectionEquality().hash(documents));
 
 
 
@@ -42,7 +42,7 @@ abstract mixin class $DocumentsMineModelCopyWith<$Res>  {
   factory $DocumentsMineModelCopyWith(DocumentsMineModel value, $Res Function(DocumentsMineModel) _then) = _$DocumentsMineModelCopyWithImpl;
 @useResult
 $Res call({
- bool complete, List<DocumentSlotModel> documents
+ bool complete, int? maxAttachments, List<DocumentSlotModel> documents
 });
 
 
@@ -59,10 +59,11 @@ class _$DocumentsMineModelCopyWithImpl<$Res>
 
 /// Create a copy of DocumentsMineModel
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? complete = null,Object? documents = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? complete = null,Object? maxAttachments = freezed,Object? documents = null,}) {
   return _then(_self.copyWith(
 complete: null == complete ? _self.complete : complete // ignore: cast_nullable_to_non_nullable
-as bool,documents: null == documents ? _self.documents : documents // ignore: cast_nullable_to_non_nullable
+as bool,maxAttachments: freezed == maxAttachments ? _self.maxAttachments : maxAttachments // ignore: cast_nullable_to_non_nullable
+as int?,documents: null == documents ? _self.documents : documents // ignore: cast_nullable_to_non_nullable
 as List<DocumentSlotModel>,
   ));
 }
@@ -148,10 +149,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool complete,  List<DocumentSlotModel> documents)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool complete,  int? maxAttachments,  List<DocumentSlotModel> documents)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _DocumentsMineModel() when $default != null:
-return $default(_that.complete,_that.documents);case _:
+return $default(_that.complete,_that.maxAttachments,_that.documents);case _:
   return orElse();
 
 }
@@ -169,10 +170,10 @@ return $default(_that.complete,_that.documents);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool complete,  List<DocumentSlotModel> documents)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool complete,  int? maxAttachments,  List<DocumentSlotModel> documents)  $default,) {final _that = this;
 switch (_that) {
 case _DocumentsMineModel():
-return $default(_that.complete,_that.documents);case _:
+return $default(_that.complete,_that.maxAttachments,_that.documents);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -189,10 +190,10 @@ return $default(_that.complete,_that.documents);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool complete,  List<DocumentSlotModel> documents)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool complete,  int? maxAttachments,  List<DocumentSlotModel> documents)?  $default,) {final _that = this;
 switch (_that) {
 case _DocumentsMineModel() when $default != null:
-return $default(_that.complete,_that.documents);case _:
+return $default(_that.complete,_that.maxAttachments,_that.documents);case _:
   return null;
 
 }
@@ -204,10 +205,11 @@ return $default(_that.complete,_that.documents);case _:
 @JsonSerializable(createToJson: false)
 
 class _DocumentsMineModel extends DocumentsMineModel {
-  const _DocumentsMineModel({this.complete = false, final  List<DocumentSlotModel> documents = const <DocumentSlotModel>[]}): _documents = documents,super._();
+  const _DocumentsMineModel({this.complete = false, this.maxAttachments, final  List<DocumentSlotModel> documents = const <DocumentSlotModel>[]}): _documents = documents,super._();
   factory _DocumentsMineModel.fromJson(Map<String, dynamic> json) => _$DocumentsMineModelFromJson(json);
 
 @override@JsonKey() final  bool complete;
+@override final  int? maxAttachments;
  final  List<DocumentSlotModel> _documents;
 @override@JsonKey() List<DocumentSlotModel> get documents {
   if (_documents is EqualUnmodifiableListView) return _documents;
@@ -226,12 +228,12 @@ _$DocumentsMineModelCopyWith<_DocumentsMineModel> get copyWith => __$DocumentsMi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DocumentsMineModel&&(identical(other.complete, complete) || other.complete == complete)&&const DeepCollectionEquality().equals(other._documents, _documents));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DocumentsMineModel&&(identical(other.complete, complete) || other.complete == complete)&&(identical(other.maxAttachments, maxAttachments) || other.maxAttachments == maxAttachments)&&const DeepCollectionEquality().equals(other._documents, _documents));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,complete,const DeepCollectionEquality().hash(_documents));
+int get hashCode => Object.hash(runtimeType,complete,maxAttachments,const DeepCollectionEquality().hash(_documents));
 
 
 
@@ -242,7 +244,7 @@ abstract mixin class _$DocumentsMineModelCopyWith<$Res> implements $DocumentsMin
   factory _$DocumentsMineModelCopyWith(_DocumentsMineModel value, $Res Function(_DocumentsMineModel) _then) = __$DocumentsMineModelCopyWithImpl;
 @override @useResult
 $Res call({
- bool complete, List<DocumentSlotModel> documents
+ bool complete, int? maxAttachments, List<DocumentSlotModel> documents
 });
 
 
@@ -259,10 +261,11 @@ class __$DocumentsMineModelCopyWithImpl<$Res>
 
 /// Create a copy of DocumentsMineModel
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? complete = null,Object? documents = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? complete = null,Object? maxAttachments = freezed,Object? documents = null,}) {
   return _then(_DocumentsMineModel(
 complete: null == complete ? _self.complete : complete // ignore: cast_nullable_to_non_nullable
-as bool,documents: null == documents ? _self._documents : documents // ignore: cast_nullable_to_non_nullable
+as bool,maxAttachments: freezed == maxAttachments ? _self.maxAttachments : maxAttachments // ignore: cast_nullable_to_non_nullable
+as int?,documents: null == documents ? _self._documents : documents // ignore: cast_nullable_to_non_nullable
 as List<DocumentSlotModel>,
   ));
 }

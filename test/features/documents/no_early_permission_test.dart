@@ -30,6 +30,8 @@ import 'package:apply_uni_app/features/documents/domain/entities/pick_source.dar
 import 'package:apply_uni_app/features/documents/domain/entities/picked_file.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/upload_job.dart';
 import 'package:apply_uni_app/features/documents/domain/repositories/document_picker.dart';
+import 'package:apply_uni_app/features/documents/domain/repositories/document_uploads.dart';
+import 'package:apply_uni_app/features/documents/domain/repositories/documents_repository.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/cancel_upload_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/delete_document_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/discard_picked_file_usecase.dart';
@@ -78,13 +80,17 @@ class _MockStart extends Mock implements StartUploadUseCase {}
 
 class _MockSettings extends Mock implements AppSettingsOpener {}
 
+class _MockDocumentsRepository extends Mock implements DocumentsRepository {}
+
+class _MockUploads extends Mock implements DocumentUploads {}
+
 /// A picker that fails the test the moment anything asks it for a file.
 class _ForbiddenPicker implements DocumentPicker {
   @override
   Future<PickResult> pick(
     PickSource source,
     DocumentType type, {
-    String? currentName,
+    Set<String> takenNames = const {},
   }) => throw TestFailure('The picker was asked for a file: ${source.name}');
 
   @override
@@ -168,7 +174,7 @@ void main() {
     final watchUploads = _MockWatchUploads();
     when(
       () => watchUploads(any()),
-    ).thenAnswer((_) => Stream.value(const <DocumentType, UploadJob>{}));
+    ).thenAnswer((_) => Stream.value(const <UploadJob>[]));
     final watchConnectivity = MockWatchConnectivityUseCase();
     when(
       () => watchConnectivity(any()),
@@ -179,6 +185,12 @@ void main() {
     ).thenAnswer((_) async => const Right(ConnectivityStatus.online));
     settings = _MockSettings();
     final picker = _ForbiddenPicker();
+    final pickRepository = _MockDocumentsRepository();
+    when(pickRepository.getStatus).thenAnswer(
+      (_) async => const Right(DocumentsStatus(complete: false)),
+    );
+    final pickUploads = _MockUploads();
+    when(() => pickUploads.currentJobs).thenReturn(const []);
 
     sl
       ..registerLazySingleton<AppSettingsOpener>(() => settings)
@@ -197,7 +209,11 @@ void main() {
       )
       ..registerFactory<UploadFlowCubit>(
         () => UploadFlowCubit(
-          pickDocument: PickDocumentUseCase(picker),
+          pickDocument: PickDocumentUseCase(
+            picker: picker,
+            documents: pickRepository,
+            uploads: pickUploads,
+          ),
           startUpload: _MockStart(),
           discardPickedFile: DiscardPickedFileUseCase(picker),
         ),

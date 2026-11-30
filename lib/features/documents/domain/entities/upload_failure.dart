@@ -13,6 +13,11 @@ enum UploadFailure {
   /// Any other server answer, or an unexpected error.
   server,
 
+  /// The server refused an attachment because the student already keeps the
+  /// most it allows, and a refreshed list confirmed it. The message is never
+  /// read from the server's text.
+  attachmentLimit,
+
   /// The session ended; the job is dropped.
   sessionExpired,
 }

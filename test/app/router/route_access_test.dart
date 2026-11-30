@@ -107,9 +107,9 @@ void main() {
       for (final path in [
         '/applications/25',
         '/documents',
-        '/documents/passport',
-        '/documents/attachment',
+        '/documents/18',
         '/documents/passport?from=%2Fapply%2Freview',
+        '/documents/18?from=%2Fapply%2Freview',
       ]) {
         expect(accessOf(path), RouteAccess.accountOnly, reason: path);
       }
@@ -137,6 +137,11 @@ void main() {
       '/explore',
       '/saved',
       '/applications/42',
+      '/documents',
+      '/documents/18',
+      // The route's pattern matches any segment; only digits are a file id.
+      '/documents/passport',
+      '/documents/1234567890',
       '/dev',
       '/sign-in',
       '/account-created',
@@ -152,6 +157,41 @@ void main() {
       expect(isValidReturnPath('/saved', matches), isTrue);
       expect(isValidReturnPath('/applications/42', matches), isTrue);
       expect(isValidReturnPath('/explore?q=cairo', matches), isTrue);
+    });
+
+    test('a document preview is a return path only with a file id of one '
+        'to nine digits', () {
+      expect(isValidReturnPath('/documents', matches), isTrue);
+      expect(isValidReturnPath('/documents/18', matches), isTrue);
+      expect(isValidReturnPath('/documents/18?x=1', matches), isTrue);
+      for (final from in [
+        '/documents/passport',
+        '/documents/1234567890',
+        '/documents/',
+      ]) {
+        expect(isValidReturnPath(from, matches), isFalse, reason: from);
+      }
+    });
+
+    test('isDocumentPreviewId: digits only, one to nine of them', () {
+      for (final id in ['0', '7', '18', '123456789']) {
+        expect(isDocumentPreviewId(id), isTrue, reason: id);
+      }
+      for (final id in [
+        null,
+        '',
+        'passport',
+        'attachment',
+        '1234567890',
+        '-1',
+        '1.5',
+        '1 ',
+        ' 1',
+        '١٢',
+        '12a',
+      ]) {
+        expect(isDocumentPreviewId(id), isFalse, reason: '$id');
+      }
     });
 
     test('a path with no route is dropped (US4 #3)', () {

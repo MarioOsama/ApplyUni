@@ -85,7 +85,7 @@ void registerDocumentsDependencies(GetIt sl) {
       () => WatchUploadsUseCase(sl()),
     )
     ..registerLazySingleton<PickDocumentUseCase>(
-      () => PickDocumentUseCase(sl()),
+      () => PickDocumentUseCase(picker: sl(), documents: sl(), uploads: sl()),
     )
     ..registerLazySingleton<DiscardPickedFileUseCase>(
       () => DiscardPickedFileUseCase(sl()),
@@ -112,6 +112,7 @@ void registerDocumentsDependencies(GetIt sl) {
     )
     ..registerFactory<DocumentPreviewCubit>(
       () => DocumentPreviewCubit(
+        getStatus: sl(),
         getContent: sl(),
         deleteDocument: sl(),
         getConnectivity: sl(),

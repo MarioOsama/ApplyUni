@@ -4,6 +4,7 @@ import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/utils/app_settings_opener.dart';
 import 'package:apply_uni_app/core/widgets/app_snackbar.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/pick_source.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/upload_flow_cubit.dart';
@@ -50,22 +51,27 @@ class UploadFlowListener extends StatelessWidget {
   void _onState(BuildContext context, UploadFlowState state) {
     final flow = context.read<UploadFlowCubit>();
     switch (state) {
-      case UploadFlowTypePicker(:final disabled):
+      case UploadFlowTypePicker(:final disabled, :final maxAttachments):
         // The slot's stored name is read when the type is chosen.
         final documents = context.read<DocumentsCubit>();
         unawaited(
-          showDocumentTypeSheet(context, uploading: disabled).then(
+          showDocumentTypeSheet(
+            context,
+            disabled: disabled,
+            maxAttachments: maxAttachments,
+          ).then(
             (type) => flow.typeChosen(
               type,
               currentName: type == null ? null : _storedName(documents, type),
             ),
           ),
         );
-      case UploadFlowConfirmReplace(:final type, :final currentName):
+      // D.9 is for the passport only: an attachment adds a file and never
+      // reaches it.
+      case UploadFlowConfirmReplace(:final currentName):
         unawaited(
           showReplaceDocumentSheet(
             context,
-            type: type,
             currentName: currentName,
           ).then(flow.replaceAnswered),
         );
@@ -74,6 +80,7 @@ class UploadFlowListener extends StatelessWidget {
           showDocumentSourceSheet(
             context,
             type: type,
+            maxAttachments: _maxAttachments(context.read<DocumentsCubit>()),
           ).then((source) => unawaited(flow.sourceChosen(source))),
         );
       case UploadFlowOffline():
@@ -121,10 +128,18 @@ class UploadFlowListener extends StatelessWidget {
     }
   }
 
+  // What D.3's attachment note says the student may keep.
+  int _maxAttachments(DocumentsCubit documents) => switch (documents.state) {
+    DocumentsLoaded(:final status) => status.maxAttachments,
+    _ => DocumentsStatus.defaultMaxAttachments,
+  };
+
   // The file now in the slot, for D.9 and for the camera name.
   String? _storedName(DocumentsCubit documents, DocumentType type) =>
       switch (documents.state) {
-        DocumentsLoaded(:final status) => status.of(type)?.fileName,
+        DocumentsLoaded(:final status) =>
+          // Only the passport is ever replaced: an attachment adds a file.
+          type == DocumentType.passport ? status.passport?.fileName : null,
         _ => null,
       };
 }

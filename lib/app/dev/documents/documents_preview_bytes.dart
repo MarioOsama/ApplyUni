@@ -4,10 +4,8 @@ import 'dart:typed_data';
 
 /// Sample document bytes made in code for the My documents previews (spec
 /// 007, T066): a small PNG and a two-page PDF, so no binary asset and no
-/// real document is ever in the repo.
-///
-/// PROVISIONAL(R9): the app has no download yet; the preview's bytes come
-/// from the stub, never the network.
+/// real document is ever in the repo. The preview's bytes come from the
+/// stub, never the network.
 abstract final class DocumentsPreviewBytes {
   /// A 320 x 200 PNG: a blue gradient with a white "photo" box and text
   /// lines, drawn pixel by pixel and written as a valid PNG file.

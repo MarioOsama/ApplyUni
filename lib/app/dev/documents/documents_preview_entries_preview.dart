@@ -1,9 +1,9 @@
 import 'package:apply_uni_app/app/dev/documents/documents_preview_entry.dart';
 import 'package:apply_uni_app/app/dev/documents/documents_preview_kinds.dart';
-import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
+import 'package:apply_uni_app/app/dev/documents/documents_preview_samples.dart';
 
 /// A document's preview (spec 007, T066): D.15 – D.19 and the buttons'
-/// states. PROVISIONAL(R9): the bytes come from the stub, never the network.
+/// states. The bytes come from the stub, never the network.
 const List<DocumentsPreviewEntry> documentsPreviewEntries = [
   DocumentsPreviewEntry(
     'D.15 Preview, image',
@@ -24,17 +24,18 @@ const List<DocumentsPreviewEntry> documentsPreviewEntries = [
     slot: DocumentsPreviewSlot.busy,
   ),
   DocumentsPreviewEntry(
-    'D.15 Preview, opened by a link',
-    'Nothing under it: no Replace and no trash',
+    'D.15 Preview, an attachment among several',
+    'The second of three files, found by its id: the trash, no Replace',
     screen: DocumentsPreviewScreen.preview,
-    slot: DocumentsPreviewSlot.cold,
+    holds: DocumentsPreviewHolds.several,
+    fileId: DocumentsPreviewSamples.attachmentId + 1,
   ),
   DocumentsPreviewEntry(
     'D.16 Preview, PDF',
-    'Two pages with the 1 / 2 pill',
+    'Two pages with the 1 / 2 pill; an attachment, so no Replace',
     screen: DocumentsPreviewScreen.preview,
     content: DocumentsPreviewContent.pdf,
-    type: DocumentType.attachment,
+    fileId: DocumentsPreviewSamples.attachmentId,
   ),
   DocumentsPreviewEntry(
     'D.17 Preview, opening',
@@ -54,7 +55,7 @@ const List<DocumentsPreviewEntry> documentsPreviewEntries = [
     screen: DocumentsPreviewScreen.preview,
     holds: DocumentsPreviewHolds.textAttachment,
     content: DocumentsPreviewContent.unshowable,
-    type: DocumentType.attachment,
+    fileId: DocumentsPreviewSamples.textAttachmentId,
   ),
   DocumentsPreviewEntry(
     'D.19 Preview, offline',

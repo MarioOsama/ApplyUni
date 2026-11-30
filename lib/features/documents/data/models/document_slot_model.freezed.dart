@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$DocumentSlotModel {
 
- String get type; bool get uploaded; String? get fileName; String? get driveId; String? get createdDate;
+ String get type; bool get uploaded; List<DocumentFileModel> get files;
 /// Create a copy of DocumentSlotModel
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -26,12 +26,12 @@ $DocumentSlotModelCopyWith<DocumentSlotModel> get copyWith => _$DocumentSlotMode
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentSlotModel&&(identical(other.type, type) || other.type == type)&&(identical(other.uploaded, uploaded) || other.uploaded == uploaded)&&(identical(other.fileName, fileName) || other.fileName == fileName)&&(identical(other.driveId, driveId) || other.driveId == driveId)&&(identical(other.createdDate, createdDate) || other.createdDate == createdDate));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentSlotModel&&(identical(other.type, type) || other.type == type)&&(identical(other.uploaded, uploaded) || other.uploaded == uploaded)&&const DeepCollectionEquality().equals(other.files, files));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,type,uploaded,fileName,driveId,createdDate);
+int get hashCode => Object.hash(runtimeType,type,uploaded,const DeepCollectionEquality().hash(files));
 
 
 
@@ -42,7 +42,7 @@ abstract mixin class $DocumentSlotModelCopyWith<$Res>  {
   factory $DocumentSlotModelCopyWith(DocumentSlotModel value, $Res Function(DocumentSlotModel) _then) = _$DocumentSlotModelCopyWithImpl;
 @useResult
 $Res call({
- String type, bool uploaded, String? fileName, String? driveId, String? createdDate
+ String type, bool uploaded, List<DocumentFileModel> files
 });
 
 
@@ -59,14 +59,12 @@ class _$DocumentSlotModelCopyWithImpl<$Res>
 
 /// Create a copy of DocumentSlotModel
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? type = null,Object? uploaded = null,Object? fileName = freezed,Object? driveId = freezed,Object? createdDate = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? type = null,Object? uploaded = null,Object? files = null,}) {
   return _then(_self.copyWith(
 type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String,uploaded: null == uploaded ? _self.uploaded : uploaded // ignore: cast_nullable_to_non_nullable
-as bool,fileName: freezed == fileName ? _self.fileName : fileName // ignore: cast_nullable_to_non_nullable
-as String?,driveId: freezed == driveId ? _self.driveId : driveId // ignore: cast_nullable_to_non_nullable
-as String?,createdDate: freezed == createdDate ? _self.createdDate : createdDate // ignore: cast_nullable_to_non_nullable
-as String?,
+as bool,files: null == files ? _self.files : files // ignore: cast_nullable_to_non_nullable
+as List<DocumentFileModel>,
   ));
 }
 
@@ -151,10 +149,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String type,  bool uploaded,  String? fileName,  String? driveId,  String? createdDate)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String type,  bool uploaded,  List<DocumentFileModel> files)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _DocumentSlotModel() when $default != null:
-return $default(_that.type,_that.uploaded,_that.fileName,_that.driveId,_that.createdDate);case _:
+return $default(_that.type,_that.uploaded,_that.files);case _:
   return orElse();
 
 }
@@ -172,10 +170,10 @@ return $default(_that.type,_that.uploaded,_that.fileName,_that.driveId,_that.cre
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String type,  bool uploaded,  String? fileName,  String? driveId,  String? createdDate)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String type,  bool uploaded,  List<DocumentFileModel> files)  $default,) {final _that = this;
 switch (_that) {
 case _DocumentSlotModel():
-return $default(_that.type,_that.uploaded,_that.fileName,_that.driveId,_that.createdDate);case _:
+return $default(_that.type,_that.uploaded,_that.files);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -192,10 +190,10 @@ return $default(_that.type,_that.uploaded,_that.fileName,_that.driveId,_that.cre
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String type,  bool uploaded,  String? fileName,  String? driveId,  String? createdDate)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String type,  bool uploaded,  List<DocumentFileModel> files)?  $default,) {final _that = this;
 switch (_that) {
 case _DocumentSlotModel() when $default != null:
-return $default(_that.type,_that.uploaded,_that.fileName,_that.driveId,_that.createdDate);case _:
+return $default(_that.type,_that.uploaded,_that.files);case _:
   return null;
 
 }
@@ -207,14 +205,18 @@ return $default(_that.type,_that.uploaded,_that.fileName,_that.driveId,_that.cre
 @JsonSerializable(createToJson: false)
 
 class _DocumentSlotModel extends DocumentSlotModel {
-  const _DocumentSlotModel({required this.type, this.uploaded = false, this.fileName, this.driveId, this.createdDate}): super._();
+  const _DocumentSlotModel({required this.type, this.uploaded = false, final  List<DocumentFileModel> files = const <DocumentFileModel>[]}): _files = files,super._();
   factory _DocumentSlotModel.fromJson(Map<String, dynamic> json) => _$DocumentSlotModelFromJson(json);
 
 @override final  String type;
 @override@JsonKey() final  bool uploaded;
-@override final  String? fileName;
-@override final  String? driveId;
-@override final  String? createdDate;
+ final  List<DocumentFileModel> _files;
+@override@JsonKey() List<DocumentFileModel> get files {
+  if (_files is EqualUnmodifiableListView) return _files;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_files);
+}
+
 
 /// Create a copy of DocumentSlotModel
 /// with the given fields replaced by the non-null parameter values.
@@ -226,12 +228,12 @@ _$DocumentSlotModelCopyWith<_DocumentSlotModel> get copyWith => __$DocumentSlotM
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DocumentSlotModel&&(identical(other.type, type) || other.type == type)&&(identical(other.uploaded, uploaded) || other.uploaded == uploaded)&&(identical(other.fileName, fileName) || other.fileName == fileName)&&(identical(other.driveId, driveId) || other.driveId == driveId)&&(identical(other.createdDate, createdDate) || other.createdDate == createdDate));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DocumentSlotModel&&(identical(other.type, type) || other.type == type)&&(identical(other.uploaded, uploaded) || other.uploaded == uploaded)&&const DeepCollectionEquality().equals(other._files, _files));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,type,uploaded,fileName,driveId,createdDate);
+int get hashCode => Object.hash(runtimeType,type,uploaded,const DeepCollectionEquality().hash(_files));
 
 
 
@@ -242,7 +244,7 @@ abstract mixin class _$DocumentSlotModelCopyWith<$Res> implements $DocumentSlotM
   factory _$DocumentSlotModelCopyWith(_DocumentSlotModel value, $Res Function(_DocumentSlotModel) _then) = __$DocumentSlotModelCopyWithImpl;
 @override @useResult
 $Res call({
- String type, bool uploaded, String? fileName, String? driveId, String? createdDate
+ String type, bool uploaded, List<DocumentFileModel> files
 });
 
 
@@ -259,14 +261,12 @@ class __$DocumentSlotModelCopyWithImpl<$Res>
 
 /// Create a copy of DocumentSlotModel
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? type = null,Object? uploaded = null,Object? fileName = freezed,Object? driveId = freezed,Object? createdDate = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? type = null,Object? uploaded = null,Object? files = null,}) {
   return _then(_DocumentSlotModel(
 type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String,uploaded: null == uploaded ? _self.uploaded : uploaded // ignore: cast_nullable_to_non_nullable
-as bool,fileName: freezed == fileName ? _self.fileName : fileName // ignore: cast_nullable_to_non_nullable
-as String?,driveId: freezed == driveId ? _self.driveId : driveId // ignore: cast_nullable_to_non_nullable
-as String?,createdDate: freezed == createdDate ? _self.createdDate : createdDate // ignore: cast_nullable_to_non_nullable
-as String?,
+as bool,files: null == files ? _self._files : files // ignore: cast_nullable_to_non_nullable
+as List<DocumentFileModel>,
   ));
 }
 

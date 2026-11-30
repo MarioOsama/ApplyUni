@@ -1765,6 +1765,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String get documentsAttachment => 'Attachment';
 
   @override
+  String get documentsAttachmentsGroup => 'Attachments';
+
+  @override
+  String documentsFilesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: '1 file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String documentsGroupCountOf(int count, int max) {
+    return '$count of $max';
+  }
+
+  @override
+  String documentsAttachmentLimitNote(int max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      max,
+      locale: localeName,
+      other: '$max attachments',
+      one: '1 attachment',
+    );
+    return 'You can keep up to $_temp0. Delete one to add another.';
+  }
+
+  @override
+  String documentsFailedAttachmentLimit(int max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      max,
+      locale: localeName,
+      other: '$max attachments',
+      one: '1 attachment',
+    );
+    return 'You already have $_temp0. Delete one to add another.';
+  }
+
+  @override
+  String documentsSummaryPassportAttachments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count attachments',
+      one: '1 attachment',
+    );
+    return 'Passport · $_temp0';
+  }
+
+  @override
   String get documentsPrivacyNote =>
       'Only you and your counsellor see these. They go to the universities you apply to. PDF, JPG or PNG, up to 15 MB each.';
 
@@ -1804,8 +1856,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'PDF, JPG or PNG, up to 15 MB. Photos are made smaller automatically.';
 
   @override
-  String get documentsAttachmentNote =>
-      'One file. Several papers? Combine them into one PDF.';
+  String documentsAttachmentNote(int max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      max,
+      locale: localeName,
+      other: '$max attachments',
+      one: '1 attachment',
+    );
+    return 'Add one file at a time. You can keep up to $_temp0.';
+  }
 
   @override
   String get documentsSourceCamera => 'Take a photo';
@@ -1931,14 +1990,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get documentsReplaceAttachmentTitle => 'Replace your attachment?';
-
-  @override
-  String documentsReplaceAttachmentBody(String name) {
-    return 'You can keep one attachment. The new one replaces $name once it’s uploaded.';
-  }
-
-  @override
   String get documentsReplace => 'Replace';
 
   @override
@@ -1969,13 +2020,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get documentsTryAgain => 'Try again';
 
   @override
-  String get documentsSummaryBoth => 'Passport · Attachment';
-
-  @override
   String get documentsSummaryNoPassport => 'Passport missing';
 
   @override
-  String get documentsSummaryNoAttachment => 'Attachment missing';
+  String get documentsSummaryNoAttachment => 'No attachments';
 
   @override
   String get documentsSummaryNone => 'Nothing uploaded yet';

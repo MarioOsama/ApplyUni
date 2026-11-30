@@ -47,6 +47,7 @@ final String _longName = '${'x' * 116}.pdf';
 final DateTime _day = DateTime(2026, 10, 8);
 
 StoredDocument _passport({String name = 'passport.jpg'}) => StoredDocument(
+  id: 1,
   type: DocumentType.passport,
   fileName: name,
   kind: FileKind.jpg,
@@ -55,6 +56,7 @@ StoredDocument _passport({String name = 'passport.jpg'}) => StoredDocument(
 
 StoredDocument _attachment({String name = 'high-school-transcript.pdf'}) =>
     StoredDocument(
+      id: 2,
       type: DocumentType.attachment,
       fileName: name,
       kind: FileKind.pdf,
@@ -65,18 +67,42 @@ DocumentsState _both({String? name, bool offline = false}) =>
     DocumentsState.loaded(
       status: DocumentsStatus(
         passport: _passport(name: name ?? 'passport.jpg'),
-        attachment: _attachment(name: name ?? 'high-school-transcript.pdf'),
+        attachments: [_attachment(name: name ?? 'high-school-transcript.pdf')],
         complete: true,
       ),
       offline: offline,
     );
+
+StoredDocument _attachmentAt(int index, {String? name}) => StoredDocument(
+  id: 100 + index,
+  type: DocumentType.attachment,
+  fileName: name ?? 'attachment-$index.pdf',
+  kind: FileKind.pdf,
+  uploadedOn: _day,
+);
+
+DocumentsState _many(
+  int count, {
+  bool passport = true,
+  String? name,
+  List<UploadJob> uploads = const [],
+}) => DocumentsState.loaded(
+  status: DocumentsStatus(
+    passport: passport ? _passport() : null,
+    attachments: [
+      for (var i = 0; i < count; i++) _attachmentAt(i, name: name),
+    ],
+    complete: passport && count > 0,
+  ),
+  uploads: uploads,
+);
 
 DocumentsState _onlyPassport() => DocumentsState.loaded(
   status: DocumentsStatus(passport: _passport(), complete: false),
 );
 
 DocumentsState _onlyAttachment() => DocumentsState.loaded(
-  status: DocumentsStatus(attachment: _attachment(), complete: false),
+  status: DocumentsStatus(attachments: [_attachment()], complete: false),
 );
 
 const DocumentsState _empty = DocumentsState.loaded(
@@ -115,10 +141,16 @@ UploadJob _job(
   DocumentType type = DocumentType.attachment,
   String name = 'new-transcript.pdf',
   double? progress,
-}) => UploadJob(type: type, fileName: name, state: state, progress: progress);
+}) => UploadJob(
+  id: 1,
+  type: type,
+  fileName: name,
+  state: state,
+  progress: progress,
+);
 
 DocumentsState _withUploads(
-  Map<DocumentType, UploadJob> uploads, {
+  List<UploadJob> uploads, {
   bool offline = false,
   DocumentsStatus status = const DocumentsStatus(complete: false),
 }) => DocumentsState.loaded(status: status, uploads: uploads, offline: offline);
@@ -127,7 +159,7 @@ void main() {
   late _MockDocumentsCubit cubit;
   late _MockUploadFlowCubit flow;
   late MockConnectivityCubit connectivity;
-  late List<DocumentType> opened;
+  late List<StoredDocument> opened;
   var uploads = 0;
 
   setUpAll(() {
@@ -280,7 +312,9 @@ void main() {
         expect(_text(l10n.documentsTitle), findsOneWidget);
         expect(find.byType(DocumentGroup), findsNWidgets(2));
         final passport = tester.getTopLeft(_text(l10n.documentsPassport));
-        final attachment = tester.getTopLeft(_text(l10n.documentsAttachment));
+        final attachment = tester.getTopLeft(
+          _text(l10n.documentsAttachmentsGroup),
+        );
         expect(passport.dy, lessThan(attachment.dy));
         expect(_text(ltr('passport.jpg')), findsOneWidget);
         expect(_text(ltr('high-school-transcript.pdf')), findsOneWidget);
@@ -301,7 +335,7 @@ void main() {
 
         expect(find.byType(DocumentGroup), findsOneWidget);
         expect(_text(l10n.documentsPassport), findsOneWidget);
-        expect(_text(l10n.documentsAttachment), findsNothing);
+        expect(_text(l10n.documentsAttachmentsGroup), findsNothing);
         expect(_text(l10n.documentsPrivacyNote), findsOneWidget);
         expect(_button(l10n.documentsUpload), findsOneWidget);
       });
@@ -312,7 +346,7 @@ void main() {
         await pumpPage(tester, _onlyAttachment(), locale: locale);
 
         expect(find.byType(DocumentGroup), findsOneWidget);
-        expect(_text(l10n.documentsAttachment), findsOneWidget);
+        expect(_text(l10n.documentsAttachmentsGroup), findsOneWidget);
         expect(_text(l10n.documentsPassport), findsNothing);
       });
     }
@@ -325,13 +359,87 @@ void main() {
       expect(uploads, 1);
     });
 
-    testWidgets('a row tap calls onOpen with its type', (tester) async {
+    testWidgets('a row tap calls onOpen with that file', (tester) async {
       await pumpPage(tester, _both());
 
       await tester.tap(_text(ltr('high-school-transcript.pdf')));
       await tester.tap(_text(ltr('passport.jpg')));
 
-      expect(opened, [DocumentType.attachment, DocumentType.passport]);
+      expect(opened, [_attachment(), _passport()]);
+    });
+
+    for (final locale in ComponentLayout.locales) {
+      final code = locale.languageCode;
+      final l10n = _l10n(locale);
+
+      testWidgets('counters in $code: "1 of 1" for the passport and '
+          '"{n} files" for the attachments', (tester) async {
+        for (final count in [1, 3, 10]) {
+          await pumpPage(
+            tester,
+            _many(count),
+            locale: locale,
+            // Ten rows are taller than the frame: scroll them in.
+            size: ComponentLayout.smallSize,
+          );
+          expect(_text(l10n.documentsPassport), findsOneWidget);
+          expect(_text(l10n.documentsGroupCountOf(1, 1)), findsOneWidget);
+          expect(_text(l10n.documentsAttachmentsGroup), findsOneWidget);
+          expect(_text(l10n.documentsFilesCount(count)), findsOneWidget);
+          await tester.pumpWidget(const SizedBox.shrink());
+        }
+      });
+    }
+
+    testWidgets('English reads as the frame: "1 of 1" and "2 files"', (
+      tester,
+    ) async {
+      await pumpPage(tester, _many(2));
+
+      expect(_text('Passport'), findsOneWidget);
+      expect(_text('1 of 1'), findsOneWidget);
+      expect(_text('Attachments'), findsOneWidget);
+      expect(_text('2 files'), findsOneWidget);
+    });
+
+    testWidgets('three attachments: a row and a trash each, oldest first, '
+        'and a tap opens the file tapped', (tester) async {
+      await pumpPage(tester, _many(3, passport: false));
+
+      expect(find.byType(DocumentGroup), findsOneWidget);
+      expect(find.byType(AppFileRow), findsNWidgets(3));
+      expect(_trash, findsNWidgets(3));
+      final first = tester.getTopLeft(_text(ltr('attachment-0.pdf')));
+      final second = tester.getTopLeft(_text(ltr('attachment-1.pdf')));
+      final third = tester.getTopLeft(_text(ltr('attachment-2.pdf')));
+      expect(first.dy, lessThan(second.dy));
+      expect(second.dy, lessThan(third.dy));
+      await tester.tap(_text(ltr('attachment-1.pdf')));
+      expect(opened.map((d) => d.id), [101]);
+      expect(opened.single.type, DocumentType.attachment);
+    });
+
+    testWidgets('files of the same name stay separate rows', (tester) async {
+      await pumpPage(tester, _many(3, passport: false, name: 'scan.pdf'));
+
+      expect(_text(ltr('scan.pdf')), findsNWidgets(3));
+      expect(find.byType(AppFileRow), findsNWidgets(3));
+      expect(_trash, findsNWidgets(3));
+    });
+
+    testWidgets('no counter over a group that only has an upload', (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        _withUploads([_job(const UploadJobUploading(), progress: 0.5)]),
+        settle: false,
+      );
+      await tester.pump();
+
+      final l10n = _l10n(const Locale('en'));
+      expect(_text(l10n.documentsAttachmentsGroup), findsOneWidget);
+      expect(find.textContaining(RegExp(r'\d+ files?')), findsNothing);
     });
 
     testWidgets('every stored row draws a trash, enabled', (tester) async {
@@ -435,7 +543,7 @@ void main() {
         await tester.tap(sheetButton(l10n.documentsDelete));
         await tester.pumpAndSettle();
 
-        verify(() => cubit.delete(DocumentType.attachment)).called(1);
+        verify(() => cubit.delete(2)).called(1);
         expect(find.byType(AppConfirmSheet), findsNothing);
         expect(find.byType(SnackBar), findsNothing);
       });
@@ -563,10 +671,10 @@ void main() {
         DocumentsState.loaded(
           status: DocumentsStatus(
             passport: _passport(),
-            attachment: _attachment(),
+            attachments: [_attachment()],
             complete: true,
           ),
-          deleting: const {DocumentType.attachment},
+          deleting: const {2},
         ),
       );
 
@@ -581,15 +689,17 @@ void main() {
       expect(buttons.last.onPressed, isNull);
     });
 
-    testWidgets('a replacement uploading disables that slot trash; a failed '
-        'job does not', (tester) async {
+    testWidgets('a passport replacement uploading disables the passport '
+        'trash; a failed job does not', (tester) async {
       DocumentsState withJob(UploadJobState job) => DocumentsState.loaded(
         status: DocumentsStatus(
           passport: _passport(),
-          attachment: _attachment(),
+          attachments: [_attachment()],
           complete: true,
         ),
-        uploads: {DocumentType.attachment: _job(job)},
+        uploads: [
+          _job(job, type: DocumentType.passport),
+        ],
       );
 
       // The running row's bar animates, so the page never settles.
@@ -604,14 +714,33 @@ void main() {
           .widgetList<AppBareIconButton>(find.byType(AppBareIconButton))
           .where((button) => button.icon == AppIcons.trash2)
           .toList();
-      expect(buttons.first.onPressed, isNotNull);
-      expect(buttons.last.onPressed, isNull);
+      expect(buttons.first.onPressed, isNull);
+      expect(buttons.last.onPressed, isNotNull);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await pumpPage(
         tester,
         withJob(const UploadJobFailed(UploadFailure.network)),
       );
+      expect(_disabledTrash, findsNothing);
+    });
+
+    testWidgets('an attachment uploading only adds a row: no trash is '
+        'disabled', (tester) async {
+      await pumpPage(
+        tester,
+        DocumentsState.loaded(
+          status: DocumentsStatus(
+            passport: _passport(),
+            attachments: [_attachment()],
+            complete: true,
+          ),
+          uploads: [_job(const UploadJobUploading())],
+        ),
+        settle: false,
+      );
+      await tester.pump();
+
       expect(_disabledTrash, findsNothing);
     });
 
@@ -631,6 +760,143 @@ void main() {
         expect(find.byType(AppConfirmSheet), findsOneWidget);
         await tester.pumpWidget(const SizedBox.shrink());
       }
+    });
+  });
+
+  group('D.1: ten attachments and the limit', () {
+    for (final locale in ComponentLayout.locales) {
+      final code = locale.languageCode;
+
+      testWidgets('PTS: ten attachments with 120-character names fit at '
+          '360 x 640 @1.3 in $code, with the privacy note and Upload', (
+        tester,
+      ) async {
+        await pumpPage(
+          tester,
+          _many(10, name: _longName),
+          locale: locale,
+          size: ComponentLayout.smallSize,
+          textScale: ComponentLayout.largeTextScale,
+        );
+        expectNoOverflow(tester);
+        expect(find.byType(AppFileRow), findsNWidgets(10 + 1));
+        expect(
+          _text(_l10n(locale).documentsFilesCount(10)),
+          findsOneWidget,
+        );
+        expect(_button(_l10n(locale).documentsUpload), findsOneWidget);
+      });
+
+      testWidgets('PTS: ten attachments with a running and a limit row '
+          'fit at 360 x 640 @1.3 in $code', (tester) async {
+        await pumpPage(
+          tester,
+          _many(
+            10,
+            name: _longName,
+            uploads: [
+              UploadJob(
+                id: 7,
+                type: DocumentType.attachment,
+                fileName: _longName,
+                state: const UploadJobUploading(),
+              ),
+              UploadJob(
+                id: 8,
+                type: DocumentType.attachment,
+                fileName: _longName,
+                state: const UploadJobFailed(UploadFailure.attachmentLimit),
+              ),
+            ],
+          ),
+          locale: locale,
+          size: ComponentLayout.smallSize,
+          textScale: ComponentLayout.largeTextScale,
+          settle: false,
+        );
+        await tester.pump();
+        expectNoOverflow(tester);
+      });
+    }
+
+    testWidgets('a limit row under the files names the server maximum and '
+        'has the close button only', (tester) async {
+      await pumpPage(
+        tester,
+        DocumentsState.loaded(
+          status: DocumentsStatus(
+            passport: _passport(),
+            attachments: [for (var i = 0; i < 10; i++) _attachmentAt(i)],
+            complete: true,
+          ),
+          uploads: [
+            const UploadJob(
+              id: 9,
+              type: DocumentType.attachment,
+              fileName: 'extra.pdf',
+              state: UploadJobFailed(UploadFailure.attachmentLimit),
+            ),
+          ],
+        ),
+        size: ComponentLayout.smallSize,
+      );
+
+      final l10n = _l10n(const Locale('en'));
+      final row = find.byType(UploadRow);
+      await tester.scrollUntilVisible(
+        row,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(_text(l10n.documentsFailedAttachmentLimit(10)), findsOneWidget);
+      expect(_text(l10n.documentsRetry), findsNothing);
+      expect(
+        find.descendant(of: row, matching: find.byIcon(AppIcons.x)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a limit row with another maximum names that one', (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        DocumentsState.loaded(
+          status: DocumentsStatus(
+            attachments: [for (var i = 0; i < 5; i++) _attachmentAt(i)],
+            maxAttachments: 5,
+            complete: false,
+          ),
+          uploads: [
+            const UploadJob(
+              id: 9,
+              type: DocumentType.attachment,
+              fileName: 'extra.pdf',
+              state: UploadJobFailed(UploadFailure.attachmentLimit),
+            ),
+          ],
+        ),
+        size: ComponentLayout.smallSize,
+      );
+
+      await tester.scrollUntilVisible(
+        find.byType(UploadRow),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        _text('You already have 5 attachments. Delete one to add another.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('another failed row still has Retry', (tester) async {
+      await pumpPage(
+        tester,
+        _withUploads([_job(const UploadJobFailed(UploadFailure.network))]),
+      );
+
+      expect(_text(_l10n(const Locale('en')).documentsRetry), findsOneWidget);
     });
   });
 
@@ -785,14 +1051,14 @@ void main() {
           'in $code', (tester) async {
         await pumpPage(
           tester,
-          _withUploads({
-            DocumentType.passport: _job(
+          _withUploads([
+            _job(
               const UploadJobUploading(),
               type: DocumentType.passport,
               name: 'new-passport.jpg',
               progress: 0.62,
             ),
-          }),
+          ]),
           locale: locale,
         );
 
@@ -816,14 +1082,14 @@ void main() {
         await pumpPage(
           tester,
           _withUploads(
-            {
-              DocumentType.passport: _job(
+            [
+              _job(
                 const UploadJobUploading(),
                 type: DocumentType.passport,
                 name: 'new-passport.jpg',
                 progress: 0.3,
               ),
-            },
+            ],
             status: DocumentsStatus(passport: _passport(), complete: false),
           ),
           locale: locale,
@@ -841,9 +1107,9 @@ void main() {
         'has no number', (tester) async {
       await pumpPage(
         tester,
-        _withUploads({
-          DocumentType.attachment: _job(const UploadJobUploading()),
-        }),
+        _withUploads([
+          _job(const UploadJobUploading()),
+        ]),
         settle: false,
       );
       await tester.pump(const Duration(milliseconds: 300));
@@ -859,17 +1125,17 @@ void main() {
     ) async {
       await pumpPage(
         tester,
-        _withUploads({
-          DocumentType.attachment: _job(
+        _withUploads([
+          _job(
             const UploadJobUploading(),
             progress: 0.5,
           ),
-        }),
+        ]),
       );
 
       await tester.tap(find.byIcon(AppIcons.x));
 
-      verify(() => cubit.cancelUpload(DocumentType.attachment)).called(1);
+      verify(() => cubit.cancelUpload(1)).called(1);
       verifyNever(() => cubit.dismissUpload(any()));
     });
 
@@ -877,12 +1143,12 @@ void main() {
         'removes the row', (tester) async {
       await pumpPage(
         tester,
-        _withUploads({
-          DocumentType.attachment: _job(
+        _withUploads([
+          _job(
             const UploadJobFailed(UploadFailure.network),
             progress: 0.4,
           ),
-        }),
+        ]),
       );
       final l10n = _l10n(const Locale('en'));
       expect(_text(l10n.documentsFailedNetwork), findsOneWidget);
@@ -891,8 +1157,8 @@ void main() {
       await tester.pump();
       await tester.tap(find.byIcon(AppIcons.x));
 
-      verify(() => cubit.retryUpload(DocumentType.attachment)).called(1);
-      verify(() => cubit.dismissUpload(DocumentType.attachment)).called(1);
+      verify(() => cubit.retryUpload(1)).called(1);
+      verify(() => cubit.dismissUpload(1)).called(1);
       expect(_text(l10n.offlineBanner), findsNothing);
     });
 
@@ -901,11 +1167,11 @@ void main() {
       when(() => cubit.retryUpload(any())).thenAnswer((_) async => false);
       await pumpPage(
         tester,
-        _withUploads({
-          DocumentType.attachment: _job(
+        _withUploads([
+          _job(
             const UploadJobFailed(UploadFailure.network),
           ),
-        }, offline: true),
+        ], offline: true),
         connection: ConnectivityStatus.offline,
       );
       final l10n = _l10n(const Locale('en'));
@@ -914,7 +1180,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      verify(() => cubit.retryUpload(DocumentType.attachment)).called(1);
+      verify(() => cubit.retryUpload(1)).called(1);
       expect(find.byType(SnackBar), findsOneWidget);
       expect(
         find.descendant(
@@ -929,9 +1195,9 @@ void main() {
         'empty group', (tester) async {
       await pumpPage(
         tester,
-        _withUploads({
-          DocumentType.attachment: _job(const UploadJobCancelled()),
-        }),
+        _withUploads([
+          _job(const UploadJobCancelled()),
+        ]),
       );
 
       expect(find.byType(UploadRow), findsNothing);
@@ -946,29 +1212,29 @@ void main() {
       testWidgets('PTS: a 120-character name, running, failed and '
           'replacing, in ${locale.languageCode}: no overflow', (tester) async {
         for (final state in [
-          _withUploads({
-            DocumentType.attachment: _job(
+          _withUploads([
+            _job(
               const UploadJobUploading(),
               name: _longName,
               progress: 0.5,
             ),
-          }),
-          _withUploads({
-            DocumentType.attachment: _job(
+          ]),
+          _withUploads([
+            _job(
               const UploadJobFailed(UploadFailure.tooLarge),
               name: _longName,
               progress: 0.5,
             ),
-          }),
+          ]),
           _withUploads(
-            {
-              DocumentType.passport: _job(
+            [
+              _job(
                 const UploadJobUploading(),
                 type: DocumentType.passport,
                 name: _longName,
                 progress: 0.5,
               ),
-            },
+            ],
             status: DocumentsStatus(
               passport: _passport(name: _longName),
               complete: false,
@@ -1229,7 +1495,7 @@ void main() {
       );
       expect(
         tester
-            .getSemantics(_text(l10n.documentsAttachment))
+            .getSemantics(_text(l10n.documentsAttachmentsGroup))
             .flagsCollection
             .isHeader,
         isTrue,

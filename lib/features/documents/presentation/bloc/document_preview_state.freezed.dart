@@ -83,7 +83,7 @@ extension DocumentPreviewStatePatterns on DocumentPreviewState {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( DocumentPreviewOpening value)?  opening,TResult Function( DocumentPreviewImage value)?  image,TResult Function( DocumentPreviewPdf value)?  pdf,TResult Function( DocumentPreviewCannotShow value)?  cannotShow,TResult Function( DocumentPreviewFailure value)?  failure,TResult Function( DocumentPreviewOffline value)?  offline,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( DocumentPreviewOpening value)?  opening,TResult Function( DocumentPreviewImage value)?  image,TResult Function( DocumentPreviewPdf value)?  pdf,TResult Function( DocumentPreviewCannotShow value)?  cannotShow,TResult Function( DocumentPreviewFailure value)?  failure,TResult Function( DocumentPreviewOffline value)?  offline,TResult Function( DocumentPreviewNotFound value)?  notFound,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case DocumentPreviewOpening() when opening != null:
@@ -92,7 +92,8 @@ return image(_that);case DocumentPreviewPdf() when pdf != null:
 return pdf(_that);case DocumentPreviewCannotShow() when cannotShow != null:
 return cannotShow(_that);case DocumentPreviewFailure() when failure != null:
 return failure(_that);case DocumentPreviewOffline() when offline != null:
-return offline(_that);case _:
+return offline(_that);case DocumentPreviewNotFound() when notFound != null:
+return notFound(_that);case _:
   return orElse();
 
 }
@@ -110,7 +111,7 @@ return offline(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( DocumentPreviewOpening value)  opening,required TResult Function( DocumentPreviewImage value)  image,required TResult Function( DocumentPreviewPdf value)  pdf,required TResult Function( DocumentPreviewCannotShow value)  cannotShow,required TResult Function( DocumentPreviewFailure value)  failure,required TResult Function( DocumentPreviewOffline value)  offline,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( DocumentPreviewOpening value)  opening,required TResult Function( DocumentPreviewImage value)  image,required TResult Function( DocumentPreviewPdf value)  pdf,required TResult Function( DocumentPreviewCannotShow value)  cannotShow,required TResult Function( DocumentPreviewFailure value)  failure,required TResult Function( DocumentPreviewOffline value)  offline,required TResult Function( DocumentPreviewNotFound value)  notFound,}){
 final _that = this;
 switch (_that) {
 case DocumentPreviewOpening():
@@ -119,7 +120,8 @@ return image(_that);case DocumentPreviewPdf():
 return pdf(_that);case DocumentPreviewCannotShow():
 return cannotShow(_that);case DocumentPreviewFailure():
 return failure(_that);case DocumentPreviewOffline():
-return offline(_that);}
+return offline(_that);case DocumentPreviewNotFound():
+return notFound(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -133,7 +135,7 @@ return offline(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( DocumentPreviewOpening value)?  opening,TResult? Function( DocumentPreviewImage value)?  image,TResult? Function( DocumentPreviewPdf value)?  pdf,TResult? Function( DocumentPreviewCannotShow value)?  cannotShow,TResult? Function( DocumentPreviewFailure value)?  failure,TResult? Function( DocumentPreviewOffline value)?  offline,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( DocumentPreviewOpening value)?  opening,TResult? Function( DocumentPreviewImage value)?  image,TResult? Function( DocumentPreviewPdf value)?  pdf,TResult? Function( DocumentPreviewCannotShow value)?  cannotShow,TResult? Function( DocumentPreviewFailure value)?  failure,TResult? Function( DocumentPreviewOffline value)?  offline,TResult? Function( DocumentPreviewNotFound value)?  notFound,}){
 final _that = this;
 switch (_that) {
 case DocumentPreviewOpening() when opening != null:
@@ -142,7 +144,8 @@ return image(_that);case DocumentPreviewPdf() when pdf != null:
 return pdf(_that);case DocumentPreviewCannotShow() when cannotShow != null:
 return cannotShow(_that);case DocumentPreviewFailure() when failure != null:
 return failure(_that);case DocumentPreviewOffline() when offline != null:
-return offline(_that);case _:
+return offline(_that);case DocumentPreviewNotFound() when notFound != null:
+return notFound(_that);case _:
   return null;
 
 }
@@ -159,7 +162,7 @@ return offline(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( bool captured,  bool deleting)?  opening,TResult Function( Uint8List bytes,  bool captured,  bool deleting)?  image,TResult Function( Uint8List bytes,  int page,  int pages,  bool captured,  bool deleting)?  pdf,TResult Function( bool captured,  bool deleting)?  cannotShow,TResult Function( bool retryable,  bool captured,  bool deleting)?  failure,TResult Function( bool captured,  bool deleting)?  offline,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( bool captured,  bool deleting)?  opening,TResult Function( Uint8List bytes,  bool captured,  bool deleting)?  image,TResult Function( Uint8List bytes,  int page,  int pages,  bool captured,  bool deleting)?  pdf,TResult Function( bool captured,  bool deleting)?  cannotShow,TResult Function( bool retryable,  bool captured,  bool deleting)?  failure,TResult Function( bool captured,  bool deleting)?  offline,TResult Function( bool captured,  bool deleting)?  notFound,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case DocumentPreviewOpening() when opening != null:
 return opening(_that.captured,_that.deleting);case DocumentPreviewImage() when image != null:
@@ -167,7 +170,8 @@ return image(_that.bytes,_that.captured,_that.deleting);case DocumentPreviewPdf(
 return pdf(_that.bytes,_that.page,_that.pages,_that.captured,_that.deleting);case DocumentPreviewCannotShow() when cannotShow != null:
 return cannotShow(_that.captured,_that.deleting);case DocumentPreviewFailure() when failure != null:
 return failure(_that.retryable,_that.captured,_that.deleting);case DocumentPreviewOffline() when offline != null:
-return offline(_that.captured,_that.deleting);case _:
+return offline(_that.captured,_that.deleting);case DocumentPreviewNotFound() when notFound != null:
+return notFound(_that.captured,_that.deleting);case _:
   return orElse();
 
 }
@@ -185,7 +189,7 @@ return offline(_that.captured,_that.deleting);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( bool captured,  bool deleting)  opening,required TResult Function( Uint8List bytes,  bool captured,  bool deleting)  image,required TResult Function( Uint8List bytes,  int page,  int pages,  bool captured,  bool deleting)  pdf,required TResult Function( bool captured,  bool deleting)  cannotShow,required TResult Function( bool retryable,  bool captured,  bool deleting)  failure,required TResult Function( bool captured,  bool deleting)  offline,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( bool captured,  bool deleting)  opening,required TResult Function( Uint8List bytes,  bool captured,  bool deleting)  image,required TResult Function( Uint8List bytes,  int page,  int pages,  bool captured,  bool deleting)  pdf,required TResult Function( bool captured,  bool deleting)  cannotShow,required TResult Function( bool retryable,  bool captured,  bool deleting)  failure,required TResult Function( bool captured,  bool deleting)  offline,required TResult Function( bool captured,  bool deleting)  notFound,}) {final _that = this;
 switch (_that) {
 case DocumentPreviewOpening():
 return opening(_that.captured,_that.deleting);case DocumentPreviewImage():
@@ -193,7 +197,8 @@ return image(_that.bytes,_that.captured,_that.deleting);case DocumentPreviewPdf(
 return pdf(_that.bytes,_that.page,_that.pages,_that.captured,_that.deleting);case DocumentPreviewCannotShow():
 return cannotShow(_that.captured,_that.deleting);case DocumentPreviewFailure():
 return failure(_that.retryable,_that.captured,_that.deleting);case DocumentPreviewOffline():
-return offline(_that.captured,_that.deleting);}
+return offline(_that.captured,_that.deleting);case DocumentPreviewNotFound():
+return notFound(_that.captured,_that.deleting);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -207,7 +212,7 @@ return offline(_that.captured,_that.deleting);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( bool captured,  bool deleting)?  opening,TResult? Function( Uint8List bytes,  bool captured,  bool deleting)?  image,TResult? Function( Uint8List bytes,  int page,  int pages,  bool captured,  bool deleting)?  pdf,TResult? Function( bool captured,  bool deleting)?  cannotShow,TResult? Function( bool retryable,  bool captured,  bool deleting)?  failure,TResult? Function( bool captured,  bool deleting)?  offline,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( bool captured,  bool deleting)?  opening,TResult? Function( Uint8List bytes,  bool captured,  bool deleting)?  image,TResult? Function( Uint8List bytes,  int page,  int pages,  bool captured,  bool deleting)?  pdf,TResult? Function( bool captured,  bool deleting)?  cannotShow,TResult? Function( bool retryable,  bool captured,  bool deleting)?  failure,TResult? Function( bool captured,  bool deleting)?  offline,TResult? Function( bool captured,  bool deleting)?  notFound,}) {final _that = this;
 switch (_that) {
 case DocumentPreviewOpening() when opening != null:
 return opening(_that.captured,_that.deleting);case DocumentPreviewImage() when image != null:
@@ -215,7 +220,8 @@ return image(_that.bytes,_that.captured,_that.deleting);case DocumentPreviewPdf(
 return pdf(_that.bytes,_that.page,_that.pages,_that.captured,_that.deleting);case DocumentPreviewCannotShow() when cannotShow != null:
 return cannotShow(_that.captured,_that.deleting);case DocumentPreviewFailure() when failure != null:
 return failure(_that.retryable,_that.captured,_that.deleting);case DocumentPreviewOffline() when offline != null:
-return offline(_that.captured,_that.deleting);case _:
+return offline(_that.captured,_that.deleting);case DocumentPreviewNotFound() when notFound != null:
+return notFound(_that.captured,_that.deleting);case _:
   return null;
 
 }
@@ -608,6 +614,70 @@ class _$DocumentPreviewOfflineCopyWithImpl<$Res>
 /// with the given fields replaced by the non-null parameter values.
 @override @pragma('vm:prefer-inline') $Res call({Object? captured = null,Object? deleting = null,}) {
   return _then(DocumentPreviewOffline(
+captured: null == captured ? _self.captured : captured // ignore: cast_nullable_to_non_nullable
+as bool,deleting: null == deleting ? _self.deleting : deleting // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class DocumentPreviewNotFound extends DocumentPreviewState {
+  const DocumentPreviewNotFound({this.captured = false, this.deleting = false}): super._();
+  
+
+@override@JsonKey() final  bool captured;
+@override@JsonKey() final  bool deleting;
+
+/// Create a copy of DocumentPreviewState
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$DocumentPreviewNotFoundCopyWith<DocumentPreviewNotFound> get copyWith => _$DocumentPreviewNotFoundCopyWithImpl<DocumentPreviewNotFound>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DocumentPreviewNotFound&&(identical(other.captured, captured) || other.captured == captured)&&(identical(other.deleting, deleting) || other.deleting == deleting));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,captured,deleting);
+
+
+
+}
+
+/// @nodoc
+abstract mixin class $DocumentPreviewNotFoundCopyWith<$Res> implements $DocumentPreviewStateCopyWith<$Res> {
+  factory $DocumentPreviewNotFoundCopyWith(DocumentPreviewNotFound value, $Res Function(DocumentPreviewNotFound) _then) = _$DocumentPreviewNotFoundCopyWithImpl;
+@override @useResult
+$Res call({
+ bool captured, bool deleting
+});
+
+
+
+
+}
+/// @nodoc
+class _$DocumentPreviewNotFoundCopyWithImpl<$Res>
+    implements $DocumentPreviewNotFoundCopyWith<$Res> {
+  _$DocumentPreviewNotFoundCopyWithImpl(this._self, this._then);
+
+  final DocumentPreviewNotFound _self;
+  final $Res Function(DocumentPreviewNotFound) _then;
+
+/// Create a copy of DocumentPreviewState
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? captured = null,Object? deleting = null,}) {
+  return _then(DocumentPreviewNotFound(
 captured: null == captured ? _self.captured : captured // ignore: cast_nullable_to_non_nullable
 as bool,deleting: null == deleting ? _self.deleting : deleting // ignore: cast_nullable_to_non_nullable
 as bool,

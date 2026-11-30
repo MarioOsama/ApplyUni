@@ -10,14 +10,15 @@ abstract interface class DocumentPicker {
   /// Lets the student choose a file from [source] for the [type] slot, then
   /// checks it by content and size and reduces an image under the size cap.
   ///
-  /// [currentName] is the name of the file now in that slot, when there is
-  /// one: a camera photo is named so it never equals it (a `-2` suffix).
+  /// [takenNames] are the names of every listed document and every running
+  /// upload: a photo is named so it never equals one of them (a `-2`
+  /// suffix, FR-015a).
   /// Nothing is thrown: refusals, a denied permission and a cancel come back
   /// as the [PickResult] cases.
   Future<PickResult> pick(
     PickSource source,
     DocumentType type, {
-    String? currentName,
+    Set<String> takenNames = const {},
   });
 
   /// Deletes the temporary copy behind [file] and nothing else (FR-020).

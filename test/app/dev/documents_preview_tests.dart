@@ -90,6 +90,14 @@ void documentsPreviewTests(DevAppHarness harness) {
     // The page each entry opens, and what shows it reached its state.
     final expected = <String, (Type, Finder Function(AppLocalizations))>{
       'D.1 My documents': (DocumentsPage, (_) => find.byType(DocumentGroup)),
+      'D.1 Three attachments': (
+        DocumentsPage,
+        (l) => find.text(l.documentsFilesCount(3)),
+      ),
+      'D.1 Ten attachments': (
+        DocumentsPage,
+        (l) => find.text(l.documentsFilesCount(10)),
+      ),
       'D.1 Long file names': (
         DocumentsPage,
         (_) => find.byType(DocumentGroup),
@@ -101,6 +109,10 @@ void documentsPreviewTests(DevAppHarness harness) {
       'D.1 Only an attachment': (
         DocumentsPage,
         (_) => find.byType(DocumentGroup),
+      ),
+      'D.1 Only attachments': (
+        DocumentsPage,
+        (l) => find.text(l.documentsFilesCount(3)),
       ),
       'D.1 Phone offline, trash disabled': (
         DocumentsPage,
@@ -115,6 +127,10 @@ void documentsPreviewTests(DevAppHarness harness) {
         (_) => find.byType(UploadRow),
       ),
       'D.4 Upload in progress': (DocumentsPage, (_) => find.byType(UploadRow)),
+      'D.4 Attachments uploading next to listed files': (
+        DocumentsPage,
+        (_) => find.byType(UploadRow),
+      ),
       'D.4 Preparing the file': (DocumentsPage, (_) => find.byType(UploadRow)),
       'D.5 Upload failed, no connection and timeout': (
         DocumentsPage,
@@ -123,6 +139,10 @@ void documentsPreviewTests(DevAppHarness harness) {
       'D.5 Upload failed, too large and server error': (
         DocumentsPage,
         (l) => find.text(l.documentsFailedTooLarge),
+      ),
+      'D.5 Upload failed, attachment limit': (
+        DocumentsPage,
+        (l) => find.text(l.documentsFailedAttachmentLimit(10)),
       ),
       'D.10 My documents empty': (
         DocumentsPage,
@@ -140,9 +160,13 @@ void documentsPreviewTests(DevAppHarness harness) {
         DocumentsPage,
         (l) => find.text(l.documentsOfflineTitle),
       ),
-      'D.14 Profile row, both uploaded': (
+      'D.14 Profile row, one attachment': (
         ProfileSignOutPage,
-        (l) => find.text(l.documentsSummaryBoth),
+        (l) => find.text(l.documentsSummaryPassportAttachments(1)),
+      ),
+      'D.14 Profile row, three attachments': (
+        ProfileSignOutPage,
+        (l) => find.text(l.documentsSummaryPassportAttachments(3)),
       ),
       'D.14 Profile row, nothing uploaded': (
         ProfileSignOutPage,
@@ -164,6 +188,10 @@ void documentsPreviewTests(DevAppHarness harness) {
         DocumentsPage,
         // Exact: the row behind says "Uploading… 62%".
         (l) => find.text(l.documentsUploading),
+      ),
+      'D.2 Choose a type, attachment limit': (
+        DocumentsPage,
+        (l) => find.text(l.documentsAttachmentLimitNote(10)),
       ),
       'D.3 Choose a source, passport': (
         DocumentsPage,
@@ -202,10 +230,6 @@ void documentsPreviewTests(DevAppHarness harness) {
         DocumentsPage,
         (l) => find.text(l.documentsReplacePassportTitle),
       ),
-      'D.9 Replace your attachment?': (
-        DocumentsPage,
-        (l) => find.text(l.documentsReplaceAttachmentTitle),
-      ),
       'D.15 Preview, image': (
         DocumentPreviewPage,
         (_) => find.byType(ImagePreviewView),
@@ -218,7 +242,7 @@ void documentsPreviewTests(DevAppHarness harness) {
         DocumentPreviewPage,
         (_) => find.byType(ImagePreviewView),
       ),
-      'D.15 Preview, opened by a link': (
+      'D.15 Preview, an attachment among several': (
         DocumentPreviewPage,
         (_) => find.byType(ImagePreviewView),
       ),
@@ -411,25 +435,10 @@ void documentsPreviewTests(DevAppHarness harness) {
       }
     });
 
-    testWidgets('a preview opened by a link has no Replace and no trash, one '
-        'the list pushed has both, enabled', (tester) async {
+    testWidgets('a passport preview has Replace and an enabled trash', (
+      tester,
+    ) async {
       await open(tester, AppLanguage.en);
-      await openEntry(tester, 'D.15 Preview, opened by a link');
-      expect(
-        tester
-            .widget<DocumentPreviewBar>(find.byType(DocumentPreviewBar))
-            .onDelete,
-        isNull,
-      );
-      expect(
-        tester
-            .widget<DocumentPreviewFooter>(find.byType(DocumentPreviewFooter))
-            .onReplace,
-        isNull,
-      );
-
-      await systemBack(tester);
-      await settlePreview(tester, animates: false);
       await openEntry(tester, 'D.15 Preview, image');
       final bar = tester.widget<DocumentPreviewBar>(
         find.byType(DocumentPreviewBar),
@@ -441,6 +450,45 @@ void documentsPreviewTests(DevAppHarness harness) {
       );
       expect(footer.onReplace, isNotNull);
       expect(footer.replaceEnabled, isTrue);
+    });
+
+    testWidgets('an attachment preview, found by its id among several, has '
+        'the trash and no Replace', (tester) async {
+      await open(tester, AppLanguage.en);
+      await openEntry(tester, 'D.15 Preview, an attachment among several');
+      final bar = tester.widget<DocumentPreviewBar>(
+        find.byType(DocumentPreviewBar),
+      );
+      // The second of the three files, not the first.
+      expect(bar.name, 'diploma-sample.png');
+      expect(bar.typeLabel, _en.documentsAttachment);
+      expect(bar.onDelete, isNotNull);
+      expect(bar.canDelete, isTrue);
+      expect(
+        tester
+            .widget<DocumentPreviewFooter>(find.byType(DocumentPreviewFooter))
+            .onReplace,
+        isNull,
+      );
+    });
+
+    testWidgets('a PDF attachment preview has no Replace either', (
+      tester,
+    ) async {
+      await open(tester, AppLanguage.en);
+      await openEntry(tester, 'D.16 Preview, PDF');
+      expect(
+        tester
+            .widget<DocumentPreviewFooter>(find.byType(DocumentPreviewFooter))
+            .onReplace,
+        isNull,
+      );
+      expect(
+        tester
+            .widget<DocumentPreviewBar>(find.byType(DocumentPreviewBar))
+            .canDelete,
+        isTrue,
+      );
     });
 
     testWidgets('while the replacement uploads the preview has no Replace and '
@@ -527,6 +575,124 @@ void documentsPreviewTests(DevAppHarness harness) {
       expect(find.text(_en.documentsAddPassportTitle), findsOneWidget);
     });
 
+    testWidgets('a stored attachment row opens its own preview, with no '
+        'Replace', (tester) async {
+      await open(tester, AppLanguage.en);
+      await openEntry(tester, 'D.1 Three attachments');
+
+      // The rows are the passport, then the three attachments in order.
+      await tester.tap(find.byType(AppFileRow).at(3));
+      await tester.pumpAndSettle();
+      expect(find.byType(DocumentPreviewPage), findsOneWidget);
+      expect(
+        tester.widget<DocumentPreviewBar>(find.byType(DocumentPreviewBar)).name,
+        'reference-letter-sample.pdf',
+      );
+      expect(find.text(_en.documentsReplace), findsNothing);
+    });
+
+    // The group headers' counters: "1 of 1" and "{n} files".
+    testWidgets('D.1 shows each group with its counter', (tester) async {
+      await open(tester, AppLanguage.en);
+      for (final (title, counters, rows) in <(String, List<String>, int)>[
+        ('D.1 My documents', ['1 of 1', '1 file'], 2),
+        ('D.1 Three attachments', ['1 of 1', '3 files'], 4),
+        ('D.1 Ten attachments', ['1 of 1', '10 files'], 11),
+        ('D.1 Only attachments', ['3 files'], 3),
+        ('D.1 Only a passport', ['1 of 1'], 1),
+      ]) {
+        await openEntry(tester, title);
+        for (final counter in counters) {
+          expect(find.text(counter), findsOneWidget, reason: title);
+        }
+        expect(find.byType(DocumentGroup), findsNWidgets(counters.length));
+        expect(find.byType(AppFileRow), findsNWidgets(rows), reason: title);
+        await tapBack(tester);
+      }
+    });
+
+    testWidgets('D.4: attachments upload next to the stored ones, and the '
+        'passport is not blocked', (tester) async {
+      await open(tester, AppLanguage.en);
+      await openEntry(tester, 'D.4 Attachments uploading next to listed files');
+      expect(find.byType(UploadRow), findsNWidgets(2));
+      // Three stored attachments, the passport, and two upload rows.
+      expect(find.byType(AppFileRow), findsNWidgets(6));
+      // The stored rows' trash stays enabled: an attachment upload adds a
+      // file and touches none that is stored.
+      expect(disabledTrash(), findsNothing);
+    });
+
+    testWidgets('D.2: at ten attachments the Attachment row is disabled with '
+        'its note, and the Passport row works', (tester) async {
+      await open(tester, AppLanguage.en);
+      await openEntry(tester, 'D.2 Choose a type, attachment limit');
+      expect(find.text(_en.documentsAttachmentLimitNote(10)), findsOneWidget);
+      // Tapping a disabled row does nothing; the sheet stays.
+      await tester.tap(
+        find.textContaining(_en.documentsAttachmentLimitNote(10)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(_en.documentsPickTypeTitle), findsOneWidget);
+      expect(find.text(_en.documentsAddAttachmentTitle), findsNothing);
+      // The passport is a replacement, which D.9 confirms first.
+      await tester.tap(find.textContaining(_en.documentsPassportHint));
+      await tester.pumpAndSettle();
+      expect(find.text(_en.documentsReplacePassportTitle), findsOneWidget);
+    });
+
+    testWidgets('D.2 below the limit has no limit note', (tester) async {
+      await open(tester, AppLanguage.en);
+      await openEntry(tester, 'D.2 Choose a type');
+      expect(find.text(_en.documentsAttachmentLimitNote(10)), findsNothing);
+      expect(find.text(_en.documentsAttachmentHint), findsOneWidget);
+    });
+
+    testWidgets('D.5: the limit reason has the X and no Try again', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, AppLanguage.en);
+      await openEntry(tester, 'D.5 Upload failed, attachment limit');
+      expect(find.text(_en.documentsFailedAttachmentLimit(10)), findsOneWidget);
+      expect(find.text(_en.documentsRetry), findsNothing);
+      // Ten stored rows push the failed one below the fold.
+      await tester.ensureVisible(find.byType(UploadRow));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.bySemanticsLabel(
+          _en.documentsCloseFailedLabel('transcript-sample.pdf'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(UploadRow), findsNothing);
+      semantics.dispose();
+    });
+
+    testWidgets('D.14: each summary says what is there or missing', (
+      tester,
+    ) async {
+      await open(tester, AppLanguage.en);
+      for (final (title, text) in [
+        (
+          'D.14 Profile row, one attachment',
+          _en.documentsSummaryPassportAttachments(1),
+        ),
+        (
+          'D.14 Profile row, three attachments',
+          _en.documentsSummaryPassportAttachments(3),
+        ),
+        ('D.14 Profile row, nothing uploaded', _en.documentsSummaryNone),
+        ('D.14 Profile row, no passport', _en.documentsSummaryNoPassport),
+        ('D.14 Profile row, no attachment', _en.documentsSummaryNoAttachment),
+      ]) {
+        await openEntry(tester, title);
+        expect(find.text(text), findsOneWidget, reason: title);
+        await systemBack(tester);
+        await settlePreview(tester, animates: false);
+      }
+    });
+
     testWidgets('D.8: Delete takes the file out of the list', (tester) async {
       final semantics = tester.ensureSemantics();
       await open(tester, AppLanguage.en);
@@ -581,17 +747,12 @@ void documentsPreviewTests(DevAppHarness harness) {
       expect(find.byType(UploadRow), findsOneWidget);
     });
 
-    testWidgets("D.9: Keep the current one ends the flow, and D.9's "
-        'attachment wording names the file', (tester) async {
+    testWidgets('D.9: Keep the current one ends the flow', (tester) async {
       await open(tester, AppLanguage.en);
-      await openEntry(tester, 'D.9 Replace your attachment?');
-      expect(
-        find.textContaining('certificate-sample.pdf', findRichText: true),
-        findsWidgets,
-      );
+      await openEntry(tester, 'D.9 Replace your passport?');
       await tester.tap(find.text(_en.documentsKeepCurrent));
       await tester.pumpAndSettle();
-      expect(find.text(_en.documentsAddAttachmentTitle), findsNothing);
+      expect(find.text(_en.documentsAddPassportTitle), findsNothing);
       expect(find.byType(UploadRow), findsNothing);
     });
 
@@ -637,7 +798,7 @@ void documentsPreviewTests(DevAppHarness harness) {
     testWidgets("D.14: the row opens D.1, and Sign out leaves the app's "
         'session alone', (tester) async {
       await open(tester, AppLanguage.en);
-      await openEntry(tester, 'D.14 Profile row, both uploaded');
+      await openEntry(tester, 'D.14 Profile row, one attachment');
 
       await tester.tap(find.textContaining(_en.profileSignOut));
       await tester.pumpAndSettle();

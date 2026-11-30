@@ -1,29 +1,47 @@
+import 'package:apply_uni_app/features/documents/domain/entities/stored_document.dart';
 import 'package:flutter/foundation.dart';
 
-/// What the list that pushed a document's preview tells it, passed as the
-/// route's `extra` (spec 007 US6, US7).
+/// What the list that pushed a file's preview tells it, passed as the
+/// route's `extra` (spec 007 US6, US7; research R13).
 ///
-/// Only a preview pushed from My documents has options: it knows whether the
-/// slot's replacement is uploading. A preview opened cold, from a link, has
-/// none, and so has neither Replace nor a trash button: the page cannot know
-/// about uploads, and Replace answers the list under it, which a cold link
-/// doesn't have.
+/// The list knows two things the preview can't read for itself: the file it
+/// was tapped on, which saves the lookup, and whether a passport replacement
+/// is uploading, which makes the passport's trash and Replace unavailable.
+/// A preview opened from a link has no options: it finds the file by its id
+/// and, knowing of no upload, treats the passport as idle. The route also
+/// accepts a bare [StoredDocument] as `extra`, meaning the same with no
+/// replacement running.
+///
+/// An attachment's preview never depends on uploads: they add files and
+/// touch none that is stored.
 @immutable
 class DocumentPreviewOptions {
-  /// Creates the options; [slotIdle] is false while a file is uploading to
-  /// the slot.
-  const DocumentPreviewOptions({required this.slotIdle});
+  /// Creates the options.
+  const DocumentPreviewOptions({
+    this.document,
+    this.passportReplacing = false,
+  });
 
-  /// Whether no upload is running for the slot (a failed or cancelled one
-  /// doesn't count). While one is, Replace is left out (the store would
-  /// refuse a second file with no word to the student) and the trash is
-  /// drawn disabled (a replacement is on its way).
-  final bool slotIdle;
+  /// The file as the list knows it, or null when it is not known.
+  final StoredDocument? document;
+
+  /// Whether a passport replacement is uploading. While it is, the passport's
+  /// preview has no Replace (the store would refuse a second file with no
+  /// word to the student) and its trash is drawn disabled.
+  final bool passportReplacing;
 
   @override
   bool operator ==(Object other) =>
-      other is DocumentPreviewOptions && other.slotIdle == slotIdle;
+      other is DocumentPreviewOptions &&
+      other.document == document &&
+      other.passportReplacing == passportReplacing;
 
   @override
-  int get hashCode => slotIdle.hashCode;
+  int get hashCode => Object.hash(document, passportReplacing);
+
+  // The document's name is the student's personal data (FR-030).
+  @override
+  String toString() =>
+      'DocumentPreviewOptions(passportReplacing: '
+      '$passportReplacing)';
 }

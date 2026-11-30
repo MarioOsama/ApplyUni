@@ -27,7 +27,9 @@ StoredDocument _doc({
   DateTime? uploadedOn,
   DocumentType type = DocumentType.attachment,
   bool noDate = false,
+  int? id,
 }) => StoredDocument(
+  id: id ?? (type == DocumentType.passport ? 1 : 2),
   type: type,
   fileName: name,
   kind: kind,
@@ -58,26 +60,28 @@ Finder get _disabledTrash => find.byWidgetPredicate(
       widget.onPressed == null,
 );
 
-/// A group with the upload callbacks recorded in [calls] as "cancel:passport"
-/// and so on.
+/// A group with the upload callbacks recorded in [calls] as "cancel:1" (the
+/// job's id) and so on.
 Widget _group({
   required DocumentType type,
   StoredDocument? document,
   UploadJob? job,
-  ValueChanged<DocumentType>? onOpen,
-  ValueChanged<DocumentType>? onDelete,
+  List<UploadJob> jobs = const [],
+  ValueChanged<StoredDocument>? onOpen,
+  ValueChanged<StoredDocument>? onDelete,
   List<String>? calls,
   bool offline = false,
+  List<StoredDocument> documents = const [],
 }) => DocumentGroup(
   type: type,
-  document: document,
-  job: job,
+  documents: [?document, ...documents],
+  jobs: [?job, ...jobs],
   onOpen: onOpen,
   onDelete: onDelete,
   offline: offline,
-  onCancelUpload: (type) => calls?.add('cancel:${type.name}'),
-  onRetryUpload: (type) => calls?.add('retry:${type.name}'),
-  onDismissUpload: (type) => calls?.add('dismiss:${type.name}'),
+  onCancelUpload: (id) => calls?.add('cancel:$id'),
+  onRetryUpload: (id) => calls?.add('retry:$id'),
+  onDismissUpload: (id) => calls?.add('dismiss:$id'),
 );
 
 UploadJob _job(
@@ -85,7 +89,14 @@ UploadJob _job(
   String name = 'new-transcript.pdf',
   double? progress,
   DocumentType type = DocumentType.attachment,
-}) => UploadJob(type: type, fileName: name, state: state, progress: progress);
+  int id = 1,
+}) => UploadJob(
+  id: id,
+  type: type,
+  fileName: name,
+  state: state,
+  progress: progress,
+);
 
 void main() {
   group('PTS: a 120-character name at 360 x 640 @1.3', () {
@@ -149,7 +160,8 @@ void main() {
         (DocumentType.passport, (AppLocalizations l) => l.documentsPassport),
         (
           DocumentType.attachment,
-          (AppLocalizations l) => l.documentsAttachment,
+          // The group says "Attachments"; "Attachment" is the type's name.
+          (AppLocalizations l) => l.documentsAttachmentsGroup,
         ),
       ]) {
         await forEachLayout(
@@ -161,11 +173,7 @@ void main() {
           ),
           (layout) {
             expect(find.text(label(_l10n(layout))), findsOneWidget);
-            // One file per slot: no counter, no size.
-            expect(
-              find.textContaining(RegExp(r'\d+ (of|files)')),
-              findsNothing,
-            );
+            // The counter is on the header, never a size on the row.
             expect(find.textContaining('MB'), findsNothing);
             expect(find.byType(AppFileRow), findsOneWidget);
           },
@@ -244,13 +252,14 @@ void main() {
           document: _doc(name: 'scan', kind: FileKind.unknown, noDate: true),
         ),
         (layout) {
-          // The label, the name, and nothing else.
+          // The label, its counter, the name, and nothing else.
           final texts = tester
               .widgetList<Text>(find.byType(Text))
               .map((text) => text.data)
               .toList();
           expect(texts, [
             _l10n(layout).documentsPassport,
+            _l10n(layout).documentsGroupCountOf(1, 1),
             ltr('scan'),
           ]);
         },
@@ -291,13 +300,14 @@ void main() {
     testWidgets('trash is drawn disabled offline, and takes no taps', (
       tester,
     ) async {
-      final deleted = <DocumentType>[];
-      final opened = <DocumentType>[];
+      final deleted = <StoredDocument>[];
+      final opened = <StoredDocument>[];
+      final document = _doc();
       await forEachLayout(
         tester,
         (context) => _group(
           type: DocumentType.attachment,
-          document: _doc(),
+          document: document,
           onOpen: opened.add,
           onDelete: deleted.add,
           offline: true,
@@ -311,47 +321,94 @@ void main() {
           expect(opened, isEmpty);
           // The row itself still opens offline.
           await tester.tap(find.byType(AppFileRow));
-          expect(opened, [DocumentType.attachment]);
+          expect(opened, [document]);
           opened.clear();
         },
       );
     });
 
-    testWidgets('trash calls onDelete with the type', (tester) async {
-      final deleted = <DocumentType>[];
+    testWidgets('trash calls onDelete with the file', (tester) async {
+      final deleted = <StoredDocument>[];
+      final passport = _doc(type: DocumentType.passport);
       await forEachLayout(
         tester,
         (context) => _group(
           type: DocumentType.passport,
-          document: _doc(type: DocumentType.passport),
+          document: passport,
           onOpen: (_) {},
           onDelete: deleted.add,
         ),
         (layout) async {
           expect(_disabledTrash, findsNothing);
           await tester.tap(_trash);
-          expect(deleted, [DocumentType.passport]);
+          expect(deleted, [passport]);
           deleted.clear();
         },
       );
     });
 
-    testWidgets('a tap on the row calls onOpen with the type', (tester) async {
-      final opened = <DocumentType>[];
+    testWidgets('several attachments: one row and one trash each, and the '
+        'trash of the second deletes the second', (tester) async {
+      final deleted = <StoredDocument>[];
+      final first = _doc(name: 'first.pdf', id: 11);
+      final second = _doc(name: 'second.pdf', id: 12);
+      await pumpComponent(
+        tester,
+        (context) => DocumentGroup(
+          type: DocumentType.attachment,
+          documents: [first, second],
+          onOpen: (_) {},
+          onDelete: deleted.add,
+          onCancelUpload: (_) {},
+          onRetryUpload: (_) {},
+          onDismissUpload: (_) {},
+        ),
+      );
+
+      expect(_trash, findsNWidgets(2));
+      await tester.tap(_trash.last);
+      expect(deleted, [second]);
+    });
+
+    testWidgets('a tap on the row calls onOpen with that file', (tester) async {
+      final opened = <StoredDocument>[];
+      final passport = _doc(type: DocumentType.passport);
       await forEachLayout(
         tester,
         (context) => _group(
           type: DocumentType.passport,
-          document: _doc(type: DocumentType.passport),
+          document: passport,
           onOpen: opened.add,
           onDelete: (_) {},
         ),
         (layout) async {
           await tester.tap(find.text(ltr('high-school-transcript.pdf')));
-          expect(opened, [DocumentType.passport]);
+          expect(opened, [passport]);
           opened.clear();
         },
       );
+    });
+
+    testWidgets('several attachments: a tap opens the file tapped', (
+      tester,
+    ) async {
+      final opened = <StoredDocument>[];
+      final files = [
+        _doc(name: 'first.pdf', id: 11),
+        _doc(name: 'second.pdf', id: 12),
+        _doc(name: 'third.pdf', id: 13),
+      ];
+      await pumpComponent(
+        tester,
+        (context) => _group(
+          type: DocumentType.attachment,
+          documents: files,
+          onOpen: opened.add,
+        ),
+      );
+      await tester.tap(find.text(ltr('second.pdf')));
+      await tester.tap(find.text(ltr('third.pdf')));
+      expect(opened, [files[1], files[2]]);
     });
 
     testWidgets('with no onOpen the row is not tappable', (tester) async {
@@ -367,6 +424,120 @@ void main() {
           expect(row.onTap, isNull);
           expect(row.semanticLabel, isNull);
         },
+      );
+    });
+  });
+
+  group('the header', () {
+    testWidgets('the passport counts "1 of 1", the attachments "{n} files"', (
+      tester,
+    ) async {
+      for (final (type, count) in [
+        (DocumentType.passport, 1),
+        (DocumentType.attachment, 1),
+        (DocumentType.attachment, 2),
+        (DocumentType.attachment, 10),
+      ]) {
+        await forEachLayout(
+          tester,
+          // Ten rows are taller than the small screen: the page scrolls.
+          (context) => SingleChildScrollView(
+            child: _group(
+              type: type,
+              documents: [
+                for (var i = 0; i < count; i++)
+                  _doc(type: type, name: 'file-$i.pdf', id: 100 + i),
+              ],
+            ),
+          ),
+          (layout) {
+            final l10n = _l10n(layout);
+            expect(
+              find.text(switch (type) {
+                DocumentType.passport => l10n.documentsGroupCountOf(1, 1),
+                DocumentType.attachment => l10n.documentsFilesCount(count),
+              }),
+              findsOneWidget,
+              reason: '$type $count ${layout.locale}',
+            );
+            expect(find.byType(AppFileRow), findsNWidgets(count));
+          },
+        );
+      }
+    });
+
+    testWidgets('the English counters read as the frame draws them', (
+      tester,
+    ) async {
+      await pumpComponent(
+        tester,
+        (context) => _group(
+          type: DocumentType.passport,
+          document: _doc(type: DocumentType.passport),
+        ),
+      );
+      expect(find.text('1 of 1'), findsOneWidget);
+      await pumpComponent(
+        tester,
+        (context) => _group(
+          type: DocumentType.attachment,
+          documents: [_doc(id: 3), _doc(id: 4)],
+        ),
+      );
+      expect(find.text('2 files'), findsOneWidget);
+      expect(find.text('Attachments'), findsOneWidget);
+      await pumpComponent(
+        tester,
+        (context) => _group(
+          type: DocumentType.attachment,
+          document: _doc(id: 3),
+        ),
+      );
+      expect(find.text('1 file'), findsOneWidget);
+    });
+
+    testWidgets('no counter while the group holds only an upload', (
+      tester,
+    ) async {
+      await forEachLayout(
+        tester,
+        (context) => _group(
+          type: DocumentType.attachment,
+          job: _job(const UploadJobUploading(), progress: 0.4),
+        ),
+        (layout) {
+          expect(
+            find.textContaining(RegExp(r'\d+ (of|files?)')),
+            findsNothing,
+          );
+          expect(find.text(_l10n(layout).documentsAttachmentsGroup), findsOne);
+        },
+        animated: true,
+      );
+    });
+
+    testWidgets('PTS: ten files and uploads fit at 360 x 640 @1.3, the '
+        'header too, with 120-character names', (tester) async {
+      await forEachLayout(
+        tester,
+        (context) => SingleChildScrollView(
+          child: _group(
+            type: DocumentType.attachment,
+            documents: [
+              for (var i = 0; i < 10; i++)
+                _doc(name: '${'y' * 100}-$i.pdf', id: 200 + i),
+            ],
+            jobs: [_job(const UploadJobUploading(), name: _longName, id: 3)],
+            onOpen: (_) {},
+            onDelete: (_) {},
+          ),
+        ),
+        (layout) {
+          expectNoOverflow(tester);
+          expect(find.text(_l10n(layout).documentsFilesCount(10)), findsOne);
+        },
+        layouts: _smallest,
+        animated: true,
       );
     });
   });
@@ -437,7 +608,7 @@ void main() {
           final l10n = _l10n(layout);
           expectNoOverflow(tester);
           expect(find.byType(UploadRow), findsOneWidget);
-          expect(find.text(l10n.documentsAttachment), findsOneWidget);
+          expect(find.text(l10n.documentsAttachmentsGroup), findsOneWidget);
           expect(find.text(ltr('new-transcript.pdf')), findsOneWidget);
           expect(
             find.text(
@@ -485,7 +656,7 @@ void main() {
     });
 
     testWidgets('a failed upload: the reason, Retry and the close button '
-        'call back with the type', (tester) async {
+        'call back with the job id', (tester) async {
       final calls = <String>[];
       await forEachLayout(
         tester,
@@ -503,7 +674,7 @@ void main() {
           expect(find.text(l10n.documentsFailedNetwork), findsOneWidget);
           await tester.tap(find.text(l10n.documentsRetry));
           await tester.tap(find.byIcon(AppIcons.x));
-          expect(calls, ['retry:passport', 'dismiss:passport']);
+          expect(calls, ['retry:1', 'dismiss:1']);
           calls.clear();
         },
       );
@@ -522,7 +693,49 @@ void main() {
         ),
         (layout) async {
           await tester.tap(find.byIcon(AppIcons.x));
-          expect(calls, ['cancel:attachment']);
+          expect(calls, ['cancel:1']);
+          calls.clear();
+        },
+        animated: true,
+      );
+    });
+
+    testWidgets('several attachment uploads: a row each, after the stored '
+        'files, and each button calls back with its own job id', (
+      tester,
+    ) async {
+      final calls = <String>[];
+      await forEachLayout(
+        tester,
+        (context) => _group(
+          type: DocumentType.attachment,
+          document: _doc(),
+          jobs: [
+            _job(const UploadJobUploading(), id: 4, name: 'a.pdf'),
+            _job(
+              const UploadJobFailed(UploadFailure.network),
+              id: 5,
+              name: 'b.pdf',
+            ),
+            _job(const UploadJobUploading(), id: 6, name: 'c.pdf'),
+          ],
+          calls: calls,
+        ),
+        (layout) async {
+          expectNoOverflow(tester);
+          expect(find.byType(UploadRow), findsNWidgets(3));
+          expect(find.byType(AppFileRow), findsNWidgets(4));
+          final stored = tester.getTopLeft(
+            find.text(ltr('high-school-transcript.pdf')),
+          );
+          final first = tester.getTopLeft(find.text(ltr('a.pdf')));
+          final last = tester.getTopLeft(find.text(ltr('c.pdf')));
+          expect(first.dy, greaterThan(stored.dy));
+          expect(last.dy, greaterThan(first.dy));
+
+          await tester.tap(find.text(_l10n(layout).documentsRetry));
+          await tester.tap(find.byIcon(AppIcons.x).at(2));
+          expect(calls, ['retry:5', 'cancel:6']);
           calls.clear();
         },
         animated: true,

@@ -1,7 +1,6 @@
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/route_access.dart';
-import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -286,17 +285,12 @@ void main() {
       expect(AppRoutes.documentsPath, '/documents');
     });
 
-    test('a preview is /documents/<type> in lower case', () {
+    test('a preview is /documents/<file id>', () {
       expect(AppRoutes.documentPreview, 'documentPreview');
-      expect(
-        AppRoutes.documentPreviewPath(DocumentType.passport),
-        '/documents/passport',
-      );
-      expect(
-        AppRoutes.documentPreviewPath(DocumentType.attachment),
-        '/documents/attachment',
-      );
-      expect(AppRoutes.documentPreviewPattern, '/documents/:type');
+      expect(AppRoutes.documentPreviewPath(18), '/documents/18');
+      expect(AppRoutes.documentPreviewPath(1), '/documents/1');
+      expect(AppRoutes.documentPreviewPattern, '/documents/:id');
+      expect(AppRoutes.documentIdParam, 'id');
     });
 
     test('the route names are unique and new', () {
@@ -313,8 +307,8 @@ void main() {
       for (final path in [
         AppRoutes.applicationDetailsPath(25),
         AppRoutes.documentsPath,
-        AppRoutes.documentPreviewPath(DocumentType.passport),
-        AppRoutes.documentPreviewPath(DocumentType.attachment),
+        AppRoutes.documentPreviewPath(1),
+        AppRoutes.documentPreviewPath(18),
       ]) {
         expect(accessOf(path), RouteAccess.accountOnly, reason: path);
       }

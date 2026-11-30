@@ -2,20 +2,24 @@ import 'package:apply_uni_app/features/documents/domain/entities/document_type.d
 import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
 import 'package:equatable/equatable.dart';
 
-/// One filled slot: a document the student has uploaded (spec 007,
-/// data-model §2.1).
+/// One file the student has uploaded (spec 007, data-model §2.1).
 ///
-/// It holds no size and no storage id.
+/// It holds no size and no storage id (`driveId`); [id] is the server's file
+/// id, which delete, download and the preview route use.
 class StoredDocument extends Equatable {
   /// Creates a [StoredDocument].
   const StoredDocument({
+    required this.id,
     required this.type,
     required this.fileName,
     required this.kind,
     this.uploadedOn,
   });
 
-  /// The slot it fills.
+  /// The server's id of this file. A passport replaced in place keeps its id.
+  final int id;
+
+  /// The type it was uploaded as.
   final DocumentType type;
 
   /// The file's name as the student uploaded it.
@@ -29,7 +33,7 @@ class StoredDocument extends Equatable {
   final DateTime? uploadedOn;
 
   @override
-  List<Object?> get props => [type, fileName, kind, uploadedOn];
+  List<Object?> get props => [id, type, fileName, kind, uploadedOn];
 
   // The file name is the student's personal data (FR-030).
   @override

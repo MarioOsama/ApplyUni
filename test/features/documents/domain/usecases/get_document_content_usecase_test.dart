@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_content.dart';
-import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
 import 'package:apply_uni_app/features/documents/domain/repositories/documents_repository.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/get_document_content_usecase.dart';
@@ -21,28 +20,43 @@ void main() {
     useCase = GetDocumentContentUseCase(repository);
   });
 
-  test('asks the repository for the slot and returns its content', () async {
-    final content = DocumentContent(
-      kind: FileKind.png,
-      bytes: Uint8List.fromList([1, 2, 3]),
-    );
+  test(
+    'asks the repository for the file by id and returns its content',
+    () async {
+      final content = DocumentContent(
+        kind: FileKind.png,
+        bytes: Uint8List.fromList([1, 2, 3]),
+      );
+      when(
+        () => repository.fetchContent(21),
+      ).thenAnswer((_) async => Right(content));
+
+      final result = await useCase(21);
+
+      expect(result, Right<Failure, DocumentContent>(content));
+      verify(() => repository.fetchContent(21)).called(1);
+      verifyNoMoreInteractions(repository);
+    },
+  );
+
+  test('a 404 comes back as the server failure it is', () async {
     when(
-      () => repository.fetchContent(DocumentType.attachment),
-    ).thenAnswer((_) async => Right(content));
+      () => repository.fetchContent(9),
+    ).thenAnswer((_) async => const Left(Failure.server(statusCode: 404)));
 
-    final result = await useCase(DocumentType.attachment);
-
-    expect(result, Right<Failure, DocumentContent>(content));
-    verify(() => repository.fetchContent(DocumentType.attachment)).called(1);
+    expect(
+      await useCase(9),
+      const Left<Failure, DocumentContent>(Failure.server(statusCode: 404)),
+    );
   });
 
   test('returns the failure as it is', () async {
     when(
-      () => repository.fetchContent(DocumentType.passport),
+      () => repository.fetchContent(18),
     ).thenAnswer((_) async => const Left(Failure.network()));
 
     expect(
-      await useCase(DocumentType.passport),
+      await useCase(18),
       const Left<Failure, DocumentContent>(Failure.network()),
     );
   });

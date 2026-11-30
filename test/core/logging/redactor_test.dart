@@ -638,7 +638,7 @@ void main() {
 
     // The names and ids planted in the fixtures.
     const planted = [
-      'certificate-specimen.png',
+      'transcript-specimen.pdf',
       'passport-specimen.jpg',
       'FAKE-DRIVE-ID-01',
       'FAKE-DRIVE-ID-02',
@@ -684,8 +684,8 @@ void main() {
       final documents =
           (result! as Map<Object?, Object?>)['documents']! as List<Object?>;
       final first = documents.first! as Map<Object?, Object?>;
-      expect(first['fileName'], redacted);
-      expect(first['driveId'], redacted);
+      // `files` holds the names, so the whole list is masked.
+      expect(first['files'], redacted);
       // What stays readable is what helps debugging.
       expect(first['type'], 'Attachment');
       expect(first['uploaded'], true);
@@ -696,6 +696,54 @@ void main() {
 
       expectNonePlanted(result);
       expect((result! as Map<Object?, Object?>)['type'], 'Passport');
+    });
+
+    test('a driveId inside a file object is masked, the id stays', () {
+      final result =
+          redactor.redact({
+                'id': 18,
+                'fileName': 'passport-specimen.jpg',
+                'driveId': 'FAKE-DRIVE-ID-01',
+              })!
+              as Map<Object?, Object?>;
+
+      expect(result['id'], 18);
+      expect(result['fileName'], redacted);
+      expect(result['driveId'], redacted);
+    });
+
+    test('a Content-Disposition header is masked whatever its case', () {
+      const value =
+          "attachment; filename=Jane Roe; filename*=UTF-8''Jane%20Roe";
+      final result =
+          redactor.redact({
+                'content-disposition': value,
+                'Content-Disposition': [value],
+                'content-type': 'application/pdf',
+              })!
+              as Map<Object?, Object?>;
+
+      expect(result['content-disposition'], redacted);
+      expect(result['Content-Disposition'], redacted);
+      expect(result['content-type'], 'application/pdf');
+    });
+
+    test('Content-Disposition in free text keeps no file name, whatever its '
+        'ending', () {
+      const full =
+          'Content-Disposition: attachment; filename=Jane Roe; '
+          "filename*=UTF-8''Jane%20Roe";
+      for (final text in [
+        full,
+        'content-disposition=attachment; filename=scan.xyz',
+        "filename*=UTF-8''passport%20Jane",
+        'filename=Jane Roe passport',
+      ]) {
+        final result = redactor.redactText(text);
+        expect(result, isNot(contains('Jane')), reason: text);
+        expect(result, isNot(contains('scan.xyz')), reason: text);
+        expect(result, contains(redacted), reason: text);
+      }
     });
 
     test('the same bodies as text keep no file name and no drive id', () {

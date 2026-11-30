@@ -28,7 +28,8 @@ void main() {
       expect(ApiEndpoints.application(42), '/api/Application/42');
       expect(ApiEndpoints.documentsUpload, '/api/Documents/upload');
       expect(ApiEndpoints.documentsMine, '/api/Documents/mine');
-      expect(ApiEndpoints.documentsFile, '/api/Documents/file');
+      expect(ApiEndpoints.documentsFile(21), '/api/Documents/file/21');
+      expect(ApiEndpoints.documentsDelete(14), '/api/Documents/14');
       expect(
         ApiEndpoints.notificationsList,
         '/api/Notifications/GetNotifications',
@@ -83,7 +84,8 @@ void main() {
       expect(ApiEndpoints.isPublic(ApiEndpoints.application(42)), isFalse);
       expect(ApiEndpoints.isPublic(ApiEndpoints.documentsUpload), isFalse);
       expect(ApiEndpoints.isPublic(ApiEndpoints.documentsMine), isFalse);
-      expect(ApiEndpoints.isPublic(ApiEndpoints.documentsFile), isFalse);
+      expect(ApiEndpoints.isPublic(ApiEndpoints.documentsFile(21)), isFalse);
+      expect(ApiEndpoints.isPublic(ApiEndpoints.documentsDelete(14)), isFalse);
       // The wishlist needs a session (spec 006, research R1).
       expect(ApiEndpoints.isPublic(ApiEndpoints.wishlist), isFalse);
       expect(

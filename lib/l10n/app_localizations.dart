@@ -2756,11 +2756,47 @@ abstract class AppLocalizations {
   /// **'Passport'**
   String get documentsPassport;
 
-  /// Name of the attachment document type: group label on My documents (D.1), choice in the type sheet (D.2), type in the preview (D.16). One file only, so it is singular.
+  /// Name of the attachment document type (singular): choice in the type sheet (D.2), title word in the source sheet (D.3), type in the preview (D.16). The group label on My documents (D.1) is the plural 'Attachments'.
   ///
   /// In en, this message translates to:
   /// **'Attachment'**
   String get documentsAttachment;
+
+  /// Group label on My documents (D.1) over the student's attachments: certificates, transcripts and other supporting files. Plural, because the group can hold up to 10 files. The Passport group keeps the label 'Passport'; 'Attachment' (singular) is the name of the document type in the type sheet, the source sheet and the preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments'**
+  String get documentsAttachmentsGroup;
+
+  /// Counter beside the Attachments group's label on My documents (D.1): how many files the group holds. count is the number of files; keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file} other{{count} files}}'**
+  String documentsFilesCount(int count);
+
+  /// Counter beside the Passport group's label on My documents (D.1), for example '1 of 1': how many files the group holds out of the most it can hold. Keep {count} and {max} unchanged, they are shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max}'**
+  String documentsGroupCountOf(int count, int max);
+
+  /// Note under the Attachment choice in the type sheet (D.2) when the student already has the most attachments the server allows, so the choice is disabled. max is that number (10 today); keep {max} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'You can keep up to {max, plural, =1{1 attachment} other{{max} attachments}}. Delete one to add another.'**
+  String documentsAttachmentLimitNote(int max);
+
+  /// Message on a failed upload row (D.5) when the server refused an attachment because the student has the most attachments it allows, and a refreshed list confirms it. It has no Try again, because trying again would fail until a file is deleted. max is that number (10 today); keep {max} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have {max, plural, =1{1 attachment} other{{max} attachments}}. Delete one to add another.'**
+  String documentsFailedAttachmentLimit(int max);
+
+  /// Second line of the My documents row on Profile when the passport and at least one attachment are uploaded (D.14). count is the number of attachments; keep {count} unchanged, it is shown with Western digits (0-9) in every language. 'Passport' is the name of the passport document type.
+  ///
+  /// In en, this message translates to:
+  /// **'Passport · {count, plural, =1{1 attachment} other{{count} attachments}}'**
+  String documentsSummaryPassportAttachments(int count);
 
   /// Information note at the bottom of My documents (D.1). 15 MB is the largest file; photos are made smaller by the app. Keep 'PDF', 'JPG', 'PNG' and '15 MB' in Latin script.
   ///
@@ -2804,7 +2840,7 @@ abstract class AppLocalizations {
   /// **'Certificates, transcripts and any other supporting file.'**
   String get documentsAttachmentHint;
 
-  /// Shown under a type in the type sheet while that type is uploading (D.2), and in the document row while its file goes up (D.4).
+  /// Shown under the Passport choice in the type sheet while a passport is uploading (D.2), and in the document row while its file goes up (D.4).
   ///
   /// In en, this message translates to:
   /// **'Uploading…'**
@@ -2828,11 +2864,11 @@ abstract class AppLocalizations {
   /// **'PDF, JPG or PNG, up to 15 MB. Photos are made smaller automatically.'**
   String get documentsSourceHint;
 
-  /// Extra line in the source sheet when the type is Attachment (D.3), because only one attachment is kept. Keep 'PDF' in Latin script.
+  /// Extra line in the source sheet when the type is Attachment (D.3): one file is added at a time, and up to the server's maximum are kept. max is that number (10 today); keep {max} unchanged, it is shown with Western digits (0-9) in every language.
   ///
   /// In en, this message translates to:
-  /// **'One file. Several papers? Combine them into one PDF.'**
-  String get documentsAttachmentNote;
+  /// **'Add one file at a time. You can keep up to {max, plural, =1{1 attachment} other{{max} attachments}}.'**
+  String documentsAttachmentNote(int max);
 
   /// Option of the source sheet (D.3): opens the camera.
   ///
@@ -3044,18 +3080,6 @@ abstract class AppLocalizations {
   /// **'You can keep one passport. The new one replaces {name} once it’s uploaded.'**
   String documentsReplacePassportBody(String name);
 
-  /// Title of the same sheet when the type is Attachment (D.9, Attachment).
-  ///
-  /// In en, this message translates to:
-  /// **'Replace your attachment?'**
-  String get documentsReplaceAttachmentTitle;
-
-  /// Body of the same sheet when the type is Attachment (D.9, Attachment). name is the file's name, always shown left to right (the app isolates it inside a sentence); keep {name} unchanged.
-  ///
-  /// In en, this message translates to:
-  /// **'You can keep one attachment. The new one replaces {name} once it’s uploaded.'**
-  String documentsReplaceAttachmentBody(String name);
-
   /// Button of the replace sheet (D.9) and of the preview's footer (D.15): goes on to choose the new file.
   ///
   /// In en, this message translates to:
@@ -3110,22 +3134,16 @@ abstract class AppLocalizations {
   /// **'Try again'**
   String get documentsTryAgain;
 
-  /// Second line of the My documents row on Profile when both documents are uploaded (D.14). 'Passport' and 'Attachment' are the names of the two document types.
-  ///
-  /// In en, this message translates to:
-  /// **'Passport · Attachment'**
-  String get documentsSummaryBoth;
-
   /// Second line of the My documents row on Profile when only the passport is missing (D.14).
   ///
   /// In en, this message translates to:
   /// **'Passport missing'**
   String get documentsSummaryNoPassport;
 
-  /// Second line of the My documents row on Profile when only the attachment is missing (D.14).
+  /// Second line of the My documents row on Profile when the passport is uploaded and no attachment is (D.14).
   ///
   /// In en, this message translates to:
-  /// **'Attachment missing'**
+  /// **'No attachments'**
   String get documentsSummaryNoAttachment;
 
   /// Second line of the My documents row on Profile when neither document is uploaded (D.14).

@@ -2276,7 +2276,59 @@
   },
   "documentsAttachment": "Attachment",
   "@documentsAttachment": {
-    "description": "Name of the attachment document type: group label on My documents (D.1), choice in the type sheet (D.2), type in the preview (D.16). One file only, so it is singular."
+    "description": "Name of the attachment document type (singular): choice in the type sheet (D.2), title word in the source sheet (D.3), type in the preview (D.16). The group label on My documents (D.1) is the plural 'Attachments'."
+  },
+  "documentsAttachmentsGroup": "Attachments",
+  "@documentsAttachmentsGroup": {
+    "description": "Group label on My documents (D.1) over the student's attachments: certificates, transcripts and other supporting files. Plural, because the group can hold up to 10 files. The Passport group keeps the label 'Passport'; 'Attachment' (singular) is the name of the document type in the type sheet, the source sheet and the preview."
+  },
+  "documentsFilesCount": "{count, plural, =1{1 file} other{{count} files}}",
+  "@documentsFilesCount": {
+    "description": "Counter beside the Attachments group's label on My documents (D.1): how many files the group holds. count is the number of files; keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "documentsGroupCountOf": "{count} of {max}",
+  "@documentsGroupCountOf": {
+    "description": "Counter beside the Passport group's label on My documents (D.1), for example '1 of 1': how many files the group holds out of the most it can hold. Keep {count} and {max} unchanged, they are shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "documentsAttachmentLimitNote": "You can keep up to {max, plural, =1{1 attachment} other{{max} attachments}}. Delete one to add another.",
+  "@documentsAttachmentLimitNote": {
+    "description": "Note under the Attachment choice in the type sheet (D.2) when the student already has the most attachments the server allows, so the choice is disabled. max is that number (10 today); keep {max} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "documentsFailedAttachmentLimit": "You already have {max, plural, =1{1 attachment} other{{max} attachments}}. Delete one to add another.",
+  "@documentsFailedAttachmentLimit": {
+    "description": "Message on a failed upload row (D.5) when the server refused an attachment because the student has the most attachments it allows, and a refreshed list confirms it. It has no Try again, because trying again would fail until a file is deleted. max is that number (10 today); keep {max} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "documentsSummaryPassportAttachments": "Passport · {count, plural, =1{1 attachment} other{{count} attachments}}",
+  "@documentsSummaryPassportAttachments": {
+    "description": "Second line of the My documents row on Profile when the passport and at least one attachment are uploaded (D.14). count is the number of attachments; keep {count} unchanged, it is shown with Western digits (0-9) in every language. 'Passport' is the name of the passport document type.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "documentsPrivacyNote": "Only you and your counsellor see these. They go to the universities you apply to. PDF, JPG or PNG, up to 15 MB each.",
   "@documentsPrivacyNote": {
@@ -2316,7 +2368,7 @@
   },
   "documentsUploading": "Uploading…",
   "@documentsUploading": {
-    "description": "Shown under a type in the type sheet while that type is uploading (D.2), and in the document row while its file goes up (D.4)."
+    "description": "Shown under the Passport choice in the type sheet while a passport is uploading (D.2), and in the document row while its file goes up (D.4)."
   },
   "documentsAddPassportTitle": "Add your passport",
   "@documentsAddPassportTitle": {
@@ -2330,9 +2382,14 @@
   "@documentsSourceHint": {
     "description": "Line under the title of the source sheet (D.3). Keep 'PDF', 'JPG', 'PNG' and '15 MB' in Latin script."
   },
-  "documentsAttachmentNote": "One file. Several papers? Combine them into one PDF.",
+  "documentsAttachmentNote": "Add one file at a time. You can keep up to {max, plural, =1{1 attachment} other{{max} attachments}}.",
   "@documentsAttachmentNote": {
-    "description": "Extra line in the source sheet when the type is Attachment (D.3), because only one attachment is kept. Keep 'PDF' in Latin script."
+    "description": "Extra line in the source sheet when the type is Attachment (D.3): one file is added at a time, and up to the server's maximum are kept. max is that number (10 today); keep {max} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
   },
   "documentsSourceCamera": "Take a photo",
   "@documentsSourceCamera": {
@@ -2492,19 +2549,6 @@
       }
     }
   },
-  "documentsReplaceAttachmentTitle": "Replace your attachment?",
-  "@documentsReplaceAttachmentTitle": {
-    "description": "Title of the same sheet when the type is Attachment (D.9, Attachment)."
-  },
-  "documentsReplaceAttachmentBody": "You can keep one attachment. The new one replaces {name} once it’s uploaded.",
-  "@documentsReplaceAttachmentBody": {
-    "description": "Body of the same sheet when the type is Attachment (D.9, Attachment). name is the file's name, always shown left to right (the app isolates it inside a sentence); keep {name} unchanged.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "documentsReplace": "Replace",
   "@documentsReplace": {
     "description": "Button of the replace sheet (D.9) and of the preview's footer (D.15): goes on to choose the new file."
@@ -2541,17 +2585,13 @@
   "@documentsTryAgain": {
     "description": "Button that loads the documents again (D.12, D.13) or opens the preview again (D.18, D.19)."
   },
-  "documentsSummaryBoth": "Passport · Attachment",
-  "@documentsSummaryBoth": {
-    "description": "Second line of the My documents row on Profile when both documents are uploaded (D.14). 'Passport' and 'Attachment' are the names of the two document types."
-  },
   "documentsSummaryNoPassport": "Passport missing",
   "@documentsSummaryNoPassport": {
     "description": "Second line of the My documents row on Profile when only the passport is missing (D.14)."
   },
-  "documentsSummaryNoAttachment": "Attachment missing",
+  "documentsSummaryNoAttachment": "No attachments",
   "@documentsSummaryNoAttachment": {
-    "description": "Second line of the My documents row on Profile when only the attachment is missing (D.14)."
+    "description": "Second line of the My documents row on Profile when the passport is uploaded and no attachment is (D.14)."
   },
   "documentsSummaryNone": "Nothing uploaded yet",
   "@documentsSummaryNone": {

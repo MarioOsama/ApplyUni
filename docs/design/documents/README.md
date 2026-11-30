@@ -33,9 +33,9 @@ them in Claude Design.
 > **2026-11-29 (spec 007, Phase 14): up to 10 attachments, the real delete and download.** The
 > frames' groups and counters now stand: Passport "1 of 1", Attachments "{n} files". The sections
 > below were written on 2026-11-25 when the server kept one file per type; lines changed on
-> 2026-11-29 say so, and "As built" at the end has the current rules. Source files named there
-> that the code tasks (tasks.md Phase 14) will change are marked "to be updated by the code
-> tasks".
+> 2026-11-29 say so, and "As built" at the end has the current rules. **Updated 2026-11-30: Phase
+> 14's code is built, and the code map below names what it built** (the "to be updated" marks are
+> gone).
 
 ## Preview (D.15–D.19, added 2026-11-25)
 
@@ -99,20 +99,22 @@ Every screen is in `lib/features/documents/presentation/`; routes in `lib/app/ro
 
 | Frame | Drawn by |
 |---|---|
-| D.1 My documents | `pages/documents_page.dart` → `widgets/documents_list_view.dart`, `document_group.dart` (one group per type, rows are the shared `AppFileRow` in `lib/core/widgets/app_file_row.dart`), `document_meta.dart` (kind · date); state: `bloc/documents_cubit.dart`. **To be updated by the code tasks (Phase 14): the group counters ("1 of 1", "{n} files"), several attachment rows and the per-file delete** |
-| D.2 type picker | `widgets/document_type_sheet.dart` (over `AppPickerSheet`); flow: `bloc/upload_flow_cubit.dart`, `widgets/upload_flow_listener.dart`. **To be updated by the code tasks (Phase 14): the disabled Attachment option and its note at the limit** |
+| D.1 My documents | `pages/documents_page.dart` → `widgets/documents_list_view.dart`, `document_group.dart` (one group per type: a stored row per file, then its upload rows; rows are the shared `AppFileRow` in `lib/core/widgets/app_file_row.dart`), `document_group_header.dart` (the label and the counter: "1 of 1", "{n} files"), `document_meta.dart` (kind · date); state: `bloc/documents_cubit.dart` (`deleting` is a set of file ids; delete is per file) |
+| D.2 type picker | `widgets/document_type_sheet.dart` (over `AppPickerSheet`); flow: `bloc/upload_flow_cubit.dart`, `widgets/upload_flow_listener.dart`. At the limit the Attachment option is disabled with its note; the check is `attachmentLimitReached` in `domain/entities/attachment_limit.dart` |
 | D.3 source picker | `widgets/document_source_sheet.dart` |
-| D.4 upload in progress, D.5 failed | `widgets/upload_row.dart` (`AppFileRow.uploading` / `.failed`) in `document_group.dart`; jobs live in `data/document_upload_store.dart`, so they outlive the page. **To be updated by the code tasks (Phase 14): jobs per file, and D.5's limit reason** |
+| D.4 upload in progress, D.5 failed | `widgets/upload_row.dart` (`AppFileRow.uploading` / `.failed`) in `document_group.dart`; jobs live in `data/document_upload_store.dart` (one job per file, each run in `data/upload_run.dart`), so they outlive the page. D.5's limit reason has the close X only |
 | D.6 file rejected | `widgets/file_rejected_banner.dart`, `file_size_text.dart` (above D.1 and D.10) |
 | D.7 camera or photos access off | `widgets/access_denied_sheet.dart` |
 | D.8 delete confirmation | `widgets/delete_document_sheet.dart` (from D.1's trash and the preview's) |
-| D.9 replace | `widgets/replace_document_sheet.dart` (passport and attachment wording; **to be updated by the code tasks (Phase 14): passport only**) |
+| D.9 replace | `widgets/replace_document_sheet.dart` (the passport only; the Attachment wording is gone) |
 | D.10 empty, D.12 error, D.13 offline | `widgets/documents_status_view.dart` |
 | D.11 loading | `widgets/documents_skeleton.dart` |
 | D.14 Profile row | `widgets/documents_entry_row.dart`, fed by `bloc/documents_summary_cubit.dart`; placed in Profile by the app layer (`lib/app/router/tab_root_page.dart`) |
-| D.15 image, D.16 PDF | (**route `/documents/:id`**, `lib/app/router/documents_routes.dart`; to be updated by the code tasks (Phase 14)) `pages/document_preview_page.dart` → `widgets/image_preview_view.dart`, `pdf_preview_view.dart`, `pdf_preview_document.dart`, `pdf_page_pill.dart`, `document_preview_bar.dart`, `document_preview_footer.dart`; state: `bloc/document_preview_cubit.dart` |
+| D.15 image, D.16 PDF | (**route `/documents/:id`**, `lib/app/router/documents_routes.dart`; its `extra` is `DocumentPreviewOptions` in `lib/app/router/document_preview_options.dart`) `pages/document_preview_page.dart` → `widgets/image_preview_view.dart`, `pdf_preview_view.dart`, `pdf_preview_document.dart`, `pdf_page_pill.dart`, `document_preview_bar.dart`, `document_preview_footer.dart`; state: `bloc/document_preview_cubit.dart` |
 | D.17 opening | `widgets/document_preview_loading.dart` |
 | D.18 can't open, D.19 offline | `widgets/document_preview_message.dart` |
+| Dev previews (dev flavor only) | `/dev/documents`, `lib/app/dev/documents/`: every state above on stub data, including three and ten attachments, uploads running next to listed files, D.2's limit row, D.5's limit reason, the five D.14 summaries and the preview of one attachment among several |
+| Goldens | `test/core/widgets/goldens/`: `documents_groups_{en,ar}[_1_3].png` (D.1's two groups with counters, an upload row and the limit reason) and `documents_type_sheet_limit_{en,ar}[_1_3].png` (D.2 with the Attachment option disabled); `file_rows_{en,ar}.png` are unchanged |
 | Review's documents notice (no frame) | `lib/features/apply/presentation/widgets/documents_needed_notice.dart` (see `../apply/` AP.9) |
 
 ### Rules the frames don't show
@@ -141,7 +143,12 @@ Every screen is in `lib/features/documents/presentation/`; routes in `lib/app/ro
   missing", "No attachments", "Nothing uploaded yet").
 - **The preview and the trash work on one file (2026-11-29).** The preview's link names the file
   (an id); Replace shows on the passport's preview only; deleting a file that is already gone
-  leaves the list with no error.
+  leaves the list with no error. *As built (2026-11-30):* the preview finds its file by id (the one
+  D.1 pushes, else the session's list, read once more if needed); a file not on the list closes the
+  preview (back to D.1, or to `/documents` from a link). On a link the bar reads "My documents",
+  the footer is hidden and the trash is disabled until the file is found. **Replace on a passport
+  preview opened from a link goes to `/documents`** (there is no D.1 under it to answer); the
+  student taps Upload again.
 - **15 MB, not 5 MB.** The privacy note (D.1), D.3 and D.6 say 15 MB. A photo is reduced on the
   phone to under 5 MB; a PDF is sent as it is. D.6 prints the refused size rounded up to one
   decimal ("15.1 MB" for 15 MB and one byte).
@@ -156,16 +163,17 @@ Every screen is in `lib/features/documents/presentation/`; routes in `lib/app/ro
 - **Token-drawn, no frame:** Review's documents notice; D.9's Attachment wording *(withdrawn
   2026-11-29)*; D.5's close (X); D.2's "Uploading…" row *(the passport's only since 2026-11-29)*;
   **D.2's disabled Attachment option with its note and D.5's limit reason (2026-11-29, review
-  pending)**; D.18 without Try again; D.6 above D.10; the snackbar for an upload refused offline.
+  pending; goldens `documents_type_sheet_limit_*`, `documents_groups_*`)**; D.18 without Try again; D.6 above D.10; the snackbar for an upload refused offline.
 - **No dashed upload tile** (CLAUDE.md §8 expected one): D.1 and D.10 use the gradient "Upload a
   document" button, so `dotted_border` is not used.
 - **D.1 / D.10–D.13:** the title starts after the back arrow (the shared back bar); D.10 uses the
   `folder` icon (no `folder-open`); D.11 draws one row per group; the empty, error and offline
   content sits a little higher than the frame.
-- **D.14:** no pink highlight border (read as the designer marking the new row); the summary is
-  "Passport · Attachment" or which one is missing, not "2 attachments"; the row sits between the
-  account card and the Change password / Sign out card. *Changed 2026-11-29: the summary counts
-  attachments, "Passport · {n} attachments" (see "Rules the frames don't show").*
+- **D.14:** no pink highlight border (read as the designer marking the new row); the row sits
+  between the account card and the Change password / Sign out card. The summary counts the
+  attachments, "Passport · {n} attachments" (2026-11-29; it was "Passport · Attachment", and the
+  frame says "2 attachments"), or says what is missing ("Passport missing", "No attachments",
+  "Nothing uploaded yet").
 - **D.2 / D.3:** icons `idCard`, `paperclip`, `camera`, `image` and `folder` (the frame draws
   `images` and `folder-open`, not in the set) in a rounded-square tile with an end chevron; the
   Attachment note is a second line of the sheet's message. *2026-11-29: the note no longer asks to
@@ -184,8 +192,8 @@ Every screen is in `lib/features/documents/presentation/`; routes in `lib/app/ro
 - **D.15–D.19:** D.18 and D.19 are the shared empty state with a primary Try again, as on D.12;
   icons `circleAlert`, `cloudOff` and `file` (the frame's file-with-x isn't in the set); the PDF
   page pill is navy (the frame's light purple has no token); PDF pages have no shadow (no
-  elevation token); "Pinch to zoom" is text only; Replace is on both types *(2026-11-29: the
-  passport's only)*; D.17's footer has no
+  elevation token); "Pinch to zoom" is text only; Replace is on the passport's preview only
+  *(2026-11-29; it was on both types)*; D.17's footer has no
   size; D.19's offline bar is static.
 - **Pressed and focus:** a tapped stored row shows the repo's pressed overlay and focus ring, not
   a Material ripple.

@@ -1,5 +1,3 @@
-import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
-
 /// Route names and paths, so navigation never spells them inline.
 ///
 /// Navigate by name (`context.goNamed(AppRoutes.explore)`); the path
@@ -211,15 +209,14 @@ abstract final class AppRoutes {
   /// Name of a document's preview (D.15 – D.19; spec 007).
   static const String documentPreview = 'documentPreview';
 
-  /// Path pattern of a document's preview, a full-screen dialog on the root
+  /// Path pattern of one file's preview, a full-screen dialog on the root
   /// navigator. Account-only. Build a location with [documentPreviewPath].
   static const String documentPreviewPattern =
-      '$documentsPath/:$documentTypeParam';
+      '$documentsPath/:$documentIdParam';
 
-  /// The location of the preview of the [type] slot: `/documents/passport`
-  /// or `/documents/attachment` (spec 007).
-  static String documentPreviewPath(DocumentType type) =>
-      '$documentsPath/${type.name}';
+  /// The location of the preview of the file with the server id [id]:
+  /// `/documents/18` (spec 007, research R13).
+  static String documentPreviewPath(int id) => '$documentsPath/$id';
 
   /// Name of the notifications screen (G.6 for a guest, N.1 signed in).
   static const String notifications = 'notifications';
@@ -230,9 +227,8 @@ abstract final class AppRoutes {
   /// Path parameter of an application's id (spec 007).
   static const String applicationIdParam = 'id';
 
-  /// Path parameter of a document's type, `passport` or `attachment`
-  /// (spec 007).
-  static const String documentTypeParam = 'type';
+  /// Path parameter of a stored file's server id (spec 007).
+  static const String documentIdParam = 'id';
 
   /// Path parameter of a field's id.
   static const String fieldIdParam = 'fieldId';

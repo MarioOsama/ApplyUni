@@ -85,13 +85,16 @@ abstract final class ApiEndpoints {
   /// session. Not public.
   static const String documentsMine = '/api/Documents/mine';
 
-  /// `GET`: the bytes of one of the student's documents.
-  ///
-  /// **PROVISIONAL** (spec 007, research R9): the backend has not shipped the
-  /// download yet. This path and its assumed call, `GET …?type=Passport` or
-  /// `type=Attachment` answering the raw bytes, are a placeholder until a
-  /// real capture confirms them. Not public.
-  static const String documentsFile = '/api/Documents/file';
+  /// `GET`: the bytes of one of the student's documents, by its file [id]
+  /// (spec 007, captured on dev 2026-11-29). Answers the raw file with its
+  /// own `Content-Type`; 404 for a missing, deleted or another student's id.
+  /// Needs a session. Not public.
+  static String documentsFile(int id) => '/api/Documents/file/$id';
+
+  /// `DELETE`: removes one of the student's documents by its file [id] (spec
+  /// 007, captured on dev 2026-11-27). 404 for a missing, already deleted or
+  /// another student's id. Needs a session. Not public.
+  static String documentsDelete(int id) => '/api/Documents/$id';
 
   /// `GET`: the in-app notifications list.
   static const String notificationsList = '/api/Notifications/GetNotifications';

@@ -6,7 +6,7 @@ import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
-import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/stored_document.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/upload_flow_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/delete_document_sheet.dart';
@@ -22,12 +22,12 @@ import 'package:go_router/go_router.dart';
 /// My documents (D.1, D.10 – D.13; spec 007 US4).
 ///
 /// A back bar titled "My documents", then, by state: the placeholders while
-/// it loads (D.11); the Passport and Attachment groups, each only when its
-/// slot is filled, with the privacy note, and the gradient "Upload a
-/// document" pinned at the bottom (D.1); D.10 when both slots are empty,
-/// with the upload action in the body; the error (D.12) and offline (D.13)
-/// states with Try again. A pull reloads from the server from every state
-/// but the placeholders.
+/// it loads (D.11); the Passport and Attachments groups, each only when it
+/// holds a file or an upload, with a row per file, the privacy note, and the
+/// gradient "Upload a document" pinned at the bottom (D.1); D.10 when
+/// nothing is stored, with the upload action in the body; the error (D.12)
+/// and offline (D.13) states with Try again. A pull reloads from the server
+/// from every state but the placeholders.
 ///
 /// Upload is also disabled while a picked file is being prepared.
 ///
@@ -35,35 +35,36 @@ import 'package:go_router/go_router.dart';
 /// trash buttons are disabled, and the list stays. D.13 keeps the pinned
 /// Upload, disabled, as the frame draws it.
 ///
-/// Uploads show in their slot's card: the running or failed row of a first
-/// file, or under the stored row while replacing. A file the phone refused
-/// shows D.6's banner at the top of the scrolling content, on the list and on
-/// the empty screen, until the next Upload tap.
+/// Uploads show in their type's card, a row per upload: the running or failed
+/// row of a first file, or under the stored rows while replacing or adding.
+/// A file the phone refused shows D.6's banner at the top of the scrolling
+/// content, on the list and on the empty screen, until the next Upload tap.
 ///
 /// It reads the [DocumentsCubit], already loading, the [UploadFlowCubit] for
 /// D.6, and the `ConnectivityCubit` the route provides. Opening and starting
-/// an upload are the route's: [onOpen] (preview) is null until its story
-/// lands, and then the rows are not tappable. Cancel, Retry and Close on an
+/// an upload are the route's: [onOpen] (preview) gets the tapped file, and
+/// with it null the rows are not tappable. Cancel, Retry and Close on an
 /// upload row go to the [DocumentsCubit]; a Retry with no connection says so
 /// in a snackbar.
 ///
 /// Delete is the page's own flow, like Retry (spec 007 US7). Every stored row
 /// has a trash button, disabled (drawn, no taps) while the phone is offline,
-/// while that slot's delete runs, and while a replacement for it is
-/// uploading. A tap opens D.8 naming the file; on Delete the cubit sends the
+/// while that file's delete runs, and, for the passport, while a replacement
+/// is uploading. A tap opens D.8 naming the file; on Delete the cubit sends the
 /// request, and a failure shows a snackbar while the row stays. On success
 /// the row leaves through the status stream, with no message.
 class DocumentsPage extends StatelessWidget {
   /// Creates the page.
   ///
-  /// [onUpload] starts an upload; [onOpen] gets the slot's type.
+  /// [onUpload] starts an upload; [onOpen] gets the tapped file.
   const DocumentsPage({required this.onUpload, this.onOpen, super.key});
 
   /// Starts uploading a document.
   final VoidCallback onUpload;
 
-  /// Opens a document's preview; null makes the rows not tappable.
-  final ValueChanged<DocumentType>? onOpen;
+  /// Opens a file's preview; gets the tapped file. Null makes the rows not
+  /// tappable.
+  final ValueChanged<StoredDocument>? onOpen;
 
   // Back returns to where the page was opened from (Profile); opened by a
   // link there is nothing under it, so it goes to Profile instead.
@@ -75,15 +76,9 @@ class DocumentsPage extends StatelessWidget {
     }
   }
 
-  // The name the sheet shows when the server sent none.
-  String _typeLabel(BuildContext context, DocumentType type) => switch (type) {
-    DocumentType.passport => context.l10n.documentsPassport,
-    DocumentType.attachment => context.l10n.documentsAttachment,
-  };
-
   // A retry with no connection sends nothing: the note says why.
-  Future<void> _retry(BuildContext context, DocumentType type) async {
-    final sent = await context.read<DocumentsCubit>().retryUpload(type);
+  Future<void> _retry(BuildContext context, int jobId) async {
+    final sent = await context.read<DocumentsCubit>().retryUpload(jobId);
     if (sent || !context.mounted) return;
     showAppSnackbar(
       context,
@@ -94,16 +89,15 @@ class DocumentsPage extends StatelessWidget {
 
   // D.8, then the request. Every await may outlive the page, so each step
   // checks `context.mounted` before it touches the context.
-  Future<void> _delete(
-    BuildContext context,
-    DocumentType type,
-    String name,
-  ) async {
+  Future<void> _delete(BuildContext context, StoredDocument document) async {
     final cubit = context.read<DocumentsCubit>();
     final l10n = context.l10n;
-    final confirmed = await showDeleteDocumentSheet(context, name: name);
+    final confirmed = await showDeleteDocumentSheet(
+      context,
+      name: document.fileName,
+    );
     if (confirmed != true || !context.mounted) return;
-    final outcome = await cubit.delete(type);
+    final outcome = await cubit.delete(document.id);
     if (!context.mounted) return;
     switch (outcome) {
       // The list follows the repository's status stream.
@@ -193,19 +187,12 @@ class DocumentsPage extends StatelessWidget {
                   uploads: uploads,
                   banner: banner,
                   offline: offline,
-                  onCancelUpload: (type) => unawaited(cubit.cancelUpload(type)),
-                  onRetryUpload: (type) => unawaited(_retry(context, type)),
-                  onDismissUpload: (type) =>
-                      unawaited(cubit.dismissUpload(type)),
+                  onCancelUpload: (id) => unawaited(cubit.cancelUpload(id)),
+                  onRetryUpload: (id) => unawaited(_retry(context, id)),
+                  onDismissUpload: (id) => unawaited(cubit.dismissUpload(id)),
                   deleting: deleting,
                   onOpen: onOpen,
-                  onDelete: (type) => unawaited(
-                    _delete(
-                      context,
-                      type,
-                      status.of(type)?.fileName ?? _typeLabel(context, type),
-                    ),
-                  ),
+                  onDelete: (document) => unawaited(_delete(context, document)),
                 ),
               ),
             _ => RefreshIndicator(

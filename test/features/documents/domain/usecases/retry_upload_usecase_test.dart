@@ -3,7 +3,7 @@ import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart'
 import 'package:apply_uni_app/features/documents/domain/entities/picked_file.dart';
 import 'package:apply_uni_app/features/documents/domain/repositories/document_uploads.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/retry_upload_usecase.dart';
-import 'package:apply_uni_app/features/documents/domain/usecases/upload_type_params.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/upload_job_params.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
@@ -28,22 +28,23 @@ void main() {
   setUp(() => uploads = _MockUploads());
 
   group('RetryUploadUseCase', () {
-    test('retries the type and returns Right(unit)', () async {
+    test('retries the job by id and returns Right(unit)', () async {
       when(() => uploads.retry(any())).thenAnswer((_) async {});
 
       final answer = await RetryUploadUseCase(uploads)(
-        const UploadTypeParams(DocumentType.attachment),
+        const UploadJobParams(7),
       );
 
       expect(answer, const Right<Object, Unit>(unit));
-      verify(() => uploads.retry(DocumentType.attachment)).called(1);
+      verify(() => uploads.retry(7)).called(1);
     });
   });
 
-  test('UploadTypeParams compare by value', () {
+  test('UploadJobParams compare by value', () {
     expect(
-      const UploadTypeParams(DocumentType.passport),
-      const UploadTypeParams(DocumentType.passport),
+      const UploadJobParams(3),
+      const UploadJobParams(3),
     );
+    expect(const UploadJobParams(3), isNot(const UploadJobParams(4)));
   });
 }

@@ -119,15 +119,19 @@ final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
 const DocumentsStatus _both = DocumentsStatus(
   complete: true,
   passport: StoredDocument(
+    id: 1,
     type: DocumentType.passport,
     fileName: 'passport.jpg',
     kind: FileKind.jpg,
   ),
-  attachment: StoredDocument(
-    type: DocumentType.attachment,
-    fileName: 'transcript.pdf',
-    kind: FileKind.pdf,
-  ),
+  attachments: [
+    StoredDocument(
+      id: 2,
+      type: DocumentType.attachment,
+      fileName: 'transcript.pdf',
+      kind: FileKind.pdf,
+    ),
+  ],
 );
 
 void main() {
@@ -209,7 +213,7 @@ void main() {
     ).thenAnswer((_) => const Stream<DocumentsStatus>.empty());
     final watchUploads = _MockWatchUploads();
     when(() => watchUploads(any())).thenAnswer(
-      (_) => Stream<Map<DocumentType, UploadJob>>.value(const {}),
+      (_) => Stream<List<UploadJob>>.value(const []),
     );
     final watchConnectivity = MockWatchConnectivityUseCase();
     when(
@@ -254,14 +258,18 @@ void main() {
     when(privacy.enable).thenAnswer((_) async {});
     when(privacy.disable).thenAnswer((_) async {});
     when(() => privacy.captured).thenAnswer((_) => const Stream<bool>.empty());
-    sl.registerFactory<DocumentPreviewCubit>(
-      () => DocumentPreviewCubit(
-        getContent: getContent,
-        deleteDocument: deleteDocument,
-        getConnectivity: getConnectivity,
-        screenPrivacy: privacy,
-      ),
-    );
+    // The route's temporary type-to-id bridge (T091) reads the status itself.
+    sl
+      ..registerLazySingleton<GetDocumentsStatusUseCase>(() => getStatus)
+      ..registerFactory<DocumentPreviewCubit>(
+        () => DocumentPreviewCubit(
+          getStatus: getStatus,
+          getContent: getContent,
+          deleteDocument: deleteDocument,
+          getConnectivity: getConnectivity,
+          screenPrivacy: privacy,
+        ),
+      );
   });
 
   tearDown(sl.reset);
@@ -419,31 +427,31 @@ void main() {
       verify(() => getStatus(any())).called(1);
     });
 
-    testWidgets('/documents/passport → Sign in → the preview, opened cold: '
-        'no Replace, no trash, and close goes to My documents', (
-      tester,
-    ) async {
+    testWidgets('/documents/1 → Sign in → the preview of file 1, opened '
+        'from a link: type, name, Replace and trash like any preview, and '
+        'close goes to My documents', (tester) async {
       await pumpAsGuest(tester);
-      await go(tester, '/documents/passport');
+      await go(tester, '/documents/1');
 
       expect(find.byType(DocumentPreviewPage), findsNothing);
       expect(find.byType(SignInPage), findsOneWidget);
-      expect(uri(), '/sign-in?from=%2Fdocuments%2Fpassport');
+      expect(uri(), '/sign-in?from=%2Fdocuments%2F1');
       verifyNever(() => getContent(any()));
 
       await signIn(tester);
 
       expect(find.byType(SignInPage), findsNothing);
-      expect(uri(), '/documents/passport');
+      expect(uri(), '/documents/1');
       expect(find.byType(DocumentPreviewPage), findsOneWidget);
-      verify(() => getContent(DocumentType.passport)).called(1);
-      // The slot's name comes from the status the preview reads itself.
+      verify(() => getContent(1)).called(1);
+      // The preview finds the file by its id in the status.
       expect(find.text(ltr('passport.jpg')), findsOneWidget);
-      // No list pushed it, so it can't change the file.
-      expect(find.text(_en.documentsReplace), findsNothing);
+      // No cold-link variant: the passport has Replace and every file has
+      // the trash.
+      expect(find.text(_en.documentsReplace), findsOneWidget);
       expect(
         find.bySemanticsLabel(_en.documentsPreviewDeleteLabel),
-        findsNothing,
+        findsOneWidget,
       );
 
       await tester.tap(find.bySemanticsLabel(_en.documentsClosePreview));
@@ -454,15 +462,26 @@ void main() {
       expect(find.byType(DocumentsPage), findsOneWidget);
     });
 
-    testWidgets('a guest opening an unknown preview type lands on Sign in '
-        'with it, and after signing in is sent on to /documents', (
-      tester,
-    ) async {
-      // The path check only asks for a route (the pattern matches any
-      // type); the route's own redirect then sends the unknown type away.
+    testWidgets('a guest opening the old /documents/passport lands on Sign '
+        'in with no `from` (it is not a return path), and signing in does '
+        'not open a preview', (tester) async {
       await pumpAsGuest(tester);
-      await go(tester, '/documents/foo');
-      expect(uri(), '/sign-in?from=%2Fdocuments%2Ffoo');
+      await go(tester, '/documents/passport');
+      expect(find.byType(SignInPage), findsOneWidget);
+      expect(uri(), isNot(contains('from=')));
+
+      await signIn(tester);
+
+      expect(find.byType(SignInPage), findsNothing);
+      expect(find.byType(DocumentPreviewPage), findsNothing);
+      verifyNever(() => getContent(any()));
+    });
+
+    testWidgets('a guest opening a link to a file that is gone signs in and '
+        'is sent on to /documents', (tester) async {
+      await pumpAsGuest(tester);
+      await go(tester, '/documents/999');
+      expect(uri(), '/sign-in?from=%2Fdocuments%2F999');
 
       await signIn(tester);
 
@@ -485,12 +504,13 @@ void main() {
       matches = AuthGuard.matcherOf(router);
     });
 
-    test('accepts an application, My documents and a preview', () {
+    test('accepts an application, My documents and a file preview', () {
       for (final path in [
         '/applications/25',
         '/documents',
-        '/documents/passport',
-        '/documents/attachment',
+        '/documents/18',
+        '/documents/999999999',
+        '/documents/18?x=1',
       ]) {
         expect(isValidReturnPath(path, matches), isTrue, reason: path);
       }
@@ -500,19 +520,31 @@ void main() {
       for (final path in [
         '/applications/25',
         '/documents',
-        '/documents/passport',
+        '/documents/18',
       ]) {
         expect(accessOf(path), RouteAccess.accountOnly, reason: path);
       }
     });
 
-    test('an unknown preview type passes the path check, as the route '
-        'matches; its redirect to /documents does the rest', () {
-      expect(isValidReturnPath('/documents/foo', matches), isTrue);
+    test('a preview path that is not a file id is dropped, though the '
+        "route's pattern matches it: its redirect would only go to "
+        '/documents', () {
+      for (final path in [
+        '/documents/passport',
+        '/documents/attachment',
+        '/documents/foo',
+        '/documents/1234567890',
+        '/documents/-5',
+        '/documents/1.5',
+        '/documents/',
+      ]) {
+        expect(isValidReturnPath(path, matches), isFalse, reason: path);
+      }
     });
 
     test('a path with no route, a scheme or a host is dropped', () {
       for (final path in [
+        '/documents/18/extra',
         '/documents/passport/extra',
         '/document',
         'documents',

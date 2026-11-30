@@ -19,7 +19,8 @@ import '../../../helpers/component_harness.dart';
 final bool goldenSkip = !Platform.isLinux;
 
 /// Pumps [children] as a column on a [width] × [height] surface at a device
-/// pixel ratio of 1, in [locale], with the spinner frames pumped by hand.
+/// pixel ratio of 1, in [locale] and at [textScale], with the spinner frames
+/// pumped by hand.
 ///
 /// The surface is fixed, so the PNG has the same pixel size on every run.
 /// It never settles: loading buttons animate forever, so it pumps one
@@ -30,6 +31,7 @@ Future<void> pumpGolden(
   required double height,
   required List<Widget> children,
   double width = 402,
+  double textScale = 1,
   bool gutter = true,
   Color? background,
 }) async {
@@ -47,6 +49,7 @@ Future<void> pumpGolden(
     ),
     locale: locale,
     size: Size(width, height),
+    textScale: textScale,
     animated: true,
     gutter: gutter,
     background: background,

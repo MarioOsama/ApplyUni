@@ -8,9 +8,12 @@ import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/core/utils/screen_privacy.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_content.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/stored_document.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/delete_document_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/get_document_content_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/document_preview_cubit.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,12 +22,34 @@ import 'package:mocktail/mocktail.dart';
 
 class _MockGetContent extends Mock implements GetDocumentContentUseCase {}
 
+class _MockGetStatus extends Mock implements GetDocumentsStatusUseCase {}
+
 class _MockDelete extends Mock implements DeleteDocumentUseCase {}
 
 class _MockGetConnectivity extends Mock
     implements GetConnectivityStatusUseCase {}
 
 class _MockScreenPrivacy extends Mock implements ScreenPrivacy {}
+
+const _passportId = 7;
+const _attachmentId = 9;
+const _status = DocumentsStatus(
+  complete: true,
+  passport: StoredDocument(
+    id: _passportId,
+    type: DocumentType.passport,
+    fileName: 'passport.jpg',
+    kind: FileKind.jpg,
+  ),
+  attachments: [
+    StoredDocument(
+      id: _attachmentId,
+      type: DocumentType.attachment,
+      fileName: 'certificate.pdf',
+      kind: FileKind.pdf,
+    ),
+  ],
+);
 
 final _bytes = Uint8List.fromList([1, 2, 3, 4]);
 
@@ -33,6 +58,7 @@ DocumentContent _content(FileKind kind) =>
 
 void main() {
   late _MockGetContent getContent;
+  late _MockGetStatus getStatus;
   late _MockDelete delete;
   late _MockGetConnectivity getConnectivity;
   late _MockScreenPrivacy privacy;
@@ -40,11 +66,14 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(DocumentType.passport);
+    registerFallbackValue(const GetDocumentsStatusParams());
     registerFallbackValue(const NoParams());
   });
 
   setUp(() {
     getContent = _MockGetContent();
+    getStatus = _MockGetStatus();
+    when(() => getStatus(any())).thenAnswer((_) async => const Right(_status));
     delete = _MockDelete();
     when(() => delete(any())).thenAnswer((_) async => const Right(unit));
     getConnectivity = _MockGetConnectivity();
@@ -61,6 +90,7 @@ void main() {
   tearDown(() => captured.close());
 
   DocumentPreviewCubit build() => DocumentPreviewCubit(
+    getStatus: getStatus,
     getContent: getContent,
     deleteDocument: delete,
     getConnectivity: getConnectivity,
@@ -83,37 +113,240 @@ void main() {
     verifyNever(() => privacy.enable());
   });
 
+  group('resolving the file', () {
+    const passportFile = StoredDocument(
+      id: _passportId,
+      type: DocumentType.passport,
+      fileName: 'from-the-list.jpg',
+      kind: FileKind.jpg,
+    );
+
+    blocTest<DocumentPreviewCubit, DocumentPreviewState>(
+      'the file the list passed in is used as it is: no status is read',
+      setUp: () => content(FileKind.jpg),
+      build: build,
+      act: (cubit) => cubit.open(_passportId, document: passportFile),
+      verify: (cubit) {
+        verifyNever(() => getStatus(any()));
+        verify(() => getContent(_passportId)).called(1);
+        expect(cubit.document, passportFile);
+      },
+    );
+
+    blocTest<DocumentPreviewCubit, DocumentPreviewState>(
+      "a document that is not the id's is not trusted: the status decides",
+      setUp: () => content(FileKind.pdf),
+      build: build,
+      act: (cubit) => cubit.open(_attachmentId, document: passportFile),
+      verify: (cubit) {
+        verify(() => getStatus(const GetDocumentsStatusParams())).called(1);
+        verify(() => getContent(_attachmentId)).called(1);
+        verifyNever(() => getContent(_passportId));
+        expect(cubit.document?.type, DocumentType.attachment);
+      },
+    );
+
+    blocTest<DocumentPreviewCubit, DocumentPreviewState>(
+      'with nothing passed, the id is found in the status the session holds '
+      'and nothing is refreshed',
+      setUp: () => content(FileKind.pdf),
+      build: build,
+      act: (cubit) => cubit.open(_attachmentId),
+      verify: (cubit) {
+        verify(() => getStatus(any())).called(1);
+        verifyNever(
+          () => getStatus(const GetDocumentsStatusParams(refresh: true)),
+        );
+        verify(() => getContent(_attachmentId)).called(1);
+        expect(cubit.document?.fileName, 'certificate.pdf');
+      },
+    );
+
+    blocTest<DocumentPreviewCubit, DocumentPreviewState>(
+      'an id the cached status lacks is looked for once more with a refresh, '
+      'and found',
+      setUp: () {
+        content(FileKind.jpg);
+        when(() => getStatus(const GetDocumentsStatusParams())).thenAnswer(
+          (_) async => const Right(DocumentsStatus(complete: false)),
+        );
+        when(
+          () => getStatus(const GetDocumentsStatusParams(refresh: true)),
+        ).thenAnswer((_) async => const Right(_status));
+      },
+      build: build,
+      act: (cubit) => cubit.open(_attachmentId),
+      expect: () => [
+        const DocumentPreviewState.opening(),
+        DocumentPreviewState.image(bytes: _bytes),
+      ],
+      verify: (_) {
+        verify(
+          () => getStatus(const GetDocumentsStatusParams(refresh: true)),
+        ).called(1);
+        verify(() => getContent(_attachmentId)).called(1);
+      },
+    );
+
+    blocTest<DocumentPreviewCubit, DocumentPreviewState>(
+      "an id that is on neither (deleted elsewhere, or not the student's): "
+      'notFound after one refresh, and no download is tried',
+      setUp: () => when(() => getStatus(any())).thenAnswer(
+        (_) async => const Right(DocumentsStatus(complete: false)),
+      ),
+      build: build,
+      act: (cubit) => cubit.open(999),
+      expect: () => [
+        const DocumentPreviewState.opening(),
+        const DocumentPreviewState.notFound(),
+      ],
+      verify: (cubit) {
+        verify(() => getStatus(any())).called(2);
+        verifyNever(() => getContent(any()));
+        expect(cubit.document, isNull);
+      },
+    );
+
+    blocTest<DocumentPreviewCubit, DocumentPreviewState>(
+      'a status that cannot be read for want of a network: offline',
+      setUp: () => when(
+        () => getStatus(any()),
+      ).thenAnswer((_) async => const Left(NetworkFailure())),
+      build: build,
+      act: (cubit) => cubit.open(_passportId),
+      expect: () => [
+        const DocumentPreviewState.opening(),
+        const DocumentPreviewState.offline(),
+      ],
+      verify: (_) => verifyNever(() => getContent(any())),
+    );
+
+    blocTest<DocumentPreviewCubit, DocumentPreviewState>(
+      'a refresh that fails after the cached status lacked the id: offline '
+      'or unreadable, by the failure',
+      setUp: () {
+        when(() => getStatus(const GetDocumentsStatusParams())).thenAnswer(
+          (_) async => const Right(DocumentsStatus(complete: false)),
+        );
+        when(
+          () => getStatus(const GetDocumentsStatusParams(refresh: true)),
+        ).thenAnswer((_) async => const Left(ServerFailure(statusCode: 500)));
+      },
+      build: build,
+      act: (cubit) => cubit.open(_passportId),
+      expect: () => [
+        const DocumentPreviewState.opening(),
+        const DocumentPreviewState.failure(retryable: true),
+      ],
+    );
+
+    blocTest<DocumentPreviewCubit, DocumentPreviewState>(
+      'a status that answers 401: nothing is emitted (the session handler '
+      'owns it)',
+      setUp: () => when(
+        () => getStatus(any()),
+      ).thenAnswer((_) async => const Left(UnauthorizedFailure())),
+      build: build,
+      act: (cubit) => cubit.open(_passportId),
+      expect: () => [const DocumentPreviewState.opening()],
+    );
+
+    blocTest<DocumentPreviewCubit, DocumentPreviewState>(
+      'a download that answers "not found" (the repository refreshed its '
+      'list): D.18 with no Try again',
+      setUp: () => fails(const ServerFailure(statusCode: 404)),
+      build: build,
+      act: (cubit) => cubit.open(_passportId),
+      expect: () => [
+        const DocumentPreviewState.opening(),
+        const DocumentPreviewState.failure(retryable: false),
+      ],
+    );
+
+    blocTest<DocumentPreviewCubit, DocumentPreviewState>(
+      'any other download failure can be retried',
+      setUp: () => fails(const ServerFailure(statusCode: 500)),
+      build: build,
+      act: (cubit) => cubit.open(_passportId),
+      expect: () => [
+        const DocumentPreviewState.opening(),
+        const DocumentPreviewState.failure(retryable: true),
+      ],
+    );
+
+    blocTest<DocumentPreviewCubit, DocumentPreviewState>(
+      'of several attachments, the right one is fetched',
+      setUp: () {
+        content(FileKind.pdf);
+        when(() => getStatus(any())).thenAnswer(
+          (_) async => const Right(
+            DocumentsStatus(
+              complete: true,
+              attachments: [
+                StoredDocument(
+                  id: 21,
+                  type: DocumentType.attachment,
+                  fileName: 'first.pdf',
+                  kind: FileKind.pdf,
+                ),
+                StoredDocument(
+                  id: 22,
+                  type: DocumentType.attachment,
+                  fileName: 'second.pdf',
+                  kind: FileKind.pdf,
+                ),
+                StoredDocument(
+                  id: 23,
+                  type: DocumentType.attachment,
+                  fileName: 'third.pdf',
+                  kind: FileKind.pdf,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+      build: build,
+      act: (cubit) => cubit.open(22),
+      verify: (cubit) {
+        verify(() => getContent(22)).called(1);
+        verifyNever(() => getContent(21));
+        verifyNever(() => getContent(23));
+        expect(cubit.document?.fileName, 'second.pdf');
+      },
+    );
+  });
+
   group('open', () {
     blocTest<DocumentPreviewCubit, DocumentPreviewState>(
       'a JPEG → opening, image',
       setUp: () => content(FileKind.jpg),
       build: build,
-      act: (cubit) => cubit.open(DocumentType.passport),
+      act: (cubit) => cubit.open(_passportId),
       expect: () => [
         const DocumentPreviewState.opening(),
         DocumentPreviewState.image(bytes: _bytes),
       ],
-      verify: (_) => verify(() => getContent(DocumentType.passport)).called(1),
+      verify: (_) => verify(() => getContent(_passportId)).called(1),
     );
 
     blocTest<DocumentPreviewCubit, DocumentPreviewState>(
       'a PNG → image',
       setUp: () => content(FileKind.png),
       build: build,
-      act: (cubit) => cubit.open(DocumentType.attachment),
+      act: (cubit) => cubit.open(_attachmentId),
       expect: () => [
         const DocumentPreviewState.opening(),
         DocumentPreviewState.image(bytes: _bytes),
       ],
-      verify: (_) =>
-          verify(() => getContent(DocumentType.attachment)).called(1),
+      verify: (_) => verify(() => getContent(_attachmentId)).called(1),
     );
 
     blocTest<DocumentPreviewCubit, DocumentPreviewState>(
       'a PDF → pdf on page 1 of an unknown count',
       setUp: () => content(FileKind.pdf),
       build: build,
-      act: (cubit) => cubit.open(DocumentType.attachment),
+      act: (cubit) => cubit.open(_attachmentId),
       expect: () => [
         const DocumentPreviewState.opening(),
         DocumentPreviewState.pdf(bytes: _bytes),
@@ -129,7 +362,7 @@ void main() {
       'an unknown kind → cannotShow',
       setUp: () => content(FileKind.unknown),
       build: build,
-      act: (cubit) => cubit.open(DocumentType.attachment),
+      act: (cubit) => cubit.open(_attachmentId),
       expect: () => [
         const DocumentPreviewState.opening(),
         const DocumentPreviewState.cannotShow(),
@@ -140,7 +373,7 @@ void main() {
       'a lost connection during the fetch → offline',
       setUp: () => fails(const Failure.network()),
       build: build,
-      act: (cubit) => cubit.open(DocumentType.passport),
+      act: (cubit) => cubit.open(_passportId),
       expect: () => [
         const DocumentPreviewState.opening(),
         const DocumentPreviewState.offline(),
@@ -153,7 +386,7 @@ void main() {
         () => getConnectivity(any()),
       ).thenAnswer((_) async => const Right(ConnectivityStatus.offline)),
       build: build,
-      act: (cubit) => cubit.open(DocumentType.passport),
+      act: (cubit) => cubit.open(_passportId),
       expect: () => [
         const DocumentPreviewState.opening(),
         const DocumentPreviewState.offline(),
@@ -170,7 +403,7 @@ void main() {
         content(FileKind.png);
       },
       build: build,
-      act: (cubit) => cubit.open(DocumentType.passport),
+      act: (cubit) => cubit.open(_passportId),
       expect: () => [
         const DocumentPreviewState.opening(),
         DocumentPreviewState.image(bytes: _bytes),
@@ -178,7 +411,6 @@ void main() {
     );
 
     for (final failure in <Failure>[
-      const Failure.server(statusCode: 404),
       const Failure.server(statusCode: 500),
       const Failure.timeout(),
       const Failure.unknown(),
@@ -187,7 +419,7 @@ void main() {
         '$failure → failure with Try again',
         setUp: () => fails(failure),
         build: build,
-        act: (cubit) => cubit.open(DocumentType.passport),
+        act: (cubit) => cubit.open(_passportId),
         expect: () => [
           const DocumentPreviewState.opening(),
           const DocumentPreviewState.failure(retryable: true),
@@ -199,12 +431,33 @@ void main() {
       '401 → nothing more: the session handler takes over',
       setUp: () => fails(const Failure.unauthorized()),
       build: build,
-      act: (cubit) => cubit.open(DocumentType.passport),
+      act: (cubit) => cubit.open(_passportId),
       expect: () => [const DocumentPreviewState.opening()],
     );
   });
 
   group('retry', () {
+    blocTest<DocumentPreviewCubit, DocumentPreviewState>(
+      'Try again keeps the file that was found: the status is not read again',
+      setUp: () {
+        var calls = 0;
+        when(() => getContent(any())).thenAnswer(
+          (_) async => ++calls == 1
+              ? const Left(Failure.server(statusCode: 500))
+              : Right(_content(FileKind.jpg)),
+        );
+      },
+      build: build,
+      act: (cubit) async {
+        await cubit.open(_attachmentId);
+        await cubit.retry();
+      },
+      verify: (_) {
+        verify(() => getStatus(any())).called(1);
+        verify(() => getContent(_attachmentId)).called(2);
+      },
+    );
+
     blocTest<DocumentPreviewCubit, DocumentPreviewState>(
       'from a failure: opening again, then the file; the same slot',
       setUp: () {
@@ -217,7 +470,7 @@ void main() {
       },
       build: build,
       act: (cubit) async {
-        await cubit.open(DocumentType.attachment);
+        await cubit.open(_attachmentId);
         await cubit.retry();
       },
       expect: () => [
@@ -227,7 +480,7 @@ void main() {
         DocumentPreviewState.image(bytes: _bytes),
       ],
       verify: (_) {
-        verify(() => getContent(DocumentType.attachment)).called(2);
+        verify(() => getContent(_attachmentId)).called(2);
         // One enable for the whole preview, not one per try.
         verify(() => privacy.enable()).called(1);
       },
@@ -248,7 +501,7 @@ void main() {
       },
       build: build,
       act: (cubit) async {
-        await cubit.open(DocumentType.passport);
+        await cubit.open(_passportId);
         await cubit.retry();
       },
       expect: () => [
@@ -279,7 +532,7 @@ void main() {
       final cubit = build();
       addTearDown(cubit.close);
 
-      final slow = cubit.open(DocumentType.passport);
+      final slow = cubit.open(_passportId);
       await pumpEventQueue();
       await cubit.retry();
       first.complete(Right(_content(FileKind.pdf)));
@@ -295,7 +548,7 @@ void main() {
       setUp: () => content(FileKind.pdf),
       build: build,
       act: (cubit) async {
-        await cubit.open(DocumentType.attachment);
+        await cubit.open(_attachmentId);
         cubit
           ..pageChanged(1, 2)
           ..pageChanged(2, 2);
@@ -319,7 +572,7 @@ void main() {
       setUp: () => content(FileKind.pdf),
       build: build,
       act: (cubit) async {
-        await cubit.open(DocumentType.attachment);
+        await cubit.open(_attachmentId);
         cubit
           ..pageChanged(1, 3)
           ..pageChanged(1, 3);
@@ -335,7 +588,7 @@ void main() {
       setUp: () => content(FileKind.pdf),
       build: build,
       act: (cubit) async {
-        await cubit.open(DocumentType.attachment);
+        await cubit.open(_attachmentId);
         cubit
           ..pageChanged(0, 2)
           ..pageChanged(3, 2)
@@ -351,7 +604,7 @@ void main() {
       build: build,
       act: (cubit) async {
         cubit.pageChanged(1, 2); // opening
-        await cubit.open(DocumentType.passport);
+        await cubit.open(_passportId);
         cubit.pageChanged(1, 2); // image
       },
       expect: () => [
@@ -367,7 +620,7 @@ void main() {
       setUp: () => content(FileKind.pdf),
       build: build,
       act: (cubit) async {
-        await cubit.open(DocumentType.attachment);
+        await cubit.open(_attachmentId);
         cubit.contentUnreadable();
       },
       skip: 2,
@@ -388,7 +641,7 @@ void main() {
       setUp: () => content(FileKind.jpg),
       build: build,
       act: (cubit) async {
-        await cubit.open(DocumentType.passport);
+        await cubit.open(_passportId);
         captured.add(true);
         await pumpEventQueue();
         captured.add(false);
@@ -408,7 +661,7 @@ void main() {
       act: (cubit) async {
         captured.add(true);
         await pumpEventQueue();
-        await cubit.open(DocumentType.passport);
+        await cubit.open(_passportId);
       },
       // The opening that open() emits equals the current state, so bloc
       // drops it.
@@ -425,7 +678,7 @@ void main() {
       act: (cubit) async {
         captured.add(true);
         await pumpEventQueue();
-        await cubit.open(DocumentType.passport);
+        await cubit.open(_passportId);
       },
       skip: 1,
       expect: () => [const DocumentPreviewState.offline(captured: true)],
@@ -444,7 +697,7 @@ void main() {
       final cubit = build();
       addTearDown(cubit.close);
 
-      await cubit.open(DocumentType.passport);
+      await cubit.open(_passportId);
 
       expect(order, ['captured', 'enable']);
     });
@@ -456,7 +709,7 @@ void main() {
       final cubit = build();
       addTearDown(cubit.close);
 
-      await cubit.open(DocumentType.passport);
+      await cubit.open(_passportId);
       await cubit.retry();
 
       verify(() => privacy.enable()).called(1);
@@ -475,7 +728,7 @@ void main() {
       final cubit = build();
       addTearDown(cubit.close);
 
-      await cubit.open(DocumentType.passport);
+      await cubit.open(_passportId);
 
       expect(order, ['enable', 'fetch']);
     });
@@ -483,7 +736,7 @@ void main() {
     test('close turns it off exactly once', () async {
       content(FileKind.jpg);
       final cubit = build();
-      await cubit.open(DocumentType.passport);
+      await cubit.open(_passportId);
 
       await cubit.close();
       await cubit.close();
@@ -509,7 +762,7 @@ void main() {
       final subscription = cubit.stream.listen(states.add);
       addTearDown(subscription.cancel);
 
-      final opening = cubit.open(DocumentType.passport);
+      final opening = cubit.open(_passportId);
       await pumpEventQueue();
       await cubit.close();
       reply.complete(Right(_content(FileKind.jpg)));
@@ -526,7 +779,7 @@ void main() {
       when(() => privacy.enable()).thenAnswer((_) => enabling.future);
       final cubit = build();
 
-      final opening = cubit.open(DocumentType.passport);
+      final opening = cubit.open(_passportId);
       await pumpEventQueue();
       await cubit.close();
       enabling.complete();
@@ -539,7 +792,7 @@ void main() {
     test('close stops listening to captured', () async {
       content(FileKind.jpg);
       final cubit = build();
-      await cubit.open(DocumentType.passport);
+      await cubit.open(_passportId);
       await cubit.close();
 
       expect(captured.hasListener, isFalse);
@@ -550,7 +803,7 @@ void main() {
     test('nothing is emitted after close', () async {
       content(FileKind.jpg);
       final cubit = build();
-      await cubit.open(DocumentType.passport);
+      await cubit.open(_passportId);
       final states = <DocumentPreviewState>[];
       final subscription = cubit.stream.listen(states.add);
       addTearDown(subscription.cancel);
@@ -565,18 +818,18 @@ void main() {
   group('delete', () {
     Future<DocumentPreviewCubit> opened({
       FileKind kind = FileKind.png,
-      DocumentType type = DocumentType.passport,
+      int id = _passportId,
     }) async {
       content(kind);
       final cubit = build();
       addTearDown(cubit.close);
-      await cubit.open(type);
+      await cubit.open(id);
       return cubit;
     }
 
     test('success: deleted, deleting flagged for the whole request and '
         'left on, and the bytes stay out of the log', () async {
-      final cubit = await opened(type: DocumentType.attachment);
+      final cubit = await opened(id: _attachmentId);
       final reply = Completer<Either<Failure, Unit>>();
       when(() => delete(any())).thenAnswer((_) => reply.future);
       final states = <DocumentPreviewState>[];
@@ -595,7 +848,7 @@ void main() {
       expect(states, [
         DocumentPreviewState.image(bytes: _bytes, deleting: true),
       ]);
-      verify(() => delete(DocumentType.attachment)).called(1);
+      verify(() => delete(_attachmentId)).called(1);
     });
 
     test('after deleted the cubit emits nothing more: not a late file, a '
@@ -603,7 +856,7 @@ void main() {
       content(FileKind.pdf);
       final cubit = build();
       addTearDown(cubit.close);
-      await cubit.open(DocumentType.attachment);
+      await cubit.open(_attachmentId);
       expect(await cubit.delete(), DeleteOutcome.deleted);
       final states = <DocumentPreviewState>[];
       cubit.stream.listen(states.add);
@@ -625,7 +878,7 @@ void main() {
       when(() => getContent(any())).thenAnswer((_) => fetch.future);
       final cubit = build();
       addTearDown(cubit.close);
-      unawaited(cubit.open(DocumentType.passport));
+      unawaited(cubit.open(_passportId));
       await pumpEventQueue();
       final reply = Completer<Either<Failure, Unit>>();
       when(() => delete(any())).thenAnswer((_) => reply.future);
@@ -781,6 +1034,7 @@ void main() {
         const DocumentPreviewState.cannotShow(),
         const DocumentPreviewState.failure(retryable: true),
         const DocumentPreviewState.offline(captured: true),
+        const DocumentPreviewState.notFound(),
       ];
 
       for (final state in states) {
