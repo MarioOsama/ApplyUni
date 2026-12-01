@@ -395,10 +395,10 @@ stopwatch timing of a real password change (SC-006).
 2026-11-22; no iOS simulator on Linux) and the release blocker below; Maro reviewed its frames
 and strings on 2026-11-23 (T085).
 007 waits on its iOS simulator run (QS 5, QS 7's iOS lines and the screen-privacy Swift code; no iOS
-simulator on Linux), Maro's review of the frames and strings added on 2026-11-29 (T097), and the
-release blockers below. The Android checks passed from 2026-11-25 to 2026-11-27, and again on
-2026-11-30 with up to 10 attachments and the real delete and download (T096). Maro reviewed its
-frames and strings on 2026-11-27 (T072).
+simulator on Linux) and the release blockers below. The Android checks passed from 2026-11-25 to
+2026-11-27, and again on 2026-11-30 with up to 10 attachments and the real delete and download
+(T096). Maro reviewed its frames and strings on 2026-11-27 (T072) and those added on 2026-11-29 on
+2026-12-01 (T097).
 
 003's guest-mode blocker is cleared: prod answers `GET Universities` without a session since at
 least 2026-11-13 (read-only check; it answered `401` on 2026-11-05).
@@ -434,8 +434,8 @@ endpoint.
 
 - 2026-12-01 — status only, no rule change (stays v1.16): §15's 007 line and blocker say that 007's
   code uses dev's new documents replies, the delete and the download since 2026-11-30 (Phase 14,
-  checked on Android, T096); 007 now waits on its iOS run, Maro's review of the frames and strings
-  added on 2026-11-29 (T097) and the release blockers. Approved by Maro.
+  checked on Android, T096); 007 now waits on its iOS run and the release blockers; Maro approved
+  the frames and strings added on 2026-11-29 (T097). Approved by Maro.
 - 2026-11-29 — status only, no rule change (stays v1.16): §15 row 007 names the delete
   (`DELETE Documents/{id}`) and the download (`Documents/file/{id}`), which dev serves since
   2026-11-27 and 2026-11-29; 007's line and blocker say what's left (switching the code to them

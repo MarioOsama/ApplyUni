@@ -2169,11 +2169,13 @@ rewrites in quickstart.md.
     404 showed D.18 ("still saved"); it now closes the preview to the refreshed D.1 (decision 16). Not
     done: the 360 × 640 AVD (widget tests cover it) and the empty `mine` recapture (the account was never
     empty; `mine_empty_200.json` stays hand-derived, PROVISIONAL).*
-- [ ] T097 Maro reviews the new and changed frames and strings: D.1's groups and counters, D.2's
+- [X] T097 Maro reviews the new and changed frames and strings: D.1's groups and counters, D.2's
   disabled Attachment option and note and D.5's limit reason (**token-drawn**, approved to be drawn
   on 2026-11-29), D.3's new Attachment note, D.14's summaries, D.9 for the passport only, and
   `strings-for-review.md` (section "2026-11-29"), using T092's previews and the real screens.
   Apply his changes.
+  - *Done 2026-12-01: Maro approved the new frames and strings with no changes (from the PR #8
+    screenshots, the goldens and the T096 device captures).*
 
 - [X] T098 At the PR (#8 already open).
   - Update the PR body (what changed, the new contract, the release blockers now: prod's
@@ -2275,7 +2277,8 @@ the MVP: it doesn't depend on Phases 3–4.
   - *As of 2026-11-29: the download and the delete are delivered on dev and captured; what is left
     of them is switching the code (Phase 14). Still blocking: all `Documents/*` endpoints on prod,
     006's prod contract, the iOS runs, and Maro's review of the new token-drawn limit states
-    (T097).*
+    (T097).* *2026-12-01: Phase 14 is done (T097 approved, T098 at the PR); still blocking: all
+    `Documents/*` endpoints on prod, 006's prod contract and the iOS runs.*
   
   No switch hides My documents.
 - **Real requests** happen only in T062 (a new approval) and T071 (a new approval). The

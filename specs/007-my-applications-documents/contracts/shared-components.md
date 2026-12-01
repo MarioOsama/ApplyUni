@@ -100,8 +100,8 @@ AppFileRow.failed({ name, kind, required String message, required VoidCallback o
     a group holds only a first upload. Attachment uploads (several at once) sit under the listed
     files in the same card. No size anywhere (the server sends none). The privacy note says 15 MB;
     the frames say 5 MB, which is outdated.
-  - **The limit state is token-drawn, no frame** (Maro approved drawing it on 2026-11-29; his review
-    is pending, T097): D.2's Attachment option is disabled with the note "You can keep up to 10
+  - **The limit state is token-drawn, no frame** (Maro approved drawing it on 2026-11-29, and approved it
+    as built on 2026-12-01, T097): D.2's Attachment option is disabled with the note "You can keep up to 10
     attachments. Delete one to add another.", and D.5's limit reason has the close X only, no
     Retry. Goldens: `documents_groups_*.png`, `documents_type_sheet_limit_*.png`.
   - ~~One file per type: singular labels, no counter~~ *(2026-11-25, replaced as above).*

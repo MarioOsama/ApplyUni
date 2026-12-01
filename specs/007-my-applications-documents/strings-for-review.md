@@ -32,10 +32,10 @@ inside Arabic (the app isolates them). Dates arrive already formatted in the act
 only. The no-break space before each " · " is kept on purpose (a wrapped line never starts with
 the dot), as in 006.
 
-## 2026-11-29: strings for several attachments (for Maro's review)
+## 2026-11-29: strings for several attachments (approved by Maro on 2026-12-01, T097)
 
 Up to 10 attachments, the limit and D.14's new summary change or add the strings below. They are
-**for Maro's review** (until T097): the English follows the frames' tone, the Arabic is proposed by
+**approved by Maro on 2026-12-01 (T097), with no changes**: the English follows the frames' tone, the Arabic is proposed by
 Claude and must be checked by a native reader. **T077 (2026-11-30) added them to
 `lib/l10n/app_en.arb` and `app_ar.arb` under exactly the key names listed here** (six new keys,
 two changed; each has a `@key` description with the meaning of `{count}` and `{max}`), and

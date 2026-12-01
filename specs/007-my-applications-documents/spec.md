@@ -123,7 +123,8 @@ per type" is replaced for attachments.
   account plus the attachment uploads running. If the server still refuses an attachment (another
   phone, a race), the app refreshes the list and, if the account is full, D.5 shows a limit reason
   instead of a generic failure; the app never reads the server's text. These two states have no
-  frame: **Maro approved drawing them from the design tokens (2026-11-29); his review is pending**
+  frame: **Maro approved drawing them from the design tokens (2026-11-29) and approved them as built
+  (2026-12-01)**
   (plan, Complexity Tracking).
 - Q: D.14's summary and the preview and delete flows? → A: D.14 reads "Passport · {n} attachments"
   (or what is missing); the preview and delete work **on one file** (Replace only on the passport);
@@ -200,7 +201,7 @@ it, with several files and the counters "1 of 1" and "{n} files"; it is no longe
 | D.15 / D.16 Preview · image / PDF | `docs/design/documents/en/D15-preview-image.png`, `D16-preview-pdf.png`, `ar/…` |
 | D.17 / D.18 / D.19 Preview · opening / can't open / offline | `docs/design/documents/en/D17-preview-loading.png`, `D18-preview-error.png`, `D19-preview-offline.png`, `ar/…` |
 | Replace your attachment? (sheet) | D.9 with the Attachment wording (plan session, 2026-11-25). **Withdrawn 2026-11-29**: an attachment upload adds a file and replaces nothing |
-| Attachment limit reached: D.2's disabled Attachment option with its note, and D.5's limit reason | No export: drawn from the design tokens and D.2 / D.5, approved by Maro to be drawn on 2026-11-29, his review pending (CLAUDE.md §8; plan, Complexity Tracking) |
+| Attachment limit reached: D.2's disabled Attachment option with its note, and D.5's limit reason | No export: drawn from the design tokens and D.2 / D.5, approved by Maro to be drawn on 2026-11-29 and approved as built on 2026-12-01 (CLAUDE.md §8; plan, Complexity Tracking) |
 | Documents needed before applying (notice on Review) | No export: drawn from the design tokens and AP.9 / AP.11, for Maro's approval (CLAUDE.md §8; plan session, 2026-11-25) |
 | G.5 Applications · guest, G.7 Profile · guest | `docs/design/guest/` (spec 005, reused) |
 | AP.13 Sent (success) | `docs/design/apply/` (spec 006; its "Go to Applications" now opens MA.1) |

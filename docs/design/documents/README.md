@@ -136,7 +136,7 @@ Every screen is in `lib/features/documents/presentation/`; routes in `lib/app/ro
   reloaded list is full; that row has the close (X) only, **no Retry** (Maro, 2026-11-29).
   Retry of any other failed attachment first reloads the list and, if the file is already on
   the server, ends the upload as done instead of sending it twice (no new screen). No frame draws these two states: Maro approved drawing them from the
-  tokens on 2026-11-29; his review is pending.
+  tokens on 2026-11-29, and approved them as built on 2026-12-01 (T097).
 - **D.9 is for the passport only (2026-11-29).** An attachment upload adds a file and never asks;
   "Replace your attachment?" and D.3's "combine your papers into one PDF" are gone.
 - **D.14's summary (2026-11-29)** is "Passport · {n} attachments", or what is missing ("Passport

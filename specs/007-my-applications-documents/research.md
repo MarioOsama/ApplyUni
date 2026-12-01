@@ -283,7 +283,8 @@ history.*
   reason. **No text matching** on the server's message (R2's English text is never read).
 - **Delete frees a place**: the repository's `statusChanges` brings the new list, so D.2 follows.
 - **Token-drawn** (no frame): Maro approved drawing the disabled option and the limit reason from
-  the tokens on 2026-11-29; his review is pending (plan, Complexity Tracking).
+  the tokens on 2026-11-29 and approved them as built on 2026-12-01 (T097; plan, Complexity
+  Tracking).
 - **Check before Retry (Maro, 2026-11-29)**: the server keeps two copies when an attachment is sent
   twice (a reply lost in transit, then Retry). So when a job starts, the store records the ids of
   the attachments listed at that moment. **Before an attachment Retry sends again, the store
@@ -535,4 +536,4 @@ All strings go to `strings-for-review.md` for Maro (as 005 and 006).
 - D.9: **Passport only**; "Replace your attachment?" is removed (title, body).
 - Preview and D.8: per file; Replace on the passport's preview only.
 - Exact English and proposed Arabic (ICU plurals, AR zero/one/two/few/many/other) are in
-  `strings-for-review.md`, section of 2026-11-29, for Maro's review.
+  `strings-for-review.md`, section of 2026-11-29, approved by Maro on 2026-12-01 (T097).

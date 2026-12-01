@@ -174,7 +174,8 @@ redactor); ~70 new strings.
 **UI & localization**
 
 - [x] Frames linked in the spec; token-drawn parts approved (Complexity Tracking). *2026-11-29:
-      the limit state is token-drawn; Maro approved drawing it, his review is pending.*
+      the limit state is token-drawn; Maro approved drawing it, and approved it as built on
+      2026-12-01 (T097).*
 - [x] MA.1, MA.2, D.1, the preview: loading, empty, error, offline.
 - [x] Tokens and `core/widgets/`; new `AppFileRow` (contracts/shared-components.md).
 - [x] ARB EN + AR; file names LTR; directional layouts; `intl` dates; Western digits.
@@ -313,7 +314,7 @@ their edges; `core/` gains files only in existing folders.
 ## Open questions for Maro
 
 **Open (2026-11-29): none.** Answered 2026-11-29 (Maro): up to 10 attachments, the passport stays
-one file with Replace; the limit state is drawn from the design tokens (his review pending);
+one file with Replace; the limit state is drawn from the design tokens (approved as built on 2026-12-01, T097);
 **an attachment Retry first reloads the list and counts the upload as done if the same file name
 appears with an id not seen when the upload started** (no new screen; FR-018d, R7a); **D.5's limit
 reason has no Retry**, only the close (X).
@@ -340,7 +341,7 @@ None other open. Answered 2026-11-25 (plan):
 | **PROVISIONAL preview** against a requested download | No download exists (R9) | Maro, 2026-11-25 (plan): "Ask backend for a download". **Resolved 2026-11-29**: `GET Documents/file/{id}` is on dev and captured; no longer PROVISIONAL (still a release blocker for prod) |
 | **Delete without a data layer until the endpoint exists** | The endpoint is being added (R15) | Maro, 2026-11-25 (specify). **Resolved 2026-11-27/29**: `DELETE Documents/{id}` is on dev and captured (Phase 14 finishes T062) |
 | **Token-drawn parts**: Review's documents notice; D.9's Attachment wording; D.5's close (X); D.2's "Uploading…" row; D.18 without Try again | The spec needs them; no frame draws them | §8 v1.12 (token frames, Maro reviews): Maro, 2026-11-25 (clarify, plan). *D.9's Attachment wording withdrawn 2026-11-29; D.2's "Uploading…" row is now the passport's only* |
-| **Token-drawn attachment limit state** (2026-11-29): D.2's disabled Attachment option with a short note ("You can keep up to 10 attachments. Delete one to add another."), and D.5's limit reason ("You already have 10 attachments. Delete one to add another.") | With up to 10 attachments the student needs to know why Attachment can't be chosen and what to do; no frame draws it. Built from existing components (`AppPickerItem` disabled with a `subLabel`; D.5's row), the tokens, and D.2 / D.5 | §8 v1.12: Maro approved drawing it from the tokens on 2026-11-29; **his review of the drawn states and strings is pending** (tasks.md Phase 14; strings-for-review.md) |
+| **Token-drawn attachment limit state** (2026-11-29): D.2's disabled Attachment option with a short note ("You can keep up to 10 attachments. Delete one to add another."), and D.5's limit reason ("You already have 10 attachments. Delete one to add another.") | With up to 10 attachments the student needs to know why Attachment can't be chosen and what to do; no frame draws it. Built from existing components (`AppPickerItem` disabled with a `subLabel`; D.5's row), the tokens, and D.2 / D.5 | §8 v1.12: Maro approved drawing it from the tokens on 2026-11-29; he approved the drawn states and strings as built on 2026-12-01 (T097; strings-for-review.md) |
 | **Frames drawn by Claude**, not Claude Design: all MA and D frames | Built for this spec on 2026-11-25 | §8 v1.12: Maro reviews them before release |
 | **Departures from the frames**: 15 MB copy; no size in rows or footer; Attachment holds one file; "Your details" hidden; no status; no dashed upload tile (§8 expected one; no frame draws it) | Spec clarifications and captures | Maro, 2026-11-25 (specify, clarify, plan). *"Attachment holds one file" ended 2026-11-29: D.1 now follows the frame's groups and counters* |
 | **Upload timeouts for `Documents/upload`**: send 300 s, receive 90 s (§5 named endpoint) | 14 MB took 25.8 s on dev, mostly after sending; 120 s send needs ~1 Mbps for 15 MB (R8) | Maro, 2026-11-25 (plan): "send 300 s, receive 90 s" |
