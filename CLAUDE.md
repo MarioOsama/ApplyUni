@@ -395,10 +395,10 @@ stopwatch timing of a real password change (SC-006).
 2026-11-22; no iOS simulator on Linux) and the release blocker below; Maro reviewed its frames
 and strings on 2026-11-23 (T085).
 007 waits on its iOS simulator run (QS 5, QS 7's iOS lines and the screen-privacy Swift code; no iOS
-simulator on Linux), switching to dev's new documents replies, delete and download (T055, T062),
-then QS 7's preview content and QS 8's delete on the dev server, and the release blockers below; the
-Android checks passed from 2026-11-25 to 2026-11-27, and Maro reviewed its frames and strings on
-2026-11-27 (T072).
+simulator on Linux), Maro's review of the frames and strings added on 2026-11-29 (T097), and the
+release blockers below. The Android checks passed from 2026-11-25 to 2026-11-27, and again on
+2026-11-30 with up to 10 attachments and the real delete and download (T096). Maro reviewed its
+frames and strings on 2026-11-27 (T072).
 
 003's guest-mode blocker is cleared: prod answers `GET Universities` without a session since at
 least 2026-11-13 (read-only check; it answered `401` on 2026-11-05).
@@ -417,11 +417,11 @@ Blocker for 007's prod release: prod must serve the documents endpoints (`Docume
 captured there. No switch hides My documents (Maro, 2026-11-25). Dev has both since 2026-11-29:
 `DELETE Documents/{id}` (since 2026-11-27) and the download `GET Documents/file/{id}` (the file's
 bytes); each answers `404` for another student's file. Dev's upload and `mine` replies changed on
-2026-11-27 (each type lists its files with an `id`; up to 10 attachments). 007's code still uses the
-old replies, an assumed download path (PROVISIONAL) and fakes for the delete until it switches
-(T055, T062). Since 2026-11-25 the dev server refuses an application until both documents are
-uploaded; 007's documents step (US10) handles it, and 006's apply check passed with it on Android on
-2026-11-27. 007 also ships on top of 006, so 006's blocker applies to it.
+2026-11-27 (each type lists its files with an `id`; up to 10 attachments). 007's code uses them since
+2026-11-30 (Phase 14), checked on dev on Android (T096). Since 2026-11-25 the dev server refuses an
+application until both documents are uploaded; 007's documents step (US10) handles it, and 006's
+apply check passed with it on Android on 2026-11-27. 007 also ships on top of 006, so 006's blocker
+applies to it.
 
 Blocker for 009/010: Apple requires in-app account deletion for any app that allows sign-up.
 The backend team is building the endpoint; 010 can't ship without it. Since 2026-11-05 the dev
@@ -432,6 +432,10 @@ endpoint.
 
 ## Changelog
 
+- 2026-12-01 — status only, no rule change (stays v1.16): §15's 007 line and blocker say that 007's
+  code uses dev's new documents replies, the delete and the download since 2026-11-30 (Phase 14,
+  checked on Android, T096); 007 now waits on its iOS run, Maro's review of the frames and strings
+  added on 2026-11-29 (T097) and the release blockers. Approved by Maro.
 - 2026-11-29 — status only, no rule change (stays v1.16): §15 row 007 names the delete
   (`DELETE Documents/{id}`) and the download (`Documents/file/{id}`), which dev serves since
   2026-11-27 and 2026-11-29; 007's line and blocker say what's left (switching the code to them

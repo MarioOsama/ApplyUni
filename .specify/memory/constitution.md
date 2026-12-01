@@ -313,11 +313,10 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   2026-11-25). Dev has both since 2026-11-29: `DELETE Documents/{id}` (since 2026-11-27) and the
   download `GET Documents/file/{id}` (the file's bytes); each answers `404` for another student's
   file. Dev's upload and `mine` replies changed on 2026-11-27 (each type lists its files with an
-  `id`; up to 10 attachments). 007's code still uses the old replies, an assumed download path
-  (PROVISIONAL) and fakes for the delete until it switches (T055, T062). Since 2026-11-25 the dev
-  server refuses an application until both documents are uploaded; 007's documents step (US10)
-  handles it, and 006's apply check passed with it on Android on 2026-11-27. 007 also ships on top
-  of 006, so 006's blocker applies to it.
+  `id`; up to 10 attachments). 007's code uses them since 2026-11-30 (Phase 14), checked on dev on
+  Android (T096). Since 2026-11-25 the dev server refuses an application until both documents are
+  uploaded; 007's documents step (US10) handles it, and 006's apply check passed with it on
+  Android on 2026-11-27. 007 also ships on top of 006, so 006's blocker applies to it.
 - Blocker for 009/010: Apple requires in-app account deletion for any app that allows sign-up.
   The backend team is building the endpoint; 010 MUST NOT ship without it.
 
@@ -416,4 +415,4 @@ other violation requires amending `CLAUDE.md` first.*
 5. **Compliance review.** Every `plan.md` MUST pass the Constitution Check before Phase 0 and after
    Phase 1. Every PR MUST be reviewed against the Definition of Done (Principle XIV).
 
-**Version**: 1.16.3 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-11-29
+**Version**: 1.16.4 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-12-01

@@ -2175,7 +2175,7 @@ rewrites in quickstart.md.
   `strings-for-review.md` (section "2026-11-29"), using T092's previews and the real screens.
   Apply his changes.
 
-- [ ] T098 At the PR (#8 already open).
+- [X] T098 At the PR (#8 already open).
   - Update the PR body (what changed, the new contract, the release blockers now: prod's
     `Documents/*`, 006's prod contract, iOS) and add EN + AR screenshots from the dev previews (no
     personal data): D.1 with several attachments, D.2 at the limit, D.5's limit reason, an
@@ -2183,6 +2183,14 @@ rewrites in quickstart.md.
   - CLAUDE.md §15 row 007 and the blocker text: a status-only edit, **ask Maro first**, then sync the
     constitution (the lead does it; sub-agents never touch CLAUDE.md or `.specify/memory/constitution.md`).
   - Commits only when Maro asks.
+
+  - *Done 2026-12-01: the branch pushed; PR #8's body rewritten (a Phase 14 section, the real delete and
+    download, the T096 results, the release blockers now prod's `Documents/*` and 006's prod
+    contract); 12 new screenshots on `pr-assets` (D.1's groups, D.2 at the limit, D.5's limit row,
+    D.8, an attachment's PDF preview, D.14; EN and AR, from the dev previews); the checks rerun on
+    `da7a90a` (9,396 tests including 18 goldens; coverage domain + data 97.6 %, blocs 99.6 %).
+    CLAUDE.md §15's 007 line and blocker updated (status only, stays v1.16, approved by Maro); the
+    constitution synced as 1.16.4.*
 
 **Checkpoint**: up to 10 attachments, the real delete and download pass with fakes; QS 3, 4, 7 and 8
 pass on dev (T096); prod's documents endpoints remain the release blocker.
