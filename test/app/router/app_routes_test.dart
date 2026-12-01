@@ -272,4 +272,50 @@ void main() {
       expect(AppRoutes.saveQuery, 'save');
     });
   });
+
+  group('spec 007 routes (routing-and-slots §1)', () {
+    test('application details sit under the Applications tab', () {
+      expect(AppRoutes.applicationDetails, 'applicationDetails');
+      expect(AppRoutes.applicationDetailsPath(25), '/applications/25');
+      expect(AppRoutes.applicationDetailsPattern, '/applications/:id');
+    });
+
+    test('My documents sits at /documents', () {
+      expect(AppRoutes.documents, 'documents');
+      expect(AppRoutes.documentsPath, '/documents');
+    });
+
+    test('a preview is /documents/<file id>', () {
+      expect(AppRoutes.documentPreview, 'documentPreview');
+      expect(AppRoutes.documentPreviewPath(18), '/documents/18');
+      expect(AppRoutes.documentPreviewPath(1), '/documents/1');
+      expect(AppRoutes.documentPreviewPattern, '/documents/:id');
+      expect(AppRoutes.documentIdParam, 'id');
+    });
+
+    test('the route names are unique and new', () {
+      final names = [
+        AppRoutes.applications,
+        AppRoutes.applicationDetails,
+        AppRoutes.documents,
+        AppRoutes.documentPreview,
+      ];
+      expect(names.toSet(), hasLength(names.length));
+    });
+
+    test('every path is account-only except the Applications tab root', () {
+      for (final path in [
+        AppRoutes.applicationDetailsPath(25),
+        AppRoutes.documentsPath,
+        AppRoutes.documentPreviewPath(1),
+        AppRoutes.documentPreviewPath(18),
+      ]) {
+        expect(accessOf(path), RouteAccess.accountOnly, reason: path);
+      }
+      expect(
+        accessOf(AppRoutes.applicationsPath),
+        RouteAccess.guestAllowed,
+      );
+    });
+  });
 }

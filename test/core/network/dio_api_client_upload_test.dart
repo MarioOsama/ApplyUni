@@ -86,7 +86,7 @@ void main() {
     final progress = <UploadProgress>[];
 
     final result = await clientWith(adapter).upload(
-      ApiEndpoints.dataUpload,
+      ApiEndpoints.documentsUpload,
       data: oneMegabyteForm(),
       parse: identity,
       onProgress: progress.add,
@@ -109,13 +109,36 @@ void main() {
 
     await clientWith(
       adapter,
-    ).upload(ApiEndpoints.dataUpload, data: oneMegabyteForm(), parse: identity);
+    ).upload(
+      ApiEndpoints.documentsUpload,
+      data: oneMegabyteForm(),
+      parse: identity,
+    );
 
     expect(adapter.requests.single.sendTimeout, const Duration(seconds: 120));
     // The other timeouts keep their defaults.
     expect(
       adapter.requests.single.receiveTimeout,
       const Duration(seconds: 30),
+    );
+  });
+
+  test('given timeouts replace the upload defaults', () async {
+    final adapter = FakeHttpClientAdapter()
+      ..enqueue(FakeResponse.json(const {'success': true, 'data': null}));
+
+    await clientWith(adapter).upload(
+      ApiEndpoints.documentsUpload,
+      data: oneMegabyteForm(),
+      parse: identity,
+      sendTimeout: const Duration(seconds: 200),
+      receiveTimeout: const Duration(seconds: 90),
+    );
+
+    expect(adapter.requests.single.sendTimeout, const Duration(seconds: 200));
+    expect(
+      adapter.requests.single.receiveTimeout,
+      const Duration(seconds: 90),
     );
   });
 
@@ -130,7 +153,7 @@ void main() {
     var progressBeforeCancel = 0;
 
     final upload = clientWith(adapter).upload(
-      ApiEndpoints.dataUpload,
+      ApiEndpoints.documentsUpload,
       data: oneMegabyteForm(),
       parse: identity,
       cancelToken: cancelToken,
@@ -165,7 +188,7 @@ void main() {
 
     await expectLater(
       clientWith(adapter).upload(
-        ApiEndpoints.dataUpload,
+        ApiEndpoints.documentsUpload,
         data: oneMegabyteForm(),
         parse: identity,
         cancelToken: cancelToken,
@@ -183,7 +206,7 @@ void main() {
     await expectLater(
       clientWith(adapter)
           .upload(
-            ApiEndpoints.dataUpload,
+            ApiEndpoints.documentsUpload,
             data: oneMegabyteForm(),
             parse: identity,
             onProgress: progress.add,
@@ -203,7 +226,7 @@ void main() {
       clientWith(
         adapter,
       ).upload(
-        ApiEndpoints.dataUpload,
+        ApiEndpoints.documentsUpload,
         data: oneMegabyteForm(),
         parse: identity,
       ),

@@ -15,6 +15,7 @@ import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
+import 'package:apply_uni_app/core/utils/app_settings_opener.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/apply/data/repositories/selection_repository_impl.dart';
 import 'package:apply_uni_app/features/apply/data/selection_store.dart';
@@ -45,6 +46,11 @@ import 'package:apply_uni_app/features/apply/presentation/pages/review_page.dart
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
+import 'package:apply_uni_app/features/documents/presentation/bloc/documents_cubit.dart';
+import 'package:apply_uni_app/features/documents/presentation/bloc/upload_flow_cubit.dart';
+import 'package:apply_uni_app/features/documents/presentation/pages/documents_page.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,7 +65,16 @@ import '../../features/auth/auth_samples.dart';
 import '../../features/auth/sign_in_test_setup.dart';
 import '../../helpers/fake_explore.dart';
 import '../../helpers/mocks.dart';
+import '../../helpers/no_applications.dart';
 import '../../helpers/pump_app.dart';
+
+class _MockDocumentsCubit extends MockCubit<DocumentsState>
+    implements DocumentsCubit {}
+
+class _MockUploadFlowCubit extends MockCubit<UploadFlowState>
+    implements UploadFlowCubit {}
+
+class _MockSettingsOpener extends Mock implements AppSettingsOpener {}
 
 /// The apply flow's routes on the app's real router (spec 006, T030 and
 /// T049; contracts/routing-and-slots.md §1).
@@ -80,6 +95,8 @@ void main() {
     sl.registerFactory<ConnectivityCubit>(() => connectivityCubit);
     registerFakeExplore();
     registerFakeSignIn(sl);
+    // "Go to Applications" lands on the signed-in Applications tab.
+    registerNoApplications();
     pickCubit = MockPickUniversitiesCubit();
     whenListen(
       pickCubit,
@@ -188,6 +205,7 @@ void main() {
   group('the form, Review and Sent (T049)', () {
     late SelectionRepositoryImpl repository;
     late MockSubmitApplicationUseCase submit;
+    late MockGetDocumentsStatusUseCase getDocuments;
     ApplicantPrefill? prefill;
     String? reviewOwner;
 
@@ -212,6 +230,7 @@ void main() {
         () => checkDuplicates(any()),
       ).thenAnswer((_) async => DuplicateCheck.unchecked);
       submit = MockSubmitApplicationUseCase();
+      getDocuments = documentsComplete();
       prefill = null;
       reviewOwner = null;
       sl
@@ -248,6 +267,7 @@ void main() {
             findArrived: MockFindArrivedApplicationUseCase(),
             getProgramme: programmeStillListed(),
             loadCountries: ApplySamples.loadCountries(),
+            getDocumentsStatus: getDocuments,
           );
         });
       // SelectionCubit is the fake Explore's (registerFakeExplore).
@@ -339,6 +359,76 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ApplyFormPage), findsOneWidget);
       expect(uri(), AppRoutes.applyFormPath);
+    });
+
+    // Spec 007 US10, FR-023c: "Go to My documents" opens D.1 over Review,
+    // so the selection, the draft and Review itself stay as they were; coming
+    // back checks the documents again.
+    testWidgets("Review's notice opens My documents over it; back keeps the "
+        'selection, the draft and the page, and checks the documents again '
+        'from the server', (tester) async {
+      when(() => getDocuments(any())).thenAnswer(
+        (_) async => const Right(DocumentsStatus(complete: false)),
+      );
+      final documents = _MockDocumentsCubit();
+      whenListen(
+        documents,
+        const Stream<DocumentsState>.empty(),
+        initialState: const DocumentsState.failure(Failure.network()),
+      );
+      when(documents.load).thenAnswer((_) async {});
+      final upload = _MockUploadFlowCubit();
+      whenListen(
+        upload,
+        const Stream<UploadFlowState>.empty(),
+        initialState: const UploadFlowState.idle(),
+      );
+      sl
+        ..registerLazySingleton<AppSettingsOpener>(_MockSettingsOpener.new)
+        ..registerFactory<DocumentsCubit>(() => documents)
+        ..registerFactory<UploadFlowCubit>(() => upload);
+      repository.saveDraft(
+        ApplicationDraft(
+          ownerUserId: sampleStudent.userId,
+          fullName: 'Layla Hassan',
+          phoneDigits: '1012345678',
+        ),
+      );
+      await pumpSignedIn(tester);
+      router.go(AppRoutes.applyReviewPath);
+      await tester.pumpAndSettle();
+      final cubit = tester.element(find.byType(ReviewPage)).read<ReviewCubit>();
+      expect(find.byType(ReviewPage), findsOneWidget);
+      final notice = find.text('Upload your passport and an attachment first');
+      expect(notice, findsOneWidget);
+
+      await tester.tap(find.widgetWithText(AppButton, 'Go to My documents'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DocumentsPage), findsOneWidget);
+      expect(router.canPop(), isTrue);
+      // Nothing was cleared, and Review is still in the stack.
+      expect(repository.current?.count, 2);
+      expect(repository.draft, isNotNull);
+
+      // The student uploads both, and goes back.
+      when(() => getDocuments(any())).thenAnswer(
+        (_) async => const Right(DocumentsStatus(complete: true)),
+      );
+      clearInteractions(getDocuments);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(ReviewPage), findsOneWidget);
+      expect(
+        tester.element(find.byType(ReviewPage)).read<ReviewCubit>(),
+        same(cubit),
+      );
+      verify(
+        () => getDocuments(const GetDocumentsStatusParams(refresh: true)),
+      ).called(1);
+      expect(notice, findsNothing);
+      expect(repository.current?.count, 2);
+      expect(repository.draft, isNotNull);
+      expect(cubit.state.needsDocuments, isFalse);
     });
 
     testWidgets('sent: Sent is alone in the history, so back leaves the '

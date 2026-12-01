@@ -1,12 +1,15 @@
 import 'package:apply_uni_app/app/dev/gallery/gallery_section.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
+import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/theme/app_radii.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
 /// The gallery's "Picker sheet" section: [AppPickerSheet] as spec 005 uses
-/// it, the language sheet (G.8) and the level sheet drawn after it (U.7).
+/// it, the language sheet (G.8) and the level sheet drawn after it (U.7),
+/// and spec 007's upload sheets (D.2, D.3), which add an icon per row and
+/// disabled rows.
 class PickerSheetSection extends StatelessWidget {
   /// Creates the section.
   const PickerSheetSection({super.key});
@@ -40,6 +43,32 @@ class PickerSheetSection extends StatelessWidget {
     final levels = [
       AppPickerItem(label: l10n.levelAll, value: _allLevels),
       for (final level in _levels) AppPickerItem(label: level, value: level),
+    ];
+    // D.2's choices: an icon each. While one type is uploading, it is
+    // disabled and says why (the app disables only the sheet's busy rows).
+    final types = [
+      AppPickerItem(
+        label: l10n.documentsPassport,
+        subLabel: l10n.documentsPassportHint,
+        value: 'passport',
+        icon: AppIcons.fileCheck,
+      ),
+      AppPickerItem(
+        label: l10n.documentsAttachment,
+        subLabel: l10n.documentsAttachmentHint,
+        value: 'attachment',
+        icon: AppIcons.folder,
+      ),
+    ];
+    final typesBusy = [
+      AppPickerItem(
+        label: l10n.documentsPassport,
+        subLabel: l10n.documentsUploading,
+        value: 'passport',
+        icon: AppIcons.fileCheck,
+        enabled: false,
+      ),
+      types.last,
     ];
     return GallerySection(
       title: sectionTitle,
@@ -81,6 +110,43 @@ class PickerSheetSection extends StatelessWidget {
               title: l10n.levelSheetTitle,
               items: levels,
               selected: 'Diploma',
+              closeLabel: l10n.actionClose,
+            ),
+          ),
+        ),
+        GallerySpecimen(
+          // A still, like the language sheet above.
+          label: 'upload type (D.2): an icon and a chevron per row (preview)',
+          tag: GalleryTag.derived,
+          child: _still(
+            AppPickerSheet<String>(
+              title: l10n.documentsPickTypeTitle,
+              items: types,
+              selected: null,
+            ),
+          ),
+        ),
+        GallerySpecimen(
+          label: 'upload type, Passport disabled while it uploads (preview)',
+          tag: GalleryTag.derived,
+          child: _still(
+            AppPickerSheet<String>(
+              title: l10n.documentsPickTypeTitle,
+              items: typesBusy,
+              selected: null,
+            ),
+          ),
+        ),
+        GallerySpecimen(
+          label: 'upload type, as a modal (the disabled row takes no taps)',
+          tag: GalleryTag.derived,
+          child: AppButton.outline(
+            label: 'Open the upload type sheet',
+            onPressed: () => showAppPickerSheet<String>(
+              context,
+              title: l10n.documentsPickTypeTitle,
+              items: typesBusy,
+              selected: null,
               closeLabel: l10n.actionClose,
             ),
           ),

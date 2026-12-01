@@ -5,6 +5,7 @@ import 'package:apply_uni_app/app/dev/gallery/sections/buttons_section.dart';
 import 'package:apply_uni_app/app/dev/gallery/sections/chips_badges_section.dart';
 import 'package:apply_uni_app/app/dev/gallery/sections/deviations_section.dart';
 import 'package:apply_uni_app/app/dev/gallery/sections/fields_section.dart';
+import 'package:apply_uni_app/app/dev/gallery/sections/file_rows_section.dart';
 import 'package:apply_uni_app/app/dev/gallery/sections/foundations_colors_section.dart';
 import 'package:apply_uni_app/app/dev/gallery/sections/foundations_icons_section.dart';
 import 'package:apply_uni_app/app/dev/gallery/sections/foundations_scales_section.dart';
@@ -53,6 +54,7 @@ final List<GalleryEntry> gallerySections = [
   (title: ChipsBadgesSection.sectionTitle, build: ChipsBadgesSection.new),
   (title: BannersSection.sectionTitle, build: BannersSection.new),
   (title: RowsCardsSection.sectionTitle, build: RowsCardsSection.new),
+  (title: FileRowsSection.sectionTitle, build: FileRowsSection.new),
   (title: TilesSection.sectionTitle, build: TilesSection.new),
   (title: TrackerSection.sectionTitle, build: TrackerSection.new),
   (title: NotificationsSection.sectionTitle, build: NotificationsSection.new),

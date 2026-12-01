@@ -90,7 +90,11 @@ void registerApplyDependencies(GetIt sl) {
       () => ApplyRemoteDataSource(sl()),
     )
     ..registerLazySingleton<ApplyRepository>(
-      () => ApplyRepositoryImpl(remote: sl(), logger: sl()),
+      () => ApplyRepositoryImpl(
+        remote: sl(),
+        logger: sl(),
+        applicationsChanged: sl(),
+      ),
     )
     // A singleton: it keeps the server's countries for the session
     // (research R17).
@@ -174,6 +178,7 @@ void registerApplyDependencies(GetIt sl) {
         findArrived: sl(),
         getProgramme: sl(),
         loadCountries: sl(),
+        getDocumentsStatus: sl(),
       ),
     );
   sl<UserDataCleaner>()

@@ -25,7 +25,7 @@ void main() {
   });
 
   test("the names are unique and a capture's status matches its name", () {
-    expect(applyFixtureNames.toSet(), hasLength(16));
+    expect(applyFixtureNames.toSet(), hasLength(17));
     for (final name in applyFixtureNames) {
       final status = int.parse(name.split('_').last);
       expect(applyFixture(name)['status'], status, reason: name);
@@ -98,6 +98,9 @@ void main() {
           'Invalid items: (programId 1784, universityId 19): '
           'program does not belong to department 6.',
       'apply_country_code_400': "Unknown country code 'EG'.",
+      'apply_documents_missing_400':
+          'Required documents missing: Attachment, Passport. '
+          'Upload them first.',
     };
     for (final MapEntry(key: name, value: message) in messages.entries) {
       test(name, () {

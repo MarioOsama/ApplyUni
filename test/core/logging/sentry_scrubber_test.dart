@@ -409,6 +409,62 @@ void main() {
     });
   });
 
+  group('a download Content-Disposition (spec 007 FR-030)', () {
+    const disposition =
+        "attachment; filename=Jane Roe passport; filename*=UTF-8''Jane%20Roe";
+
+    test('is removed from a breadcrumb, at any depth, and its text is '
+        'masked', () {
+      final crumb = scrubber.beforeBreadcrumb(
+        Breadcrumb(
+          message: 'GET file: Content-Disposition: $disposition',
+          category: 'http',
+          data: const {
+            'Content-Disposition': disposition,
+            'status_code': 200,
+            'headers': {
+              'content-disposition': disposition,
+              'content-type': 'application/pdf',
+            },
+          },
+        ),
+        Hint(),
+      )!;
+
+      final json = jsonEncode(crumb.toJson());
+      expect(json.toLowerCase(), isNot(contains('content-disposition')));
+      expect(json, isNot(contains('Jane')));
+      expect(crumb.data!['status_code'], 200);
+      expect(crumb.data!['headers'], {'content-type': 'application/pdf'});
+    });
+
+    test('is removed from the request and response headers of an event', () {
+      final event = SentryEvent(
+        request: SentryRequest(
+          url: 'https://api.example.com/api/Documents/file/21',
+          method: 'GET',
+          headers: const {
+            'Content-Disposition': disposition,
+            'Accept': 'application/pdf',
+          },
+        ),
+        contexts: Contexts(
+          response: SentryResponse(
+            statusCode: 200,
+            headers: const {'content-disposition': disposition},
+          ),
+        ),
+      );
+
+      final result = scrubber.beforeSend(event, Hint())!;
+
+      expect(result.request!.headers, {'Accept': 'application/pdf'});
+      final json = jsonEncode(result.toJson());
+      expect(json.toLowerCase(), isNot(contains('content-disposition')));
+      expect(json, isNot(contains('Jane')));
+    });
+  });
+
   group('when redaction fails', () {
     // The SDK sends the original event or breadcrumb when a callback
     // throws, so the scrubber must drop it instead.

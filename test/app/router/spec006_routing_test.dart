@@ -163,6 +163,7 @@ void main() {
           findArrived: MockFindArrivedApplicationUseCase(),
           getProgramme: programmeStillListed(),
           loadCountries: ApplySamples.loadCountries(),
+          getDocumentsStatus: documentsComplete(),
         ),
       );
     });

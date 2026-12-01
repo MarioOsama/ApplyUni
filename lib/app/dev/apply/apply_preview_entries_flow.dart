@@ -106,6 +106,27 @@ const List<ApplyPreviewEntry> applyFlowEntries = [
     past: ApplyPreviewPast.applied,
   ),
   ApplyPreviewEntry(
+    'AP.9 token-drawn: documents needed, both',
+    'The notice names both documents; Send is unavailable',
+    screen: ApplyPreviewScreen.review,
+    picked: 3,
+    documents: ApplyPreviewDocuments.bothMissing,
+  ),
+  ApplyPreviewEntry(
+    'AP.9 token-drawn: documents needed, passport',
+    'Only the passport is missing',
+    screen: ApplyPreviewScreen.review,
+    picked: 3,
+    documents: ApplyPreviewDocuments.passportMissing,
+  ),
+  ApplyPreviewEntry(
+    'AP.9 token-drawn: documents needed, attachment',
+    'Only the attachment is missing',
+    screen: ApplyPreviewScreen.review,
+    picked: 3,
+    documents: ApplyPreviewDocuments.attachmentMissing,
+  ),
+  ApplyPreviewEntry(
     'AP.9 Review, duplicate check failed',
     'The list of past applications failed: nothing marked',
     screen: ApplyPreviewScreen.review,

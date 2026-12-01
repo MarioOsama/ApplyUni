@@ -1,0 +1,33 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "complete": false,
+      "maxAttachments": 10,
+      "documents": [
+        {
+          "type": "Attachment",
+          "uploaded": true,
+          "files": [
+            {
+              "id": 16,
+              "fileName": "transcript-specimen.pdf",
+              "driveId": "FAKE-DRIVE-ID-03",
+              "createdDate": "2026-11-29T11:26:33.5639331"
+            }
+          ]
+        },
+        {
+          "type": "Passport",
+          "uploaded": false,
+          "files": []
+        }
+      ]
+    }
+  }
+}

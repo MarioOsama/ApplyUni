@@ -19,6 +19,7 @@ class FakeResponse {
     this.statusCode = 200,
     this.headers = const {},
     this.body,
+    this.bodyBytes,
     this.delay,
     this.throwType,
     this.dropMidUpload = false,
@@ -34,6 +35,7 @@ class FakeResponse {
     Map<String, List<String>> headers = const {},
     this.delay,
   }) : body = jsonEncode(json),
+       bodyBytes = null,
        headers = {...jsonHeaders, ...headers},
        throwType = null,
        dropMidUpload = false;
@@ -51,6 +53,10 @@ class FakeResponse {
 
   /// The response body; `null` sends an empty body.
   final String? body;
+
+  /// A raw binary body, for a file download whose bytes are not text. When
+  /// set it is sent as it is and [body] is ignored.
+  final Uint8List? bodyBytes;
 
   /// How long to wait, after the request body is consumed, before answering
   /// or throwing. A cancel cuts the wait short.
@@ -218,14 +224,22 @@ class FakeHttpClientAdapter implements HttpClientAdapter {
     if (throwType != null) {
       throw DioException(requestOptions: options, type: throwType);
     }
+    // A fresh, mutable copy: dio rewrites the response's header map.
+    final headers = {
+      for (final entry in response.headers.entries) entry.key: [...entry.value],
+    };
+    final bytes = response.bodyBytes;
+    if (bytes != null) {
+      return ResponseBody.fromBytes(
+        bytes,
+        response.statusCode,
+        headers: headers,
+      );
+    }
     return ResponseBody.fromString(
       response.body ?? '',
       response.statusCode,
-      // A fresh, mutable copy: dio rewrites the response's header map.
-      headers: {
-        for (final entry in response.headers.entries)
-          entry.key: [...entry.value],
-      },
+      headers: headers,
     );
   }
 

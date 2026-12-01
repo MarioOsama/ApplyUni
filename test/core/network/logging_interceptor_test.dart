@@ -27,6 +27,8 @@ const _jwt =
 const _email = 'student@example.com';
 const _password = 'Hunter2-Secret!';
 const _otp = '482913';
+const _disposition =
+    "attachment; filename=Jane Roe passport; filename*=UTF-8''Jane%20Roe";
 
 Object? identity(Object? json) => json;
 
@@ -156,7 +158,7 @@ void main() {
     );
 
     await client().get(
-      ApiEndpoints.dataFiles,
+      ApiEndpoints.applicationMine,
       query: const {'sheetId': 123},
       parse: identity,
     );
@@ -173,7 +175,7 @@ void main() {
     adapter.enqueue(FakeResponse.json(const {'success': true, 'data': null}));
 
     await client().upload(
-      ApiEndpoints.dataUpload,
+      ApiEndpoints.documentsUpload,
       data: FormData.fromMap({
         'Name': 'Passport of Jane Roe',
         'CreatedDate': '2026-10-23',
@@ -193,6 +195,98 @@ void main() {
     expect(text, isNot(contains('jane_roe_passport')));
     expect(text, isNot(contains('secret contents')));
     expect(text, isNot(contains(_jwt)));
+  });
+
+  test(
+    'a document upload is logged without its type, name or content',
+    () async {
+      adapter.enqueue(
+        FakeResponse.json(const {
+          'success': true,
+          'data': {'fileName': 'jane_roe_passport.pdf', 'driveId': 'drv-9981'},
+        }),
+      );
+
+      await client().upload(
+        ApiEndpoints.documentsUpload,
+        data: FormData.fromMap({
+          'Type': 'Passport',
+          'File': MultipartFile.fromBytes(
+            Uint8List.fromList(utf8.encode('%PDF-1.7 passport contents')),
+            filename: 'jane_roe_passport.pdf',
+          ),
+        }),
+        parse: identity,
+      );
+
+      final text = logged();
+      expect(text, contains('<multipart: 1 fields, 1 files>'));
+      expect(text, isNot(contains('passport contents')));
+      expect(text, isNot(contains('jane_roe')));
+      expect(text, isNot(contains('drv-9981')));
+    },
+  );
+
+  test('a downloaded file is logged only as <bytes: N>', () async {
+    const content = '%PDF-1.7 secret passport of Jane Roe';
+    adapter.enqueue(const FakeResponse(body: content));
+
+    final bytes = await client().getBytes(
+      ApiEndpoints.documentsFile(21),
+      query: const {'type': 'Passport'},
+    );
+
+    expect(bytes, hasLength(content.length));
+    final text = logged();
+    expect(text, contains('<bytes: ${content.length}>'));
+    expect(text, isNot(contains('secret')));
+    expect(text, isNot(contains('Jane Roe')));
+    expect(text, isNot(contains('%PDF')));
+    // The query value is still redacted.
+    expect(text, isNot(contains('type=Passport')));
+  });
+
+  test('a download reply logs its headers without content-disposition, '
+      'the file name and the bytes', () async {
+    adapter.enqueue(
+      FakeResponse(
+        headers: const {
+          Headers.contentTypeHeader: ['application/pdf'],
+          'content-disposition': [_disposition],
+        },
+        bodyBytes: Uint8List.fromList(utf8.encode('%PDF-1.7 secret')),
+      ),
+    );
+
+    await client().getBytes(ApiEndpoints.documentsFile(21));
+
+    final text = logged();
+    expect(text, contains('application/pdf'));
+    expect(text.toLowerCase(), isNot(contains('content-disposition')));
+    expect(text, isNot(contains('Jane')));
+    expect(text, isNot(contains('Roe')));
+    expect(text, isNot(contains('filename')));
+    expect(text, contains('<bytes: 15>'));
+    expect(text, isNot(contains('secret')));
+  });
+
+  test('a document delete is logged with its path and no body', () async {
+    adapter.enqueue(
+      FakeResponse.json({
+        'success': true,
+        'message': 'Document deleted',
+        'data': {'id': 14},
+      }),
+    );
+
+    await client().delete(
+      ApiEndpoints.documentsDelete(14),
+      parse: identity,
+    );
+
+    final text = logged();
+    expect(text, contains('--> DELETE'));
+    expect(text, contains('/api/Documents/14'));
   });
 
   test('a long response body is truncated after redaction', () async {

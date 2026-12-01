@@ -1,3 +1,4 @@
+import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:equatable/equatable.dart';
 
 /// What sending an application did, when it didn't fail (spec 006,
@@ -42,4 +43,20 @@ final class UniversitiesGone extends ApplyOutcome {
 final class NotSentOffline extends ApplyOutcome {
   /// Creates a [NotSentOffline].
   const NotSentOffline();
+}
+
+/// The server refused the send because the student has not uploaded the
+/// documents it needs (400 "Required documents missing: …", spec 007
+/// research R3, FR-023b). Nothing was recorded.
+///
+/// Not a failure: Review shows the documents notice and keeps everything.
+final class DocumentsMissing extends ApplyOutcome {
+  /// Creates a [DocumentsMissing] naming the [types] still to upload.
+  DocumentsMissing(Set<DocumentType> types) : types = Set.unmodifiable(types);
+
+  /// The documents the server named, or both when it named none we can read.
+  final Set<DocumentType> types;
+
+  @override
+  List<Object?> get props => [types];
 }

@@ -142,12 +142,13 @@ Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
   approves it.
 - Interceptors: auth header, logging (debug only, redacted, never logs multipart bodies), error
   mapping, connectivity check.
-- Document uploads (`POST /api/Data/upload`, multipart: `File`, `Name`, `CreatedDate`, `SheetId`):
-  allowed types **PDF, JPG, PNG**; max **5 MB** per file. Type (by content, not only extension)
-  and size MUST be validated on the device before sending; uploads show progress and support
-  cancel and retry. The student's documents are listed with `GET Data/files?sheetId=` and removed
-  with `POST Data/delete-file?id=` (confirm before deleting). Where the student's `SheetId` comes
-  from is `[NEEDS CLARIFICATION]`.
+- Document uploads (`POST /api/Documents/upload`, multipart: `Type`, `File`): allowed types
+  **PDF, JPG, PNG**; max **15 MB** per file. Every photo or image (camera or library) MUST be
+  reduced on the device to under **5 MB** while staying readable; PDFs are sent as they are. Type
+  (by content, not only extension) and size MUST be validated on the device before sending;
+  uploads show progress and support cancel and retry. The student's documents are listed with
+  `GET Documents/mine` and removed with the student delete endpoint the backend is adding
+  (confirm before deleting; its name and replies are confirmed by capture).
 
 ### VIII. Security & Privacy
 
@@ -257,7 +258,7 @@ A spec is done only when all of the following hold:
 ## V1 Product Scope & API Boundaries
 
 **Apply Uni** is a mobile app (Android + iOS) for Abeer Education that lets students discover
-universities, apply to programs, upload their own documents, and track application status.
+universities, apply to programs, upload their own documents, and see the applications they sent.
 Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/ApplyUni
 
 - V1 is for **students only**. Registration MUST always send `userType: 2` (student). Agent users
@@ -267,10 +268,11 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   the `Wishlist` endpoints; spec 006), comparing programmes side by side, guest browsing
   (Explore without an account; account-only areas ask the student to sign in or register),
   applying for one programme at several universities in one application
-  (`Application/apply`), my applications + status, uploading
-  the student's own documents (`Data/upload`, list with `Data/files`, delete with
-  `Data/delete-file`), notifications (in-app list + push via FCM), profile/settings, contact us,
-  account deletion, EN/AR localization.
+  (`Application/apply`), my applications (`Application/mine`, `Application/{id}`; no status in
+  V1), uploading the student's own documents (`Documents/upload` with a type, Passport or
+  Attachment; list with `Documents/mine`; delete with the endpoint the backend is adding),
+  notifications (in-app list + push via FCM), profile/settings, contact us, account deletion,
+  EN/AR localization.
 - **Out (V2+):** Google & Apple sign-in via Firebase, agent user type and its features
   (referrals, points, withdrawals), dark mode, anything that uses back-office/admin endpoints.
 - **Endpoints never used by the V1 app:**
@@ -290,7 +292,7 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   | 004 | Password recovery & change password                        | `Auth/forgot-password`, `verify-otp`, `reset-password`, `change-password`          |
   | 005 | University & programme discovery                           | `Universities`, `departments`, `degrees`, `programs`                               |
   | 006 | Multi-select apply, favourite programmes & compare         | `Application/apply`, `Application/mine` (read only: duplicate warning), `Wishlist` (list, add, remove), `Dropdowns/Countries`; reuses 005's `programs` (with `q`), `programs/{id}`, `Universities` |
-  | 007 | My applications & status, and my documents (upload, list, delete) | `Application/mine`, `Dropdowns/ClientStatuses`, `RequestStatuses`, `Data/upload`, `Data/files`, `Data/delete-file` |
+  | 007 | My applications and my documents (upload, list, preview, delete) | `Application/mine`, `Application/{id}`, `Documents/upload`, `Documents/mine`, `DELETE Documents/{id}`, `Documents/file/{id}` (download); reuses 005's `Universities`, `programs/{id}` |
   | 008 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`) |
   | 009 | Profile, settings, contact us & account deletion           | `ContactUs/PostContactUs`, account-deletion endpoint (being built by backend)      |
   | 010 | Release readiness (stores)                                 | —                                                                                  |
@@ -305,6 +307,16 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   `Dropdowns/Countries`). 006 MUST NOT ship until it clears. Prod's `Wishlist` exists (`401`
   without a session) but is untested with an account. The one-department-per-application rule is
   final for V1 (Maro, 2026-11-22).
+- Blocker for 007's prod release: prod MUST serve the documents endpoints (`Documents/upload`,
+  `Documents/mine`, `DELETE Documents/{id}` and `Documents/file/{id}`; dev only on 2026-11-29),
+  captured there. 007 MUST NOT ship until it clears. No switch hides My documents (Maro,
+  2026-11-25). Dev has both since 2026-11-29: `DELETE Documents/{id}` (since 2026-11-27) and the
+  download `GET Documents/file/{id}` (the file's bytes); each answers `404` for another student's
+  file. Dev's upload and `mine` replies changed on 2026-11-27 (each type lists its files with an
+  `id`; up to 10 attachments). 007's code uses them since 2026-11-30 (Phase 14), checked on dev on
+  Android (T096). Since 2026-11-25 the dev server refuses an application until both documents are
+  uploaded; 007's documents step (US10) handles it, and 006's apply check passed with it on
+  Android on 2026-11-27. 007 also ships on top of 006, so 006's blocker applies to it.
 - Blocker for 009/010: Apple requires in-app account deletion for any app that allows sign-up.
   The backend team is building the endpoint; 010 MUST NOT ship without it.
 
@@ -352,8 +364,8 @@ other violation requires amending `CLAUDE.md` first.*
 - [ ] Endpoints are added to `core/network/api_endpoints.dart`; envelope handling stays in
       `core/network/`; base URL comes from `Env`.
 - [ ] 401 handling, timeouts and interceptor rules of Principle VII are respected.
-- [ ] Uploads (if any) validate PDF/JPG/PNG by content and ≤ 5 MB on device, with progress,
-      cancel, retry, and confirm-before-delete.
+- [ ] Uploads (if any) validate PDF/JPG/PNG by content and ≤ 15 MB on device, reduce every
+      photo or image under 5 MB, and have progress, cancel, retry, and confirm-before-delete.
 
 **Security & privacy**
 
@@ -403,4 +415,4 @@ other violation requires amending `CLAUDE.md` first.*
 5. **Compliance review.** Every `plan.md` MUST pass the Constitution Check before Phase 0 and after
    Phase 1. Every PR MUST be reviewed against the Definition of Done (Principle XIV).
 
-**Version**: 1.15.3 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-11-22
+**Version**: 1.16.4 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-12-01

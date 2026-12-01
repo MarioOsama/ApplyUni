@@ -28,11 +28,11 @@ import '../../../helpers/component_harness.dart';
 import '../../../helpers/pump_app.dart';
 
 void main() {
-  test('lists the 20 sections with unique titles', () {
+  test('lists the 21 sections with unique titles', () {
     final titles = [for (final s in gallerySections) s.title];
 
-    expect(titles, hasLength(20));
-    expect(titles.toSet(), hasLength(20));
+    expect(titles, hasLength(21));
+    expect(titles.toSet(), hasLength(21));
   });
 
   for (final section in gallerySections) {

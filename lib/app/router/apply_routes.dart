@@ -125,6 +125,9 @@ abstract final class ApplyRoutes {
                 unawaited(context.push(AppRoutes.pickUniversitiesPath)),
             onSent: (sent) => context.go(AppRoutes.applySentPath, extra: sent),
             onSelectionGone: () => context.go(AppRoutes.explorePath),
+            // Pushed over Review, so the selection and the draft, which live
+            // in apply's stores, stay as they are (FR-023c).
+            onOpenDocuments: () => context.push<void>(AppRoutes.documentsPath),
           ),
         ),
       ),
@@ -137,6 +140,7 @@ abstract final class ApplyRoutes {
       builder: (context, state) => ApplicationSentPage(
         // The redirect above let it through only with one.
         sent: state.extra! as SentApplication,
+        // The tab root (MA.1); the send already told the list (spec 007 US3).
         onApplications: () => context.go(AppRoutes.applicationsPath),
         onExplore: () => context.go(AppRoutes.explorePath),
       ),

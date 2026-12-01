@@ -18,6 +18,9 @@ import 'package:flutter/foundation.dart';
 ///   sensitive fields are `[REDACTED]`;
 /// - [FormData] only as `<multipart: N fields, M files>`, never its field
 ///   values, file names or contents;
+/// - downloaded files only as `<bytes: N>`, never their content, and their
+///   reply's headers without `content-disposition`, which carries the file's
+///   name (spec 007 FR-030);
 /// - errors as their type and status only, never the message or body.
 class LoggingInterceptor extends Interceptor {
   /// Creates a [LoggingInterceptor].
@@ -61,7 +64,8 @@ class LoggingInterceptor extends Interceptor {
     final status = response.statusCode;
     final lines = [
       '<-- $status ${options.method} ${_url(options)} (${_elapsed(options)})',
-      if (response.data != null) 'body: ${_body(response.data)}',
+      if (_isDownload(response)) 'headers: ${_downloadHeaders(response)}',
+      if (response.data != null) 'body: ${_responseBody(response)}',
     ];
     _logger.debug(lines.join('\n'));
     handler.next(response);
@@ -76,6 +80,30 @@ class LoggingInterceptor extends Interceptor {
       '${options.method} ${_url(options)} (${_elapsed(options)})',
     );
     handler.next(err);
+  }
+
+  bool _isDownload(Response<dynamic> response) =>
+      response.requestOptions.responseType == ResponseType.bytes;
+
+  /// A download's reply headers, with the one that names the file dropped
+  /// (the name is the student's personal data); the rest are redacted like
+  /// any header.
+  String _downloadHeaders(Response<dynamic> response) {
+    final kept = {
+      for (final MapEntry(:key, :value) in response.headers.map.entries)
+        if (key.toLowerCase() != 'content-disposition') key: value,
+    };
+    return _encode(_redactor.redact(kept));
+  }
+
+  /// A downloaded file is only ever counted: its bytes can be a passport.
+  String _responseBody(Response<dynamic> response) {
+    final data = response.data;
+    if (response.requestOptions.responseType == ResponseType.bytes &&
+        data is List<int>) {
+      return '<bytes: ${data.length}>';
+    }
+    return _body(data);
   }
 
   String _url(RequestOptions options) =>
@@ -94,7 +122,7 @@ class LoggingInterceptor extends Interceptor {
   String _body(Object? data) {
     final rendered = switch (data) {
       FormData() => '${_redactor.redact(data)}',
-      TypedData() => '<binary: ${data.lengthInBytes} bytes>',
+      TypedData() => '<bytes: ${data.lengthInBytes}>',
       Stream<Object?>() => '<stream>',
       Map<Object?, Object?>() || List<Object?>() => _encode(
         _redactor.redact(data),

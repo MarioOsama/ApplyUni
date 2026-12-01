@@ -72,21 +72,29 @@ abstract final class ApiEndpoints {
   /// `GET`: countries dropdown.
   static const String dropdownCountries = '/api/Dropdowns/Countries';
 
-  /// `GET`: client (application) statuses dropdown.
-  static const String dropdownClientStatuses = '/api/Dropdowns/ClientStatuses';
+  /// `GET`: one of the signed-in student's applications by [id] (spec 007,
+  /// contracts applications-documents-api). Needs a session. Not public.
+  static String application(int id) => '/api/Application/$id';
 
-  /// `GET`: request statuses dropdown.
-  static const String dropdownRequestStatuses =
-      '/api/Dropdowns/RequestStatuses';
+  /// `POST` (multipart: `Type`, `File`): uploads one of the student's
+  /// documents, a Passport or an Attachment (spec 007). Needs a session. Not
+  /// public.
+  static const String documentsUpload = '/api/Documents/upload';
 
-  /// `POST` (multipart): uploads one of the student's documents.
-  static const String dataUpload = '/api/Data/upload';
+  /// `GET`: lists the signed-in student's documents (spec 007). Needs a
+  /// session. Not public.
+  static const String documentsMine = '/api/Documents/mine';
 
-  /// `GET`: lists the student's documents for a `sheetId`.
-  static const String dataFiles = '/api/Data/files';
+  /// `GET`: the bytes of one of the student's documents, by its file [id]
+  /// (spec 007, captured on dev 2026-11-29). Answers the raw file with its
+  /// own `Content-Type`; 404 for a missing, deleted or another student's id.
+  /// Needs a session. Not public.
+  static String documentsFile(int id) => '/api/Documents/file/$id';
 
-  /// `POST`: deletes one of the student's documents by `id`.
-  static const String dataDeleteFile = '/api/Data/delete-file';
+  /// `DELETE`: removes one of the student's documents by its file [id] (spec
+  /// 007, captured on dev 2026-11-27). 404 for a missing, already deleted or
+  /// another student's id. Needs a session. Not public.
+  static String documentsDelete(int id) => '/api/Documents/$id';
 
   /// `GET`: the in-app notifications list.
   static const String notificationsList = '/api/Notifications/GetNotifications';

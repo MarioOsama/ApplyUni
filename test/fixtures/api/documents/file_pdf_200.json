@@ -1,0 +1,12 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/pdf",
+    "content-disposition": "attachment; filename=transcript-specimen.pdf; filename*=UTF-8''transcript-specimen.pdf"
+  },
+  "body": {
+    "_note": "Raw bytes, not stored: the tests build specimen bytes.",
+    "_bytes": 894,
+    "_magic": "255044462d"
+  }
+}

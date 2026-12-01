@@ -228,6 +228,39 @@ abstract final class AppIcons {
   /// Lucide `cloud` (U+E08C): Saved's account note (spec 006, F.1).
   static const IconData cloud = IconData(0xe08c, fontFamily: _family);
 
+  /// Lucide `trash-2` (U+E18D): the delete button of a document row (spec
+  /// 007, D.1).
+  static const IconData trash2 = IconData(0xe18d, fontFamily: _family);
+
+  /// Lucide `file` (U+E0C4): a stored file of a kind the app can't name
+  /// (spec 007, the file row).
+  static const IconData file = IconData(0xe0c4, fontFamily: _family);
+
+  /// Lucide `image` (U+E0F9): an image file in a document row (spec 007,
+  /// D.1).
+  static const IconData image = IconData(0xe0f9, fontFamily: _family);
+
+  /// Lucide `file-search` (U+E0CF): an application that can't be found
+  /// (spec 007, MA.7).
+  static const IconData fileSearch = IconData(0xe0cf, fontFamily: _family);
+
+  /// Lucide `id-card` (U+E61B): the Passport choice and its replace sheet
+  /// (spec 007, D.2, D.9).
+  static const IconData idCard = IconData(0xe61b, fontFamily: _family);
+
+  /// Lucide `paperclip` (U+E130): the Attachment choice (spec 007, D.2).
+  static const IconData paperclip = IconData(0xe130, fontFamily: _family);
+
+  /// Lucide `camera` (U+E068): "Take a photo" (spec 007, D.3).
+  static const IconData camera = IconData(0xe068, fontFamily: _family);
+
+  /// Lucide `camera-off` (U+E069): the camera access sheet (spec 007, D.7).
+  static const IconData cameraOff = IconData(0xe069, fontFamily: _family);
+
+  /// Lucide `image-off` (U+E1BF): the photos access sheet (spec 007, D.7,
+  /// photos variant; the frame draws the camera one only).
+  static const IconData imageOff = IconData(0xe1bf, fontFamily: _family);
+
   /// Every icon above, in data-model §6 order, for the gallery's icon grid.
   ///
   /// A `const` list, so the gallery never builds an [IconData] at runtime.
@@ -297,6 +330,15 @@ abstract final class AppIcons {
     badgePercent,
     repeat,
     cloud,
+    trash2,
+    file,
+    image,
+    fileSearch,
+    idCard,
+    paperclip,
+    camera,
+    cameraOff,
+    imageOff,
   ];
 
   /// The Lucide name of each entry in [all], at the same index.
@@ -366,5 +408,14 @@ abstract final class AppIcons {
     'badge-percent',
     'repeat',
     'cloud',
+    'trash-2',
+    'file',
+    'image',
+    'file-search',
+    'id-card',
+    'paperclip',
+    'camera',
+    'camera-off',
+    'image-off',
   ];
 }

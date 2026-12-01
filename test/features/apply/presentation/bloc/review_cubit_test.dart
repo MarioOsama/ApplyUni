@@ -126,6 +126,7 @@ void main() {
       findArrived: findArrived,
       getProgramme: getProgramme,
       loadCountries: ApplySamples.loadCountries(),
+      getDocumentsStatus: documentsComplete(),
     );
     addTearDown(cubit.close);
     return cubit;
@@ -157,6 +158,7 @@ void main() {
         findArrived: findArrived,
         getProgramme: getProgramme,
         loadCountries: LoadCountriesUseCase(() async => throw StateError('x')),
+        getDocumentsStatus: documentsComplete(),
       );
       addTearDown(cubit.close);
       await cubit.init();

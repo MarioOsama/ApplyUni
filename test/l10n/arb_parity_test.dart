@@ -71,6 +71,13 @@ void main() {
       // "{field} · {level}": placeholders only; both halves come translated
       // (AP.6, AP.9).
       'applyProgrammeMeta',
+      // "{percent}%", "{kind} · {date}", "{page} / {pages}" and
+      // "{type} · {meta}": placeholders and punctuation only (D.1, D.4, D.15,
+      // D.16).
+      'documentsProgress',
+      'documentsRowMeta',
+      'documentsPreviewPage',
+      'documentsPreviewFooter',
     };
     final copied = messageKeys(en)
         .where((key) => !sameOnPurpose.contains(key) && en[key] == ar[key])

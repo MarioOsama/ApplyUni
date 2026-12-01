@@ -185,6 +185,7 @@ void main() {
         findArrived: MockFindArrivedApplicationUseCase(),
         getProgramme: GetProgrammeUseCase(catalogue),
         loadCountries: ApplySamples.loadCountries(),
+        getDocumentsStatus: documentsComplete(),
       );
       addTearDown(cubit.close);
       final router = GoRouter(
@@ -199,6 +200,7 @@ void main() {
                 onEditUniversities: () {},
                 onSent: (_) {},
                 onSelectionGone: () => selectionGone++,
+                onOpenDocuments: () async {},
               ),
             ),
           ),
@@ -371,6 +373,7 @@ void main() {
         findArrived: MockFindArrivedApplicationUseCase(),
         getProgramme: GetProgrammeUseCase(catalogue),
         loadCountries: ApplySamples.loadCountries(),
+        getDocumentsStatus: documentsComplete(),
       );
       addTearDown(cubit.close);
       final router = GoRouter(
@@ -385,6 +388,7 @@ void main() {
                 onEditUniversities: () {},
                 onSent: (_) {},
                 onSelectionGone: () => selectionGone++,
+                onOpenDocuments: () async {},
               ),
             ),
           ),

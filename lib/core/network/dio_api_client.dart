@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/logging/redactor.dart';
@@ -105,12 +107,33 @@ class DioApiClient implements ApiClient {
   );
 
   @override
+  Future<Uint8List> getBytes(
+    String path, {
+    Map<String, Object?>? query,
+    CancelToken? cancelToken,
+  }) => _guarded('GET', path, query, () async {
+    final response = await _dio.request<List<int>>(
+      path,
+      queryParameters: query,
+      // Bytes for this request only: the default is plain text for the
+      // parser, which would corrupt a binary body.
+      options: Options(method: 'GET', responseType: ResponseType.bytes),
+      cancelToken: cancelToken,
+    );
+    final data = response.data;
+    if (data == null) return Uint8List(0);
+    return data is Uint8List ? data : Uint8List.fromList(data);
+  });
+
+  @override
   Future<T> upload<T>(
     String path, {
     required FormData data,
     required T Function(Object? json) parse,
     void Function(UploadProgress progress)? onProgress,
     CancelToken? cancelToken,
+    Duration? sendTimeout,
+    Duration? receiveTimeout,
     bool unwrap = true,
   }) => _send(
     'POST',
@@ -118,7 +141,8 @@ class DioApiClient implements ApiClient {
     body: data,
     parse: parse,
     unwrap: unwrap,
-    sendTimeout: uploadSendTimeout,
+    sendTimeout: sendTimeout ?? uploadSendTimeout,
+    receiveTimeout: receiveTimeout,
     cancelToken: cancelToken,
     onSendProgress: onProgress == null
         ? null
@@ -143,7 +167,7 @@ class DioApiClient implements ApiClient {
     CancelToken? cancelToken,
     ProgressCallback? onSendProgress,
   }) async {
-    try {
+    return _guarded(method, path, query, () async {
       // <String>, not <Object?>: dio forces ResponseType.json for any other
       // type argument, which would bypass the parser's own JSON decoding.
       final response = await _dio.request<String>(
@@ -160,6 +184,20 @@ class DioApiClient implements ApiClient {
         onSendProgress: onSendProgress,
       );
       return _parser.parseSuccess(response, parse, unwrap: unwrap);
+    });
+  }
+
+  /// Runs [call], mapping and reporting every failure so that only an
+  /// [AppException] escapes. Shared by [_send] and [getBytes], so a download
+  /// fails exactly as a JSON call does.
+  Future<T> _guarded<T>(
+    String method,
+    String path,
+    Map<String, Object?>? query,
+    Future<T> Function() call,
+  ) async {
+    try {
+      return await call();
     } on AppException catch (e, st) {
       _report(e, st, method, path, query);
       Error.throwWithStackTrace(e, st);

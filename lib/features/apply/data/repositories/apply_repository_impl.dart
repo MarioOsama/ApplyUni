@@ -2,12 +2,14 @@ import 'package:apply_uni_app/core/error/exception_to_failure.dart';
 import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/logging/app_logger.dart';
+import 'package:apply_uni_app/core/utils/applications_changed_notifier.dart';
 import 'package:apply_uni_app/features/apply/data/datasources/apply_remote_data_source.dart';
 import 'package:apply_uni_app/features/apply/data/models/apply_request_model.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_outcome.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/apply_params.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/past_application.dart';
 import 'package:apply_uni_app/features/apply/domain/repositories/apply_repository.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:fpdart/fpdart.dart';
 
 /// The [ApplyRepository] over the application endpoints (spec 006,
@@ -19,6 +21,9 @@ import 'package:fpdart/fpdart.dart';
 /// - 200 → [ApplicationSent];
 /// - "Invalid items: …university not found." / "…program not found." →
 ///   [UniversitiesGone];
+/// - "Required documents missing: Attachment, Passport. Upload them first."
+///   (spec 007 R3) → [DocumentsMissing], naming the types it can read and
+///   both when it reads none;
 /// - "Full name is required." → `ValidationFailure` keyed `fullName`;
 /// - "Select at least one program and university." → `ValidationFailure`
 ///   keyed `universities`;
@@ -29,6 +34,9 @@ import 'package:fpdart/fpdart.dart';
 /// - a 400 problem+json (not seen since the change) keeps its
 ///   `ValidationFailure`, keys lower-camel.
 ///
+/// After a 200 it tells [ApplicationsChangedNotifier], so a loaded list of
+/// applications reloads (spec 007 R13); a refusal or a failure never does.
+///
 /// Nothing here throws, and only exception types and status codes are
 /// logged: the body holds the student's name and phone (FR-033).
 class ApplyRepositoryImpl implements ApplyRepository {
@@ -36,17 +44,21 @@ class ApplyRepositoryImpl implements ApplyRepository {
   const ApplyRepositoryImpl({
     required ApplyRemoteDataSource remote,
     required AppLogger logger,
+    required ApplicationsChangedNotifier applicationsChanged,
   }) : _remote = remote,
-       _logger = logger;
+       _logger = logger,
+       _applicationsChanged = applicationsChanged;
 
   final ApplyRemoteDataSource _remote;
   final AppLogger _logger;
+  final ApplicationsChangedNotifier _applicationsChanged;
 
   static const String _invalidItemsPrefix = 'Invalid items:';
   static const List<String> _goneSuffixes = [
     'university not found.',
     'program not found.',
   ];
+  static const String _documentsMissingPhrase = 'required documents missing';
   static const String _unknownCountryPrefix = 'Unknown country code';
   static const String _fullNameMessage = 'Full name is required.';
   static const String _noItemsMessage =
@@ -56,6 +68,8 @@ class ApplyRepositoryImpl implements ApplyRepository {
   Future<Either<Failure, ApplyOutcome>> submit(ApplyParams params) async {
     try {
       final reply = await _remote.submit(ApplyRequestModel.fromParams(params));
+      // Only a 200 changed the list; told before the caller hears of it.
+      _applicationsChanged.notify();
       return Right(
         ApplicationSent(
           applicationId: reply.applicationId,
@@ -81,14 +95,36 @@ class ApplyRepositoryImpl implements ApplyRepository {
     }
   }
 
+  // The documents the text names; both when it names neither, so the notice
+  // still asks for what the server needs.
+  static Set<DocumentType> _namedTypes(String afterPhrase) {
+    final named = {
+      for (final type in DocumentType.values)
+        if (afterPhrase.contains(type.wireValue.toLowerCase())) type,
+    };
+    return named.isEmpty ? DocumentType.values.toSet() : named;
+  }
+
   // The 400s the app can act on; everything else is a server failure.
-  static Either<Failure, ApplyOutcome> _rejection(ServerException e) {
+  Either<Failure, ApplyOutcome> _rejection(ServerException e) {
     final message = e.message?.trim();
     if (e.statusCode == 400 && message != null) {
       final lower = message.toLowerCase();
       if (lower.startsWith(_invalidItemsPrefix.toLowerCase()) &&
           _goneSuffixes.any(lower.endsWith)) {
         return const Right(UniversitiesGone());
+      }
+      final phrase = lower.indexOf(_documentsMissingPhrase);
+      if (phrase >= 0) {
+        // The message text is never logged: only that it happened.
+        _logger.warning('Apply refused: documents missing');
+        return Right(
+          DocumentsMissing(
+            _namedTypes(
+              lower.substring(phrase + _documentsMissingPhrase.length),
+            ),
+          ),
+        );
       }
       if (lower == _fullNameMessage.toLowerCase()) {
         return Left(_invalid('fullName', message));

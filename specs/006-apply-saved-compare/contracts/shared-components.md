@@ -95,6 +95,11 @@ Without them both bars are as before.
   `+20 10 12345678` (the code, then the national number grouped by the parser's metadata), for
   Review's phone row. Null for a number that is not valid.
 
+**Note, 2026-11-26 (spec 007):** `AppBanner.warning({required body, title})` is new (spec 007,
+for Review's documents notice: a card for an action still to take, not a fault). Review's notice
+sits where AP.11's failed banner would, with an outline "Go to My documents" under it; both are
+described in spec 007's `contracts/shared-components.md`.
+
 ## Change programme (added at implement, T052)
 
 - `AppConfirmSheet` / `showAppConfirmSheet` take two optional parts for AP.2: `emphasis`, a part

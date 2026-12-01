@@ -1,7 +1,9 @@
+import 'package:apply_uni_app/app/di/applications_dependencies.dart';
 import 'package:apply_uni_app/app/di/apply_dependencies.dart';
 import 'package:apply_uni_app/app/di/auth_dependencies.dart';
 import 'package:apply_uni_app/app/di/catalogue_dependencies.dart';
 import 'package:apply_uni_app/app/di/compare_dependencies.dart';
+import 'package:apply_uni_app/app/di/documents_dependencies.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/di/saved_dependencies.dart';
 import 'package:apply_uni_app/core/config/env.dart';
@@ -30,6 +32,8 @@ import 'package:apply_uni_app/core/network/session_expired_notifier.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
 import 'package:apply_uni_app/core/storage/secure_storage_service.dart';
 import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
+import 'package:apply_uni_app/core/utils/applications_changed_notifier.dart';
+import 'package:apply_uni_app/core/utils/screen_privacy.dart';
 import 'package:apply_uni_app/core/utils/ticker.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_source.dart';
@@ -59,6 +63,8 @@ import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/domain/repositories/catalogue_repository.dart';
 import 'package:apply_uni_app/features/catalogue/domain/usecases/search_programmes_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/repositories/documents_repository.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -103,6 +109,24 @@ void main() {
     expect(locator<PreferencesService>(), isA<PreferencesService>());
     expect(locator<ConnectivityService>(), isA<ConnectivityService>());
     expect(locator<ErrorReporter>(), isA<NoopErrorReporter>());
+  });
+
+  test('ScreenPrivacy is one app-wide instance, over the channel', () {
+    expect(locator<ScreenPrivacy>(), isA<MethodChannelScreenPrivacy>());
+    expect(
+      identical(locator<ScreenPrivacy>(), locator<ScreenPrivacy>()),
+      isTrue,
+    );
+  });
+
+  test('ApplicationsChangedNotifier is one app-wide instance', () {
+    expect(
+      identical(
+        locator<ApplicationsChangedNotifier>(),
+        locator<ApplicationsChangedNotifier>(),
+      ),
+      isTrue,
+    );
   });
 
   group('ErrorReporter', () {
@@ -427,6 +451,30 @@ void main() {
       expect(locator<SearchProgrammesUseCase>(), isNotNull);
       expect(locator<AuthRepository>(), isA<AuthRepositoryImpl>());
       expect(locator<UserDataCleaner>(), isNotNull);
+    });
+  });
+
+  group('spec 007 features', () {
+    test('documents and applications register after the network and the '
+        'catalogue, before apply, and everything still resolves', () {
+      registerCatalogueDependencies(locator);
+      registerDocumentsDependencies(locator);
+      registerApplicationsDependencies(locator);
+      registerApplyDependencies(locator);
+      registerSavedDependencies(locator);
+      registerCompareDependencies(locator);
+
+      expect(locator<DocumentsRepository>(), isNotNull);
+      expect(locator<GetDocumentsStatusUseCase>(), isNotNull);
+      expect(locator<CatalogueRepository>(), isNotNull);
+    });
+
+    test('configureDependencies composes them with the rest', () async {
+      addTearDown(sl.reset);
+      await configureDependencies(env);
+
+      expect(sl<DocumentsRepository>(), isNotNull);
+      expect(sl<GetDocumentsStatusUseCase>(), isNotNull);
     });
   });
 }

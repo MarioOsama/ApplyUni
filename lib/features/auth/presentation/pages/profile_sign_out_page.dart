@@ -13,7 +13,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// The Profile tab while signed in, until spec 010 builds the real one
 /// (A.11, research R16): who is signed in, a "Change password" row (spec
-/// 004, drawn from the tokens) and a "Sign out" row.
+/// 004, drawn from the tokens) and a "Sign out" row, with the optional
+/// [documentsEntry] after the account card (spec 007, D.14).
 ///
 /// "Sign out" asks first (A.12, FR-023); confirming sends
 /// `AuthEvent.signOutRequested`, and the guard then leaves the shell.
@@ -29,6 +30,7 @@ class ProfileSignOutPage extends StatelessWidget {
     required this.flavor,
     required this.errorReporter,
     required this.onChangePassword,
+    this.documentsEntry,
     this.isRelease = kReleaseMode,
     super.key,
   });
@@ -45,6 +47,14 @@ class ProfileSignOutPage extends StatelessWidget {
 
   /// Opens Change password (A.15).
   final VoidCallback onChangePassword;
+
+  /// A card of its own shown directly after the account card, above the
+  /// Change password and Sign out card, or null for none.
+  ///
+  /// The app layer passes spec 007's "My documents" row, so auth stays
+  /// unaware of documents. It is a whole card (D.14 draws it apart), and the
+  /// page adds the gap after it.
+  final Widget? documentsEntry;
 
   /// Whether this is a release build.
   final bool isRelease;
@@ -88,6 +98,10 @@ class ProfileSignOutPage extends StatelessWidget {
           children: [
             if (identity != null) ...[
               AppListCard(rows: [identity]),
+              SizedBox(height: AppSpacing.s12),
+            ],
+            if (documentsEntry case final entry?) ...[
+              entry,
               SizedBox(height: AppSpacing.s12),
             ],
             AppListCard(

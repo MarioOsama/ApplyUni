@@ -15,7 +15,13 @@ class SentryScrubber {
 
   // Redactor has no `cookie` key rule, and the request constructor would
   // copy a Cookie header back into `cookies`, so they are dropped by name.
-  static const Set<String> _cookieHeaders = {'cookie', 'set-cookie'};
+  // A download's `Content-Disposition` names the student's file (spec 007
+  // FR-030), so it is dropped whole, wherever a header map shows up.
+  static const Set<String> _droppedHeaders = {
+    'cookie',
+    'set-cookie',
+    'content-disposition',
+  };
 
   // Mirrors `Contexts.defaultFields`, which is internal to the SDK.
   static const Set<String> _sdkContextKeys = {
@@ -107,7 +113,7 @@ class SentryScrubber {
     final data = crumb.data;
     crumb.message = _redactNullableText(crumb.message);
     if (data != null) {
-      final redacted = _redactMap(data);
+      final redacted = _redactMap(_withoutDroppedHeaders(data));
       // HTTP and navigation breadcrumbs carry URLs whose query values are
       // not caught by the text rules (for example `sheetId=123`).
       final url = redacted['url'];
@@ -118,6 +124,16 @@ class SentryScrubber {
     }
     return crumb;
   }
+
+  // Removes the dropped headers from a breadcrumb's data at any depth, so a
+  // `headers` map inside it loses them too, not only a top-level key.
+  Map<String, dynamic> _withoutDroppedHeaders(Map<String, dynamic> data) => {
+    for (final MapEntry(:key, :value) in data.entries)
+      if (!_droppedHeaders.contains(key.toLowerCase()))
+        key: value is Map<String, dynamic>
+            ? _withoutDroppedHeaders(value)
+            : value,
+  };
 
   /// Rebuilds the request, because its body and env have no setters.
   SentryRequest _scrubRequest(SentryRequest request) {
@@ -158,7 +174,7 @@ class SentryScrubber {
   Map<String, String> _scrubHeaders(Map<String, String> headers) {
     final kept = {
       for (final MapEntry(:key, :value) in headers.entries)
-        if (!_cookieHeaders.contains(key.toLowerCase())) key: value,
+        if (!_droppedHeaders.contains(key.toLowerCase())) key: value,
     };
     return _redactTags(kept) ?? const {};
   }

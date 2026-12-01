@@ -202,6 +202,8 @@ class _ApplyPreviewHostState extends State<ApplyPreviewHost> {
               unawaited(context.push(AppRoutes.pickUniversitiesPath)),
           onSent: (sent) => context.go(AppRoutes.applySentPath, extra: sent),
           onSelectionGone: () => context.go(AppRoutes.explorePath),
+          // The route is not in the preview: the dead end shows where it goes.
+          onOpenDocuments: () => context.push<void>(AppRoutes.documentsPath),
         ),
       ),
     ),

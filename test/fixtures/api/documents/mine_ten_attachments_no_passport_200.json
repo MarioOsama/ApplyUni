@@ -1,0 +1,87 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "complete": false,
+      "maxAttachments": 10,
+      "documents": [
+        {
+          "type": "Attachment",
+          "uploaded": true,
+          "files": [
+            {
+              "id": 20,
+              "fileName": "certificate-specimen.png",
+              "driveId": "FAKE-DRIVE-ID-05",
+              "createdDate": "2026-11-29T19:23:35.1123816"
+            },
+            {
+              "id": 21,
+              "fileName": "passport-specimen.jpg",
+              "driveId": "FAKE-DRIVE-ID-06",
+              "createdDate": "2026-11-29T19:23:38.2062742"
+            },
+            {
+              "id": 22,
+              "fileName": "transcript-specimen.pdf",
+              "driveId": "FAKE-DRIVE-ID-07",
+              "createdDate": "2026-11-29T19:23:40.1001784"
+            },
+            {
+              "id": 23,
+              "fileName": "certificate-specimen.png",
+              "driveId": "FAKE-DRIVE-ID-08",
+              "createdDate": "2026-11-29T19:23:42.3589676"
+            },
+            {
+              "id": 24,
+              "fileName": "passport-specimen.jpg",
+              "driveId": "FAKE-DRIVE-ID-09",
+              "createdDate": "2026-11-29T19:23:45.2912644"
+            },
+            {
+              "id": 25,
+              "fileName": "transcript-specimen.pdf",
+              "driveId": "FAKE-DRIVE-ID-10",
+              "createdDate": "2026-11-29T19:23:47.0882918"
+            },
+            {
+              "id": 26,
+              "fileName": "certificate-specimen.png",
+              "driveId": "FAKE-DRIVE-ID-11",
+              "createdDate": "2026-11-29T19:23:49.5041765"
+            },
+            {
+              "id": 27,
+              "fileName": "passport-specimen.jpg",
+              "driveId": "FAKE-DRIVE-ID-12",
+              "createdDate": "2026-11-29T19:23:52.815463"
+            },
+            {
+              "id": 28,
+              "fileName": "transcript-specimen.pdf",
+              "driveId": "FAKE-DRIVE-ID-13",
+              "createdDate": "2026-11-29T19:23:55.5412223"
+            },
+            {
+              "id": 29,
+              "fileName": "certificate-specimen.png",
+              "driveId": "FAKE-DRIVE-ID-15",
+              "createdDate": "2026-11-29T19:24:13.6264205"
+            }
+          ]
+        },
+        {
+          "type": "Passport",
+          "uploaded": false,
+          "files": []
+        }
+      ]
+    }
+  }
+}

@@ -87,6 +87,17 @@ jobs:
       - name: Check coverage thresholds
         run: dart run tool/check_coverage.dart
 
+      # The runner ran out of disk while packaging the debug APK on PR #8
+      # (2026-12-01, twice, with no app or build change since the last green
+      # run). Delete preinstalled tools the app never uses; the Android SDK,
+      # the JDK and Flutter stay. Approved by Maro, 2026-12-01.
+      - name: Free disk space for the Android build
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force || true
+          df -h /
+
       # Gradle's heap is 4 GB on CI only: the 2 GB in android/gradle.properties
       # (sized for the 14 GB workstation) ran out in the Jetifier on PR #7.
       # The Gradle user home's gradle.properties overrides the project's.

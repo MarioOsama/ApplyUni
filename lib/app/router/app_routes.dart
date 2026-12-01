@@ -187,11 +187,48 @@ abstract final class AppRoutes {
   /// back leaves the flow. Account-only.
   static const String applySentPath = '$applyFormPath/sent';
 
+  /// Name of an application's details (MA.2, MA.7; spec 007).
+  static const String applicationDetails = 'applicationDetails';
+
+  /// Path pattern of an application's details, a child of the Applications
+  /// tab's branch, shown on the root navigator so it covers the tab bar (the
+  /// MA.2 frame draws none). Account-only. Build a location with
+  /// [applicationDetailsPath].
+  static const String applicationDetailsPattern =
+      '$applicationsPath/:$applicationIdParam';
+
+  /// The location of application [id]'s details (spec 007).
+  static String applicationDetailsPath(int id) => '$applicationsPath/$id';
+
+  /// Name of My documents (D.1, D.10 – D.13; spec 007).
+  static const String documents = 'documents';
+
+  /// Path of My documents, on the root navigator. Account-only.
+  static const String documentsPath = '/documents';
+
+  /// Name of a document's preview (D.15 – D.19; spec 007).
+  static const String documentPreview = 'documentPreview';
+
+  /// Path pattern of one file's preview, a full-screen dialog on the root
+  /// navigator. Account-only. Build a location with [documentPreviewPath].
+  static const String documentPreviewPattern =
+      '$documentsPath/:$documentIdParam';
+
+  /// The location of the preview of the file with the server id [id]:
+  /// `/documents/18` (spec 007, research R13).
+  static String documentPreviewPath(int id) => '$documentsPath/$id';
+
   /// Name of the notifications screen (G.6 for a guest, N.1 signed in).
   static const String notifications = 'notifications';
 
   /// Path of the notifications screen, on the root navigator.
   static const String notificationsPath = '/notifications';
+
+  /// Path parameter of an application's id (spec 007).
+  static const String applicationIdParam = 'id';
+
+  /// Path parameter of a stored file's server id (spec 007).
+  static const String documentIdParam = 'id';
 
   /// Path parameter of a field's id.
   static const String fieldIdParam = 'fieldId';
@@ -350,6 +387,18 @@ abstract final class AppRoutes {
 
   /// Path of the dev-only Compare screens, on the root navigator.
   static const String devComparePath = '/dev/compare';
+
+  /// Name of the dev-only Applications screens (spec 007, T066).
+  static const String devApplications = 'devApplications';
+
+  /// Path of the dev-only Applications screens, on the root navigator.
+  static const String devApplicationsPath = '/dev/applications';
+
+  /// Name of the dev-only My documents screens (spec 007, T066).
+  static const String devDocuments = 'devDocuments';
+
+  /// Path of the dev-only My documents screens, on the root navigator.
+  static const String devDocumentsPath = '/dev/documents';
 
   /// Name stem of the dev-only sample sub-screen nested in each tab.
   ///

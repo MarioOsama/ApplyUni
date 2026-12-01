@@ -1,5 +1,6 @@
 import 'dart:async' hide TimeoutException;
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:apply_uni_app/core/config/env.dart';
@@ -39,12 +40,32 @@ FakeResponse _fromFixture(String name) {
 
 Object? _identity(Object? json) => json;
 
+/// A [FakeHttpClientAdapter] that can fail like dio's IO adapter does when
+/// the socket drops mid-request: with the raw `dart:io` error, which dio
+/// wraps as `DioExceptionType.unknown`.
+class _DroppingAdapter extends FakeHttpClientAdapter {
+  /// Thrown by the next `fetch`, when set.
+  Object? dropWith;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) {
+    final error = dropWith;
+    if (error == null) return super.fetch(options, requestStream, cancelFuture);
+    requests.add(options);
+    return Future.error(error);
+  }
+}
+
 void main() {
   late MockConnectivityService connectivity;
   late MockSecureStorageService storage;
   late MockErrorReporter reporter;
   late SessionExpiredNotifier sessionExpired;
-  late FakeHttpClientAdapter adapter;
+  late _DroppingAdapter adapter;
   late DioApiClient client;
 
   setUpAll(() => registerFallbackValue(ReportLevel.warning));
@@ -63,7 +84,7 @@ void main() {
     storage = MockSecureStorageService();
     reporter = MockErrorReporter();
     sessionExpired = SessionExpiredNotifier();
-    adapter = FakeHttpClientAdapter();
+    adapter = _DroppingAdapter();
     when(
       connectivity.currentStatus,
     ).thenAnswer((_) async => ConnectivityStatus.online);
@@ -88,7 +109,7 @@ void main() {
   tearDown(() => sessionExpired.dispose());
 
   Future<Object?> getFiles() => client.get(
-    ApiEndpoints.dataFiles,
+    ApiEndpoints.applicationMine,
     query: const {'sheetId': 123},
     parse: _identity,
   );
@@ -138,7 +159,7 @@ void main() {
     }
   }
 
-  test('a 500 on GET /api/Data/files?sheetId=123 → exactly one error '
+  test('a 500 on GET /api/Application/mine?sheetId=123 → exactly one error '
       'report with a scrubbed hint', () async {
     adapter.enqueue(const FakeResponse(statusCode: 500, body: _secretBody));
 
@@ -153,7 +174,7 @@ void main() {
     expect(level, ReportLevel.error);
     expect(hint, {
       'method': 'GET',
-      'path': '/api/Data/files?sheetId=[REDACTED]',
+      'path': '/api/Application/mine?sheetId=[REDACTED]',
       'status': 500,
       'exception': 'ServerException',
     });
@@ -196,7 +217,7 @@ void main() {
       expect(level, ReportLevel.error);
       expect(hint, {
         'method': 'GET',
-        'path': '/api/Data/files?sheetId=[REDACTED]',
+        'path': '/api/Application/mine?sheetId=[REDACTED]',
         'exception': 'ParseException',
       });
       expectNoLeak(error, hint);
@@ -258,7 +279,7 @@ void main() {
         expect(error, same(thrown));
         expect(level, ReportLevel.warning);
         expect(hint['method'], 'GET');
-        expect(hint['path'], '/api/Data/files?sheetId=[REDACTED]');
+        expect(hint['path'], '/api/Application/mine?sheetId=[REDACTED]');
         expect(hint['exception'], type);
         expectNoLeak(error, hint);
       });
@@ -273,6 +294,51 @@ void main() {
     });
   });
 
+  test(
+    'a socket dropped mid-request → a NetworkException, reported at '
+    'warning level like offline and timeouts (expected, not an error)',
+    () async {
+      adapter.dropWith = const SocketException('Broken pipe');
+
+      final thrown = await failureOf(getFiles);
+
+      expect(
+        thrown,
+        isA<NetworkException>().having(
+          (e) => e.cause,
+          'cause',
+          DioExceptionType.unknown,
+        ),
+      );
+      final (error, level, hint) = singleReport();
+      expect(error, same(thrown));
+      expect(level, ReportLevel.warning);
+      expect(hint['exception'], 'NetworkException');
+      expectNoLeak(error, hint);
+    },
+  );
+
+  test('an HttpException mid-reply → the same, a warning', () async {
+    adapter.dropWith = const HttpException(
+      'Connection closed while receiving data',
+    );
+
+    final thrown = await failureOf(getFiles);
+
+    expect(thrown, isA<NetworkException>());
+    expect(singleReport().$2, ReportLevel.warning);
+  });
+
+  test('another error under unknown (a FormatException) stays an '
+      'UnknownException, reported as an error', () async {
+    adapter.dropWith = const FormatException('bad');
+
+    final thrown = await failureOf(getFiles);
+
+    expect(thrown, isA<UnknownException>());
+    expect(singleReport().$2, ReportLevel.error);
+  });
+
   test('a cancelled upload → no report', () async {
     final form = FormData()
       ..files.add(
@@ -284,7 +350,7 @@ void main() {
 
     final thrown = await failureOf(
       () => client.upload(
-        ApiEndpoints.dataUpload,
+        ApiEndpoints.documentsUpload,
         data: form,
         parse: _identity,
         cancelToken: CancelToken()..cancel(),
@@ -381,7 +447,7 @@ void main() {
         'with the query map', () {
       final hint = buildRequestReportHint(
         method: 'GET',
-        path: '/api/Data/files?sheetId=123&email=a@b.com',
+        path: '/api/Application/mine?sheetId=123&email=a@b.com',
         query: {'page': 2, 'sheetId': 123},
         exception: const ServerException(404, 'student@example.com not found'),
         redactor: redactor,
@@ -390,7 +456,7 @@ void main() {
       expect(hint, {
         'method': 'GET',
         'path':
-            '/api/Data/files?sheetId=[REDACTED]&email=[REDACTED]'
+            '/api/Application/mine?sheetId=[REDACTED]&email=[REDACTED]'
             '&page=[REDACTED]',
         'status': 404,
         'exception': 'ServerException',
@@ -416,7 +482,7 @@ void main() {
       // method, path and query.
       final hint = buildRequestReportHint(
         method: 'POST',
-        path: ApiEndpoints.dataFiles,
+        path: ApiEndpoints.applicationMine,
         exception: const ValidationException(
           {
             'email': ['student@example.com is taken'],

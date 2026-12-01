@@ -1,15 +1,20 @@
-// The Saved tab's root as the app builds it (spec 006 T070, US7): a
-// signed-in student gets the `SavedPage` over a cubit that loads the list, a
-// guest gets G.4 and asks the server nothing, and a row opens P.1 over the
-// tab bar. On the app's real router with the real saved and catalogue stacks
-// over the captured fixtures. No real network.
+// The Saved and Applications tabs' roots as the app builds them (spec 006
+// T070, US7; spec 007 T027, US1): a signed-in student gets the `SavedPage` or
+// the `ApplicationsPage` over a cubit that loads the list, a guest gets G.4
+// or G.5 and asks the server nothing, and a Saved row opens P.1 over the tab
+// bar. On the app's real router with the real saved, applications and
+// catalogue stacks over the captured fixtures. No real network.
+import 'package:apply_uni_app/app/di/applications_dependencies.dart';
 import 'package:apply_uni_app/app/di/catalogue_dependencies.dart';
+import 'package:apply_uni_app/app/di/documents_dependencies.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/di/saved_dependencies.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/guest_profile_page.dart';
 import 'package:apply_uni_app/app/router/guest_tab_prompt.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/connectivity/get_connectivity_status_usecase.dart';
 import 'package:apply_uni_app/core/logging/app_logger.dart';
@@ -17,23 +22,34 @@ import 'package:apply_uni_app/core/network/api_client.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
 import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
+import 'package:apply_uni_app/core/utils/applications_changed_notifier.dart';
+import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:apply_uni_app/features/applications/presentation/bloc/applications_cubit.dart';
+import 'package:apply_uni_app/features/applications/presentation/pages/applications_page.dart';
+import 'package:apply_uni_app/features/applications/presentation/widgets/application_card.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/programme_details_page.dart';
+import 'package:apply_uni_app/features/documents/presentation/widgets/documents_entry_row.dart';
 import 'package:apply_uni_app/features/saved/data/saved_store.dart';
 import 'package:apply_uni_app/features/saved/domain/entities/saved_state.dart';
 import 'package:apply_uni_app/features/saved/presentation/pages/saved_page.dart';
 import 'package:apply_uni_app/features/saved/presentation/widgets/saved_row.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../features/applications/applications_fixtures.dart';
 import '../../features/auth/auth_api_harness.dart';
 import '../../features/auth/auth_samples.dart';
 import '../../features/catalogue/catalogue_fixtures.dart';
+import '../../features/documents/documents_fixtures.dart';
 import '../../features/saved/saved_fixtures.dart';
 import '../../helpers/apply_flow_harness.dart';
 import '../../helpers/fake_explore.dart';
@@ -46,6 +62,13 @@ const AuthState _signedIn = AuthState.authenticated(student: sampleStudent);
 
 /// `wishlist_list_three_200`'s first row: programme 367, at "Mahsa".
 const int _firstProgramme = 367;
+
+const MethodChannel _filePickerChannel = MethodChannel(
+  'miguelruivo.flutter.plugins.filepicker',
+);
+
+TestDefaultBinaryMessenger get _messenger =>
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
 void main() {
   late ApplyFlowHarness app;
@@ -73,6 +96,15 @@ void main() {
         '/api/programs/$_firstProgramme',
         catalogueResponse('program_by_id_200'),
       );
+    // The Applications cards look their level up by programme (29 and 469
+    // are the captured applications' first programmes). Scripted by path,
+    // so the lookups never take a response queued for another request.
+    for (final id in [29, 469]) {
+      api.adapter.onPath(
+        '/api/programs/$id',
+        catalogueResponse('program_by_id_200'),
+      );
+    }
     final online = MockGetConnectivityStatusUseCase();
     when(
       () => online(any()),
@@ -80,6 +112,8 @@ void main() {
     sl
       ..registerLazySingleton<ApiClient>(() => api.client)
       ..registerLazySingleton<GetConnectivityStatusUseCase>(() => online)
+      // The documents upload store takes core's service when it is built.
+      ..registerLazySingleton<ConnectivityService>(MockConnectivityService.new)
       ..registerLazySingleton<AppLogger>(MockAppLogger.new)
       ..registerLazySingleton<UserDataCleaner>(
         () => UserDataCleaner(logger: MockAppLogger()),
@@ -89,6 +123,14 @@ void main() {
     await sl.unregister<ExploreCubit>();
     registerFakeExplore();
     registerSavedDependencies(sl);
+    sl.registerLazySingleton<ApplicationsChangedNotifier>(
+      ApplicationsChangedNotifier.new,
+    );
+    registerApplicationsDependencies(sl);
+    // Sign-out reaches the upload store, which wipes the file picker's
+    // cache; the plugin has no host here, and a call to it would never end.
+    _messenger.setMockMethodCallHandler(_filePickerChannel, (_) async => true);
+    registerDocumentsDependencies(sl);
     // Sign-out clears the saved store too, as the real repository does.
     when(
       app.authRepository.signOut,
@@ -96,6 +138,7 @@ void main() {
   });
 
   tearDown(() async {
+    _messenger.setMockMethodCallHandler(_filePickerChannel, null);
     await sl.reset();
     await api.dispose();
   });
@@ -104,6 +147,19 @@ void main() {
   List<String> wishlistCalls() => [
     for (final r in api.adapter.requests)
       if (r.uri.path.startsWith('/api/Wishlist')) '${r.method} ${r.uri.path}',
+  ];
+
+  /// The Documents calls the app made, as "GET /api/Documents/mine".
+  List<String> documentsCalls() => [
+    for (final r in api.adapter.requests)
+      if (r.uri.path.startsWith('/api/Documents/')) '${r.method} ${r.uri.path}',
+  ];
+
+  /// The Application calls the app made, as "GET /api/Application/mine".
+  List<String> applicationCalls() => [
+    for (final r in api.adapter.requests)
+      if (r.uri.path.startsWith('/api/Application/'))
+        '${r.method} ${r.uri.path}',
   ];
 
   /// Runs [body] with image load failures ignored: the test binding answers
@@ -174,16 +230,6 @@ void main() {
       expect(find.byType(SavedRow), findsNWidgets(3));
       expect(wishlistCalls(), ['GET /api/Wishlist', 'GET /api/Wishlist']);
     });
-
-    flowTest('Applications is still the placeholder', (tester) async {
-      await openTab(tester, AppTab.applications);
-
-      expect(find.byType(TabPlaceholderPage), findsOneWidget);
-      expect(find.byType(SavedPage), findsNothing);
-      // The shell's bottom slot on Saved reads no SavedCubit for a guest.
-      expect(find.byType(AppTabBar), findsOneWidget);
-      expect(wishlistCalls(), isEmpty);
-    });
   });
 
   group('Saved, as a guest', () {
@@ -214,6 +260,248 @@ void main() {
       expect(find.byType(SavedPage), findsOneWidget);
       expect(find.byType(SavedRow), findsNWidgets(3));
       expect(wishlistCalls(), ['GET /api/Wishlist']);
+    });
+  });
+
+  group('Applications, signed in', () {
+    flowTest('builds the ApplicationsPage and loads the list once', (
+      tester,
+    ) async {
+      api.adapter.enqueue(applicationsResponse('mine_three_200'));
+      await openTab(tester, AppTab.applications);
+
+      expect(find.byType(ApplicationsPage), findsOneWidget);
+      expect(find.byType(TabPlaceholderPage), findsNothing);
+      expect(find.byType(GuestTabPrompt), findsNothing);
+      expect(find.byType(SavedPage), findsNothing);
+      expect(find.byType(ApplicationCard), findsNWidgets(3));
+      expect(find.text(_en.applicationsSentCount(3)), findsOneWidget);
+      // The server's order: the newest application first.
+      expect(
+        tester
+            .widget<ApplicationCard>(find.byType(ApplicationCard).first)
+            .application
+            .id,
+        8,
+      );
+      expect(find.byType(AppTabBar), findsOneWidget);
+      expect(applicationCalls(), ['GET /api/Application/mine']);
+      // Saved's list is not asked for from here.
+      expect(wishlistCalls(), isEmpty);
+    });
+
+    flowTest('an empty list is MA.3, and its button opens Explore', (
+      tester,
+    ) async {
+      api.adapter.enqueue(applicationsResponse('mine_empty_200'));
+      await openTab(tester, AppTab.applications);
+
+      expect(find.text(_en.applicationsEmptyTitle), findsOneWidget);
+      await tester.tap(find.text(_en.applicationsEmptyAction));
+      await tester.pumpAndSettle();
+
+      expect(app.location, AppRoutes.explorePath);
+    });
+
+    flowTest('a failed load is MA.5, and Try again loads', (tester) async {
+      api.adapter.enqueueAll([
+        const FakeResponse(statusCode: 500, body: '{}'),
+        applicationsResponse('mine_one_200'),
+      ]);
+      await openTab(tester, AppTab.applications);
+      expect(find.text(_en.applicationsErrorTitle), findsOneWidget);
+
+      await tester.tap(find.text(_en.applicationsTryAgain));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ApplicationCard), findsOneWidget);
+      expect(applicationCalls(), [
+        'GET /api/Application/mine',
+        'GET /api/Application/mine',
+      ]);
+    });
+
+    flowTest('a card pushes the route of its application', (tester) async {
+      api.adapter.enqueue(applicationsResponse('mine_three_200'));
+      await openTab(tester, AppTab.applications);
+
+      await tester.tap(find.byType(ApplicationCard).first);
+      await tester.pumpAndSettle();
+
+      expect(app.location, AppRoutes.applicationDetailsPath(8));
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Applications, as a guest', () {
+    flowTest('G.5, and nothing asks the server for a list', (tester) async {
+      await openTab(
+        tester,
+        AppTab.applications,
+        initial: const AuthState.guest(),
+      );
+
+      expect(find.byType(GuestTabPrompt), findsOneWidget);
+      expect(find.byType(ApplicationsPage), findsNothing);
+      expect(find.byType(TabPlaceholderPage), findsNothing);
+      expect(applicationCalls(), isEmpty);
+    });
+
+    flowTest('signing in while on it brings the ApplicationsPage, which '
+        'loads', (tester) async {
+      api.adapter.enqueue(applicationsResponse('mine_three_200'));
+      await openTab(
+        tester,
+        AppTab.applications,
+        initial: const AuthState.guest(),
+      );
+      expect(applicationCalls(), isEmpty);
+
+      app.authBloc.add(AuthEvent.signedIn(sampleSession));
+      await tester.pumpAndSettle();
+      // Sign in may leave the tab; the student goes back to it.
+      if (find.byType(ApplicationsPage).evaluate().isEmpty) {
+        app.router.go(AppTab.applications.path);
+        await tester.pumpAndSettle();
+      }
+
+      expect(find.byType(GuestTabPrompt), findsNothing);
+      expect(find.byType(ApplicationCard), findsNWidgets(3));
+      expect(applicationCalls(), ['GET /api/Application/mine']);
+    });
+  });
+
+  group('Profile, signed in', () {
+    flowTest('builds the sign-out page with the My documents row, which '
+        'reads the status once and says what is missing', (tester) async {
+      api.adapter.onPath(
+        ApiEndpoints.documentsMine,
+        documentsResponse('mine_passport_only_200'),
+      );
+      await openTab(tester, AppTab.profile);
+
+      expect(find.byType(ProfileSignOutPage), findsOneWidget);
+      expect(find.byType(DocumentsEntryRow), findsOneWidget);
+      expect(find.text(_en.documentsSummaryNoAttachment), findsOneWidget);
+      expect(documentsCalls(), ['GET /api/Documents/mine']);
+      // Nothing else of the signed-in tabs is asked for from here.
+      expect(applicationCalls(), isEmpty);
+      expect(wishlistCalls(), isEmpty);
+    });
+
+    flowTest('a failed read leaves the row with its title alone', (
+      tester,
+    ) async {
+      api.adapter.onPath(
+        ApiEndpoints.documentsMine,
+        const FakeResponse(statusCode: 500, body: '{}'),
+      );
+      await openTab(tester, AppTab.profile);
+
+      expect(find.byType(DocumentsEntryRow), findsOneWidget);
+      expect(find.text(isolate(_en.documentsTitle)), findsOneWidget);
+      expect(find.text(_en.documentsSummaryNone), findsNothing);
+      expect(
+        find.text(_en.documentsSummaryPassportAttachments(1)),
+        findsNothing,
+      );
+    });
+  });
+
+  group('Profile, as a guest', () {
+    flowTest('G.7 has no My documents row, and nothing asks for the '
+        'documents', (tester) async {
+      await openTab(tester, AppTab.profile, initial: const AuthState.guest());
+
+      expect(find.byType(GuestProfilePage), findsOneWidget);
+      expect(find.byType(DocumentsEntryRow), findsNothing);
+      expect(find.byType(ProfileSignOutPage), findsNothing);
+      expect(documentsCalls(), isEmpty);
+    });
+  });
+
+  group('another student after signing out', () {
+    flowTest('the shell goes with the sign-out, and the next student gets '
+        'their own list, never the first one', (tester) async {
+      api.adapter.enqueueAll([
+        applicationsResponse('mine_three_200'),
+        applicationsResponse('mine_one_200'),
+      ]);
+      await openTab(tester, AppTab.applications);
+      expect(find.byType(ApplicationCard), findsNWidgets(3));
+      final firstCubit = BlocProvider.of<ApplicationsCubit>(
+        tester.element(find.byType(ApplicationsPage)),
+      );
+      expect(firstCubit.isClosed, isFalse);
+
+      app.authBloc.add(const AuthEvent.signOutRequested());
+      await tester.pumpAndSettle();
+
+      // Sign-in is a route outside the shell, so the shell, its
+      // providers and the page are gone and the cubit is closed.
+      expect(
+        find.byType(ApplicationsPage, skipOffstage: false),
+        findsNothing,
+      );
+      expect(find.byType(ApplicationCard, skipOffstage: false), findsNothing);
+      // The provider closes it as it is disposed; the close ends after a
+      // real turn of the event loop.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      expect(firstCubit.isClosed, isTrue);
+      expect(tester.takeException(), isNull);
+
+      await app.signInAs(tester, otherSession, returning: false);
+      app.router.go(AppTab.applications.path);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ApplicationsPage), findsOneWidget);
+      // The second student's one application, not the first student's
+      // three, which would have come from a surviving cache.
+      expect(find.byType(ApplicationCard), findsOneWidget);
+      expect(find.text(_en.applicationsSentCount(1)), findsOneWidget);
+      expect(
+        tester
+            .widget<ApplicationCard>(find.byType(ApplicationCard))
+            .application
+            .id,
+        25,
+      );
+      expect(applicationCalls(), [
+        'GET /api/Application/mine',
+        'GET /api/Application/mine',
+      ]);
+      final secondCubit = BlocProvider.of<ApplicationsCubit>(
+        tester.element(find.byType(ApplicationsPage)),
+      );
+      expect(identical(secondCubit, firstCubit), isFalse);
+    });
+
+    flowTest('with the list still reloading, the first student never shows', (
+      tester,
+    ) async {
+      // The second student's answer is slow: until it arrives the page shows
+      // placeholders, not the earlier cards.
+      api.adapter.enqueueAll([
+        applicationsResponse('mine_three_200'),
+        applicationsResponse(
+          'mine_one_200',
+          delay: const Duration(seconds: 2),
+        ),
+      ]);
+      await openTab(tester, AppTab.applications);
+      app.authBloc.add(const AuthEvent.signOutRequested());
+      await tester.pumpAndSettle();
+      await app.signInAs(tester, otherSession, returning: false);
+      app.router.go(AppTab.applications.path);
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.byType(ApplicationCard), findsNothing);
+
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(find.byType(ApplicationCard), findsOneWidget);
     });
   });
 

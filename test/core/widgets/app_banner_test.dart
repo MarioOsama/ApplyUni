@@ -756,4 +756,40 @@ void main() {
     }
     handle.dispose();
   });
+
+  // The action-needed tone (spec 007: Review's documents notice).
+  testWidgets('warning: Apricot Tint, 1.5 Apricot border, r16, circleAlert; '
+      'title over body like error', (tester) async {
+    const key = Key('warning');
+    await forEachLayout(
+      tester,
+      (context) => const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppBanner.warning(key: key, title: 'Heads up', body: 'Do this first'),
+          AppBanner.warning(key: Key('untitled'), body: 'Alone'),
+        ],
+      ),
+      (layout) {
+        final context = tester.element(find.byKey(key));
+        final colors = context.appColors;
+        final decoration = decorationOf(tester, key);
+        expect(decoration.color, colors.warningSurface);
+        expect(decoration.color, AppColors.apricotTint);
+        expect(
+          decoration.border,
+          Border.all(color: colors.warning, width: AppStrokes.outline),
+        );
+        expect(decoration.borderRadius, AppRadii.cardBorder);
+        final icon = tester.widget<Icon>(iconOf(key));
+        expect(icon.icon, AppIcons.circleAlert);
+        expect(icon.size, AppIconSizes.rowLarge);
+        expect(icon.color, AppColors.navy);
+        expect(inBanner(key, find.text('Heads up')), findsOneWidget);
+        expect(inBanner(key, find.text('Do this first')), findsOneWidget);
+        expect(find.text('Alone'), findsOneWidget);
+        expectNoOverflow(tester);
+      },
+    );
+  });
 }

@@ -1,7 +1,9 @@
+import 'package:apply_uni_app/app/di/applications_dependencies.dart';
 import 'package:apply_uni_app/app/di/apply_dependencies.dart';
 import 'package:apply_uni_app/app/di/auth_dependencies.dart';
 import 'package:apply_uni_app/app/di/catalogue_dependencies.dart';
 import 'package:apply_uni_app/app/di/compare_dependencies.dart';
+import 'package:apply_uni_app/app/di/documents_dependencies.dart';
 import 'package:apply_uni_app/app/di/saved_dependencies.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
@@ -27,6 +29,9 @@ import 'package:apply_uni_app/core/storage/preferences_service_impl.dart';
 import 'package:apply_uni_app/core/storage/secure_storage_service.dart';
 import 'package:apply_uni_app/core/storage/secure_storage_service_impl.dart';
 import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
+import 'package:apply_uni_app/core/utils/app_settings_opener.dart';
+import 'package:apply_uni_app/core/utils/applications_changed_notifier.dart';
+import 'package:apply_uni_app/core/utils/screen_privacy.dart';
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -51,6 +56,11 @@ Future<void> configureDependencies(Env env) async {
   registerAuthDependencies(sl);
   // After the network: the catalogue needs ApiClient.
   registerCatalogueDependencies(sl);
+  // Spec 007, after the catalogue (applications read its labels) and before
+  // apply, whose Review reads the documents status. Documents come first: the
+  // applications are empty for now and need nothing from it.
+  registerDocumentsDependencies(sl);
+  registerApplicationsDependencies(sl);
   // Spec 006, after the catalogue and auth: they read the catalogue and
   // register their per-student data with the UserDataCleaner.
   registerApplyDependencies(sl);
@@ -83,6 +93,19 @@ void registerCoreDependencies(
       () => UserDataCleaner(logger: sl()),
     )
     ..registerLazySingleton<ConnectivityService>(ConnectivityServiceImpl.new)
+    // Apply's repository notifies it after a send; the applications list
+    // listens (spec 007), so neither feature imports the other.
+    ..registerLazySingleton<ApplicationsChangedNotifier>(
+      ApplicationsChangedNotifier.new,
+    )
+    // Spec 007: D.7's "Open Settings" (iOS only).
+    ..registerLazySingleton<AppSettingsOpener>(
+      () => AppSettingsOpener(logger: sl()),
+    )
+    // The document preview turns it on; nothing else uses it (spec 007).
+    ..registerLazySingleton<ScreenPrivacy>(
+      () => MethodChannelScreenPrivacy(logger: sl()),
+    )
     // Sentry is initialised only when crash reporting is enabled (see
     // bootstrap), so every other build drops reports instead.
     ..registerLazySingleton<ErrorReporter>(

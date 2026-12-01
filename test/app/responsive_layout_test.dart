@@ -18,10 +18,13 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../features/applications/applications_samples.dart';
 import '../features/auth/auth_samples.dart';
 import '../features/saved/saved_samples.dart';
 import '../helpers/fake_explore.dart';
 import '../helpers/mocks.dart';
+import '../helpers/no_applications.dart';
+import '../helpers/no_documents.dart';
 import '../helpers/no_saved.dart';
 import '../helpers/pump_app.dart';
 
@@ -254,10 +257,16 @@ void main() {
     // The router's shell reads it from the service locator.
     sl.registerFactory<ConnectivityCubit>(() => connectivityCubit);
     registerFakeExplore();
+    registerNoDocuments();
     // The Saved tab shows a list, so its rows and Compare are checked.
     registerNoSaved(null, [
       SavedSamples.row(1),
       SavedSamples.row(2, name: 'Diploma in Accountancy'),
+    ]);
+    // The Applications tab shows cards, so their wrapping is checked too.
+    registerNoApplications(null, [
+      ApplicationsSamples.application(universityCount: 5),
+      ApplicationsSamples.application(id: 2, universityCount: 1),
     ]);
   });
 
@@ -265,6 +274,7 @@ void main() {
     await sl.unregister<ConnectivityCubit>();
     await unregisterFakeExplore();
     await unregisterNoSaved();
+    await unregisterNoApplications();
   });
 
   group('responsive layout and accessibility (SC-009, FR-035, FR-036)', () {

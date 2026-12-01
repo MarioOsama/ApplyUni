@@ -2143,5 +2143,620 @@
         "type": "String"
       }
     }
+  },
+  "applicationsSubtitle": "Your applications",
+  "@applicationsSubtitle": {
+    "description": "Small line under the Applications title on the empty, loading, error and offline states (MA.3-MA.6). The list itself shows the count instead (MA.1)."
+  },
+  "applicationsSentCount": "{count, plural, =1{1 sent} other{{count} sent}}",
+  "@applicationsSentCount": {
+    "description": "Line under the Applications title when the list is loaded (MA.1): how many applications the student has sent. keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applicationsUniversityCount": "{count, plural, =1{1 university} other{{count} universities}}",
+  "@applicationsUniversityCount": {
+    "description": "Number of universities an application was sent to, on each application card (MA.1). keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applicationsSentOn": "Sent {date}",
+  "@applicationsSentOn": {
+    "description": "Date line on an application card in the list (MA.1). date is already formatted by the app in the active language (day, month, year); keep {date} unchanged.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "applicationsDetailTitle": "Application",
+  "@applicationsDetailTitle": {
+    "description": "Title of the app bar on one application's details (MA.2) and on its not-found state (MA.7)."
+  },
+  "applicationsDetailSentOn": "Sent on {date}",
+  "@applicationsDetailSentOn": {
+    "description": "Date line on the programme card of one application's details (MA.2). date is already formatted by the app in the active language (day, month, year); keep {date} unchanged.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "applicationsSentTo": "{count, plural, =1{Sent to 1 university} other{Sent to {count} universities}}",
+  "@applicationsSentTo": {
+    "description": "Heading above the list of universities on one application's details (MA.2). keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applicationsNextSteps": "A counsellor calls you within two working days of sending. Your documents go to each university from My documents.",
+  "@applicationsNextSteps": {
+    "description": "Information note at the bottom of one application's details (MA.2). It repeats the promise of the apply flow's note. 'My documents' is the name of the screen documentsTitle."
+  },
+  "applicationsUnavailable": "Unavailable",
+  "@applicationsUnavailable": {
+    "description": "Name shown for a university or programme that has left the catalogue when the application carries no name for it (MA.2)."
+  },
+  "applicationsEmptyTitle": "No applications yet",
+  "@applicationsEmptyTitle": {
+    "description": "Title of the empty Applications tab (MA.3)."
+  },
+  "applicationsEmptyBody": "Pick a programme, choose up to 5 universities that offer it, and send one application. It shows up here.",
+  "@applicationsEmptyBody": {
+    "description": "Body of the empty Applications tab (MA.3)."
+  },
+  "applicationsEmptyAction": "Explore programmes",
+  "@applicationsEmptyAction": {
+    "description": "Button of the empty Applications tab (MA.3): opens Explore."
+  },
+  "applicationsErrorTitle": "Something went wrong",
+  "@applicationsErrorTitle": {
+    "description": "Title of the Applications tab when the list can't load (MA.5)."
+  },
+  "applicationsErrorBody": "We couldn’t load your applications. Try again in a moment.",
+  "@applicationsErrorBody": {
+    "description": "Body of the same state (MA.5)."
+  },
+  "applicationsOfflineTitle": "Connect to see your applications",
+  "@applicationsOfflineTitle": {
+    "description": "Title of the Applications tab with no connection (MA.6), under the offline banner."
+  },
+  "applicationsOfflineBody": "Your applications are kept in your account, so they need a connection to load.",
+  "@applicationsOfflineBody": {
+    "description": "Body of the same state (MA.6)."
+  },
+  "applicationsTryAgain": "Try again",
+  "@applicationsTryAgain": {
+    "description": "Button that loads the applications again (MA.5, MA.6) or one application again (MA.2 error and offline)."
+  },
+  "applicationsNotFoundTitle": "We can’t find this application",
+  "@applicationsNotFoundTitle": {
+    "description": "Title when an application's link doesn't match one of the student's applications (MA.7)."
+  },
+  "applicationsNotFoundBody": "The link may be out of date, or the application belongs to another account.",
+  "@applicationsNotFoundBody": {
+    "description": "Body of the same state (MA.7)."
+  },
+  "applicationsGoToApplications": "Go to Applications",
+  "@applicationsGoToApplications": {
+    "description": "Button of the not-found state (MA.7), and of the apply flow's success screen: opens the Applications tab."
+  },
+  "applicationsLoading": "Loading your applications",
+  "@applicationsLoading": {
+    "description": "What a screen reader announces while the Applications list loads (MA.4). Not shown on screen."
+  },
+  "applicationsDetailLoading": "Loading this application",
+  "@applicationsDetailLoading": {
+    "description": "What a screen reader announces while one application's details load (MA.2). Not shown on screen."
+  },
+  "applicationsOpenUniversity": "Open {university}",
+  "@applicationsOpenUniversity": {
+    "description": "What a screen reader announces for a university row on one application's details when the row opens the university (MA.2). Not shown on screen. university is its name; keep {university} unchanged.",
+    "placeholders": {
+      "university": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsTitle": "My documents",
+  "@documentsTitle": {
+    "description": "Title of the My documents screen (D.1) and of the Profile row that opens it (D.14)."
+  },
+  "documentsPassport": "Passport",
+  "@documentsPassport": {
+    "description": "Name of the passport document type: group label on My documents (D.1), choice in the type sheet (D.2), type in the preview (D.15)."
+  },
+  "documentsAttachment": "Attachment",
+  "@documentsAttachment": {
+    "description": "Name of the attachment document type (singular): choice in the type sheet (D.2), title word in the source sheet (D.3), type in the preview (D.16). The group label on My documents (D.1) is the plural 'Attachments'."
+  },
+  "documentsAttachmentsGroup": "Attachments",
+  "@documentsAttachmentsGroup": {
+    "description": "Group label on My documents (D.1) over the student's attachments: certificates, transcripts and other supporting files. Plural, because the group can hold up to 10 files. The Passport group keeps the label 'Passport'; 'Attachment' (singular) is the name of the document type in the type sheet, the source sheet and the preview."
+  },
+  "documentsFilesCount": "{count, plural, =1{1 file} other{{count} files}}",
+  "@documentsFilesCount": {
+    "description": "Counter beside the Attachments group's label on My documents (D.1): how many files the group holds. count is the number of files; keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "documentsGroupCountOf": "{count} of {max}",
+  "@documentsGroupCountOf": {
+    "description": "Counter beside the Passport group's label on My documents (D.1), for example '1 of 1': how many files the group holds out of the most it can hold. Keep {count} and {max} unchanged, they are shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "documentsAttachmentLimitNote": "You can keep up to {max, plural, =1{1 attachment} other{{max} attachments}}. Delete one to add another.",
+  "@documentsAttachmentLimitNote": {
+    "description": "Note under the Attachment choice in the type sheet (D.2) when the student already has the most attachments the server allows, so the choice is disabled. max is that number (10 today); keep {max} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "documentsFailedAttachmentLimit": "You already have {max, plural, =1{1 attachment} other{{max} attachments}}. Delete one to add another.",
+  "@documentsFailedAttachmentLimit": {
+    "description": "Message on a failed upload row (D.5) when the server refused an attachment because the student has the most attachments it allows, and a refreshed list confirms it. It has no Try again, because trying again would fail until a file is deleted. max is that number (10 today); keep {max} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "documentsSummaryPassportAttachments": "Passport · {count, plural, =1{1 attachment} other{{count} attachments}}",
+  "@documentsSummaryPassportAttachments": {
+    "description": "Second line of the My documents row on Profile when the passport and at least one attachment are uploaded (D.14). count is the number of attachments; keep {count} unchanged, it is shown with Western digits (0-9) in every language. 'Passport' is the name of the passport document type.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "documentsPrivacyNote": "Only you and your counsellor see these. They go to the universities you apply to. PDF, JPG or PNG, up to 15 MB each.",
+  "@documentsPrivacyNote": {
+    "description": "Information note at the bottom of My documents (D.1). 15 MB is the largest file; photos are made smaller by the app. Keep 'PDF', 'JPG', 'PNG' and '15 MB' in Latin script."
+  },
+  "documentsFormatsHint": "PDF, JPG or PNG, up to 15 MB each.",
+  "@documentsFormatsHint": {
+    "description": "Small line under the Upload button of the empty My documents screen (D.10). Keep 'PDF', 'JPG', 'PNG' and '15 MB' in Latin script."
+  },
+  "documentsUpload": "Upload a document",
+  "@documentsUpload": {
+    "description": "Main button of My documents (D.1, D.10, D.13): opens the sheet that asks what the student is uploading."
+  },
+  "documentsRowMeta": "{kind} · {date}",
+  "@documentsRowMeta": {
+    "description": "Second line of a document row (D.1): file type and upload date, with no file size. kind is PDF, JPG or PNG, always in Latin script and left to right. date is already formatted by the app in the active language (day, month, year); keep {date} unchanged. Keep {kind} and {date} unchanged.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsPickTypeTitle": "What are you uploading?",
+  "@documentsPickTypeTitle": {
+    "description": "Title of the sheet that asks which type of document is being uploaded (D.2)."
+  },
+  "documentsPassportHint": "The photo page. You can have one; a new one replaces it.",
+  "@documentsPassportHint": {
+    "description": "Explanation under Passport in the type sheet (D.2)."
+  },
+  "documentsAttachmentHint": "Certificates, transcripts and any other supporting file.",
+  "@documentsAttachmentHint": {
+    "description": "Explanation under Attachment in the type sheet (D.2)."
+  },
+  "documentsUploading": "Uploading…",
+  "@documentsUploading": {
+    "description": "Shown under the Passport choice in the type sheet while a passport is uploading (D.2), and in the document row while its file goes up (D.4)."
+  },
+  "documentsAddPassportTitle": "Add your passport",
+  "@documentsAddPassportTitle": {
+    "description": "Title of the sheet that asks where the passport comes from (D.3)."
+  },
+  "documentsAddAttachmentTitle": "Add an attachment",
+  "@documentsAddAttachmentTitle": {
+    "description": "Title of the sheet that asks where the attachment comes from (D.3, Attachment)."
+  },
+  "documentsSourceHint": "PDF, JPG or PNG, up to 15 MB. Photos are made smaller automatically.",
+  "@documentsSourceHint": {
+    "description": "Line under the title of the source sheet (D.3). Keep 'PDF', 'JPG', 'PNG' and '15 MB' in Latin script."
+  },
+  "documentsAttachmentNote": "Add one file at a time. You can keep up to {max, plural, =1{1 attachment} other{{max} attachments}}.",
+  "@documentsAttachmentNote": {
+    "description": "Extra line in the source sheet when the type is Attachment (D.3): one file is added at a time, and up to the server's maximum are kept. max is that number (10 today); keep {max} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "documentsSourceCamera": "Take a photo",
+  "@documentsSourceCamera": {
+    "description": "Option of the source sheet (D.3): opens the camera."
+  },
+  "documentsSourceCameraPassportHint": "Lay the photo page flat in good light.",
+  "@documentsSourceCameraPassportHint": {
+    "description": "Explanation under Take a photo when the type is Passport (D.3)."
+  },
+  "documentsSourceCameraAttachmentHint": "Lay the page flat in good light.",
+  "@documentsSourceCameraAttachmentHint": {
+    "description": "Explanation under Take a photo when the type is Attachment (D.3)."
+  },
+  "documentsSourcePhotos": "Choose from photos",
+  "@documentsSourcePhotos": {
+    "description": "Option of the source sheet (D.3): opens the photo library."
+  },
+  "documentsSourcePhotosHint": "A photo already on your phone.",
+  "@documentsSourcePhotosHint": {
+    "description": "Explanation under Choose from photos (D.3)."
+  },
+  "documentsSourceFile": "Choose a file",
+  "@documentsSourceFile": {
+    "description": "Option of the source sheet (D.3): opens the phone's file picker."
+  },
+  "documentsSourceFileHint": "A PDF or image from Files.",
+  "@documentsSourceFileHint": {
+    "description": "Explanation under Choose a file (D.3). Keep 'PDF' in Latin script."
+  },
+  "documentsProgress": "{percent}%",
+  "@documentsProgress": {
+    "description": "Progress of an upload in its document row (D.4). percent is a whole number from 0 to 100; keep {percent} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "documentsRetry": "Retry",
+  "@documentsRetry": {
+    "description": "Button on a failed upload row (D.5): sends the same file again."
+  },
+  "documentsFailedNetwork": "Upload failed. Check your connection.",
+  "@documentsFailedNetwork": {
+    "description": "Message on a failed upload row when the phone lost its connection (D.5)."
+  },
+  "documentsFailedTimeout": "Upload failed. It took too long. Try again.",
+  "@documentsFailedTimeout": {
+    "description": "Message on a failed upload row when the server didn't answer in time (D.5)."
+  },
+  "documentsFailedTooLarge": "Upload failed. This file is too big.",
+  "@documentsFailedTooLarge": {
+    "description": "Message on a failed upload row when the server refuses the file for its size (D.5)."
+  },
+  "documentsFailedServer": "Upload failed. Something went wrong on our side. Try again.",
+  "@documentsFailedServer": {
+    "description": "Message on a failed upload row for any other server problem (D.5)."
+  },
+  "documentsRejectedTypeTitle": "That file type isn’t supported",
+  "@documentsRejectedTypeTitle": {
+    "description": "Title of the message when the chosen file is not a PDF, JPG or PNG (D.6). Keep 'PDF', 'JPG' and 'PNG' in Latin script in the body."
+  },
+  "documentsRejectedTypeBody": "Choose a PDF, JPG or PNG. Nothing was uploaded.",
+  "@documentsRejectedTypeBody": {
+    "description": "Body of the same message (D.6)."
+  },
+  "documentsRejectedBigTitle": "That file is too big",
+  "@documentsRejectedBigTitle": {
+    "description": "Title of the message when a PDF is over 15 MB (D.6)."
+  },
+  "documentsRejectedBigBody": "{name} is {size}. Choose a PDF, JPG or PNG up to 15 MB. Nothing was uploaded.",
+  "@documentsRejectedBigBody": {
+    "description": "Body of the same message (D.6). name is the file's name and size its size with the unit (8.4 MB), both shown with Western digits and left to right (the app isolates them inside the sentence); keep {name} and {size} unchanged.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsRejectedUnusableTitle": "We can’t use this file",
+  "@documentsRejectedUnusableTitle": {
+    "description": "Title of the message when the chosen file is empty, damaged, or a photo that can't be made smaller and stay readable (D.6)."
+  },
+  "documentsRejectedUnusableBody": "It may be empty or damaged, or too large to make smaller. Choose another PDF, JPG or PNG. Nothing was uploaded.",
+  "@documentsRejectedUnusableBody": {
+    "description": "Body of the same message (D.6)."
+  },
+  "documentsCameraOffTitle": "Camera access is off",
+  "@documentsCameraOffTitle": {
+    "description": "Title of the sheet shown when the student refused camera access (D.7)."
+  },
+  "documentsCameraOffPassportBody": "To photograph your passport, allow camera access for Apply Uni in Settings. You can also choose a photo or a file instead.",
+  "@documentsCameraOffPassportBody": {
+    "description": "Body of the camera sheet when the type is Passport (D.7). 'Apply Uni' is the app's name in Latin script."
+  },
+  "documentsCameraOffAttachmentBody": "To photograph a document, allow camera access for Apply Uni in Settings. You can also choose a photo or a file instead.",
+  "@documentsCameraOffAttachmentBody": {
+    "description": "Body of the camera sheet when the type is Attachment (D.7). 'Apply Uni' is the app's name in Latin script."
+  },
+  "documentsPhotosOffTitle": "Photos access is off",
+  "@documentsPhotosOffTitle": {
+    "description": "Title of the sheet shown when photo library access is off (D.7, photos variant)."
+  },
+  "documentsPhotosOffPassportBody": "To choose a photo of your passport, allow photos access for Apply Uni in Settings. You can also take a photo or choose a file instead.",
+  "@documentsPhotosOffPassportBody": {
+    "description": "Body of the photos sheet when the type is Passport (D.7). 'Apply Uni' is the app's name in Latin script."
+  },
+  "documentsPhotosOffAttachmentBody": "To choose a photo of a document, allow photos access for Apply Uni in Settings. You can also take a photo or choose a file instead.",
+  "@documentsPhotosOffAttachmentBody": {
+    "description": "Body of the photos sheet when the type is Attachment (D.7). 'Apply Uni' is the app's name in Latin script."
+  },
+  "documentsOpenSettings": "Open Settings",
+  "@documentsOpenSettings": {
+    "description": "Button of the access sheet (D.7): opens the phone's Settings for this app. Shown only where the app can open them."
+  },
+  "documentsChooseFileInstead": "Choose a file instead",
+  "@documentsChooseFileInstead": {
+    "description": "Button of the access sheet (D.7): opens the file picker."
+  },
+  "documentsNotNow": "Not now",
+  "@documentsNotNow": {
+    "description": "Button of the access sheet (D.7): closes it."
+  },
+  "documentsDeleteTitle": "Delete this document?",
+  "@documentsDeleteTitle": {
+    "description": "Title of the delete confirmation sheet (D.8). The file's name is shown under it by the app."
+  },
+  "documentsDeleteBody": "Universities you apply to from now on won’t receive it. This can’t be undone.",
+  "@documentsDeleteBody": {
+    "description": "Body of the delete confirmation sheet (D.8)."
+  },
+  "documentsDelete": "Delete",
+  "@documentsDelete": {
+    "description": "Destructive button of the delete confirmation sheet (D.8)."
+  },
+  "documentsDeleteCancel": "Cancel",
+  "@documentsDeleteCancel": {
+    "description": "Button of the delete confirmation sheet (D.8) that keeps the document."
+  },
+  "documentsDeleteFailed": "Couldn’t delete this document. Try again.",
+  "@documentsDeleteFailed": {
+    "description": "Message when deleting a document fails; the document stays in the list (D.8's style)."
+  },
+  "documentsReplacePassportTitle": "Replace your passport?",
+  "@documentsReplacePassportTitle": {
+    "description": "Title of the sheet shown when the student already has a passport and picks Passport again (D.9)."
+  },
+  "documentsReplacePassportBody": "You can keep one passport. The new one replaces {name} once it’s uploaded.",
+  "@documentsReplacePassportBody": {
+    "description": "Body of the same sheet (D.9). name is the file's name, always shown left to right (the app isolates it inside a sentence); keep {name} unchanged.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsReplace": "Replace",
+  "@documentsReplace": {
+    "description": "Button of the replace sheet (D.9) and of the preview's footer (D.15): goes on to choose the new file."
+  },
+  "documentsKeepCurrent": "Keep the current one",
+  "@documentsKeepCurrent": {
+    "description": "Button of the replace sheet (D.9): closes it and keeps the file the student has."
+  },
+  "documentsEmptyTitle": "No documents yet",
+  "@documentsEmptyTitle": {
+    "description": "Title of My documents when nothing is uploaded (D.10)."
+  },
+  "documentsEmptyBody": "Upload your passport and supporting files once. We send them to the universities you apply to.",
+  "@documentsEmptyBody": {
+    "description": "Body of the same state (D.10)."
+  },
+  "documentsErrorTitle": "Something went wrong",
+  "@documentsErrorTitle": {
+    "description": "Title of My documents when it can't load (D.12)."
+  },
+  "documentsErrorBody": "We couldn’t load your documents. Try again in a moment.",
+  "@documentsErrorBody": {
+    "description": "Body of the same state (D.12)."
+  },
+  "documentsOfflineTitle": "Connect to see your documents",
+  "@documentsOfflineTitle": {
+    "description": "Title of My documents with no connection (D.13), under the offline banner."
+  },
+  "documentsOfflineBody": "Documents aren’t kept on this phone, so they need a connection. Uploading and deleting wait until you’re back online.",
+  "@documentsOfflineBody": {
+    "description": "Body of the same state (D.13)."
+  },
+  "documentsTryAgain": "Try again",
+  "@documentsTryAgain": {
+    "description": "Button that loads the documents again (D.12, D.13) or opens the preview again (D.18, D.19)."
+  },
+  "documentsSummaryNoPassport": "Passport missing",
+  "@documentsSummaryNoPassport": {
+    "description": "Second line of the My documents row on Profile when only the passport is missing (D.14)."
+  },
+  "documentsSummaryNoAttachment": "No attachments",
+  "@documentsSummaryNoAttachment": {
+    "description": "Second line of the My documents row on Profile when the passport is uploaded and no attachment is (D.14)."
+  },
+  "documentsSummaryNone": "Nothing uploaded yet",
+  "@documentsSummaryNone": {
+    "description": "Second line of the My documents row on Profile when neither document is uploaded (D.14)."
+  },
+  "documentsPreviewPage": "{page} / {pages}",
+  "@documentsPreviewPage": {
+    "description": "Pill on a PDF preview (D.16): the page being read and how many pages there are. Keep {page} and {pages} unchanged, they are shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "documentsPreviewFooter": "{type} · {meta}",
+  "@documentsPreviewFooter": {
+    "description": "Footer of the preview (D.15, D.16, D.17): the document's type, then its file type and upload date. type is Passport or Attachment (documentsPassport or documentsAttachment); meta is the row's second line (documentsRowMeta). Keep {type} and {meta} unchanged.",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "meta": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsPreviewZoomHint": "Pinch to zoom",
+  "@documentsPreviewZoomHint": {
+    "description": "Hint on an image preview (D.15)."
+  },
+  "documentsPreviewOpening": "Opening…",
+  "@documentsPreviewOpening": {
+    "description": "Shown while a preview opens (D.17)."
+  },
+  "documentsPreviewErrorTitle": "We couldn’t open this document",
+  "@documentsPreviewErrorTitle": {
+    "description": "Title of the preview when the document can't be opened (D.18)."
+  },
+  "documentsPreviewErrorBody": "It’s still saved in your documents. Try again in a moment.",
+  "@documentsPreviewErrorBody": {
+    "description": "Body of the same state (D.18)."
+  },
+  "documentsPreviewCannotShowTitle": "We can’t show this file here",
+  "@documentsPreviewCannotShowTitle": {
+    "description": "Title of the preview when the file is of a kind the app can't show, so trying again would not help (D.18 without Try again)."
+  },
+  "documentsPreviewCannotShowBody": "It’s still saved in your documents. It just can’t be previewed.",
+  "@documentsPreviewCannotShowBody": {
+    "description": "Body of the same state (D.18 without Try again)."
+  },
+  "documentsPreviewOfflineTitle": "Connect to open this document",
+  "@documentsPreviewOfflineTitle": {
+    "description": "Title of the preview with no connection (D.19), under the offline banner."
+  },
+  "documentsPreviewOfflineBody": "Documents aren’t kept on this phone, so opening one needs a connection.",
+  "@documentsPreviewOfflineBody": {
+    "description": "Body of the same state (D.19)."
+  },
+  "documentsLoading": "Loading your documents",
+  "@documentsLoading": {
+    "description": "What a screen reader announces while My documents loads (D.11). Not shown on screen."
+  },
+  "documentsOpenLabel": "Open {name}",
+  "@documentsOpenLabel": {
+    "description": "What a screen reader announces for a document row, which opens its preview (D.1). Not shown on screen. name is the file's name, always shown left to right (the app isolates it inside a sentence); keep {name} unchanged.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsDeleteLabel": "Delete {name}",
+  "@documentsDeleteLabel": {
+    "description": "What a screen reader announces for the trash button of a document row (D.1). Not shown on screen. name is the file's name, always shown left to right (the app isolates it inside a sentence); keep {name} unchanged.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsCancelUploadLabel": "Cancel uploading {name}",
+  "@documentsCancelUploadLabel": {
+    "description": "What a screen reader announces for the cancel (X) button of an upload in progress (D.4). Not shown on screen. name is the file's name, always shown left to right (the app isolates it inside a sentence); keep {name} unchanged.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsUploadingLabel": "Uploading {name}, {percent} percent",
+  "@documentsUploadingLabel": {
+    "description": "What a screen reader announces for an upload in progress (D.4). Not shown on screen. name is the file's name, always shown left to right (the app isolates it inside a sentence); keep {name} unchanged. percent is a whole number from 0 to 100; keep {percent} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "documentsRetryLabel": "Retry uploading {name}",
+  "@documentsRetryLabel": {
+    "description": "What a screen reader announces for the Retry button of a failed upload (D.5). Not shown on screen. name is the file's name, always shown left to right (the app isolates it inside a sentence); keep {name} unchanged.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsCloseFailedLabel": "Dismiss the failed upload of {name}",
+  "@documentsCloseFailedLabel": {
+    "description": "What a screen reader announces for the close (X) button of a failed upload row (D.5). Not shown on screen. name is the file's name, always shown left to right (the app isolates it inside a sentence); keep {name} unchanged.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsClosePreview": "Close preview",
+  "@documentsClosePreview": {
+    "description": "What a screen reader announces for the close (X) button of the preview (D.15-D.19). Not shown on screen."
+  },
+  "documentsPreviewDeleteLabel": "Delete this document",
+  "@documentsPreviewDeleteLabel": {
+    "description": "What a screen reader announces for the trash button of the preview (D.15-D.18). Not shown on screen."
+  },
+  "documentsPreviewImageLabel": "Preview of {name}",
+  "@documentsPreviewImageLabel": {
+    "description": "What a screen reader announces for the image in an image preview (D.15). Not shown on screen. name is the file's name, always shown left to right (the app isolates it inside a sentence); keep {name} unchanged.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsKindPdf": "PDF document",
+  "@documentsKindPdf": {
+    "description": "What a screen reader announces for the icon of a PDF in a document row (D.1). Not shown on screen. Keep 'PDF' in Latin script."
+  },
+  "documentsKindImage": "Image",
+  "@documentsKindImage": {
+    "description": "What a screen reader announces for the icon of a JPG or PNG in a document row (D.1). Not shown on screen."
+  },
+  "documentsKindUnknown": "File",
+  "@documentsKindUnknown": {
+    "description": "What a screen reader announces for the icon of a file of an unknown kind in a document row (D.1). Not shown on screen."
+  },
+  "applyDocumentsMissingBoth": "Upload your passport and an attachment first",
+  "@applyDocumentsMissingBoth": {
+    "description": "Title of the notice on Review when the student has uploaded neither document (US10); Send stays off until both are uploaded."
+  },
+  "applyDocumentsMissingPassport": "Upload your passport first",
+  "@applyDocumentsMissingPassport": {
+    "description": "Title of the same notice when only the passport is missing (US10)."
+  },
+  "applyDocumentsMissingAttachment": "Upload an attachment first",
+  "@applyDocumentsMissingAttachment": {
+    "description": "Title of the same notice when only the attachment is missing (US10)."
+  },
+  "applyDocumentsGo": "Go to My documents",
+  "@applyDocumentsGo": {
+    "description": "Button of the same notice (US10): opens My documents. 'My documents' is the name of the screen documentsTitle."
   }
 }

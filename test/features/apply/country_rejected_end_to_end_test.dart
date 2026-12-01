@@ -1,5 +1,6 @@
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
+import 'package:apply_uni_app/core/utils/applications_changed_notifier.dart';
 import 'package:apply_uni_app/features/apply/data/datasources/apply_remote_data_source.dart';
 import 'package:apply_uni_app/features/apply/data/repositories/apply_repository_impl.dart';
 import 'package:apply_uni_app/features/apply/data/repositories/selection_repository_impl.dart';
@@ -65,6 +66,7 @@ void main() {
     final apply = ApplyRepositoryImpl(
       remote: ApplyRemoteDataSource(api.client),
       logger: MockAppLogger(),
+      applicationsChanged: ApplicationsChangedNotifier(),
     );
     final getLabels = MockGetProgrammeLabelsUseCase();
     when(getLabels.call).thenAnswer((_) async => ProgrammeLabels.none);
@@ -89,6 +91,7 @@ void main() {
       findArrived: MockFindArrivedApplicationUseCase(),
       getProgramme: programmeStillListed(),
       loadCountries: ApplySamples.loadCountries(),
+      getDocumentsStatus: documentsComplete(),
     );
   });
 

@@ -44,6 +44,7 @@ throwaway values, not a real person's, and `sheetId` is a per-student id of that
 | `apply_country_code_200.json` | `POST /api/Application/apply` (`apply_cc_EG`, 2026-11-22) | the body with `countryCode` "EG" (alpha-2, upper case): "Application submitted successfully", `applicationId` 17 and one item |
 | `countries_200.json` | `GET /api/Dropdowns/Countries` (`countries`, 2026-11-22) | the server's countries: 239 entries, each `id` (alpha-2, upper case: the code the apply body takes), `name` (upper case English), `iso` (alpha-3, except 13 entries where the server sends "0  "; the app joins on `id`) and `phoneCode`; `AD` first, `ZW` last; `KSA` is not an `id` |
 | `apply_old_body_400.json` | `POST /api/Application/apply` (`apply_old_shape`) | the 2026-11-10 body (`programId` string, `programName`, `universityIds`): 400 "Select at least one program and university." |
+| `apply_documents_missing_400.json` | `POST /api/Application/apply` (`apply_B_docs_missing`, 2026-11-25, spec 007) | a student who has not uploaded both documents: 400 "Required documents missing: Attachment, Passport. Upload them first." (the dev server's rule since 2026-11-25; raw capture in `~/Projects/apply_uni/api-captures/2026-11-25/dev-docs/raw/`) |
 | `apply_no_token_401.json` | `POST /api/Application/apply` (`apply_no_token_401`, 2026-11-10) | no session: 401, `www-authenticate: Bearer`, no body |
 | `mine_empty_200.json` | `GET /api/Application/mine` (`mine_none`) | a student with no application: 200, `applications` [] |
 | `mine_one_200.json` | `GET /api/Application/mine` (`mine_after_1`) | the application `apply_success_200` made: `applications` with `applicationId` 6 and its two items |
@@ -55,7 +56,7 @@ matches the message and never shows it.
 ## Tests that use them
 
 `test/features/apply/apply_fixtures.dart` lists every file (`applyFixtureNames`);
-`apply_fixtures_test.dart` checks the folder and the list agree (16 files, README excepted), that
+`apply_fixtures_test.dart` checks the folder and the list agree (17 files, README excepted), that
 each file has `status`, `headers` and `body`, that a file's status matches its name, and the
 envelope and fields of each fixture. Parsed and replayed by `data/models/apply_models_test.dart`,
 `data/models/past_application_model_test.dart`, `data/datasources/apply_remote_data_source_test.dart`,

@@ -29,6 +29,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_explore.dart';
 import '../../helpers/mocks.dart';
+import '../../helpers/no_documents.dart';
 import '../../helpers/no_saved.dart';
 import 'auth_api_harness.dart';
 
@@ -69,6 +70,7 @@ Future<void> registerAuthApp(AuthApiHarness api, {AppLogger? logger}) async {
   // Explore is tested on its own; the flows only need it on screen.
   registerFakeExplore();
   registerNoSaved();
+  registerNoDocuments();
 
   addTearDown(() async {
     Intl.defaultLocale = null;

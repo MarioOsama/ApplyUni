@@ -25,6 +25,11 @@ import 'package:apply_uni_app/features/apply/presentation/bloc/apply_form_state.
 import 'package:apply_uni_app/features/apply/presentation/bloc/review_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/pages/review_page.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/selection_sheet.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/file_kind.dart';
+import 'package:apply_uni_app/features/documents/domain/entities/stored_document.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -62,6 +67,7 @@ void main() {
   late List<SentApplication> sent;
   late int universitiesEdits;
   late int gone;
+  late int documentsOpened;
 
   setUpAll(() {
     registerFallbackValue(
@@ -109,6 +115,7 @@ void main() {
     sent = [];
     universitiesEdits = 0;
     gone = 0;
+    documentsOpened = 0;
   });
 
   tearDown(() => harness.dispose());
@@ -119,6 +126,8 @@ void main() {
     Size size = ComponentLayout.designSize,
     double textScale = 1,
     String owner = 'user-1',
+    GetDocumentsStatusUseCase? documents,
+    Future<void> Function()? openDocuments,
   }) async {
     final repository = harness.repository;
     final getLabels = MockGetProgrammeLabelsUseCase();
@@ -138,6 +147,7 @@ void main() {
       findArrived: findArrived,
       getProgramme: programmeStillListed(),
       loadCountries: ApplySamples.loadCountries(),
+      getDocumentsStatus: documents ?? documentsComplete(),
     );
     addTearDown(cubit.close);
     await cubit.init();
@@ -150,6 +160,7 @@ void main() {
           onEditUniversities: () => universitiesEdits++,
           onSent: sent.add,
           onSelectionGone: () => gone++,
+          onOpenDocuments: openDocuments ?? () async => documentsOpened++,
         ),
       ),
       locale: locale,
@@ -390,6 +401,164 @@ void main() {
           lessThanOrEqualTo(ComponentLayout.smallSize.height),
         );
         expectMinTapTarget(tester, find.byType(AppButton));
+      });
+    }
+  });
+
+  group('US10: the documents notice (FR-023a – FR-023c)', () {
+    MockGetDocumentsStatusUseCase statusOf(
+      Either<Failure, DocumentsStatus> first,
+    ) {
+      final getStatus = MockGetDocumentsStatusUseCase();
+      when(() => getStatus(any())).thenAnswer((_) async => first);
+      return getStatus;
+    }
+
+    bool sendEnabled(WidgetTester tester, int count) =>
+        tester.widget<AppButton>(_button(_en.applySendTo(count))).onPressed !=
+        null;
+
+    testWidgets('incomplete: the notice names both documents, Send is '
+        'disabled and nothing goes out', (tester) async {
+      await pumpReview(
+        tester,
+        documents: statusOf(const Right(DocumentsStatus(complete: false))),
+      );
+      expect(find.text(_en.applyDocumentsMissingBoth), findsOneWidget);
+      expect(_button(_en.applyDocumentsGo), findsOneWidget);
+      expect(sendEnabled(tester, 3), isFalse);
+      await tester.tap(_button(_en.applySendTo(3)), warnIfMissed: false);
+      await tester.pump();
+      verifyNever(() => submit(any()));
+    });
+
+    testWidgets('complete: no notice, Send works', (tester) async {
+      await pumpReview(tester);
+      expect(find.text(_en.applyDocumentsGo), findsNothing);
+      expect(sendEnabled(tester, 3), isTrue);
+    });
+
+    // Offline on Review: the check failed, so nothing blocks and Send says
+    // AP.12 as it always did.
+    testWidgets('offline: no notice; Send then shows AP.12', (tester) async {
+      when(
+        () => submit(any()),
+      ).thenAnswer((_) async => const Right(NotSentOffline()));
+      await pumpReview(
+        tester,
+        documents: statusOf(const Left(Failure.network())),
+      );
+      expect(find.text(_en.applyDocumentsGo), findsNothing);
+      expect(sendEnabled(tester, 3), isTrue);
+      await tester.tap(_button(_en.applySendTo(3)));
+      await tester.pumpAndSettle();
+      expect(find.text(_en.applyOffline), findsOneWidget);
+      expect(find.text(_en.applyDocumentsGo), findsNothing);
+    });
+
+    testWidgets('the server refuses the send for missing documents: the '
+        'notice instead of the failure banner, everything kept', (
+      tester,
+    ) async {
+      when(() => submit(any())).thenAnswer(
+        (_) async => Right(DocumentsMissing(const {DocumentType.attachment})),
+      );
+      await pumpReview(tester);
+      await tester.tap(_button(_en.applySendTo(3)));
+      await tester.pumpAndSettle();
+      expect(find.text(_en.applyDocumentsMissingAttachment), findsOneWidget);
+      expect(find.text(_en.applySendFailedTitle), findsNothing);
+      expect(find.text(_en.applyOffline), findsNothing);
+      expect(sendEnabled(tester, 3), isFalse);
+      expect(find.text(_en.applyUniversitiesCount(3)), findsOneWidget);
+      expect(harness.repository.current?.count, 3);
+      expect(harness.repository.draft, _draft);
+    });
+
+    testWidgets('"Go to My documents" is awaited, then the documents are '
+        'checked again, from the server; the notice goes and Send '
+        'works', (tester) async {
+      final getStatus = statusOf(
+        const Right(DocumentsStatus(complete: false)),
+      );
+      final closed = Completer<void>();
+      await pumpReview(
+        tester,
+        documents: getStatus,
+        openDocuments: () {
+          documentsOpened++;
+          return closed.future;
+        },
+      );
+      clearInteractions(getStatus);
+      await tester.tap(_button(_en.applyDocumentsGo));
+      await tester.pump();
+      expect(documentsOpened, 1);
+      // A second tap while My documents is open opens nothing more.
+      await tester.tap(_button(_en.applyDocumentsGo));
+      await tester.pump();
+      expect(documentsOpened, 1);
+      // Not before it closes.
+      verifyNever(() => getStatus(any()));
+
+      when(
+        () => getStatus(any()),
+      ).thenAnswer((_) async => const Right(DocumentsStatus(complete: true)));
+      closed.complete();
+      await tester.pumpAndSettle();
+      verify(
+        () => getStatus(const GetDocumentsStatusParams(refresh: true)),
+      ).called(1);
+      expect(find.text(_en.applyDocumentsGo), findsNothing);
+      expect(sendEnabled(tester, 3), isTrue);
+      await tester.tap(_button(_en.applySendTo(3)));
+      // Not settled: the button spins until the route leaves.
+      await tester.pump();
+      await tester.pump();
+      verify(() => submit(any())).called(1);
+      expect(sent, hasLength(1));
+    });
+
+    testWidgets('back from My documents with one still missing: the notice '
+        'narrows to it', (tester) async {
+      final getStatus = statusOf(
+        const Right(DocumentsStatus(complete: false)),
+      );
+      await pumpReview(tester, documents: getStatus);
+      expect(find.text(_en.applyDocumentsMissingBoth), findsOneWidget);
+      when(() => getStatus(any())).thenAnswer(
+        (_) async => const Right(
+          DocumentsStatus(
+            complete: false,
+            passport: StoredDocument(
+              id: 1,
+              type: DocumentType.passport,
+              fileName: 'p.pdf',
+              kind: FileKind.pdf,
+            ),
+          ),
+        ),
+      );
+      await tester.tap(_button(_en.applyDocumentsGo));
+      await tester.pumpAndSettle();
+      expect(find.text(_en.applyDocumentsMissingBoth), findsNothing);
+      expect(find.text(_en.applyDocumentsMissingAttachment), findsOneWidget);
+    });
+
+    for (final locale in ComponentLayout.locales) {
+      testWidgets('360 x 640 @1.3, ${locale.languageCode}: no overflow, the '
+          'button is a 48 tap target and in reach', (tester) async {
+        await pumpReview(
+          tester,
+          locale: locale,
+          size: ComponentLayout.smallSize,
+          textScale: ComponentLayout.largeTextScale,
+          documents: statusOf(const Right(DocumentsStatus(complete: false))),
+        );
+        final l10n = locale.languageCode == 'ar' ? _ar : _en;
+        expectNoOverflow(tester);
+        expect(find.text(l10n.applyDocumentsMissingBoth), findsOneWidget);
+        expectMinTapTarget(tester, _button(l10n.applyDocumentsGo));
       });
     }
   });

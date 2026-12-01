@@ -1706,4 +1706,511 @@ class AppLocalizationsAr extends AppLocalizations {
   String compareRemove(String programme, String university) {
     return 'إزالة $programme في $university من المقارنة';
   }
+
+  @override
+  String get applicationsSubtitle => 'طلباتك';
+
+  @override
+  String applicationsSentCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count طلب مُرسل',
+      many: '$count طلباً مُرسلاً',
+      few: '$count طلبات مُرسلة',
+      two: 'طلبان مُرسلان',
+      one: 'طلب واحد مُرسل',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String applicationsUniversityCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count جامعة',
+      many: '$count جامعة',
+      few: '$count جامعات',
+      two: 'جامعتان',
+      one: 'جامعة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String applicationsSentOn(String date) {
+    return 'أُرسل $date';
+  }
+
+  @override
+  String get applicationsDetailTitle => 'الطلب';
+
+  @override
+  String applicationsDetailSentOn(String date) {
+    return 'أُرسل في $date';
+  }
+
+  @override
+  String applicationsSentTo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'أُرسل إلى $count جامعة',
+      many: 'أُرسل إلى $count جامعة',
+      few: 'أُرسل إلى $count جامعات',
+      two: 'أُرسل إلى جامعتين',
+      one: 'أُرسل إلى جامعة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get applicationsNextSteps =>
+      'يتصل بك مستشار خلال يومي عمل من الإرسال. تصل مستنداتك إلى كل جامعة من «مستنداتي».';
+
+  @override
+  String get applicationsUnavailable => 'غير متاح';
+
+  @override
+  String get applicationsEmptyTitle => 'لا توجد طلبات بعد';
+
+  @override
+  String get applicationsEmptyBody =>
+      'اختر برنامجاً، ثم حتى 5 جامعات تقدّمه، وأرسل طلباً واحداً. سيظهر هنا.';
+
+  @override
+  String get applicationsEmptyAction => 'استكشف البرامج';
+
+  @override
+  String get applicationsErrorTitle => 'حدث خطأ ما';
+
+  @override
+  String get applicationsErrorBody =>
+      'تعذّر تحميل طلباتك. حاول مجدداً بعد قليل.';
+
+  @override
+  String get applicationsOfflineTitle => 'اتصل بالإنترنت لعرض طلباتك';
+
+  @override
+  String get applicationsOfflineBody =>
+      'طلباتك محفوظة في حسابك، لذا تحتاج إلى اتصال لتظهر.';
+
+  @override
+  String get applicationsTryAgain => 'حاول مجدداً';
+
+  @override
+  String get applicationsNotFoundTitle => 'لم نجد هذا الطلب';
+
+  @override
+  String get applicationsNotFoundBody =>
+      'ربما الرابط قديم، أو أن الطلب يخص حساباً آخر.';
+
+  @override
+  String get applicationsGoToApplications => 'الذهاب إلى الطلبات';
+
+  @override
+  String get applicationsLoading => 'جارٍ تحميل طلباتك';
+
+  @override
+  String get applicationsDetailLoading => 'جارٍ تحميل هذا الطلب';
+
+  @override
+  String applicationsOpenUniversity(String university) {
+    return 'فتح $university';
+  }
+
+  @override
+  String get documentsTitle => 'مستنداتي';
+
+  @override
+  String get documentsPassport => 'جواز السفر';
+
+  @override
+  String get documentsAttachment => 'مرفق';
+
+  @override
+  String get documentsAttachmentsGroup => 'المرفقات';
+
+  @override
+  String documentsFilesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ملف',
+      many: '$count ملفاً',
+      few: '$count ملفات',
+      two: 'ملفان',
+      one: 'ملف واحد',
+      zero: 'لا ملفات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String documentsGroupCountOf(int count, int max) {
+    return '$count من $max';
+  }
+
+  @override
+  String documentsAttachmentLimitNote(int max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      max,
+      locale: localeName,
+      other: '$max مرفق',
+      many: '$max مرفقاً',
+      few: '$max مرفقات',
+      two: 'مرفقين',
+      one: 'مرفق واحد',
+      zero: 'لا مرفقات',
+    );
+    return 'يمكنك الاحتفاظ بما يصل إلى $_temp0. احذف مرفقاً لإضافة آخر.';
+  }
+
+  @override
+  String documentsFailedAttachmentLimit(int max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      max,
+      locale: localeName,
+      other: '$max مرفق',
+      many: '$max مرفقاً',
+      few: '$max مرفقات',
+      two: 'مرفقان',
+      one: 'مرفق واحد',
+      zero: 'لا مرفقات',
+    );
+    return 'لديك بالفعل $_temp0. احذف مرفقاً لإضافة آخر.';
+  }
+
+  @override
+  String documentsSummaryPassportAttachments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مرفق',
+      many: '$count مرفقاً',
+      few: '$count مرفقات',
+      two: 'مرفقان',
+      one: 'مرفق واحد',
+      zero: 'لا مرفقات',
+    );
+    return 'جواز السفر · $_temp0';
+  }
+
+  @override
+  String get documentsPrivacyNote =>
+      'لا يراها إلا أنت ومستشارك، وتصل إلى الجامعات التي تتقدّم إليها. PDF أو JPG أو PNG، حتى 15 MB لكل ملف.';
+
+  @override
+  String get documentsFormatsHint => 'PDF أو JPG أو PNG، حتى 15 MB لكل ملف.';
+
+  @override
+  String get documentsUpload => 'رفع مستند';
+
+  @override
+  String documentsRowMeta(String kind, String date) {
+    return '$kind · $date';
+  }
+
+  @override
+  String get documentsPickTypeTitle => 'ماذا سترفع؟';
+
+  @override
+  String get documentsPassportHint =>
+      'صفحة الصورة. جواز واحد فقط؛ الجديد يحل محل القديم.';
+
+  @override
+  String get documentsAttachmentHint =>
+      'الشهادات وكشوف الدرجات وأي ملف داعم آخر.';
+
+  @override
+  String get documentsUploading => 'جارٍ الرفع…';
+
+  @override
+  String get documentsAddPassportTitle => 'أضف جواز سفرك';
+
+  @override
+  String get documentsAddAttachmentTitle => 'أضف مرفقاً';
+
+  @override
+  String get documentsSourceHint =>
+      'PDF أو JPG أو PNG، حتى 15 MB. تُصغَّر الصور تلقائياً.';
+
+  @override
+  String documentsAttachmentNote(int max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      max,
+      locale: localeName,
+      other: '$max مرفق',
+      many: '$max مرفقاً',
+      few: '$max مرفقات',
+      two: 'مرفقين',
+      one: 'مرفق واحد',
+      zero: 'لا مرفقات',
+    );
+    return 'أضف ملفاً واحداً في كل مرة. يمكنك الاحتفاظ بما يصل إلى $_temp0.';
+  }
+
+  @override
+  String get documentsSourceCamera => 'التقاط صورة';
+
+  @override
+  String get documentsSourceCameraPassportHint =>
+      'ضع صفحة الصورة مسطّحة في إضاءة جيدة.';
+
+  @override
+  String get documentsSourceCameraAttachmentHint =>
+      'ضع الصفحة مسطّحة في إضاءة جيدة.';
+
+  @override
+  String get documentsSourcePhotos => 'اختيار من الصور';
+
+  @override
+  String get documentsSourcePhotosHint => 'صورة موجودة على هاتفك.';
+
+  @override
+  String get documentsSourceFile => 'اختيار ملف';
+
+  @override
+  String get documentsSourceFileHint => 'ملف PDF أو صورة من الملفات.';
+
+  @override
+  String documentsProgress(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get documentsRetry => 'إعادة';
+
+  @override
+  String get documentsFailedNetwork => 'فشل الرفع. تحقّق من اتصالك.';
+
+  @override
+  String get documentsFailedTimeout =>
+      'فشل الرفع. استغرق وقتاً طويلاً. حاول مجدداً.';
+
+  @override
+  String get documentsFailedTooLarge => 'فشل الرفع. هذا الملف كبير جداً.';
+
+  @override
+  String get documentsFailedServer =>
+      'فشل الرفع. حدث خطأ من جانبنا. حاول مجدداً.';
+
+  @override
+  String get documentsRejectedTypeTitle => 'نوع هذا الملف غير مدعوم';
+
+  @override
+  String get documentsRejectedTypeBody =>
+      'اختر ملف PDF أو JPG أو PNG. لم يُرفع شيء.';
+
+  @override
+  String get documentsRejectedBigTitle => 'هذا الملف كبير جداً';
+
+  @override
+  String documentsRejectedBigBody(String name, String size) {
+    return '$name حجمه $size. اختر ملف PDF أو JPG أو PNG حتى 15 MB. لم يُرفع شيء.';
+  }
+
+  @override
+  String get documentsRejectedUnusableTitle => 'لا يمكننا استخدام هذا الملف';
+
+  @override
+  String get documentsRejectedUnusableBody =>
+      'قد يكون فارغاً أو تالفاً، أو أكبر من أن يُصغَّر. اختر ملف PDF أو JPG أو PNG آخر. لم يُرفع شيء.';
+
+  @override
+  String get documentsCameraOffTitle => 'الوصول إلى الكاميرا متوقف';
+
+  @override
+  String get documentsCameraOffPassportBody =>
+      'لتصوير جواز سفرك، اسمح لتطبيق Apply Uni باستخدام الكاميرا من الإعدادات. ويمكنك بدلاً من ذلك اختيار صورة أو ملف.';
+
+  @override
+  String get documentsCameraOffAttachmentBody =>
+      'لتصوير مستند، اسمح لتطبيق Apply Uni باستخدام الكاميرا من الإعدادات. ويمكنك بدلاً من ذلك اختيار صورة أو ملف.';
+
+  @override
+  String get documentsPhotosOffTitle => 'الوصول إلى الصور متوقف';
+
+  @override
+  String get documentsPhotosOffPassportBody =>
+      'لاختيار صورة لجواز سفرك، اسمح لتطبيق Apply Uni بالوصول إلى الصور من الإعدادات. ويمكنك بدلاً من ذلك التقاط صورة أو اختيار ملف.';
+
+  @override
+  String get documentsPhotosOffAttachmentBody =>
+      'لاختيار صورة لمستند، اسمح لتطبيق Apply Uni بالوصول إلى الصور من الإعدادات. ويمكنك بدلاً من ذلك التقاط صورة أو اختيار ملف.';
+
+  @override
+  String get documentsOpenSettings => 'فتح الإعدادات';
+
+  @override
+  String get documentsChooseFileInstead => 'اختيار ملف بدلاً من ذلك';
+
+  @override
+  String get documentsNotNow => 'ليس الآن';
+
+  @override
+  String get documentsDeleteTitle => 'حذف هذا المستند؟';
+
+  @override
+  String get documentsDeleteBody =>
+      'لن تصل إلى الجامعات التي تتقدّم إليها من الآن. لا يمكن التراجع عن ذلك.';
+
+  @override
+  String get documentsDelete => 'حذف';
+
+  @override
+  String get documentsDeleteCancel => 'إلغاء';
+
+  @override
+  String get documentsDeleteFailed => 'تعذّر حذف هذا المستند. حاول مجدداً.';
+
+  @override
+  String get documentsReplacePassportTitle => 'استبدال جواز السفر؟';
+
+  @override
+  String documentsReplacePassportBody(String name) {
+    return 'يمكنك الاحتفاظ بجواز واحد. سيحل الجديد محل $name بعد رفعه.';
+  }
+
+  @override
+  String get documentsReplace => 'استبدال';
+
+  @override
+  String get documentsKeepCurrent => 'إبقاء الحالي';
+
+  @override
+  String get documentsEmptyTitle => 'لا توجد مستندات بعد';
+
+  @override
+  String get documentsEmptyBody =>
+      'ارفع جواز سفرك وملفاتك الداعمة مرة واحدة، ونرسلها إلى الجامعات التي تتقدّم إليها.';
+
+  @override
+  String get documentsErrorTitle => 'حدث خطأ ما';
+
+  @override
+  String get documentsErrorBody =>
+      'تعذّر تحميل مستنداتك. حاول مجدداً بعد قليل.';
+
+  @override
+  String get documentsOfflineTitle => 'اتصل بالإنترنت لعرض مستنداتك';
+
+  @override
+  String get documentsOfflineBody =>
+      'لا تُحفظ المستندات على هذا الهاتف، لذا تحتاج إلى اتصال. ينتظر الرفع والحذف حتى تعود متصلاً.';
+
+  @override
+  String get documentsTryAgain => 'حاول مجدداً';
+
+  @override
+  String get documentsSummaryNoPassport => 'ينقصك جواز السفر';
+
+  @override
+  String get documentsSummaryNoAttachment => 'لا توجد مرفقات';
+
+  @override
+  String get documentsSummaryNone => 'لم يُرفع شيء بعد';
+
+  @override
+  String documentsPreviewPage(int page, int pages) {
+    return '$page / $pages';
+  }
+
+  @override
+  String documentsPreviewFooter(String type, String meta) {
+    return '$type · $meta';
+  }
+
+  @override
+  String get documentsPreviewZoomHint => 'قرّب بإصبعين للتكبير';
+
+  @override
+  String get documentsPreviewOpening => 'جارٍ الفتح…';
+
+  @override
+  String get documentsPreviewErrorTitle => 'تعذّر فتح هذا المستند';
+
+  @override
+  String get documentsPreviewErrorBody =>
+      'ما زال محفوظاً في مستنداتك. حاول مجدداً بعد قليل.';
+
+  @override
+  String get documentsPreviewCannotShowTitle => 'لا يمكننا عرض هذا الملف هنا';
+
+  @override
+  String get documentsPreviewCannotShowBody =>
+      'ما زال محفوظاً في مستنداتك، لكن لا يمكن معاينته.';
+
+  @override
+  String get documentsPreviewOfflineTitle => 'اتصل بالإنترنت لفتح هذا المستند';
+
+  @override
+  String get documentsPreviewOfflineBody =>
+      'لا تُحفظ المستندات على هذا الهاتف، لذا يحتاج فتحها إلى اتصال.';
+
+  @override
+  String get documentsLoading => 'جارٍ تحميل مستنداتك';
+
+  @override
+  String documentsOpenLabel(String name) {
+    return 'فتح $name';
+  }
+
+  @override
+  String documentsDeleteLabel(String name) {
+    return 'حذف $name';
+  }
+
+  @override
+  String documentsCancelUploadLabel(String name) {
+    return 'إلغاء رفع $name';
+  }
+
+  @override
+  String documentsUploadingLabel(String name, int percent) {
+    return 'جارٍ رفع $name، $percent بالمئة';
+  }
+
+  @override
+  String documentsRetryLabel(String name) {
+    return 'إعادة رفع $name';
+  }
+
+  @override
+  String documentsCloseFailedLabel(String name) {
+    return 'إغلاق رسالة فشل رفع $name';
+  }
+
+  @override
+  String get documentsClosePreview => 'إغلاق المعاينة';
+
+  @override
+  String get documentsPreviewDeleteLabel => 'حذف هذا المستند';
+
+  @override
+  String documentsPreviewImageLabel(String name) {
+    return 'معاينة $name';
+  }
+
+  @override
+  String get documentsKindPdf => 'مستند PDF';
+
+  @override
+  String get documentsKindImage => 'صورة';
+
+  @override
+  String get documentsKindUnknown => 'ملف';
+
+  @override
+  String get applyDocumentsMissingBoth => 'ارفع جواز سفرك ومرفقاً أولاً';
+
+  @override
+  String get applyDocumentsMissingPassport => 'ارفع جواز سفرك أولاً';
+
+  @override
+  String get applyDocumentsMissingAttachment => 'ارفع مرفقاً أولاً';
+
+  @override
+  String get applyDocumentsGo => 'الذهاب إلى مستنداتي';
 }

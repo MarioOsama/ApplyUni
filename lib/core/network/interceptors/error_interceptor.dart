@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
 import 'package:apply_uni_app/core/network/api_response_parser.dart';
@@ -13,7 +16,14 @@ import 'package:dio/dio.dart';
 /// - Timeouts (connect, send, receive, transform) → [TimeoutException].
 /// - `connectionError` → [NetworkException].
 /// - `cancel` → [RequestCancelledException].
-/// - `badCertificate` and `unknown` → [UnknownException].
+/// - `unknown` whose `error` is a [SocketException] or an [HttpException]
+///   → [NetworkException]. dio's IO adapter reports a connection that drops
+///   while it writes the body or reads the reply (broken pipe, reset,
+///   "Connection closed while receiving data") as `unknown`, not as
+///   `connectionError`; to the student it is a lost connection all the same.
+///   Other `error`s (a [FileSystemException] reading an upload, a
+///   [FormatException]) are not network problems and stay below.
+/// - `badCertificate` and any other `unknown` → [UnknownException].
 ///
 /// Only the [DioExceptionType] is kept as `cause`. The exception itself, its
 /// response and its request options hold the token and the bodies, which
@@ -23,16 +33,41 @@ AppException mapDioException(DioException e, ApiResponseParser parser) {
   if (error is AppException) return error;
 
   return switch (e.type) {
-    DioExceptionType.badResponse => parser.exceptionFromResponse(e.response),
+    DioExceptionType.badResponse => parser.exceptionFromResponse(_asText(e)),
     DioExceptionType.connectionTimeout ||
     DioExceptionType.sendTimeout ||
     DioExceptionType.receiveTimeout ||
     DioExceptionType.transformTimeout => TimeoutException(cause: e.type),
     DioExceptionType.connectionError => NetworkException(cause: e.type),
     DioExceptionType.cancel => RequestCancelledException(cause: e.type),
+    DioExceptionType.unknown
+        when error is SocketException || error is HttpException =>
+      NetworkException(cause: e.type),
     DioExceptionType.badCertificate ||
     DioExceptionType.unknown => UnknownException(cause: e.type),
   };
+}
+
+/// The error response of [e] with a byte body decoded to text.
+///
+/// A download asks dio for bytes, so its error body arrives as bytes too;
+/// decoding it here lets the parser map it exactly as it maps any other
+/// error. Malformed UTF-8 is tolerated: the body is only read for a message.
+Response<Object?>? _asText(DioException e) {
+  final response = e.response;
+  final data = response?.data;
+  if (response == null ||
+      e.requestOptions.responseType != ResponseType.bytes ||
+      data is! List<int>) {
+    return response;
+  }
+  return Response<Object?>(
+    requestOptions: response.requestOptions,
+    statusCode: response.statusCode,
+    statusMessage: response.statusMessage,
+    headers: response.headers,
+    data: utf8.decode(data, allowMalformed: true),
+  );
 }
 
 /// Turns every failed request into a [DioException] whose `error` is an

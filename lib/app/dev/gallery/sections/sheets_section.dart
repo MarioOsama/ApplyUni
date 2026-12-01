@@ -101,6 +101,14 @@ class SheetsSection extends StatelessWidget {
       confirmLabel: l10n.signOutConfirm,
       cancelLabel: l10n.signOutCancel,
     );
+    final threeActions = AppConfirmSheet(
+      icon: AppIcons.ban,
+      title: l10n.documentsCameraOffTitle,
+      body: l10n.documentsCameraOffPassportBody,
+      confirmLabel: l10n.documentsOpenSettings,
+      cancelLabel: l10n.documentsChooseFileInstead,
+      secondaryLabel: l10n.documentsNotNow,
+    );
     return GallerySection(
       title: sectionTitle,
       children: [
@@ -142,6 +150,12 @@ class SheetsSection extends StatelessWidget {
           ),
         ),
         GallerySpecimen(
+          // Spec 007's D.7: a third, text-only action under the cancel button.
+          label: 'AppConfirmSheet, with a third action (preview)',
+          tag: GalleryTag.derived,
+          child: _still(threeActions),
+        ),
+        GallerySpecimen(
           label: 'AppConfirmSheet, as a modal (returns true, false or null)',
           child: AppButton.outline(
             label: 'Open the sign-out sheet',
@@ -150,8 +164,26 @@ class SheetsSection extends StatelessWidget {
               icon: confirm.icon,
               title: confirm.title,
               body: confirm.body,
-              confirmLabel: confirm.confirmLabel,
+              confirmLabel: l10n.signOutConfirm,
               cancelLabel: confirm.cancelLabel,
+            ),
+          ),
+        ),
+        GallerySpecimen(
+          label:
+              'AppConfirmSheet, three actions, as a modal (returns an '
+              'AppConfirmChoice or null)',
+          tag: GalleryTag.derived,
+          child: AppButton.outline(
+            label: 'Open the camera-off sheet',
+            onPressed: () => showAppConfirmChoiceSheet(
+              context,
+              icon: threeActions.icon,
+              title: threeActions.title,
+              body: threeActions.body,
+              confirmLabel: threeActions.confirmLabel,
+              cancelLabel: threeActions.cancelLabel,
+              secondaryLabel: l10n.documentsNotNow,
             ),
           ),
         ),

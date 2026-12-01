@@ -252,6 +252,19 @@ const Map<String, (int, bool)> _specIcons = {
   'repeat': (0xe149, false),
   // Spec 006, Saved's account note (F.1).
   'cloud': (0xe08c, false),
+  // Spec 007, the file row (D.1).
+  'trash-2': (0xe18d, false),
+  'file': (0xe0c4, false),
+  'image': (0xe0f9, false),
+  // Spec 007, MA.7.
+  'file-search': (0xe0cf, false),
+  // Spec 007, the upload sheets (D.2, D.3, D.9).
+  'id-card': (0xe61b, false),
+  'paperclip': (0xe130, false),
+  'camera': (0xe068, false),
+  // Spec 007, the access sheet (D.7).
+  'camera-off': (0xe069, false),
+  'image-off': (0xe1bf, false),
 };
 
 // The type.button size (data-model §2, T type.button).

@@ -80,6 +80,21 @@ enum ApplyPreviewCountries {
   offline,
 }
 
+/// What the stub's documents check (spec 007 US10) answers on Review.
+enum ApplyPreviewDocuments {
+  /// Both documents are uploaded: no notice.
+  complete,
+
+  /// Neither is uploaded.
+  bothMissing,
+
+  /// Only the passport is missing.
+  passportMissing,
+
+  /// Only the attachment is missing.
+  attachmentMissing,
+}
+
 /// What the phone's form starts with.
 enum ApplyPreviewForm {
   /// The account's name and phone (AP.7).

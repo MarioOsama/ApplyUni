@@ -52,6 +52,11 @@ class BannersSection extends StatelessWidget {
           ),
         ),
         const GallerySpecimen(
+          label: 'warning (action needed; spec 007, token-drawn)',
+          tag: GalleryTag.derived,
+          child: AppBanner.warning(body: 'Upload your passport first'),
+        ),
+        const GallerySpecimen(
           label: 'offline (one line, no title)',
           child: AppBanner.offline(body: 'You are offline'),
         ),

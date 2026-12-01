@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/network/upload_progress.dart';
 import 'package:dio/dio.dart';
@@ -59,7 +61,24 @@ abstract interface class ApiClient {
     bool unwrap = true,
   });
 
-  /// Sends [data] as a multipart `POST` to [path], with a 120 s send timeout.
+  /// Sends a `GET` to [path] and returns the raw response bytes.
+  ///
+  /// For file downloads: there is no `{success, message, data}` envelope and
+  /// no JSON decoding, and only this request asks dio for bytes. Errors,
+  /// including a 401, are mapped exactly as [get] maps them. The bytes are
+  /// never logged, only their count.
+  Future<Uint8List> getBytes(
+    String path, {
+    Map<String, Object?>? query,
+    CancelToken? cancelToken,
+  });
+
+  /// Sends [data] as a multipart `POST` to [path].
+  ///
+  /// [sendTimeout] replaces the default 120 s wait for the body to be sent,
+  /// and [receiveTimeout] the default 30 s wait for the reply; `null` keeps
+  /// each default. Only a call whose spec records why may pass one
+  /// (CLAUDE.md §5).
   ///
   /// [onProgress] is called as bytes are sent, and never after [cancelToken]
   /// is cancelled. A cancel throws [RequestCancelledException], which
@@ -70,6 +89,8 @@ abstract interface class ApiClient {
     required T Function(Object? json) parse,
     void Function(UploadProgress progress)? onProgress,
     CancelToken? cancelToken,
+    Duration? sendTimeout,
+    Duration? receiveTimeout,
     bool unwrap = true,
   });
 }

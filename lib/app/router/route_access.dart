@@ -64,16 +64,37 @@ typedef RouteMatcher = bool Function(String path);
 /// either: its steps live in a flow that a new sign-in can't resume, so
 /// returning there would drop the student on reset step 1 (spec 004
 /// contracts/recovery-routing.md §1).
+///
+/// A document's preview is `/documents/<digits>` (a file id, at most nine
+/// digits). Any other segment, such as the old `/documents/passport`, is
+/// refused even though the route's pattern matches it: the route would only
+/// redirect it to My documents (spec 007 contracts/routing-and-slots.md §1).
 bool isValidReturnPath(String? from, RouteMatcher matches) {
   if (from == null || !from.startsWith('/')) return false;
   final uri = Uri.tryParse(from);
   if (uri == null || uri.hasScheme || uri.hasAuthority) return false;
   if (AppRoutes.authPaths.contains(uri.path) ||
       uri.path == AppRoutes.accountCreatedPath ||
-      _isOwnAccountReset(uri.path)) {
+      _isOwnAccountReset(uri.path) ||
+      _isBadDocumentPreview(uri.path)) {
     return false;
   }
   return matches(from);
+}
+
+final RegExp _documentIdPattern = RegExp(r'^[0-9]{1,9}$');
+
+/// Whether [segment] is a file id in a preview path: digits only, one to
+/// nine of them (spec 007 contracts/routing-and-slots.md §1).
+bool isDocumentPreviewId(String? segment) =>
+    segment != null && _documentIdPattern.hasMatch(segment);
+
+// Whether [path] sits under `/documents/` with a segment that is not a file
+// id.
+bool _isBadDocumentPreview(String path) {
+  const prefix = '${AppRoutes.documentsPath}/';
+  if (!path.startsWith(prefix)) return false;
+  return !isDocumentPreviewId(path.substring(prefix.length));
 }
 
 bool _isOwnAccountReset(String path) =>

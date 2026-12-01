@@ -17,9 +17,12 @@ import 'package:flutter/material.dart';
 /// Applications" and "Keep exploring".
 ///
 /// The selection is already cleared, so it shows [sent], what went out.
-/// Navigation is passed in: [onApplications] opens Applications;
-/// [onExplore] is "Keep exploring", the × and the system back, since
-/// Review is no longer there to go back to.
+/// Navigation is passed in: [onApplications] opens the Applications tab
+/// (MA.1, spec 007 US3), which already has the new application: the send
+/// marked the list stale, so it reads it again when it opens, or reloads
+/// by itself when it was loaded earlier. [onExplore] is "Keep exploring",
+/// the × and the system back, since Review is no longer there to go back
+/// to.
 class ApplicationSentPage extends StatelessWidget {
   /// Creates the page for [sent].
   const ApplicationSentPage({

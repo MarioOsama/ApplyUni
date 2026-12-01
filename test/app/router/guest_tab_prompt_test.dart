@@ -9,8 +9,11 @@ import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:apply_uni_app/features/applications/presentation/bloc/applications_cubit.dart';
+import 'package:apply_uni_app/features/applications/presentation/pages/applications_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_page.dart';
+import 'package:apply_uni_app/features/documents/presentation/bloc/documents_summary_cubit.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
@@ -21,6 +24,8 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/auth_samples.dart';
 import '../../features/auth/presentation/pages/auth_page_harness.dart';
 import '../../helpers/mocks.dart';
+import '../../helpers/no_applications.dart';
+import '../../helpers/no_documents.dart';
 import '../../helpers/pump_app.dart';
 
 /// The guest tabs with a prompt: Saved (G.4) and Applications (G.5).
@@ -77,8 +82,20 @@ void main() {
       locale: locale,
       size: size,
       textScale: textScale,
-      wrap: (app) => BlocProvider<ConnectivityCubit>.value(
-        value: connectivity,
+      wrap: (app) => MultiBlocProvider(
+        providers: [
+          BlocProvider<ConnectivityCubit>.value(value: connectivity),
+          // The shell's, for a signed-in Applications tab (spec 007 US1);
+          // lazy, so a guest never makes it.
+          BlocProvider<ApplicationsCubit>(
+            create: (_) => noApplicationsCubit(),
+          ),
+          // Likewise for a signed-in Profile's "My documents" row (spec 007
+          // US4).
+          BlocProvider<DocumentsSummaryCubit>(
+            create: (_) => noDocumentsCubit(),
+          ),
+        ],
         child: app,
       ),
     );
@@ -202,16 +219,18 @@ void main() {
   });
 
   testWidgets(
-    'signed in: the Applications placeholder, and Profile is the sign-out '
+    'signed in: the Applications page, and Profile is the sign-out '
     'page',
     (tester) async {
-      // Saved is its own page since spec 006 (tab_root_page_test.dart).
+      // Saved and Applications are their own pages since specs 006 and 007
+      // (tab_root_page_test.dart).
       await pumpTabs(
         tester,
         authState: const AuthState.authenticated(student: sampleStudent),
         start: AppTab.applications,
       );
-      expect(find.byType(TabPlaceholderPage), findsOneWidget);
+      expect(find.byType(ApplicationsPage), findsOneWidget);
+      expect(find.byType(TabPlaceholderPage), findsNothing);
       expect(find.byType(GuestTabPrompt), findsNothing);
 
       router.go(AppTab.profile.path);

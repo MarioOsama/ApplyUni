@@ -34,13 +34,19 @@ class Redactor {
   // `code` is matched exactly so statusCode and errorCode stay readable;
   // the user id keys exactly so traceId and sheetId do. `countryCode` is the
   // student's country in the apply body and the `mine` reply: it has no
-  // fragment above in it, and `code` alone doesn't cover it.
+  // fragment above in it, and `code` alone doesn't cover it. `driveId` is the
+  // storage id of an uploaded document (spec 007, research R16); matched
+  // exactly because `drive` alone is too broad a fragment. A download's
+  // `Content-Disposition` header carries the file's name (spec 007 FR-030): no
+  // fragment above is in it.
   /// Keys that are sensitive only when the lower-cased key equals one.
   static const Set<String> _sensitiveExactKeys = {
     'code',
     'userid',
     'user_id',
     'countrycode',
+    'driveid',
+    'content-disposition',
   };
 
   // JWTs run first so a token is replaced whole; the digit rule alone would
@@ -71,10 +77,22 @@ class Redactor {
   );
   static final RegExp _valueEnd = RegExp(r'''[\s&,;"'}]''');
 
+  // A whole `Content-Disposition` header, however the text spells it: its
+  // `filename=` and `filename*=UTF-8''…` parts name the student's file, with
+  // any ending.
+  static final RegExp _contentDisposition = RegExp(
+    r'''(content-disposition["']?\s*[=:]\s*)[^\r\n]*''',
+    caseSensitive: false,
+  );
+  static final RegExp _filenameParameter = RegExp(
+    r'(filename\*?\s*=\s*)[^;\r\n]*',
+    caseSensitive: false,
+  );
+
   // Path separators, quotes and brackets end the name, so a directory or the
   // text around it stays readable.
   static final RegExp _documentFileName = RegExp(
-    r'''[^\s/\\"'&,;=:?()\[\]{}<>]+\.(?:pdf|jpe?g|png|heic|heif|docx?)'''
+    r'''[^\s/\\"'&,;=:?()\[\]{}<>]+\.(?:pdf|jpe?g|png|heic|heif|webp|txt|docx?)'''
     '(?![A-Za-z0-9])',
     caseSensitive: false,
   );
@@ -85,7 +103,7 @@ class Redactor {
   /// sensitive key's value is replaced by [placeholder] whatever its type.
   /// A key is sensitive when it contains a sensitive fragment (for example
   /// `password` or `token`, case-insensitive) or equals `code`, `userId`,
-  /// `user_id` or `countryCode`.
+  /// `user_id`, `countryCode`, `driveId` or `Content-Disposition`.
   /// Strings go through [redactText]. [FormData] is summarised and never
   /// serialised, because it carries document contents.
   Object? redact(Object? value) {
@@ -110,8 +128,9 @@ class Redactor {
   /// - the value after a sensitive key and `=` or `:` (for example
   ///   `password=x`, `token: x` or `"otp": "x"`), keeping the key. The value
   ///   ends at whitespace, `&`, `,`, `;`, a quote or `}`;
-  /// - document and image file names (pdf, jpg, jpeg, png, heic, heif, doc,
-  ///   docx, any case).
+  /// - document and image file names (pdf, jpg, jpeg, png, heic, heif, webp,
+  ///   txt, doc, docx, any case), and everything after `Content-Disposition:`
+  ///   or `filename=` / `filename*=`, whatever the file's ending.
   ///
   /// Keys follow the same rule as [redact], so `statusCode: 500` and
   /// `errorCode=7` stay readable.
@@ -119,7 +138,9 @@ class Redactor {
     // GUIDs go before the digit rule, which would mask only their digit runs.
     final withoutIds = text
         .replaceAll(_jwt, placeholder)
-        .replaceAll(_guid, placeholder);
+        .replaceAll(_guid, placeholder)
+        .replaceAllMapped(_contentDisposition, (m) => '${m[1]}$placeholder')
+        .replaceAllMapped(_filenameParameter, (m) => '${m[1]}$placeholder');
     return _redactKeyValues(withoutIds)
         .replaceAll(_email, placeholder)
         .replaceAll(_documentFileName, placeholder)

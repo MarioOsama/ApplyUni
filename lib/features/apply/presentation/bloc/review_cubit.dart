@@ -27,6 +27,7 @@ import 'package:apply_uni_app/features/apply/presentation/bloc/review_state.dart
 import 'package:apply_uni_app/features/catalogue/domain/entities/catalogue_params.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/programme_lookup.dart';
 import 'package:apply_uni_app/features/catalogue/domain/usecases/get_programme_usecase.dart';
+import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -60,6 +61,7 @@ class ReviewCubit extends Cubit<ReviewState> {
     required FindArrivedApplicationUseCase findArrived,
     required GetProgrammeUseCase getProgramme,
     required LoadCountriesUseCase loadCountries,
+    required GetDocumentsStatusUseCase getDocumentsStatus,
   }) : _submit = submitApplication,
        _clearSelection = clearSelection,
        _removeUniversity = removeUniversity,
@@ -71,6 +73,7 @@ class ReviewCubit extends Cubit<ReviewState> {
        _findArrived = findArrived,
        _getProgramme = getProgramme,
        _loadCountries = loadCountries,
+       _getDocumentsStatus = getDocumentsStatus,
        super(
          ReviewState(
            selection: watchSelection.current,
@@ -91,6 +94,7 @@ class ReviewCubit extends Cubit<ReviewState> {
   final FindArrivedApplicationUseCase _findArrived;
   final GetProgrammeUseCase _getProgramme;
   final LoadCountriesUseCase _loadCountries;
+  final GetDocumentsStatusUseCase _getDocumentsStatus;
   late final StreamSubscription<Selection?> _selection;
 
   // Set before the first await of a send, so a tap in the same frame sees
@@ -124,6 +128,9 @@ class ReviewCubit extends Cubit<ReviewState> {
   /// It also looks the programme up again: one the catalogue no longer has
   /// ends the selection with a notice (FR-034). It never holds the send
   /// back either, and any other answer keeps everything.
+  ///
+  /// And it checks the student's documents (spec 007 US10, FR-023a): only
+  /// a confirmed "incomplete" blocks Send; a failed check blocks nothing.
   Future<void> init() async {
     // Not waited for: the names only dress the Country row, and `init` is
     // done when the checks are.
@@ -133,7 +140,38 @@ class ReviewCubit extends Cubit<ReviewState> {
       _refreshOfferings(),
       _runDuplicateCheck(),
       _checkProgramme(),
+      _checkDocuments(refresh: false),
     ]);
+  }
+
+  /// Checks the documents again, from the server, after My documents
+  /// closes (FR-023c). Never the cached status: a cached "incomplete" must
+  /// not outlive the uploads. A failed check clears the notice, as at
+  /// opening: it never blocks.
+  Future<void> recheckDocuments() => _checkDocuments(refresh: true);
+
+  // Only a `Right` that says "incomplete" sets the missing types; every
+  // `Left` (no connection, a timeout, a server with no documents service,
+  // an expired session) leaves Review as it was before this step existed.
+  Future<void> _checkDocuments({required bool refresh}) async {
+    // Not while sending, nor after: the send's own answer decides then
+    // (a refusal names the documents itself).
+    if (_sending || state.status == ReviewStatus.sent) return;
+    final result = await _getDocumentsStatus(
+      GetDocumentsStatusParams(refresh: refresh),
+    );
+    if (isClosed || _sending || state.status == ReviewStatus.sent) return;
+    final missing = switch (result) {
+      Right(value: final status) when !status.complete => status.missing,
+      _ => null,
+    };
+    // Incomplete with both slots filled is a server that disagrees with
+    // its own list: nothing to name, so nothing is blocked.
+    emit(
+      state.copyWith(
+        documentsMissing: missing == null || missing.isEmpty ? null : missing,
+      ),
+    );
   }
 
   Future<void> _checkProgramme() async {
@@ -196,7 +234,9 @@ class ReviewCubit extends Cubit<ReviewState> {
 
   /// Sends the application; Try again calls it too (AP.11, AP.12).
   Future<void> send() async {
-    if (_sending || state.isLocked) return;
+    // Send is also disabled in the page; this guards a tap that was already
+    // on its way when the notice appeared (FR-023a).
+    if (_sending || state.isLocked || state.needsDocuments) return;
     final selection = state.selection;
     final draft = state.draft;
     if (selection == null || draft == null) return;
@@ -236,6 +276,14 @@ class ReviewCubit extends Cubit<ReviewState> {
           emit(state.copyWith(status: ReviewStatus.offline));
         case Right(value: UniversitiesGone()):
           await _onUniversitiesGone(selection);
+        case Right(value: DocumentsMissing(:final types)):
+          // Not an error (FR-023b): the notice, everything kept.
+          emit(
+            state.copyWith(
+              status: ReviewStatus.ready,
+              documentsMissing: types.isEmpty ? null : types,
+            ),
+          );
         case Left(value: final failure):
           _mayHaveArrived =
               failure is NetworkFailure || failure is TimeoutFailure;
