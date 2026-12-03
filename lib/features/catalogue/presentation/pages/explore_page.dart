@@ -65,7 +65,7 @@ class _ExplorePageState extends State<ExplorePage> with PushOnce {
                   // EN ↔ AR for anyone (US10). The page and its cubit are
                   // kept, so the level and the loaded content stay.
                   onLanguage: () => LanguageSwitch.toggle(context),
-                  // G.6 for a guest, N.1 signed in, over the tabs (US8).
+                  // G.6 for a guest, the list signed in, over the tabs (US8).
                   onBell: () => pushOnce(AppRoutes.notificationsPath),
                   search: AppSearchField(
                     hint: l10n.universitySearchHint,
