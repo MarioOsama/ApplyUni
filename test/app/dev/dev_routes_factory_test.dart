@@ -29,7 +29,7 @@ final _services = DevServices(simulateSessionExpiry: () {});
 void main() {
   group('createDevRoutes', () {
     test('puts /dev and every dev screen, from /dev/gallery to '
-        '/dev/documents, on the root navigator', () {
+        '/dev/notifications, on the root navigator', () {
       final routes = _goRoutes(createDevRoutes(_services).routes);
 
       expect(
@@ -45,6 +45,7 @@ void main() {
           (AppRoutes.devCompare, AppRoutes.devComparePath),
           (AppRoutes.devApplications, AppRoutes.devApplicationsPath),
           (AppRoutes.devDocuments, AppRoutes.devDocumentsPath),
+          (AppRoutes.devNotifications, AppRoutes.devNotificationsPath),
         ],
       );
       for (final route in routes) {

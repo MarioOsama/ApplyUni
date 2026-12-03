@@ -8,6 +8,7 @@ import 'package:apply_uni_app/app/dev/dev_tools_page.dart';
 import 'package:apply_uni_app/app/dev/documents_preview_page.dart';
 import 'package:apply_uni_app/app/dev/gallery/gallery_cubit.dart';
 import 'package:apply_uni_app/app/dev/gallery/gallery_page.dart';
+import 'package:apply_uni_app/app/dev/notifications_preview_page.dart';
 import 'package:apply_uni_app/app/dev/recovery_preview_page.dart';
 import 'package:apply_uni_app/app/dev/saved_preview_page.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
@@ -32,8 +33,9 @@ import 'package:go_router/go_router.dart';
 ///   `/dev/saved` ([SavedPreviewPage]) and `/dev/compare`
 ///   ([ComparePreviewPage]), `/dev/applications`
 ///   ([ApplicationsPreviewPage]) and `/dev/documents`
-///   ([DocumentsPreviewPage]), on the root navigator so they cover the tab
-///   bar.
+///   ([DocumentsPreviewPage]) and `/dev/notifications`
+///   ([NotificationsPreviewPage]), on the root navigator so they cover the
+///   tab bar.
 /// - `tabSubRoutes`: one `dev-sub` route per tab ([DevTabSubPage]), named
 ///   with `AppRoutes.devTabSubOf` because go_router rejects duplicate
 ///   names.
@@ -107,6 +109,12 @@ DevRoutes createDevRoutes(DevServices services) => DevRoutes(
       path: AppRoutes.devDocumentsPath,
       parentNavigatorKey: AppRouter.rootNavigatorKey,
       builder: (_, _) => const DocumentsPreviewPage(),
+    ),
+    GoRoute(
+      name: AppRoutes.devNotifications,
+      path: AppRoutes.devNotificationsPath,
+      parentNavigatorKey: AppRouter.rootNavigatorKey,
+      builder: (_, _) => const NotificationsPreviewPage(),
     ),
   ],
   tabSubRoutes: (tab) => [

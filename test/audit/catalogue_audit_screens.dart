@@ -14,13 +14,15 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:apply_uni_app/app/dev/notifications/notifications_preview_kinds.dart';
+import 'package:apply_uni_app/app/dev/notifications/notifications_preview_repository.dart';
 import 'package:apply_uni_app/app/di/catalogue_dependencies.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/guest_profile_page.dart';
-import 'package:apply_uni_app/app/router/notifications_placeholder_page.dart';
+import 'package:apply_uni_app/app/router/notifications_guest_page.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
@@ -46,6 +48,11 @@ import 'package:apply_uni_app/features/catalogue/presentation/pages/university_d
 import 'package:apply_uni_app/features/catalogue/presentation/pages/university_programmes_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/level_chip_row.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/not_found_view.dart';
+import 'package:apply_uni_app/features/notifications/data/notifications_store.dart';
+import 'package:apply_uni_app/features/notifications/domain/usecases/load_notifications_usecase.dart';
+import 'package:apply_uni_app/features/notifications/domain/usecases/watch_notifications_usecase.dart';
+import 'package:apply_uni_app/features/notifications/presentation/bloc/notifications_list_cubit.dart';
+import 'package:apply_uni_app/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -254,6 +261,20 @@ void registerCatalogueAuditServices() {
       () => getConnectivity,
     );
   registerCatalogueDependencies(sl);
+
+  // The real list cubit, use cases and store, over the stub server the dev
+  // previews use: no request is made. A new store per cubit, as a new
+  // student's session has.
+  notificationsAuditReply = NotificationsPreviewReply.list;
+  sl.registerFactory<NotificationsListCubit>(() {
+    final store = NotificationsStore(
+      repository: NotificationsPreviewRepository(notificationsAuditReply),
+    );
+    return NotificationsListCubit(
+      loadNotifications: LoadNotificationsUseCase(store),
+      watchNotifications: WatchNotificationsUseCase(store),
+    );
+  });
 }
 
 /// Undoes [registerCatalogueAuditServices].
@@ -280,7 +301,7 @@ enum _Shows {
   /// The not-found state.
   notFound,
 
-  /// Not checked: the page's own message (G.6, G.7, N.1).
+  /// Not checked: the page's own message (G.6, G.7).
   page,
 }
 
@@ -303,6 +324,12 @@ void _expectShows(_Shows shows, Type? page, String name) {
 
 const AuthState _guest = AuthState.guest();
 const AuthState _signedIn = AuthState.authenticated(student: sampleStudent);
+
+/// How the notifications' stub server answers the list in the running audit
+/// test (spec 008, T029): the PROVISIONAL fixture's items unless an entry
+/// sets another reply in `atStart`.
+NotificationsPreviewReply notificationsAuditReply =
+    NotificationsPreviewReply.list;
 
 bool _isUniversityProgrammes(RequestOptions o) =>
     o.uri.path == ApiEndpoints.programs &&
@@ -386,7 +413,8 @@ Future<void> Function(WidgetTester, AppLocalizations) _search(String text) =>
     };
 
 /// Every catalogue screen and sheet: U.1–U.17, P.1–P.3, P.5 and P.7–P.10,
-/// G.6–G.8 (G.4 and G.5 are the auth list's guest prompts), N.1, the level
+/// G.6–G.8 (G.4 and G.5 are the auth list's guest prompts), N.2, N.4 and
+/// N.10–N.12 (the notifications list, over the PROVISIONAL fixture), the level
 /// sheet, the programme not-found state and the unlisted university. P.6
 /// and P.1's G.3 went with spec 006; G.3 returns with AP.6.
 final List<AuditScreen> catalogueScreens = [
@@ -616,7 +644,7 @@ final List<AuditScreen> catalogueScreens = [
   _route(
     'G.6 Notifications, guest',
     AppRoutes.notificationsPath,
-    page: NotificationsPlaceholderPage,
+    page: NotificationsGuestPage,
     shows: _Shows.page,
   ),
   _route(
@@ -640,11 +668,49 @@ final List<AuditScreen> catalogueScreens = [
     page: GuestProfilePage,
     shows: _Shows.page,
   ),
-  _route(
-    'N.1 Notifications',
-    AppRoutes.notificationsPath,
-    session: _signedIn,
-    page: NotificationsPlaceholderPage,
+  _notifications('N.2 Notifications', NotificationsPreviewReply.list),
+  _notifications(
+    'N.4 Notifications empty',
+    NotificationsPreviewReply.empty,
+    shows: _Shows.empty,
+  ),
+  _notifications(
+    'N.10 Notifications loading',
+    NotificationsPreviewReply.never,
+    settles: false,
+    shows: _Shows.loading,
+  ),
+  _notifications(
+    'N.11 Notifications error',
+    NotificationsPreviewReply.serverError,
     shows: _Shows.page,
+    then: (tester, l10n) async =>
+        expect(find.text(l10n.catalogueErrorTitle), findsOneWidget),
+  ),
+  _notifications(
+    'N.12 Notifications offline',
+    NotificationsPreviewReply.noConnection,
+    shows: _Shows.page,
+    then: (tester, l10n) async =>
+        expect(find.text(l10n.notificationsOfflineTitle), findsOneWidget),
   ),
 ];
+
+/// The student's notifications (N.2, N.4, N.10 – N.12) with the stub server
+/// answering [reply].
+AuditScreen _notifications(
+  String name,
+  NotificationsPreviewReply reply, {
+  bool settles = true,
+  _Shows shows = _Shows.content,
+  Future<void> Function(WidgetTester tester, AppLocalizations l10n)? then,
+}) => _route(
+  name,
+  AppRoutes.notificationsPath,
+  session: _signedIn,
+  atStart: (_) => notificationsAuditReply = reply,
+  settles: settles,
+  page: NotificationsPage,
+  shows: shows,
+  then: then,
+);

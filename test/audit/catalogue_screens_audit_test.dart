@@ -34,7 +34,7 @@ void main() {
   });
 
   test('covers every catalogue screen and sheet', () {
-    expect(catalogueScreens, hasLength(35));
+    expect(catalogueScreens, hasLength(39));
   });
 
   for (final screen in catalogueScreens) {
