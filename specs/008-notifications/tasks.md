@@ -182,11 +182,13 @@ every 2026-12-03 capture. Nothing uses them yet.
 
 ### Core
 
-- [ ] T007 [P] `lib/core/network/api_endpoints.dart`: `notificationsList =
+- [X] T007 [P] `lib/core/network/api_endpoints.dart`: `notificationsList =
   '/api/Notifications/GetNotifications'`, `notificationsRead =
   '/api/Notifications/ReadNotification'` (API §1). Test: `test/core/network/api_endpoints_test.dart`.
 
-- [ ] T008 [P] Logging (R8, API §4) in `lib/core/network/interceptors/logging_interceptor.dart`:
+  *Notes (implement)*: Already in place from an earlier commit: both constants exist in `api_endpoints.dart` and `test/core/network/api_endpoints_test.dart` already pins their paths. Nothing to change; the test passes.
+
+- [X] T008 [P] Logging (R8, API §4) in `lib/core/network/interceptors/logging_interceptor.dart`:
   - a request whose `options.extra['logBody'] == false` logs its body as `<hidden>`;
   - a response whose `extra['logResponse'] == 'count'` logs `<n items>` for a list `data` and
     nothing but the status otherwise;
@@ -194,7 +196,9 @@ every 2026-12-03 capture. Nothing uses them yet.
   - Tests in `test/core/network/interceptors/logging_interceptor_test.dart`: the hidden body; the
     count summary; `{"deviceToken": "abc"}` in a login body is redacted by key (pins R8).
 
-- [ ] T009 [P] Preferences (DM §6): `lib/core/storage/preferences_service.dart` and
+  *Notes (implement)*: `lib/core/network/request_extras.dart` (`RequestExtras.logBody`, `logResponse`, `logResponseCount`); `LoggingInterceptor` prints `body: <hidden>` for `logBody == false`, and for `logResponse == 'count'` prints `body: <n items>` (a bare list, or the envelope's `data` list) or only the status line. Differs from the task text: the tests went into the existing `test/core/network/logging_interceptor_test.dart` (there is no `interceptors/` test folder), in a new group "spec 008 summaries (R8)", with a plain Dio + the fake adapter. 7 new tests (hidden body, unflagged body still logged, count for envelope and bare list, status only for a non-list, unflagged reply still logged, `deviceToken` redacted by key).
+
+- [X] T009 [P] Preferences (DM §6): `lib/core/storage/preferences_service.dart` and
   `preferences_service_impl.dart` gain `isNotificationsPrePromptShown` / `markNotificationsPrePromptShown`,
   `isNotificationsAskedBefore` / `markNotificationsAskedBefore`, `isPushAddressInUse` /
   `setPushAddressInUse({required bool value})`, with keys `notifications.prePromptShown`,
@@ -202,7 +206,9 @@ every 2026-12-03 capture. Nothing uses them yet.
   (per install; the address flag has its own rule, R7). Test:
   `test/core/storage/preferences_service_impl_test.dart`.
 
-- [ ] T010 [P] Notification settings (R15, PR §6):
+  *Notes (implement)*: Three flags added to `PreferencesService` and `PreferencesServiceImpl` with public key constants (`notificationsPrePromptShownKey`, `notificationsAskedBeforeKey`, `pushAddressInUseKey`); wrong-typed values read as `false`; writes throw `CacheException` like the others. Nothing clears them (no change to `UserDataCleaner`). 5 new tests in `preferences_service_impl_test.dart`.
+
+- [X] T010 [P] Notification settings (R15, PR §6):
   - `android/app/src/main/kotlin/com/abeereducation/applyuni/MainActivity.kt`: a second channel
     `applyuni/notifications` with `canAskAgain` (`shouldShowRequestPermissionRationale(
     Manifest.permission.POST_NOTIFICATIONS)` on API 33+, `false` below) and `openSettings`
@@ -215,27 +221,34 @@ every 2026-12-03 capture. Nothing uses them yet.
   - Test: `test/core/utils/app_settings_opener_test.dart` with a mocked `MethodChannel` and
     `debugDefaultTargetPlatformOverride`.
 
-- [ ] T011 [P] `lib/core/widgets/app_notification_row.dart`: `highlighted` (bool, default false):
+  *Notes (implement)*: `MainActivity.kt`: second `MethodChannel` `applyuni/notifications` with `canAskAgain` (API 33+ `shouldShowRequestPermissionRationale(POST_NOTIFICATIONS)`, `false` below) and `openSettings` (`ACTION_APP_NOTIFICATION_SETTINGS` + `EXTRA_APP_PACKAGE`, falls back to `ACTION_APPLICATION_DETAILS_SETTINGS`, replies an error only if both fail). Not built (the lead builds Android). `AppSettingsOpener` got an optional `channel` constructor argument (still `const`), `canAskNotificationsAgain()` and `openNotificationSettings()`; failures are logged by exception type only. The test fake in `test/features/documents/upload_flow_test.dart` (`implements AppSettingsOpener`) got the two new members so it compiles. 10 new tests in `app_settings_opener_test.dart`. Note: the channel is named `applyuni/notifications` as the task says, while 007's is `apply_uni/screen_privacy`; push-and-routing.md §6 lists the methods as `notifications.canAskAgain` / `notifications.openSettings`, the code uses the task's `canAskAgain` / `openSettings`.
+
+- [X] T011 [P] `lib/core/widgets/app_notification_row.dart`: `highlighted` (bool, default false):
   a 2 pt Raspberry ring inside the row's bounds (N.3), from tokens. Screen readers still read title,
   time, body, "Unread". Test: `test/core/widgets/app_notification_row_test.dart` + a golden
   (`highlighted`, EN/AR); add the state to the component gallery
   (`lib/app/dev/gallery/sections/notifications_section.dart`).
+  *Notes (implement)*: `highlighted` draws the ring as a foreground `DecoratedBox` border (`context.appColors.primary`, width new token `AppStrokes.highlightRing` = 2.w), so it sits inside the row and adds no height; the semantics are untouched. Tests added to `app_notification_row_test.dart` (ring colour/width, inside the bounds, no height change, taps, no `onTap`, same announcement; en/ar, six layouts) and `goldens/app_notification_row_golden_test.dart` (EN/AR baselines in `goldens/goldens/notification_row_highlighted_*.png`, Linux). Gallery: two highlighted specimens.
 
-- [ ] T012 [P] New `lib/core/widgets/app_push_banner.dart` (`AppPushBanner`, N.8; PR §4): the app
+- [X] T012 [P] New `lib/core/widgets/app_push_banner.dart` (`AppPushBanner`, N.8; PR §4): the app
   mark, title (1 line), body (2 lines, ellipsis), card surface and shadow from tokens, full-width
   tap target, swipe up to dismiss (`onDismissed`), `onTap`; semantics "New notification: {title}"
   passed in by the caller. Export it from `lib/core/widgets/widgets.dart`. Tests:
   `test/core/widgets/app_push_banner_test.dart` (PTS, tap, swipe) + golden; gallery entry in
   `lib/app/dev/gallery/sections/notifications_section.dart`.
 
-- [ ] T013 [P] `lib/core/widgets/src/app_bar_large.dart` (and `AppAppBar` if it forwards the
+  *Notes (implement)*: `AppPushBanner` uses `Dismissible(direction: up, resizeDuration: null)` around an `InteractiveSurface` (full-width tap, 48 floor); the host must remove it when `onDismissed` fires. Title and body are `ContentText` (own direction, 1 and 2 lines, ellipsis); the title is excluded from semantics so the label plus the body read once. The frame's "now" time is not drawn (the task lists no time). New tokens, because none fit: `AppColors.pushBannerSurface` (white 96%), `AppShadows.pushBanner` (0 10 30, ink 22%; a new elevation exception, for Maro's review), `AppRadii.pushBanner` (22), `AppSizes.pushBannerMark` (38). Exported from `widgets.dart`. Tests: `app_push_banner_test.dart` (PTS layouts, 400-character bodies, cross-script titles, tap, swipe up/sideways/down, semantics) and `goldens/app_push_banner_golden_test.dart` (EN/AR). Gallery: two specimens wrapped in `IgnorePointer` (a swipe would dismiss them and eat the list's scroll drag).
+
+- [X] T013 [P] `lib/core/widgets/src/app_bar_large.dart` (and `AppAppBar` if it forwards the
   count): `maxCount` (int, default 99: the cap Maro set on 2026-10-26); above it the badge prints
   `"{maxCount}+"`. Test: extend `test/core/widgets/app_app_bar_test.dart` (9 → "9", 12 with
   `maxCount: 9` → "9+", default 120 → "99+"; the label keeps the real count).
+  *Notes (implement)*: `AppBarLarge.maxShownCount` became `defaultMaxCount` (99) with an instance `maxCount`; `AppAppBar.large` forwards `maxCount` (other constructors keep the default). Tests added to `app_app_bar_test.dart` (maxCount 9: 9 → "9", 12 and 120 → "9+", label keeps the real count; default: 120 → "99+").
+
 
 ### Notifications domain
 
-- [ ] T014 Entities in `lib/features/notifications/domain/entities/` (DM §1, §4, §5):
+- [X] T014 Entities in `lib/features/notifications/domain/entities/` (DM §1, §4, §5):
   - `app_notification.dart`: `AppNotification {int id; String title; String body; DateTime? sentAt;
     bool isRead}` — "`id` required, positive; the key for mark-read and highlight"; "`title`/`body`
     may be empty"; "`sentAt` null → no time, sorts last"; "`isRead` unknown → `false`"; Equatable;
@@ -249,14 +262,16 @@ every 2026-12-03 capture. Nothing uses them yet.
   - `notification_permission.dart`: enum `granted, notDetermined, deniedCanAsk, deniedSettingsOnly`.
   - Tests: `test/features/notifications/domain/entities/*_test.dart` (ordering cases, toString has
     no title/body).
+  *Notes (implement)*: `AppNotification` (const constructor asserts `id > 0`; `copyWith(isRead:)`; `toString` prints id and read flag), `unreadFirst` (returns a new list; unread then read, `sentAt` descending with nulls last, then `id` descending), `PushMessage` (adds a `hasId` getter; `toString` prints it only), `PushTapIntent`, `NotificationPermission` (the four values as listed; DM §5's `notRequired` is not a case, as the task says Android < 13 reports `granted`). Tests: `notification_entities_test.dart` and `notification_order_test.dart` (22 cases, green); `toString` tests check the title and text never appear.
 
-- [ ] T015 [P] Times (R4) in `lib/features/notifications/domain/notification_age.dart`:
+- [X] T015 [P] Times (R4) in `lib/features/notifications/domain/notification_age.dart`:
   `NotificationAge ageOf(DateTime sentAt, DateTime now)` → `now` (< 1 min or future) /
   `minutes(n)` (< 60) / `hours(n)` (< 24 h) / `date(sentAt, withYear: sentAt.year != now.year)`.
   Pure Dart. Test: `test/features/notifications/domain/notification_age_test.dart` (30 s, 59 s,
   5 min, 59 min, 3 h, 23 h 59, 24 h, 30 h, 3 weeks, last year, future).
+  *Notes (implement)*: Sealed `NotificationAge` with `AgeNow`, `AgeMinutes(minutes)`, `AgeHours(hours)` and `AgeDate(date, {withYear})` (Equatable, pure Dart); `ageOf` uses the elapsed duration (< 1 min or negative → `AgeNow`; the year flag compares calendar years, so a day ago across New Year gets the year). Test `notification_age_test.dart`: 15 cases incl. every one in the task, green.
 
-- [ ] T016 Contracts:
+- [X] T016 Contracts:
   - `lib/features/notifications/domain/repositories/notifications_repository.dart`:
     `Future<Either<Failure, List<AppNotification>>> load()`,
     `Future<Either<Failure, Unit>> markRead(int id)`.
@@ -270,10 +285,11 @@ every 2026-12-03 capture. Nothing uses them yet.
     `Future<void> markAddressInUse()`, `String? currentAddress()`, and
     `Future<void> releaseAddress()` (start the cancel; never throws). Doc comments cite R7.
   - No tests (interfaces); compile check via analyze.
+  *Notes (implement)*: Interfaces only: `NotificationsRepository` and `PushRepository` in notifications' domain, `PushAddressSource` in `lib/features/auth/domain/repositories/push_address_source.dart` (no other auth file touched). `PushRepository.hasPendingCancel` is a getter. `launchTap()` is documented as returning the tap once; that is a contract note for T021 to confirm. `flutter analyze --fatal-infos --fatal-warnings` on the new paths is clean.
 
 ### Notifications data
 
-- [ ] T017 `lib/features/notifications/data/models/notification_model.dart` — **PROVISIONAL
+- [X] T017 `lib/features/notifications/data/models/notification_model.dart` — **PROVISIONAL
   (spec 008 R2)**: parses one list item from `id`, `title`, `body`, `isRead`, `createdDate` with
   R2's rules ("an item that isn't an object, or has no integer `id`, is skipped"; "missing or blank
   title or text is an empty string; an item with neither is skipped"; "a missing or unreadable read
@@ -282,20 +298,23 @@ every 2026-12-03 capture. Nothing uses them yet.
   `parseList(Object? data)` returns the kept items and the number skipped. Test:
   `test/features/notifications/data/models/notification_model_test.dart` against
   `list_provisional_200.json` and `list_empty_200.json`.
+  *Notes (implement)*: Hand-written parser, no codegen: R2 says a bad item is skipped and a wrong type counts as missing, and generated `fromJson` throws on the first wrong type. `NotificationModel.tryParse(item)` (null = skip) and `parseList(data)` → `NotificationListModel {items, skipped}` with `toEntities()`; `data` that is not a list throws `FormatException` (→ `ParseException`, so an error with Retry rather than a false empty). `id` must be a positive `int` (matches the entity's assert); title/body not text or blank → `''`; `isRead` not a bool → unread. Time: `writtenDay` check first (Dart's `DateTime.parse` rolls month 13 over), then `DateTime.tryParse`: UTC result (offset or `Z`) → `toLocal()`, no offset → wall-clock as written (R4, PROVISIONAL). `toString` has no content. Test: 23 cases against `list_provisional_200` and `list_empty_200`.
 
-- [ ] T018 `lib/features/notifications/data/datasources/notifications_remote_data_source.dart`:
+- [X] T018 `lib/features/notifications/data/datasources/notifications_remote_data_source.dart`:
   `list()` (`GET notificationsList`, `extra['logResponse'] = 'count'`) and `markRead(int id)`
   (`POST notificationsRead` with `queryParameters: {'id': id}`, no body; 2xx with `success:true` or
   an empty body = done — **PROVISIONAL (R3)**). Test:
   `test/features/notifications/data/datasources/notifications_remote_data_source_test.dart` with
   the fake adapter and every fixture (401 → `UnauthorizedException`, 400 → `ServerException(400)`).
+  *Notes (implement)*: `ApiClient.get` and `post` gained an optional `extra` map (passed to dio's `Options.extra`; `DioApiClient` forwards it): the data source had no way to set `RequestExtras`, and T039 (`logBody`) needs it too. `list()` sets `logResponse: count`. `markRead(id)` posts `?id=` with no body, `unwrap: false`, because the shared parser throws on an empty 2xx body: an empty body or `{success: true}` is done, any other 2xx (including `success:false` or a non-envelope) throws `ServerException(200)` so the row rolls back (PROVISIONAL R3, commented). It also sets `logResponse: count`, which prints nothing for a non-list reply, so only the status is logged. Test: 20 cases with the real API stack over the fake adapter and every fixture.
 
-- [ ] T019 `lib/features/notifications/data/repositories/notifications_repository_impl.dart`:
+- [X] T019 `lib/features/notifications/data/repositories/notifications_repository_impl.dart`:
   exceptions → `Failure`s as in 001's mapper; logs the skipped-item count (number only). Test:
   `test/features/notifications/data/repositories/notifications_repository_impl_test.dart` (ok,
   empty, 401, 400, 500, network, timeout).
+  *Notes (implement)*: `load()` returns the entities in the server's order and logs `Notifications: skipped N items` (a number only) when N > 0; failures log `runtimeType` only. Exceptions map through `mapExceptionToFailure`; a cancel or any non-`AppException` is `UnknownFailure` (copied from `DocumentsRepositoryImpl`). `markRead` → `Right(unit)`. Test: ok, empty, 401, 400, 500, network, timeout, parse, cancel/other, for both methods, plus log content.
 
-- [ ] T020 Push data source (R10, PR §1):
+- [X] T020 Push data source (R10, PR §1):
   - `lib/features/notifications/data/datasources/push_messaging_data_source.dart`: the interface
     (`getAddress()`, `deleteAddress()`, `onAddressRefresh`, `permissionStatus()`,
     `requestPermission()`, `onForegroundMessage`, `onMessageOpened`, `initialMessage()`,
@@ -311,8 +330,9 @@ every 2026-12-03 capture. Nothing uses them yet.
   - `test/helpers/fake_push_messaging_data_source.dart`: controllable streams, address, delays and
     failures. Test: `test/features/notifications/data/models/push_message_mapper_test.dart`
     against `push_provisional.json`.
+  *Notes (implement)*: added `data/datasources/{push_messaging,firebase_push_messaging,unavailable_push_messaging}_data_source.dart` and `push_permission_status.dart` (data-layer enum mirroring the SDK: authorized, provisional, notDetermined, denied, deniedPermanently; the repository, T036, maps it to `NotificationPermission`), `data/models/push_message_mapper.dart` (`pushMessageFromMap`, PROVISIONAL R11; id = trimmed ASCII digits, > 0, else null; blank title/body = null), `test/helpers/fake_push_messaging_data_source.dart`, and tests `push_message_mapper_test.dart` and `fake_and_unavailable_push_messaging_data_source_test.dart` (27 tests green); analyze clean on those paths. Facts checked in the sources: firebase_messaging 17.0.1 deprecates `getToken`/`deleteToken`/`onTokenRefresh` for the Firebase Installation ID calls (`register`/`unregister`), kept here with `ignore: deprecated_member_use` because the backend sends to the FCM token; its Android `getNotificationSettings` already tells `denied` (system can ask again) from `deniedPermanently`; `FlutterLocalNotificationsPlugin.cancelAll` and `createNotificationChannel` need no `initialize` (which on iOS would take over the notification delegate); `setForegroundNotificationPresentationOptions()` with no arguments = none. The Firebase data source takes an `AppLogger`, logs stream errors by type only and lets method errors through for the repository to catch; the unavailable one reports `authorized` so no pre-prompt or off-banner appears. Timing tests with the fake use `testWidgets` + `tester.pump` (no `fake_async` package).
 
-- [ ] T021 `lib/features/notifications/data/notifications_store.dart` (R9, DM §2): app-lifetime;
+- [X] T021 `lib/features/notifications/data/notifications_store.dart` (R9, DM §2): app-lifetime;
   `Stream<NotificationsSnapshot>` + `current`; `refresh({bool force = false})` — shared in-flight
   request, skipped "within 30 s of the last success unless forced"; `markReadOptimistic(id)` /
   `confirmRead(id)` / `rollbackRead(id)`; `unreadCount` "= items not read and not in
@@ -321,10 +341,11 @@ every 2026-12-03 capture. Nothing uses them yet.
   (freezed or Equatable; `toString` without content). Test:
   `test/features/notifications/data/notifications_store_test.dart` (throttle with a fake clock,
   shared refresh, optimistic + confirm + rollback, count, clear).
+  *Notes (implement)*: `NotificationsSnapshot` (Equatable; `NotificationsLoadStatus {idle, loading, failure}`; `copyWith` with `clearFailure`; `toString` = counts and the failure's type). Store: `current`, broadcast `changes` (no replay), `refresh({force})`, `markReadOptimistic` / `confirmRead` / `rollbackRead`, `clear()`, `dispose()` (tests); clock and the 30 s throttle are constructor arguments. A failed refresh keeps the items and `loadedAt` and puts the failure in the snapshot (`status: failure`), so cubits read N.11/N.12 from `current.failure` (a `NetworkFailure` is offline); the next refresh clears it. A forced refresh during an in-flight one shares it (R9). `clear()` bumps a generation so a load in flight is ignored when it ends. A refresh keeps `pendingReads`. The store does not call the repository's `markRead` and is not a `UserDataScope`: cubits and T-wiring do. Test: 22 cases.
 
 ### Routes and DI
 
-- [ ] T022 `lib/app/di/notifications_dependencies.dart` (`registerNotificationsDependencies`),
+- [X] T022 `lib/app/di/notifications_dependencies.dart` (`registerNotificationsDependencies`),
   called from `lib/app/di/injection.dart`: data sources, repositories, store, use cases as lazy
   singletons; cubits as factories. `lib/app/bootstrap.dart`: `Firebase.initializeApp()` after
   Sentry and before DI, in a try/catch → on failure register
@@ -332,10 +353,20 @@ every 2026-12-03 capture. Nothing uses them yet.
   channel with the start language's name (`ensureChannel`). Tests: new `test/app/di/notifications_dependencies_test.dart` and `test/app/di/injection_test.dart`
   (the graph resolves with the unavailable data source); `test/app/app_boot_test.dart` stays green
   (tests never initialize Firebase: DI takes an override).
+  *Notes (implement)*: `configureDependencies(env, {pushDataSource})` defaults to
+  `UnavailablePushMessagingDataSource`, so tests never load a plugin; bootstrap passes the Firebase one.
+  `registerNotificationsDependencies(sl, {required pushDataSource})` registers the push data source, the
+  remote data source, the repository and the store (lazy singletons); use cases, `PushRepository` and
+  cubits come with T024+ and T036. Bootstrap runs `Firebase.initializeApp()` (no options) after Sentry
+  and before DI (warning by type on failure), then, after the start language is known, calls
+  `createChannel(notificationsChannelId, ...)` and `setForegroundPresentationNone()`, each guarded; T036's
+  `ensureChannel` takes the channel over. Id constant in `data/datasources/notification_channel.dart`.
 
-- [ ] T023 `lib/app/router/app_routes.dart`: `notificationsLocation({int? highlight})` →
+- [X] T023 `lib/app/router/app_routes.dart`: `notificationsLocation({int? highlight})` →
   `/notifications` or `/notifications?highlight={id}`, and `int? highlightOf(GoRouterState)`
   ("positive int, else ignored", PR §2). Test: `test/app/router/app_routes_test.dart`.
+
+  *Notes (implement)*: `AppRoutes.highlightQuery`, `notificationsLocation({int? highlight})` and `highlightOf(GoRouterState)` (reads `state.uri.queryParameters`; positive int, else `null`). `app_routes.dart` now imports `go_router` (it had no imports before). 3 new tests in `app_routes_test.dart` with a mocked `GoRouterState`.
 
 **Checkpoint**: core, domain, data, store and DI compile and are tested; nothing visible changed.
 
