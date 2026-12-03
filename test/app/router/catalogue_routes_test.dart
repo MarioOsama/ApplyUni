@@ -5,7 +5,7 @@ import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/auth_guard.dart';
 import 'package:apply_uni_app/app/router/auth_refresh.dart';
-import 'package:apply_uni_app/app/router/notifications_placeholder_page.dart';
+import 'package:apply_uni_app/app/router/notifications_guest_page.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
@@ -29,6 +29,8 @@ import 'package:apply_uni_app/features/catalogue/presentation/pages/universities
 import 'package:apply_uni_app/features/catalogue/presentation/pages/university_details_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/university_programmes_page.dart';
 import 'package:apply_uni_app/features/not_found/presentation/pages/not_found_page.dart';
+import 'package:apply_uni_app/features/notifications/presentation/bloc/notifications_list_cubit.dart';
+import 'package:apply_uni_app/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/widgets.dart';
@@ -42,6 +44,7 @@ import '../../features/auth/auth_samples.dart';
 import '../../features/auth/sign_in_test_setup.dart';
 import '../../features/catalogue/catalogue_mocks.dart';
 import '../../features/catalogue/catalogue_samples.dart';
+import '../../features/notifications/notifications_mocks.dart';
 import '../../helpers/fake_explore.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/pump_app.dart';
@@ -58,6 +61,7 @@ void main() {
   late MockUniversityDetailsCubit detailsCubit;
   late MockUniversityProgrammesBloc programmesBloc;
   late MockProgrammeDetailsCubit programmeCubit;
+  late MockNotificationsListCubit notificationsCubit;
 
   // U.3 at Bachelor: no placeholders to keep the frames busy, and a
   // "Keep {level}" button to close with.
@@ -124,6 +128,19 @@ void main() {
     when(() => programmeCubit.load(any())).thenAnswer((_) async {});
     sl.registerFactory<ProgrammeDetailsCubit>(() => programmeCubit);
     registerFakeSignIn(sl);
+    // N.2: a still state (N.10's shimmer never settles).
+    notificationsCubit = MockNotificationsListCubit();
+    whenListen(
+      notificationsCubit,
+      const Stream<NotificationsListState>.empty(),
+      initialState: const NotificationsListState(
+        view: NotificationsListView.empty,
+      ),
+    );
+    when(
+      () => notificationsCubit.open(highlight: any(named: 'highlight')),
+    ).thenAnswer((_) async {});
+    sl.registerFactory<NotificationsListCubit>(() => notificationsCubit);
   });
 
   tearDown(sl.reset);
@@ -414,7 +431,7 @@ void main() {
               UniversityProgrammesPage,
             _ when location == AppRoutes.programmeLocation(42) =>
               ProgrammeDetailsPage,
-            _ => NotificationsPlaceholderPage,
+            _ => NotificationsGuestPage,
           }),
           findsOneWidget,
         );
@@ -432,6 +449,94 @@ void main() {
 
       expect(find.byType(ProgrammeDetailsPage), findsNothing);
     });
+  });
+
+  group('notifications (spec 008 T028)', () {
+    const signedIn = AuthState.authenticated(student: sampleStudent);
+
+    testWidgets('a guest gets G.6 and no list is made', (tester) async {
+      await pumpRouter(tester);
+      await go(tester, AppRoutes.notificationsPath);
+
+      expect(find.byType(NotificationsGuestPage), findsOneWidget);
+      expect(find.byType(NotificationsPage), findsNothing);
+      verifyNever(
+        () => notificationsCubit.open(highlight: any(named: 'highlight')),
+      );
+    });
+
+    testWidgets('a signed-in student gets the list, opened at once', (
+      tester,
+    ) async {
+      await pumpRouter(tester, initial: signedIn);
+      await go(tester, AppRoutes.notificationsPath);
+
+      expect(find.byType(NotificationsPage), findsOneWidget);
+      expect(find.byType(NotificationsGuestPage), findsNothing);
+      verify(() => notificationsCubit.open()).called(1);
+    });
+
+    testWidgets("the link's highlight reaches the cubit", (tester) async {
+      await pumpRouter(tester, initial: signedIn);
+      await go(tester, AppRoutes.notificationsLocation(highlight: 42));
+      verify(() => notificationsCubit.open(highlight: 42)).called(1);
+    });
+
+    testWidgets('a highlight that is not a positive integer is null', (
+      tester,
+    ) async {
+      await pumpRouter(tester, initial: signedIn);
+      await go(tester, '/notifications?highlight=abc');
+      verify(() => notificationsCubit.open()).called(1);
+    });
+
+    testWidgets('back pops to what was below', (tester) async {
+      await pumpRouter(tester, initial: signedIn);
+      unawaited(router.push(AppRoutes.notificationsPath));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(_en.actionBack));
+      await tester.pumpAndSettle();
+      expect(uri(), AppRoutes.explorePath);
+      expect(find.byType(NotificationsPage), findsNothing);
+    });
+
+    testWidgets('back opens Explore when the page is the first one', (
+      tester,
+    ) async {
+      await pumpRouter(tester, initial: signedIn);
+      await go(tester, AppRoutes.notificationsPath);
+      expect(router.canPop(), isFalse);
+      await tester.tap(find.bySemanticsLabel(_en.actionBack));
+      await tester.pumpAndSettle();
+      expect(uri(), AppRoutes.explorePath);
+    });
+
+    testWidgets('N.4 "Back to Explore" opens Explore', (tester) async {
+      await pumpRouter(tester, initial: signedIn);
+      await go(tester, AppRoutes.notificationsPath);
+      await tester.tap(
+        find.widgetWithText(AppButton, _en.catalogueBackToExplore),
+      );
+      await tester.pumpAndSettle();
+      expect(uri(), AppRoutes.explorePath);
+    });
+
+    testWidgets(
+      'signing out on the page leaves the list and closes the cubit',
+      (
+        tester,
+      ) async {
+        await pumpRouter(tester, initial: signedIn);
+        await go(tester, AppRoutes.notificationsPath);
+        expect(find.byType(NotificationsPage), findsOneWidget);
+
+        authBloc.add(const AuthEvent.signOutRequested());
+        await tester.pumpAndSettle();
+
+        expect(find.byType(NotificationsPage), findsNothing);
+        verify(() => notificationsCubit.close()).called(1);
+      },
+    );
   });
 
   group('ids that are not positive integers reach the page as null', () {

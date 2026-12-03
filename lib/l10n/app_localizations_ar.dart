@@ -1105,13 +1105,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'يتغيّر التطبيق فوراً. تبقى أسماء البرامج والمجالات بالإنجليزية إلى أن يوفّر الكتالوج ترجمتها.';
 
   @override
-  String get notificationsSoonTitle => 'الإشعارات قادمة قريباً';
-
-  @override
-  String get notificationsSoonBody =>
-      'قريباً سترى هنا ردود الجامعات وملاحظات مستشارك.';
-
-  @override
   String programmeFeePerYear(String fee) {
     return '$fee / سنة';
   }

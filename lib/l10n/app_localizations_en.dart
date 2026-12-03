@@ -1083,13 +1083,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The app switches right away. Programme and field names stay in English until the catalogue has Arabic.';
 
   @override
-  String get notificationsSoonTitle => 'Notifications are on their way';
-
-  @override
-  String get notificationsSoonBody =>
-      'Soon you’ll see replies from universities and notes from your counsellor here.';
-
-  @override
   String programmeFeePerYear(String fee) {
     return '$fee / year';
   }

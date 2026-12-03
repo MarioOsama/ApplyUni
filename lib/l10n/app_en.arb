@@ -1076,7 +1076,7 @@
   },
   "catalogueBackToExplore": "Back to Explore",
   "@catalogueBackToExplore": {
-    "description": "Button that returns to the Explore tab: on the not-found states (U.10) and on the Notifications placeholder (N.1)."
+    "description": "Button that returns to the Explore tab: on the not-found states (U.10) and on the empty Notifications screen (N.4)."
   },
   "catalogueTryAgain": "Try again",
   "@catalogueTryAgain": {
@@ -1413,14 +1413,6 @@
   "languageSheetBody": "The app switches right away. Programme and field names stay in English until the catalogue has Arabic.",
   "@languageSheetBody": {
     "description": "Line under the title of the language sheet (G.8)."
-  },
-  "notificationsSoonTitle": "Notifications are on their way",
-  "@notificationsSoonTitle": {
-    "description": "Title of the Notifications screen for a signed-in student until notifications are built (N.1)."
-  },
-  "notificationsSoonBody": "Soon you’ll see replies from universities and notes from your counsellor here.",
-  "@notificationsSoonBody": {
-    "description": "Body of the Notifications placeholder (N.1)."
   },
   "programmeFeePerYear": "{fee} / year",
   "@programmeFeePerYear": {

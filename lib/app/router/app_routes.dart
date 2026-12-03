@@ -220,7 +220,7 @@ abstract final class AppRoutes {
   /// `/documents/18` (spec 007, research R13).
   static String documentPreviewPath(int id) => '$documentsPath/$id';
 
-  /// Name of the notifications screen (G.6 for a guest, N.1 signed in).
+  /// Name of the notifications screen (G.6 for a guest, N.2 signed in).
   static const String notifications = 'notifications';
 
   /// Path of the notifications screen, on the root navigator.
@@ -418,6 +418,12 @@ abstract final class AppRoutes {
 
   /// Path of the dev-only My documents screens, on the root navigator.
   static const String devDocumentsPath = '/dev/documents';
+
+  /// Name of the dev-only Notifications screens (spec 008, T029).
+  static const String devNotifications = 'devNotifications';
+
+  /// Path of the dev-only Notifications screens, on the root navigator.
+  static const String devNotificationsPath = '/dev/notifications';
 
   /// Name stem of the dev-only sample sub-screen nested in each tab.
   ///

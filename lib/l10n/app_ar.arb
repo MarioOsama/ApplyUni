@@ -289,8 +289,6 @@
   "settingsTitle": "الإعدادات",
   "languageRowLabel": "اللغة",
   "languageSheetBody": "يتغيّر التطبيق فوراً. تبقى أسماء البرامج والمجالات بالإنجليزية إلى أن يوفّر الكتالوج ترجمتها.",
-  "notificationsSoonTitle": "الإشعارات قادمة قريباً",
-  "notificationsSoonBody": "قريباً سترى هنا ردود الجامعات وملاحظات مستشارك.",
   "programmeFeePerYear": "{fee} / سنة",
   "applyNextHint": "التالي: اختر حتى 5 جامعات تقدّمه",
   "applySwitchTitle": "التبديل إلى {programme}؟",

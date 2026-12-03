@@ -9,7 +9,7 @@ import 'package:apply_uni_app/app/router/auth_guard.dart';
 import 'package:apply_uni_app/app/router/auth_refresh.dart';
 import 'package:apply_uni_app/app/router/guest_profile_page.dart';
 import 'package:apply_uni_app/app/router/guest_tab_prompt.dart';
-import 'package:apply_uni_app/app/router/notifications_placeholder_page.dart';
+import 'package:apply_uni_app/app/router/notifications_guest_page.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
@@ -143,7 +143,7 @@ void main() {
     await tester.pumpAndSettle();
     // Pushed: the top screen's location, not the delegate's base route.
     expect(router.routerDelegate.state.uri.path, AppRoutes.notificationsPath);
-    expect(find.byType(NotificationsPlaceholderPage), findsOneWidget);
+    expect(find.byType(NotificationsGuestPage), findsOneWidget);
     expect(find.text(_en.guestNotificationsTitle), findsOneWidget);
     expect(find.byType(AppTabBar), findsNothing);
     expectNoExpiryOrSignOut();

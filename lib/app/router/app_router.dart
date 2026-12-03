@@ -195,7 +195,7 @@ abstract final class AppRouter {
         // The account screens (spec 004): top level too, so they cover the
         // tab bar; account-only by default.
         ...AccountRoutes.routes(),
-        // Notifications (spec 005, G.6 / N.1): top level, guest-allowed.
+        // Notifications (spec 005 G.6, spec 008 N.2): top level, guest-allowed.
         ...CatalogueRoutes.rootRoutes(),
         // The application form, Review and Sent (spec 006): top level, on
         // the root navigator, account-only by default.

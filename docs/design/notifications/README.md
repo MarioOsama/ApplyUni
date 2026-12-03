@@ -53,4 +53,7 @@ opens each state on its own, with no server.
 
 | # | Files |
 |---|---|
-| N.1 | `lib/app/router/notifications_placeholder_page.dart` |
+| N.1 | removed by spec 008 (T028): a signed-in student gets the list. G.6 is `lib/app/router/notifications_guest_page.dart` |
+| N.2 | `lib/features/notifications/presentation/pages/notifications_page.dart`, `widgets/notifications_list.dart` |
+| N.4, N.11, N.12 | `widgets/notifications_status_view.dart` (N.12's bar is the page's) |
+| N.10 | `widgets/notifications_skeleton.dart` |

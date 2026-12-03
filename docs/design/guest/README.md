@@ -50,7 +50,7 @@ opens each state on its own, with no server.
 | G.2 | `lib/features/auth/ (spec 003)` |
 | G.3 | `lib/core/widgets/app_account_prompt_sheet.dart`, `lib/features/catalogue/presentation/pages/programme_details_page.dart` |
 | G.4, G.5 | `lib/app/router/guest_tab_prompt.dart` |
-| G.6 | `lib/app/router/notifications_placeholder_page.dart` |
+| G.6 | `lib/app/router/notifications_guest_page.dart` |
 | G.7 | `lib/app/router/guest_profile_page.dart`, `lib/app/router/guest_account_card.dart` |
 | G.8 | `lib/core/widgets/app_picker_sheet.dart`, `lib/app/router/guest_profile_page.dart` |
 

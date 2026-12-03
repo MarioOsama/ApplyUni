@@ -1448,7 +1448,7 @@ abstract class AppLocalizations {
   /// **'Browse universities'**
   String get catalogueBrowseUniversities;
 
-  /// Button that returns to the Explore tab: on the not-found states (U.10) and on the Notifications placeholder (N.1).
+  /// Button that returns to the Explore tab: on the not-found states (U.10) and on the empty Notifications screen (N.4).
   ///
   /// In en, this message translates to:
   /// **'Back to Explore'**
@@ -1831,18 +1831,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The app switches right away. Programme and field names stay in English until the catalogue has Arabic.'**
   String get languageSheetBody;
-
-  /// Title of the Notifications screen for a signed-in student until notifications are built (N.1).
-  ///
-  /// In en, this message translates to:
-  /// **'Notifications are on their way'**
-  String get notificationsSoonTitle;
-
-  /// Body of the Notifications placeholder (N.1).
-  ///
-  /// In en, this message translates to:
-  /// **'Soon you’ll see replies from universities and notes from your counsellor here.'**
-  String get notificationsSoonBody;
 
   /// A programme's yearly fee in a programme row: on the field results cards (U.2), a university's Programmes section (U.7) and its programmes list (P.2), after the duration ('2 years · 5800 / year'). fee is the amount exactly as the server sends it (5800, 5800$); keep {fee} unchanged.
   ///
