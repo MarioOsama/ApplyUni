@@ -50,6 +50,7 @@ import 'package:apply_uni_app/features/catalogue/presentation/widgets/level_chip
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/not_found_view.dart';
 import 'package:apply_uni_app/features/notifications/data/notifications_store.dart';
 import 'package:apply_uni_app/features/notifications/domain/usecases/load_notifications_usecase.dart';
+import 'package:apply_uni_app/features/notifications/domain/usecases/mark_notification_read_usecase.dart';
 import 'package:apply_uni_app/features/notifications/domain/usecases/watch_notifications_usecase.dart';
 import 'package:apply_uni_app/features/notifications/presentation/bloc/notifications_list_cubit.dart';
 import 'package:apply_uni_app/features/notifications/presentation/pages/notifications_page.dart';
@@ -267,12 +268,15 @@ void registerCatalogueAuditServices() {
   // student's session has.
   notificationsAuditReply = NotificationsPreviewReply.list;
   sl.registerFactory<NotificationsListCubit>(() {
-    final store = NotificationsStore(
-      repository: NotificationsPreviewRepository(notificationsAuditReply),
-    );
+    final repository = NotificationsPreviewRepository(notificationsAuditReply);
+    final store = NotificationsStore(repository: repository);
     return NotificationsListCubit(
       loadNotifications: LoadNotificationsUseCase(store),
       watchNotifications: WatchNotificationsUseCase(store),
+      markNotificationRead: MarkNotificationReadUseCase(
+        feed: store,
+        repository: repository,
+      ),
     );
   });
 }

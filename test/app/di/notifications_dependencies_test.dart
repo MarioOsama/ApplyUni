@@ -10,6 +10,7 @@ import 'package:apply_uni_app/features/notifications/data/repositories/notificat
 import 'package:apply_uni_app/features/notifications/domain/repositories/notifications_feed.dart';
 import 'package:apply_uni_app/features/notifications/domain/repositories/notifications_repository.dart';
 import 'package:apply_uni_app/features/notifications/domain/usecases/load_notifications_usecase.dart';
+import 'package:apply_uni_app/features/notifications/domain/usecases/mark_notification_read_usecase.dart';
 import 'package:apply_uni_app/features/notifications/domain/usecases/watch_notifications_usecase.dart';
 import 'package:apply_uni_app/features/notifications/presentation/bloc/notifications_list_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -111,6 +112,10 @@ void main() {
       expect(
         locator<WatchNotificationsUseCase>(),
         same(locator<WatchNotificationsUseCase>()),
+      );
+      expect(
+        locator<MarkNotificationReadUseCase>(),
+        same(locator<MarkNotificationReadUseCase>()),
       );
       final first = locator<NotificationsListCubit>();
       final second = locator<NotificationsListCubit>();

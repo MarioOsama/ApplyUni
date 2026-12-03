@@ -64,4 +64,26 @@ void main() {
     unreadFirst(input);
     expect(_ids(input), [1, 2]);
   });
+
+  group('newestFirst', () {
+    test('sorts one group newest first whatever the read flag', () {
+      final out = newestFirst([
+        _n(1, at: t1, read: true),
+        _n(2, at: t3),
+        _n(3, at: t2, read: true),
+      ]);
+      expect(_ids(out), [2, 3, 1]);
+    });
+
+    test('rows with no time come last, then the higher id first', () {
+      final out = newestFirst([_n(1), _n(2, at: t1), _n(3)]);
+      expect(_ids(out), [2, 3, 1]);
+    });
+
+    test('the input is not changed', () {
+      final input = [_n(1, at: t1), _n(2, at: t3)];
+      newestFirst(input);
+      expect(_ids(input), [1, 2]);
+    });
+  });
 }

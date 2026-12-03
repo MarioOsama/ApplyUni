@@ -4,6 +4,7 @@ import 'package:apply_uni_app/app/dev/notifications/notifications_preview_entry.
 import 'package:apply_uni_app/app/dev/notifications/notifications_preview_repository.dart';
 import 'package:apply_uni_app/features/notifications/data/notifications_store.dart';
 import 'package:apply_uni_app/features/notifications/domain/usecases/load_notifications_usecase.dart';
+import 'package:apply_uni_app/features/notifications/domain/usecases/mark_notification_read_usecase.dart';
 import 'package:apply_uni_app/features/notifications/domain/usecases/watch_notifications_usecase.dart';
 import 'package:apply_uni_app/features/notifications/presentation/bloc/notifications_list_cubit.dart';
 import 'package:apply_uni_app/features/notifications/presentation/pages/notifications_page.dart';
@@ -35,11 +36,13 @@ class NotificationsPreviewHost extends StatefulWidget {
 }
 
 class _NotificationsPreviewHostState extends State<NotificationsPreviewHost> {
+  late final NotificationsPreviewRepository _repository =
+      NotificationsPreviewRepository(
+        widget.entry.reply,
+        recovers: widget.entry.recovers,
+      );
   late final NotificationsStore _store = NotificationsStore(
-    repository: NotificationsPreviewRepository(
-      widget.entry.reply,
-      recovers: widget.entry.recovers,
-    ),
+    repository: _repository,
   );
 
   void _leave() => unawaited(Navigator.of(context).maybePop());
@@ -50,6 +53,10 @@ class _NotificationsPreviewHostState extends State<NotificationsPreviewHost> {
       final cubit = NotificationsListCubit(
         loadNotifications: LoadNotificationsUseCase(_store),
         watchNotifications: WatchNotificationsUseCase(_store),
+        markNotificationRead: MarkNotificationReadUseCase(
+          feed: _store,
+          repository: _repository,
+        ),
       );
       unawaited(cubit.open());
       return cubit;

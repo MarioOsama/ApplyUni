@@ -10,8 +10,19 @@ List<AppNotification> unreadFirst(List<AppNotification> items) {
   return sorted;
 }
 
+/// [items] newest first by `sentAt` (items with no time last), then the
+/// higher `id` first, whatever their read flag: one group of the list.
+///
+/// Returns a new list; [items] is not changed.
+List<AppNotification> newestFirst(Iterable<AppNotification> items) =>
+    List<AppNotification>.of(items)..sort(_byNewest);
+
 int _compare(AppNotification a, AppNotification b) {
   if (a.isRead != b.isRead) return a.isRead ? 1 : -1;
+  return _byNewest(a, b);
+}
+
+int _byNewest(AppNotification a, AppNotification b) {
   final aTime = a.sentAt;
   final bTime = b.sentAt;
   if (aTime != null && bTime != null) {

@@ -5,6 +5,7 @@ import 'package:apply_uni_app/features/notifications/data/repositories/notificat
 import 'package:apply_uni_app/features/notifications/domain/repositories/notifications_feed.dart';
 import 'package:apply_uni_app/features/notifications/domain/repositories/notifications_repository.dart';
 import 'package:apply_uni_app/features/notifications/domain/usecases/load_notifications_usecase.dart';
+import 'package:apply_uni_app/features/notifications/domain/usecases/mark_notification_read_usecase.dart';
 import 'package:apply_uni_app/features/notifications/domain/usecases/watch_notifications_usecase.dart';
 import 'package:apply_uni_app/features/notifications/presentation/bloc/notifications_list_cubit.dart';
 import 'package:get_it/get_it.dart';
@@ -44,10 +45,14 @@ void registerNotificationsDependencies(
     ..registerLazySingleton<NotificationsFeed>(() => sl<NotificationsStore>())
     ..registerLazySingleton(() => LoadNotificationsUseCase(sl()))
     ..registerLazySingleton(() => WatchNotificationsUseCase(sl()))
+    ..registerLazySingleton(
+      () => MarkNotificationReadUseCase(feed: sl(), repository: sl()),
+    )
     ..registerFactory(
       () => NotificationsListCubit(
         loadNotifications: sl(),
         watchNotifications: sl(),
+        markNotificationRead: sl(),
       ),
     );
 }

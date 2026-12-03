@@ -51,8 +51,7 @@ class NotificationsPreviewRepository implements NotificationsRepository {
     };
   }
 
-  // The rows cannot be tapped yet (US2); the mark is accepted so the
-  // screen keeps working when they can.
+  // The mark is always accepted: the preview draws no refused mark.
   @override
   Future<Either<Failure, Unit>> markRead(int id) async => const Right(unit);
 }
