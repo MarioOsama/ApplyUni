@@ -7,7 +7,11 @@ import 'package:apply_uni_app/features/notifications/data/datasources/push_messa
 import 'package:apply_uni_app/features/notifications/data/datasources/unavailable_push_messaging_data_source.dart';
 import 'package:apply_uni_app/features/notifications/data/notifications_store.dart';
 import 'package:apply_uni_app/features/notifications/data/repositories/notifications_repository_impl.dart';
+import 'package:apply_uni_app/features/notifications/domain/repositories/notifications_feed.dart';
 import 'package:apply_uni_app/features/notifications/domain/repositories/notifications_repository.dart';
+import 'package:apply_uni_app/features/notifications/domain/usecases/load_notifications_usecase.dart';
+import 'package:apply_uni_app/features/notifications/domain/usecases/watch_notifications_usecase.dart';
+import 'package:apply_uni_app/features/notifications/presentation/bloc/notifications_list_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -80,6 +84,40 @@ void main() {
         same(locator<NotificationsRepository>()),
       );
     });
+
+    test('the feed is the store itself', () {
+      registerNotificationsDependencies(
+        locator,
+        pushDataSource: FakePushMessagingDataSource(),
+      );
+
+      expect(
+        locator<NotificationsFeed>(),
+        same(locator<NotificationsStore>()),
+      );
+    });
+
+    test('the use cases are singletons and the list cubit is a new one each '
+        'time', () async {
+      registerNotificationsDependencies(
+        locator,
+        pushDataSource: FakePushMessagingDataSource(),
+      );
+
+      expect(
+        locator<LoadNotificationsUseCase>(),
+        same(locator<LoadNotificationsUseCase>()),
+      );
+      expect(
+        locator<WatchNotificationsUseCase>(),
+        same(locator<WatchNotificationsUseCase>()),
+      );
+      final first = locator<NotificationsListCubit>();
+      final second = locator<NotificationsListCubit>();
+      addTearDown(first.close);
+      addTearDown(second.close);
+      expect(first, isNot(same(second)));
+    });
   });
 
   group('configureDependencies', () {
@@ -93,6 +131,9 @@ void main() {
         isA<UnavailablePushMessagingDataSource>(),
       );
       expect(sl<NotificationsStore>(), same(sl<NotificationsStore>()));
+      final cubit = sl<NotificationsListCubit>();
+      addTearDown(cubit.close);
+      expect(sl<NotificationsFeed>(), same(sl<NotificationsStore>()));
     });
 
     test('takes the push service as an override', () async {

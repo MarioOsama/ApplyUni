@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:apply_uni_app/features/notifications/domain/entities/app_notification.dart';
 import 'package:apply_uni_app/features/notifications/domain/entities/notifications_snapshot.dart';
+import 'package:apply_uni_app/features/notifications/domain/repositories/notifications_feed.dart';
 import 'package:apply_uni_app/features/notifications/domain/repositories/notifications_repository.dart';
 
 /// The notifications the app holds for the signed-in student, for the life
@@ -18,7 +19,7 @@ import 'package:apply_uni_app/features/notifications/domain/repositories/notific
 /// offline state over stale content or, with none, instead of it.
 /// [clear] drops everything when the student leaves; a load that was in
 /// flight then is ignored when it ends.
-class NotificationsStore {
+class NotificationsStore implements NotificationsFeed {
   /// Creates the store. [clock] is the source of time for the throttle, so
   /// tests can set it; [throttle] is research R9's 30 s.
   NotificationsStore({
@@ -44,9 +45,11 @@ class NotificationsStore {
 
   /// The snapshot now. A new listener reads it first: [changes] does not
   /// replay it.
+  @override
   NotificationsSnapshot get current => _current;
 
   /// Every later change of [current], to any number of listeners.
+  @override
   Stream<NotificationsSnapshot> get changes => _changes.stream;
 
   /// Loads the list from the server.
@@ -55,6 +58,7 @@ class NotificationsStore {
   /// the last successful load does nothing, unless [force] is set (pull to
   /// refresh, a push received, the list opened). It never throws: the
   /// outcome is in [current].
+  @override
   Future<void> refresh({bool force = false}) {
     final inFlight = _inFlight;
     if (inFlight != null) return inFlight;
@@ -103,12 +107,14 @@ class NotificationsStore {
   /// answers: the badge drops and the row can look read.
   ///
   /// Follow it with [confirmRead] or [rollbackRead].
+  @override
   void markReadOptimistic(int id) {
     if (_current.pendingReads.contains(id)) return;
     _emit(_current.copyWith(pendingReads: {..._current.pendingReads, id}));
   }
 
   /// The server accepted the read mark of [id]: the item is read for good.
+  @override
   void confirmRead(int id) {
     final items = _current.items;
     _emit(
@@ -122,6 +128,7 @@ class NotificationsStore {
   }
 
   /// The read mark of [id] failed: the item counts as unread again.
+  @override
   void rollbackRead(int id) {
     if (!_current.pendingReads.contains(id)) return;
     _emit(_current.copyWith(pendingReads: _without(id)));
@@ -129,6 +136,7 @@ class NotificationsStore {
 
   /// Drops the list, the pending marks and the failure: the student signed
   /// out, or the session ended.
+  @override
   void clear() {
     _generation++;
     _inFlight = null;
