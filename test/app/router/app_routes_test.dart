@@ -2,6 +2,10 @@ import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/route_access.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockGoRouterState extends Mock implements GoRouterState {}
 
 void main() {
   group('AppRoutes', () {
@@ -316,6 +320,47 @@ void main() {
         accessOf(AppRoutes.applicationsPath),
         RouteAccess.guestAllowed,
       );
+    });
+  });
+
+  group('notifications (spec 008)', () {
+    GoRouterState stateAt(String location) {
+      final state = _MockGoRouterState();
+      when(() => state.uri).thenReturn(Uri.parse(location));
+      return state;
+    }
+
+    test('notificationsLocation is the path, with the id when given', () {
+      expect(AppRoutes.notificationsLocation(), '/notifications');
+      expect(
+        AppRoutes.notificationsLocation(highlight: 12),
+        '/notifications?highlight=12',
+      );
+      expect(AppRoutes.highlightQuery, 'highlight');
+    });
+
+    test('highlightOf reads a positive integer', () {
+      expect(
+        AppRoutes.highlightOf(stateAt('/notifications?highlight=12')),
+        12,
+      );
+    });
+
+    test('highlightOf ignores a missing, zero, negative or bad value', () {
+      for (final location in [
+        '/notifications',
+        '/notifications?highlight=',
+        '/notifications?highlight=0',
+        '/notifications?highlight=-3',
+        '/notifications?highlight=abc',
+        '/notifications?highlight=1.5',
+      ]) {
+        expect(
+          AppRoutes.highlightOf(stateAt(location)),
+          isNull,
+          reason: location,
+        );
+      }
     });
   });
 }

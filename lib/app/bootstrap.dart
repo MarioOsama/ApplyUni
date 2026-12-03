@@ -14,6 +14,7 @@ import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/error/exceptions.dart';
+import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/logging/redactor.dart';
@@ -25,6 +26,12 @@ import 'package:apply_uni_app/features/auth/domain/entities/launch_state.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/mark_onboarding_seen_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/restore_session_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/notifications/data/datasources/firebase_push_messaging_data_source.dart';
+import 'package:apply_uni_app/features/notifications/data/datasources/notification_channel.dart';
+import 'package:apply_uni_app/features/notifications/data/datasources/push_messaging_data_source.dart';
+import 'package:apply_uni_app/features/notifications/data/datasources/unavailable_push_messaging_data_source.dart';
+import 'package:apply_uni_app/l10n/app_localizations.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
@@ -119,8 +126,13 @@ Future<void> _start(
   AppLogger logger,
   DevRoutes Function(DevServices services)? dev,
 ) async {
-  // 6. Dependencies.
-  await configureDependencies(env);
+  // 6. Push: Firebase starts after Sentry (a failure here is already
+  //    captured by its handlers) and before DI, which registers the push
+  //    service it yields.
+  final push = await _initPush(logger);
+
+  // 6b. Dependencies.
+  await configureDependencies(env, pushDataSource: push);
 
   // 7. Uncaught errors from here on are logged and reported. This runs after
   //    Sentry init on purpose: see installErrorHooks.
@@ -131,6 +143,7 @@ Future<void> _start(
   //    first frame is built in the default language and then switches.
   final localeCubit = sl<LocaleCubit>();
   await localeCubit.init(PlatformDispatcher.instance.locales);
+  await _preparePush(push, localeCubit.state.language, logger);
 
   // 9. The session, restored before runApp so the first frame is already
   //    the right screen: a saved session never flashes Sign in (FR-017).
@@ -267,5 +280,50 @@ Future<void> _markFirstLaunchDone(
     await preferences.markFirstLaunchDone();
   } on AppException catch (e) {
     logger.warning('Could not record the first launch: ${e.runtimeType}');
+  }
+}
+
+/// Starts Firebase and returns the push service the app will use (spec 008,
+/// research R6).
+///
+/// No options are passed: `initializeApp` reads the per-flavor native config
+/// (`google-services.json`, `GoogleService-Info.plist`). If it fails, the app
+/// still runs without push: the unavailable service has no address and
+/// shows no prompt, and the notification list and badge keep working. Only
+/// the exception type is logged.
+Future<PushMessagingDataSource> _initPush(AppLogger logger) async {
+  try {
+    await Firebase.initializeApp();
+    return FirebasePushMessagingDataSource(logger: logger);
+  } on Object catch (e) {
+    logger.warning('Firebase could not start, push is off: ${e.runtimeType}');
+    return const UnavailablePushMessagingDataSource();
+  }
+}
+
+/// The start-up work the push service needs once the start language is
+/// known: the Android channel, named in that language, and iOS's foreground
+/// presentation (FR-023). Each step is guarded alone and never throws: the
+/// app is usable without either.
+///
+/// T036's `PushRepository.ensureChannel` takes the channel over; the first
+/// step then goes.
+Future<void> _preparePush(
+  PushMessagingDataSource push,
+  AppLanguage language,
+  AppLogger logger,
+) async {
+  try {
+    await push.createChannel(
+      notificationsChannelId,
+      lookupAppLocalizations(language.locale).notificationsChannelName,
+    );
+  } on Object catch (e) {
+    logger.warning('Push channel set-up failed: ${e.runtimeType}');
+  }
+  try {
+    await push.setForegroundPresentationNone();
+  } on Object catch (e) {
+    logger.warning('Push presentation set-up failed: ${e.runtimeType}');
   }
 }

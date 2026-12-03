@@ -65,6 +65,9 @@ import 'package:apply_uni_app/features/catalogue/domain/repositories/catalogue_r
 import 'package:apply_uni_app/features/catalogue/domain/usecases/search_programmes_usecase.dart';
 import 'package:apply_uni_app/features/documents/domain/repositories/documents_repository.dart';
 import 'package:apply_uni_app/features/documents/domain/usecases/get_documents_status_usecase.dart';
+import 'package:apply_uni_app/features/notifications/data/datasources/push_messaging_data_source.dart';
+import 'package:apply_uni_app/features/notifications/data/datasources/unavailable_push_messaging_data_source.dart';
+import 'package:apply_uni_app/features/notifications/domain/repositories/notifications_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -475,6 +478,20 @@ void main() {
 
       expect(sl<DocumentsRepository>(), isNotNull);
       expect(sl<GetDocumentsStatusUseCase>(), isNotNull);
+    });
+  });
+
+  group('spec 008 features', () {
+    test('configureDependencies composes the notifications, with no push '
+        'service unless one is given', () async {
+      addTearDown(sl.reset);
+      await configureDependencies(env);
+
+      expect(sl<NotificationsRepository>(), isNotNull);
+      expect(
+        sl<PushMessagingDataSource>(),
+        isA<UnavailablePushMessagingDataSource>(),
+      );
     });
   });
 }

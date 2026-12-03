@@ -1,3 +1,5 @@
+import 'package:go_router/go_router.dart';
+
 /// Route names and paths, so navigation never spells them inline.
 ///
 /// Navigate by name (`context.goNamed(AppRoutes.explore)`); the path
@@ -223,6 +225,23 @@ abstract final class AppRoutes {
 
   /// Path of the notifications screen, on the root navigator.
   static const String notificationsPath = '/notifications';
+
+  /// Query key of the notification to highlight on the list (spec 008).
+  static const String highlightQuery = 'highlight';
+
+  /// The location of the notifications list: `/notifications`, or
+  /// `/notifications?highlight={id}` when [highlight] is given (spec 008, PR
+  /// §2).
+  static String notificationsLocation({int? highlight}) =>
+      _location(notificationsPath, {highlightQuery: highlight});
+
+  /// The notification id to highlight in [state]'s location: a positive
+  /// integer, else `null` (a missing, non-numeric, zero or negative value is
+  /// ignored, spec 008 PR §2).
+  static int? highlightOf(GoRouterState state) {
+    final id = int.tryParse(state.uri.queryParameters[highlightQuery] ?? '');
+    return id != null && id > 0 ? id : null;
+  }
 
   /// Path parameter of an application's id (spec 007).
   static const String applicationIdParam = 'id';

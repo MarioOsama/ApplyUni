@@ -4,6 +4,7 @@ import 'package:apply_uni_app/app/di/auth_dependencies.dart';
 import 'package:apply_uni_app/app/di/catalogue_dependencies.dart';
 import 'package:apply_uni_app/app/di/compare_dependencies.dart';
 import 'package:apply_uni_app/app/di/documents_dependencies.dart';
+import 'package:apply_uni_app/app/di/notifications_dependencies.dart';
 import 'package:apply_uni_app/app/di/saved_dependencies.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
@@ -32,6 +33,8 @@ import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
 import 'package:apply_uni_app/core/utils/app_settings_opener.dart';
 import 'package:apply_uni_app/core/utils/applications_changed_notifier.dart';
 import 'package:apply_uni_app/core/utils/screen_privacy.dart';
+import 'package:apply_uni_app/features/notifications/data/datasources/push_messaging_data_source.dart';
+import 'package:apply_uni_app/features/notifications/data/datasources/unavailable_push_messaging_data_source.dart';
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -46,7 +49,16 @@ final GetIt sl = GetIt.instance;
 ///
 /// `SharedPreferences.getInstance()` is awaited here, once, so that every
 /// registration can stay synchronous.
-Future<void> configureDependencies(Env env) async {
+///
+/// [pushDataSource] is the phone's push service (spec 008). Bootstrap passes
+/// the Firebase-backed one once `Firebase.initializeApp` succeeded; left out,
+/// the app has no push service, so tests that build the whole graph never
+/// load a plugin.
+Future<void> configureDependencies(
+  Env env, {
+  PushMessagingDataSource pushDataSource =
+      const UnavailablePushMessagingDataSource(),
+}) async {
   final prefs = await SharedPreferences.getInstance();
   registerCoreDependencies(sl, env, prefs);
   registerNetworkDependencies(sl, env);
@@ -66,6 +78,8 @@ Future<void> configureDependencies(Env env) async {
   registerApplyDependencies(sl);
   registerSavedDependencies(sl);
   registerCompareDependencies(sl);
+  // Spec 008, last: it needs the network and auth, and no one reads it yet.
+  registerNotificationsDependencies(sl, pushDataSource: pushDataSource);
 }
 
 /// Registers the `core/` services in [sl].
