@@ -2213,4 +2213,90 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get applyDocumentsGo => 'الذهاب إلى مستنداتي';
+
+  @override
+  String get notificationsGroupNew => 'جديد';
+
+  @override
+  String get notificationsGroupEarlier => 'سابقاً';
+
+  @override
+  String get notificationsTimeNow => 'الآن';
+
+  @override
+  String notificationsTimeMinutes(int count) {
+    return '$count د';
+  }
+
+  @override
+  String notificationsTimeHours(int count) {
+    return '$count س';
+  }
+
+  @override
+  String get notificationsEmptyTitle => 'لا توجد إشعارات بعد';
+
+  @override
+  String get notificationsEmptyBody =>
+      'عندما تردّ جامعة أو نحتاج إلى مستند أو يكون هناك جديد بخصوص طلباتك، ستجده هنا.';
+
+  @override
+  String get notificationsLoadErrorBody =>
+      'تعذّر تحميل إشعاراتك. حاول مجدداً بعد قليل.';
+
+  @override
+  String get notificationsOfflineTitle => 'اتصل بالإنترنت لعرض إشعاراتك';
+
+  @override
+  String get notificationsOfflineBody =>
+      'إشعاراتك محفوظة في حسابك، لذا تحتاج إلى اتصال لتظهر.';
+
+  @override
+  String get notificationsMarkReadFailed => 'تعذّر تعليمه كمقروء. حاول مجدداً.';
+
+  @override
+  String get notificationsMarkReadOffline =>
+      'أنت غير متصل بالإنترنت. حاول مجدداً عند الاتصال.';
+
+  @override
+  String get notificationsMarkReadRetry => 'إعادة';
+
+  @override
+  String get notificationsOffTitle => 'الإشعارات متوقفة';
+
+  @override
+  String get notificationsOffBody => 'لن ترى التحديثات إلا عند فتح التطبيق.';
+
+  @override
+  String get notificationsOffAction => 'تفعيل';
+
+  @override
+  String get notificationsPromptTitle => 'هل تريد أن نخبرك بكل جديد؟';
+
+  @override
+  String get notificationsPromptBody =>
+      'تستغرق الطلبات أسابيع. سنخبرك عندما تردّ جامعة أو نحتاج إلى مستند أو يكون لدى مستشارك جديد، فلا تحتاج إلى المتابعة باستمرار.';
+
+  @override
+  String get notificationsPromptReplies => 'ردود الجامعات';
+
+  @override
+  String get notificationsPromptDocuments => 'المستندات المطلوبة منك';
+
+  @override
+  String get notificationsPromptCounsellor => 'أخبار من مستشارك';
+
+  @override
+  String get notificationsPromptAllow => 'تفعيل الإشعارات';
+
+  @override
+  String get notificationsPromptLater => 'ليس الآن';
+
+  @override
+  String notificationsBannerLabel(String title) {
+    return 'إشعار جديد: $title';
+  }
+
+  @override
+  String get notificationsChannelName => 'الإشعارات';
 }

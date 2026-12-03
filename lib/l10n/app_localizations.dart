@@ -3313,6 +3313,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Go to My documents'**
   String get applyDocumentsGo;
+
+  /// Label of the group of unread notifications at the top of the Notifications list (N.2).
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get notificationsGroupNew;
+
+  /// Label of the group of notifications the student has already read, under the unread ones in the Notifications list (N.2).
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier'**
+  String get notificationsGroupEarlier;
+
+  /// Time at the end of a notification's title line in the list (N.2) when it was sent less than a minute ago. Older ones show minutes, hours or a date.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get notificationsTimeNow;
+
+  /// Time at the end of a notification's title line in the list (N.2) when it was sent between 1 and 59 minutes ago, for example '5m'. count is the number of minutes; keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}m'**
+  String notificationsTimeMinutes(int count);
+
+  /// Time at the end of a notification's title line in the list (N.2) when it was sent between 1 and 23 hours ago, for example '3h'. count is the number of hours; keep {count} unchanged, it is shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}h'**
+  String notificationsTimeHours(int count);
+
+  /// Title of the Notifications screen when the student has no notifications (N.4).
+  ///
+  /// In en, this message translates to:
+  /// **'No notifications yet'**
+  String get notificationsEmptyTitle;
+
+  /// Body of the Notifications empty state (N.4), under the title. The button under it is 'Back to Explore'.
+  ///
+  /// In en, this message translates to:
+  /// **'When a university replies, a document is needed, or there’s news about your applications, you’ll see it here.'**
+  String get notificationsEmptyBody;
+
+  /// Body of the Notifications error state (N.11), under the title 'Something went wrong' and above the Try again button.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t load your notifications. Try again in a moment.'**
+  String get notificationsLoadErrorBody;
+
+  /// Title of the Notifications screen with no connection (N.12), under the offline banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to see your notifications'**
+  String get notificationsOfflineTitle;
+
+  /// Body of the Notifications offline state (N.12), under the title and above the Try again button.
+  ///
+  /// In en, this message translates to:
+  /// **'Your notifications are kept in your account, so they need a connection to load.'**
+  String get notificationsOfflineBody;
+
+  /// Message of the snackbar when the server refused to mark a notification as read; the notification goes back to unread (N.13). 'It' is the notification the student tapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t mark it as read. Try again.'**
+  String get notificationsMarkReadFailed;
+
+  /// Message of the same snackbar (N.13) when the phone had no connection, so the notification went back to unread. No frame draws it; written in the frame's tone.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re offline. Try again when you’re connected.'**
+  String get notificationsMarkReadOffline;
+
+  /// Action at the end of the snackbar of N.13: marks the same notification as read again. Short, because it shares one line with the message.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get notificationsMarkReadRetry;
+
+  /// Title of the banner at the top of the Notifications list while the phone doesn't let the app send notifications (N.7).
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off'**
+  String get notificationsOffTitle;
+
+  /// Body of N.7's banner, under its title.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ll only see updates when you open the app.'**
+  String get notificationsOffBody;
+
+  /// Link at the bottom of N.7's banner. It asks for permission again, or opens the phone's settings when the system won't ask a second time.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get notificationsOffAction;
+
+  /// Title of the sheet that asks the student, once after the first sign-in, whether to allow notifications (N.6). It comes before the system's own question.
+  ///
+  /// In en, this message translates to:
+  /// **'Get told when something moves?'**
+  String get notificationsPromptTitle;
+
+  /// Body of N.6's sheet, under its title; the three short lines below it say what the student will be told about.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications take weeks. We’ll notify you when a university replies, a document is needed, or your counsellor has news, so you don’t have to keep checking.'**
+  String get notificationsPromptBody;
+
+  /// First short line of N.6's sheet, next to a university icon: what the student will be told about.
+  ///
+  /// In en, this message translates to:
+  /// **'University replies'**
+  String get notificationsPromptReplies;
+
+  /// Second short line of N.6's sheet, next to a document icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents you need to send'**
+  String get notificationsPromptDocuments;
+
+  /// Third short line of N.6's sheet, next to a chat icon.
+  ///
+  /// In en, this message translates to:
+  /// **'News from your counsellor'**
+  String get notificationsPromptCounsellor;
+
+  /// Main button of N.6's sheet. It opens the system's question about notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on notifications'**
+  String get notificationsPromptAllow;
+
+  /// Second button of N.6's sheet. It closes the sheet without asking the system.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notificationsPromptLater;
+
+  /// Accessibility label read by screen readers for the banner that drops from the top while the app is open and a notification arrives (N.8). title is the notification's title exactly as the server sent it, in either language; keep {title} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'New notification: {title}'**
+  String notificationsBannerLabel(String title);
+
+  /// Name of the app's notification channel in the Android system settings (Settings, Apps, Notifications). It is created at start, so it is a separate key from the screen's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notificationsChannelName;
 }
 
 class _AppLocalizationsDelegate
