@@ -208,11 +208,11 @@ lib/
         models/notification_model.dart                # PROVISIONAL (R2)
         repositories/notifications_repository_impl.dart
         repositories/push_repository_impl.dart        # also implements auth's PushAddressSource
-        notifications_store.dart                      # app-lifetime (R9)
+        notifications_store.dart                      # app-lifetime (R9); implements NotificationsFeed
         notifications_user_data_scope.dart            # sign-out / expiry
       domain/
         entities/ (app_notification, push_message, push_tap_intent, notification_permission)
-        repositories/ (notifications_repository, push_repository)
+        repositories/ (notifications_repository, notifications_feed, push_repository)
         usecases/ (load_notifications, mark_notification_read, watch_unread_count,
                    get_notification_permission, request_notification_permission,
                    open_notification_settings, should_show_pre_prompt, mark_pre_prompt_shown,
@@ -241,6 +241,9 @@ test/
 
 **Structure Decision**: one new feature; shared state in its data layer as an app-lifetime store
 (as 007's uploads); the app layer composes catalogue, auth and notifications.
+The store is reached from the domain through the `NotificationsFeed` contract
+(`domain/repositories/notifications_feed.dart`, implemented by `NotificationsStore`; CLAUDE.md §4,
+"exposed through a domain contract"), decided by the lead during Phase 3 (T024).
 
 ## Complexity Tracking
 
