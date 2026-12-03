@@ -56,6 +56,7 @@ pushes by Claude with gcloud, dev project only.
 `firebase_core ^5.1.0`, `firebase_messaging ^17.0.1`, `flutter_local_notifications ^20.1.0` (R5;
 resolved and recorded by the first task). Android build gains the Google services plugin and
 core-library desugaring. `connectivity_plus`, `url_launcher`, `shared_preferences` reused.
+Resolved on 2026-12-03 (T001): firebase_core 5.1.0, firebase_messaging 17.0.1, flutter_local_notifications 20.1.0 (transitives: _flutterfire_internals 1.3.79, firebase_core_platform_interface 8.1.1, firebase_core_web 4.1.0, firebase_messaging_platform_interface 4.11.1, firebase_messaging_web 4.3.1, flutter_local_notifications_linux 7.0.0, flutter_local_notifications_platform_interface 10.0.0, flutter_local_notifications_windows 2.0.1, plus timezone 0.10.1).
 
 **Storage**: three non-sensitive booleans in `PreferencesService` (data-model §6). The list and the
 count live in memory; the push address is kept by the push SDK and in memory only.

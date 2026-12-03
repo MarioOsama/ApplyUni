@@ -80,15 +80,16 @@ of the use cases.
 **Purpose**: check in the approved packages, the per-flavor Firebase setup, every 008 string and
 every 2026-12-03 capture. Nothing uses them yet.
 
-- [ ] T001 Add the three approved packages to `pubspec.yaml` with `fvm flutter pub add`
+- [X] T001 Add the three approved packages to `pubspec.yaml` with `fvm flutter pub add`
   (Maro, 2026-12-03; R5): `firebase_core: ^5.1.0`, `firebase_messaging: ^17.0.1`,
   `flutter_local_notifications: ^20.1.0`, and commit `pubspec.lock`.
   - If resolution needs a newer Dart/Flutter (a transitive package), **stop and ask Maro**; don't
     change the constraints.
   - Record the resolved versions in plan.md's Technical Context ("Resolved on …").
   - Check: `fvm flutter pub get`, `fvm flutter analyze`.
+  *Notes (implement)*: resolved versions firebase_core 5.1.0, firebase_messaging 17.0.1, flutter_local_notifications 20.1.0 (plus 8 transitives: _flutterfire_internals, firebase_*_platform_interface/web, flutter_local_notifications_linux/platform_interface/windows; and timezone 0.10.1); `pub get` clean, `flutter analyze --fatal-infos --fatal-warnings` clean.
 
-- [ ] T002 [P] Android build setup (R5, R6, PR §7):
+- [X] T002 [P] Android build setup (R5, R6, PR §7):
   - `android/settings.gradle.kts`: the Google services plugin (`com.google.gms.google-services`,
     latest version compatible with the current AGP) in `plugins { … apply false }`;
     `android/app/build.gradle.kts`: apply it; enable core-library desugaring
@@ -101,7 +102,8 @@ every 2026-12-03 capture. Nothing uses them yet.
     --dart-define-from-file=env/dev.json` builds (slow Gradle downloads: use the mirror in memory
     `slow-gradle-downloads`).
 
-- [ ] T003 [P] iOS setup (R6, R17; Maro approved 2026-12-03; can't be built on Linux):
+  *Notes (implement)*: Google services plugin 4.4.4 (`apply false` in settings, applied in app); core-library desugaring on with `desugar_jdk_libs` 2.1.5; `android/app/src/{dev,prod}/google-services.json` (dev → `abeer-applyuni-dev` / `com.abeereducation.applyuni.dev`, prod → `abeer-applyuni` / `com.abeereducation.applyuni`). Lead check (2026-12-03): `flutter build apk --debug` for both flavors (x64) passes; each APK's `project_id` is its own project; the dev manifest carries T004's channel id, `ic_notification` and `notification_accent`. The agent's first builds ran out of memory beside the test run; the lead reran them alone.
+- [X] T003 [P] iOS setup (R6, R17; Maro approved 2026-12-03; can't be built on Linux):
   - `ios/config/dev/GoogleService-Info.plist`, `ios/config/prod/GoogleService-Info.plist` from
     `~/Projects/apply_uni/firebase-config/` (check `BUNDLE_ID` in each).
   - A Run Script build phase on Runner ("Copy GoogleService-Info.plist") before "Copy Bundle
@@ -117,8 +119,9 @@ every 2026-12-03 capture. Nothing uses them yet.
     delivered notifications (R16).
   - Check: `python3 -I -c "import plistlib; …"` parses the two entitlements and Info.plist; the
     pbxproj diff touches only the new phase, files and settings. The iOS build is part of T064.
+  *Notes (implement)*: added `ios/config/{dev,prod}/GoogleService-Info.plist` (BUNDLE_ID checked: `com.abeereducation.applyuni.dev` / `com.abeereducation.applyuni`); a `/bin/bash` Run Script phase "Copy GoogleService-Info.plist" (id `0D640B6B0B097D47BD41CE49`, `alwaysOutOfDate = 1`) between Frameworks and Resources in Runner's `buildPhases` (`*-dev` → dev, `*-prod` → prod, else `exit 1`; `exit 1` too when the source is missing; tested with bash against a fake build dir); `ios/Runner/RunnerDebug.entitlements` (`development`) and `RunnerRelease.entitlements` (`production`), referenced in the Runner group only (ids `4716C7C5247FCBA219E5D4CC`, `DF99BEB2BD0374828099266C`; in no build phase); `CODE_SIGN_ENTITLEMENTS` on Runner's Debug-dev/Debug-prod (Debug file) and Release-dev/Profile-dev/Release-prod/Profile-prod (Release file); the legacy plain Debug/Release/Profile Runner configs were left untouched (the phase fails them by design); `UIBackgroundModes` = `remote-notification` in `Info.plist`; `AppDelegate.swift` untouched. Checked with plistlib, a quote-aware brace/paren balance, a duplicate/undefined-id scan. iOS build not run: no Xcode on Linux — part of T064. Lead review: keeping the plain configs failing is deliberate — they have no Firebase config, every documented command and CI pass `--flavor`, so a flavorless iOS build stops at this phase with a clear message instead of crashing at Firebase start.
 
-- [ ] T004 [P] Android notification look (R16, PR §7):
+- [X] T004 [P] Android notification look (R16, PR §7):
   - `android/app/src/main/res/drawable/ic_notification.xml`: a white single-colour vector drawn
     from `docs/design/notifications/assets/applyuni-mark.png` (silhouette only; 24 dp).
   - `android/app/src/main/res/values/colors.xml`: `notification_accent` = the Raspberry token's
@@ -129,7 +132,8 @@ every 2026-12-03 capture. Nothing uses them yet.
     `…default_notification_color` = `@color/notification_accent`.
   - Check: the T002 build; QS 10 shows the icon.
 
-- [ ] T005 [P] Add every 008 string to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb`, then
+  *Notes (implement)*: drew `ic_notification.xml` by hand (24 dp, viewport 24, white `#FFFFFFFF`, one path): the curved quill of the mark, upper blade split from the main blade by a slit, serrated green barbs on the inner edge and a pointed tip; no gradient. Added `notification_accent` (#DF416A) to colors.xml and the three FCM meta-data entries to the manifest; all three XML files parse. Gradle build check pending the lead's run.
+- [X] T005 [P] Add every 008 string to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb`, then
   `fvm flutter gen-l10n`.
   - Copy source: `docs/design/notifications/Notifications Screens.dc.html` with its EN/AR PNGs
     (N.2–N.13); "Sign in" wording; Western digits.
@@ -145,9 +149,10 @@ every 2026-12-03 capture. Nothing uses them yet.
   - **No-frame copy** (offline variant of N.13, badge label, channel name, N.8 semantics, the time
     abbreviations in Arabic) goes into a new `specs/008-notifications/strings-for-review.md` (key,
     EN, AR, where it shows), for Maro's review (T062).
+  *Notes (implement)*: 25 new `notifications…` keys in both ARBs (EN has `@key` descriptions) and `fvm flutter gen-l10n` run; reused, no new string: `notificationsLabel` (title and bell with none), `notificationsUnreadCount` (badge plural; already existed, so no new `notificationsUnreadLabel {count}`, that name is the dot's label), `notificationUnreadLabel` (row "Unread"), `catalogueErrorTitle`, `catalogueTryAgain`, `catalogueBackToExplore`, `offlineBanner` (frame N.12's "You’re offline." differs slightly; flagged in the review file); own key instead of `actionRetry`: `notificationsMarkReadRetry` (AR frame is "إعادة", `actionRetry` is longer); no-frame or changed: `notificationsMarkReadOffline`, `notificationsChannelName`, `notificationsBannerLabel`, `notificationsTimeNow/Minutes/Hours` (AR frames say "منذ ساعة"; R4's short form used), all in `strings-for-review.md`. `arb_parity_test` and `test/l10n/` green, analyze clean.
   - Test: `test/l10n/arb_parity_test.dart` stays green.
 
-- [ ] T006 [P] Check in the notifications fixtures (API §3) under `test/fixtures/api/notifications/`,
+- [X] T006 [P] Check in the notifications fixtures (API §3) under `test/fixtures/api/notifications/`,
   in `test/fixtures/api/core/`'s shape `{status, headers, body}`, from
   `~/Projects/apply_uni/api-captures/2026-12-03/dev-notif/raw/`:
   - captured: `list_empty_200.json`, `list_no_token_401.json`, `list_prod_no_token_401.json`,
@@ -167,6 +172,7 @@ every 2026-12-03 capture. Nothing uses them yet.
   - Test: `test/features/notifications/notifications_fixtures_test.dart` loads each file with
     `test/helpers/fixture.dart`; `test/features/auth/data/models/response_models_test.dart` gains
     the two auth fixtures.
+  *Notes (implement)*: done 2026-12-03. Five captured files under `test/fixtures/api/notifications/` plus the two PROVISIONAL ones (`list_provisional_200`: 7 items, ids 101-105 valid and 106 plus an item with no `id` to be skipped; `read_provisional_200`); README with the file → capture → case table and the PROVISIONAL note (replaced by T059). Auth: `login_device_token_200` (token, expiration and user identical to `login_success_200`'s fakes) and `logout_device_token_body_302` (`https://dev.example`), with rows in the auth README. Push: `test/fixtures/push/push_provisional.json` (three cases: `with_id`, `no_data`, `bad_id`) and README (PROVISIONAL, T060). Tests: `notifications_fixtures_test.dart` (12 tests) and a `login_device_token_200` group in `response_models_test.dart`; analyze, format and both test files green.
 
 ---
 
