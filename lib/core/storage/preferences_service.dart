@@ -1,6 +1,6 @@
 /// Non-sensitive app preferences: the chosen language, the first-launch and
-/// onboarding flags, guest mode, and the device's sign-in and
-/// change-password attempt counts.
+/// onboarding flags, guest mode, the device's sign-in and change-password
+/// attempt counts, and the three notification flags (spec 008).
 ///
 /// Secrets never go here (CLAUDE.md §7); they belong in
 /// `SecureStorageService`. Abstracted so repositories and bootstrap can be
@@ -85,4 +85,37 @@ abstract class PreferencesService {
   ///
   /// Throws `CacheException` if the write fails.
   Future<void> writeChangePasswordWaitUntil(int? epochMs);
+
+  /// Whether the notifications pre-prompt (N.6) has been shown, whatever the
+  /// answer. `false` when nothing was saved or the stored value isn't a
+  /// bool. Kept per installation: not cleared at sign-out (spec 008, DM §6).
+  Future<bool> isNotificationsPrePromptShown();
+
+  /// Records that the notifications pre-prompt has been shown.
+  ///
+  /// Throws `CacheException` if the write fails.
+  Future<void> markNotificationsPrePromptShown();
+
+  /// Whether the system's notification question has been asked on this
+  /// installation (Android's "can it ask again?" rule, spec 008 R15).
+  /// `false` when nothing was saved or the stored value isn't a bool. Not
+  /// cleared at sign-out.
+  Future<bool> isNotificationsAskedBefore();
+
+  /// Records that the system's notification question has been asked.
+  ///
+  /// Throws `CacheException` if the write fails.
+  Future<void> markNotificationsAskedBefore();
+
+  /// Whether the current push address has been sent with a session and not
+  /// cancelled since (spec 008 R7). `false` when nothing was saved or the
+  /// stored value isn't a bool. The address itself is never stored.
+  ///
+  /// Not cleared at sign-out: only a successful cancel clears it.
+  Future<bool> isPushAddressInUse();
+
+  /// Sets or clears the "push address in use" flag.
+  ///
+  /// Throws `CacheException` if the write fails.
+  Future<void> setPushAddressInUse({required bool value});
 }

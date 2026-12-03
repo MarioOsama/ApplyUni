@@ -12,6 +12,7 @@ import 'package:apply_uni_app/core/network/api_response_parser.dart';
 import 'package:apply_uni_app/core/network/dio_api_client.dart';
 import 'package:apply_uni_app/core/network/dio_factory.dart';
 import 'package:apply_uni_app/core/network/interceptors/logging_interceptor.dart';
+import 'package:apply_uni_app/core/network/request_extras.dart';
 import 'package:apply_uni_app/core/network/session_expired_notifier.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -328,6 +329,130 @@ void main() {
     expect(errorLine, contains('400'));
     expect(lines.join('\n'), isNot(contains(_email)));
     expect(lines.join('\n'), isNot(contains('No user')));
+  });
+
+  group('spec 008 summaries (R8)', () {
+    const address = 'fcm-address-AAAA:BBBB-secret-CCCC';
+    const title = 'Your application was received';
+
+    Dio loggingDio() => Dio(BaseOptions(baseUrl: 'https://api.example.com'))
+      ..httpClientAdapter = adapter
+      ..interceptors.add(
+        LoggingInterceptor(logger: logger, redactor: const Redactor()),
+      );
+
+    test('a request marked logBody false logs its body as <hidden>', () async {
+      adapter.enqueue(const FakeResponse(statusCode: 302));
+
+      await loggingDio().post<Object?>(
+        ApiEndpoints.authLogout,
+        data: jsonEncode(address),
+        options: Options(
+          extra: {RequestExtras.logBody: false},
+          validateStatus: (_) => true,
+        ),
+      );
+
+      final text = logged();
+      expect(text, contains('body: <hidden>'));
+      expect(text, isNot(contains(address)));
+      expect(text, contains(ApiEndpoints.authLogout));
+    });
+
+    test('a request without the flag still logs its redacted body', () async {
+      adapter.enqueue(FakeResponse.json(const {'ok': true}));
+
+      await loggingDio().post<Object?>(
+        ApiEndpoints.authChangePassword,
+        data: const {'deviceType': 'android'},
+      );
+
+      final text = logged();
+      expect(text, isNot(contains('<hidden>')));
+      expect(text, contains('android'));
+    });
+
+    test('a list reply marked count logs <n items> and no content', () async {
+      adapter.enqueue(
+        FakeResponse.json(const {
+          'success': true,
+          'message': '',
+          'data': [
+            {'id': 1, 'title': title},
+            {'id': 2, 'title': title},
+            {'id': 3, 'title': title},
+          ],
+        }),
+      );
+
+      await loggingDio().get<Object?>(
+        ApiEndpoints.notificationsList,
+        options: Options(
+          extra: {RequestExtras.logResponse: RequestExtras.logResponseCount},
+        ),
+      );
+
+      final text = logged();
+      expect(text, contains('<3 items>'));
+      expect(text, contains('200'));
+      expect(text, isNot(contains(title)));
+    });
+
+    test('a bare list reply is counted too', () async {
+      adapter.enqueue(FakeResponse.json(const [1, 2]));
+
+      await loggingDio().get<Object?>(
+        ApiEndpoints.notificationsList,
+        options: Options(
+          extra: {RequestExtras.logResponse: RequestExtras.logResponseCount},
+        ),
+      );
+
+      expect(logged(), contains('<2 items>'));
+    });
+
+    test('a non-list reply marked count logs only the status', () async {
+      adapter.enqueue(
+        FakeResponse.json(const {
+          'success': true,
+          'message': title,
+          'data': {'id': 1},
+        }),
+      );
+
+      await loggingDio().post<Object?>(
+        ApiEndpoints.notificationsRead,
+        options: Options(
+          extra: {RequestExtras.logResponse: RequestExtras.logResponseCount},
+        ),
+      );
+
+      final text = logged();
+      expect(text, contains('<-- 200'));
+      expect(text, isNot(contains('body:')));
+      expect(text, isNot(contains(title)));
+    });
+
+    test('a reply without the flag still logs its redacted body', () async {
+      adapter.enqueue(FakeResponse.json(const {'status': 3}));
+
+      await loggingDio().get<Object?>(ApiEndpoints.universities);
+
+      expect(logged(), contains('"status":3'));
+    });
+
+    test('deviceToken in a login body is redacted by key', () async {
+      adapter.enqueue(FakeResponse.json(const {'success': true}));
+
+      await loggingDio().post<Object?>(
+        ApiEndpoints.authLogin,
+        data: {'deviceToken': address, 'deviceType': 'android'},
+      );
+
+      final text = logged();
+      expect(text, isNot(contains(address)));
+      expect(text, contains('[REDACTED]'));
+    });
   });
 
   group('the interceptor is only attached in debug with logging enabled', () {

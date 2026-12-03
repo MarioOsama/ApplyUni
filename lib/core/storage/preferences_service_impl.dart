@@ -35,6 +35,16 @@ class PreferencesServiceImpl implements PreferencesService {
   /// stored (spec 004).
   static const String changePasswordWaitUntilKey = 'change_password_wait_until';
 
+  /// Key under which the notifications pre-prompt flag is stored (spec 008).
+  static const String notificationsPrePromptShownKey =
+      'notifications.prePromptShown';
+
+  /// Key under which the "system question asked" flag is stored (spec 008).
+  static const String notificationsAskedBeforeKey = 'notifications.askedBefore';
+
+  /// Key under which the "push address in use" flag is stored (spec 008).
+  static const String pushAddressInUseKey = 'notifications.addressInUse';
+
   final SharedPreferences _prefs;
 
   // Values are read with `get` and type-checked because the typed getters
@@ -126,6 +136,36 @@ class PreferencesServiceImpl implements PreferencesService {
         ? _prefs.remove(changePasswordWaitUntilKey)
         : _prefs.setInt(changePasswordWaitUntilKey, epochMs),
   );
+
+  @override
+  Future<bool> isNotificationsPrePromptShown() async {
+    final value = _prefs.get(notificationsPrePromptShownKey);
+    return value is bool && value;
+  }
+
+  @override
+  Future<void> markNotificationsPrePromptShown() =>
+      _write(() => _prefs.setBool(notificationsPrePromptShownKey, true));
+
+  @override
+  Future<bool> isNotificationsAskedBefore() async {
+    final value = _prefs.get(notificationsAskedBeforeKey);
+    return value is bool && value;
+  }
+
+  @override
+  Future<void> markNotificationsAskedBefore() =>
+      _write(() => _prefs.setBool(notificationsAskedBeforeKey, true));
+
+  @override
+  Future<bool> isPushAddressInUse() async {
+    final value = _prefs.get(pushAddressInUseKey);
+    return value is bool && value;
+  }
+
+  @override
+  Future<void> setPushAddressInUse({required bool value}) =>
+      _write(() => _prefs.setBool(pushAddressInUseKey, value));
 
   // The plugin reports some failures by returning `false` rather than
   // throwing; both mean the value was not persisted.

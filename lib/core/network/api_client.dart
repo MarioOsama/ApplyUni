@@ -16,10 +16,15 @@ import 'package:dio/dio.dart';
 /// by datasources: the domain never sees them.
 abstract interface class ApiClient {
   /// Sends a `GET` to [path] with an optional [query].
+  ///
+  /// [extra] becomes the request's `RequestOptions.extra`: flags that
+  /// interceptors read, such as the `RequestExtras` that limit what is
+  /// logged (spec 008, research R8).
   Future<T> get<T>(
     String path, {
     required T Function(Object? json) parse,
     Map<String, Object?>? query,
+    Map<String, Object?>? extra,
     bool unwrap = true,
   });
 
@@ -33,12 +38,15 @@ abstract interface class ApiClient {
   /// [receiveTimeout] replaces the default 30 s wait for the reply. Only a
   /// call whose spec records why may pass one (CLAUDE.md §5); `null` keeps
   /// the default.
+  ///
+  /// [extra] is as for [get].
   Future<T> post<T>(
     String path, {
     required T Function(Object? json) parse,
     Object? body,
     Map<String, Object?>? query,
     Map<String, String>? headers,
+    Map<String, Object?>? extra,
     Duration? receiveTimeout,
     bool unwrap = true,
   });

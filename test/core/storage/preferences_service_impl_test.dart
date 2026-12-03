@@ -122,6 +122,71 @@ void main() {
     });
   });
 
+  group('notification flags (spec 008)', () {
+    const prePrompt = PreferencesServiceImpl.notificationsPrePromptShownKey;
+    const askedBefore = PreferencesServiceImpl.notificationsAskedBeforeKey;
+    const inUse = PreferencesServiceImpl.pushAddressInUseKey;
+
+    test('keys are the DM §6 names', () {
+      expect(prePrompt, 'notifications.prePromptShown');
+      expect(askedBefore, 'notifications.askedBefore');
+      expect(inUse, 'notifications.addressInUse');
+    });
+
+    test('all three default to false, and to false for a wrong type', () async {
+      final empty = await serviceWith({});
+      expect(await empty.isNotificationsPrePromptShown(), isFalse);
+      expect(await empty.isNotificationsAskedBefore(), isFalse);
+      expect(await empty.isPushAddressInUse(), isFalse);
+
+      final wrong = await serviceWith({
+        prePrompt: 'yes',
+        askedBefore: 1,
+        inUse: 'true',
+      });
+      expect(await wrong.isNotificationsPrePromptShown(), isFalse);
+      expect(await wrong.isNotificationsAskedBefore(), isFalse);
+      expect(await wrong.isPushAddressInUse(), isFalse);
+    });
+
+    test('the two mark methods store true under their keys', () async {
+      final service = await serviceWith({});
+
+      await service.markNotificationsPrePromptShown();
+      await service.markNotificationsAskedBefore();
+
+      expect(await service.isNotificationsPrePromptShown(), isTrue);
+      expect(await service.isNotificationsAskedBefore(), isTrue);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(prePrompt), isTrue);
+      expect(prefs.getBool(askedBefore), isTrue);
+    });
+
+    test('setPushAddressInUse turns the flag on and off', () async {
+      final service = await serviceWith({});
+
+      await service.setPushAddressInUse(value: true);
+      expect(await service.isPushAddressInUse(), isTrue);
+
+      await service.setPushAddressInUse(value: false);
+      expect(await service.isPushAddressInUse(), isFalse);
+    });
+
+    test('a store that refuses the write throws CacheException', () async {
+      final prefs = _MockSharedPreferences();
+      final service = PreferencesServiceImpl(prefs);
+      when(() => prefs.setBool(any(), any())).thenAnswer((_) async => false);
+
+      for (final write in <Future<void> Function()>[
+        service.markNotificationsPrePromptShown,
+        service.markNotificationsAskedBefore,
+        () => service.setPushAddressInUse(value: true),
+      ]) {
+        await expectLater(write(), throwsA(isA<CacheException>()));
+      }
+    });
+  });
+
   group('sign-in attempts', () {
     const failuresKey = PreferencesServiceImpl.signInFailuresKey;
     const waitKey = PreferencesServiceImpl.signInWaitUntilKey;
