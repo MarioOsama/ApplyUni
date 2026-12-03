@@ -293,7 +293,7 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   | 005 | University & programme discovery                           | `Universities`, `departments`, `degrees`, `programs`                               |
   | 006 | Multi-select apply, favourite programmes & compare         | `Application/apply`, `Application/mine` (read only: duplicate warning), `Wishlist` (list, add, remove), `Dropdowns/Countries`; reuses 005's `programs` (with `q`), `programs/{id}`, `Universities` |
   | 007 | My applications and my documents (upload, list, preview, delete) | `Application/mine`, `Application/{id}`, `Documents/upload`, `Documents/mine`, `DELETE Documents/{id}`, `Documents/file/{id}` (download); reuses 005's `Universities`, `programs/{id}` |
-  | 008 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`) |
+  | 008 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`), `Auth/logout` (body: the push address) |
   | 009 | Profile, settings, contact us & account deletion           | `ContactUs/PostContactUs`, account-deletion endpoint (being built by backend)      |
   | 010 | Release readiness (stores)                                 | —                                                                                  |
 
@@ -415,4 +415,4 @@ other violation requires amending `CLAUDE.md` first.*
 5. **Compliance review.** Every `plan.md` MUST pass the Constitution Check before Phase 0 and after
    Phase 1. Every PR MUST be reviewed against the Definition of Done (Principle XIV).
 
-**Version**: 1.16.4 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-12-01
+**Version**: 1.16.5 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-12-03

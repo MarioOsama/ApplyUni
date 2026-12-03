@@ -379,7 +379,7 @@ fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-fr
 | 005 | University & programme discovery                           | `Universities`, `departments`, `degrees`, `programs`                               | 🟡     |
 | 006 | Multi-select apply, favourite programmes & compare         | `Application/apply`, `Application/mine` (read only: duplicate warning), `Wishlist` (list, add, remove), `Dropdowns/Countries`; reuses 005's `programs` (with `q`), `programs/{id}`, `Universities` | 🟡     |
 | 007 | My applications and my documents (upload, list, preview, delete) | `Application/mine`, `Application/{id}`, `Documents/upload`, `Documents/mine`, `DELETE Documents/{id}`, `Documents/file/{id}` (download); reuses 005's `Universities`, `programs/{id}` | 🟡     |
-| 008 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`) | ⬜     |
+| 008 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`), `Auth/logout` (body: the push address) | ⬜     |
 | 009 | Profile, settings, contact us & account deletion           | `ContactUs/PostContactUs`, account-deletion endpoint (being built by backend)      | ⬜     |
 | 010 | Release readiness (stores)                                 | —                                                                                  | ⬜     |
 
@@ -432,6 +432,9 @@ endpoint.
 
 ## Changelog
 
+- 2026-12-03 — status only, no rule change (stays v1.16): §15 row 008 adds `Auth/logout`, whose
+  body carries the phone's push address at sign-out (spec 008 FR-029). Approved by Maro during
+  spec 008's plan.
 - 2026-12-01 — status only, no rule change (stays v1.16): §15's 007 line and blocker say that 007's
   code uses dev's new documents replies, the delete and the download since 2026-11-30 (Phase 14,
   checked on Android, T096); 007 now waits on its iOS run and the release blockers; Maro approved
