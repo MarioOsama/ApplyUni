@@ -6,6 +6,7 @@ import 'package:apply_uni_app/features/notifications/domain/entities/app_notific
 import 'package:apply_uni_app/features/notifications/domain/entities/notification_order.dart';
 import 'package:apply_uni_app/features/notifications/domain/entities/notifications_snapshot.dart';
 import 'package:apply_uni_app/features/notifications/domain/usecases/load_notifications_usecase.dart';
+import 'package:apply_uni_app/features/notifications/domain/usecases/mark_notification_read_usecase.dart';
 import 'package:apply_uni_app/features/notifications/domain/usecases/watch_notifications_usecase.dart';
 import 'package:apply_uni_app/features/notifications/presentation/bloc/notifications_list_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -17,20 +18,32 @@ export 'notifications_list_state.dart';
 ///
 /// [open] reads the list from the server through the loading view; [refresh]
 /// is the pull, which keeps the rows on screen. Rows are grouped when a list
-/// loads (FR-011). The cubit also follows the shared store: a list loaded
-/// elsewhere (a push arrived while the page is open) regroups the rows, but
-/// a read mark, a failed load or a load in flight changes nothing here.
+/// loads (FR-011). [tapRow] marks an unread row read at once and rolls it
+/// back, with a one-shot `message`, when the server refuses (US2).
+///
+/// The cubit also follows the shared store: a list loaded elsewhere (a push
+/// arrived while the page is open) regroups the rows, but a read mark, a
+/// failed load or a load in flight changes nothing here.
+///
+/// Grouping rule for a row read during the visit (FR-011): it keeps its
+/// place in "New", with the read look, until the student reloads the list
+/// (open or pull). A list loaded elsewhere regroups every other row, but
+/// leaves the rows read in this visit where they are, so nothing jumps
+/// under the student's finger when a push arrives.
 class NotificationsListCubit extends Cubit<NotificationsListState> {
   /// Creates the cubit. Call [open] to read the list.
   NotificationsListCubit({
     required LoadNotificationsUseCase loadNotifications,
     required WatchNotificationsUseCase watchNotifications,
+    required MarkNotificationReadUseCase markNotificationRead,
   }) : _load = loadNotifications,
+       _markRead = markNotificationRead,
        super(const NotificationsListState()) {
     _changes = watchNotifications(const NoParams()).listen(_onSnapshot);
   }
 
   final LoadNotificationsUseCase _load;
+  final MarkNotificationReadUseCase _markRead;
   late final StreamSubscription<NotificationsSnapshot> _changes;
 
   bool _opened = false;
@@ -39,6 +52,10 @@ class NotificationsListCubit extends Cubit<NotificationsListState> {
   // is a new list; the same one is a read mark or a failure, which must not
   // regroup (FR-011).
   DateTime? _shownLoadedAt;
+
+  // Ids whose mark-read request is in flight: one request per id at a time
+  // (research R3). They keep the read look through a reload.
+  final Set<int> _sending = {};
 
   // Each open, pull and close takes a new number; an older answer is dropped.
   int _generation = 0;
@@ -106,6 +123,65 @@ class NotificationsListCubit extends Cubit<NotificationsListState> {
     }
   }
 
+  /// The student tapped the row [id].
+  ///
+  /// Only an unread row in the list sends anything (FR-010); one whose mark
+  /// is in flight ignores a second tap (research R3). The row shows the
+  /// read look at once. If the server refuses, or the phone is offline, the
+  /// row goes back to unread and [NotificationsListState.message] says why;
+  /// a 401 shows nothing, the session handler takes over.
+  Future<void> tapRow(int id) async {
+    // N.13's Retry can outlive the page (the note floats on the root
+    // messenger); a closed cubit must not emit.
+    if (isClosed || state.view != NotificationsListView.content) return;
+    final row = state.newItems.where((item) => item.id == id).firstOrNull;
+    if (row == null ||
+        row.isRead ||
+        state.readDuringVisit.contains(id) ||
+        _sending.contains(id)) {
+      return;
+    }
+    _sending.add(id);
+    emit(
+      state.copyWith(
+        readDuringVisit: {...state.readDuringVisit, id},
+        message: const NotificationsMessage.none(),
+      ),
+    );
+    final result = await _markRead(MarkNotificationReadParams(id));
+    _sending.remove(id);
+    if (isClosed) return;
+    if (result case Left(value: final failure)) _rollBack(id, failure);
+  }
+
+  /// Sends the mark of [id] again: Retry on N.13.
+  ///
+  /// The row went back to unread when the first try failed, so this is
+  /// [tapRow]; a row that is no longer unread sends nothing.
+  Future<void> retry(int id) => tapRow(id);
+
+  /// The page showed the current [NotificationsListState.message]: clears it
+  /// so a rebuild doesn't show it again.
+  void messageShown() {
+    if (isClosed || state.message is NotificationsMessageNone) return;
+    emit(state.copyWith(message: const NotificationsMessage.none()));
+  }
+
+  void _rollBack(int id, Failure failure) {
+    if (state.view != NotificationsListView.content) return;
+    emit(
+      state.copyWith(
+        readDuringVisit: {...state.readDuringVisit}..remove(id),
+        // A 401 ends the session: the handler leaves the page, so no note.
+        message: switch (failure) {
+          UnauthorizedFailure() => const NotificationsMessage.none(),
+          NetworkFailure() => NotificationsMessage.markReadOffline(id),
+          _ => NotificationsMessage.markReadFailed(id),
+        },
+      ),
+    );
+  }
+
   void _onSnapshot(NotificationsSnapshot snapshot) {
     final items = snapshot.items;
     final loadedAt = snapshot.loadedAt;
@@ -116,24 +192,41 @@ class NotificationsListCubit extends Cubit<NotificationsListState> {
         snapshot.status != NotificationsLoadStatus.idle) {
       return;
     }
-    _show(snapshot);
+    _show(snapshot, keepVisitReads: true);
   }
 
-  void _show(NotificationsSnapshot snapshot) {
+  // [keepVisitReads]: a list loaded elsewhere leaves the rows read in this
+  // visit in "New"; a list the student asked for regroups everything.
+  void _show(NotificationsSnapshot snapshot, {bool keepVisitReads = false}) {
     _shownLoadedAt = snapshot.loadedAt;
     final items = snapshot.items ?? const <AppNotification>[];
     if (items.isEmpty) {
       emit(const NotificationsListState(view: NotificationsListView.empty));
       return;
     }
-    // `unreadFirst` sorts the unread rows before the read ones, each group
-    // newest first, so filtering keeps each group's order.
-    final sorted = unreadFirst(items);
+    final ids = {for (final item in items) item.id};
+    final shownNew = {for (final item in state.newItems) item.id};
+    // Rows read in this visit that stay in "New" (a list loaded elsewhere).
+    final stay = keepVisitReads
+        ? state.readDuringVisit.where(
+            (id) => shownNew.contains(id) && ids.contains(id),
+          )
+        : const <int>[];
+    final inNew = stay.toSet();
+    // A row whose mark is still in flight keeps its read look, whatever the
+    // reload brought: the server's list may not show the mark yet.
+    final readLook = {...inNew, ..._sending.where(ids.contains)};
     emit(
       NotificationsListState(
         view: NotificationsListView.content,
-        newItems: sorted.where((item) => !item.isRead).toList(),
-        earlierItems: sorted.where((item) => item.isRead).toList(),
+        newItems: newestFirst(
+          items.where((item) => !item.isRead || inNew.contains(item.id)),
+        ),
+        earlierItems: newestFirst(
+          items.where((item) => item.isRead && !inNew.contains(item.id)),
+        ),
+        readDuringVisit: readLook,
+        message: state.message,
       ),
     );
   }

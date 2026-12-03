@@ -22,11 +22,30 @@ enum NotificationsListView {
   offline,
 }
 
-/// The notifications list (N.2, N.4, N.10 – N.12; spec 008 US1, data-model
-/// §3).
+/// A one-shot note the page shows once and then consumes (data-model §3).
 ///
-/// Later tasks add `readDuringVisit` and `message` (US2, T031), `highlightId`
-/// (US6, T048) and `notificationsOff` (US4, T051).
+/// The cubit sets it; the page shows it and calls `messageShown`, so a
+/// rebuild never shows it twice.
+@freezed
+sealed class NotificationsMessage with _$NotificationsMessage {
+  /// Nothing to show.
+  const factory NotificationsMessage.none() = NotificationsMessageNone;
+
+  /// The server refused to mark the notification [id] as read: N.13.
+  const factory NotificationsMessage.markReadFailed(int id) =
+      NotificationsMarkReadFailed;
+
+  /// The phone had no connection when marking the notification [id] as read:
+  /// N.13 with the offline wording.
+  const factory NotificationsMessage.markReadOffline(int id) =
+      NotificationsMarkReadOffline;
+}
+
+/// The notifications list (N.2, N.4, N.10 – N.12; spec 008 US1, US2,
+/// data-model §3).
+///
+/// Later tasks add `highlightId` (US6, T048) and `notificationsOff` (US4,
+/// T051).
 @freezed
 abstract class NotificationsListState with _$NotificationsListState {
   /// Creates a [NotificationsListState].
@@ -36,10 +55,17 @@ abstract class NotificationsListState with _$NotificationsListState {
   /// visit doesn't move a row (FR-011). [refreshing] is true while a pull
   /// runs over the rows. [failure] is why the list is in the error or
   /// offline view.
+  ///
+  /// [readDuringVisit] holds the ids of rows the student read on this visit
+  /// (a tap, whether or not the server has answered yet): they keep their
+  /// place and show the read look. [message] is the one-shot note for the
+  /// page.
   const factory NotificationsListState({
     @Default(NotificationsListView.loading) NotificationsListView view,
     @Default(<AppNotification>[]) List<AppNotification> newItems,
     @Default(<AppNotification>[]) List<AppNotification> earlierItems,
+    @Default(<int>{}) Set<int> readDuringVisit,
+    @Default(NotificationsMessage.none()) NotificationsMessage message,
     @Default(false) bool refreshing,
     Failure? failure,
   }) = _NotificationsListState;
@@ -51,6 +77,7 @@ abstract class NotificationsListState with _$NotificationsListState {
   @override
   String toString() =>
       'NotificationsListState(view: ${view.name}, new: ${newItems.length}, '
-      'earlier: ${earlierItems.length}, refreshing: $refreshing, '
+      'earlier: ${earlierItems.length}, read: ${readDuringVisit.length}, '
+      'message: ${message.runtimeType}, refreshing: $refreshing, '
       'failure: ${failure?.runtimeType})';
 }

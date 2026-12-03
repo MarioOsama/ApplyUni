@@ -5,6 +5,7 @@ import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/features/notifications/domain/entities/app_notification.dart';
 import 'package:apply_uni_app/features/notifications/domain/entities/notifications_snapshot.dart';
 import 'package:apply_uni_app/features/notifications/domain/usecases/load_notifications_usecase.dart';
+import 'package:apply_uni_app/features/notifications/domain/usecases/mark_notification_read_usecase.dart';
 import 'package:apply_uni_app/features/notifications/domain/usecases/watch_notifications_usecase.dart';
 import 'package:apply_uni_app/features/notifications/presentation/bloc/notifications_list_cubit.dart';
 import 'package:bloc_test/bloc_test.dart';
@@ -15,6 +16,8 @@ import 'package:mocktail/mocktail.dart';
 class _MockLoad extends Mock implements LoadNotificationsUseCase {}
 
 class _MockWatch extends Mock implements WatchNotificationsUseCase {}
+
+class _MockMark extends Mock implements MarkNotificationReadUseCase {}
 
 AppNotification _n(int id, {bool read = false, int minute = 0}) =>
     AppNotification(
@@ -36,13 +39,18 @@ NotificationsSnapshot _snap(
 void main() {
   late _MockLoad load;
   late _MockWatch watch;
+  late _MockMark mark;
   late StreamController<NotificationsSnapshot> changes;
 
-  setUpAll(() => registerFallbackValue(const LoadNotificationsParams()));
+  setUpAll(() {
+    registerFallbackValue(const LoadNotificationsParams());
+    registerFallbackValue(const MarkNotificationReadParams(1));
+  });
 
   setUp(() {
     load = _MockLoad();
     watch = _MockWatch();
+    mark = _MockMark();
     changes = StreamController<NotificationsSnapshot>.broadcast();
     when(() => watch(const NoParams())).thenAnswer((_) => changes.stream);
   });
@@ -52,11 +60,15 @@ void main() {
   NotificationsListCubit build() => NotificationsListCubit(
     loadNotifications: load,
     watchNotifications: watch,
+    markNotificationRead: mark,
   );
 
   void answer(Either<Failure, NotificationsSnapshot> result) => when(
     () => load(any()),
   ).thenAnswer((_) async => result);
+
+  void markAnswers(Either<Failure, Unit> result) =>
+      when(() => mark(any())).thenAnswer((_) async => result);
 
   group('open', () {
     blocTest<NotificationsListCubit, NotificationsListState>(
@@ -317,6 +329,375 @@ void main() {
           NotificationsListView.content,
         ),
       ],
+    );
+  });
+
+  group('tapRow (US2)', () {
+    Future<NotificationsListCubit> opened({
+      List<AppNotification>? items,
+    }) async {
+      answer(
+        Right(_snap(items ?? [_n(1, minute: 5), _n(2), _n(3, read: true)])),
+      );
+      final cubit = build();
+      addTearDown(cubit.close);
+      await cubit.open();
+      return cubit;
+    }
+
+    test('an unread row turns read at once, and stays in New', () async {
+      final sent = Completer<Either<Failure, Unit>>();
+      when(() => mark(any())).thenAnswer((_) => sent.future);
+      final cubit = await opened();
+
+      final tapping = cubit.tapRow(1);
+
+      // Before the server answers.
+      expect(cubit.state.readDuringVisit, {1});
+      expect(cubit.state.newItems.map((n) => n.id), [1, 2]);
+      expect(cubit.state.earlierItems.map((n) => n.id), [3]);
+      sent.complete(const Right(unit));
+      await tapping;
+      expect(cubit.state.readDuringVisit, {1});
+      expect(cubit.state.message, const NotificationsMessage.none());
+      verify(() => mark(const MarkNotificationReadParams(1))).called(1);
+    });
+
+    test('a read row sends nothing (FR-010)', () async {
+      final cubit = await opened();
+
+      await cubit.tapRow(3);
+
+      verifyNever(() => mark(any()));
+      expect(cubit.state.readDuringVisit, isEmpty);
+    });
+
+    test(
+      'an unknown id, or a row already read this visit, sends nothing',
+      () async {
+        markAnswers(const Right(unit));
+        final cubit = await opened();
+
+        await cubit.tapRow(99);
+        await cubit.tapRow(1);
+        await cubit.tapRow(1);
+
+        verify(() => mark(any())).called(1);
+      },
+    );
+
+    test(
+      'a second tap while the first is in flight does nothing (R3)',
+      () async {
+        final sent = Completer<Either<Failure, Unit>>();
+        when(() => mark(any())).thenAnswer((_) => sent.future);
+        final cubit = await opened();
+
+        final first = cubit.tapRow(1);
+        await cubit.tapRow(1);
+        sent.complete(const Right(unit));
+        await first;
+
+        verify(() => mark(any())).called(1);
+      },
+    );
+
+    test('taps on different rows run side by side', () async {
+      markAnswers(const Right(unit));
+      final cubit = await opened();
+
+      await Future.wait([cubit.tapRow(1), cubit.tapRow(2)]);
+
+      verify(() => mark(any())).called(2);
+      expect(cubit.state.readDuringVisit, {1, 2});
+    });
+
+    test('nothing is sent before the list shows', () async {
+      final cubit = build();
+      addTearDown(cubit.close);
+
+      await cubit.tapRow(1);
+
+      verifyNever(() => mark(any()));
+    });
+
+    for (final (name, failure) in <(String, Failure)>[
+      ('a 400', const Failure.server(statusCode: 400)),
+      ('a 500', const Failure.server(statusCode: 500)),
+      ('a timeout', const Failure.timeout()),
+      ('an unknown failure', const Failure.unknown()),
+    ]) {
+      test('$name rolls the row back with the refused message', () async {
+        markAnswers(Left(failure));
+        final cubit = await opened();
+
+        await cubit.tapRow(1);
+
+        expect(cubit.state.readDuringVisit, isEmpty);
+        expect(cubit.state.newItems.map((n) => n.id), [1, 2]);
+        expect(
+          cubit.state.message,
+          const NotificationsMessage.markReadFailed(1),
+        );
+      });
+    }
+
+    test('no connection rolls the row back with the offline message', () async {
+      markAnswers(const Left(Failure.network()));
+      final cubit = await opened();
+
+      await cubit.tapRow(1);
+
+      expect(cubit.state.readDuringVisit, isEmpty);
+      expect(
+        cubit.state.message,
+        const NotificationsMessage.markReadOffline(1),
+      );
+    });
+
+    test('a 401 rolls the row back and shows no message', () async {
+      markAnswers(const Left(Failure.unauthorized()));
+      final cubit = await opened();
+
+      await cubit.tapRow(1);
+
+      expect(cubit.state.readDuringVisit, isEmpty);
+      expect(cubit.state.message, const NotificationsMessage.none());
+    });
+
+    test('retry sends the same row again and clears the message', () async {
+      var calls = 0;
+      when(() => mark(any())).thenAnswer(
+        (_) async =>
+            ++calls == 1 ? const Left(Failure.network()) : const Right(unit),
+      );
+      final cubit = await opened();
+      await cubit.tapRow(1);
+      cubit.messageShown();
+
+      await cubit.retry(1);
+
+      verify(() => mark(const MarkNotificationReadParams(1))).called(2);
+      expect(cubit.state.readDuringVisit, {1});
+      expect(cubit.state.message, const NotificationsMessage.none());
+    });
+
+    test('a tap clears a message still waiting', () async {
+      var calls = 0;
+      when(() => mark(any())).thenAnswer(
+        (_) async =>
+            ++calls == 1 ? const Left(Failure.network()) : const Right(unit),
+      );
+      final cubit = await opened();
+      await cubit.tapRow(1);
+      expect(cubit.state.message, isNot(const NotificationsMessage.none()));
+
+      await cubit.tapRow(2);
+
+      expect(cubit.state.message, const NotificationsMessage.none());
+    });
+
+    blocTest<NotificationsListCubit, NotificationsListState>(
+      'messageShown clears the message once; a second call emits nothing',
+      setUp: () => markAnswers(const Left(Failure.network())),
+      build: build,
+      seed: () => NotificationsListState(
+        view: NotificationsListView.content,
+        newItems: [_n(1)],
+        message: const NotificationsMessage.markReadOffline(1),
+      ),
+      act: (cubit) {
+        cubit
+          ..messageShown()
+          ..messageShown();
+      },
+      expect: () => [
+        isA<NotificationsListState>().having(
+          (s) => s.message,
+          'message',
+          const NotificationsMessage.none(),
+        ),
+      ],
+    );
+
+    test(
+      'Retry after the page closed the cubit sends nothing and does not throw',
+      () async {
+        markAnswers(const Left(Failure.network()));
+        final cubit = await opened();
+        await cubit.tapRow(1);
+        await cubit.close();
+
+        await expectLater(cubit.retry(1), completes);
+        cubit.messageShown();
+
+        verify(() => mark(any())).called(1);
+      },
+    );
+
+    test('a mark that answers after close changes nothing', () async {
+      final sent = Completer<Either<Failure, Unit>>();
+      when(() => mark(any())).thenAnswer((_) => sent.future);
+      final cubit = await opened();
+
+      final tapping = cubit.tapRow(1);
+      await cubit.close();
+      sent.complete(const Left(Failure.network()));
+
+      await expectLater(tapping, completes);
+    });
+
+    test(
+      'a mark that fails after a pull emptied the list shows no message',
+      () async {
+        final sent = Completer<Either<Failure, Unit>>();
+        when(() => mark(any())).thenAnswer((_) => sent.future);
+        final cubit = await opened();
+        final tapping = cubit.tapRow(1);
+        answer(Right(_snap(const [], loadedMinute: 3)));
+        await cubit.refresh();
+
+        sent.complete(const Left(Failure.network()));
+        await tapping;
+
+        expect(cubit.state.view, NotificationsListView.empty);
+        expect(cubit.state.message, const NotificationsMessage.none());
+      },
+    );
+
+    test('toString prints no titles or texts, only counts', () async {
+      markAnswers(const Left(Failure.network()));
+      final cubit = await opened();
+      await cubit.tapRow(1);
+
+      final text = cubit.state.toString();
+
+      expect(text, contains('read: 0'));
+      expect(text, contains('message: NotificationsMarkReadOffline'));
+      expect(text, isNot(contains('Secret')));
+    });
+  });
+
+  group('rows read during the visit (FR-011)', () {
+    test('a pull regroups everything: a read row moves to Earlier', () async {
+      markAnswers(const Right(unit));
+      var calls = 0;
+      when(() => load(any())).thenAnswer(
+        (_) async => Right(
+          ++calls == 1
+              ? _snap([_n(1, minute: 5), _n(2)])
+              : _snap([_n(1, read: true, minute: 5), _n(2)], loadedMinute: 2),
+        ),
+      );
+      final cubit = build();
+      addTearDown(cubit.close);
+      await cubit.open();
+      await cubit.tapRow(1);
+
+      await cubit.refresh();
+
+      expect(cubit.state.newItems.map((n) => n.id), [2]);
+      expect(cubit.state.earlierItems.map((n) => n.id), [1]);
+      expect(cubit.state.readDuringVisit, isEmpty);
+    });
+
+    test('a list loaded elsewhere regroups the others but keeps the row read '
+        'in this visit in New, in time order', () async {
+      markAnswers(const Right(unit));
+      answer(
+        Right(_snap([_n(1, minute: 5), _n(2, minute: 1), _n(3, read: true)])),
+      );
+      final cubit = build();
+      addTearDown(cubit.close);
+      await cubit.open();
+      await cubit.tapRow(1);
+
+      // A push refresh: the server now says 1 is read, 2 is read too (from
+      // another phone), and 4 is new.
+      changes.add(
+        _snap([
+          _n(1, read: true, minute: 5),
+          _n(2, read: true, minute: 1),
+          _n(3, read: true),
+          _n(4, minute: 8),
+        ], loadedMinute: 7),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(cubit.state.newItems.map((n) => n.id), [4, 1]);
+      expect(cubit.state.earlierItems.map((n) => n.id), [2, 3]);
+      expect(cubit.state.readDuringVisit, {1});
+    });
+
+    test('a read row the new list no longer holds is dropped', () async {
+      markAnswers(const Right(unit));
+      answer(Right(_snap([_n(1), _n(2)])));
+      final cubit = build();
+      addTearDown(cubit.close);
+      await cubit.open();
+      await cubit.tapRow(1);
+
+      changes.add(_snap([_n(2)], loadedMinute: 7));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(cubit.state.newItems.map((n) => n.id), [2]);
+      expect(cubit.state.readDuringVisit, isEmpty);
+    });
+
+    test('a row read after the list showed keeps its read look while a list '
+        'loaded elsewhere still says unread', () async {
+      final sent = Completer<Either<Failure, Unit>>();
+      when(() => mark(any())).thenAnswer((_) => sent.future);
+      answer(Right(_snap([_n(1)])));
+      final cubit = build();
+      addTearDown(cubit.close);
+      await cubit.open();
+      final tapping = cubit.tapRow(1);
+
+      changes.add(_snap([_n(1)], loadedMinute: 7));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(cubit.state.newItems.map((n) => n.id), [1]);
+      expect(cubit.state.readDuringVisit, {1});
+      sent.complete(const Right(unit));
+      await tapping;
+    });
+
+    test('a request in flight keeps the read look through a pull', () async {
+      final sent = Completer<Either<Failure, Unit>>();
+      when(() => mark(any())).thenAnswer((_) => sent.future);
+      answer(Right(_snap([_n(1)])));
+      final cubit = build();
+      addTearDown(cubit.close);
+      await cubit.open();
+      final tapping = cubit.tapRow(1);
+
+      answer(Right(_snap([_n(1)], loadedMinute: 3)));
+      await cubit.refresh();
+
+      expect(cubit.state.readDuringVisit, {1});
+      sent.complete(const Right(unit));
+      await tapping;
+    });
+
+    test(
+      'a refused mark keeps the message through a list loaded elsewhere',
+      () async {
+        markAnswers(const Left(Failure.network()));
+        answer(Right(_snap([_n(1)])));
+        final cubit = build();
+        addTearDown(cubit.close);
+        await cubit.open();
+        await cubit.tapRow(1);
+
+        changes.add(_snap([_n(1)], loadedMinute: 7));
+        await Future<void>.delayed(Duration.zero);
+
+        expect(
+          cubit.state.message,
+          const NotificationsMessage.markReadOffline(1),
+        );
+      },
     );
   });
 
