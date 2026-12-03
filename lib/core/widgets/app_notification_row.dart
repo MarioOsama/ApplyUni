@@ -7,6 +7,7 @@ import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_strokes.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
+import 'package:apply_uni_app/core/widgets/src/content_text.dart';
 import 'package:apply_uni_app/core/widgets/src/fill_width.dart';
 import 'package:apply_uni_app/core/widgets/src/icon_bubble.dart';
 import 'package:apply_uni_app/core/widgets/src/interactive_surface.dart';
@@ -169,7 +170,8 @@ class AppNotificationRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Text(
+              // Server text, laid out in its own direction (FR-006).
+              child: ContentText(
                 title,
                 style: text.rowTitle.copyWith(color: colors.textPrimary),
               ),
@@ -187,7 +189,7 @@ class AppNotificationRow extends StatelessWidget {
             ),
           ],
         ),
-        Text(
+        ContentText(
           hasUniversity
               ? '$body$_universitySeparator${isolate(university)}'
               : body,

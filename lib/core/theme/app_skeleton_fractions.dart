@@ -41,4 +41,13 @@ abstract final class AppSkeletonFractions {
 
   /// D.11's file meta bar, under the name.
   static const double documentMeta = 0.40;
+
+  /// N.10's row title bar (spec 008): its share of the row's text column.
+  static const double notificationTitle = 0.55;
+
+  /// N.10's first text bar, under the title.
+  static const double notificationLineLong = 0.90;
+
+  /// N.10's second text bar.
+  static const double notificationLineShort = 0.70;
 }

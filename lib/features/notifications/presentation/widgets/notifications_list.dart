@@ -1,0 +1,135 @@
+import 'package:apply_uni_app/core/extensions/context_l10n.dart';
+import 'package:apply_uni_app/core/theme/app_colors.dart';
+import 'package:apply_uni_app/core/theme/app_colors_extension.dart';
+import 'package:apply_uni_app/core/theme/app_icons.dart';
+import 'package:apply_uni_app/core/theme/app_spacing.dart';
+import 'package:apply_uni_app/core/theme/app_strokes.dart';
+import 'package:apply_uni_app/core/theme/app_text_styles.dart';
+import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:apply_uni_app/features/notifications/domain/entities/app_notification.dart';
+import 'package:apply_uni_app/features/notifications/domain/notification_age.dart';
+import 'package:apply_uni_app/features/notifications/presentation/notification_time_text.dart';
+import 'package:flutter/widgets.dart';
+
+/// N.2: the notifications, newest first, under "New" (unread) and "Earlier"
+/// (read) labels; a group with no rows draws no label.
+///
+/// Every row is the same bell icon with the info tone: the payload carries
+/// no type to pick another icon from. Titles and texts are shown as the
+/// server sent them, in their own direction. A row's time is worked out from
+/// [now] each time the list is built; nothing ticks (research R4).
+///
+/// It always scrolls, even when the rows fit, so a pull to refresh reaches
+/// it. The rows are not tappable yet.
+class NotificationsList extends StatelessWidget {
+  /// Creates the list from the two groups, which the cubit froze when the
+  /// list loaded.
+  const NotificationsList({
+    required this.newItems,
+    required this.earlierItems,
+    required this.now,
+    super.key,
+  });
+
+  /// The unread rows, newest first.
+  final List<AppNotification> newItems;
+
+  /// The read rows, newest first.
+  final List<AppNotification> earlierItems;
+
+  /// The current time, read once per build.
+  final DateTime Function() now;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = Localizations.localeOf(context).languageCode;
+    final current = now();
+    final entries = <Widget>[
+      if (newItems.isNotEmpty) ...[
+        _GroupLabel(l10n.notificationsGroupNew),
+        for (var i = 0; i < newItems.length; i++)
+          _row(context, newItems[i], current, locale, first: i == 0),
+      ],
+      if (earlierItems.isNotEmpty) ...[
+        _GroupLabel(l10n.notificationsGroupEarlier),
+        for (var i = 0; i < earlierItems.length; i++)
+          _row(context, earlierItems[i], current, locale, first: i == 0),
+      ],
+    ];
+    return ListView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsetsDirectional.only(
+        top: AppSpacing.s4,
+        bottom: AppSpacing.sectionGap,
+      ),
+      itemCount: entries.length,
+      itemBuilder: (_, index) => entries[index],
+    );
+  }
+
+  Widget _row(
+    BuildContext context,
+    AppNotification item,
+    DateTime current,
+    String locale, {
+    required bool first,
+  }) {
+    final sentAt = item.sentAt;
+    return Column(
+      key: ValueKey(item.id),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // The frame's hairline between rows of one group: white between
+        // the Blush ones, Line between the read ones.
+        if (!first)
+          SizedBox(
+            height: AppStrokes.hairline,
+            child: ColoredBox(
+              color: item.isRead ? AppColors.line : AppColors.white,
+            ),
+          ),
+        AppNotificationRow(
+          title: item.title,
+          body: item.body,
+          // No time when the server sent none.
+          time: sentAt == null
+              ? ''
+              : formatNotificationTime(
+                  ageOf(sentAt, current),
+                  context.l10n,
+                  locale,
+                ),
+          icon: AppIcons.bell,
+          tone: AppNotificationTone.plain,
+          unread: !item.isRead,
+        ),
+      ],
+    );
+  }
+}
+
+class _GroupLabel extends StatelessWidget {
+  const _GroupLabel(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Padding(
+      padding: EdgeInsetsDirectional.only(
+        start: AppSpacing.screenMargin,
+        end: AppSpacing.screenMargin,
+        top: AppSpacing.s14,
+        bottom: AppSpacing.s6,
+      ),
+      child: Text(
+        label,
+        style: context.appText.label.copyWith(
+          color: context.appColors.textSecondary,
+        ),
+      ),
+    ),
+  );
+}
