@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "313648311431",
+    "project_id": "abeer-applyuni-dev",
+    "storage_bucket": "abeer-applyuni-dev.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:313648311431:android:33dbe3a7f461c735a5dc22",
+        "android_client_info": {
+          "package_name": "com.abeereducation.applyuni.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDZID-S1io3JxbPIB8F4If4AS9ZlFgSL-w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
