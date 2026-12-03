@@ -150,6 +150,27 @@ void main() {
     expect(user.copyWith(phoneNumber: '  ').toEntity().phoneNumber, isNull);
   });
 
+  group('LoginResponseModel (login_device_token_200, spec 008)', () {
+    test('parses like login_success_200 and maps to the same session', () {
+      final model = parseFixture(
+        'login_device_token_200',
+        LoginResponseModel.fromJson,
+      );
+      final reference = parseFixture(
+        'login_success_200',
+        LoginResponseModel.fromJson,
+      );
+      expect(model.token, fixtureToken);
+      expect(model.expiration, sampleExpiresAt);
+      expect(model.user.id, sampleUserId);
+      expect(model.user.role, 'Client');
+      expect(model.user.phoneNumber, '01000000000');
+      expect(model.user.referralCode, isNull);
+      expect(model.toEntity(), reference.toEntity());
+      expect(model.toEntity().student, sampleStudent);
+    });
+  });
+
   group('CreateAccountResponseModel (create_success_200)', () {
     test('parses every field of the capture', () {
       final model = parseFixture(

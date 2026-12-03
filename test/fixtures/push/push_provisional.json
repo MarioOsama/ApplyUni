@@ -1,0 +1,29 @@
+{
+  "_provisional": "spec 008 R11 — replace with a backend push (T060)",
+  "cases": {
+    "with_id": {
+      "notification": {
+        "title": "Document needed",
+        "body": "Please upload a clear copy of your passport's photo page in My documents."
+      },
+      "data": {
+        "notificationId": "102"
+      }
+    },
+    "no_data": {
+      "notification": {
+        "title": "Welcome to Apply Uni",
+        "body": "Browse universities, save the programmes you like and apply in a few taps."
+      }
+    },
+    "bad_id": {
+      "notification": {
+        "title": "Application sent",
+        "body": "Your application was sent to 3 universities."
+      },
+      "data": {
+        "notificationId": "abc"
+      }
+    }
+  }
+}

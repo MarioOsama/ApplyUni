@@ -101,3 +101,16 @@ and mapped by `auth_repository_recovery_test.dart` or `auth_repository_change_te
 Not captured, so not here (plan, "replies not captured"): reset-password after too many wrong
 codes, and a code past its 10 minutes. The repository reads both by their text, and anything it
 doesn't recognise as the wrong-code message.
+
+## Sign-in with a device token, and sign-out with a body (spec 008)
+
+Captured on 2026-12-03 on the dev server with throwaway student #31
+(`specs/008-notifications/api-samples-2026-12-03.json`; spec 008 research R1 and the contract's §3).
+Masked like the files above: `login_device_token_200.json` has the same fake token, the same
+`expiration` (`2100-01-02T00:00:00Z`) and the same fake user as `login_success_200.json`, and the
+sign-out's `location` host is `https://dev.example`. None is provisional.
+
+| File | Source step | Request | Case |
+|---|---|---|---|
+| `login_device_token_200.json` | `login_device_token` | `POST /api/Auth/login` with `deviceToken` `devcheck-dummy-device-token-008` (a dummy, not a real push address) | 200, the same envelope as without the field: the server accepts `deviceToken` and answers nothing about it |
+| `logout_device_token_body_302.json` | `logout_device_token_body` | `POST /api/Auth/logout` with a session; the body was the JSON string `"devcheck-dummy-device-token-008"` | 302 to the website login, no body: the same as sign-out without a body, so a body does not change the answer |
