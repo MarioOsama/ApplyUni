@@ -84,6 +84,13 @@ class _FakeSettingsOpener implements AppSettingsOpener {
   bool canOpenResult = true;
   int opened = 0;
 
+  // Spec 008's notification helpers are not used by the upload flow.
+  @override
+  Future<bool> canAskNotificationsAgain() async => false;
+
+  @override
+  Future<void> openNotificationSettings() async {}
+
   @override
   Future<bool> canOpen() async => canOpenResult;
 
