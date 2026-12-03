@@ -46,7 +46,11 @@ enum AppSnackbarTone {
 /// With [actionLabel] and [onAction] ("View", "Retry", "Undo"; spec 006),
 /// the note ends with a text button at least 48 tall. A tap hides the note
 /// and calls [onAction] once.
-void showAppSnackbar(
+///
+/// Returns the note's controller, so a page can close its own note when it
+/// leaves (spec 008, N.13) without touching one another page showed. Most
+/// callers ignore it.
+ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showAppSnackbar(
   BuildContext context, {
   required String message,
   AppSnackbarTone tone = AppSnackbarTone.success,
@@ -54,22 +58,22 @@ void showAppSnackbar(
   String? actionLabel,
   VoidCallback? onAction,
 }) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      appSnackBar(
-        context,
-        message: message,
-        tone: tone,
-        icon: icon,
-        actionLabel: actionLabel,
-        onAction: onAction,
-      ),
-    );
+  final controller = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+  final shown = controller.showSnackBar(
+    appSnackBar(
+      context,
+      message: message,
+      tone: tone,
+      icon: icon,
+      actionLabel: actionLabel,
+      onAction: onAction,
+    ),
+  );
   if (defaultTargetPlatform != TargetPlatform.android) {
     // The future only reports the platform call; nothing waits for it.
     unawaited(SemanticsService.announce(message, Directionality.of(context)));
   }
+  return shown;
 }
 
 /// The snack bar [showAppSnackbar] shows. The messenger drives its

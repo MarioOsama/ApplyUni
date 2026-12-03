@@ -19,11 +19,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// placeholders; the rows stay if it fails. The offline view carries the
 /// "You're offline" bar above it, as N.12 draws.
 ///
+/// An unread row can be tapped: it turns read at once, and if the server
+/// refuses or the phone is offline it goes back and a note with Retry shows
+/// (N.13), once.
+///
 /// It reads the [NotificationsListCubit] the route provides, already
 /// opened. The rows are on White, the status views on Ghost, as the frames
 /// draw them; the rows run edge to edge, so the page is not an
 /// `AppScaffold`, whose body is inset.
-class NotificationsPage extends StatelessWidget {
+class NotificationsPage extends StatefulWidget {
   /// Creates the page.
   ///
   /// [onBack] is the bar's back; [onExplore] is N.4's button. [now] is the
@@ -45,54 +49,113 @@ class NotificationsPage extends StatelessWidget {
   final DateTime Function() now;
 
   @override
+  State<NotificationsPage> createState() => _NotificationsPageState();
+}
+
+class _NotificationsPageState extends State<NotificationsPage> {
+  // The N.13 note this page showed, while it is on screen. The note floats on
+  // the root messenger, so it would outlive the page with a Retry that does
+  // nothing; the page closes its own note, never another page's.
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _note;
+
+  @override
+  void dispose() {
+    _note?.close();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cubit = context.read<NotificationsListCubit>();
-    return BlocBuilder<NotificationsListCubit, NotificationsListState>(
-      builder: (context, state) {
-        final onRows =
-            state.view == NotificationsListView.content ||
-            state.view == NotificationsListView.loading;
-        return Scaffold(
-          backgroundColor: onRows ? AppColors.white : AppColors.ghost,
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AppAppBar.modal(
-                title: context.l10n.notificationsLabel,
-                onBack: onBack,
-              ),
-              if (state.view == NotificationsListView.offline)
-                Padding(
-                  padding: EdgeInsetsDirectional.only(
-                    start: AppSpacing.screenMargin,
-                    end: AppSpacing.screenMargin,
-                    top: AppSpacing.s12,
-                  ),
-                  child: AppBanner.offline(body: context.l10n.offlineBanner),
+    return BlocListener<NotificationsListCubit, NotificationsListState>(
+      // The note is one-shot: it shows when the cubit sets it, and the cubit
+      // clears it so a rebuild never shows it twice.
+      listenWhen: (previous, current) =>
+          previous.message != current.message &&
+          current.message is! NotificationsMessageNone,
+      listener: _showMessage,
+      child: BlocBuilder<NotificationsListCubit, NotificationsListState>(
+        builder: (context, state) {
+          final onRows =
+              state.view == NotificationsListView.content ||
+              state.view == NotificationsListView.loading;
+          return Scaffold(
+            backgroundColor: onRows ? AppColors.white : AppColors.ghost,
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppAppBar.modal(
+                  title: context.l10n.notificationsLabel,
+                  onBack: widget.onBack,
                 ),
-              Expanded(
-                // Keeps the last row clear of the home indicator; the bar
-                // above owns the top inset.
-                child: SafeArea(
-                  top: false,
-                  child: switch (state.view) {
-                    NotificationsListView.loading =>
-                      const SingleChildScrollView(
-                        physics: NeverScrollableScrollPhysics(),
-                        child: NotificationsSkeleton(),
-                      ),
-                    _ => RefreshIndicator(
-                      onRefresh: cubit.refresh,
-                      child: _body(state, cubit),
+                if (state.view == NotificationsListView.offline)
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      start: AppSpacing.screenMargin,
+                      end: AppSpacing.screenMargin,
+                      top: AppSpacing.s12,
                     ),
-                  },
+                    child: AppBanner.offline(body: context.l10n.offlineBanner),
+                  ),
+                Expanded(
+                  // Keeps the last row clear of the home indicator; the bar
+                  // above owns the top inset.
+                  child: SafeArea(
+                    top: false,
+                    child: switch (state.view) {
+                      NotificationsListView.loading =>
+                        const SingleChildScrollView(
+                          physics: NeverScrollableScrollPhysics(),
+                          child: NotificationsSkeleton(),
+                        ),
+                      _ => RefreshIndicator(
+                        onRefresh: cubit.refresh,
+                        child: _body(state, cubit),
+                      ),
+                    },
+                  ),
                 ),
-              ),
-            ],
-          ),
-        );
-      },
+              ],
+            ),
+          );
+        },
+      ),
     );
+  }
+
+  // N.13: the note with Retry. The cubit already rolled the row back; the
+  // note is cleared right away so it cannot show again.
+  void _showMessage(BuildContext context, NotificationsListState state) {
+    final cubit = context.read<NotificationsListCubit>();
+    final l10n = context.l10n;
+    final (text, id) = switch (state.message) {
+      NotificationsMarkReadFailed(:final id) => (
+        l10n.notificationsMarkReadFailed,
+        id,
+      ),
+      NotificationsMarkReadOffline(:final id) => (
+        l10n.notificationsMarkReadOffline,
+        id,
+      ),
+      NotificationsMessageNone() => (null, 0),
+    };
+    if (text == null) return;
+    final note = showAppSnackbar(
+      context,
+      message: text,
+      tone: AppSnackbarTone.failed,
+      actionLabel: l10n.notificationsMarkReadRetry,
+      onAction: () => unawaited(cubit.retry(id)),
+    );
+    _note = note;
+    // `closed` completes once the note is gone, however it went (timeout,
+    // Retry, another page's note), so only a note still showing is closed.
+    unawaited(
+      note.closed.then((_) {
+        if (_note == note) _note = null;
+      }),
+    );
+    cubit.messageShown();
   }
 
   Widget _body(NotificationsListState state, NotificationsListCubit cubit) =>
@@ -100,11 +163,13 @@ class NotificationsPage extends StatelessWidget {
         NotificationsListView.content => NotificationsList(
           newItems: state.newItems,
           earlierItems: state.earlierItems,
-          now: now,
+          readDuringVisit: state.readDuringVisit,
+          onTap: (id) => unawaited(cubit.tapRow(id)),
+          now: widget.now,
         ),
         _ => NotificationsStatusView(
           view: state.view,
-          onExplore: onExplore,
+          onExplore: widget.onExplore,
           onRetry: () => unawaited(cubit.open()),
         ),
       };

@@ -19,8 +19,13 @@ import 'package:flutter/widgets.dart';
 /// server sent them, in their own direction. A row's time is worked out from
 /// [now] each time the list is built; nothing ticks (research R4).
 ///
+/// A row is unread, and tappable, unless the server says it is read or it is
+/// in [readDuringVisit]: a row read in this visit keeps its place in its
+/// group with the read look (FR-011). A read row has no tap: it sends
+/// nothing (FR-010).
+///
 /// It always scrolls, even when the rows fit, so a pull to refresh reaches
-/// it. The rows are not tappable yet.
+/// it.
 class NotificationsList extends StatelessWidget {
   /// Creates the list from the two groups, which the cubit froze when the
   /// list loaded.
@@ -28,6 +33,8 @@ class NotificationsList extends StatelessWidget {
     required this.newItems,
     required this.earlierItems,
     required this.now,
+    this.readDuringVisit = const {},
+    this.onTap,
     super.key,
   });
 
@@ -39,6 +46,12 @@ class NotificationsList extends StatelessWidget {
 
   /// The current time, read once per build.
   final DateTime Function() now;
+
+  /// Ids of the rows read in this visit: they show the read look.
+  final Set<int> readDuringVisit;
+
+  /// The student tapped the unread row with this id; null for no taps.
+  final ValueChanged<int>? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +89,8 @@ class NotificationsList extends StatelessWidget {
     required bool first,
   }) {
     final sentAt = item.sentAt;
+    final unread = !item.isRead && !readDuringVisit.contains(item.id);
+    final onTap = this.onTap;
     return Column(
       key: ValueKey(item.id),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -86,7 +101,7 @@ class NotificationsList extends StatelessWidget {
           SizedBox(
             height: AppStrokes.hairline,
             child: ColoredBox(
-              color: item.isRead ? AppColors.line : AppColors.white,
+              color: unread ? AppColors.white : AppColors.line,
             ),
           ),
         AppNotificationRow(
@@ -102,7 +117,8 @@ class NotificationsList extends StatelessWidget {
                 ),
           icon: AppIcons.bell,
           tone: AppNotificationTone.plain,
-          unread: !item.isRead,
+          unread: unread,
+          onTap: unread && onTap != null ? () => onTap(item.id) : null,
         ),
       ],
     );

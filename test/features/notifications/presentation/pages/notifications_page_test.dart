@@ -1,7 +1,10 @@
 // The notifications list (N.2, N.4, N.10 – N.12; spec 008 US1, T027) against
 // the page test standard (tasks.md, PTS), over a mocked cubit whose state each
 // test scripts.
+import 'dart:async';
+
 import 'package:apply_uni_app/core/theme/app_icons.dart';
+import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/notifications/domain/entities/app_notification.dart';
@@ -85,6 +88,8 @@ void main() {
       (_) async {},
     );
     when(() => cubit.refresh()).thenAnswer((_) async {});
+    when(() => cubit.tapRow(any())).thenAnswer((_) async {});
+    when(() => cubit.retry(any())).thenAnswer((_) async {});
     backed = 0;
     explored = 0;
   });
@@ -97,12 +102,9 @@ void main() {
     double textScale = 1,
     bool settle = true,
     DateTime Function()? now,
+    Stream<NotificationsListState> later = const Stream.empty(),
   }) {
-    whenListen(
-      cubit,
-      const Stream<NotificationsListState>.empty(),
-      initialState: state,
-    );
+    whenListen(cubit, later, initialState: state);
     return tester.pumpApp(
       BlocProvider<NotificationsListCubit>.value(
         value: cubit,
@@ -158,11 +160,11 @@ void main() {
         expect(shown[1].time, l10n.notificationsTimeHours(3));
         expect(shown[2].time, code == 'ar' ? '12 أكتوبر' : '12 Oct');
         expect(shown[3].time, isEmpty);
-        // One bell icon in the info tone, and not tappable yet (T032).
+        // One bell icon in the info tone; only unread rows are tappable.
         for (final row in shown) {
           expect(row.icon, AppIcons.bell);
           expect(row.tone, AppNotificationTone.plain);
-          expect(row.onTap, isNull);
+          expect(row.onTap == null, !row.unread);
           expect(row.highlighted, isFalse);
         }
         // New above Earlier, top to bottom.
@@ -463,5 +465,284 @@ void main() {
         verify(() => cubit.open()).called(1);
       });
     }
+  });
+
+  group('US2: marking a row read', () {
+    testWidgets('an unread row asks the cubit; a read row is not tappable', (
+      tester,
+    ) async {
+      await pumpPage(tester, _content());
+
+      await tester.tap(find.text('Title 2'));
+      await tester.tap(find.text('Title 3'));
+
+      verify(() => cubit.tapRow(2)).called(1);
+      verifyNever(() => cubit.tapRow(3));
+    });
+
+    testWidgets('a row read this visit shows the read look and cannot be '
+        'tapped again', (tester) async {
+      final controller = StreamController<NotificationsListState>();
+      addTearDown(controller.close);
+      await pumpPage(tester, _content(), later: controller.stream);
+      expect(rows(tester).first.unread, isTrue);
+
+      controller.add(_content().copyWith(readDuringVisit: {1}));
+      await tester.pumpAndSettle();
+
+      final shown = rows(tester);
+      expect(shown.map((r) => r.unread), [false, true, false, false]);
+      expect(shown.first.onTap, isNull);
+      // It stays where it was: first in New.
+      expect(shown.map((r) => r.title).first, 'Title 1');
+      expect(find.text(_en.notificationsGroupNew), findsOneWidget);
+      await tester.tap(find.text('Title 1'));
+      verifyNever(() => cubit.tapRow(any()));
+    });
+
+    testWidgets('the read look needs no extra semantics: no "Unread" on it', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpPage(tester, _content().copyWith(readDuringVisit: {1, 2}));
+
+      expect(
+        find.bySemanticsLabel(RegExp(_en.notificationUnreadLabel)),
+        findsNothing,
+      );
+      handle.dispose();
+    });
+  });
+
+  group('N.13: mark as read refused', () {
+    Future<StreamController<NotificationsListState>> pumpWithMessage(
+      WidgetTester tester,
+      NotificationsMessage message, {
+      Locale locale = const Locale('en'),
+      Size size = ComponentLayout.designSize,
+      double textScale = 1,
+      NotificationsListState? base,
+    }) async {
+      final controller = StreamController<NotificationsListState>();
+      addTearDown(controller.close);
+      final content = base ?? _content();
+      await pumpPage(
+        tester,
+        content,
+        locale: locale,
+        size: size,
+        textScale: textScale,
+        later: controller.stream,
+      );
+      controller.add(content.copyWith(message: message));
+      await tester.pumpAndSettle();
+      return controller;
+    }
+
+    for (final locale in ComponentLayout.locales) {
+      final code = locale.languageCode;
+      final l10n = l10nOf(locale);
+      final variants = <String, (NotificationsMessage, String)>{
+        'refused': (
+          const NotificationsMessage.markReadFailed(1),
+          l10n.notificationsMarkReadFailed,
+        ),
+        'offline': (
+          const NotificationsMessage.markReadOffline(1),
+          l10n.notificationsMarkReadOffline,
+        ),
+      };
+      for (final MapEntry(key: name, value: (message, text))
+          in variants.entries) {
+        testWidgets('$name: the note with Retry, at 360 x 640 @1.3 in $code', (
+          tester,
+        ) async {
+          await pumpWithMessage(
+            tester,
+            message,
+            locale: locale,
+            size: ComponentLayout.smallSize,
+            textScale: ComponentLayout.largeTextScale,
+          );
+
+          expect(find.text(text), findsOneWidget);
+          expect(find.text(l10n.notificationsMarkReadRetry), findsOneWidget);
+          expectNoOverflow(tester);
+          final retry = tester.getSize(
+            find.widgetWithText(TextButton, l10n.notificationsMarkReadRetry),
+          );
+          expect(retry.height, greaterThanOrEqualTo(AppSizes.minTapTarget));
+          expect(retry.width, greaterThanOrEqualTo(AppSizes.minTapTarget));
+        });
+      }
+
+      testWidgets('Retry asks the cubit to send the same row again in $code', (
+        tester,
+      ) async {
+        await pumpWithMessage(
+          tester,
+          const NotificationsMessage.markReadFailed(2),
+          locale: locale,
+        );
+
+        await tester.tap(find.text(l10n.notificationsMarkReadRetry));
+        await tester.pumpAndSettle();
+
+        verify(() => cubit.retry(2)).called(1);
+        expect(find.text(l10n.notificationsMarkReadFailed), findsNothing);
+      });
+    }
+
+    testWidgets('the message is consumed once and shown once', (tester) async {
+      final controller = await pumpWithMessage(
+        tester,
+        const NotificationsMessage.markReadOffline(1),
+      );
+      verify(() => cubit.messageShown()).called(1);
+
+      // The cubit clears it; the page rebuilds and shows nothing new.
+      controller.add(_content());
+      await tester.pump();
+      controller.add(_content().copyWith(readDuringVisit: {1}));
+      await tester.pump();
+
+      expect(find.text(_en.notificationsMarkReadOffline), findsOneWidget);
+      verifyNever(() => cubit.messageShown());
+    });
+
+    testWidgets('a state that carries no message shows no note', (
+      tester,
+    ) async {
+      await pumpPage(tester, _content());
+
+      expect(find.text(_en.notificationsMarkReadFailed), findsNothing);
+      expect(find.text(_en.notificationsMarkReadOffline), findsNothing);
+      verifyNever(() => cubit.messageShown());
+    });
+
+    testWidgets('a new refusal after the first was consumed shows again', (
+      tester,
+    ) async {
+      final controller = await pumpWithMessage(
+        tester,
+        const NotificationsMessage.markReadFailed(1),
+      );
+      controller.add(_content());
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.text(_en.notificationsMarkReadFailed), findsNothing);
+
+      controller.add(
+        _content().copyWith(
+          message: const NotificationsMessage.markReadFailed(1),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(_en.notificationsMarkReadFailed), findsOneWidget);
+    });
+    group('leaving the page', () {
+      // The page sits in a host that can drop it, as a pop, a sign-out or a
+      // replaced route does.
+      Future<ValueNotifier<bool>> pumpDroppable(
+        WidgetTester tester,
+        StreamController<NotificationsListState> controller,
+      ) async {
+        final present = ValueNotifier<bool>(true);
+        addTearDown(present.dispose);
+        whenListen(cubit, controller.stream, initialState: _content());
+        // A scaffold stays under the page, as the next screen's does: with
+        // none left the messenger would clear every note on its own.
+        await tester.pumpApp(
+          Scaffold(
+            body: ValueListenableBuilder<bool>(
+              valueListenable: present,
+              builder: (context, here, _) => here
+                  ? BlocProvider<NotificationsListCubit>.value(
+                      value: cubit,
+                      child: NotificationsPage(
+                        onBack: () {},
+                        onExplore: () {},
+                        now: () => _now,
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ),
+        );
+        return present;
+      }
+
+      testWidgets('the note this page showed is gone with it', (tester) async {
+        final controller = StreamController<NotificationsListState>();
+        addTearDown(controller.close);
+        final present = await pumpDroppable(tester, controller);
+        controller.add(
+          _content().copyWith(
+            message: const NotificationsMessage.markReadFailed(1),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(_en.notificationsMarkReadFailed), findsOneWidget);
+
+        present.value = false;
+        await tester.pumpAndSettle();
+
+        expect(find.text(_en.notificationsMarkReadFailed), findsNothing);
+        expect(find.text(_en.notificationsMarkReadRetry), findsNothing);
+      });
+
+      testWidgets('a note another page showed is left alone', (tester) async {
+        final controller = StreamController<NotificationsListState>();
+        addTearDown(controller.close);
+        final present = await pumpDroppable(tester, controller);
+        controller.add(
+          _content().copyWith(
+            message: const NotificationsMessage.markReadFailed(1),
+          ),
+        );
+        await tester.pumpAndSettle();
+        // Another screen's note replaces ours on the root messenger.
+        final context = tester.element(find.byType(NotificationsPage));
+        showAppSnackbar(context, message: 'Elsewhere');
+        await tester.pumpAndSettle();
+        expect(find.text('Elsewhere'), findsOneWidget);
+
+        present.value = false;
+        await tester.pumpAndSettle();
+
+        expect(find.text('Elsewhere'), findsOneWidget);
+      });
+
+      testWidgets('leaving with no note showing is quiet', (tester) async {
+        final controller = StreamController<NotificationsListState>();
+        addTearDown(controller.close);
+        final present = await pumpDroppable(tester, controller);
+
+        present.value = false;
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('leaving after the note timed out is quiet', (tester) async {
+        final controller = StreamController<NotificationsListState>();
+        addTearDown(controller.close);
+        final present = await pumpDroppable(tester, controller);
+        controller.add(
+          _content().copyWith(
+            message: const NotificationsMessage.markReadFailed(1),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+
+        present.value = false;
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+      });
+    });
   });
 }
