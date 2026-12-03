@@ -49,6 +49,7 @@ class AppAppBar extends StatelessWidget {
     this.bottom,
     super.key,
   }) : unreadCount = null,
+       maxCount = AppBarLarge.defaultMaxCount,
        onBack = null,
        trailing = null,
        close = false,
@@ -67,7 +68,8 @@ class AppAppBar extends StatelessWidget {
   /// when [onBell] is given.
   ///
   /// The bell's badge shows [unreadCount] when it is above zero, printed
-  /// "99+" above 99; screen readers still hear the real count.
+  /// "{maxCount}+" above [maxCount] (99 by default); screen readers still
+  /// hear the real count.
   ///
   /// With [actionLabel] the header ends with a text action instead (the
   /// Saved tab's "Cancel" while picking programmes to compare, spec 006
@@ -77,6 +79,7 @@ class AppAppBar extends StatelessWidget {
     this.subtitle,
     this.onBell,
     this.unreadCount,
+    this.maxCount = AppBarLarge.defaultMaxCount,
     this.actionLabel,
     this.onAction,
     super.key,
@@ -123,6 +126,7 @@ class AppAppBar extends StatelessWidget {
        onBell = null,
        hasUnread = false,
        unreadCount = null,
+       maxCount = AppBarLarge.defaultMaxCount,
        close = false,
        actionLabel = null,
        onAction = null,
@@ -155,6 +159,7 @@ class AppAppBar extends StatelessWidget {
        onBell = null,
        hasUnread = false,
        unreadCount = null,
+       maxCount = AppBarLarge.defaultMaxCount,
        photo = null,
        photoLabel = null,
        onShare = null,
@@ -185,6 +190,7 @@ class AppAppBar extends StatelessWidget {
        onBell = null,
        hasUnread = false,
        unreadCount = null,
+       maxCount = AppBarLarge.defaultMaxCount,
        trailing = null,
        close = false,
        actionLabel = null,
@@ -220,6 +226,10 @@ class AppAppBar extends StatelessWidget {
 
   /// The unread count on [AppAppBar.large]'s bell, or null for none.
   final int? unreadCount;
+
+  /// The largest count [AppAppBar.large]'s badge prints; above it, it
+  /// prints "{maxCount}+". Defaults to 99.
+  final int maxCount;
 
   /// Called by the back (or close) control. Null disables it.
   final VoidCallback? onBack;
@@ -285,6 +295,7 @@ class AppAppBar extends StatelessWidget {
         subtitle: subtitle,
         onBell: onBell,
         unreadCount: unreadCount,
+        maxCount: maxCount,
         actionLabel: actionLabel,
         onAction: onAction,
       ),

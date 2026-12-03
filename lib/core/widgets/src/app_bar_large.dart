@@ -17,14 +17,15 @@ class AppBarLarge extends StatelessWidget {
     this.subtitle,
     this.onBell,
     this.unreadCount,
+    this.maxCount = defaultMaxCount,
     this.actionLabel,
     this.onAction,
     super.key,
   });
 
-  /// The largest count the badge prints; above it, it prints "99+" (Maro,
+  /// The default for [maxCount]: above 99 the badge prints "99+" (Maro,
   /// 2026-10-26). The badge has room for three characters at most.
-  static const int maxShownCount = 99;
+  static const int defaultMaxCount = 99;
 
   /// See `AppAppBar.title`.
   final String title;
@@ -38,6 +39,9 @@ class AppBarLarge extends StatelessWidget {
 
   /// See `AppAppBar.unreadCount`.
   final int? unreadCount;
+
+  /// See `AppAppBar.maxCount`.
+  final int maxCount;
 
   /// See `AppAppBar.actionLabel`.
   final String? actionLabel;
@@ -86,7 +90,7 @@ class AppBarLarge extends StatelessWidget {
     }
     // `int.toString()` keeps Western digits in Arabic too, as the l10n
     // label does.
-    final shown = count > maxShownCount ? '$maxShownCount+' : '$count';
+    final shown = count > maxCount ? '$maxCount+' : '$count';
     return NavBellButton(
       // The real count, even when the badge is capped.
       semanticLabel: l10n.notificationsUnreadCount(count),

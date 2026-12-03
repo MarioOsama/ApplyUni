@@ -38,6 +38,46 @@ class NotificationsSection extends StatelessWidget {
                 ),
               ),
         GallerySpecimen(
+          label: 'plain, unread, highlighted (N.3)',
+          child: AppNotificationRow(
+            title: 'Document needed',
+            body: 'Please upload a clear copy of your passport.',
+            time: '3h',
+            icon: AppIcons.bell,
+            tone: AppNotificationTone.plain,
+            unread: true,
+            highlighted: true,
+            onTap: () {},
+          ),
+        ),
+        GallerySpecimen(
+          label: 'plain, read, highlighted (N.3)',
+          child: AppNotificationRow(
+            title: 'Document needed',
+            body: 'Please upload a clear copy of your passport.',
+            time: '3h',
+            icon: AppIcons.bell,
+            tone: AppNotificationTone.plain,
+            unread: false,
+            highlighted: true,
+            onTap: () {},
+          ),
+        ),
+        GallerySpecimen(
+          label: 'push banner (N.8)',
+          child: _still(
+            title: 'Document needed',
+            body: 'Please upload a clear copy of your passport’s photo page.',
+          ),
+        ),
+        GallerySpecimen(
+          label: 'push banner, long title and body',
+          child: _still(
+            title: GallerySamples.longEnglishLabel,
+            body: GallerySamples.longArabicLabel,
+          ),
+        ),
+        GallerySpecimen(
           label: 'long title and body',
           child: AppNotificationRow(
             title: GallerySamples.longEnglishLabel,
@@ -51,6 +91,21 @@ class NotificationsSection extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  /// A banner that ignores touches: a swipe up would dismiss it (and the
+  /// gallery has no host to remove it), and it would also swallow the drag
+  /// that scrolls the list. Tap and swipe are covered by its tests.
+  static Widget _still({required String title, required String body}) {
+    return IgnorePointer(
+      child: AppPushBanner(
+        title: title,
+        body: body,
+        semanticLabel: 'New notification: $title',
+        onTap: () {},
+        onDismissed: () {},
+      ),
     );
   }
 }
