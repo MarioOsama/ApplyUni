@@ -438,19 +438,22 @@ N.4; offline → N.12 (QS 6, QS 8).
 **Independent Test**: tap an unread row → read look + badge −1; refused / offline → rollback +
 message + Retry (QS 7, QS 8).
 
-- [ ] T030 [P] [US2] `lib/features/notifications/domain/usecases/mark_notification_read_usecase.dart`:
+- [X] T030 [P] [US2] `lib/features/notifications/domain/usecases/mark_notification_read_usecase.dart`:
   `store.markReadOptimistic(id)` → repository → `confirmRead` or `rollbackRead`; returns the
   `Failure`. Test: `test/features/notifications/domain/usecases/mark_notification_read_usecase_test.dart`.
+  *Notes (implement)*: `MarkNotificationReadUseCase(feed:, repository:)` with `MarkNotificationReadParams(id)`: `feed.markReadOptimistic(id)`, then `repository.markRead(id)`, then `confirmRead(id)` on `Right` or `rollbackRead(id)` on `Left`; it returns the repository's result untouched (the `Failure` is worded by the cubit). Registered as a lazy singleton in `notifications_dependencies.dart` and passed to the cubit factory (`markNotificationRead:`); the DI test checks it is one instance. The dev preview host and the catalogue audit build the cubit with it too (over `NotificationsPreviewRepository`, whose mark is always accepted). 7 use-case tests (params equality, order of calls, success, five failure kinds with a rollback and no confirm).
 
-- [ ] T031 [US2] Cubit (DM §3): `tapRow(id)` — unread only (FR-010: a read row sends nothing);
+- [X] T031 [US2] Cubit (DM §3): `tapRow(id)` — unread only (FR-010: a read row sends nothing);
   one request per id at a time (a second tap does nothing, R3); `readDuringVisit` keeps the row in
   place (FR-011); `message: markReadFailed(id)` or `markReadOffline(id)` (`NetworkFailure`) on
   rollback; `retry(id)`. Extend `notifications_list_cubit_test.dart` (ok, 400, 500, offline, retry,
   double tap, read row).
+  *Notes (implement)*: state gains `readDuringVisit` (`Set<int>`) and `message` (freezed union `NotificationsMessage`: `none`, `markReadFailed(id)`, `markReadOffline(id)`); `toString` prints counts and the message type only. `tapRow(id)`: only a row in `newItems` that is unread, not in `readDuringVisit` and not in `_sending` sends; the read look is emitted before the request; failure rolls the id out of `readDuringVisit` and sets `message` (`NetworkFailure` offline; 401 none; everything else, timeout included, failed; no message when the view is no longer content). `retry(id)` is `tapRow(id)`. `messageShown()` clears the message (no emit when already none); a new tap also clears it. Regroup rule: a pull or open regroups everything (the spec's "until the list next loads"), keeping the read look only for ids still being sent; a list loaded elsewhere (push, resume) regroups the others but rows in `readDuringVisit` that were in New stay in New, newest first (`newestFirst` added to `notification_order.dart`), and a read id the new list no longer holds is dropped. `_show` keeps `message` across a regroup. Tests: 25 new in `notifications_list_cubit_test.dart` (ok, 400, 500, timeout, unknown, offline, 401, retry, double tap, read row, unknown id, two rows at once, close, empty after pull, pull regroup, push keeps New, dropped id, in-flight through pull and push, message kept, Retry after close does nothing). `tapRow` and `messageShown` return at once on a closed cubit, because N.13 floats on the root messenger and its Retry can outlive the page plus 3 for `newestFirst`.
 
-- [ ] T032 [US2] Page: rows tappable when unread; N.13 via `AppSnackbar` with "Retry" (offline
+- [X] T032 [US2] Page: rows tappable when unread; N.13 via `AppSnackbar` with "Retry" (offline
   wording when offline); the message is consumed once. Extend `notifications_page_test.dart` (PTS:
   N.13 in EN/AR at 1.3).
+  *Notes (implement)*: `NotificationsList` takes `readDuringVisit` and `onTap`; a row is unread (and tappable) unless the server says read or it is in `readDuringVisit`; hairline colour follows the same look. `NotificationsPage` wraps the builder in a `BlocListener` (`listenWhen`: message changed and not `none`) that calls `showAppSnackbar` (tone `failed`, the raspberry alert icon of N.13, `notificationsMarkReadFailed` or `notificationsMarkReadOffline`, action `notificationsMarkReadRetry` calling `cubit.retry(id)`) and then `cubit.messageShown()`. 12 new page tests: tap sends unread only, read look and no second tap, no "Unread" label on it, N.13 in EN and AR at 360 x 640 @1.3 for refused and offline (no overflow, Retry at least 48), Retry, consumed once, shown again for a new refusal. The old "rows not tappable" assertion now reads "tappable only when unread". N.13 must not outlive the page: `showAppSnackbar` now returns its `ScaffoldFeatureController` (backwards compatible; other callers ignore it), the page is a `StatefulWidget` that keeps the controller of the note it showed and closes it in `dispose` (cleared when the note's `closed` completes, so another page's note is never closed). 4 more page tests (note gone on leaving, another page's note left alone, quiet with no note and after a timeout).
 
 **Checkpoint**: US1 + US2 = a usable in-app list.
 
