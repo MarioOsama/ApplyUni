@@ -4,13 +4,17 @@ import 'dart:io';
 import 'package:apply_uni_app/app/dev/notifications/notifications_preview_entry.dart';
 import 'package:apply_uni_app/app/dev/notifications/notifications_preview_fixture.dart';
 import 'package:apply_uni_app/app/dev/notifications/notifications_preview_repository.dart';
+import 'package:apply_uni_app/app/dev/notifications/notifications_push_banner_preview.dart';
 import 'package:apply_uni_app/app/dev/notifications_preview_page.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/core/l10n/app_language.dart';
+import 'package:apply_uni_app/core/widgets/app_push_banner.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/notifications/domain/repositories/notifications_repository.dart';
 import 'package:apply_uni_app/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:apply_uni_app/features/notifications/presentation/widgets/notifications_skeleton.dart';
+import 'package:apply_uni_app/features/notifications/presentation/widgets/pre_prompt_sheet.dart';
+import 'package:apply_uni_app/features/notifications/presentation/widgets/push_banner_host.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,12 +37,14 @@ void main() {
   final expected = <String, Finder Function(AppLocalizations)>{
     'N.2 Notifications list': (l) => find.text(l.notificationsGroupNew),
     'N.4 Notifications empty': (l) => find.text(l.notificationsEmptyTitle),
+    'N.7 Notifications turned off': (l) => find.text(l.notificationsOffTitle),
     'N.10 Notifications loading': (_) => find.byType(NotificationsSkeleton),
     'N.11 Notifications error': (l) => find.text(l.catalogueErrorTitle),
     'N.11 Error, then Try again works': (l) => find.text(l.catalogueErrorTitle),
     'N.12 Notifications offline': (l) => find.text(l.notificationsOfflineTitle),
     'N.12 Offline, then Try again works': (l) =>
         find.text(l.notificationsOfflineTitle),
+    'N.13 Mark as read fails': (l) => find.text(l.notificationsGroupNew),
   };
 
   Future<void> open(
@@ -105,7 +111,15 @@ void main() {
       ]);
       final titles = expected.keys.toList();
       expect(titles.toSet(), hasLength(titles.length));
-      for (final frame in ['N.2 ', 'N.4 ', 'N.10 ', 'N.11 ', 'N.12 ']) {
+      for (final frame in [
+        'N.2 ',
+        'N.4 ',
+        'N.7 ',
+        'N.10 ',
+        'N.11 ',
+        'N.12 ',
+        'N.13 ',
+      ]) {
         expect(titles.any((t) => t.startsWith(frame)), isTrue, reason: frame);
       }
     });
@@ -199,6 +213,88 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(l10n.notificationsGroupNew), findsOneWidget);
       expect(find.text(l10n.offlineBanner), findsNothing);
+    });
+
+    testWidgets('N.7: the banner shows above the list, and Turn on hides '
+        'it', (tester) async {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      await open(tester, AppLanguage.en);
+      await openEntry(tester, entryOf('N.7 Notifications turned off'));
+      expect(find.text(l10n.notificationsOffTitle), findsOneWidget);
+      expect(find.text(l10n.notificationsGroupNew), findsOneWidget);
+
+      await tester.tap(find.text(l10n.notificationsOffAction));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.notificationsOffTitle), findsNothing);
+    });
+
+    testWidgets('N.13: the first mark is refused with a note and Retry, and '
+        'Retry marks it', (tester) async {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      await open(tester, AppLanguage.en);
+      await openEntry(tester, entryOf('N.13 Mark as read fails'));
+
+      await tester.tap(find.text('Document needed'));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.notificationsMarkReadFailed), findsOneWidget);
+
+      await tester.tap(find.text(l10n.notificationsMarkReadRetry));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.notificationsMarkReadFailed), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final language in AppLanguage.values) {
+      testWidgets('${language.name}: N.6 opens the sheet over the page and '
+          'its buttons close it', (tester) async {
+        final l10n = lookupAppLocalizations(Locale(language.name));
+        await open(tester, language, textScale: 1.3);
+        final row = previewRow('N.6 Notifications pre-prompt');
+        await tester.ensureVisible(row);
+        await tester.pumpAndSettle();
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(PrePromptSheet), findsOneWidget);
+        expect(find.text(l10n.notificationsPromptTitle), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tester.ensureVisible(find.text(l10n.notificationsPromptLater));
+        await tester.tap(find.text(l10n.notificationsPromptLater));
+        await tester.pumpAndSettle();
+        expect(find.byType(PrePromptSheet), findsNothing);
+        expect(find.byType(NotificationsPreviewPage), findsOneWidget);
+      });
+    }
+
+    testWidgets('N.8: a push shows the banner, a tap closes it, and the '
+        'Arabic one fits at 1.3', (tester) async {
+      await open(tester, AppLanguage.ar, textScale: 1.3);
+      final row = previewRow('N.8 Push banner');
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationsPushBannerPreview), findsOneWidget);
+      expect(find.byType(AppPushBanner), findsNothing);
+
+      await tester.tap(find.text('Send a long Arabic push'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppPushBanner), findsOneWidget);
+      expect(find.text('مستند مطلوب'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byType(AppPushBanner));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppPushBanner), findsNothing);
+
+      // One that nobody touches goes by itself after its few seconds.
+      await tester.tap(find.text('Send a push'));
+      await tester.pump();
+      expect(find.byType(AppPushBanner), findsOneWidget);
+      await tester.pump(PushBannerHost.visibleFor);
+      await tester.pumpAndSettle();
+      expect(find.byType(AppPushBanner), findsNothing);
     });
 
     testWidgets('N.4: Back to Explore closes the entry', (tester) async {

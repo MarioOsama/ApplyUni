@@ -45,6 +45,9 @@ class PreferencesServiceImpl implements PreferencesService {
   /// Key under which the "push address in use" flag is stored (spec 008).
   static const String pushAddressInUseKey = 'notifications.addressInUse';
 
+  /// Key under which the "push cancel owed" flag is stored (spec 008).
+  static const String pushCancelOwedKey = 'notifications.cancelOwed';
+
   final SharedPreferences _prefs;
 
   // Values are read with `get` and type-checked because the typed getters
@@ -148,6 +151,10 @@ class PreferencesServiceImpl implements PreferencesService {
       _write(() => _prefs.setBool(notificationsPrePromptShownKey, true));
 
   @override
+  Future<void> clearNotificationsPrePromptShown() =>
+      _write(() => _prefs.remove(notificationsPrePromptShownKey));
+
+  @override
   Future<bool> isNotificationsAskedBefore() async {
     final value = _prefs.get(notificationsAskedBeforeKey);
     return value is bool && value;
@@ -166,6 +173,16 @@ class PreferencesServiceImpl implements PreferencesService {
   @override
   Future<void> setPushAddressInUse({required bool value}) =>
       _write(() => _prefs.setBool(pushAddressInUseKey, value));
+
+  @override
+  Future<bool> isPushCancelOwed() async {
+    final value = _prefs.get(pushCancelOwedKey);
+    return value is bool && value;
+  }
+
+  @override
+  Future<void> setPushCancelOwed({required bool value}) =>
+      _write(() => _prefs.setBool(pushCancelOwedKey, value));
 
   // The plugin reports some failures by returning `false` rather than
   // throwing; both mean the value was not persisted.

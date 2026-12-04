@@ -4,6 +4,7 @@ import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/features/notifications/domain/entities/app_notification.dart';
 import 'package:apply_uni_app/features/notifications/domain/entities/notifications_snapshot.dart';
+import 'package:apply_uni_app/features/notifications/domain/usecases/clear_delivered_notifications_usecase.dart';
 import 'package:apply_uni_app/features/notifications/domain/usecases/load_notifications_usecase.dart';
 import 'package:apply_uni_app/features/notifications/domain/usecases/mark_notification_read_usecase.dart';
 import 'package:apply_uni_app/features/notifications/domain/usecases/watch_notifications_usecase.dart';
@@ -18,6 +19,8 @@ class _MockLoad extends Mock implements LoadNotificationsUseCase {}
 class _MockWatch extends Mock implements WatchNotificationsUseCase {}
 
 class _MockMark extends Mock implements MarkNotificationReadUseCase {}
+
+class _MockClear extends Mock implements ClearDeliveredNotificationsUseCase {}
 
 AppNotification _n(int id, {bool read = false, int minute = 0}) =>
     AppNotification(
@@ -40,7 +43,9 @@ void main() {
   late _MockLoad load;
   late _MockWatch watch;
   late _MockMark mark;
+  late _MockClear clear;
   late StreamController<NotificationsSnapshot> changes;
+  late StreamController<int?> requests;
 
   setUpAll(() {
     registerFallbackValue(const LoadNotificationsParams());
@@ -51,16 +56,26 @@ void main() {
     load = _MockLoad();
     watch = _MockWatch();
     mark = _MockMark();
+    clear = _MockClear();
+    when(
+      () => clear(const NoParams()),
+    ).thenAnswer((_) async => const Right(unit));
     changes = StreamController<NotificationsSnapshot>.broadcast();
+    requests = StreamController<int?>.broadcast();
     when(() => watch(const NoParams())).thenAnswer((_) => changes.stream);
   });
 
-  tearDown(() => changes.close());
+  tearDown(() async {
+    await changes.close();
+    await requests.close();
+  });
 
   NotificationsListCubit build() => NotificationsListCubit(
     loadNotifications: load,
     watchNotifications: watch,
     markNotificationRead: mark,
+    clearDeliveredNotifications: clear,
+    highlightRequests: requests.stream,
   );
 
   void answer(Either<Failure, NotificationsSnapshot> result) => when(
@@ -71,6 +86,62 @@ void main() {
       when(() => mark(any())).thenAnswer((_) async => result);
 
   group('open', () {
+    test('clears the notification area once per open (FR-007a), also when '
+        'the list fails to load', () async {
+      answer(const Left(Failure.timeout()));
+      final cubit = build();
+      addTearDown(cubit.close);
+
+      await cubit.open();
+      verify(() => clear(const NoParams())).called(1);
+
+      // Try again is `open` too.
+      answer(Right(_snap([_n(1)])));
+      await cubit.open();
+      verify(() => clear(const NoParams())).called(1);
+    });
+
+    test('the pull and a list loaded elsewhere do not clear it', () async {
+      answer(Right(_snap([_n(1)])));
+      final cubit = build();
+      addTearDown(cubit.close);
+      await cubit.open();
+      clearInteractions(clear);
+
+      await cubit.refresh();
+      changes.add(_snap([_n(1), _n(2, minute: 4)], loadedMinute: 5));
+      await Future<void>.delayed(Duration.zero);
+
+      verifyNever(() => clear(const NoParams()));
+    });
+
+    test(
+      'never blocks the load: a clear that hangs does not delay it',
+      () async {
+        when(() => clear(const NoParams())).thenAnswer(
+          (_) => Completer<Either<Failure, Unit>>().future,
+        );
+        answer(Right(_snap([_n(1)])));
+        final cubit = build();
+        addTearDown(cubit.close);
+
+        await cubit.open();
+
+        expect(cubit.state.view, NotificationsListView.content);
+      },
+    );
+
+    test('never fails the load: a clear that throws is swallowed', () async {
+      when(() => clear(const NoParams())).thenThrow(StateError('plugin'));
+      answer(Right(_snap([_n(1)])));
+      final cubit = build();
+      addTearDown(cubit.close);
+
+      await cubit.open();
+
+      expect(cubit.state.view, NotificationsListView.content);
+    });
+
     blocTest<NotificationsListCubit, NotificationsListState>(
       'asks the server (forced) and groups unread and read, newest first',
       setUp: () => answer(
@@ -788,6 +859,315 @@ void main() {
 
       expect(cubit.state.view, NotificationsListView.content);
       expect(cubit.state.failure, isNull);
+    });
+  });
+
+  group('highlight (US6, FR-025, FR-026a)', () {
+    // The id 2 is unread, 3 is read, 9 is not in the list.
+    final first = _snap([_n(1, minute: 5), _n(2), _n(3, read: true)]);
+
+    test('a row in the loaded list is outlined and marked read, with one '
+        'load and one mark', () async {
+      answer(Right(first));
+      markAnswers(const Right(unit));
+      final cubit = build();
+      addTearDown(cubit.close);
+
+      await cubit.open(highlight: 2);
+
+      expect(cubit.state.highlightId, 2);
+      expect(cubit.state.readDuringVisit, {2});
+      // It keeps its place in New, with the read look, as any row read in
+      // a visit (FR-011).
+      expect(cubit.state.newItems.map((n) => n.id), [1, 2]);
+      verify(() => load(const LoadNotificationsParams(force: true))).called(1);
+      verify(() => mark(const MarkNotificationReadParams(2))).called(1);
+    });
+
+    test('a row that is already read is outlined and sends nothing', () async {
+      answer(Right(first));
+      final cubit = build();
+      addTearDown(cubit.close);
+
+      await cubit.open(highlight: 3);
+
+      expect(cubit.state.highlightId, 3);
+      expect(cubit.state.readDuringVisit, isEmpty);
+      verifyNever(() => mark(any()));
+    });
+
+    test('a row missing from the first load is looked for after one forced '
+        'reload, then outlined and marked', () async {
+      final answers = [
+        Right<Failure, NotificationsSnapshot>(
+          _snap([_n(1, minute: 5)], loadedMinute: 1),
+        ),
+        Right<Failure, NotificationsSnapshot>(
+          _snap([_n(1, minute: 5), _n(9, minute: 8)], loadedMinute: 2),
+        ),
+      ];
+      when(() => load(any())).thenAnswer((_) async => answers.removeAt(0));
+      markAnswers(const Right(unit));
+      final cubit = build();
+      addTearDown(cubit.close);
+
+      await cubit.open(highlight: 9);
+
+      expect(cubit.state.highlightId, 9);
+      expect(cubit.state.readDuringVisit, {9});
+      expect(cubit.state.newItems.map((n) => n.id), [9, 1]);
+      verify(() => load(const LoadNotificationsParams(force: true))).called(2);
+      verify(() => mark(const MarkNotificationReadParams(9))).called(1);
+    });
+
+    test('a row that is never found changes nothing and sends no request '
+        '(FR-026a)', () async {
+      answer(Right(first));
+      final cubit = build();
+      addTearDown(cubit.close);
+
+      await cubit.open(highlight: 9);
+
+      expect(cubit.state.highlightId, isNull);
+      expect(cubit.state.readDuringVisit, isEmpty);
+      expect(cubit.state.view, NotificationsListView.content);
+      // The first load and exactly one reload.
+      verify(() => load(const LoadNotificationsParams(force: true))).called(2);
+      verifyNever(() => mark(any()));
+    });
+
+    test('an empty list is looked at twice too, and shows N.4', () async {
+      answer(Right(_snap(const [])));
+      final cubit = build();
+      addTearDown(cubit.close);
+
+      await cubit.open(highlight: 9);
+
+      expect(cubit.state.view, NotificationsListView.empty);
+      expect(cubit.state.highlightId, isNull);
+      verify(() => load(any())).called(2);
+      verifyNever(() => mark(any()));
+    });
+
+    test(
+      'a reload that fails keeps the first list and outlines nothing',
+      () async {
+        final answers = [
+          Right<Failure, NotificationsSnapshot>(first),
+          const Left<Failure, NotificationsSnapshot>(Failure.network()),
+        ];
+        when(() => load(any())).thenAnswer((_) async => answers.removeAt(0));
+        final cubit = build();
+        addTearDown(cubit.close);
+
+        await cubit.open(highlight: 9);
+
+        expect(cubit.state.view, NotificationsListView.content);
+        expect(cubit.state.newItems.map((n) => n.id), [1, 2]);
+        expect(cubit.state.highlightId, isNull);
+        verifyNever(() => mark(any()));
+      },
+    );
+
+    test('no highlight asked: no reload and no mark', () async {
+      answer(Right(first));
+      final cubit = build();
+      addTearDown(cubit.close);
+
+      await cubit.open();
+
+      expect(cubit.state.highlightId, isNull);
+      verify(() => load(any())).called(1);
+      verifyNever(() => mark(any()));
+    });
+
+    test('a failed first load does not reload; Try again outlines the row '
+        'the push named', () async {
+      answer(const Left(Failure.timeout()));
+      markAnswers(const Right(unit));
+      final cubit = build();
+      addTearDown(cubit.close);
+
+      await cubit.open(highlight: 2);
+      expect(cubit.state.view, NotificationsListView.error);
+      verify(() => load(any())).called(1);
+
+      answer(Right(first));
+      await cubit.tryAgain();
+
+      expect(cubit.state.highlightId, 2);
+      expect(cubit.state.readDuringVisit, {2});
+    });
+
+    test('a failed mark keeps the outline and shows N.13', () async {
+      answer(Right(first));
+      markAnswers(const Left(Failure.network()));
+      final cubit = build();
+      addTearDown(cubit.close);
+
+      await cubit.open(highlight: 2);
+
+      expect(cubit.state.highlightId, 2);
+      expect(cubit.state.readDuringVisit, isEmpty);
+      expect(
+        cubit.state.message,
+        const NotificationsMessage.markReadOffline(2),
+      );
+    });
+
+    test('the outline stays through a pull while its row is there and goes '
+        'when the row is gone', () async {
+      answer(Right(first));
+      markAnswers(const Right(unit));
+      final cubit = build();
+      addTearDown(cubit.close);
+      await cubit.open(highlight: 2);
+
+      answer(
+        Right(_snap([_n(1, minute: 5), _n(2, read: true)], loadedMinute: 3)),
+      );
+      await cubit.refresh();
+      expect(cubit.state.highlightId, 2);
+
+      answer(Right(_snap([_n(1, minute: 5)], loadedMinute: 4)));
+      await cubit.refresh();
+      expect(cubit.state.highlightId, isNull);
+    });
+
+    test('a list loaded elsewhere (a push) keeps the outline', () async {
+      answer(Right(first));
+      markAnswers(const Right(unit));
+      final cubit = build();
+      addTearDown(cubit.close);
+      await cubit.open(highlight: 2);
+
+      changes.add(
+        _snap([_n(7, minute: 9), _n(1, minute: 5), _n(2)], loadedMinute: 5),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(cubit.state.highlightId, 2);
+      expect(cubit.state.newItems.map((n) => n.id), [7, 1, 2]);
+    });
+
+    group('a second tap while the page is open', () {
+      test('runs the flow again for another id', () async {
+        answer(Right(first));
+        markAnswers(const Right(unit));
+        final cubit = build();
+        addTearDown(cubit.close);
+        await cubit.open(highlight: 2);
+
+        answer(Right(_snap([_n(1, minute: 5), _n(2, read: true), _n(4)])));
+        requests.add(4);
+        await Future<void>.delayed(Duration.zero);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(cubit.state.highlightId, 4);
+        verify(() => mark(const MarkNotificationReadParams(4))).called(1);
+        // The tray is cleared again for the new push (FR-007a).
+        verify(() => clear(const NoParams())).called(2);
+      });
+
+      test('the same id again outlines it again', () async {
+        answer(Right(first));
+        markAnswers(const Right(unit));
+        final cubit = build();
+        addTearDown(cubit.close);
+        await cubit.open(highlight: 3);
+
+        requests.add(3);
+        await Future<void>.delayed(Duration.zero);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(cubit.state.highlightId, 3);
+        verify(() => load(any())).called(2);
+      });
+
+      test('with no id reloads with nothing outlined', () async {
+        answer(Right(first));
+        final cubit = build();
+        addTearDown(cubit.close);
+        await cubit.open(highlight: 3);
+        expect(cubit.state.highlightId, 3);
+
+        requests.add(null);
+        await Future<void>.delayed(Duration.zero);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(cubit.state.highlightId, isNull);
+        expect(cubit.state.view, NotificationsListView.content);
+      });
+
+      test('several in a row end with the last one outlined, whatever order '
+          'the answers come in', () async {
+        final slow = Completer<Either<Failure, NotificationsSnapshot>>();
+        final queue = [
+          // The open's own load.
+          Future.value(Right<Failure, NotificationsSnapshot>(first)),
+          // The first request is slow...
+          slow.future,
+        ];
+        when(() => load(any())).thenAnswer((_) {
+          if (queue.isNotEmpty) return queue.removeAt(0);
+          return Future.value(
+            Right<Failure, NotificationsSnapshot>(
+              _snap([
+                _n(1, minute: 5),
+                _n(2),
+                _n(3, read: true),
+                _n(4, minute: 2),
+              ]),
+            ),
+          );
+        });
+        markAnswers(const Right(unit));
+        final cubit = build();
+        addTearDown(cubit.close);
+        await cubit.open();
+
+        requests.add(2);
+        await Future<void>.delayed(Duration.zero);
+        // ... and the second one overtakes it.
+        requests.add(4);
+        await Future<void>.delayed(Duration.zero);
+        await Future<void>.delayed(Duration.zero);
+        expect(cubit.state.highlightId, 4);
+
+        slow.complete(Right(first));
+        await Future<void>.delayed(Duration.zero);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(cubit.state.highlightId, 4);
+        verify(() => mark(const MarkNotificationReadParams(4))).called(1);
+        verifyNever(() => mark(const MarkNotificationReadParams(2)));
+      });
+
+      test('after the cubit is closed a request does nothing', () async {
+        answer(Right(first));
+        final cubit = build();
+        await cubit.open();
+        await cubit.close();
+        clearInteractions(load);
+
+        requests.add(2);
+        await Future<void>.delayed(Duration.zero);
+
+        verifyNever(() => load(any()));
+      });
+    });
+
+    test('toString says only whether a row is outlined', () async {
+      answer(Right(first));
+      markAnswers(const Right(unit));
+      final cubit = build();
+      addTearDown(cubit.close);
+      await cubit.open(highlight: 2);
+
+      final text = cubit.state.toString();
+
+      expect(text, contains('highlight: true'));
+      expect(text, isNot(contains('Secret')));
     });
   });
 

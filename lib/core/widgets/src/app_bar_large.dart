@@ -1,4 +1,3 @@
-import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/widgets/src/nav_action_link.dart';
@@ -79,23 +78,11 @@ class AppBarLarge extends StatelessWidget {
     );
   }
 
-  Widget _bell(BuildContext context, VoidCallback onBell) {
-    final l10n = context.l10n;
-    final count = unreadCount ?? 0;
-    if (count <= 0) {
-      return NavBellButton(
-        semanticLabel: l10n.notificationsLabel,
+  Widget _bell(BuildContext context, VoidCallback onBell) =>
+      NavBellButton.counted(
+        context,
+        count: unreadCount,
+        maxCount: maxCount,
         onTap: onBell,
       );
-    }
-    // `int.toString()` keeps Western digits in Arabic too, as the l10n
-    // label does.
-    final shown = count > maxCount ? '$maxCount+' : '$count';
-    return NavBellButton(
-      // The real count, even when the badge is capped.
-      semanticLabel: l10n.notificationsUnreadCount(count),
-      onTap: onBell,
-      badge: shown,
-    );
-  }
 }

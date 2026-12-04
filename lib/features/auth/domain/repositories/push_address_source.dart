@@ -21,7 +21,8 @@ abstract interface class PushAddressSource {
   /// session (R7, "Sign-out").
   String? currentAddress();
 
-  /// Starts cancelling the address; it never throws and need not be awaited
-  /// for sign-out to go on (R7, "Sign-out").
+  /// Records that the cancel is owed, then starts cancelling the address; it
+  /// never throws and need not be awaited for sign-out to go on (R7,
+  /// "Sign-out").
   Future<void> releaseAddress();
 }

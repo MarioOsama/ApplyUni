@@ -36,21 +36,24 @@ class AppAppBar extends StatelessWidget {
   /// The Explore home's header: the logo, a [languageLabel] pill (such as
   /// "EN · ع") and the bell, above [title] and an optional [subtitle].
   ///
-  /// The bell shows an unread dot when [hasUnread]. A null [onBell] shows
-  /// the bell disabled; a null [onLanguage] disables the toggle. [bottom]
-  /// goes under the title, inside the white header (U.1's search field).
+  /// The bell shows an unread dot when [hasUnread], or, when [unreadCount]
+  /// is above zero, that count (printed "{maxCount}+" above [maxCount]; the
+  /// count wins over the dot, as spec 008's N.5 draws it). A null [onBell]
+  /// shows the bell disabled; a null [onLanguage] disables the toggle.
+  /// [bottom] goes under the title, inside the white header (U.1's search
+  /// field).
   const AppAppBar.root({
     required String this.title,
     required String this.languageLabel,
     required this.hasUnread,
+    this.unreadCount,
+    this.maxCount = AppBarLarge.defaultMaxCount,
     this.subtitle,
     this.onLanguage,
     this.onBell,
     this.bottom,
     super.key,
-  }) : unreadCount = null,
-       maxCount = AppBarLarge.defaultMaxCount,
-       onBack = null,
+  }) : onBack = null,
        trailing = null,
        close = false,
        actionLabel = null,
@@ -224,11 +227,12 @@ class AppAppBar extends StatelessWidget {
   /// Whether [AppAppBar.root]'s bell shows its unread dot.
   final bool hasUnread;
 
-  /// The unread count on [AppAppBar.large]'s bell, or null for none.
+  /// The unread count on the bell of [AppAppBar.large] and
+  /// [AppAppBar.root], or null for none.
   final int? unreadCount;
 
-  /// The largest count [AppAppBar.large]'s badge prints; above it, it
-  /// prints "{maxCount}+". Defaults to 99.
+  /// The largest count the bell's badge prints; above it, it prints
+  /// "{maxCount}+". Defaults to 99.
   final int maxCount;
 
   /// Called by the back (or close) control. Null disables it.
@@ -288,6 +292,8 @@ class AppAppBar extends StatelessWidget {
         onLanguage: onLanguage,
         onBell: onBell,
         hasUnread: hasUnread,
+        unreadCount: unreadCount,
+        maxCount: maxCount,
         bottom: bottom,
       ),
       _AppAppBarVariant.large => AppBarLarge(

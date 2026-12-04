@@ -53,7 +53,10 @@ abstract final class CatalogueRoutes {
           unawaited(cubit.load());
           return cubit;
         },
-        child: ExplorePage(devEntry: devEntry),
+        // Inside the slot that gives the bell its unread count (spec 008).
+        child: CatalogueSlotBuilders.wrapExplore(
+          ExplorePage(devEntry: devEntry),
+        ),
       );
 
   /// The sub-routes of the Explore branch's root route (`/explore`).

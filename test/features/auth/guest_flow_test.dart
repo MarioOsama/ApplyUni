@@ -30,6 +30,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../helpers/fake_explore.dart';
 import '../../helpers/fake_http_client_adapter.dart';
+import '../../helpers/fake_push_address_source.dart';
 import '../catalogue/catalogue_fixtures.dart';
 import 'auth_api_harness.dart';
 import 'auth_app_harness.dart';
@@ -51,10 +52,12 @@ const List<String> _cataloguePaths = [
 void main() {
   final en = AppLocalizationsEn();
   late AuthApiHarness api;
+  late FakePushAddressSource pushSource;
 
   setUp(() async {
     api = AuthApiHarness();
-    await registerAuthApp(api);
+    pushSource = FakePushAddressSource();
+    await registerAuthApp(api, pushAddressSource: pushSource);
     // The real service, so "empty" means no keys at all (FR-042).
     FlutterSecureStorage.setMockInitialValues({});
     await sl.unregister<SecureStorageService>();
@@ -127,6 +130,34 @@ void main() {
       settle: settle,
     );
   }
+
+  testWidgets('Continue as guest never asks for or sends a push address, '
+      'and a relaunch as a guest does not either (spec 008 T043, FR-032)', (
+    tester,
+  ) async {
+    final router = await launch(tester);
+    await tapButton(tester, en.authContinueAsGuest);
+    expect(routerLocation(router), AppRoutes.explorePath);
+
+    // Neither the sign-in's address (`addressForSignIn`) nor the "in use"
+    // mark (`markAddressInUse`) is touched, and no login or logout is sent.
+    expect(pushSource.events, isEmpty);
+    expect(pushSource.timeouts, isEmpty);
+    expect(
+      api.adapter.requests.map((r) => r.uri.path),
+      isNot(
+        anyOf(
+          contains(ApiEndpoints.authLogin),
+          contains(ApiEndpoints.authLogout),
+        ),
+      ),
+    );
+
+    // The app starts again as a guest.
+    final again = await launch(tester);
+    expect(routerLocation(again), AppRoutes.explorePath);
+    expect(pushSource.events, isEmpty);
+  });
 
   testWidgets('Sign in → Continue as guest → Explore with the real '
       'catalogue, with nothing to go back to; the other tabs prompt, and '

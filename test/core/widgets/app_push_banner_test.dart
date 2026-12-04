@@ -226,6 +226,35 @@ void main() {
     );
   });
 
+  testWidgets('a push with a title only has no second line (T045)', (
+    tester,
+  ) async {
+    await forEachLayout(
+      tester,
+      (context) => AppPushBanner(
+        key: _key,
+        title: _sample(context, _short).title,
+        body: '',
+        semanticLabel: 'New notification',
+        onTap: () {},
+        onDismissed: () {},
+      ),
+      gutter: false,
+      (layout) {
+        expectNoOverflow(tester);
+        final context = tester.element(find.byKey(_key));
+        final s = _sample(context, _short);
+        expect(find.text(s.title), findsOneWidget);
+        // The title is the only text in the card.
+        expect(
+          find.descendant(of: _surface, matching: find.byType(Text)),
+          findsOneWidget,
+        );
+        expectMinTapTarget(tester, _surface);
+      },
+    );
+  });
+
   testWidgets('the whole banner is one tap target of at least 48', (
     tester,
   ) async {

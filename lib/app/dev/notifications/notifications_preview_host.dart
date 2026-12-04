@@ -1,10 +1,14 @@
 import 'dart:async';
 
+import 'package:apply_uni_app/app/dev/notifications/notifications_preview_controlled_push.dart';
 import 'package:apply_uni_app/app/dev/notifications/notifications_preview_entry.dart';
 import 'package:apply_uni_app/app/dev/notifications/notifications_preview_repository.dart';
 import 'package:apply_uni_app/features/notifications/data/notifications_store.dart';
+import 'package:apply_uni_app/features/notifications/domain/usecases/clear_delivered_notifications_usecase.dart';
+import 'package:apply_uni_app/features/notifications/domain/usecases/get_notification_permission_usecase.dart';
 import 'package:apply_uni_app/features/notifications/domain/usecases/load_notifications_usecase.dart';
 import 'package:apply_uni_app/features/notifications/domain/usecases/mark_notification_read_usecase.dart';
+import 'package:apply_uni_app/features/notifications/domain/usecases/turn_on_notifications_usecase.dart';
 import 'package:apply_uni_app/features/notifications/domain/usecases/watch_notifications_usecase.dart';
 import 'package:apply_uni_app/features/notifications/presentation/bloc/notifications_list_cubit.dart';
 import 'package:apply_uni_app/features/notifications/presentation/pages/notifications_page.dart';
@@ -40,10 +44,19 @@ class _NotificationsPreviewHostState extends State<NotificationsPreviewHost> {
       NotificationsPreviewRepository(
         widget.entry.reply,
         recovers: widget.entry.recovers,
+        markReadFailsOnce: widget.entry.markReadFailsOnce,
       );
+  late final NotificationsPreviewControlledPush _push =
+      NotificationsPreviewControlledPush(permission: widget.entry.permission);
   late final NotificationsStore _store = NotificationsStore(
     repository: _repository,
   );
+
+  @override
+  void dispose() {
+    unawaited(_push.dispose());
+    super.dispose();
+  }
 
   void _leave() => unawaited(Navigator.of(context).maybePop());
 
@@ -57,6 +70,9 @@ class _NotificationsPreviewHostState extends State<NotificationsPreviewHost> {
           feed: _store,
           repository: _repository,
         ),
+        clearDeliveredNotifications: ClearDeliveredNotificationsUseCase(_push),
+        getPermission: GetNotificationPermissionUseCase(_push),
+        turnOnNotifications: TurnOnNotificationsUseCase(_push),
       );
       unawaited(cubit.open());
       return cubit;

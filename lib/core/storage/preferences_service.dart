@@ -96,6 +96,12 @@ abstract class PreferencesService {
   /// Throws `CacheException` if the write fails.
   Future<void> markNotificationsPrePromptShown();
 
+  /// Forgets that the notifications pre-prompt (N.6) has been shown, so it is
+  /// due again. Used only by the dev flavor's Dev tools (spec 008, R20).
+  ///
+  /// Throws `CacheException` if the write fails.
+  Future<void> clearNotificationsPrePromptShown();
+
   /// Whether the system's notification question has been asked on this
   /// installation (Android's "can it ask again?" rule, spec 008 R15).
   /// `false` when nothing was saved or the stored value isn't a bool. Not
@@ -118,4 +124,18 @@ abstract class PreferencesService {
   ///
   /// Throws `CacheException` if the write fails.
   Future<void> setPushAddressInUse({required bool value});
+
+  /// Whether a sign-out still owes the push service a cancel of the address
+  /// (spec 008 R7, "Cancel owed"). `false` when nothing was saved or the
+  /// stored value isn't a bool.
+  ///
+  /// Separate from [isPushAddressInUse] so an expired session, which keeps
+  /// its address (FR-031), is never mistaken for a sign-out whose cancel
+  /// failed.
+  Future<bool> isPushCancelOwed();
+
+  /// Sets or clears the "push cancel owed" flag.
+  ///
+  /// Throws `CacheException` if the write fails.
+  Future<void> setPushCancelOwed({required bool value});
 }

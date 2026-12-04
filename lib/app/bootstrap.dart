@@ -3,12 +3,16 @@ import 'dart:async';
 import 'package:apply_uni_app/app/app.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/font_licenses.dart';
+import 'package:apply_uni_app/app/notifications_lifecycle_binding.dart';
 import 'package:apply_uni_app/app/orientation.dart';
+import 'package:apply_uni_app/app/push_highlight_channel.dart';
+import 'package:apply_uni_app/app/push_tap_router.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/auth_guard.dart';
 import 'package:apply_uni_app/app/router/auth_refresh.dart';
 import 'package:apply_uni_app/app/router/dev_routes.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
+import 'package:apply_uni_app/app/router/router_location.dart';
 import 'package:apply_uni_app/app/session_at_launch.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
@@ -23,13 +27,15 @@ import 'package:apply_uni_app/core/network/session_expired_notifier.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/launch_state.dart';
+import 'package:apply_uni_app/features/auth/domain/repositories/push_address_source.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/mark_onboarding_seen_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/restore_session_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/notifications/data/datasources/firebase_push_messaging_data_source.dart';
-import 'package:apply_uni_app/features/notifications/data/datasources/notification_channel.dart';
 import 'package:apply_uni_app/features/notifications/data/datasources/push_messaging_data_source.dart';
 import 'package:apply_uni_app/features/notifications/data/datasources/unavailable_push_messaging_data_source.dart';
+import 'package:apply_uni_app/features/notifications/domain/repositories/push_repository.dart';
+import 'package:apply_uni_app/features/notifications/presentation/widgets/push_banner_host.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -143,7 +149,7 @@ Future<void> _start(
   //    first frame is built in the default language and then switches.
   final localeCubit = sl<LocaleCubit>();
   await localeCubit.init(PlatformDispatcher.instance.locales);
-  await _preparePush(push, localeCubit.state.language, logger);
+  await _preparePush(localeCubit.state.language);
 
   // 9. The session, restored before runApp so the first frame is already
   //    the right screen: a saved session never flashes Sign in (FR-017).
@@ -171,6 +177,15 @@ Future<void> _start(
     dev: dev?.call(
       DevServices(
         simulateSessionExpiry: sl<SessionExpiredNotifier>().notifyExpired,
+        push: DevPushServices(
+          addressSent: () => sl<PreferencesService>().isPushAddressInUse(),
+          address: () async {
+            await sl<PushRepository>().prefetchAddress();
+            return sl<PushAddressSource>().currentAddress();
+          },
+          showPrePromptAgain: () =>
+              sl<PreferencesService>().clearNotificationsPrePromptShown(),
+        ),
       ),
     ),
   );
@@ -179,6 +194,16 @@ Future<void> _start(
   //     files are read when the licence page opens, not at launch.
   registerFontLicenses();
 
+  // 11b. Taps on pushes (spec 008 R12): listening starts before the first
+  //      frame, so no tap is lost, and the launch tap is handled after it.
+  final pushTaps = PushTapRouter(
+    router: router,
+    authState: () => authBloc.state,
+    push: sl<PushRepository>(),
+    highlights: sl<PushHighlightChannel>(),
+    rootNavigator: AppRouter.rootNavigatorKey,
+  )..start();
+
   // 12. Start the UI.
   runApp(
     App(
@@ -186,6 +211,39 @@ Future<void> _start(
       router: router,
       localeCubit: localeCubit,
       authBloc: authBloc,
+      pushTapRouter: pushTaps,
+      // Notifications load on start, resume, sign-in and reconnecting
+      // (spec 008 R19); the use cases come from the locator here, the
+      // composition root, so the app reads none.
+      lifecycleBinding: (child) => NotificationsLifecycleBinding(
+        loadNotifications: sl(),
+        watchConnectivity: sl(),
+        prefetchAddress: sl(),
+        cancelPendingAddress: sl(),
+        ensureChannel: sl(),
+        // Explore coming on screen is read from the router, so neither the
+        // catalogue nor the shell knows about push.
+        locationChanges: router.routerDelegate,
+        // The top of the stack: a list pushed over Explore is not Explore.
+        currentPath: () => router.topLocation.path,
+        child: child,
+      ),
+      // N.8 over every route: the pushes that arrive while the app is open
+      // (spec 008 R13).
+      pushBannerHost:
+          ({
+            required signedIn,
+            required isListOpen,
+            required onTap,
+            required child,
+          }) => PushBannerHost(
+            signedIn: signedIn,
+            watchMessages: sl(),
+            loadNotifications: sl(),
+            isListOpen: isListOpen,
+            onTap: onTap,
+            child: child,
+          ),
     ),
   );
 
@@ -302,28 +360,14 @@ Future<PushMessagingDataSource> _initPush(AppLogger logger) async {
 }
 
 /// The start-up work the push service needs once the start language is
-/// known: the Android channel, named in that language, and iOS's foreground
-/// presentation (FR-023). Each step is guarded alone and never throws: the
-/// app is usable without either.
-///
-/// T036's `PushRepository.ensureChannel` takes the channel over; the first
-/// step then goes.
-Future<void> _preparePush(
-  PushMessagingDataSource push,
-  AppLanguage language,
-  AppLogger logger,
-) async {
-  try {
-    await push.createChannel(
-      notificationsChannelId,
-      lookupAppLocalizations(language.locale).notificationsChannelName,
-    );
-  } on Object catch (e) {
-    logger.warning('Push channel set-up failed: ${e.runtimeType}');
-  }
-  try {
-    await push.setForegroundPresentationNone();
-  } on Object catch (e) {
-    logger.warning('Push presentation set-up failed: ${e.runtimeType}');
-  }
+/// known: the repository's own set-up (the address flag, the address
+/// refresh, iOS's foreground presentation, FR-023), then the Android channel,
+/// named in that language. The repository never throws, so neither step is
+/// guarded here.
+Future<void> _preparePush(AppLanguage language) async {
+  final push = sl<PushRepository>();
+  await push.prepare();
+  await push.ensureChannel(
+    lookupAppLocalizations(language.locale).notificationsChannelName,
+  );
 }

@@ -50,6 +50,9 @@ class FakePushMessagingDataSource implements PushMessagingDataSource {
   /// Calls of [getAddress].
   int getAddressCalls = 0;
 
+  /// Called when [deleteAddress] starts, before it waits or fails.
+  void Function()? onDelete;
+
   /// Calls of [deleteAddress], failed ones included.
   int deleteAddressCalls = 0;
 
@@ -108,6 +111,7 @@ class FakePushMessagingDataSource implements PushMessagingDataSource {
   @override
   Future<void> deleteAddress() async {
     deleteAddressCalls++;
+    onDelete?.call();
     await _wait(deleteAddressDelay);
     final error = deleteAddressError;
     if (error != null) throw error;

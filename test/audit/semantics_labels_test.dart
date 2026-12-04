@@ -139,6 +139,33 @@ void main() {
       });
     }
 
+    testWidgets('root bar: the bell with a count says how many are unread '
+        '(spec 008 N.5)', (tester) async {
+      await withSemantics(tester, () {
+        return forEachLayout(
+          tester,
+          (_) => AppAppBar.root(
+            title: 'T',
+            languageLabel: 'EN · ع',
+            hasUnread: false,
+            unreadCount: 12,
+            maxCount: 9,
+            onBell: () {},
+            onLanguage: () {},
+          ),
+          (layout) {
+            expectLabel(
+              tester,
+              find.byType(NavBellButton),
+              (l) => l.notificationsUnreadCount(12),
+              (l) => l.notificationsUnreadCount(12),
+            );
+          },
+          gutter: false,
+        );
+      });
+    });
+
     testWidgets('hero bar: back, share and save', (tester) async {
       await withSemantics(tester, () {
         return forEachLayout(

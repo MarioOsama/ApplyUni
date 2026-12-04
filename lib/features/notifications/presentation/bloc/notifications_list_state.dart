@@ -41,11 +41,8 @@ sealed class NotificationsMessage with _$NotificationsMessage {
       NotificationsMarkReadOffline;
 }
 
-/// The notifications list (N.2, N.4, N.10 – N.12; spec 008 US1, US2,
+/// The notifications list (N.2, N.4, N.10 – N.12; spec 008 US1, US2, US4,
 /// data-model §3).
-///
-/// Later tasks add `highlightId` (US6, T048) and `notificationsOff` (US4,
-/// T051).
 @freezed
 abstract class NotificationsListState with _$NotificationsListState {
   /// Creates a [NotificationsListState].
@@ -59,7 +56,12 @@ abstract class NotificationsListState with _$NotificationsListState {
   /// [readDuringVisit] holds the ids of rows the student read on this visit
   /// (a tap, whether or not the server has answered yet): they keep their
   /// place and show the read look. [message] is the one-shot note for the
-  /// page.
+  /// page. [highlightId] is the row a push opened (N.3): set only when that
+  /// id is in the loaded list (FR-026a).
+  ///
+  /// [notificationsOff] is true while the phone doesn't let the app show
+  /// notifications (N.7). It is read from the phone, not the server, so it
+  /// belongs to no view: it survives every reload.
   const factory NotificationsListState({
     @Default(NotificationsListView.loading) NotificationsListView view,
     @Default(<AppNotification>[]) List<AppNotification> newItems,
@@ -67,7 +69,9 @@ abstract class NotificationsListState with _$NotificationsListState {
     @Default(<int>{}) Set<int> readDuringVisit,
     @Default(NotificationsMessage.none()) NotificationsMessage message,
     @Default(false) bool refreshing,
+    @Default(false) bool notificationsOff,
     Failure? failure,
+    int? highlightId,
   }) = _NotificationsListState;
 
   const NotificationsListState._();
@@ -79,5 +83,6 @@ abstract class NotificationsListState with _$NotificationsListState {
       'NotificationsListState(view: ${view.name}, new: ${newItems.length}, '
       'earlier: ${earlierItems.length}, read: ${readDuringVisit.length}, '
       'message: ${message.runtimeType}, refreshing: $refreshing, '
+      'highlight: ${highlightId != null}, off: $notificationsOff, '
       'failure: ${failure?.runtimeType})';
 }

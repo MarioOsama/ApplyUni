@@ -6,6 +6,7 @@ import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/notifications/presentation/bloc/notifications_list_cubit.dart';
 import 'package:apply_uni_app/features/notifications/presentation/widgets/notifications_list.dart';
+import 'package:apply_uni_app/features/notifications/presentation/widgets/notifications_off_banner.dart';
 import 'package:apply_uni_app/features/notifications/presentation/widgets/notifications_skeleton.dart';
 import 'package:apply_uni_app/features/notifications/presentation/widgets/notifications_status_view.dart';
 import 'package:flutter/material.dart';
@@ -18,6 +19,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// offline states. A pull reloads from the server from every view but the
 /// placeholders; the rows stay if it fails. The offline view carries the
 /// "You're offline" bar above it, as N.12 draws.
+///
+/// While the phone doesn't let the app show notifications, N.7's banner shows
+/// above the rows (and above the empty state), with "Turn on". The page asks
+/// the cubit to read the setting again when the app returns from the
+/// background, so coming back from Settings shows or hides it (FR-020).
 ///
 /// An unread row can be tapped: it turns read at once, and if the server
 /// refuses or the phone is offline it goes back and a note with Retry shows
@@ -58,8 +64,22 @@ class _NotificationsPageState extends State<NotificationsPage> {
   // nothing; the page closes its own note, never another page's.
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _note;
 
+  // Returning from Settings (or from the background) re-reads the permission.
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () => unawaited(
+        context.read<NotificationsListCubit>().refreshPermission(),
+      ),
+    );
+  }
+
   @override
   void dispose() {
+    _lifecycle.dispose();
     _note?.close();
     super.dispose();
   }
@@ -96,6 +116,21 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       top: AppSpacing.s12,
                     ),
                     child: AppBanner.offline(body: context.l10n.offlineBanner),
+                  ),
+                // N.7: only where a list shows, the rows or the empty state.
+                if (state.notificationsOff &&
+                    (state.view == NotificationsListView.content ||
+                        state.view == NotificationsListView.empty))
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      start: AppSpacing.screenMargin,
+                      end: AppSpacing.screenMargin,
+                      top: AppSpacing.s12,
+                      bottom: AppSpacing.s8,
+                    ),
+                    child: NotificationsOffBanner(
+                      onTurnOn: () => unawaited(cubit.turnOn()),
+                    ),
                   ),
                 Expanded(
                   // Keeps the last row clear of the home indicator; the bar
@@ -164,13 +199,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
           newItems: state.newItems,
           earlierItems: state.earlierItems,
           readDuringVisit: state.readDuringVisit,
+          highlightId: state.highlightId,
           onTap: (id) => unawaited(cubit.tapRow(id)),
           now: widget.now,
         ),
         _ => NotificationsStatusView(
           view: state.view,
           onExplore: widget.onExplore,
-          onRetry: () => unawaited(cubit.open()),
+          onRetry: () => unawaited(cubit.tryAgain()),
         ),
       };
 }

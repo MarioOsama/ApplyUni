@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:apply_uni_app/core/network/api_client.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
+import 'package:apply_uni_app/core/network/request_extras.dart';
 import 'package:apply_uni_app/features/auth/data/models/acknowledged_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/change_password_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/create_account_request_model.dart';
@@ -46,17 +47,21 @@ class AuthRemoteDataSource {
     parse: (json) => CreateAccountResponseModel.fromJson(_asMap(json)),
   );
 
-  /// Tells the server the session with [token] ended.
+  /// Tells the server the session with [token] ended, and which push
+  /// address stops receiving this student's pushes (spec 008, research R8).
   ///
   /// The token is passed explicitly because sign-out clears storage before
   /// this runs, so the auth interceptor has none to add (research R5). The
-  /// body is the JSON string `""` that Swagger asks for; spec 009 decides
-  /// whether it should be the device token. The reply is ignored: today it
-  /// is a redirect, which the client reports as an `UnknownException`.
-  Future<void> logout(String token) => _client.post<void>(
+  /// body is [pushAddress] as a bare JSON string, or `""` when the phone has
+  /// none. Because that string is personal data with no key for the
+  /// redactor to find, the request is marked so its body is never logged
+  /// (`RequestExtras.logBody`). The reply is ignored: today it is a
+  /// redirect, which the client reports as an `UnknownException`.
+  Future<void> logout(String token, String? pushAddress) => _client.post<void>(
     ApiEndpoints.authLogout,
-    body: jsonEncode(''),
+    body: jsonEncode(pushAddress ?? ''),
     headers: {'Authorization': 'Bearer $token'},
+    extra: const {RequestExtras.logBody: false},
     unwrap: false,
     parse: (_) {},
   );

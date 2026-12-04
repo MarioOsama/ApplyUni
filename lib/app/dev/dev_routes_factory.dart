@@ -51,6 +51,7 @@ DevRoutes createDevRoutes(DevServices services) => DevRoutes(
       parentNavigatorKey: AppRouter.rootNavigatorKey,
       builder: (_, _) => DevToolsPage(
         onSimulateSessionExpiry: services.simulateSessionExpiry,
+        push: services.push,
       ),
     ),
     GoRoute(

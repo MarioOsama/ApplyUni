@@ -10,6 +10,7 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/notifications/domain/entities/app_notification.dart';
 import 'package:apply_uni_app/features/notifications/presentation/bloc/notifications_list_cubit.dart';
 import 'package:apply_uni_app/features/notifications/presentation/pages/notifications_page.dart';
+import 'package:apply_uni_app/features/notifications/presentation/widgets/notifications_off_banner.dart';
 import 'package:apply_uni_app/features/notifications/presentation/widgets/notifications_skeleton.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
@@ -72,6 +73,24 @@ NotificationsListState _content({
       ],
 );
 
+// The legal path the platform takes: resumed → inactive → hidden → paused and
+// back.
+void _background(WidgetTester tester) {
+  [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+  ].forEach(tester.binding.handleAppLifecycleStateChanged);
+}
+
+void _resume(WidgetTester tester) {
+  [
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ].forEach(tester.binding.handleAppLifecycleStateChanged);
+}
+
 void main() {
   late MockNotificationsListCubit cubit;
   var backed = 0;
@@ -87,9 +106,12 @@ void main() {
     when(() => cubit.open(highlight: any(named: 'highlight'))).thenAnswer(
       (_) async {},
     );
+    when(() => cubit.tryAgain()).thenAnswer((_) async {});
     when(() => cubit.refresh()).thenAnswer((_) async {});
     when(() => cubit.tapRow(any())).thenAnswer((_) async {});
     when(() => cubit.retry(any())).thenAnswer((_) async {});
+    when(() => cubit.refreshPermission()).thenAnswer((_) async {});
+    when(() => cubit.turnOn()).thenAnswer((_) async {});
     backed = 0;
     explored = 0;
   });
@@ -241,6 +263,153 @@ void main() {
       await tester.pumpAndSettle();
       expectNoOverflow(tester);
       expect(find.text('Title 30'), findsOneWidget);
+    });
+  });
+
+  group('N.3: opened from a push (US6, FR-025)', () {
+    NotificationsListState highlighted(
+      int id, {
+      List<AppNotification>? newItems,
+      List<AppNotification>? earlierItems,
+    }) => _content(
+      newItems: newItems,
+      earlierItems: earlierItems,
+    ).copyWith(highlightId: id);
+
+    for (final locale in ComponentLayout.locales) {
+      testWidgets('only the named row is outlined in '
+          '${locale.languageCode}', (tester) async {
+        await pumpPage(tester, highlighted(2), locale: locale);
+
+        expect(rows(tester).map((r) => r.highlighted), [
+          false,
+          true,
+          false,
+          false,
+        ]);
+        // An unread highlighted row can still be tapped.
+        expect(rows(tester)[1].onTap, isNotNull);
+      });
+
+      testWidgets('long texts at 360 x 640 @1.3 in ${locale.languageCode} '
+          'keep the outline and overflow nothing', (tester) async {
+        await pumpPage(
+          tester,
+          highlighted(
+            1,
+            newItems: [
+              _n(1, title: _longEnglish, body: _longArabic),
+              _n(2, title: _longArabic, body: _longEnglish),
+            ],
+          ),
+          locale: locale,
+          size: ComponentLayout.smallSize,
+          textScale: ComponentLayout.largeTextScale,
+        );
+
+        expectNoOverflow(tester);
+        expect(rows(tester).first.highlighted, isTrue);
+        final rect = tester.getRect(find.byType(AppNotificationRow).first);
+        expect(rect.top, greaterThanOrEqualTo(0));
+        for (final row in rows(tester)) {
+          expect(row.highlighted, row.title == _longEnglish);
+        }
+      });
+
+      testWidgets('a row far down is scrolled into view in '
+          '${locale.languageCode} at 360 x 640 @1.3', (tester) async {
+        await pumpPage(
+          tester,
+          highlighted(
+            70,
+            newItems: [for (var id = 1; id <= 40; id++) _n(id)],
+            earlierItems: [
+              for (var id = 41; id <= 80; id++) _n(id, read: true),
+            ],
+          ),
+          locale: locale,
+          size: ComponentLayout.smallSize,
+          textScale: ComponentLayout.largeTextScale,
+        );
+
+        expectNoOverflow(tester);
+        final row = find.text('Title 70');
+        expect(row, findsOneWidget);
+        final rect = tester.getRect(row);
+        expect(rect.top, greaterThanOrEqualTo(0));
+        expect(
+          rect.bottom,
+          lessThanOrEqualTo(ComponentLayout.smallSize.height),
+        );
+        expect(
+          rows(tester).where((r) => r.highlighted).map((r) => r.title),
+          ['Title 70'],
+        );
+      });
+    }
+
+    testWidgets('a row in the first screenful leaves the list where it is', (
+      tester,
+    ) async {
+      await pumpPage(tester, highlighted(1));
+
+      final position = tester
+          .state<ScrollableState>(
+            find.byType(Scrollable).first,
+          )
+          .position;
+      expect(position.pixels, 0);
+    });
+
+    testWidgets('the list moves to the row once: a later change does not pull '
+        'it back', (tester) async {
+      final state = highlighted(
+        2,
+        newItems: [for (var id = 1; id <= 40; id++) _n(id)],
+        earlierItems: [for (var id = 41; id <= 80; id++) _n(id, read: true)],
+      );
+      final later = StreamController<NotificationsListState>();
+      addTearDown(later.close);
+      await pumpPage(
+        tester,
+        state.copyWith(highlightId: 70),
+        size: ComponentLayout.smallSize,
+        later: later.stream,
+      );
+      final position = tester
+          .state<ScrollableState>(
+            find.byType(Scrollable).first,
+          )
+          .position;
+      expect(position.pixels, greaterThan(0));
+
+      position.jumpTo(0);
+      await tester.pumpAndSettle();
+      later.add(
+        state.copyWith(highlightId: 70, readDuringVisit: const {5}),
+      );
+      await tester.pumpAndSettle();
+
+      expect(position.pixels, 0);
+    });
+
+    testWidgets('with no highlight nothing is outlined and the list stays at '
+        'the top', (tester) async {
+      await pumpPage(tester, _content(), size: ComponentLayout.smallSize);
+
+      expect(rows(tester).any((r) => r.highlighted), isFalse);
+    });
+  });
+
+  group('N.3 semantics', () {
+    testWidgets('the outlined row is one item with its title and text', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpPage(tester, _content().copyWith(highlightId: 2));
+
+      expect(find.bySemanticsLabel(RegExp('Title 2')), findsWidgets);
+      handle.dispose();
     });
   });
 
@@ -441,7 +610,7 @@ void main() {
         expect(find.text(l10n.notificationsLoadErrorBody), findsOneWidget);
         expect(find.byType(AppBanner), findsNothing);
         await tester.tap(find.text(l10n.catalogueTryAgain));
-        verify(() => cubit.open()).called(1);
+        verify(() => cubit.tryAgain()).called(1);
       });
     }
   });
@@ -462,7 +631,7 @@ void main() {
         expect(find.text(l10n.notificationsOfflineTitle), findsOneWidget);
         expect(find.text(l10n.notificationsOfflineBody), findsOneWidget);
         await tester.tap(find.text(l10n.catalogueTryAgain));
-        verify(() => cubit.open()).called(1);
+        verify(() => cubit.tryAgain()).called(1);
       });
     }
   });
@@ -743,6 +912,164 @@ void main() {
 
         expect(tester.takeException(), isNull);
       });
+    });
+  });
+
+  group('N.7: notifications are off (US4, FR-020)', () {
+    NotificationsListState off(NotificationsListState state) =>
+        state.copyWith(notificationsOff: true);
+
+    for (final locale in ComponentLayout.locales) {
+      final code = locale.languageCode;
+      testWidgets('above the rows in $code, with "Turn on", at 360 x 640 '
+          '@1.3 with no overflow', (tester) async {
+        await pumpPage(
+          tester,
+          off(_content()),
+          locale: locale,
+          size: ComponentLayout.smallSize,
+          textScale: ComponentLayout.largeTextScale,
+        );
+        final l10n = l10nOf(locale);
+
+        expectNoOverflow(tester);
+        expect(find.byType(NotificationsOffBanner), findsOneWidget);
+        expect(find.text(l10n.notificationsOffTitle), findsOneWidget);
+        expect(find.text(l10n.notificationsOffBody), findsOneWidget);
+        expect(find.text(l10n.notificationsOffAction), findsOneWidget);
+        expect(
+          tester.getBottomLeft(find.byType(NotificationsOffBanner)).dy,
+          lessThanOrEqualTo(
+            tester.getTopLeft(find.text(l10n.notificationsGroupNew)).dy,
+          ),
+        );
+        // The rows are still there.
+        expect(rows(tester), isNotEmpty);
+      });
+
+      testWidgets('with long texts in $code the banner and the rows overflow '
+          'nothing', (tester) async {
+        await pumpPage(
+          tester,
+          off(
+            _content(
+              newItems: [_n(1, title: _longEnglish, body: _longArabic)],
+              earlierItems: const [],
+            ),
+          ),
+          locale: locale,
+          size: ComponentLayout.smallSize,
+          textScale: ComponentLayout.largeTextScale,
+        );
+
+        expectNoOverflow(tester);
+        expect(find.byType(NotificationsOffBanner), findsOneWidget);
+      });
+    }
+
+    testWidgets('granted: no banner', (tester) async {
+      await pumpPage(tester, _content());
+
+      expect(find.byType(NotificationsOffBanner), findsNothing);
+    });
+
+    testWidgets('on the empty state it shows too, above the message', (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        off(const NotificationsListState(view: NotificationsListView.empty)),
+      );
+
+      expect(find.byType(NotificationsOffBanner), findsOneWidget);
+      expect(find.byType(AppEmptyState), findsOneWidget);
+      expect(
+        tester.getBottomLeft(find.byType(NotificationsOffBanner)).dy,
+        lessThanOrEqualTo(tester.getTopLeft(find.byType(AppEmptyState)).dy),
+      );
+    });
+
+    for (final view in [
+      NotificationsListView.loading,
+      NotificationsListView.error,
+      NotificationsListView.offline,
+    ]) {
+      testWidgets('${view.name}: no banner (no list shows)', (tester) async {
+        await pumpPage(
+          tester,
+          off(NotificationsListState(view: view)),
+          settle: view != NotificationsListView.loading,
+        );
+
+        expect(find.byType(NotificationsOffBanner), findsNothing);
+      });
+    }
+
+    testWidgets('"Turn on" asks the cubit', (tester) async {
+      await pumpPage(tester, off(_content()));
+
+      await tester.tap(find.text(_en.notificationsOffAction));
+
+      verify(() => cubit.turnOn()).called(1);
+    });
+
+    testWidgets('the banner follows the state: gone when granted, back when '
+        'off again', (tester) async {
+      final later = StreamController<NotificationsListState>();
+      addTearDown(later.close);
+      await pumpPage(tester, off(_content()), later: later.stream);
+      expect(find.byType(NotificationsOffBanner), findsOneWidget);
+
+      later.add(_content());
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationsOffBanner), findsNothing);
+
+      later.add(off(_content()));
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationsOffBanner), findsOneWidget);
+    });
+
+    testWidgets('returning from the background asks the cubit to read the '
+        'setting again', (tester) async {
+      await pumpPage(tester, off(_content()));
+      verifyNever(() => cubit.refreshPermission());
+
+      _background(tester);
+      _resume(tester);
+      await tester.pump();
+
+      verify(() => cubit.refreshPermission()).called(1);
+    });
+
+    testWidgets('the page stops listening to the lifecycle when it goes', (
+      tester,
+    ) async {
+      await pumpPage(tester, off(_content()));
+      await tester.pumpWidget(const SizedBox.shrink());
+
+      _background(tester);
+      _resume(tester);
+      await tester.pump();
+
+      verifyNever(() => cubit.refreshPermission());
+    });
+
+    testWidgets('the banner is read as one item with its title and text, '
+        'and "Turn on" is a button', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpPage(tester, off(_content()));
+
+      expect(
+        find.bySemanticsLabel(
+          '${_en.notificationsOffTitle}\n${_en.notificationsOffBody}',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getSemantics(find.text(_en.notificationsOffAction)),
+        containsSemantics(isButton: true, hasTapAction: true),
+      );
+      handle.dispose();
     });
   });
 }

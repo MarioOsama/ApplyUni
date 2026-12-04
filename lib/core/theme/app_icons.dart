@@ -261,6 +261,17 @@ abstract final class AppIcons {
   /// photos variant; the frame draws the camera one only).
   static const IconData imageOff = IconData(0xe1bf, fontFamily: _family);
 
+  /// Lucide `bell-off` (U+E05E): N.7's banner while notifications are off
+  /// (spec 008).
+  static const IconData bellOff = IconData(0xe05e, fontFamily: _family);
+
+  /// Lucide `bell-ring` (U+E223): N.6's bubble (spec 008).
+  static const IconData bellRing = IconData(0xe223, fontFamily: _family);
+
+  /// Lucide `file-up` (U+E32A): N.6's "Documents you need to send" line
+  /// (spec 008).
+  static const IconData fileUp = IconData(0xe32a, fontFamily: _family);
+
   /// Every icon above, in data-model §6 order, for the gallery's icon grid.
   ///
   /// A `const` list, so the gallery never builds an [IconData] at runtime.
@@ -339,6 +350,9 @@ abstract final class AppIcons {
     camera,
     cameraOff,
     imageOff,
+    bellOff,
+    bellRing,
+    fileUp,
   ];
 
   /// The Lucide name of each entry in [all], at the same index.
@@ -417,5 +431,8 @@ abstract final class AppIcons {
     'camera',
     'camera-off',
     'image-off',
+    'bell-off',
+    'bell-ring',
+    'file-up',
   ];
 }

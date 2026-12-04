@@ -107,6 +107,16 @@ class LoggingInterceptor extends Interceptor {
 
   /// The length of a list reply, or of the list under the envelope's `data`.
   int? _countOf(Object? data) {
+    // The API client asks for plain text (`ResponseType.plain`), so on the
+    // real stack the reply is still a string here; any other text is not a
+    // list and prints nothing.
+    if (data is String) {
+      try {
+        return _countOf(jsonDecode(data));
+      } on FormatException {
+        return null;
+      }
+    }
     if (data is List<Object?>) return data.length;
     if (data is Map<Object?, Object?>) {
       final inner = data['data'];

@@ -11,6 +11,7 @@ import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart' show Intl;
 
@@ -47,7 +48,10 @@ void main() {
     await unregisterFakeExplore();
   });
 
-  Future<void> pumpApp(WidgetTester tester) async {
+  Future<void> pumpApp(
+    WidgetTester tester, {
+    Widget Function(Widget child)? lifecycleBinding,
+  }) async {
     tester.view
       ..physicalSize = const Size(402, 874)
       ..devicePixelRatio = 1;
@@ -74,6 +78,7 @@ void main() {
         router: router,
         localeCubit: localeCubit,
         authBloc: authBloc,
+        lifecycleBinding: lifecycleBinding,
       ),
     );
     await tester.pumpAndSettle();
@@ -106,6 +111,38 @@ void main() {
       // Guards the test itself: the platform really reports dark here.
       expect(MediaQuery.platformBrightnessOf(tabContext), Brightness.dark);
       expect(Theme.of(tabContext).brightness, Brightness.light);
+    });
+  });
+
+  // Spec 008 R19: the notifications binding sits above the router, inside
+  // the session's bloc, so it can read who is signed in.
+  group('App with a lifecycle binding', () {
+    testWidgets('puts it above the app and below the session bloc', (
+      tester,
+    ) async {
+      const key = Key('binding');
+      await pumpApp(
+        tester,
+        lifecycleBinding: (child) => KeyedSubtree(key: key, child: child),
+      );
+
+      expect(
+        find.descendant(
+          of: find.byKey(key),
+          matching: find.byType(MaterialApp),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.element(find.byKey(key)).read<AuthBloc>(),
+        isA<AuthBloc>(),
+      );
+    });
+
+    testWidgets('without one the app is as before', (tester) async {
+      await pumpApp(tester);
+
+      expect(find.byType(MaterialApp), findsOneWidget);
     });
   });
 }

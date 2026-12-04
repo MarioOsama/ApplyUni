@@ -31,6 +31,7 @@ import 'package:apply_uni_app/features/catalogue/presentation/pages/university_p
 import 'package:apply_uni_app/features/not_found/presentation/pages/not_found_page.dart';
 import 'package:apply_uni_app/features/notifications/presentation/bloc/notifications_list_cubit.dart';
 import 'package:apply_uni_app/features/notifications/presentation/pages/notifications_page.dart';
+import 'package:apply_uni_app/features/notifications/presentation/widgets/pre_prompt_sheet.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/widgets.dart';
@@ -460,6 +461,24 @@ void main() {
 
       expect(find.byType(NotificationsGuestPage), findsOneWidget);
       expect(find.byType(NotificationsPage), findsNothing);
+      verifyNever(
+        () => notificationsCubit.open(highlight: any(named: 'highlight')),
+      );
+    });
+
+    testWidgets('a guest at G.6: only the guest state on screen, no unread '
+        'badge, no push pre-prompt (T043, FR-032)', (tester) async {
+      await pumpRouter(tester);
+      await go(tester, AppRoutes.notificationsPath);
+
+      // G.6 is the one and only body: no list, no N.6 pre-prompt (the slot
+      // is Explore's, and builds nothing for a guest).
+      expect(find.byType(NotificationsGuestPage), findsOneWidget);
+      expect(find.byType(PrePromptSheet), findsNothing);
+      expect(find.byType(AppEmptyState), findsOneWidget);
+      expect(find.byType(AppConfirmSheet), findsNothing);
+      expect(find.byType(NotificationsPage), findsNothing);
+      expect(find.bySemanticsLabel(_en.notificationsUnreadLabel), findsNothing);
       verifyNever(
         () => notificationsCubit.open(highlight: any(named: 'highlight')),
       );

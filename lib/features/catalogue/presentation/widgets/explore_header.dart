@@ -7,10 +7,23 @@ import 'package:flutter/widgets.dart';
 /// [search] at the bottom.
 ///
 /// It is `AppAppBar.root`, as the frames draw it (Maro, 2026-11-07). The
-/// bell never shows an unread dot: notifications are spec 010 (FR-031).
+/// bell shows [unreadCount] as a number badge (spec 008 N.5), "9+" above
+/// [maxBadgeCount]; it never shows the unread dot.
 class ExploreHeader extends StatelessWidget {
   /// Creates the header.
-  const ExploreHeader({this.onLanguage, this.onBell, this.search, super.key});
+  const ExploreHeader({
+    this.onLanguage,
+    this.onBell,
+    this.search,
+    this.unreadCount,
+    super.key,
+  });
+
+  /// The largest count the bell prints; above it, "9+" (N.5).
+  static const int maxBadgeCount = 9;
+
+  /// How many notifications are unread; null or zero shows no badge.
+  final int? unreadCount;
 
   /// Switches the app's language (US10); null disables the toggle.
   final VoidCallback? onLanguage;
@@ -29,6 +42,8 @@ class ExploreHeader extends StatelessWidget {
       subtitle: l10n.exploreSubtitle,
       languageLabel: l10n.exploreLanguageToggle,
       hasUnread: false,
+      unreadCount: unreadCount,
+      maxCount: maxBadgeCount,
       onLanguage: onLanguage,
       onBell: onBell,
       bottom: search,

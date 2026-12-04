@@ -10,5 +10,5 @@ Map<String, dynamic> _$LoginRequestModelToJson(LoginRequestModel instance) =>
     <String, dynamic>{
       'email': instance.email,
       'password': instance.password,
-      'deviceToken': instance.deviceToken,
+      'deviceToken': ?instance.deviceToken,
     };

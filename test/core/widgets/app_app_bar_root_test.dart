@@ -8,6 +8,7 @@ import 'package:apply_uni_app/core/theme/app_state_tokens.dart';
 import 'package:apply_uni_app/core/theme/app_strokes.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/widgets/app_app_bar.dart';
+import 'package:apply_uni_app/core/widgets/src/app_bar_large.dart';
 import 'package:apply_uni_app/core/widgets/src/app_image.dart';
 import 'package:apply_uni_app/core/widgets/src/forced_interaction_state.dart';
 import 'package:apply_uni_app/core/widgets/src/nav_bell_button.dart';
@@ -61,6 +62,8 @@ Widget _root(
   Map<String, _Text> samples = _short,
   bool subtitle = true,
   bool hasUnread = true,
+  int? unreadCount,
+  int? maxCount,
   VoidCallback? onLanguage,
   VoidCallback? onBell,
 }) {
@@ -71,6 +74,8 @@ Widget _root(
     subtitle: subtitle ? s.subtitle : null,
     languageLabel: s.language,
     hasUnread: hasUnread,
+    unreadCount: unreadCount,
+    maxCount: maxCount ?? AppBarLarge.defaultMaxCount,
     onLanguage: onLanguage,
     onBell: onBell,
   );
@@ -98,6 +103,10 @@ Finder get _dot => find.descendant(
     (w) => w is PositionedDirectional && w.child is! IgnorePointer,
   ),
 );
+
+/// The bell's count text, if any.
+Finder get _badgeText =>
+    find.descendant(of: _bell, matching: find.byType(Text));
 
 _Text _sample(ComponentLayout layout, [Map<String, _Text> s = _short]) =>
     s[layout.locale.languageCode]!;
@@ -248,6 +257,69 @@ void main() {
           en: AppLocalizationsEn().notificationsLabel,
           ar: AppLocalizationsAr().notificationsLabel,
         );
+      },
+      gutter: false,
+    );
+  });
+
+  testWidgets('a count (spec 008 N.5): the number replaces the dot; "9+" above '
+      'maxCount; the label keeps the real count', (tester) async {
+    for (final (count, max, shown) in [
+      (3, 9, '3'),
+      (9, 9, '9'),
+      (12, 9, '9+'),
+      (120, 99, '99+'),
+    ]) {
+      await forEachLayout(
+        tester,
+        (c) => _root(
+          c,
+          // The dot is asked for too: the count wins.
+          onBell: () {},
+          unreadCount: count,
+          maxCount: max,
+        ),
+        (layout) {
+          expectNoOverflow(tester);
+          expect(_badgeText, findsOneWidget, reason: '$count');
+          expect(inBar(find.text(shown)), findsOneWidget, reason: '$count');
+          expectLocalizedLabel(
+            tester,
+            _bellSurface,
+            en: AppLocalizationsEn().notificationsUnreadCount(count),
+            ar: AppLocalizationsAr().notificationsUnreadCount(count),
+          );
+        },
+        gutter: false,
+      );
+    }
+  });
+
+  testWidgets('a count of 0 or none shows no badge; the dot still follows '
+      'hasUnread', (tester) async {
+    for (final count in [null, 0, -1]) {
+      await forEachLayout(
+        tester,
+        (c) => _root(c, hasUnread: false, onBell: () {}, unreadCount: count),
+        (layout) {
+          expect(_badgeText, findsNothing, reason: '$count');
+          expect(_dot, findsNothing, reason: '$count');
+          expectLocalizedLabel(
+            tester,
+            _bellSurface,
+            en: AppLocalizationsEn().notificationsLabel,
+            ar: AppLocalizationsAr().notificationsLabel,
+          );
+        },
+        gutter: false,
+      );
+    }
+    await forEachLayout(
+      tester,
+      (c) => _root(c, onBell: () {}, unreadCount: 0),
+      (layout) {
+        expect(_badgeText, findsNothing);
+        expect(_dot, findsOneWidget);
       },
       gutter: false,
     );

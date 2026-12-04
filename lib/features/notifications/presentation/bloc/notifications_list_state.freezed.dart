@@ -344,7 +344,7 @@ as int,
 /// @nodoc
 mixin _$NotificationsListState {
 
- NotificationsListView get view; List<AppNotification> get newItems; List<AppNotification> get earlierItems; Set<int> get readDuringVisit; NotificationsMessage get message; bool get refreshing; Failure? get failure;
+ NotificationsListView get view; List<AppNotification> get newItems; List<AppNotification> get earlierItems; Set<int> get readDuringVisit; NotificationsMessage get message; bool get refreshing; bool get notificationsOff; Failure? get failure; int? get highlightId;
 /// Create a copy of NotificationsListState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -355,12 +355,12 @@ $NotificationsListStateCopyWith<NotificationsListState> get copyWith => _$Notifi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NotificationsListState&&(identical(other.view, view) || other.view == view)&&const DeepCollectionEquality().equals(other.newItems, newItems)&&const DeepCollectionEquality().equals(other.earlierItems, earlierItems)&&const DeepCollectionEquality().equals(other.readDuringVisit, readDuringVisit)&&(identical(other.message, message) || other.message == message)&&(identical(other.refreshing, refreshing) || other.refreshing == refreshing)&&(identical(other.failure, failure) || other.failure == failure));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NotificationsListState&&(identical(other.view, view) || other.view == view)&&const DeepCollectionEquality().equals(other.newItems, newItems)&&const DeepCollectionEquality().equals(other.earlierItems, earlierItems)&&const DeepCollectionEquality().equals(other.readDuringVisit, readDuringVisit)&&(identical(other.message, message) || other.message == message)&&(identical(other.refreshing, refreshing) || other.refreshing == refreshing)&&(identical(other.notificationsOff, notificationsOff) || other.notificationsOff == notificationsOff)&&(identical(other.failure, failure) || other.failure == failure)&&(identical(other.highlightId, highlightId) || other.highlightId == highlightId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,view,const DeepCollectionEquality().hash(newItems),const DeepCollectionEquality().hash(earlierItems),const DeepCollectionEquality().hash(readDuringVisit),message,refreshing,failure);
+int get hashCode => Object.hash(runtimeType,view,const DeepCollectionEquality().hash(newItems),const DeepCollectionEquality().hash(earlierItems),const DeepCollectionEquality().hash(readDuringVisit),message,refreshing,notificationsOff,failure,highlightId);
 
 
 
@@ -371,7 +371,7 @@ abstract mixin class $NotificationsListStateCopyWith<$Res>  {
   factory $NotificationsListStateCopyWith(NotificationsListState value, $Res Function(NotificationsListState) _then) = _$NotificationsListStateCopyWithImpl;
 @useResult
 $Res call({
- NotificationsListView view, List<AppNotification> newItems, List<AppNotification> earlierItems, Set<int> readDuringVisit, NotificationsMessage message, bool refreshing, Failure? failure
+ NotificationsListView view, List<AppNotification> newItems, List<AppNotification> earlierItems, Set<int> readDuringVisit, NotificationsMessage message, bool refreshing, bool notificationsOff, Failure? failure, int? highlightId
 });
 
 
@@ -388,7 +388,7 @@ class _$NotificationsListStateCopyWithImpl<$Res>
 
 /// Create a copy of NotificationsListState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? view = null,Object? newItems = null,Object? earlierItems = null,Object? readDuringVisit = null,Object? message = null,Object? refreshing = null,Object? failure = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? view = null,Object? newItems = null,Object? earlierItems = null,Object? readDuringVisit = null,Object? message = null,Object? refreshing = null,Object? notificationsOff = null,Object? failure = freezed,Object? highlightId = freezed,}) {
   return _then(_self.copyWith(
 view: null == view ? _self.view : view // ignore: cast_nullable_to_non_nullable
 as NotificationsListView,newItems: null == newItems ? _self.newItems : newItems // ignore: cast_nullable_to_non_nullable
@@ -396,8 +396,10 @@ as List<AppNotification>,earlierItems: null == earlierItems ? _self.earlierItems
 as List<AppNotification>,readDuringVisit: null == readDuringVisit ? _self.readDuringVisit : readDuringVisit // ignore: cast_nullable_to_non_nullable
 as Set<int>,message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as NotificationsMessage,refreshing: null == refreshing ? _self.refreshing : refreshing // ignore: cast_nullable_to_non_nullable
+as bool,notificationsOff: null == notificationsOff ? _self.notificationsOff : notificationsOff // ignore: cast_nullable_to_non_nullable
 as bool,failure: freezed == failure ? _self.failure : failure // ignore: cast_nullable_to_non_nullable
-as Failure?,
+as Failure?,highlightId: freezed == highlightId ? _self.highlightId : highlightId // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 /// Create a copy of NotificationsListState
@@ -503,10 +505,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( NotificationsListView view,  List<AppNotification> newItems,  List<AppNotification> earlierItems,  Set<int> readDuringVisit,  NotificationsMessage message,  bool refreshing,  Failure? failure)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( NotificationsListView view,  List<AppNotification> newItems,  List<AppNotification> earlierItems,  Set<int> readDuringVisit,  NotificationsMessage message,  bool refreshing,  bool notificationsOff,  Failure? failure,  int? highlightId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _NotificationsListState() when $default != null:
-return $default(_that.view,_that.newItems,_that.earlierItems,_that.readDuringVisit,_that.message,_that.refreshing,_that.failure);case _:
+return $default(_that.view,_that.newItems,_that.earlierItems,_that.readDuringVisit,_that.message,_that.refreshing,_that.notificationsOff,_that.failure,_that.highlightId);case _:
   return orElse();
 
 }
@@ -524,10 +526,10 @@ return $default(_that.view,_that.newItems,_that.earlierItems,_that.readDuringVis
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( NotificationsListView view,  List<AppNotification> newItems,  List<AppNotification> earlierItems,  Set<int> readDuringVisit,  NotificationsMessage message,  bool refreshing,  Failure? failure)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( NotificationsListView view,  List<AppNotification> newItems,  List<AppNotification> earlierItems,  Set<int> readDuringVisit,  NotificationsMessage message,  bool refreshing,  bool notificationsOff,  Failure? failure,  int? highlightId)  $default,) {final _that = this;
 switch (_that) {
 case _NotificationsListState():
-return $default(_that.view,_that.newItems,_that.earlierItems,_that.readDuringVisit,_that.message,_that.refreshing,_that.failure);case _:
+return $default(_that.view,_that.newItems,_that.earlierItems,_that.readDuringVisit,_that.message,_that.refreshing,_that.notificationsOff,_that.failure,_that.highlightId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -544,10 +546,10 @@ return $default(_that.view,_that.newItems,_that.earlierItems,_that.readDuringVis
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( NotificationsListView view,  List<AppNotification> newItems,  List<AppNotification> earlierItems,  Set<int> readDuringVisit,  NotificationsMessage message,  bool refreshing,  Failure? failure)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( NotificationsListView view,  List<AppNotification> newItems,  List<AppNotification> earlierItems,  Set<int> readDuringVisit,  NotificationsMessage message,  bool refreshing,  bool notificationsOff,  Failure? failure,  int? highlightId)?  $default,) {final _that = this;
 switch (_that) {
 case _NotificationsListState() when $default != null:
-return $default(_that.view,_that.newItems,_that.earlierItems,_that.readDuringVisit,_that.message,_that.refreshing,_that.failure);case _:
+return $default(_that.view,_that.newItems,_that.earlierItems,_that.readDuringVisit,_that.message,_that.refreshing,_that.notificationsOff,_that.failure,_that.highlightId);case _:
   return null;
 
 }
@@ -559,7 +561,7 @@ return $default(_that.view,_that.newItems,_that.earlierItems,_that.readDuringVis
 
 
 class _NotificationsListState extends NotificationsListState {
-  const _NotificationsListState({this.view = NotificationsListView.loading, final  List<AppNotification> newItems = const <AppNotification>[], final  List<AppNotification> earlierItems = const <AppNotification>[], final  Set<int> readDuringVisit = const <int>{}, this.message = const NotificationsMessage.none(), this.refreshing = false, this.failure}): _newItems = newItems,_earlierItems = earlierItems,_readDuringVisit = readDuringVisit,super._();
+  const _NotificationsListState({this.view = NotificationsListView.loading, final  List<AppNotification> newItems = const <AppNotification>[], final  List<AppNotification> earlierItems = const <AppNotification>[], final  Set<int> readDuringVisit = const <int>{}, this.message = const NotificationsMessage.none(), this.refreshing = false, this.notificationsOff = false, this.failure, this.highlightId}): _newItems = newItems,_earlierItems = earlierItems,_readDuringVisit = readDuringVisit,super._();
   
 
 @override@JsonKey() final  NotificationsListView view;
@@ -586,7 +588,9 @@ class _NotificationsListState extends NotificationsListState {
 
 @override@JsonKey() final  NotificationsMessage message;
 @override@JsonKey() final  bool refreshing;
+@override@JsonKey() final  bool notificationsOff;
 @override final  Failure? failure;
+@override final  int? highlightId;
 
 /// Create a copy of NotificationsListState
 /// with the given fields replaced by the non-null parameter values.
@@ -598,12 +602,12 @@ _$NotificationsListStateCopyWith<_NotificationsListState> get copyWith => __$Not
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _NotificationsListState&&(identical(other.view, view) || other.view == view)&&const DeepCollectionEquality().equals(other._newItems, _newItems)&&const DeepCollectionEquality().equals(other._earlierItems, _earlierItems)&&const DeepCollectionEquality().equals(other._readDuringVisit, _readDuringVisit)&&(identical(other.message, message) || other.message == message)&&(identical(other.refreshing, refreshing) || other.refreshing == refreshing)&&(identical(other.failure, failure) || other.failure == failure));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _NotificationsListState&&(identical(other.view, view) || other.view == view)&&const DeepCollectionEquality().equals(other._newItems, _newItems)&&const DeepCollectionEquality().equals(other._earlierItems, _earlierItems)&&const DeepCollectionEquality().equals(other._readDuringVisit, _readDuringVisit)&&(identical(other.message, message) || other.message == message)&&(identical(other.refreshing, refreshing) || other.refreshing == refreshing)&&(identical(other.notificationsOff, notificationsOff) || other.notificationsOff == notificationsOff)&&(identical(other.failure, failure) || other.failure == failure)&&(identical(other.highlightId, highlightId) || other.highlightId == highlightId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,view,const DeepCollectionEquality().hash(_newItems),const DeepCollectionEquality().hash(_earlierItems),const DeepCollectionEquality().hash(_readDuringVisit),message,refreshing,failure);
+int get hashCode => Object.hash(runtimeType,view,const DeepCollectionEquality().hash(_newItems),const DeepCollectionEquality().hash(_earlierItems),const DeepCollectionEquality().hash(_readDuringVisit),message,refreshing,notificationsOff,failure,highlightId);
 
 
 
@@ -614,7 +618,7 @@ abstract mixin class _$NotificationsListStateCopyWith<$Res> implements $Notifica
   factory _$NotificationsListStateCopyWith(_NotificationsListState value, $Res Function(_NotificationsListState) _then) = __$NotificationsListStateCopyWithImpl;
 @override @useResult
 $Res call({
- NotificationsListView view, List<AppNotification> newItems, List<AppNotification> earlierItems, Set<int> readDuringVisit, NotificationsMessage message, bool refreshing, Failure? failure
+ NotificationsListView view, List<AppNotification> newItems, List<AppNotification> earlierItems, Set<int> readDuringVisit, NotificationsMessage message, bool refreshing, bool notificationsOff, Failure? failure, int? highlightId
 });
 
 
@@ -631,7 +635,7 @@ class __$NotificationsListStateCopyWithImpl<$Res>
 
 /// Create a copy of NotificationsListState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? view = null,Object? newItems = null,Object? earlierItems = null,Object? readDuringVisit = null,Object? message = null,Object? refreshing = null,Object? failure = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? view = null,Object? newItems = null,Object? earlierItems = null,Object? readDuringVisit = null,Object? message = null,Object? refreshing = null,Object? notificationsOff = null,Object? failure = freezed,Object? highlightId = freezed,}) {
   return _then(_NotificationsListState(
 view: null == view ? _self.view : view // ignore: cast_nullable_to_non_nullable
 as NotificationsListView,newItems: null == newItems ? _self._newItems : newItems // ignore: cast_nullable_to_non_nullable
@@ -639,8 +643,10 @@ as List<AppNotification>,earlierItems: null == earlierItems ? _self._earlierItem
 as List<AppNotification>,readDuringVisit: null == readDuringVisit ? _self._readDuringVisit : readDuringVisit // ignore: cast_nullable_to_non_nullable
 as Set<int>,message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as NotificationsMessage,refreshing: null == refreshing ? _self.refreshing : refreshing // ignore: cast_nullable_to_non_nullable
+as bool,notificationsOff: null == notificationsOff ? _self.notificationsOff : notificationsOff // ignore: cast_nullable_to_non_nullable
 as bool,failure: freezed == failure ? _self.failure : failure // ignore: cast_nullable_to_non_nullable
-as Failure?,
+as Failure?,highlightId: freezed == highlightId ? _self.highlightId : highlightId // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 

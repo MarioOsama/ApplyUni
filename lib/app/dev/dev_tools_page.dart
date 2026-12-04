@@ -1,7 +1,9 @@
 import 'package:apply_uni_app/app/dev/dev_language_switch.dart';
 import 'package:apply_uni_app/app/dev/dev_open_location.dart';
+import 'package:apply_uni_app/app/dev/notifications/push_address_tools.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/dev_routes.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
@@ -33,6 +35,9 @@ import 'package:go_router/go_router.dart';
 ///   flow and preview in every state without an account or the server;
 /// - a link to the Notifications screens, spec 008's list in every state
 ///   without an account or the server;
+/// - the Notifications tools, spec 008's push checks on a dev build: whether
+///   the last sign-in sent the push address, copying it for a test push
+///   (never shown or logged), and showing the pre-prompt again;
 /// - "Open location", which goes to any app location, as opening a
 ///   university or programme by its identifier would (spec 005, US6);
 /// - "Simulate session expiry", which ends the session as a 401 on the
@@ -45,10 +50,18 @@ import 'package:go_router/go_router.dart';
 class DevToolsPage extends StatelessWidget {
   /// Creates the Dev tools page. [onSimulateSessionExpiry] comes from
   /// bootstrap's `DevServices`.
-  const DevToolsPage({required this.onSimulateSessionExpiry, super.key});
+  const DevToolsPage({
+    required this.onSimulateSessionExpiry,
+    this.push = DevPushServices.none,
+    super.key,
+  });
 
   /// Signals that the session expired.
   final VoidCallback onSimulateSessionExpiry;
+
+  /// The push service the Notifications tools read and change (spec 008,
+  /// T052).
+  final DevPushServices push;
 
   @override
   Widget build(BuildContext context) {
@@ -173,6 +186,10 @@ class DevToolsPage extends StatelessWidget {
             Text('Open location', style: headingStyle),
             SizedBox(height: AppSpacing.s12),
             const DevOpenLocation(),
+            SizedBox(height: AppSpacing.sectionGap),
+            Text('Notifications', style: headingStyle),
+            SizedBox(height: AppSpacing.s12),
+            PushAddressTools(services: push),
             SizedBox(height: AppSpacing.sectionGap),
             Text('Session', style: headingStyle),
             SizedBox(height: AppSpacing.s12),

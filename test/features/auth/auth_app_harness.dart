@@ -17,6 +17,7 @@ import 'package:apply_uni_app/core/storage/preferences_service_impl.dart';
 import 'package:apply_uni_app/core/storage/secure_storage_service.dart';
 import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/repositories/push_address_source.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/mark_onboarding_seen_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:bloc_test/bloc_test.dart';
@@ -39,7 +40,14 @@ import 'auth_api_harness.dart';
 ///
 /// Call [registerAuthApp] from `setUp`; it removes everything again when
 /// the test ends. The app logs to [logger] when given, else to a mock.
-Future<void> registerAuthApp(AuthApiHarness api, {AppLogger? logger}) async {
+///
+/// With a [pushAddressSource] (spec 008) the sign-in asks it for the push
+/// address, as it does where the notifications feature is registered.
+Future<void> registerAuthApp(
+  AuthApiHarness api, {
+  AppLogger? logger,
+  PushAddressSource? pushAddressSource,
+}) async {
   final storage = api.secureStorage;
   when(() => storage.writeToken(any())).thenAnswer((_) async {});
   when(() => storage.writeUserId(any())).thenAnswer((_) async {});
@@ -65,6 +73,9 @@ Future<void> registerAuthApp(AuthApiHarness api, {AppLogger? logger}) async {
     ..registerLazySingleton<UserDataCleaner>(
       () => UserDataCleaner(logger: sl()),
     );
+  if (pushAddressSource != null) {
+    sl.registerLazySingleton<PushAddressSource>(() => pushAddressSource);
+  }
   registerConnectivityDependencies(sl);
   registerAuthDependencies(sl);
   // Explore is tested on its own; the flows only need it on screen.

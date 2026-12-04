@@ -19,7 +19,13 @@ import 'package:fpdart/fpdart.dart';
 class NotificationsPreviewRepository implements NotificationsRepository {
   /// Creates the stub. With [recovers], the first load fails as [reply] says
   /// and every later one gives the list, so Try again can be seen working.
-  NotificationsPreviewRepository(this.reply, {this.recovers = false});
+  /// With [markReadFailsOnce], the first mark as read is refused (N.13) and
+  /// every later one is accepted, so Retry can be seen working.
+  NotificationsPreviewRepository(
+    this.reply, {
+    this.recovers = false,
+    this.markReadFailsOnce = false,
+  });
 
   /// How the list is answered.
   final NotificationsPreviewReply reply;
@@ -27,7 +33,11 @@ class NotificationsPreviewRepository implements NotificationsRepository {
   /// Whether Try again works after the first failure.
   final bool recovers;
 
+  /// Whether the first mark as read is refused.
+  final bool markReadFailsOnce;
+
   int _loads = 0;
+  bool _markRefused = false;
 
   /// The fixture's notifications, as the app reads them.
   static List<AppNotification> get fixtureItems => NotificationModel.parseList(
@@ -51,7 +61,13 @@ class NotificationsPreviewRepository implements NotificationsRepository {
     };
   }
 
-  // The mark is always accepted: the preview draws no refused mark.
+  // Accepted, except the first one when N.13 asks for a refusal.
   @override
-  Future<Either<Failure, Unit>> markRead(int id) async => const Right(unit);
+  Future<Either<Failure, Unit>> markRead(int id) async {
+    if (markReadFailsOnce && !_markRefused) {
+      _markRefused = true;
+      return const Left(Failure.server(statusCode: 500));
+    }
+    return const Right(unit);
+  }
 }

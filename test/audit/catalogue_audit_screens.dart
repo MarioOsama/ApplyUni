@@ -15,6 +15,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:apply_uni_app/app/dev/notifications/notifications_preview_kinds.dart';
+import 'package:apply_uni_app/app/dev/notifications/notifications_preview_push_repository.dart';
 import 'package:apply_uni_app/app/dev/notifications/notifications_preview_repository.dart';
 import 'package:apply_uni_app/app/di/catalogue_dependencies.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
@@ -49,6 +50,7 @@ import 'package:apply_uni_app/features/catalogue/presentation/pages/university_p
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/level_chip_row.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/not_found_view.dart';
 import 'package:apply_uni_app/features/notifications/data/notifications_store.dart';
+import 'package:apply_uni_app/features/notifications/domain/usecases/clear_delivered_notifications_usecase.dart';
 import 'package:apply_uni_app/features/notifications/domain/usecases/load_notifications_usecase.dart';
 import 'package:apply_uni_app/features/notifications/domain/usecases/mark_notification_read_usecase.dart';
 import 'package:apply_uni_app/features/notifications/domain/usecases/watch_notifications_usecase.dart';
@@ -276,6 +278,9 @@ void registerCatalogueAuditServices() {
       markNotificationRead: MarkNotificationReadUseCase(
         feed: store,
         repository: repository,
+      ),
+      clearDeliveredNotifications: const ClearDeliveredNotificationsUseCase(
+        NotificationsPreviewPushRepository(),
       ),
     );
   });

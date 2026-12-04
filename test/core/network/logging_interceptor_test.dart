@@ -398,6 +398,40 @@ void main() {
       expect(text, isNot(contains(title)));
     });
 
+    test('a plain-text reply, as the real client asks for, is counted too, '
+        'and text that is not a list prints nothing', () async {
+      adapter.enqueue(
+        FakeResponse.json(const {
+          'success': true,
+          'data': [
+            {'id': 1, 'title': title},
+            {'id': 2, 'title': title},
+          ],
+        }),
+      );
+      const extra = {
+        RequestExtras.logResponse: RequestExtras.logResponseCount,
+      };
+
+      await loggingDio().get<Object?>(
+        ApiEndpoints.notificationsList,
+        options: Options(responseType: ResponseType.plain, extra: extra),
+      );
+      final counted = logged();
+      expect(counted, contains('<2 items>'));
+      expect(counted, isNot(contains(title)));
+
+      clearInteractions(logger);
+      adapter.enqueue(const FakeResponse(body: 'not json: $title'));
+      await loggingDio().get<Object?>(
+        ApiEndpoints.notificationsList,
+        options: Options(responseType: ResponseType.plain, extra: extra),
+      );
+      final plain = logged();
+      expect(plain, isNot(contains('items')));
+      expect(plain, isNot(contains(title)));
+    });
+
     test('a bare list reply is counted too', () async {
       adapter.enqueue(FakeResponse.json(const [1, 2]));
 

@@ -7,6 +7,7 @@ import 'package:apply_uni_app/features/auth/data/repositories/auth_preferences_r
 import 'package:apply_uni_app/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_preferences_repository.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:apply_uni_app/features/auth/domain/repositories/push_address_source.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/change_password_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/check_returning_student_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/continue_as_guest_usecase.dart';
@@ -73,6 +74,13 @@ void registerAuthDependencies(GetIt sl) {
         logger: sl(),
         now: sl<DateTime Function()>(),
         userDataCleaner: sl(),
+        // The push feature registers it (spec 008); resolved when the
+        // repository is first used, so the order of the registrations
+        // doesn't matter, and where it is absent a sign-in goes without an
+        // address.
+        pushAddressSource: sl.isRegistered<PushAddressSource>()
+            ? sl<PushAddressSource>()
+            : null,
       ),
     )
     ..registerLazySingleton<AuthPreferencesRepository>(

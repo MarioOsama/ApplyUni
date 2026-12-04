@@ -47,7 +47,8 @@ class AppPushBanner extends StatelessWidget {
   /// The notification's headline, as the server sent it.
   final String title;
 
-  /// The notification's text, as the server sent it.
+  /// The notification's text, as the server sent it; empty for a push that
+  /// has none, which leaves out the second line.
   final String body;
 
   /// The localized announcement, "New notification: {title}".
@@ -115,14 +116,16 @@ class AppPushBanner extends StatelessWidget {
                             ),
                           ),
                         ),
-                        ContentText(
-                          body,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.bodyNotification.copyWith(
-                            color: colors.textPrimary,
+                        // A push with a title only has no second line.
+                        if (body.isNotEmpty)
+                          ContentText(
+                            body,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodyNotification.copyWith(
+                              color: colors.textPrimary,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
