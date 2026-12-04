@@ -34,7 +34,7 @@ Notes
   [`../favourites/`](../favourites/README.md) instead, and returns to P.1 with the programme saved.
 - G.4–G.7 keep the tab visible and active, with Sign in (primary) and Create an account (outline).
   G.7 also keeps the language setting, which guests can change. G.6 opens from the bell on Explore
-  (U.1); a signed-in student gets N.1 there instead
+  (U.1); a signed-in student gets N.2 there instead
   ([`../notifications/`](../notifications/README.md)).
 - A guest never sees the session-expired message (A.10).
 - AR: the layout mirrors; programme names stay LTR (`<bdi dir="ltr">`); the gradient runs 225°.
@@ -50,7 +50,7 @@ opens each state on its own, with no server.
 | G.2 | `lib/features/auth/ (spec 003)` |
 | G.3 | `lib/core/widgets/app_account_prompt_sheet.dart`, `lib/features/catalogue/presentation/pages/programme_details_page.dart` |
 | G.4, G.5 | `lib/app/router/guest_tab_prompt.dart` |
-| G.6 | `lib/app/router/notifications_guest_page.dart` |
+| G.6 | `lib/app/router/notifications_guest_page.dart` (`NotificationsGuestPage`, spec 008 T028; opened from the bell on Explore) |
 | G.7 | `lib/app/router/guest_profile_page.dart`, `lib/app/router/guest_account_card.dart` |
 | G.8 | `lib/core/widgets/app_picker_sheet.dart`, `lib/app/router/guest_profile_page.dart` |
 

@@ -25,7 +25,7 @@ All in CLAUDE.md §15 row 008 (status-only edit, 2026-12-03). No other endpoint 
 | List, items | 200 `data: [ {…} ]` | ⏳ **PROVISIONAL** (item shape, R2) | N.2 |
 | List / read, no or dead session | 401, no body | ✅ captured (dev, prod list) | spec 003's expiry flow |
 | Read, nonexistent id | 400 `{success:false, message:"Notification not found", data:null}` | ✅ captured | Roll back + N.13 (FR-009); message text not shown |
-| Read, own unread | 2xx | ⏳ **PROVISIONAL** (R3) | Row stays read |
+| Read, own unread | 2xx | ⏳ **PROVISIONAL** (R3) | Row stays read. As built: an empty body or `{success: true}` is done; any other 2xx (`success:false`, a non-envelope) is a `ServerException(200)` and rolls the row back |
 | Read, own already read | ? | ⏳ **PROVISIONAL** | Never sent by the app (FR-010) |
 | Read, server error / timeout | 5xx / timeout | general rule (001) | Roll back + N.13 |
 | Read, offline | — | general rule | Roll back + offline message (FR-009) |
@@ -54,4 +54,8 @@ that the parsing tests ignore, so a search finds them before release.
 
 - `Auth/logout` request body: `<hidden>` (bare string; `extra['logBody'] = false`).
 - `Auth/login` `deviceToken`: redacted by key (test pinned).
-- `GetNotifications` reply: `<n items>`; `ReadNotification` reply: status only.
+- `GetNotifications` reply: `<n items>`; `ReadNotification` reply: status only. Both requests set
+  `RequestExtras.logResponse = 'count'` (`core/network/request_extras.dart`), which prints a count
+  for a list (a bare list or the envelope's `data`, also when the reply arrives as text) and nothing
+  for anything else (decision 31). The data source passes the flags through the optional `extra`
+  argument that `ApiClient.get` and `post` gained.

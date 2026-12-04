@@ -466,23 +466,26 @@ push and read; never for guests.
 
 **Independent Test**: 3 unread → "3"; read one → "2"; 12 → "9+"; guest → none (QS 9).
 
-- [ ] T033 [P] [US3] `lib/features/notifications/domain/usecases/watch_unread_count_usecase.dart`
+- [X] T033 [P] [US3] `lib/features/notifications/domain/usecases/watch_unread_count_usecase.dart`
   and `lib/features/notifications/presentation/bloc/unread_badge_cubit.dart` (`int? count`; "null or
   0 → no badge"; a failed refresh keeps the last count, FR-015). Tests in the mirrored folders.
+  *Notes (implement)*: `WatchUnreadCountUseCase` has a synchronous `current` (the store's `unreadCount`) next to the stream (current first, then `changes`, `distinct`, both in one turn so no change is lost); the count stays null before a load and after `clear()`, and a failure keeps it because the store keeps its items. `UnreadBadgeCubit` extends `Cubit<UnreadBadgeState>` (`UnreadBadgeState{int? count}`, DM §3) and seeds its state from `current`, so the first frame already has the badge (as `CompareButtonCubit`). Registered in `notifications_dependencies.dart` (use case lazy, cubit factory). 8 use case tests on the real store (null, current, load/read/rollback/confirm, repeat skipped, failure keeps, failed first load, clear, cancel) and 4 cubit tests. The cubit does not load anything: loading is T035's.
 
-- [ ] T034 [US3] Slot (R14, PR §3): `lib/features/catalogue/presentation/catalogue_slots.dart` gains
+- [X] T034 [US3] Slot (R14, PR §3): `lib/features/catalogue/presentation/catalogue_slots.dart` gains
   `bellBadge` (`Widget Function(BuildContext, Widget Function(int? count) buildHeader)`);
   `lib/features/catalogue/presentation/pages/explore_page.dart` builds its header through it and
   passes `unreadCount` with `maxCount: 9` (T013); without the slot the count is null.
   `lib/app/router/catalogue_slot_builders.dart` fills it with a `BlocProvider<UnreadBadgeCubit>` +
   `BlocBuilder`, signed-in only. Tests: `test/features/catalogue/presentation/catalogue_slots_test.dart`,
   the Explore page test (badge "3", "9+", none), `test/app/router/catalogue_slot_builders_test.dart`.
+  *Notes (implement)*: **Deviation to review (Maro)**: Explore's header is `AppAppBar.root` (logo, "EN · ع", bell), not the large bar, and N.5 draws the number on the root bar's bell. So `AppAppBar.root` / `AppBarRoot` gain `unreadCount` and `maxCount` (default 99; a count above 0 wins over the `hasUnread` dot, which stays for the gallery), and the count/"9+" logic moved to one `NavBellButton.counted(context, count:, maxCount:, onTap:)` factory that the large bar also uses (behaviour unchanged). `ExploreHeader` takes `unreadCount` and passes `maxCount: ExploreHeader.maxBadgeCount` (9). Slot: `CatalogueSlots.bellBadge` + `CatalogueSlots.bellBadgeOf(context, buildHeader)` (no slot → `buildHeader(null)`); Explore builds its header through it. App layer: `unreadBellBadge` (top-level, so slots stay identical across rebuilds) = `BlocBuilder<AuthBloc>` on `isSignedIn`: signed in → `BlocProvider<UnreadBadgeCubit>` + `BlocBuilder`; guest or signed out → `buildHeader(null)`, no cubit made. Explore was not inside any `CatalogueSlots`, so `CatalogueSlotBuilders.wrapExplore(page)` (bell slot only, none of `wrap`'s cubits) now wraps it in `CatalogueRoutes.explorePage`. Tests: root bar count cases (3, 9, 12 with max 9, 120, 0/none, count over dot, labels EN/AR), explore header, catalogue slots (`bellBadge` optional, `bellBadgeOf`, rebuilds), Explore page (3, 9, 12 → "9+" in EN/AR at 360 x 640 @1.3, label keeps the count, tap ≥ 48 opens Notifications, none/0), slot builders (guest and signed out: no count and no cubit; signed in follows load, read mark, rollback, failed refresh keeps; sign-out drops the cubit and the next student gets a new one), a semantics audit case. New helper `test/helpers/no_unread_badge.dart`, called from `registerNoSelection` (so every test that lands on Explore signed in has it).
 
-- [ ] T035 [US3] `lib/app/notifications_lifecycle_binding.dart` (R19): a widget above the router
+- [X] T035 [US3] `lib/app/notifications_lifecycle_binding.dart` (R19): a widget above the router
   (in `lib/app/app.dart`) that, for a signed-in student, calls `store.refresh()` on app start,
   `AppLifecycleState.resumed` (throttled by the store), AuthBloc → authenticated (forced), and
   connectivity regained (`WatchConnectivityUseCase`). Test:
   `test/app/notifications_lifecycle_binding_test.dart` (each trigger; none for guests).
+  *Notes (implement)*: it takes `LoadNotificationsUseCase` (already has `force`, so the app layer holds no store) and `WatchConnectivityUseCase`, and sits as the child of `App`'s `MultiBlocProvider` (not in `MaterialApp.router`'s `builder`, which T045 uses). `App` gets an optional `lifecycleBinding` (`Widget Function(Widget child)?`); `bootstrap.dart` builds it from `sl` (composition root); tests that pump `App` leave it null. One handler per trigger, each checking the session inside it (never a conditional subscription), so T038/T042 add their signed-out work to the same handlers: `_onStart` (post-frame, signed in, not forced), `_onResume` (signed in, not forced), `_onSignedIn` (a `BlocListener` on signed-out to signed-in only, forced; the saved session at launch and `isNewAccount` flips don't fire it), `_onConnectivity` (only offline then online counts as regained; the stream's first value is not a recovery; signed in only, not forced; errors ignored). Tests (18, fakes only): start, first frame not blocked, resume (inactive/hidden/paused/detached load nothing), regained (once, repeated online, start status, repeated flaps, error), account flag flip, disposal; sign-in from unauthenticated/guest/new account and later triggers; guests, unauthenticated, after sign-out and after expiry load nothing on any trigger. Plus 2 `App` tests (`theme_mode_test.dart`) that the binding wraps the router inside `AuthBloc`'s provider. Gap until T041: the store still holds the previous student's items after sign-out, so the forced load on sign-in is what replaces them.
 
 **Checkpoint**: the P1 in-app part (US1–US3) is complete.
 
@@ -496,7 +499,7 @@ slowing sign-in beyond that.
 **Independent Test**: fresh install → sign-in carries `deviceToken` (Dev tools "address sent: yes");
 push service blocked → sign-in ≤ 3 s slower, no address (QS 2, QS 17).
 
-- [ ] T036 [US8] `lib/features/notifications/data/repositories/push_repository_impl.dart`
+- [X] T036 [US8] `lib/features/notifications/data/repositories/push_repository_impl.dart`
   implementing `PushRepository` **and** auth's `PushAddressSource` (R7's table):
   - `prefetchAddress()` caches the address in memory (no send);
   - `addressForSignIn(timeout)`: one overall deadline; if `isPushAddressInUse` → delete then get
@@ -508,8 +511,9 @@ push service blocked → sign-in ≤ 3 s slower, no address (QS 2, QS 17).
   - logs only "address present: yes/no" and failure types.
   - Test: `test/features/notifications/data/repositories/push_repository_impl_test.dart` with the
     fake data source and a fake clock (flag unset/set, delete failure, 3 s timeout, refresh event).
+  *Notes (implement)*: `PushRepositoryImpl(source, preferences, logger, platform?)` implements `PushRepository` and `PushAddressSource`; registered once as `PushRepositoryImpl` with `PushRepository` and `PushAddressSource` as aliases (same instance). Contract additions (domain): `PushRepository.prepare()` (reads the flag so the sync `hasPendingCancel` is right, subscribes to `onAddressRefresh` for the cache only, sets iOS foreground presentation to none); new use cases `PrefetchPushAddressUseCase` and `EnsureNotificationChannelUseCase`. One shared in-flight fetch and cancel; a cancel bumps a generation so a fetch that began earlier cannot refill the cache with the cancelled address; sign-in waits for a cancel in progress; one `.timeout` covers cancel plus fetch. A failed `status()` reads as `granted` (no nagging); a failed `request()` falls back to `status()`. `denied` maps iOS to settings-only and Android to can-ask (TODO T049 refines it). Bootstrap now calls `prepare()` then `ensureChannel(name)` through `PushRepository`; its try/catch blocks are gone. 46 tests in `push_repository_impl_test.dart` (fake clock via `testWidgets` + `tester.pump`), plus DI tests.
 
-- [ ] T037 [US8] Auth sign-in (PR §5): `lib/features/auth/data/repositories/auth_repository_impl.dart`
+- [X] T037 [US8] Auth sign-in (PR §5): `lib/features/auth/data/repositories/auth_repository_impl.dart`
   takes a `PushAddressSource?` and, in `signIn` (also used after account creation), gets
   `addressForSignIn(timeout: const Duration(seconds: 3))` and puts it in
   `LoginRequestModel.deviceToken` (omitted from JSON when null — check `login_request_model.dart`);
@@ -518,11 +522,13 @@ push service blocked → sign-in ≤ 3 s slower, no address (QS 2, QS 17).
   `test/features/auth/data/repositories/` sign-in tests (address sent, null, timeout ≤ 3 s with a
   fake clock, not marked on 400) and `test/features/auth/sign_up_flow_test.dart` (create → sign-in
   carries it).
+  *Notes (implement)*: `AuthRepositoryImpl` takes `PushAddressSource?`; `_signInAndSave` (sign-in and the sign-in after create) gets `addressForSignIn(timeout: 3 s)` (a second `.timeout` guards a misbehaving source), sends `deviceToken` (omitted from JSON when null: `@JsonKey(includeIfNull: false)`, `.g.dart` regenerated), and calls `markAddressInUse()` right after the 200 (before `saveSession`: the server holds the address either way); a 400/429/500 marks nothing. `auth_dependencies.dart` resolves `PushAddressSource` if registered, lazily, so order does not matter and auth's own harness stays as it was. New `auth_repository_push_address_test.dart` and `test/helpers/fake_push_address_source.dart`; `registerAuthApp` takes an optional source; `sign_up_flow_test.dart` checks the login carries it and the create does not; `request_models_test.dart` and the two body expectations in `auth_repository_impl_test.dart` updated for the omitted key.
 
-- [ ] T038 [US8] Early fetch (R7): `notifications_lifecycle_binding.dart` calls
+- [X] T038 [US8] Early fetch (R7): `notifications_lifecycle_binding.dart` calls
   `prefetchAddress()` on start, resume and when Explore shows (any session state; fetching sends
   nothing); `PushRepository.onAddressRefresh` updates the cache only (no endpoint, FR-027). Extend
   `notifications_lifecycle_binding_test.dart`.
+  *Notes (implement)*: The binding takes `prefetchAddress`, `ensureChannel`, `locationChanges` (a `Listenable`) and `currentPath`. It prefetches in `_onStart` and `_onResume` before the session check (any state) and when the router's location steps onto `/explore` (tab switch, pop back, launch); bootstrap passes `router.routerDelegate` and its current path, so neither the catalogue nor the shell knows about push. `BlocListener<LocaleCubit>` calls `ensureChannel` with the new language's `notificationsChannelName` on a language change only. 15 new binding tests (33 in the file) (`_Location` notifier, mocks of the two use cases, `MockLocaleCubit`).
 
 **Checkpoint**: sign-in sends the address; nothing visible changes.
 
@@ -536,33 +542,38 @@ notification area and tells the server; expiry keeps the address; guests get not
 **Independent Test**: QS 13, QS 14, QS 15 (gcloud pushes to the old address show nothing); guest
 → G.6, no badge (QS 1).
 
-- [ ] T039 [P] [US7] `lib/features/auth/data/datasources/auth_remote_data_source.dart`:
+- [X] T039 [P] [US7] `lib/features/auth/data/datasources/auth_remote_data_source.dart`:
   `logout(String token, String? pushAddress)` sends `jsonEncode(pushAddress ?? '')` with
   `extra['logBody'] = false` (R8). Test: extend
   `test/features/auth/data/datasources/auth_remote_data_source_test.dart` (body, extra flag, reply
   ignored with `logout_device_token_body_302.json`).
+  *Notes (implement)*: `logout(String token, String? pushAddress)` sends `jsonEncode(pushAddress ?? '')` with `extra: {RequestExtras.logBody: false}`; the old `""` doc line about spec 009 is gone. Tests in `auth_remote_data_source_test.dart`: no address gives `""`, an address gives the bare JSON string, the request's `extra['logBody']` is false, the reply stays an `UnknownException` with `logout_device_token_body_302.json`, and a privacy test runs the real stack with request logging on (an `AppLogger` recorder): the line has `body: <hidden>` and neither the address nor the token. Existing callers and the `_HangingRemote` mock updated to the two-argument call.
 
-- [ ] T040 [US7] `AuthRepositoryImpl.signOut` (PR §5): read the session token **and**
+- [X] T040 [US7] `AuthRepositoryImpl.signOut` (PR §5): read the session token **and**
   `pushAddressSource.currentAddress()` before clearing; then clear, run `UserDataCleaner.signedOut()`
   (which releases the address, T041), then `logout(token, address)` fire-and-forget. Tests: extend
   `test/features/auth/sign_out_flow_test.dart` and the repository test (order; address in the body;
   offline sign-out still completes).
+  *Notes (implement)*: `signOut` order: read the token, read `currentAddress()` (a throwing source reads as none, logged by type), `clearEverything`, `UserDataCleaner.signedOut()` (the notifications scope, T041), then `logout(token, address)` unawaited with its failure logged by type. No token: nothing is sent, the cleaner still runs. `FakePushAddressSource` now records `current` and `release` in `events`. Tests: `auth_repository_sign_out_test.dart` (order read, clear, cleaner; body is the address even when the clear empties the source; no address or no source gives `""`; offline completes and logs no address; no session; throwing source) and `sign_out_flow_test.dart` (the address read before the clear is the logout body, end to end).
 
-- [ ] T041 [US7] `lib/features/notifications/data/notifications_user_data_scope.dart`, registered
+- [X] T041 [US7] `lib/features/notifications/data/notifications_user_data_scope.dart`, registered
   with `UserDataCleaner` in `notifications_dependencies.dart`: `onSignedOut` → `clearDelivered()`,
   `store.clear()`, `releaseAddress()` (not awaited past a short bound; never throws);
   `onSessionExpired` → `store.clear()` only (FR-031: the address and the notification area stay).
   Test: `test/features/notifications/data/notifications_user_data_scope_test.dart`.
+  *Notes (implement)*: `NotificationsUserDataScope(feed: NotificationsFeed, push: PushRepository, address: PushAddressSource)` in the data layer; registered in `notifications_dependencies.dart` with `sl<UserDataCleaner>().register(...)`. `onSignedOut`: `feed.clear()` first (badge gone at once), then `address.releaseAddress()` (which writes "cancel owed" before it deletes and clears it only on success; see T042) started and NOT awaited (with a `catchError` guard), then `await clearDelivered()`. So the release is bounded by not waiting for it: offline sign-out finishes at once, and a sign-in that starts before it ends shares the running cancel (`_cancelling`). `onSessionExpired`: `feed.clear()` only. Tests: `notifications_user_data_scope_test.dart` (6) and one DI test that the real cleaner reaches the fake push source (expiry: no tray clear, no cancel; sign-out: both).
 
-- [ ] T042 [US7] Pending cancel and foreground drop (FR-028, R7): in
+- [X] T042 [US7] Pending cancel and foreground drop (FR-028, R7): in
   `notifications_lifecycle_binding.dart`, while nobody is signed in and `hasPendingCancel`, call
   `cancelPendingAddress()` on start, resume and connectivity regained; the foreground message
   handler (T044) drops messages when not signed in. Extend the binding test (retries until success,
   stops after; no retry while signed in).
+  *Notes (implement)*: New `CancelPendingPushAddressUseCase` (no-op unless `hasPendingCancel`), passed to the binding as `cancelPendingAddress` (bootstrap, DI). `_retryCancel` runs on start (before the prefetch, so a fetch waits for it), resume and connectivity regained, only while not signed in; it stops by itself when the debt clears. FR-031 fix (lead's decision, added during implement): a fourth preference `notifications.cancelOwed` (`isPushCancelOwed` / `setPushCancelOwed` in `PreferencesService` + impl + tests). `hasPendingCancel` now reads it, not "address in use", which keeps its sign-in role. `releaseAddress()` (sign-out) writes it before it deletes; any successful cancel clears both flags; a sign-in with nothing in use clears a stale one; expiry never sets it. So an expiry keeps its address even across a restart, and the binding needs no in-memory workaround (the first draft's `_keepAddress` is gone). `cancelPendingAddress()` is now only the retry (it does not set the debt). Foreground drop: `foregroundMessages` has no consumer yet, so the drop for a signed-out phone is left to T045's banner host (signed-in only), named in the binding's class comment. Tests: binding (retry until success then stop; guest, nobody, signed in never; sign-in handles it; after sign-out; regained only from offline; cancel before prefetch); use case; `push_repository_impl_test.dart` (debt written before the delete, failed delete stays owed, success owes nothing, sign-in clears it); `push_cancel_owed_restart_test.dart` over real preferences (expiry then restart: no cancel; sign-out with a failing delete then restart: retried until success, then stops; success: nothing owed).
 
-- [ ] T043 [P] [US7] Guests (FR-032, US7-4): tests only, in
+- [X] T043 [P] [US7] Guests (FR-032, US7-4): tests only, in
   `test/app/router/catalogue_routes_test.dart` and the Explore page test: guest → G.6, no badge,
   no pre-prompt slot content, `addressForSignIn` never called for "Continue as guest".
+  *Notes (implement)*: Tests only. `guest_flow_test.dart`: "Continue as guest" and a relaunch as a guest never call the push address source (no `addressForSignIn`, no `markAddressInUse`, no login or logout request). `catalogue_routes_test.dart`: a guest at `/notifications` has G.6 as the only body (one `AppEmptyState`, no sheet, no list, no unread label); the N.6 pre-prompt slot is not built yet (T049), so the test asserts what exists and says so. The no-badge cases were already covered in `catalogue_slot_builders_test.dart` (guest and unauthenticated: no count, no cubit made) and the Explore page test (guest bell: no badge), so no new Explore page test.
 
 **Checkpoint**: account safety holds on the phone side (the server side waits for the backend,
 backend-note item 5).
@@ -576,12 +587,13 @@ notification area clears when the list opens.
 
 **Independent Test**: QS 10 and QS 12 with gcloud test pushes (dev project).
 
-- [ ] T044 [US5] Foreground handling in `push_repository_impl.dart`: `foregroundMessages` maps raw
+- [X] T044 [US5] Foreground handling in `push_repository_impl.dart`: `foregroundMessages` maps raw
   messages with `push_message_mapper.dart` (PROVISIONAL R11); `setForegroundPresentationNone()`
   at start (iOS: no system banner while open, FR-023); Android shows nothing itself for foreground
   messages. Extend `push_repository_impl_test.dart`.
+  *Notes (implement)*: `foregroundMessages` was already built in T036: it maps each raw message with `pushMessageFromMap` (never throws: anything unreadable becomes a `PushMessage` with no id and no text) and `handleError` logs a stream error by type and drops it, so the listener never sees an error. `prepare()` calls `setForegroundPresentationNone()` (a failure is logged by type and the start-up goes on); Android draws nothing for a foreground push. New `WatchForegroundPushUseCase` (domain) so the host depends on a use case, registered in DI. Tests added to `push_repository_impl_test.dart` (unreadable payloads, stream error by type, nothing of the push logged, presentation failure) and `watch_foreground_push_usecase_test.dart`.
 
-- [ ] T045 [US5] `lib/features/notifications/presentation/widgets/push_banner_host.dart` (R13),
+- [X] T045 [US5] `lib/features/notifications/presentation/widgets/push_banner_host.dart` (R13),
   placed in `MaterialApp.router`'s `builder` in `lib/app/app.dart` above every route: signed-in
   only; on a foreground message → `store.refresh(force: true)`; if the current location isn't
   `/notifications`, show `AppPushBanner` for 4 s (newest replaces the current one; swipe dismisses);
@@ -589,11 +601,13 @@ notification area clears when the list opens.
   in (no router import in the feature). Test:
   `test/features/notifications/presentation/widgets/push_banner_host_test.dart` (fake clock: 4 s,
   replace, swipe, skipped on the list, dropped when signed out).
+  *Notes (implement)*: `push_banner_host.dart` takes `signedIn`, `watchMessages` (`WatchForegroundPushUseCase`), `loadNotifications`, `isListOpen` (a callback, so the feature knows no route), `onTap(PushMessage)` and `child`. Per message: not signed in (guest included) means dropped whole (no refresh, no banner: T042's foreground drop, FR-032); signed in means a forced `LoadNotificationsUseCase` first, then no banner if `isListOpen()`, else the banner for 4 s (`PushBannerHost.visibleFor`); a newer message replaces it and restarts the timer; swipe up or a tap removes it (the tap calls `onTap`); a message with neither title nor text only refreshes; signing out removes a banner on screen. Under the status bar (`SafeArea`), 10 margin as N.8, drops in over `AppMotion.stateChange` unless reduce-motion is on. Announcement: `SemanticsService.announce(notificationsBannerLabel(title), Directionality)` when `MediaQuery.supportsAnnounceOf`; the banner is not a live region. `AppPushBanner` now leaves out the second line when `body` is empty (a title-only push; a text-only push shows the text as the title). `App` gets `pushBannerHost` (a `PushBannerHostBuilder`), placed in `MaterialApp.router`'s `builder` inside a `BlocSelector<AuthBloc, bool>` for `signedIn`; `isListOpen` reads the router's top pushed match (`push` leaves the delegate's `uri` at the screen below); `onTap` pushes `AppRoutes.notificationsLocation(highlight:)` with a `TODO(T047)` for the tap router to replace it. `bootstrap.dart` builds the host from `sl`. Tests: `push_banner_host_test.dart` (22: refresh, 4 s, replace, swipe, tap, list open, signed out, sign-in, sign-out with a banner up, announcements, layout en/ar at 360 x 640 @1.3 with 400-character texts, reduce-motion), `push_banner_wiring_test.dart` (7: placement, signedIn, isListOpen, tap), one more `AppPushBanner` test.
 
-- [ ] T046 [US5] List side (FR-007a, FR-023): `NotificationsListCubit.open` calls
+- [X] T046 [US5] List side (FR-007a, FR-023): `NotificationsListCubit.open` calls
   `clearDeliveredNotifications` (new use case in `domain/usecases/`); while the list is open, a
   store update from a push refreshes the groups (new unread items go to the top of "New"; rows read
   during the visit keep their place). Extend the cubit test.
+  *Notes (implement)*: `ClearDeliveredNotificationsUseCase` (domain, over `PushRepository.clearDelivered`, never fails), registered in DI. `NotificationsListCubit.open` starts it without waiting (`unawaited`, a thrown error swallowed), so the load is never delayed or failed by it; Try again calls `open`, so it clears again; the pull and a list loaded elsewhere do not. The push-while-open regrouping needed nothing new: Phase 4's `_onSnapshot` already regroups a list loaded elsewhere with new unread rows on top of "New" and rows read this visit kept in place (existing tests in `notifications_list_cubit_test.dart`). Added cubit tests (once per open, also on failure, not on pull or push, a hanging clear does not delay, a throwing clear is swallowed), the use case test, a DI test. The dev preview and the audit use a do-nothing `NotificationsPreviewPushRepository` so no preview touches the phone's tray.
 
 **Checkpoint**: pushes arrive and show (Android checks via gcloud; iOS waits for T064).
 
@@ -606,18 +620,20 @@ student's; signed-out taps go through sign-in.
 
 **Independent Test**: QS 11 and QS 16.
 
-- [ ] T047 [US6] `lib/app/push_tap_router.dart` (R12, PR §2): listens to `PushRepository.taps`, the
+- [X] T047 [US6] `lib/app/push_tap_router.dart` (R12, PR §2): listens to `PushRepository.taps`, the
   banner's taps, and `launchTap()` once after the first frame; holds a pending intent until the
   router is ready. Signed in → `push(notificationsLocation(highlight:))` on the root navigator
   (launched by the tap: `go(explore)` then push, so back → Explore); signed out (not guest) → the
   sign-in route with `from` = that location (003's return path); guest → `/notifications` (G.6).
   Test: `test/app/push_tap_router_test.dart` (every row, invalid ids, pending intent).
+  *Notes (implement)*: `lib/app/push_tap_router.dart` (`PushTapRouter`, a plain app-layer class). `start()` (called from bootstrap before `runApp`) subscribes to `PushRepository.taps` at once (a broadcast stream drops events nobody listens to) and, after the first frame, asks `launchTap()` once. The banner's tap is `App.pushTapRouter?.handle(PushTapIntent)` (the `TODO(T047)` in `app.dart` is gone). Taps before the first frame are held, the latest only; the launch tap goes first. "Auth known" needs no state: `AuthState` has no unknown case and the session is restored before `runApp`, so the first frame is the only gate. Ids that are null or not positive give the plain list. Rows: signed in → close sheets/dialogs on the root navigator (`popUntil` page routes), then `push` the list (launched by the tap: `go(explore)` then `push`, so back leads to Explore); list already on top → no second push, `PushHighlightChannel.request(id)` (see T048); new account still on Account created → `go(list)` so the guard (rule 2) carries it as `from`; signed out (not guest) → `go(/sign-in?from=<list location>)`, plus `reason=expired` when the session expired (the guard would not add `from`: the list is guest-allowed); guest → push `/notifications` with no highlight (G.6). New: `lib/app/router/router_location.dart` (`GoRouter.topLocation`, the top-of-stack location, used by `App._isListOpen`, the tap router and `bootstrap`'s `currentPath` for the lifecycle binding, so a list pushed over Explore no longer counts as Explore), `lib/app/push_highlight_channel.dart` (registered in `notifications_dependencies.dart`). Test: `test/app/push_tap_router_test.dart` (20: every row on a router with the real `AuthGuard`, invalid ids, pending and launch order, launch then back, sheet closed, repeat taps, no second list, sign-in returns to the list, new account); `push_banner_wiring_test.dart` and the DI test updated.
 
-- [ ] T048 [US6] Highlight (DM §3 "Highlight flow", FR-025, FR-026a): `open(highlight: id)` → forced
+- [X] T048 [US6] Highlight (DM §3 "Highlight flow", FR-025, FR-026a): `open(highlight: id)` → forced
   load → found? `highlightId = id` + mark read : forced reload once → found? same : nothing outlined
   and nothing marked. The page scrolls the outlined row into view and passes `highlighted: true`
   (T011). Extend the cubit test (found, found after reload, never found → no request) and the page
   test (N.3 in EN/AR).
+  *Notes (implement)*: `NotificationsListCubit.open({highlight})`: forced load → in the list? `highlightId = id` then `tapRow(id)` (so a read row only gets the outline and sends nothing) : one forced reload → found? same : nothing outlined or marked, no request (FR-026a). A failed load means no reload; a failed reload keeps the first list; a newer open drops an older flow by the generation number. `highlightId` is a new state field (`toString` prints only whether one is set); it survives a pull or a push regroup while its row is in the list. `tryAgain()` (the error/offline views' button) reopens with the highlight the last open asked for. Repeat tap on an open list: the cubit takes an optional `Stream<int?> highlightRequests` (DI passes `PushHighlightChannel.requests`) and runs `open(highlight:)` for each, so the same or another id re-runs the flow and the last wins; chosen over keying the provider (misses the same id) and `replace`/`pushReplacement` (page key kept / base-match risks). `NotificationsList` is now stateful: it passes `highlighted: true`, jumps toward a row that the lazy list has not built (average row height, up to 4 tries), then brings it to the top edge only if it is not fully on screen; once per highlighted id, no animation when the system asks for none. Tests: cubit +17 (found, read row, found after reload, never found sends nothing, empty list, failed reload, failed first load plus Try again, failed mark, pull, push, second taps incl. same id, null and overtaking answers), page +9 (N.3 in en/ar, long texts at 360 x 640 @1.3, a row far down scrolled into view, no pull-back, semantics).
 
 **Checkpoint**: the push loop is complete on Android.
 
@@ -630,15 +646,16 @@ on" asks or opens Settings.
 
 **Independent Test**: QS 1–5.
 
-- [ ] T049 [P] [US4] Use cases in `lib/features/notifications/domain/usecases/`:
+- [X] T049 [P] [US4] Use cases in `lib/features/notifications/domain/usecases/`:
   `get_notification_permission_usecase.dart`, `request_notification_permission_usecase.dart`
   (marks "asked before"), `turn_on_notifications_usecase.dart` (R15: iOS `notDetermined` → ask,
   `denied` → settings; Android never asked or `canAskAgain` → ask, else settings),
   `should_show_pre_prompt_usecase.dart` (signed in, flag unset, permission not `granted`),
   `mark_pre_prompt_shown_usecase.dart`. `PushRepositoryImpl` maps statuses to
   `NotificationPermission` (Android < 13 reports granted). Tests for every status × platform.
+  *Notes (implement)*: The five use cases are in `domain/usecases/` (pure Dart, over `PushRepository`, never failing). `PushRepository` gained `openSettings()`, `isPrePromptShown()` and `markPrePromptShown()` (the use cases stay free of `AppSettingsOpener` and preferences); `request()` records "asked before" before the question shows. `PushRepositoryImpl` takes an `AppSettingsOpener` (optional, defaults to a real one; DI passes the shared one) and the `TODO(T049)` is resolved: authorized/provisional → granted (an Android before 13 that allows them reports authorized); `notDetermined` → ask; iOS `denied` → settings; Android `denied` → ask while `canAskNotificationsAgain()` (false below 13), else settings; `deniedPermanently` → settings. R15 said to decide with our own "asked before" flag, but the plugin already knows "never asked" on Android 13+, and the flag would make a pre-13 phone with the switch off ask a question that shows nothing: the flag is written but decides nothing (decision 22). `isPrePromptShown()` counts an unreadable flag as shown. `TurnOnNotificationsUseCase`: granted → nothing; notDetermined/deniedCanAsk → `request()`; deniedSettingsOnly → `openSettings()`. `ShouldShowPrePromptUseCase(signedIn)` reads the flag, then the permission, so a guest costs no call. New icons in `AppIcons` (`bellOff`, `bellRing`, `fileUp`; the token test's list too). Tests: `push_repository_impl_test.dart` (every status x platform x "can ask again", iOS never asks Kotlin, the flag written before the question, failures logged, settings, pre-prompt flag), five use case tests, DI wiring test.
 
-- [ ] T050 [US4] N.6: `lib/features/notifications/presentation/bloc/pre_prompt_cubit.dart`,
+- [X] T050 [US4] N.6: `lib/features/notifications/presentation/bloc/pre_prompt_cubit.dart`,
   `lib/features/notifications/presentation/widgets/pre_prompt_sheet.dart` (A.12's sheet parts, the
   bell bubble, three bullets, "Turn on notifications" primary, "Not now" text button) and
   `notifications_pre_prompt_host.dart`; `CatalogueSlots.explorePrompts` (PR §3) placed once in
@@ -646,11 +663,13 @@ on" asks or opens Settings.
   is the visible route (spec clarification: never over another screen) and marks the flag on any
   answer or dismissal. Tests: cubit, sheet (PTS), host (shown once; not for guests; not when
   granted; a guest who signs in from the apply form sees it on the next Explore, US4-2a).
+  *Notes (implement)*: `PrePromptCubit` (states `idle / open / asking`; `check()` answers whether it is due and changes nothing, `sheetOpened()` records the flag, `sheetDismissed()`, `turnOn()`), `PrePromptSheet` + `showPrePromptSheet` (A.12's sheet parts: handle, blush bell bubble, title as header, body, three lines, primary and text buttons; pops true/false, null for any other way out; root navigator) and `NotificationsPrePromptHost` (draws nothing). The host is built by the app layer only for a signed-in student (`notificationsPrePrompt` in `catalogue_slot_builders.dart`, in `wrapExplore`; a guest gets no widget and no cubit) with `isExploreVisible: () => router.topLocation.path == AppRoutes.explorePath` and `router.routerDelegate` as the Listenable. It tries after the first frame, on every location change and (being built at sign-in) when a guest signs in elsewhere, one try at a time; after the slow permission read it checks again that Explore is on top (else nothing opens and nothing is recorded, the next visit tries again). The sheet is pushed at once, then the flag is written (so any close counts, decision 26); "Turn on notifications" pops, then `turnOn()` (decision 23). `CatalogueSlots.explorePrompts` (`Widget Function(BuildContext)`, `explorePromptsOf`, in `updateShouldNotify`) is placed once in `explore_page.dart` as a zero-size `Positioned` in a `Stack` around the scroll view, so scrolling never drops it. Tests: cubit (12), sheet (15: PTS en/ar x three screens, semantics, answers, root navigator), host (19: due, hidden, leaves Explore while reading, burst, every way of closing, never again, listeners), slot (`pre_prompt_slot_test.dart`: guest/unauthenticated build nothing, signed in opens once, a guest who signs in over another screen waits and then opens, a pushed screen is not Explore, sign-out removes it), `catalogue_slots_test`, `explore_page_test`; the T043 guest test now also asserts no sheet; `registerNoUnreadBadge` also registers a never-due `PrePromptCubit` for the tests that land on Explore signed in.
 
-- [ ] T051 [US4] N.7: `NotificationsListState.notificationsOff` (re-read on `open` and on resume);
+- [X] T051 [US4] N.7: `NotificationsListState.notificationsOff` (re-read on `open` and on resume);
   `lib/features/notifications/presentation/widgets/notifications_off_banner.dart` (`AppBanner`,
   bell-off icon, "Turn on" → `TurnOnNotificationsUseCase`). Tests: cubit (status changes) and page
   (N.7 in EN/AR at 1.3; hidden when granted).
+  *Notes (implement)*: `NotificationsListState.notificationsOff` (carried through every view, reload, pull and push regroup; in `toString` as `off: bool`). `NotificationsListCubit` takes optional `getPermission` and `turnOnNotifications` use cases (without them the list never reports off, so existing tests keep their sequences): `refreshPermission()` runs on `open` beside the load (never waits for it) and the page calls it on resume (`AppLifecycleListener`); `turnOn()` asks or opens Settings and hides the banner at once if the answer is granted; a numbered read drops older answers; nothing is emitted when the value is unchanged. `NotificationsOffBanner` (feature-private card, decision 24) is placed by the page above the rows and the empty state (decision 28). Tests: `notifications_list_cubit_permission_test.dart` (status changes, resume, survives every view, Turn on, stale reads, closed cubit), `notifications_off_banner_test.dart` (PTS, tap, semantics), N.7 group in `notifications_page_test.dart` (en/ar at 360 x 640 @1.3, hidden when granted or when no list shows, Turn on, follows the state, resume re-reads, lifecycle listener removed).
 
 **Checkpoint**: all eight stories are built.
 
@@ -658,33 +677,71 @@ on" asks or opens Settings.
 
 ## Phase 11: Polish & cross-cutting
 
-- [ ] T052 [P] Dev tools (R20), dev flavor only, in `lib/app/dev/dev_tools_page.dart` (+ a small
+- [X] T052 [P] Dev tools (R20), dev flavor only, in `lib/app/dev/dev_tools_page.dart` (+ a small
   `lib/app/dev/notifications/push_address_tools.dart`): "Address sent: yes/no" (last sign-in),
   "Copy push address" (clipboard; never logged or shown), "Show N.6 again" (clears the flag), and
   N.6 / N.7 / N.8 / N.13 previews in the notifications preview page. Test:
   `test/app/dev/push_address_tools_test.dart` (copy writes the clipboard; nothing logged).
+  *Notes (implement)*: `DevServices` (app/router, built by bootstrap's `dev?.call`) gains `push: DevPushServices` (`addressSent`, `address`, `showPrePromptAgain`; default `DevPushServices.none` answers nothing, so the existing dev tests build unchanged); bootstrap fills them from `PreferencesService.isPushAddressInUse`, `PushRepository.prefetchAddress` + `PushAddressSource.currentAddress`, and the new `PreferencesService.clearNotificationsPrePromptShown` (removes the key; test added), so no dev widget reads `sl` and nothing compiles into prod (`lib/app/dev/` is imported by `main_dev.dart` only). `PushAddressTools` (a section of `DevToolsPage`, heading "Notifications"): "Address sent" reads the existing "address in use" flag (R7: sent with the last successful sign-in and not cancelled since; tap to read again; no new record, decision 29); "Copy push address" fetches the address if it is not held yet and writes it with `Clipboard.setData`, the confirmation note never repeats it and it is never shown or logged; "Show N.6 again" clears the flag (takes effect at the next sign-in or app start because the cubit remembers in memory that it showed the sheet, decision 30). Previews: `NotificationsPreviewEntry` gains N.7 (permission `deniedCanAsk`, Turn on answers yes) and N.13 (the first mark is refused, Retry works) over `NotificationsPreviewControlledPush`; a "Sheet and banner" section opens N.6 (`showPrePromptSheet`) and N.8 (`NotificationsPushBannerPreview`: the real `PushBannerHost` and two buttons that send an English and a long Arabic push). Tests: `push_address_tools_test.dart` (6: clipboard gets the sentinel address; the real push repository's logger recorded lines and none holds it; no widget text or semantics holds it; no address copies nothing; flag read; clear; `none`), `notifications_preview_page_test.dart` (24 -> 33: N.7, N.13, N.6 in en/ar at 1.3, N.8), `dev_tools_page_test.dart` (the section's rows).
 
-- [ ] T053 [P] Privacy audit (FR-033, R18): `test/features/notifications/privacy_test.dart` — every
+- [X] T053 [P] Privacy audit (FR-033, R18): `test/features/notifications/privacy_test.dart` — every
   entity/state `toString` without title/body/address; the logging interceptor and
   `SentryScrubber` on a list reply, a login with `deviceToken`, a logout body; `grep -rn
   "print(\|debugPrint(" lib` stays empty.
+  *Notes (implement)*: `test/features/notifications/privacy_test.dart`, 22 tests. Sentinels (`Zq-title-sentinel-Kw`, an FCM-shaped address, a password and an email) match no `Redactor` pattern, so a pass is not the redactor catching them by luck. (1) `toString` of `AppNotification`, `NotificationsSnapshot`, `NotificationModel`, `NotificationListModel`, `PushMessage`, `PushTapIntent`, `UnreadBadgeState`, `NotificationsListState` (items, message, highlight; freezed honours the override), `NotificationsMessage`, the three `PrePromptState`s and `LoginRequestModel` (deviceToken, email, password). (2) The real stack (`AuthApiHarness` with a recording `AppLogger`, `ENABLE_LOGGING` on): a list reply (never titles or texts; counted), a mark-read reply (status only), a login with a `deviceToken` (the request really carries it; the log has `[REDACTED]` and none of address, email, password) and a logout with the address as the bare JSON body (`body: <hidden>`). (3) `SentryScrubber`: a list reply and a logout body in request and response contexts (dropped), a login body, breadcrumb data, an exception value and a breadcrumb URL carrying `deviceToken`. (4) A scan of `lib/**/*.dart` for `print(` or `debugPrint(` outside comments: empty. No leak found. One gap fixed: on the real stack the reply reaches `LoggingInterceptor` as text (`ResponseType.plain`), so the "`<n items>`" summary never printed (status only, which is safe); `_countOf` now decodes a string, text that is not a list prints nothing (test added in `logging_interceptor_test.dart`, decision 31).
 
-- [ ] T054 [P] Goldens and PTS sweep: N.2, N.3, N.4, N.6, N.7, N.8, N.10–N.13 and the Explore badge
+- [X] T054 [P] Goldens and PTS sweep: N.2, N.3, N.4, N.6, N.7, N.8, N.10–N.13 and the Explore badge
   in EN/AR, 1.0 and 1.3, 360 × 640 and 402 × 874 (`test/goldens/notifications/`); run
   `fvm flutter test --tags golden`.
+  *Notes (implement)*: matrix = the two extremes only (the full cross product would be ~100 PNGs): EN and AR at 402 × 874 @1.0 and 360 × 640 @1.3. 12 frames x 2 languages x 2 layouts = 48 PNGs (1.8 MB) in `test/goldens/notifications/goldens/<frame>_<lang>_<WxH>_<scale>.png`: `n2_list`, `n3_highlighted` (row 2), `n4_empty`, `n5_badge_3` and `n5_badge_9_plus` (Explore's real `ExploreHeader`, count 3 and 12 capped at 9), `n6_pre_prompt` (the real sheet over a bare Ghost page, scrim included), `n7_off_banner`, `n8_push_banner` (the real `PushBannerHost` with a push over `ExploreHeader`, status-bar inset 24), `n10_loading` (shimmer pumped 300 ms), `n11_error`, `n12_offline`, `n13_mark_read_failed` (the stub cubit emits the note after the first frame, so the real snackbar with Retry shows). Files: `notifications_golden_helpers.dart` (matrix helper, fixed clock 2026-12-03 12:00, EN/AR sample rows, `pumpListGolden` over a `MockNotificationsListCubit`), `notifications_list_golden_test.dart` (N.2/3/4/7/10-13), `notifications_overlays_golden_test.dart` (N.5/6/8). Whole-screen captures (the `MaterialApp`), so overlays and the snackbar are in; `WidgetsApp.debugAllowBannerOverride = false` hides the debug ribbon. Linux only (`skip: goldenSkip`), tag `golden`; no network, no Firebase. Each test also asserts no exception (overflow). Looked at N.2 en/ar, N.3, N.5 (3 and 9+), N.6, N.7, N.8, N.10, N.12, N.13: no overflow, clipping or mirroring problem, no lib change. The badge sits on the bell's top-left in AR as the N.5 frame draws it; the push banner is 96% white by design so the page shows faintly through it.
 
-- [ ] T055 [P] `docs/design/notifications/README.md`: replace "Implemented by (spec 005)" with the
+- [X] T055 [P] `docs/design/notifications/README.md`: replace "Implemented by (spec 005)" with the
   008 table (frame → files); N.1 marked replaced; `docs/design/guest/README.md`'s G.6 line names the
   new guest page file.
+  *Notes (implement)*: `docs/design/notifications/README.md`: the "Implemented by (spec 005)" section is now "Implemented by (spec 008)", with a row per frame (N.1 removed; N.2, N.3, N.4/N.11/N.12, N.5, N.6, N.7, N.8, N.9 (system-drawn: the channel and push service), N.10, N.13) and the preview and dev-tools files; N.1's table row and the intro say it was replaced by N.2. `docs/design/guest/README.md`: G.6's row names `NotificationsGuestPage` in `lib/app/router/notifications_guest_page.dart`, and the notes say a signed-in student gets N.2 (was N.1). Every path was checked to exist.
 
-- [ ] T056 Coverage: `fvm flutter test --coverage` then `fvm dart run tool/check_coverage.dart`;
+- [X] T056 Coverage: `fvm flutter test --coverage` then `fvm dart run tool/check_coverage.dart`;
   domain + data ≥ 80%, blocs ≥ 80% for `features/notifications/` and the changed auth files.
+  *Notes (implement)*: 2026-12-04, 10323 tests. App-wide domain + data 96.8 % (3975/4104), blocs
+  99.7 % (2135/2141), PASS. `features/notifications/` domain + data with the auth data files: 92.6 %
+  (773/835). Below 80 % only `firebase_push_messaging_data_source.dart` (0 %, the plugin wrapper,
+  no platform in tests) and two three-line use cases (`ensure_notification_channel`,
+  `prefetch_push_address`, 33 %). The three cubits are at 100 %.
 
-- [ ] T057 Full checks (rules 1–4) + `grep -rn PROVISIONAL lib test` → the list matches plan.md's
+- [X] T057 Full checks (rules 1–4) + `grep -rn PROVISIONAL lib test` → the list matches plan.md's
   PROVISIONAL table; update the table if it doesn't.
+  *Notes (implement)*: 2026-12-04: analyze (fatal infos/warnings) clean, format 0 changed, design
+  tokens 0 violations, 10323 tests pass, `--tags golden` 70 pass, no `print(`/`debugPrint(` in lib.
+  The notifications PROVISIONAL marks in lib match the table: item shape (R2:
+  `notification_model.dart`, `app_notification.dart`, the skipped-items count in
+  `notifications_repository_impl.dart`), mark-read reply (R3: `notifications_remote_data_source.dart`),
+  time format (R4: `notification_model.dart`) and push payload (R11: `push_message_mapper.dart`,
+  `push_message.dart`, `push_messaging_data_source.dart`). The other marks (`api_response_parser`
+  FR-015, saved, applications, documents) belong to earlier specs. Table unchanged.
 
-- [ ] T058 [P] Update `specs/008-notifications/plan.md` and research.md with anything implementation
+- [X] T058 [P] Update `specs/008-notifications/plan.md` and research.md with anything implementation
   changed (CLAUDE.md §2.7), and quickstart.md's Results.
+  *Notes (implement)*: 2026-12-04, documentation only (no `lib/` or `test/` change). **plan.md**:
+  Summary (store behind `NotificationsFeed`, badge on the root bar, address prefetch) and an
+  "Updated 2026-12-04" paragraph; Technical Context (four flags, the 48 screen goldens, 25 strings,
+  scope); Constitution Check (N.7 card, `PushHighlightChannel`, T058 re-check); the documentation
+  tree (strings-for-review.md, decisions-for-maro.md); the source tree rewritten to the built files,
+  and Structure Decision (one push object under three names, `topLocation`); Complexity Tracking
+  gained rows for the root-bar badge, the third shadow and tokens, the N.7 card, the three icons, the
+  R15 departure, the fourth flag, the dev/logging additions, the deprecated token calls and the edge
+  defaults (decisions 1, 10, 17, 22–32), and the "frames drawn by Claude" row lists the departures
+  (decisions 2–6, 9); PROVISIONAL table unchanged, with T057's check recorded. **research.md**: R2,
+  R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13, R14, R15 (rewritten: the plugin statuses decide, the
+  flag does not), R16, R17, R18, R19, R20 each gained an "as built" paragraph or edit. **data-model.md**:
+  §1 ordering, §2 store (`NotificationsFeed`, failure rules), §3 list and pre-prompt states, §4, §5
+  (four values, no `notRequired`), §6 flags (all four, the "asked before" flag decides nothing, written
+  on open), §7. **contracts/notifications-api.md**: §2 mark-read 2xx rule, §4 logging extras.
+  **contracts/push-and-routing.md**: §2 tap routing, §3 slots (root bar, `wrapExplore`), §4
+  components (N.7 card, N.6 sheet, row, banner, icons, snackbar), §5 auth changes and
+  `PushAddressSource.releaseAddress`, §6 the channel's real name and methods, §7 iOS files.
+  **quickstart.md**: Automated checks (commands, what they cover), QS 3/4/10 notes, Results (the
+  2026-12-04 automated numbers from T056/T057; the device runs T063/T064 stated as not run). No new
+  row in decisions-for-maro.md: checking the code against spec.md found no mismatch beyond rows 1–32.
 
 ### Waiting on Maro or the backend
 

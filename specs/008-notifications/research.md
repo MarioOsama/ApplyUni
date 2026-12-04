@@ -59,7 +59,14 @@ the names turn out to be:
 - a missing or blank title or text is an empty string; an item with neither is skipped (spec Edge
   Cases);
 - a missing or unreadable read flag counts as **unread** (the student sees it rather than miss it);
-- a missing or unreadable time leaves `sentAt` null: the row shows no time and sorts last.
+- a missing or unreadable time leaves `sentAt` null: the row shows no time and sorts last;
+- an `id` must be a positive `int` (the entity asserts it); a title or text that is not text counts
+  as blank; `data` that is not a list is an error (`FormatException` → `ParseException`, so the
+  student sees an error with Retry, not a false empty list).
+
+*As built (T016)*: a hand-written parser, not `json_serializable` (generated `fromJson` throws on
+the first wrong type): `NotificationModel.tryParse(item)` (null = skip) and `parseList(data)`
+returning the entities and the count of skipped items (logged as a number only).
 
 **Rationale**: CLAUDE.md §5 allows building against fakes when no real reply exists, marked
 PROVISIONAL and listed as a release blocker; the rules keep the screen safe if the real shape
@@ -77,6 +84,13 @@ example "Notification not found"), 5xx, timeouts and network errors roll back th
 
 The cubit sends at most one request per notification at a time; a second tap on a row that is
 already being marked does nothing.
+
+*As built (T017, T030)*: the request is sent with `unwrap: false`, because the shared reply parser
+throws on an empty 2xx body: an empty body or `{success: true}` is done; any other 2xx (including
+`success:false` or a non-envelope reply) throws `ServerException(200)`, so the row rolls back. The
+optimistic read, the request and the confirm or rollback are one use case,
+`MarkNotificationReadUseCase`, over the `NotificationsFeed` (R9), not the store calling the
+repository.
 
 **Alternatives**: treating 400 "not found" as read (the row would look read but come back unread on
 the next load).
@@ -100,8 +114,16 @@ would also be wrong when the server's zone observes summer time. FR-004's wordin
 | other years | `12 Oct 2025` | `12 أكتوبر 2025` |
 
 Digits are Western in both languages (the existing `digits` util); the Arabic abbreviations are for
-Maro's strings review. The list re-renders times when it loads and when the app returns from the
-background (no ticking timer).
+Maro's strings review (decision 9: the frames draw the long form, "منذ 3 ساعات"). The list works
+the times out on each build with an injected clock; there is no ticking timer.
+
+*As built (T014, T027)*: the table is split in two. `domain/notification_age.dart` (pure Dart) has
+the sealed `NotificationAge` (`AgeNow`, `AgeMinutes`, `AgeHours`, `AgeDate(withYear)`) and `ageOf`,
+which uses the elapsed duration (a day ago across New Year gets the year, because the flag compares
+calendar years). `presentation/notification_time_text.dart` has `formatNotificationTime`, which
+turns an age into the ARB strings (`notificationsTimeNow/Minutes/Hours`) and `intl` dates through
+`westernDigits`. An offset-less time is parsed after a `writtenDay` check, because `DateTime.parse`
+rolls month 13 over.
 
 **Alternatives**: `intl`'s compact relative formats (none for "5m" in Arabic with Western digits);
 a per-minute timer (cost with no gain on a screen visited briefly).
@@ -111,15 +133,18 @@ a per-minute timer (cost with no gain on a screen visited briefly).
 **Decision** (Maro, 2026-12-03): `firebase_core ^5.1.0`, `firebase_messaging ^17.0.1`,
 `flutter_local_notifications ^20.1.0` — the newest versions whose SDK constraints accept Dart 3.9.2
 / Flutter 3.35.5 on 2026-12-03 (`firebase_core 5.2.0`, `firebase_messaging 17.1.0` and
-`flutter_local_notifications 23.x` need Dart 3.12 / Flutter 3.44). The first task resolves them with
-`fvm flutter pub add` and records what the lock file actually takes; if a transitive package needs
-a newer SDK, it stops and asks.
+`flutter_local_notifications 23.x` need Dart 3.12 / Flutter 3.44). The first task resolved them with
+`fvm flutter pub add` (T001, 2026-12-03): `firebase_core` 5.1.0, `firebase_messaging` 17.0.1,
+`flutter_local_notifications` 20.1.0, plus eight transitives and `timezone` 0.10.1 (plan, Technical
+Context). `firebase_messaging` 17 deprecates `getToken`, `deleteToken` and `onTokenRefresh` for
+Installation-ID calls (`register`); the app keeps the token calls because the backend sends to FCM
+tokens, with `ignore: deprecated_member_use` (decision 10).
 
 Build changes that come with them:
 
-- Android: the Google services Gradle plugin (reads each flavor's `google-services.json`);
+- Android: the Google services Gradle plugin 4.4.4 (reads each flavor's `google-services.json`);
   core-library desugaring, which `flutter_local_notifications` requires
-  (`isCoreLibraryDesugaringEnabled` + the `desugar_jdk_libs` dependency); `minSdk` 24 stays.
+  (`isCoreLibraryDesugaringEnabled` + `desugar_jdk_libs` 2.1.5); `minSdk` 24 stays.
 - iOS: the Firebase pods; deployment target 15.0 stays (Firebase needs ≥ 13).
 
 **Rationale**: all three are on CLAUDE.md §3's list; `flutter_local_notifications` gives the
@@ -135,9 +160,15 @@ Android channel and clears delivered notifications on both platforms (FR-007a, F
 - iOS: `ios/config/dev/GoogleService-Info.plist` and `ios/config/prod/…`, copied into the app
   bundle by a Run Script build phase that reads `$CONFIGURATION` (`Debug-dev`, `Release-dev` →
   dev; `*-prod` → prod) and fails the build when the file is missing.
-- `Firebase.initializeApp()` (no Dart options) runs in `bootstrap.dart` after Sentry and before DI's
-  push wiring. If it throws, the app starts without push: the badge and list still work, the
-  push address is null, and a warning is logged by type (FR-021's spirit).
+- `Firebase.initializeApp()` (no Dart options) runs in `bootstrap.dart` after Sentry and before DI
+  (`_initPush`), and hands the push data source to `configureDependencies(env, {pushDataSource})`.
+  If it throws, the app starts with `UnavailablePushMessagingDataSource`: the badge and list still
+  work, there is no push address, no N.6 or N.7 shows (it reports "granted"), and a warning is
+  logged by type (FR-021's spirit). Tests always pass the unavailable source or a fake, so none
+  loads a plugin.
+- iOS: the build phase exits 1 when the configuration is neither `*-dev` nor `*-prod` or the file is
+  missing. The legacy plain `Debug`/`Release`/`Profile` Runner configurations were left alone and so
+  fail on purpose: every documented command and CI pass `--flavor` (decision 12).
 
 **Rationale**: CLAUDE.md §7 asks for per-flavor config files; decided as committed on 2026-12-01
 (public client ids, API keys restricted). A dev build can only reach `abeer-applyuni-dev`.
@@ -153,14 +184,19 @@ written by the app; the push SDK keeps it, and the app holds it in memory only.
 
 | Moment | What happens |
 | --- | --- |
-| **Early fetch** | The address is fetched (not sent) when the app starts, on resume, when Explore shows, and right after a successful cancel, so it is usually cached in memory before a sign-in: the first `getToken` after an install needs a network round trip (and, on iOS, the APNs token), which a 3 s sign-in cap would often miss, and a missed address waits for the next sign-in (no update endpoint). Fetching sends nothing, so it is safe for guests |
-| **Sign-in** (and the sign-in after account creation) | Within **3 s** in total (SC-006): if the flag is set, cancel the current address first (it may belong to an earlier session: an expiry, a failed cancel, a reinstall restore), then get the address. Login carries `deviceToken` when an address came back in time; otherwise it goes without (FR-027). After a 200 with an address, set the flag. If the cancel fails, send **no** address rather than the old one (FR-030) |
-| **Sign-out** | Before the session is cleared: read the address from memory (or the SDK's cached value). Then: clear the app's notifications from the notification area, clear the store, start the cancel (not awaited), send `Auth/logout` with the address as its body (fire-and-forget, R8). The flag is cleared only when the cancel succeeds |
-| **Cancel pending** (flag set, nobody signed in) | Retried when the app starts, returns from the background, and when connectivity comes back, until it succeeds (FR-028, accepted gap) |
-| **Session expiry** | Nothing about the address (FR-031); badge and list cleared |
+| **Early fetch** | The address is fetched (not sent) when the app starts, on resume, when the top of the router's stack becomes `/explore` (R14), and right after a successful cancel, so it is usually cached in memory before a sign-in: the first `getToken` after an install needs a network round trip (and, on iOS, the APNs token), which a 3 s sign-in cap would often miss, and a missed address waits for the next sign-in (no update endpoint). Fetching sends nothing, so it is safe for guests |
+| **Sign-in** (and the sign-in after account creation) | Within **3 s** in total (SC-006): if the flag is set, cancel the current address first (it may belong to an earlier session: an expiry, a failed cancel, a reinstall restore), then get the address. Login carries `deviceToken` when an address came back in time; otherwise it goes without (FR-027). After a 200 with an address, set the flag (right after the 200, before the session is saved: the server holds the address either way); a 400/429/500 sets nothing. If the cancel fails, send **no** address rather than the old one (FR-030). A cancel already running (a sign-out's) is shared, not repeated, and one `.timeout` covers cancel plus fetch |
+| **Sign-out** | Before the session is cleared: read the token, then the address from memory (a throwing source reads as none). Then, in this order: clear the saved session, run the notifications `UserDataScope` (`feed.clear()` so the badge goes at once; `releaseAddress()` started and **not** awaited; then clear the notification area), then send `Auth/logout` with the address as its body (fire-and-forget, R8). `releaseAddress()` writes "cancel owed" before it deletes the address, and both flags clear only when the cancel succeeds. No token: nothing is sent, the cleaner still runs |
+| **Cancel pending** ("cancel owed" set, nobody signed in) | Retried when the app starts, returns from the background, and when connectivity comes back, until it succeeds (FR-028, accepted gap). *Added during implement, lead's decision:* a fourth flag, `notifications.cancelOwed`, set by a sign-out before its delete and cleared by any successful cancel (a sign-in with nothing in use also clears it; session expiry never sets it), so the retry is not confused with an expired session's "address in use" (FR-031), even after a restart |
+| **Session expiry** | Nothing about the address, and nothing owed (FR-031); badge and list cleared |
 | **Address refreshed by the SDK while signed in** | Nothing can send it today (no endpoint, FR-027); the flag stays set, so the next sign-in swaps it. When the backend adds an update endpoint, this is where it's called |
 | **Foreground push with nobody signed in** | Dropped (FR-028) |
 | **Guest** | The address is never sent (FR-032) |
+
+A cancel bumps a generation number, so a fetch that began earlier cannot refill the memory cache
+with the address just cancelled. `PushRepository.prepare()` (once, before the first frame) reads
+the flags so the synchronous `hasPendingCancel` is right, and keeps the cache current when the SDK
+issues a new address (the flag stays as it is).
 
 **Rationale**: a successful cancel is the only thing that stops the OS from drawing background
 pushes for a signed-out student, and it needs a connection. The flag lets the app retry it and lets
@@ -181,6 +217,14 @@ string with no key, `Redactor`'s key rules can't catch it, so:
 - `GetNotifications` and `ReadNotification` replies are logged as `<n items>` / status only
   (titles and texts are personal content, FR-033), with the same `extra` flag on the response side.
 
+*As built (T008, T017, T052+)*: the flags are constants in `core/network/request_extras.dart`
+(`logBody`, `logResponse`, `logResponseCount`), and `ApiClient.get`/`post` take an optional `extra`
+map for them. `GetNotifications` and `ReadNotification` both ask for `logResponse: count`, which
+prints nothing for a non-list reply, so mark-read logs the status only. The privacy audit (T053)
+found that the real client asks for plain text, so the reply reached the interceptor as a string
+and the `<n items>` line never printed (safe, but less than this section said); `_countOf` now
+decodes a text reply (decision 31).
+
 **Alternatives**: a Redactor rule for "long opaque strings" (would also mask useful ids).
 
 ## R9. Notifications state across screens (Maro: app-lifetime store)
@@ -198,6 +242,16 @@ unread count, loading and failure flags). It:
 Route-scoped cubits read it through use cases: `UnreadBadgeCubit` (Explore's bell) and
 `NotificationsListCubit` (the list, highlight, mark-read). Still exactly two global blocs.
 
+*As built (T024, T026)*: the use cases reach the store through the domain contract
+`NotificationsFeed` (`current`, `changes`, `refresh`, `markReadOptimistic`/`confirmRead`/
+`rollbackRead`, `clear`), which `NotificationsStore` implements; DI registers the same instance
+under both types (lead's decision, CLAUDE.md §4). A failed refresh keeps the items and `loadedAt`
+and puts the failure in the snapshot, so the cubits read N.11 or N.12 from it (a `NetworkFailure` is
+offline). `clear()` bumps a generation so a load still in flight is ignored when it ends. A forced
+refresh during one in flight shares it. `LoadNotificationsUseCase` returns `Left` when the snapshot
+says failure, even with stale items. `WatchUnreadCountUseCase` has a synchronous `current` so the
+badge cubit's first frame already shows the count.
+
 **Rationale**: the same shape Maro approved for 007's uploads; the badge and the list must agree
 (SC-001) and react to pushes on any screen.
 
@@ -209,6 +263,15 @@ foreground messages, opened messages, the launch message, clear delivered, creat
 channel. `PushRepository` (domain contract) exposes `PushMessage` entities (`notificationId?`,
 `title?`, `body?`) — payload fields are PROVISIONAL (R11).
 
+*As built (T020, T036)*: the interface has a Firebase implementation and an unavailable one (R6).
+`PushRepository` gained `prepare()`, `openSettings()`, `isPrePromptShown()`, `markPrePromptShown()`,
+`prefetchAddress()`, `cancelPendingAddress()` and `hasPendingCancel`, so use cases never touch
+`AppSettingsOpener` or preferences; `PushRepositoryImpl` takes an `AppSettingsOpener` (injected,
+defaults to a real one) and implements auth's `PushAddressSource` (the same object under three
+names). The unavailable source reports `authorized`, so no pre-prompt or off-banner appears. A
+failed `status()` reads as granted (no nagging); a failed `request()` falls back to `status()`. The
+token calls stay on the deprecated API (R5, decision 10).
+
 No background message handler is registered: the backend's pushes carry a `notification` block, so
 the OS draws them while the app is in the background or closed, and the badge refreshes on resume
 (FR-014). iOS foreground presentation is set to none, so an open app shows only N.8 (FR-023).
@@ -217,7 +280,9 @@ the OS draws them while the app is in the background or closed, and the badge re
 
 **Decision**: read `notificationId` from the message's `data` map (string → int), as proposed in the
 2026-12-01 backend note; title and text from the `notification` block. A missing or non-integer id
-means "not identified" (FR-025: the list opens with nothing outlined). Fixture
+means "not identified" (FR-025: the list opens with nothing outlined). As built, the id is the
+trimmed ASCII digits, greater than 0; a blank title or text is null; a message that cannot be read
+becomes a `PushMessage` with no id and no text, never an error (`push_message_mapper.dart`). Fixture
 `push_provisional.json` is marked PROVISIONAL until a backend push is captured on a device (debug
 build, in memory, then written by hand with fake values — never logged).
 
@@ -237,6 +302,22 @@ build, in memory, then written by hand with fake values — never logged).
   marked (FR-026a — another student's leftover push never changes anything).
 - Taps arriving before the router is ready are held as a pending intent in the push handler.
 
+*As built (T047, T048; decisions 16–21)*: `PushTapRouter` (`lib/app/push_tap_router.dart`),
+started by `bootstrap` before `runApp` so a broadcast tap is never dropped; after the first frame it
+asks the launch tap once. Taps before the first frame are held (the latest only; the launch tap
+goes first). Rows: signed in → close sheets and dialogs on the root navigator, then `push` the list
+(launched by the tap: `go(explore)` then `push`); the list already on top → no second list, the app
+sends the request through `PushHighlightChannel` and the open list's cubit runs the highlight flow
+again (the last tap wins; the tray clears again); a new account still on "Account created" →
+`go(list)` so the guard carries it as `from`; signed out → `go(/sign-in?from=<list>)`, plus
+`reason=expired` for an expired session, without Welcome (the guard would not add `from`: the list
+is guest-allowed); a different student after an expiry goes to Explore (003's rule, decision 16);
+guest → push `/notifications` with no highlight. "The list is open" and "Explore is showing" read
+`GoRouter.topLocation` (`app/router/router_location.dart`): `push` leaves the router's `uri` at the
+screen below. The cubit takes the highlight in `open(highlight:)`, scrolls the row to the top edge
+only when it is not fully on screen (decision 19), and `tryAgain()` reapplies the last highlight
+(decision 20).
+
 ## R13. N.8, the in-app banner
 
 **Decision**: `PushBannerHost`, an app-layer widget in `MaterialApp.router`'s `builder` (above every
@@ -246,47 +327,99 @@ R12. On `/notifications` it shows nothing: the list refreshes instead (FR-023). 
 current route from the router. Banner widget: a new shared component `AppPushBanner`
 (contracts/push-and-routing.md §4), drawn from N.8.
 
+*As built (T045, T046; decisions 13, 14)*: `PushBannerHost` lives in
+`features/notifications/presentation/widgets/` and knows no router or auth: `App` builds it through
+a `PushBannerHostBuilder` passed by `bootstrap`, inside a `BlocSelector<AuthBloc, bool>` for
+`signedIn`, with `isListOpen` (from `topLocation`) and `onTap`. A push while nobody is signed in
+(a guest too) is dropped whole. Signed in: a forced load first, then no banner when the list is
+open. A push with text but no title shows the text as the title; with neither it only refreshes.
+Swipe up or a tap removes the banner; signing out removes it. The announcement is
+`SemanticsService.announce` where the platform supports it, not a live region (needs a TalkBack
+check at T063). Under the status bar; reduce-motion honoured.
+
 ## R14. Explore's bell and the pre-prompt (slots)
 
 **Decision**: Explore belongs to the catalogue feature, which must not import notifications'
 presentation. Two new `CatalogueSlots` entries, filled in `app/router/catalogue_slot_builders.dart`:
 
-- `bellBadge` → the unread count for `AppBarLarge.unreadCount` (existing), with a new
-  `maxCount: 9` (the component's default stays 99, as set on 2026-10-26; N.5 says "9+");
+- `bellBadge` → the unread count for the bell, with `maxCount: 9` (the components' default stays
+  99, as set on 2026-10-26; N.5 says "9+"). *As built (T033)*: Explore's header is
+  `AppAppBar.root`, not the large bar, so the count goes to `AppBarRoot` (new `unreadCount` and
+  `maxCount`); `NavBellButton.counted` holds the count and "9+" logic for both bars. The slot is
+  `CatalogueSlots.bellBadge` (`bellBadgeOf(context, buildHeader)`; no slot → `buildHeader(null)`);
+  the app layer's `unreadBellBadge` builds a cubit only for a signed-in student;
 - `explorePrompts` → `NotificationsPrePromptHost`, which opens N.6 once (FR-018) when Explore shows
   with a signed-in student, the "pre-prompt shown" flag unset, and permission not granted. It opens
   only on Explore (never over another route, spec clarification).
 
+*As built (T049, T050; decisions 17, 24–28)*: the slot is `CatalogueSlots.explorePrompts`, a
+zero-size `Positioned` in a `Stack` around Explore's scroll view (so scrolling never drops it),
+filled by `notificationsPrePrompt` only for a signed-in student. Explore must be exactly
+`GoRouter.topLocation.path == /explore` (not `/explore/field/…`, nor anything pushed over it), checked
+again after the slow permission read. The host tries after the first frame and at every location
+change, one try at a time. **The flag is written when the sheet opens**, so back, swipe down, the
+barrier, a banner tap that closes root sheets and a kill all count as shown (decision 26). The sheet
+is built from A.12's sheet parts, uses the root navigator, and "Turn on notifications" runs
+`TurnOnNotificationsUseCase` (decision 23). N.7 is a feature-private card (decision 24), fixed above
+the rows and the empty state, hidden while loading, on the error view and offline (decision 28).
+
 ## R15. Permission and Settings (FR-017–FR-021)
 
 **Decision**: `firebase_messaging`'s `getNotificationSettings()` / `requestPermission()` on both
-platforms (Android 13+ asks for `POST_NOTIFICATIONS`; below 13 it reports authorized, so N.6 is
-skipped). "Can the system still ask?":
+platforms (Android 13+ asks for `POST_NOTIFICATIONS`). The data source's statuses map to
+`NotificationPermission` in `PushRepositoryImpl`:
 
-- iOS: `notDetermined` → ask; `denied` → open `app-settings:` (007's `AppSettingsOpener`).
-- Android: never asked (a `notificationsAskedBefore` pref flag) → ask; asked and
-  `shouldShowRequestPermissionRationale` true → ask; otherwise → open the app's notification
-  settings (`Settings.ACTION_APP_NOTIFICATION_SETTINGS`). Both through own Kotlin on the existing
-  `MainActivity` channel pattern (Maro, 2026-12-03); `AppSettingsOpener` gains
-  `openNotificationSettings()` and `canAskNotificationsAgain()`.
+| Plugin status | Result |
+| --- | --- |
+| `authorized`, `provisional` | `granted` (an Android before 13 with notifications on reports authorized) |
+| `notDetermined` | `notDetermined`: ask |
+| `denied`, iOS | `deniedSettingsOnly`: open `app-settings:` (007's `AppSettingsOpener`) |
+| `denied`, Android | `deniedCanAsk` while Kotlin's `canAskAgain` is true (false below 13), else `deniedSettingsOnly` |
+| `deniedPermanently` | `deniedSettingsOnly` |
 
-N.7's banner re-reads the status each time the list shows and on resume.
+**Changed during implement (T049, decision 22)**: the first draft decided "never asked" on Android
+with our own `notificationsAskedBefore` flag, and "asked, no rationale" meant Settings. The plugin
+already tells "never asked" from "refused, can ask again" and "refused for good" from its own record
+on Android 13+, and below 13 it reports `denied` when notifications are switched off in Settings (a
+question that phone cannot show). With our flag, such a phone would get a silent question. So the
+flag is **still written** when the app asks (before the question shows) but decides nothing. A pre-13
+phone with the switch off gets N.6 and, at "Turn on", Settings; this departs from spec.md's
+Assumptions (older Android: N.6 skipped), which assumed those phones always have notifications on.
+A failed status read counts as granted (no nagging).
+
+`TurnOnNotificationsUseCase` serves both N.6's "Turn on notifications" and N.7's "Turn on" (decision
+23): granted → nothing; `notDetermined` or `deniedCanAsk` → `request()`; `deniedSettingsOnly` →
+`openSettings()`. The Kotlin side is a second `MethodChannel`, `applyuni/notifications`, on
+`MainActivity` with `canAskAgain` (API 33+ `shouldShowRequestPermissionRationale(POST_NOTIFICATIONS)`;
+`false` below) and `openSettings` (`ACTION_APP_NOTIFICATION_SETTINGS`, falling back to the app's
+details page). `AppSettingsOpener` gained `openNotificationSettings()` and
+`canAskNotificationsAgain()`.
+
+N.7's banner re-reads the status when the list opens and on resume (`refreshPermission()`,
+`AppLifecycleListener`).
 
 ## R16. Android channel, icon and notification area
 
 **Decision**: one channel `notifications` ("Notifications" / "الإشعارات", importance high), created
-at start with the current language's name, and set as FCM's default in the manifest
+at start with the current language's name (renamed when the app language changes, decision 11),
+and set as FCM's default in the manifest
 (`com.google.firebase.messaging.default_notification_channel_id`). Small icon `ic_notification`, a
 white vector drawn from the ApplyUni mark; accent colour Raspberry (from the tokens' value, as a
 color resource). Clearing the notification area (FR-007a on opening the list, FR-028 at sign-out)
 uses `flutter_local_notifications`' `cancelAll()`, which removes the app's delivered notifications
-on Android and iOS.
+on Android and iOS and needs no `initialize` (on iOS that would take over the notification
+delegate). Opening the list clears the tray without waiting (a hanging or failing clear never delays
+the load); Try again clears again, a pull or a list loaded elsewhere does not. As built,
+`ic_notification.xml` is a hand-drawn 24 dp white vector of the mark's quill, and the colour
+resource is `notification_accent` (#DF416A).
 
 ## R17. iOS capabilities
 
-**Decision** (Maro, 2026-12-03): `Runner.entitlements` per configuration (`aps-environment`
-development for Debug-*, production for Release-*), Background Modes → Remote notifications in
-`Info.plist`. Signing profiles must include push; the APNs key upload to both Firebase projects
+**Decision** (Maro, 2026-12-03): entitlements per configuration (as built: `RunnerDebug.entitlements`
+with `aps-environment` `development` for Debug-dev/prod, `RunnerRelease.entitlements` with
+`production` for Release and Profile), Background Modes → Remote notifications in `Info.plist`.
+`AppDelegate.swift` is untouched; iOS foreground presentation is set from Dart (R10). Not built or
+run: no Xcode on Linux (T064). Signing profiles must include push; the APNs key upload to both Firebase projects
 stays with Maro. Nothing iOS can be run on Linux: QS lines for iOS stay open (release blocker, as in
 001–007).
 
@@ -296,8 +429,13 @@ stays with Maro. Nothing iOS can be run on Linux: QS lines for iOS stay open (re
   Logged: counts, failure types, status codes, "address present: yes/no".
 - Sentry: `beforeSend` already scrubs with `Redactor`; breadcrumbs from navigation carry
   `/notifications?highlight=12` (a number, no content) — allowed.
-- Nothing about notifications is stored on the phone: the store is memory only; prefs hold three
-  booleans (pre-prompt shown, asked before, address in use).
+- Nothing about notifications is stored on the phone: the store is memory only; prefs hold four
+  booleans (pre-prompt shown, asked before, address in use, cancel owed).
+- Checked at T053 (`test/features/notifications/privacy_test.dart`, 22 tests, sentinel values that
+  match no redactor pattern): `toString` of every entity, snapshot, model, state and push type; the
+  real network stack's log lines for a list reply, a mark-read reply, a login with `deviceToken` and
+  a logout; the Sentry scrubber on the same; and a scan of `lib/` for `print(`/`debugPrint(`. No leak
+  found; one gap fixed (R8, decision 31).
 
 ## R19. Refresh triggers (FR-014)
 
@@ -307,11 +445,36 @@ with a session, sign-in (AuthBloc → authenticated), `AppLifecycleState.resumed
 successful mark-read (local only). An app-layer `NotificationsLifecycleBinding` (in `app/`) wires
 them; it also runs R7's pending-cancel retry when nobody is signed in.
 
+*As built (T035, T038, T042; decision 15)*: the binding wraps `App`'s child (`App.lifecycleBinding`,
+built by `bootstrap`), not `MaterialApp.router`'s `builder`, which N.8 uses. One handler per
+trigger, each checking the session inside it: `_onStart` (post-frame, signed in, not forced),
+`_onResume` (not forced), `_onSignedIn` (a `BlocListener` on signed-out → signed-in only, **forced**;
+a restored session at launch and `isNewAccount` flips do not fire it), `_onConnectivity` (only
+offline → online counts; the first stream value is not a recovery; not forced). The address
+prefetch runs on start and resume (any session state) and when the router's top location steps onto
+`/explore`; the cancel retry runs on start (before the prefetch, so a fetch waits for it), resume and
+regained connectivity, only while nobody is signed in, and stops when the debt clears. A
+`BlocListener<LocaleCubit>` renames the Android channel on a language change. A push while nobody is
+signed in is dropped by `PushBannerHost` (R13), not here.
+
 ## R20. Dev tools
 
 Dev flavor only (`lib/app/dev/`): "Address sent: yes/no" for the last sign-in, and "Copy push address" (to the clipboard, never logged) for gcloud
 test pushes (quickstart), "Show N.6 again" (clears the flag), and the N states in "Catalogue
 screens" (N.2–N.13 with fakes). Prod never compiles them.
+
+*As built (T029, T052; decisions 29, 30, 32)*: the N states are their own route,
+`/dev/notifications` ("Notifications screens" in Dev tools' list, not a section of "Catalogue
+screens"): the real page, cubit, use cases and a private store over stub repositories, with a copy
+of the PROVISIONAL list (a test pins it equal to the fixture file), and a "Sheet and banner" section
+for N.6 and N.8. Dev tools gets a "Notifications" section. `bootstrap`'s `DevServices` is compiled
+into prod (only `main_dev.dart` passes `dev`), so it cannot hold a dev-folder type: it gains
+`push: DevPushServices` (three callbacks, a no-op default), built only inside `dev?.call(...)`, and
+every label and the clipboard code live in `lib/app/dev/`. "Address sent" reads the existing
+"address in use" flag (decision 29: after a sign-out that cancelled it, it reads No; after an expiry
+it still reads Yes). "Show N.6 again" clears the stored flag through the new
+`PreferencesService.clearNotificationsPrePromptShown`, but the pre-prompt cubit remembers in memory
+that it showed the sheet, so it comes back at the next sign-in or app start (decision 30).
 
 ## R21. Test pushes for device checks
 
