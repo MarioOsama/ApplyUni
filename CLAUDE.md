@@ -95,8 +95,9 @@ If a spec seems to need any endpoint above, stop and ask.
 | Dev / test           | `bloc_test`, `mocktail`, `very_good_analysis`                                             |
 | UI/UX source         | Claude Design, frames at **402 × 874 pt** (exports in `docs/design/`)                     |
 
-`firebase_auth`, `google_sign_in` and `sign_in_with_apple` come with spec 009 (pre-approved by Maro,
-2026-12-07; its plan records their purpose and maintenance). `postgrest`, `dartz` and `pdf` were removed.
+`firebase_auth` and `google_sign_in` come with spec 009 (pre-approved by Maro, 2026-12-07; Apple
+sign-in goes through `firebase_auth`, so no `sign_in_with_apple`), and `package_info_plus` is a direct
+dependency for the app version (spec 009). `postgrest`, `dartz` and `pdf` were removed.
 
 Packages are added to `pubspec.yaml` by the spec that first uses them, not up front.
 
@@ -128,6 +129,7 @@ lib/
     dev/                            # dev-flavor-only tools (component gallery, dev tools);
                                     # imported only by main_dev.dart, never compiled into prod
   core/
+    auth/                           # Google/Apple sign-in contract + Firebase implementation (spec 009)
     config/                         # Env (base URL, Sentry DSN, flavor)
     network/                        # ApiClient, endpoints, interceptors, response parsing
     error/                          # Exceptions, Failures, mappers
@@ -196,6 +198,10 @@ test/                               # mirrors lib/
 - There is **no refresh-token endpoint**. On `401`: clear the session and route to login with a
   "session expired" message. No silent retry loops.
 - `POST /api/Auth/login` accepts `deviceToken`: send the FCM token when one is available.
+- Google/Apple sign-in sends a Firebase ID token to `Auth/social-login`, `Auth/social-link`,
+  `Auth/create` (`idToken`) or `Auth/remove-account`. The app asks the provider for a fresh token
+  right before each request (deletion: under 5 minutes). The token is never stored, and never
+  logged except by the dev-only Dev tools action at debug level.
 - Swagger documents request bodies but **not response bodies or error shapes**. Therefore:
   - Every DTO must be written from a real captured response saved in
     `test/fixtures/api/<feature>/<endpoint>.json`, with a parsing test.
@@ -249,12 +255,18 @@ test/                               # mirrors lib/
   certificates, transcripts) are personal data: never log them or send them to Sentry.
 - Documents are read from the picker, uploaded, and not kept: any temp copy (compression,
   conversion) is deleted after upload or cancel. No document caching in V1.
-- Logout clears secure storage, in-memory session, and per-user caches.
+- Logout clears secure storage, in-memory session, and per-user caches, except the record of each account's
+  known sign-in methods (a hashed user id → provider ids; no name, email or token; spec 009), which
+  sign-out keeps and account deletion removes.
 - No secrets in the repo. `env/*.json` with real values is gitignored; commit `env/example.json`.
 - Request only the permissions a spec needs (V1: notifications, camera, photo library).
   Request them at the moment of use, not on launch. Permission prompts and `Info.plist`
   strings must explain _why_.
 - Firebase config files (`google-services.json`, `GoogleService-Info.plist`) are per flavor.
+- Firebase Auth is used only to obtain provider ID tokens: the app signs out of Firebase and
+  Google after each flow, at sign-out and at deletion, and withdraws Apple's authorization when an
+  Apple-linked account is deleted. Provider names and emails are never stored. Each flavor uses its
+  own Firebase project.
 
 ---
 
@@ -434,6 +446,13 @@ Blocker for 009/010: Apple requires in-app account deletion for any app that all
 
 ## Changelog
 
+- 2026-12-08 — v1.18: §3: `firebase_auth` and `google_sign_in` come with spec 009 (Apple through
+  `firebase_auth`; no `sign_in_with_apple`), and `package_info_plus` is a direct dependency; §4:
+  `core/auth/` holds the Google/Apple sign-in contract and its Firebase implementation; §5: provider
+  ID tokens (fresh per request, never stored or logged except by the dev-only action); §7: Firebase
+  Auth only for provider tokens, sign-out of the providers, Apple's authorization withdrawn on
+  deletion; logout keeps the per-account record of known sign-in methods. Approved by Maro during
+  spec 009's plan.
 - 2026-12-08 — v1.17: Google sign-in (Android and iPhone) and Apple sign-in (iPhone) through
   Firebase move into V1 with spec 009, with linking to a password account and the account's
   sign-in methods (§1 In); §1 Out lists Facebook sign-in and Apple sign-in on Android instead;
