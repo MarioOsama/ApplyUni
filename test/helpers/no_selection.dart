@@ -11,6 +11,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../features/apply/apply_mocks.dart';
 import 'no_compare.dart';
+import 'no_unread_badge.dart';
 
 /// Registers a [SelectionCubit] in [locator] (the app's `sl` by default)
 /// over a store of its own with no selection, so the selection bar (spec
@@ -23,10 +24,13 @@ import 'no_compare.dart';
 ///
 /// It also registers the empty compare button cubit ([registerNoCompare]):
 /// every page that shows the selection bar sits in the same slots, which
-/// also read P.1's compare button.
+/// also read P.1's compare button. Explore's shell also reads the bell's
+/// unread badge (spec 008), so it registers the empty one too
+/// ([registerNoUnreadBadge]).
 void registerNoSelection([GetIt? locator]) {
   final l = locator ?? sl;
   registerNoCompare(l);
+  registerNoUnreadBadge(l);
   if (l.isRegistered<SelectionCubit>()) return;
   l.registerFactory<SelectionCubit>(() {
     final repository = SelectionRepositoryImpl(SelectionStore());
@@ -45,5 +49,6 @@ void registerNoSelection([GetIt? locator]) {
 Future<void> unregisterNoSelection([GetIt? locator]) async {
   final l = locator ?? sl;
   await unregisterNoCompare(l);
+  await unregisterNoUnreadBadge(l);
   if (l.isRegistered<SelectionCubit>()) await l.unregister<SelectionCubit>();
 }

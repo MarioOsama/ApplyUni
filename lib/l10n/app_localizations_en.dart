@@ -1083,13 +1083,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The app switches right away. Programme and field names stay in English until the catalogue has Arabic.';
 
   @override
-  String get notificationsSoonTitle => 'Notifications are on their way';
-
-  @override
-  String get notificationsSoonBody =>
-      'Soon you’ll see replies from universities and notes from your counsellor here.';
-
-  @override
   String programmeFeePerYear(String fee) {
     return '$fee / year';
   }
@@ -2130,4 +2123,92 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get applyDocumentsGo => 'Go to My documents';
+
+  @override
+  String get notificationsGroupNew => 'New';
+
+  @override
+  String get notificationsGroupEarlier => 'Earlier';
+
+  @override
+  String get notificationsTimeNow => 'Now';
+
+  @override
+  String notificationsTimeMinutes(int count) {
+    return '${count}m';
+  }
+
+  @override
+  String notificationsTimeHours(int count) {
+    return '${count}h';
+  }
+
+  @override
+  String get notificationsEmptyTitle => 'No notifications yet';
+
+  @override
+  String get notificationsEmptyBody =>
+      'When a university replies, a document is needed, or there’s news about your applications, you’ll see it here.';
+
+  @override
+  String get notificationsLoadErrorBody =>
+      'We couldn’t load your notifications. Try again in a moment.';
+
+  @override
+  String get notificationsOfflineTitle => 'Connect to see your notifications';
+
+  @override
+  String get notificationsOfflineBody =>
+      'Your notifications are kept in your account, so they need a connection to load.';
+
+  @override
+  String get notificationsMarkReadFailed =>
+      'Couldn’t mark it as read. Try again.';
+
+  @override
+  String get notificationsMarkReadOffline =>
+      'You’re offline. Try again when you’re connected.';
+
+  @override
+  String get notificationsMarkReadRetry => 'Retry';
+
+  @override
+  String get notificationsOffTitle => 'Notifications are off';
+
+  @override
+  String get notificationsOffBody =>
+      'You’ll only see updates when you open the app.';
+
+  @override
+  String get notificationsOffAction => 'Turn on';
+
+  @override
+  String get notificationsPromptTitle => 'Get told when something moves?';
+
+  @override
+  String get notificationsPromptBody =>
+      'Applications take weeks. We’ll notify you when a university replies, a document is needed, or your counsellor has news, so you don’t have to keep checking.';
+
+  @override
+  String get notificationsPromptReplies => 'University replies';
+
+  @override
+  String get notificationsPromptDocuments => 'Documents you need to send';
+
+  @override
+  String get notificationsPromptCounsellor => 'News from your counsellor';
+
+  @override
+  String get notificationsPromptAllow => 'Turn on notifications';
+
+  @override
+  String get notificationsPromptLater => 'Not now';
+
+  @override
+  String notificationsBannerLabel(String title) {
+    return 'New notification: $title';
+  }
+
+  @override
+  String get notificationsChannelName => 'Notifications';
 }

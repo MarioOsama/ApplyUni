@@ -36,20 +36,24 @@ class AppAppBar extends StatelessWidget {
   /// The Explore home's header: the logo, a [languageLabel] pill (such as
   /// "EN · ع") and the bell, above [title] and an optional [subtitle].
   ///
-  /// The bell shows an unread dot when [hasUnread]. A null [onBell] shows
-  /// the bell disabled; a null [onLanguage] disables the toggle. [bottom]
-  /// goes under the title, inside the white header (U.1's search field).
+  /// The bell shows an unread dot when [hasUnread], or, when [unreadCount]
+  /// is above zero, that count (printed "{maxCount}+" above [maxCount]; the
+  /// count wins over the dot, as spec 008's N.5 draws it). A null [onBell]
+  /// shows the bell disabled; a null [onLanguage] disables the toggle.
+  /// [bottom] goes under the title, inside the white header (U.1's search
+  /// field).
   const AppAppBar.root({
     required String this.title,
     required String this.languageLabel,
     required this.hasUnread,
+    this.unreadCount,
+    this.maxCount = AppBarLarge.defaultMaxCount,
     this.subtitle,
     this.onLanguage,
     this.onBell,
     this.bottom,
     super.key,
-  }) : unreadCount = null,
-       onBack = null,
+  }) : onBack = null,
        trailing = null,
        close = false,
        actionLabel = null,
@@ -67,7 +71,8 @@ class AppAppBar extends StatelessWidget {
   /// when [onBell] is given.
   ///
   /// The bell's badge shows [unreadCount] when it is above zero, printed
-  /// "99+" above 99; screen readers still hear the real count.
+  /// "{maxCount}+" above [maxCount] (99 by default); screen readers still
+  /// hear the real count.
   ///
   /// With [actionLabel] the header ends with a text action instead (the
   /// Saved tab's "Cancel" while picking programmes to compare, spec 006
@@ -77,6 +82,7 @@ class AppAppBar extends StatelessWidget {
     this.subtitle,
     this.onBell,
     this.unreadCount,
+    this.maxCount = AppBarLarge.defaultMaxCount,
     this.actionLabel,
     this.onAction,
     super.key,
@@ -123,6 +129,7 @@ class AppAppBar extends StatelessWidget {
        onBell = null,
        hasUnread = false,
        unreadCount = null,
+       maxCount = AppBarLarge.defaultMaxCount,
        close = false,
        actionLabel = null,
        onAction = null,
@@ -155,6 +162,7 @@ class AppAppBar extends StatelessWidget {
        onBell = null,
        hasUnread = false,
        unreadCount = null,
+       maxCount = AppBarLarge.defaultMaxCount,
        photo = null,
        photoLabel = null,
        onShare = null,
@@ -185,6 +193,7 @@ class AppAppBar extends StatelessWidget {
        onBell = null,
        hasUnread = false,
        unreadCount = null,
+       maxCount = AppBarLarge.defaultMaxCount,
        trailing = null,
        close = false,
        actionLabel = null,
@@ -218,8 +227,13 @@ class AppAppBar extends StatelessWidget {
   /// Whether [AppAppBar.root]'s bell shows its unread dot.
   final bool hasUnread;
 
-  /// The unread count on [AppAppBar.large]'s bell, or null for none.
+  /// The unread count on the bell of [AppAppBar.large] and
+  /// [AppAppBar.root], or null for none.
   final int? unreadCount;
+
+  /// The largest count the bell's badge prints; above it, it prints
+  /// "{maxCount}+". Defaults to 99.
+  final int maxCount;
 
   /// Called by the back (or close) control. Null disables it.
   final VoidCallback? onBack;
@@ -278,6 +292,8 @@ class AppAppBar extends StatelessWidget {
         onLanguage: onLanguage,
         onBell: onBell,
         hasUnread: hasUnread,
+        unreadCount: unreadCount,
+        maxCount: maxCount,
         bottom: bottom,
       ),
       _AppAppBarVariant.large => AppBarLarge(
@@ -285,6 +301,7 @@ class AppAppBar extends StatelessWidget {
         subtitle: subtitle,
         onBell: onBell,
         unreadCount: unreadCount,
+        maxCount: maxCount,
         actionLabel: actionLabel,
         onAction: onAction,
       ),

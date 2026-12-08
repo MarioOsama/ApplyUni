@@ -59,11 +59,11 @@ void main() {
   ];
 
   test('covers the 21 gallery sections, 4 tabs, a sub-screen, the flow, '
-      'the 25 auth screens and the 35 catalogue screens', () {
+      'the 25 auth screens and the 39 catalogue screens', () {
     expect(gallerySectionScreens, hasLength(21));
     expect(authScreens, hasLength(25));
     expect(screens, hasLength(21 + 4 + 1 + 1 + 25));
-    expect(catalogueScreens, hasLength(35));
+    expect(catalogueScreens, hasLength(39));
   });
 
   screens.forEach(_audit);

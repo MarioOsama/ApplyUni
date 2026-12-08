@@ -4,7 +4,7 @@ import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/catalogue_slot_builders.dart';
-import 'package:apply_uni_app/app/router/notifications_placeholder_page.dart';
+import 'package:apply_uni_app/app/router/notifications_guest_page.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
@@ -22,6 +22,8 @@ import 'package:apply_uni_app/features/catalogue/presentation/pages/university_d
 import 'package:apply_uni_app/features/catalogue/presentation/pages/university_programmes_page.dart';
 import 'package:apply_uni_app/features/compare/presentation/bloc/compare_cubit.dart';
 import 'package:apply_uni_app/features/compare/presentation/pages/compare_page.dart';
+import 'package:apply_uni_app/features/notifications/presentation/bloc/notifications_list_cubit.dart';
+import 'package:apply_uni_app/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:apply_uni_app/features/saved/presentation/bloc/heart_cubit.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -51,7 +53,10 @@ abstract final class CatalogueRoutes {
           unawaited(cubit.load());
           return cubit;
         },
-        child: ExplorePage(devEntry: devEntry),
+        // Inside the slot that gives the bell its unread count (spec 008).
+        child: CatalogueSlotBuilders.wrapExplore(
+          ExplorePage(devEntry: devEntry),
+        ),
       );
 
   /// The sub-routes of the Explore branch's root route (`/explore`).
@@ -233,16 +238,50 @@ abstract final class CatalogueRoutes {
     ),
   ];
 
-  /// The top-level routes: notifications, on the root navigator (G.6 for a
-  /// guest, N.1 signed in; spec 010 replaces its page).
+  /// The top-level routes: notifications, on the root navigator (the
+  /// student's list when signed in, G.6 for a guest).
   static List<RouteBase> rootRoutes() => [
     GoRoute(
       name: AppRoutes.notifications,
       path: AppRoutes.notificationsPath,
       parentNavigatorKey: AppRouter.rootNavigatorKey,
-      builder: (_, _) => const NotificationsPlaceholderPage(),
+      builder: (_, state) => _notifications(AppRoutes.highlightOf(state)),
     ),
   ];
+
+  // Follows the session, so a student who signs out on the page lands on G.6
+  // and a guest who signs in lands on their list. The cubit is created here,
+  // the getIt call site (CLAUDE.md §4), and reads the list at once; it is
+  // closed when the student signs out, as the provider leaves the tree.
+  static Widget _notifications(int? highlight) =>
+      BlocBuilder<AuthBloc, AuthState>(
+        buildWhen: (before, after) => before.isSignedIn != after.isSignedIn,
+        builder: (context, auth) {
+          if (!auth.isSignedIn) return const NotificationsGuestPage();
+          final router = GoRouter.of(context);
+          return BlocProvider<NotificationsListCubit>(
+            create: (_) {
+              final cubit = sl<NotificationsListCubit>();
+              unawaited(cubit.open(highlight: highlight));
+              return cubit;
+            },
+            child: NotificationsPage(
+              onBack: () => _leaveNotifications(router),
+              onExplore: () => router.go(AppRoutes.explorePath),
+            ),
+          );
+        },
+      );
+
+  // Back pops, or opens Explore when the page is the first one (a cold
+  // start at this location).
+  static void _leaveNotifications(GoRouter router) {
+    if (router.canPop()) {
+      router.pop();
+    } else {
+      router.go(AppRoutes.explorePath);
+    }
+  }
 
   static String _relativeToExplore(String path) =>
       _relativeTo(AppRoutes.explorePath, path);

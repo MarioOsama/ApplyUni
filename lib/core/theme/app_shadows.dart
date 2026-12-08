@@ -37,6 +37,17 @@ abstract final class AppShadows {
     ),
   ];
 
+  /// The in-app push banner's shadow (spec 008, N.8: `0 10px 30px`, ink
+  /// at 22%). A third exception to 002's two elevation tokens; the frame is
+  /// Claude-drawn, so Maro reviews it with the rest of N.8.
+  static List<BoxShadow> get pushBanner => [
+    BoxShadow(
+      color: AppColors.ink.withValues(alpha: 0.22),
+      offset: Offset(0, 10.w),
+      blurRadius: 30.w,
+    ),
+  ];
+
   /// The scrim over the hero photo (`elevation.heroScrim`): navy at 45% at
   /// the top, fading to transparent navy 40% of the way down.
   ///

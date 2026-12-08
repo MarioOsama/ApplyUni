@@ -45,11 +45,13 @@ class DioApiClient implements ApiClient {
     String path, {
     required T Function(Object? json) parse,
     Map<String, Object?>? query,
+    Map<String, Object?>? extra,
     bool unwrap = true,
   }) => _send(
     'GET',
     path,
     query: query,
+    extra: extra,
     parse: parse,
     unwrap: unwrap,
   );
@@ -61,6 +63,7 @@ class DioApiClient implements ApiClient {
     Object? body,
     Map<String, Object?>? query,
     Map<String, String>? headers,
+    Map<String, Object?>? extra,
     Duration? receiveTimeout,
     bool unwrap = true,
   }) => _send(
@@ -69,6 +72,7 @@ class DioApiClient implements ApiClient {
     body: body,
     query: query,
     headers: headers,
+    extra: extra,
     parse: parse,
     unwrap: unwrap,
     receiveTimeout: receiveTimeout,
@@ -162,6 +166,7 @@ class DioApiClient implements ApiClient {
     Object? body,
     Map<String, Object?>? query,
     Map<String, String>? headers,
+    Map<String, Object?>? extra,
     Duration? sendTimeout,
     Duration? receiveTimeout,
     CancelToken? cancelToken,
@@ -179,6 +184,7 @@ class DioApiClient implements ApiClient {
           sendTimeout: sendTimeout,
           receiveTimeout: receiveTimeout,
           headers: headers,
+          extra: extra,
         ),
         cancelToken: cancelToken,
         onSendProgress: onSendProgress,

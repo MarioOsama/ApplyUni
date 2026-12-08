@@ -5,7 +5,7 @@ import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/auth_guard.dart';
 import 'package:apply_uni_app/app/router/auth_refresh.dart';
-import 'package:apply_uni_app/app/router/notifications_placeholder_page.dart';
+import 'package:apply_uni_app/app/router/notifications_guest_page.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
@@ -16,27 +16,29 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
+import 'package:apply_uni_app/features/notifications/presentation/bloc/notifications_list_cubit.dart';
+import 'package:apply_uni_app/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mocktail/mocktail.dart';
 
 import '../../features/auth/auth_bloc_setup.dart';
 import '../../features/auth/auth_samples.dart';
 import '../../features/auth/presentation/pages/auth_page_harness.dart';
 import '../../features/auth/sign_in_test_setup.dart';
+import '../../features/notifications/notifications_mocks.dart';
 import '../../helpers/fake_explore.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/pump_app.dart';
 
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
 
-const AuthState _signedIn = AuthState.authenticated(student: sampleStudent);
-
-/// `/notifications` until spec 010: G.6 for a guest, N.1 signed in (spec
-/// 005 T063, US8 #2, FR-031).
+/// G.6, `/notifications` for a guest (spec 005 T063, US8 #2, FR-031). The
+/// signed-in list is spec 008's (`catalogue_routes_test.dart`).
 void main() {
   late GoRouter router;
 
@@ -44,7 +46,6 @@ void main() {
   /// [first], with Sign in and Create account stand-ins.
   Future<void> pumpPage(
     WidgetTester tester, {
-    AuthState authState = const AuthState.guest(),
     Locale locale = const Locale('en'),
     Size size = const Size(402, 874),
     double textScale = 1,
@@ -60,7 +61,7 @@ void main() {
         GoRoute(path: AppRoutes.explorePath, builder: location),
         GoRoute(
           path: AppRoutes.notificationsPath,
-          builder: (_, _) => const NotificationsPlaceholderPage(),
+          builder: (_, _) => const NotificationsGuestPage(),
         ),
         GoRoute(path: AppRoutes.signInPath, builder: location),
         GoRoute(path: AppRoutes.signUpPath, builder: location),
@@ -69,7 +70,6 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpRouterApp(
       router,
-      authState: authState,
       locale: locale,
       size: size,
       textScale: textScale,
@@ -114,46 +114,26 @@ void main() {
       expect(g6.tone, AppEmptyTone.blush);
     });
 
-    testWidgets('$code signed in: N.1 — on their way, "Back to Explore" '
-        'only; no list', (tester) async {
-      await pumpPage(tester, authState: _signedIn, locale: locale);
-
-      final n1 = state(tester);
-      expect(n1.icon, AppIcons.bell);
-      expect(n1.title, l10n.notificationsSoonTitle);
-      expect(n1.body, l10n.notificationsSoonBody);
-      expect(n1.primaryLabel, l10n.catalogueBackToExplore);
-      expect(n1.secondaryLabel, isNull);
-      expect(find.byType(AppNotificationRow), findsNothing);
-      expect(find.text(l10n.guestPromptSignIn), findsNothing);
-    });
-
-    for (final authState in [const AuthState.guest(), _signedIn]) {
-      final who = authState.isSignedIn ? 'signed in' : 'guest';
-      testWidgets('$code $who: PTS 1, 3 and 4 at 360 × 640 × 1.3', (
+    testWidgets('$code guest: PTS 1, 3 and 4 at 360 × 640 × 1.3', (
+      tester,
+    ) async {
+      await pumpPage(
         tester,
-      ) async {
-        await pumpPage(
-          tester,
-          authState: authState,
-          locale: locale,
-          size: authSmallPhone,
-          textScale: authLargeTextScale,
-        );
-        expect(tester.takeException(), isNull);
-        final last = find.widgetWithText(
-          AppButton,
-          authState.isSignedIn
-              ? l10n.catalogueBackToExplore
-              : l10n.accountPromptCreateAccount,
-        );
-        await tester.ensureVisible(last);
-        await tester.pumpAndSettle();
-        expectVisible(tester, last);
-        await expectAccessibleTargets(tester);
-        expectCleanText(tester);
-      });
-    }
+        locale: locale,
+        size: authSmallPhone,
+        textScale: authLargeTextScale,
+      );
+      expect(tester.takeException(), isNull);
+      final last = find.widgetWithText(
+        AppButton,
+        l10n.accountPromptCreateAccount,
+      );
+      await tester.ensureVisible(last);
+      await tester.pumpAndSettle();
+      expectVisible(tester, last);
+      await expectAccessibleTargets(tester);
+      expectCleanText(tester);
+    });
   }
 
   for (final (label, path) in [
@@ -177,22 +157,12 @@ void main() {
     });
   }
 
-  testWidgets('signed in: "Back to Explore" opens Explore', (tester) async {
-    await pumpPage(tester, authState: _signedIn, first: true);
-    await tester.tap(
-      find.widgetWithText(AppButton, _en.catalogueBackToExplore),
-    );
-    await tester.pumpAndSettle();
-    expect(top(), AppRoutes.explorePath);
-    expect(router.canPop(), isFalse);
-  });
-
   testWidgets("the bar's back pops to what was below", (tester) async {
     await pumpPage(tester);
     await tester.tap(find.bySemanticsLabel(_en.actionBack));
     await tester.pumpAndSettle();
     expect(top(), AppRoutes.explorePath);
-    expect(find.byType(NotificationsPlaceholderPage), findsNothing);
+    expect(find.byType(NotificationsGuestPage), findsNothing);
   });
 
   testWidgets("the bar's back opens Explore when the page is the first one", (
@@ -207,8 +177,21 @@ void main() {
 
   group("on the app's router", () {
     late AuthBloc authBloc;
+    late NotificationsListCubit listCubit;
 
     setUp(() {
+      listCubit = MockNotificationsListCubit();
+      whenListen(
+        listCubit,
+        const Stream<NotificationsListState>.empty(),
+        // Still (the shimmer of the loading view never settles).
+        initialState: const NotificationsListState(
+          view: NotificationsListView.empty,
+        ),
+      );
+      when(
+        () => listCubit.open(highlight: any(named: 'highlight')),
+      ).thenAnswer((_) async {});
       final connectivity = MockConnectivityCubit();
       whenListen(
         connectivity,
@@ -218,12 +201,13 @@ void main() {
       sl.registerFactory<ConnectivityCubit>(() => connectivity);
       registerFakeExplore();
       registerFakeSignIn(sl);
+      sl.registerFactory<NotificationsListCubit>(() => listCubit);
     });
 
     tearDown(sl.reset);
 
     testWidgets('a guest signs in from G.6 and comes back to '
-        '/notifications signed in, showing N.1', (tester) async {
+        '/notifications signed in, showing their list', (tester) async {
       authBloc = testAuthBloc(const AuthState.guest());
       addTearDown(authBloc.close);
       final refresh = AuthRefresh(authBloc);
@@ -266,7 +250,8 @@ void main() {
         AppRoutes.notificationsPath,
       );
       expect(find.byType(SignInPage), findsNothing);
-      expect(state(tester).title, _en.notificationsSoonTitle);
+      expect(find.byType(NotificationsPage), findsOneWidget);
+      expect(find.byType(NotificationsGuestPage), findsNothing);
     });
   });
 }

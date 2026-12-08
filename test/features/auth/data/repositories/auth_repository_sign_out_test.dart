@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
@@ -10,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../../helpers/fake_http_client_adapter.dart';
+import '../../../../helpers/fake_push_address_source.dart';
 import '../../../../helpers/mocks.dart';
 import '../../auth_api_harness.dart';
 import '../../auth_fixtures.dart';
@@ -19,6 +21,11 @@ import '../../auth_samples.dart';
 class _HangingRemote extends Mock implements AuthRemoteDataSource {}
 
 class _MockCleaner extends Mock implements UserDataCleaner {}
+
+class _ThrowingSource extends FakePushAddressSource {
+  @override
+  String? currentAddress() => throw StateError('x');
+}
 
 /// Sign-out (T057, research R5, FR-024): the device is cleared first and
 /// always; the logout is sent after, and nothing waits for it.
@@ -45,6 +52,7 @@ void main() {
   AuthRepositoryImpl repository({
     AuthRemoteDataSource? remote,
     UserDataCleaner? cleaner,
+    FakePushAddressSource? pushAddressSource,
   }) => AuthRepositoryImpl(
     remote: remote ?? AuthRemoteDataSource(api.client),
     local: local,
@@ -52,6 +60,7 @@ void main() {
     logger: logger,
     now: () => DateTime.utc(2026, 10, 27),
     userDataCleaner: cleaner,
+    pushAddressSource: pushAddressSource,
   );
 
   void expectNoSecretLogged() {
@@ -103,7 +112,7 @@ void main() {
   test('a logout that never answers: signOut returns within 1 s (SC-004)', () {
     final remote = _HangingRemote();
     final never = Completer<void>();
-    when(() => remote.logout(any())).thenAnswer((_) => never.future);
+    when(() => remote.logout(any(), any())).thenAnswer((_) => never.future);
 
     return repository(remote: remote).signOut().timeout(
       const Duration(seconds: 1),
@@ -181,5 +190,135 @@ void main() {
 
       verify(cleaner.signedOut).called(1);
     });
+  });
+
+  // Spec 008 T040, R7 and R8: the address is read before anything is
+  // cleared, then the cleaner (which starts the cancel), then the logout.
+  group('the push address (spec 008 T040)', () {
+    late FakePushAddressSource source;
+    late List<String> order;
+    late _MockCleaner cleaner;
+
+    setUp(() {
+      source = FakePushAddressSource();
+      order = [];
+      cleaner = _MockCleaner();
+      when(local.readSession).thenAnswer((_) async {
+        order.add('readSession');
+        return sampleSession;
+      });
+      when(local.clearEverything).thenAnswer((_) async {
+        order.add('clear');
+      });
+      when(cleaner.signedOut).thenAnswer((_) async {
+        // What the notifications scope does: it starts the cancel, which
+        // empties the address held in memory.
+        order.add('cleaner');
+        source.address = null;
+      });
+    });
+
+    String logoutBody() => utf8.decode(api.adapter.requestBodies.single);
+
+    test('reads the token and the address before it clears; the cleaner '
+        'runs before the logout, whose body is the address', () async {
+      api.adapter.enqueue(authFakeResponse('logout_device_token_body_302'));
+      source.events.clear();
+
+      await repository(
+        cleaner: cleaner,
+        pushAddressSource: source,
+      ).signOut();
+      await pumpEventQueue();
+
+      expect(order, ['readSession', 'clear', 'cleaner']);
+      expect(
+        source.events,
+        ['current'],
+        reason: 'read once, and before the clear',
+      );
+      expect(jsonDecode(logoutBody()), fakePushAddress);
+      final request = api.adapter.requests.single;
+      expect(request.path, ApiEndpoints.authLogout);
+      expect(request.headers['Authorization'], 'Bearer ${sampleSession.token}');
+      expectNoSecretLogged();
+    });
+
+    test('the address is read before the clear, not after', () async {
+      api.adapter.enqueue(authFakeResponse('logout_device_token_body_302'));
+      when(local.clearEverything).thenAnswer((_) async {
+        order.add('clear');
+        // Had the address been read now it would be gone.
+        source.address = null;
+      });
+
+      await repository(pushAddressSource: source).signOut();
+      await pumpEventQueue();
+
+      expect(jsonDecode(logoutBody()), fakePushAddress);
+    });
+
+    test('no address in memory: the body is the empty string', () async {
+      source.address = null;
+      api.adapter.enqueue(authFakeResponse('logout_with_token_302'));
+
+      await repository(pushAddressSource: source).signOut();
+      await pumpEventQueue();
+
+      expect(logoutBody(), '""');
+    });
+
+    test('no push source at all: the body is the empty string', () async {
+      api.adapter.enqueue(authFakeResponse('logout_with_token_302'));
+
+      await repository().signOut();
+      await pumpEventQueue();
+
+      expect(logoutBody(), '""');
+    });
+
+    test('offline: sign-out completes, the address is not logged', () async {
+      api.adapter.enqueue(
+        const FakeResponse(throwType: DioExceptionType.connectionError),
+      );
+
+      await expectLater(
+        repository(cleaner: cleaner, pushAddressSource: source).signOut(),
+        completes,
+      );
+      await pumpEventQueue();
+
+      verify(local.clearEverything).called(1);
+      verify(cleaner.signedOut).called(1);
+      expect(logged.single, startsWith('The logout request failed: '));
+      expect(logged.join(), isNot(contains(fakePushAddress)));
+    });
+
+    test(
+      'no stored session: nothing is sent, the cleaner still runs',
+      () async {
+        when(local.readSession).thenAnswer((_) async => null);
+
+        await repository(cleaner: cleaner, pushAddressSource: source).signOut();
+        await pumpEventQueue();
+
+        verify(cleaner.signedOut).called(1);
+        expect(api.adapter.requests, isEmpty);
+      },
+    );
+
+    test(
+      'a source that throws reads as no address, and is logged by type',
+      () async {
+        final throwing = _ThrowingSource();
+        api.adapter.enqueue(authFakeResponse('logout_with_token_302'));
+
+        await repository(pushAddressSource: throwing).signOut();
+        await pumpEventQueue();
+
+        expect(logoutBody(), '""');
+        expect(logged.first, 'Reading the push address failed: StateError');
+      },
+    );
   });
 }

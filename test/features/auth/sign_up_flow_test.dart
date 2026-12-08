@@ -14,6 +14,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/fake_http_client_adapter.dart';
+import '../../helpers/fake_push_address_source.dart';
 import 'auth_api_harness.dart';
 import 'auth_app_harness.dart';
 import 'auth_fixtures.dart';
@@ -26,10 +27,14 @@ const String _email = 'student+003@example.com';
 void main() {
   final l10n = AppLocalizationsEn();
   late AuthApiHarness api;
+  late FakePushAddressSource push;
 
   setUp(() async {
     api = AuthApiHarness();
-    await registerAuthApp(api);
+    // The notifications feature's job, here a fake: the push address a
+    // sign-in carries (spec 008 T037).
+    push = FakePushAddressSource();
+    await registerAuthApp(api, pushAddressSource: push);
   });
 
   /// Boots on Sign in and follows its link to Create account.
@@ -92,6 +97,11 @@ void main() {
     // Then a sign-in with the same credentials.
     final login = bodyOf(ApiEndpoints.authLogin);
     expect((login['email'], login['password']), (_email, ' Pa55 word '));
+    // The sign-in carries the push address and marks it as in use; the
+    // create request does not (spec 008 R7).
+    expect(login['deviceToken'], fakePushAddress);
+    expect(body.containsKey('deviceToken'), isFalse);
+    expect(push.events, ['address', 'mark']);
 
     // System back on Account created stays (FR-011).
     await tester.binding.handlePopRoute();
@@ -108,6 +118,21 @@ void main() {
     expect(routerLocation(router), AppRoutes.explorePath);
     expect(find.byType(AccountCreatedPage), findsNothing);
     expect(find.byType(SignUpPage), findsNothing);
+  });
+
+  testWidgets('with no push address ready, the sign-in after the create '
+      'goes without one and marks nothing', (tester) async {
+    push.address = null;
+    api.adapter
+      ..onPath(ApiEndpoints.authCreate, authFakeResponse('create_success_200'))
+      ..onPath(ApiEndpoints.authLogin, authFakeResponse('login_success_200'));
+    final router = await openSignUp(tester);
+
+    await createAccount(tester);
+
+    expect(routerLocation(router), AppRoutes.accountCreatedPath);
+    expect(bodyOf(ApiEndpoints.authLogin).containsKey('deviceToken'), isFalse);
+    expect(push.events, ['address']);
   });
 
   testWidgets('an email that has an account shows the message under the '

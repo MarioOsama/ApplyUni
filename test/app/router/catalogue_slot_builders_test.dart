@@ -1,5 +1,6 @@
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/catalogue_slot_builders.dart';
+import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/features/apply/data/repositories/selection_repository_impl.dart';
 import 'package:apply_uni_app/features/apply/data/selection_store.dart';
@@ -12,17 +13,29 @@ import 'package:apply_uni_app/features/apply/presentation/bloc/selection_cubit.d
 import 'package:apply_uni_app/features/apply/presentation/widgets/apply_action.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/in_application_card.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/selection_bar.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/catalogue_slots.dart';
 import 'package:apply_uni_app/features/compare/presentation/bloc/compare_button_cubit.dart';
+import 'package:apply_uni_app/features/notifications/data/notifications_store.dart';
+import 'package:apply_uni_app/features/notifications/domain/entities/app_notification.dart';
+import 'package:apply_uni_app/features/notifications/domain/repositories/notifications_repository.dart';
+import 'package:apply_uni_app/features/notifications/domain/usecases/watch_unread_count_usecase.dart';
+import 'package:apply_uni_app/features/notifications/presentation/bloc/unread_badge_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../features/apply/apply_mocks.dart';
 import '../../features/apply/apply_samples.dart';
+import '../../features/auth/auth_bloc_setup.dart';
+import '../../features/auth/auth_samples.dart';
 import '../../helpers/no_compare.dart';
 import '../../helpers/pump_app.dart';
+
+class _MockNotificationsRepository extends Mock
+    implements NotificationsRepository {}
 
 void main() {
   late ApplyStarterCubit starter;
@@ -229,6 +242,160 @@ void main() {
       await tester.pumpAndSettle();
       expect(scaffold(tester).bottomNavigationBar, isNull);
       expect(seen.last, 34);
+    });
+  });
+
+  group("Explore's bell badge (spec 008 US3, T034)", () {
+    late _MockNotificationsRepository notifications;
+    late NotificationsStore store;
+    late int made;
+    late AuthBloc auth;
+
+    AppNotification unread(int id) =>
+        AppNotification(id: id, title: 't', body: 'b');
+
+    setUp(() {
+      notifications = _MockNotificationsRepository();
+      store = NotificationsStore(repository: notifications);
+      made = 0;
+      sl.registerFactory<UnreadBadgeCubit>(() {
+        made++;
+        return UnreadBadgeCubit(WatchUnreadCountUseCase(store));
+      });
+    });
+
+    tearDown(() async {
+      await auth.close();
+      await store.dispose();
+    });
+
+    // The header the slot builds, as a string of its count.
+    Future<void> pumpExplore(WidgetTester tester, AuthState initial) async {
+      auth = testAuthBloc(initial);
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: BlocProvider<AuthBloc>.value(
+            value: auth,
+            child: CatalogueSlotBuilders.wrapExplore(
+              Builder(
+                builder: (context) => CatalogueSlots.bellBadgeOf(
+                  context,
+                  (count) => Text('count: $count'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Future<void> load(WidgetTester tester, List<AppNotification> items) async {
+      when(
+        () => notifications.load(),
+      ).thenAnswer((_) async => Right(items));
+      await store.refresh(force: true);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('wrapExplore fills the bell and pre-prompt slots only', (
+      tester,
+    ) async {
+      CatalogueSlots? seen;
+      auth = testAuthBloc(const AuthState.guest());
+      await tester.pumpWidget(
+        CatalogueSlotBuilders.wrapExplore(
+          Builder(
+            builder: (context) {
+              seen = CatalogueSlots.maybeOf(context);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      expect(seen?.bellBadge, same(unreadBellBadge));
+      expect(seen?.explorePrompts, same(notificationsPrePrompt));
+      expect(seen?.onApply, isNull);
+      expect(seen?.bottomOverlay, isNull);
+      expect(seen?.programmeHeroAction, isNull);
+    });
+
+    for (final initial in [
+      const AuthState.guest(),
+      const AuthState.unauthenticated(),
+    ]) {
+      testWidgets('${initial.runtimeType}: no count, and no cubit is made', (
+        tester,
+      ) async {
+        await pumpExplore(tester, initial);
+        await load(tester, [unread(1)]);
+
+        expect(find.text('count: null'), findsOneWidget);
+        expect(made, 0);
+      });
+    }
+
+    testWidgets('a signed-in student: the header gets the count of the store, '
+        'which follows a load, a read mark and a rollback', (tester) async {
+      await pumpExplore(
+        tester,
+        const AuthState.authenticated(student: sampleStudent),
+      );
+      expect(find.text('count: null'), findsOneWidget);
+      expect(made, 1);
+
+      await load(tester, [unread(1), unread(2), unread(3)]);
+      expect(find.text('count: 3'), findsOneWidget);
+
+      store.markReadOptimistic(1);
+      await tester.pumpAndSettle();
+      expect(find.text('count: 2'), findsOneWidget);
+
+      store.rollbackRead(1);
+      await tester.pumpAndSettle();
+      expect(find.text('count: 3'), findsOneWidget);
+      expect(made, 1, reason: 'one cubit for the signed-in session');
+    });
+
+    testWidgets('a failed refresh keeps the count', (tester) async {
+      await pumpExplore(
+        tester,
+        const AuthState.authenticated(student: sampleStudent),
+      );
+      await load(tester, [unread(1), unread(2)]);
+      when(
+        () => notifications.load(),
+      ).thenAnswer((_) async => const Left(Failure.network()));
+
+      await store.refresh(force: true);
+      await tester.pumpAndSettle();
+
+      expect(find.text('count: 2'), findsOneWidget);
+    });
+
+    testWidgets('signing out drops the badge and the cubit; the next '
+        "student's starts from the store", (tester) async {
+      await pumpExplore(
+        tester,
+        const AuthState.authenticated(student: sampleStudent),
+      );
+      await load(tester, [unread(1)]);
+      expect(find.text('count: 1'), findsOneWidget);
+
+      auth.add(const AuthEvent.signOutRequested());
+      await tester.pumpAndSettle();
+      expect(find.text('count: null'), findsOneWidget);
+
+      // The store was cleared at sign-out (T041), then the next student's
+      // list loaded.
+      store.clear();
+      auth.add(AuthEvent.signedIn(sampleSession));
+      await tester.pumpAndSettle();
+      expect(find.text('count: null'), findsOneWidget);
+      expect(made, 2);
+
+      await load(tester, [unread(7), unread(8)]);
+      expect(find.text('count: 2'), findsOneWidget);
     });
   });
 }

@@ -1,7 +1,10 @@
 import 'dart:convert';
 
 import 'package:apply_uni_app/core/error/exceptions.dart';
+import 'package:apply_uni_app/core/logging/app_logger.dart';
+import 'package:apply_uni_app/core/logging/redactor.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
+import 'package:apply_uni_app/core/network/request_extras.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:apply_uni_app/features/auth/data/models/change_password_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/create_account_request_model.dart';
@@ -11,11 +14,22 @@ import 'package:apply_uni_app/features/auth/data/models/reset_password_request_m
 import 'package:apply_uni_app/features/auth/data/models/verify_otp_request_model.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/password_recovery_params.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logger/logger.dart';
 
 import '../../../../helpers/fake_http_client_adapter.dart';
 import '../../auth_api_harness.dart';
 import '../../auth_fixtures.dart';
 import '../../auth_samples.dart';
+
+/// Collects every log line the stack writes.
+class _Recorder extends LogOutput {
+  final List<String> lines = [];
+
+  @override
+  void output(OutputEvent event) => lines.addAll(event.lines);
+
+  String get text => lines.join('\n');
+}
 
 void main() {
   // Storage is empty: sign-out clears it before it calls logout.
@@ -161,21 +175,73 @@ void main() {
         adapter.enqueue(authFakeResponse(name));
 
         return expectLater(
-          remote.logout('the.old.token'),
+          remote.logout('the.old.token', null),
           throwsA(isA<UnknownException>()),
         );
       });
     }
 
-    test('sends the given token and the JSON string ""', () async {
+    test(
+      'sends the given token and the JSON string "" with no address',
+      () async {
+        adapter.enqueue(FakeResponse.json(null));
+
+        await remote.logout('the.old.token', null);
+
+        final request = adapter.requests.single;
+        expect(request.path, ApiEndpoints.authLogout);
+        expect(request.headers['Authorization'], 'Bearer the.old.token');
+        expect(utf8.decode(adapter.requestBodies.single), '""');
+      },
+    );
+
+    test('the push address is the body, as a bare JSON string', () async {
       adapter.enqueue(FakeResponse.json(null));
 
-      await remote.logout('the.old.token');
+      await remote.logout('the.old.token', 'fcm:address-1');
 
-      final request = adapter.requests.single;
-      expect(request.path, ApiEndpoints.authLogout);
-      expect(request.headers['Authorization'], 'Bearer the.old.token');
-      expect(utf8.decode(adapter.requestBodies.single), '""');
+      expect(utf8.decode(adapter.requestBodies.single), '"fcm:address-1"');
+    });
+
+    test('the body is marked never to be logged (R8)', () async {
+      adapter.enqueue(FakeResponse.json(null));
+
+      await remote.logout('the.old.token', 'fcm:address-1');
+
+      expect(adapter.requests.single.extra[RequestExtras.logBody], isFalse);
+    });
+
+    test('the reply is ignored: the 302 of logout_device_token_body_302 '
+        'is only an UnknownException', () {
+      adapter.enqueue(authFakeResponse('logout_device_token_body_302'));
+
+      return expectLater(
+        remote.logout('the.old.token', 'fcm:address-1'),
+        throwsA(isA<UnknownException>()),
+      );
+    });
+  });
+
+  group('the logout body is never logged (spec 008 R8)', () {
+    const address = 'fcm-address-AAAA:BBBB-secret-CCCC';
+
+    test('with request logging on, the line says <hidden>, whatever the '
+        'push address is', () async {
+      final recorder = _Recorder();
+      final logger = AppLogger(redactor: const Redactor(), output: recorder);
+      final logging = AuthApiHarness(logger: logger);
+      addTearDown(logging.dispose);
+      logging.adapter.enqueue(authFakeResponse('logout_device_token_body_302'));
+
+      await expectLater(
+        AuthRemoteDataSource(logging.client).logout('the.old.token', address),
+        throwsA(isA<UnknownException>()),
+      );
+
+      expect(recorder.text, contains(ApiEndpoints.authLogout));
+      expect(recorder.text, contains('body: <hidden>'));
+      expect(recorder.text, isNot(contains(address)));
+      expect(recorder.text, isNot(contains('the.old.token')));
     });
   });
 

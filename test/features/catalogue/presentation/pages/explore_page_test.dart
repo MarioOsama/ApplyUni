@@ -7,12 +7,15 @@ import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
+import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
+import 'package:apply_uni_app/core/widgets/src/nav_bell_button.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/field.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/university.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/catalogue_slots.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/catalogue_skeleton.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/field_grid.dart';
@@ -76,6 +79,7 @@ void main() {
     double textScale = 1,
     bool settle = true,
     AuthState authState = const AuthState.unauthenticated(),
+    Widget Function(Widget page)? slots,
   }) async {
     whenListen(
       cubit,
@@ -115,7 +119,7 @@ void main() {
               BlocProvider<ExploreCubit>.value(value: cubit),
               BlocProvider<ConnectivityCubit>.value(value: connectivity),
             ],
-            child: ExplorePage(devEntry: devEntry),
+            child: (slots ?? (page) => page)(ExplorePage(devEntry: devEntry)),
           ),
           routes: [
             GoRoute(path: 'universities', builder: location),
@@ -393,6 +397,158 @@ void main() {
     testWidgets('is absent when not given (prod)', (tester) async {
       await pumpExplore(tester, _success());
       expect(find.byKey(_devEntryKey, skipOffstage: false), findsNothing);
+    });
+  });
+
+  group("Explore's prompts slot (spec 008 US4, N.6)", () {
+    Widget Function(Widget) withPrompts(WidgetBuilder prompts) =>
+        (page) => CatalogueSlots(
+          explorePrompts: prompts,
+          child: page,
+        );
+
+    testWidgets('without the slot, nothing is added', (tester) async {
+      await pumpExplore(tester, _success());
+
+      expect(find.byKey(const Key('prompts')), findsNothing);
+    });
+
+    testWidgets('the slot is built once, outside the scroll view, takes no '
+        'room and no touch, and the page looks as before', (tester) async {
+      var built = 0;
+      await pumpExplore(
+        tester,
+        _success(),
+        slots: withPrompts((_) {
+          built++;
+          return const SizedBox(key: Key('prompts'));
+        }),
+      );
+
+      expect(find.byKey(const Key('prompts')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(CustomScrollView),
+          matching: find.byKey(const Key('prompts')),
+        ),
+        findsNothing,
+      );
+      expect(tester.getSize(find.byKey(const Key('prompts'))), Size.zero);
+      expect(built, greaterThan(0));
+      expect(find.text(_en.exploreTitle), findsOneWidget);
+      expect(find.byType(UniversitiesCarousel), findsOneWidget);
+      // The search entry still takes its tap.
+      await tester.tap(find.byType(AppSearchField));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('at /explore/universities'), findsOneWidget);
+    });
+
+    testWidgets('it stays built while the page scrolls far down', (
+      tester,
+    ) async {
+      await pumpExplore(
+        tester,
+        _success(),
+        slots: withPrompts((_) => const SizedBox(key: Key('prompts'))),
+        size: ComponentLayout.smallSize,
+      );
+
+      await tester.drag(
+        find.byType(CustomScrollView),
+        const Offset(0, -2000),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('prompts')), findsOneWidget);
+    });
+  });
+
+  group("the bell's badge (spec 008 US3, N.5)", () {
+    // What the app layer's slot does, with a count the test sets.
+    Widget Function(Widget) withCount(int? count) =>
+        (page) => CatalogueSlots(
+          bellBadge: (_, header) => header(count),
+          child: page,
+        );
+
+    Finder badgeText(String text) => find.descendant(
+      of: find.byType(NavBellButton),
+      matching: find.text(text),
+    );
+
+    testWidgets('without the slot there is no count', (tester) async {
+      await pumpExplore(tester, _success());
+
+      expect(
+        tester.widget<AppAppBar>(find.byType(AppAppBar)).unreadCount,
+        isNull,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(NavBellButton),
+          matching: find.byType(Text),
+        ),
+        findsNothing,
+      );
+    });
+
+    for (final locale in ComponentLayout.locales) {
+      for (final (count, shown) in [(3, '3'), (9, '9'), (12, '9+')]) {
+        testWidgets('${locale.languageCode}: $count shows "$shown" at '
+            '360 x 640 @1.3, the label keeps the count, the bell still opens '
+            'Notifications', (tester) async {
+          final l10n = lookupAppLocalizations(locale);
+          final semantics = tester.ensureSemantics();
+          await pumpExplore(
+            tester,
+            _success(),
+            slots: withCount(count),
+            locale: locale,
+            size: ComponentLayout.smallSize,
+            textScale: ComponentLayout.largeTextScale,
+          );
+
+          expect(tester.takeException(), isNull);
+          expectNoOverflow(tester);
+          expect(badgeText(shown), findsOneWidget);
+          final label = l10n.notificationsUnreadCount(count);
+          expect(find.bySemanticsLabel(label), findsOneWidget);
+          expect(find.bySemanticsLabel(l10n.notificationsLabel), findsNothing);
+          final bell = tester.getSize(find.bySemanticsLabel(label));
+          expect(
+            bell.shortestSide,
+            greaterThanOrEqualTo(AppSizes.minTapTarget),
+          );
+
+          await tester.tap(find.bySemanticsLabel(label));
+          await tester.pumpAndSettle();
+          expect(
+            find.text('at ${AppRoutes.notificationsPath}'),
+            findsOneWidget,
+          );
+          semantics.dispose();
+        });
+      }
+    }
+
+    testWidgets('null or zero shows no badge', (tester) async {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      for (final count in [null, 0]) {
+        await pumpExplore(tester, _success(), slots: withCount(count));
+        expect(
+          find.bySemanticsLabel(l10n.notificationsLabel),
+          findsOneWidget,
+          reason: '$count',
+        );
+        expect(
+          find.descendant(
+            of: find.byType(NavBellButton),
+            matching: find.byType(Text),
+          ),
+          findsNothing,
+          reason: '$count',
+        );
+      }
     });
   });
 

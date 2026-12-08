@@ -33,6 +33,10 @@ abstract final class AppStrokes {
   /// size, drawn outside the dot so its fill stays `unreadDot`. S:NavBar.
   static double get dotRing => 2.w;
 
+  /// The ring around the notification a push opened: 2 at the design size,
+  /// drawn inside the row (spec 008, N.3).
+  static double get highlightRing => 2.w;
+
   /// The caret drawn in the code box being typed: 2 at the design size
   /// (A.7, spec 004).
   static double get caret => 2.w;

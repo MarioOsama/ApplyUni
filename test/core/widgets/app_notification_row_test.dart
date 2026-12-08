@@ -5,6 +5,7 @@ import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_state_tokens.dart';
+import 'package:apply_uni_app/core/theme/app_strokes.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/app_notification_row.dart';
@@ -609,5 +610,146 @@ void main() {
       );
     }
     semantics.dispose();
+  });
+
+  group('highlighted (spec 008, N.3)', () {
+    const v = (tone: AppNotificationTone.plain, unread: true, named: false);
+
+    Widget row(
+      BuildContext context, {
+      required bool highlighted,
+      bool unread = true,
+      bool tappable = true,
+    }) {
+      final s = _sample(context, _short);
+      return AppNotificationRow(
+        key: _keyOf(v),
+        title: s.title,
+        body: s.body,
+        time: s.time,
+        icon: AppIcons.bell,
+        tone: AppNotificationTone.plain,
+        unread: unread,
+        highlighted: highlighted,
+        onTap: tappable ? () {} : null,
+      );
+    }
+
+    /// The ring: the one foreground box with a plain border.
+    Finder ring() => _in(
+      v,
+      find.byWidgetPredicate(
+        (w) =>
+            w is DecoratedBox &&
+            w.position == DecorationPosition.foreground &&
+            w.decoration is BoxDecoration,
+      ),
+    );
+
+    testWidgets('draws a 2 pt Raspberry ring inside the row, and not by '
+        'default', (tester) async {
+      for (final unread in [true, false]) {
+        await forEachLayout(
+          tester,
+          (context) => row(context, highlighted: true, unread: unread),
+          gutter: false,
+          (layout) {
+            expectNoOverflow(tester);
+            final box = tester.widget<DecoratedBox>(ring());
+            final border = (box.decoration as BoxDecoration).border! as Border;
+            for (final side in [
+              border.top,
+              border.bottom,
+              border.left,
+              border.right,
+            ]) {
+              expect(side.color, AppColors.raspberry);
+              expect(side.width, AppStrokes.highlightRing);
+            }
+            // A foreground border takes no room: the ring is inside the
+            // row's own bounds, which still span the screen.
+            expect(
+              tester.getRect(ring()),
+              tester.getRect(find.byKey(_keyOf(v))),
+            );
+            expect(
+              tester.getSize(find.byKey(_keyOf(v))).width,
+              moreOrLessEquals(layout.size.width),
+            );
+          },
+        );
+      }
+      await pumpComponent(
+        tester,
+        (c) => row(c, highlighted: false),
+        gutter: false,
+      );
+      expect(ring(), findsNothing);
+    });
+
+    testWidgets('the ring does not change the row height, and the fill '
+        'stays', (tester) async {
+      await pumpComponent(
+        tester,
+        (c) => row(c, highlighted: false),
+        gutter: false,
+      );
+      final plain = tester.getSize(find.byKey(_keyOf(v)));
+      await pumpComponent(
+        tester,
+        (c) => row(c, highlighted: true),
+        gutter: false,
+      );
+      expect(tester.getSize(find.byKey(_keyOf(v))), plain);
+      expect(tester.widget<ColoredBox>(_background(v)).color, AppColors.blush);
+    });
+
+    testWidgets('still takes taps, and works without onTap', (tester) async {
+      var taps = 0;
+      await pumpComponent(
+        tester,
+        (c) => AppNotificationRow(
+          key: _keyOf(v),
+          title: 'T',
+          body: 'B',
+          time: '1h',
+          icon: AppIcons.bell,
+          tone: AppNotificationTone.plain,
+          unread: true,
+          highlighted: true,
+          onTap: () => taps++,
+        ),
+        gutter: false,
+      );
+      await tester.tap(find.byKey(_keyOf(v)));
+      expect(taps, 1);
+      await pumpComponent(
+        tester,
+        (c) => row(c, highlighted: true, tappable: false),
+        gutter: false,
+      );
+      expect(ring(), findsOneWidget);
+      expect(_in(v, find.byType(InteractiveSurface)), findsNothing);
+    });
+
+    testWidgets('screen readers hear the same as an unhighlighted row', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await forEachLayout(
+        tester,
+        (context) => row(context, highlighted: true),
+        gutter: false,
+        (layout) {
+          expectLocalizedLabel(
+            tester,
+            find.byKey(_keyOf(v)),
+            en: _announcement(AppLocalizationsEn(), _short['en']!, v),
+            ar: _announcement(AppLocalizationsAr(), _short['ar']!, v),
+          );
+        },
+      );
+      semantics.dispose();
+    });
   });
 }

@@ -174,6 +174,10 @@ abstract final class AppSizes {
   /// Unread notification dot: 9 at the design size. C:NotificationRow.
   static double get unreadDot => 9.w;
 
+  /// The ApplyUni mark on the in-app push banner: 38 at the design size
+  /// (spec 008, N.8).
+  static double get pushBannerMark => 38.w;
+
   /// Bell badge on the root nav bar: 18 at the design size. S:NavBar.
   static double get bellBadge => 18.w;
 

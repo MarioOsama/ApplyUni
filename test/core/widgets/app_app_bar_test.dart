@@ -9,6 +9,7 @@ import 'package:apply_uni_app/core/theme/app_state_tokens.dart';
 import 'package:apply_uni_app/core/theme/app_strokes.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/widgets/app_app_bar.dart';
+import 'package:apply_uni_app/core/widgets/src/app_bar_large.dart';
 import 'package:apply_uni_app/core/widgets/src/forced_interaction_state.dart';
 import 'package:apply_uni_app/core/widgets/src/modal_bar_layout.dart';
 import 'package:apply_uni_app/core/widgets/src/nav_action_link.dart';
@@ -101,6 +102,7 @@ Widget _large(
   bool subtitle = true,
   VoidCallback? onBell,
   int? unreadCount,
+  int? maxCount,
 }) {
   final s = _text(context, samples);
   return AppAppBar.large(
@@ -109,6 +111,8 @@ Widget _large(
     subtitle: subtitle ? s.subtitle : null,
     onBell: onBell,
     unreadCount: unreadCount,
+    // Null leaves the component's own default, so the default is tested.
+    maxCount: maxCount ?? AppBarLarge.defaultMaxCount,
   );
 }
 
@@ -396,6 +400,51 @@ void main() {
           gutter: false,
         );
       }
+    });
+
+    testWidgets('maxCount caps the badge: 9 prints "9", 12 prints "9+", and '
+        'the label keeps the real count', (tester) async {
+      for (final (count, shown) in [(9, '9'), (12, '9+'), (120, '9+')]) {
+        await forEachLayout(
+          tester,
+          (c) => _large(c, onBell: () {}, unreadCount: count, maxCount: 9),
+          (layout) {
+            expectNoOverflow(tester);
+            expect(inBar(find.text(shown)), findsOneWidget, reason: '$count');
+            expectLocalizedLabel(
+              tester,
+              _bellSurface,
+              en: AppLocalizationsEn().notificationsUnreadCount(count),
+              ar: AppLocalizationsAr().notificationsUnreadCount(count),
+            );
+          },
+          gutter: false,
+        );
+      }
+    });
+
+    testWidgets('the default cap is 99: 120 prints "99+" with no maxCount', (
+      tester,
+    ) async {
+      await forEachLayout(
+        tester,
+        (c) => AppAppBar.large(
+          key: appBarKey,
+          title: 'Title',
+          onBell: () {},
+          unreadCount: 120,
+        ),
+        (layout) {
+          expect(inBar(find.text('99+')), findsOneWidget);
+          expectLocalizedLabel(
+            tester,
+            _bellSurface,
+            en: AppLocalizationsEn().notificationsUnreadCount(120),
+            ar: AppLocalizationsAr().notificationsUnreadCount(120),
+          );
+        },
+        gutter: false,
+      );
     });
 
     testWidgets('the badge: a Raspberry Deep pill, at least bellBadge, s4 '

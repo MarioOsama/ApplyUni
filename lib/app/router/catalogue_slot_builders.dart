@@ -5,6 +5,7 @@ import 'package:apply_uni_app/app/router/account_prompt.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/apply_routes.dart';
 import 'package:apply_uni_app/app/router/require_account.dart';
+import 'package:apply_uni_app/app/router/router_location.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
@@ -18,6 +19,9 @@ import 'package:apply_uni_app/features/catalogue/domain/entities/programme.dart'
 import 'package:apply_uni_app/features/catalogue/presentation/catalogue_slots.dart';
 import 'package:apply_uni_app/features/compare/presentation/bloc/compare_button_cubit.dart';
 import 'package:apply_uni_app/features/compare/presentation/widgets/compare_button.dart';
+import 'package:apply_uni_app/features/notifications/presentation/bloc/pre_prompt_cubit.dart';
+import 'package:apply_uni_app/features/notifications/presentation/bloc/unread_badge_cubit.dart';
+import 'package:apply_uni_app/features/notifications/presentation/widgets/notifications_pre_prompt_host.dart';
 import 'package:apply_uni_app/features/saved/presentation/bloc/heart_cubit.dart';
 import 'package:apply_uni_app/features/saved/presentation/widgets/heart_button.dart';
 import 'package:flutter/widgets.dart';
@@ -37,9 +41,21 @@ import 'package:go_router/go_router.dart';
 /// (while there is a selection) and U.7's "In your application" card
 /// (US2), P.1's heart ([programmeHeart]) with its pending save
 /// ([savePendingProgramme], US7), and P.1's compare button
-/// ([compareButton], US8). The slot builders are top-level
+/// ([compareButton], US8), and Explore's bell badge ([unreadBellBadge],
+/// spec 008 US3) and notifications pre-prompt ([notificationsPrePrompt],
+/// US4), both through [wrapExplore]. The slot builders are top-level
 /// functions, so the slots stay identical across rebuilds.
 abstract final class CatalogueSlotBuilders {
+  /// Explore ([page]) inside its slots: the bell's badge ([unreadBellBadge],
+  /// spec 008 US3) and the notifications pre-prompt
+  /// ([notificationsPrePrompt], US4). Explore takes no other slot, so it
+  /// doesn't get the cubits [wrap] provides.
+  static Widget wrapExplore(Widget page) => CatalogueSlots(
+    bellBadge: unreadBellBadge,
+    explorePrompts: notificationsPrePrompt,
+    child: page,
+  );
+
   /// [page] inside the slots: U.4, U.7, P.2 and P.1.
   static Widget wrap(Widget page) => MultiBlocProvider(
     providers: [
@@ -71,6 +87,58 @@ abstract final class CatalogueSlotBuilders {
         child: page,
       ),
     ),
+  );
+}
+
+/// Explore's bell badge (N.5, spec 008 US3), the catalogue's `bellBadge`
+/// slot.
+///
+/// The guest gate is decided here, from the session: a guest, or a student
+/// signed out, gets the header with no count, and no `UnreadBadgeCubit` is
+/// made. A signed-in student's header reads the cubit provided here, which
+/// lives while they are signed in (so the next student starts from their own
+/// count). The count only follows the shared store: loading it is the
+/// lifecycle binding's job.
+Widget unreadBellBadge(
+  BuildContext context,
+  Widget Function(int? count) buildHeader,
+) => BlocBuilder<AuthBloc, AuthState>(
+  buildWhen: (before, after) => before.isSignedIn != after.isSignedIn,
+  builder: (context, auth) => auth.isSignedIn
+      ? BlocProvider<UnreadBadgeCubit>(
+          create: (_) => sl<UnreadBadgeCubit>(),
+          child: BlocBuilder<UnreadBadgeCubit, UnreadBadgeState>(
+            builder: (_, badge) => buildHeader(badge.count),
+          ),
+        )
+      : buildHeader(null),
+);
+
+/// Explore's notifications pre-prompt (N.6, spec 008 US4), the catalogue's
+/// `explorePrompts` slot.
+///
+/// The guest gate is decided here, from the session: a guest, or a student
+/// signed out, gets nothing built, so no cubit is made and nothing is read
+/// from the phone (FR-017). A signed-in student gets the host, which lives
+/// while they are signed in; it opens the sheet only while Explore is the
+/// screen on top (`topLocation`, not the delegate's `uri`, which a pushed
+/// screen leaves at the one below). A guest who signs in somewhere else
+/// gets the host as soon as they do, and it waits for Explore to show
+/// (US4-2a).
+Widget notificationsPrePrompt(BuildContext context) {
+  final router = GoRouter.of(context);
+  return BlocBuilder<AuthBloc, AuthState>(
+    buildWhen: (before, after) => before.isSignedIn != after.isSignedIn,
+    builder: (_, auth) => auth.isSignedIn
+        ? BlocProvider<PrePromptCubit>(
+            create: (_) => sl<PrePromptCubit>(),
+            child: NotificationsPrePromptHost(
+              isExploreVisible: () =>
+                  router.topLocation.path == AppRoutes.explorePath,
+              locationChanges: router.routerDelegate,
+            ),
+          )
+        : const SizedBox.shrink(),
   );
 }
 

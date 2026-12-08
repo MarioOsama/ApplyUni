@@ -120,6 +120,11 @@ abstract final class AppColors {
   /// derived from one, so it is a getter (`Color.withValues` is not const).
   static Color get scrim => ink.withValues(alpha: 0.45);
 
+  /// [white] at 96%: the in-app push banner's surface (spec 008, N.8), so
+  /// the page behind it shows faintly, as the frame draws it. Derived like
+  /// [scrim].
+  static Color get pushBannerSurface => white.withValues(alpha: 0.96);
+
   /// [white] at 12% on Navy: the selection bar's icon tile (spec 006,
   /// AP.5, a Claude-drawn frame). Derived like [scrim].
   static Color get onNavyTile => white.withValues(alpha: 0.12);

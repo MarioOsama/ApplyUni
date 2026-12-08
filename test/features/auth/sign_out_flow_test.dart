@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
@@ -25,6 +27,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../helpers/fake_http_client_adapter.dart';
+import '../../helpers/fake_push_address_source.dart';
 import 'auth_api_harness.dart';
 import 'auth_app_harness.dart';
 import 'auth_fixtures.dart';
@@ -36,10 +39,12 @@ import 'auth_samples.dart';
 void main() {
   final en = AppLocalizationsEn();
   late AuthApiHarness api;
+  late FakePushAddressSource pushSource;
 
   setUp(() async {
     api = AuthApiHarness();
-    await registerAuthApp(api);
+    pushSource = FakePushAddressSource();
+    await registerAuthApp(api, pushAddressSource: pushSource);
     // The real service, so "empty" means the keys are gone (FR-024).
     FlutterSecureStorage.setMockInitialValues({});
     await sl.unregister<SecureStorageService>();
@@ -160,5 +165,26 @@ void main() {
     await expectRootSignIn(tester, router);
     await expectSignedOutDevice();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the push address read before the clear is the logout body '
+      '(spec 008 T040)', (tester) async {
+    api.adapter.onPath(
+      ApiEndpoints.authLogout,
+      authFakeResponse('logout_device_token_body_302'),
+    );
+    final router = await openProfile(tester);
+
+    await tapSignOut(tester, en.signOutConfirm);
+
+    await expectRootSignIn(tester, router);
+    await expectSignedOutDevice();
+    final index = api.adapter.requests.indexWhere(
+      (r) => r.path == ApiEndpoints.authLogout,
+    );
+    expect(
+      jsonDecode(utf8.decode(api.adapter.requestBodies[index])),
+      fakePushAddress,
+    );
   });
 }

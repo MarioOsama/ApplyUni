@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/logging/redactor.dart';
+import 'package:apply_uni_app/core/network/request_extras.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
@@ -21,7 +22,10 @@ import 'package:flutter/foundation.dart';
 /// - downloaded files only as `<bytes: N>`, never their content, and their
 ///   reply's headers without `content-disposition`, which carries the file's
 ///   name (spec 007 FR-030);
-/// - errors as their type and status only, never the message or body.
+/// - errors as their type and status only, never the message or body;
+/// - a request marked [RequestExtras.logBody] `false` as `body: <hidden>`, and
+///   a reply marked [RequestExtras.logResponse] as an item count or nothing
+///   but its status (spec 008, FR-033).
 class LoggingInterceptor extends Interceptor {
   /// Creates a [LoggingInterceptor].
   LoggingInterceptor({required AppLogger logger, required Redactor redactor})
@@ -49,7 +53,7 @@ class LoggingInterceptor extends Interceptor {
     final lines = [
       '--> ${options.method} ${_url(options)}',
       'headers: ${_encode(_redactor.redact(options.headers))}',
-      if (options.data != null) 'body: ${_body(options.data)}',
+      if (options.data != null) 'body: ${_requestBody(options)}',
     ];
     _logger.debug(lines.join('\n'));
     handler.next(options);
@@ -65,7 +69,7 @@ class LoggingInterceptor extends Interceptor {
     final lines = [
       '<-- $status ${options.method} ${_url(options)} (${_elapsed(options)})',
       if (_isDownload(response)) 'headers: ${_downloadHeaders(response)}',
-      if (response.data != null) 'body: ${_responseBody(response)}',
+      ..._responseLines(response),
     ];
     _logger.debug(lines.join('\n'));
     handler.next(response);
@@ -80,6 +84,45 @@ class LoggingInterceptor extends Interceptor {
       '${options.method} ${_url(options)} (${_elapsed(options)})',
     );
     handler.next(err);
+  }
+
+  String _requestBody(RequestOptions options) =>
+      options.extra[RequestExtras.logBody] == false
+      ? '<hidden>'
+      : _body(options.data);
+
+  /// The body line of a reply, if any.
+  ///
+  /// A reply marked [RequestExtras.logResponseCount] never shows its
+  /// content (notification titles and texts are personal): a list is counted
+  /// and anything else is left out, so only the status line remains.
+  List<String> _responseLines(Response<dynamic> response) {
+    final data = response.data;
+    if (response.requestOptions.extra[RequestExtras.logResponse] ==
+        RequestExtras.logResponseCount) {
+      return [if (_countOf(data) case final count?) 'body: <$count items>'];
+    }
+    return [if (data != null) 'body: ${_responseBody(response)}'];
+  }
+
+  /// The length of a list reply, or of the list under the envelope's `data`.
+  int? _countOf(Object? data) {
+    // The API client asks for plain text (`ResponseType.plain`), so on the
+    // real stack the reply is still a string here; any other text is not a
+    // list and prints nothing.
+    if (data is String) {
+      try {
+        return _countOf(jsonDecode(data));
+      } on FormatException {
+        return null;
+      }
+    }
+    if (data is List<Object?>) return data.length;
+    if (data is Map<Object?, Object?>) {
+      final inner = data['data'];
+      if (inner is List<Object?>) return inner.length;
+    }
+    return null;
   }
 
   bool _isDownload(Response<dynamic> response) =>

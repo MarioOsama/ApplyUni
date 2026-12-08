@@ -19,6 +19,8 @@ class CatalogueSlots extends InheritedWidget {
     this.universityCard,
     this.bottomOverlay,
     this.onProgrammeOpened,
+    this.bellBadge,
+    this.explorePrompts,
     super.key,
   });
 
@@ -51,6 +53,27 @@ class CatalogueSlots extends InheritedWidget {
   final void Function(BuildContext context, Programme programme)?
   onProgrammeOpened;
 
+  /// U.1: wraps Explore's header so the app layer can give the bell the
+  /// unread count (notifications, spec 008 N.5).
+  ///
+  /// It calls `buildHeader` with the count, or null for none (a guest, or
+  /// nothing loaded yet). The catalogue can't import notifications, so the
+  /// app layer owns where the count comes from. Use [bellBadgeOf] to read
+  /// it.
+  final Widget Function(
+    BuildContext context,
+    Widget Function(int? count) buildHeader,
+  )?
+  bellBadge;
+
+  /// U.1: a widget that draws nothing but may open a sheet over Explore, the
+  /// app layer's (the notifications pre-prompt, spec 008 N.6).
+  ///
+  /// Explore places it once, outside its scroll view, so scrolling never
+  /// builds or drops it. It must not paint or take touches. Use
+  /// [explorePromptsOf] to read it.
+  final Widget Function(BuildContext context)? explorePrompts;
+
   /// The nearest slots above [context], or null when there are none.
   static CatalogueSlots? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<CatalogueSlots>();
@@ -60,6 +83,20 @@ class CatalogueSlots extends InheritedWidget {
   static Widget? bottomOverlayOf(BuildContext context) =>
       maybeOf(context)?.bottomOverlay?.call(context);
 
+  /// The [explorePrompts] built for [context], or null for none.
+  static Widget? explorePromptsOf(BuildContext context) =>
+      maybeOf(context)?.explorePrompts?.call(context);
+
+  /// Explore's header built for [context]: through [bellBadge] when there is
+  /// one, else with no count.
+  static Widget bellBadgeOf(
+    BuildContext context,
+    Widget Function(int? count) buildHeader,
+  ) {
+    final slot = maybeOf(context)?.bellBadge;
+    return slot == null ? buildHeader(null) : slot(context, buildHeader);
+  }
+
   @override
   bool updateShouldNotify(CatalogueSlots oldWidget) =>
       !identical(programmeHeroAction, oldWidget.programmeHeroAction) ||
@@ -67,5 +104,7 @@ class CatalogueSlots extends InheritedWidget {
       !identical(onApply, oldWidget.onApply) ||
       !identical(universityCard, oldWidget.universityCard) ||
       !identical(bottomOverlay, oldWidget.bottomOverlay) ||
-      !identical(onProgrammeOpened, oldWidget.onProgrammeOpened);
+      !identical(onProgrammeOpened, oldWidget.onProgrammeOpened) ||
+      !identical(bellBadge, oldWidget.bellBadge) ||
+      !identical(explorePrompts, oldWidget.explorePrompts);
 }

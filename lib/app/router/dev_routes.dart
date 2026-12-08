@@ -42,10 +42,56 @@ class DevRoutes {
 /// bootstrap"), so no dev widget reads the service locator (CLAUDE.md §4).
 @immutable
 class DevServices {
-  /// Creates the services.
-  const DevServices({required this.simulateSessionExpiry});
+  /// Creates the services. [push] defaults to [DevPushServices.none], which
+  /// answers nothing, so a dev page built without it (a test) still works.
+  const DevServices({
+    required this.simulateSessionExpiry,
+    this.push = DevPushServices.none,
+  });
 
   /// Signals that the server rejected the session, as a 401 on the current
   /// token would (spec 003, US5).
   final VoidCallback simulateSessionExpiry;
+
+  /// What the Notifications dev tools read and change (spec 008, T052).
+  final DevPushServices push;
+}
+
+/// The push service as Dev tools needs it (spec 008, research R20), handed
+/// over by `bootstrap` so no dev widget reads the service locator.
+///
+/// The push address is personal data: [address] hands it to the one caller
+/// that copies it to the clipboard, and nothing here logs or shows it.
+@immutable
+class DevPushServices {
+  /// Creates the services.
+  const DevPushServices({
+    required this.addressSent,
+    required this.address,
+    required this.showPrePromptAgain,
+  });
+
+  /// Services that find nothing: no address was sent, none is held, and
+  /// there is no flag to clear.
+  static const DevPushServices none = DevPushServices(
+    addressSent: _no,
+    address: _noAddress,
+    showPrePromptAgain: _nothing,
+  );
+
+  /// Whether the push address was sent with the last successful sign-in and
+  /// has not been cancelled since (the "address in use" flag, R7). A
+  /// sign-out that cancels it makes this false again.
+  final Future<bool> Function() addressSent;
+
+  /// The phone's push address, fetched when it is not held yet; null when the
+  /// phone has none.
+  final Future<String?> Function() address;
+
+  /// Forgets that the pre-prompt (N.6) was shown, so it is due again.
+  final Future<void> Function() showPrePromptAgain;
+
+  static Future<bool> _no() async => false;
+  static Future<String?> _noAddress() async => null;
+  static Future<void> _nothing() async {}
 }

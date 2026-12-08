@@ -4,8 +4,10 @@ import 'package:apply_uni_app/core/theme/app_colors_extension.dart';
 import 'package:apply_uni_app/core/theme/app_icon_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
+import 'package:apply_uni_app/core/theme/app_strokes.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
+import 'package:apply_uni_app/core/widgets/src/content_text.dart';
 import 'package:apply_uni_app/core/widgets/src/fill_width.dart';
 import 'package:apply_uni_app/core/widgets/src/icon_bubble.dart';
 import 'package:apply_uni_app/core/widgets/src/interactive_surface.dart';
@@ -41,9 +43,10 @@ const String _universitySeparator = ' · ';
 /// focused are derived by `InteractiveSurface` (FR-051), the focus ring
 /// drawn inside the row since a full-width row has no room around it.
 /// Without [onTap] the row is plain content: not dimmed, not announced as
-/// disabled (contract rule 3). Either way a screen reader reads the title,
-/// time and body as one item, ending with the localized "Unread" on an
-/// unread row; the bubble is decorative.
+/// disabled (contract rule 3). A [highlighted] row, the one a push opened
+/// (spec 008, N.3), gets a Raspberry ring inside its bounds. Either way a
+/// screen reader reads the title, time and body as one item, ending with the
+/// localized "Unread" on an unread row; the bubble is decorative.
 class AppNotificationRow extends StatelessWidget {
   /// Creates a notification row.
   const AppNotificationRow({
@@ -54,6 +57,7 @@ class AppNotificationRow extends StatelessWidget {
     required this.tone,
     required this.unread,
     this.university,
+    this.highlighted = false,
     this.onTap,
     super.key,
   });
@@ -80,12 +84,17 @@ class AppNotificationRow extends StatelessWidget {
   /// A catalogue name appended to [body], or null (or empty) for none.
   final String? university;
 
+  /// Whether the row is outlined by a Raspberry ring: the notification a
+  /// push opened (spec 008, N.3). Purely visual: a screen reader still reads
+  /// the title, time, body and "Unread" as before.
+  final bool highlighted;
+
   /// Called when the row is tapped, or null for a row that isn't tappable.
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final row = ColoredBox(
+    final filled = ColoredBox(
       color: unread ? AppColors.blush : AppColors.white,
       child: Padding(
         padding: EdgeInsetsDirectional.symmetric(
@@ -108,6 +117,22 @@ class AppNotificationRow extends StatelessWidget {
         ),
       ),
     );
+    final row = highlighted
+        ? DecoratedBox(
+            // Foreground, so the ring sits over the fill; a Border paints
+            // inside the box, so it never falls off the screen's sides.
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              border: Border.fromBorderSide(
+                BorderSide(
+                  color: context.appColors.primary,
+                  width: AppStrokes.highlightRing,
+                ),
+              ),
+            ),
+            child: filled,
+          )
+        : filled;
 
     final onTap = this.onTap;
     return FillWidth(
@@ -145,7 +170,8 @@ class AppNotificationRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Text(
+              // Server text, laid out in its own direction (FR-006).
+              child: ContentText(
                 title,
                 style: text.rowTitle.copyWith(color: colors.textPrimary),
               ),
@@ -163,7 +189,7 @@ class AppNotificationRow extends StatelessWidget {
             ),
           ],
         ),
-        Text(
+        ContentText(
           hasUniversity
               ? '$body$_universitySeparator${isolate(university)}'
               : body,

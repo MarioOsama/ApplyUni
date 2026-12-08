@@ -1076,7 +1076,7 @@
   },
   "catalogueBackToExplore": "Back to Explore",
   "@catalogueBackToExplore": {
-    "description": "Button that returns to the Explore tab: on the not-found states (U.10) and on the Notifications placeholder (N.1)."
+    "description": "Button that returns to the Explore tab: on the not-found states (U.10) and on the empty Notifications screen (N.4)."
   },
   "catalogueTryAgain": "Try again",
   "@catalogueTryAgain": {
@@ -1413,14 +1413,6 @@
   "languageSheetBody": "The app switches right away. Programme and field names stay in English until the catalogue has Arabic.",
   "@languageSheetBody": {
     "description": "Line under the title of the language sheet (G.8)."
-  },
-  "notificationsSoonTitle": "Notifications are on their way",
-  "@notificationsSoonTitle": {
-    "description": "Title of the Notifications screen for a signed-in student until notifications are built (N.1)."
-  },
-  "notificationsSoonBody": "Soon you’ll see replies from universities and notes from your counsellor here.",
-  "@notificationsSoonBody": {
-    "description": "Body of the Notifications placeholder (N.1)."
   },
   "programmeFeePerYear": "{fee} / year",
   "@programmeFeePerYear": {
@@ -2758,5 +2750,120 @@
   "applyDocumentsGo": "Go to My documents",
   "@applyDocumentsGo": {
     "description": "Button of the same notice (US10): opens My documents. 'My documents' is the name of the screen documentsTitle."
+  },
+  "notificationsGroupNew": "New",
+  "@notificationsGroupNew": {
+    "description": "Label of the group of unread notifications at the top of the Notifications list (N.2)."
+  },
+  "notificationsGroupEarlier": "Earlier",
+  "@notificationsGroupEarlier": {
+    "description": "Label of the group of notifications the student has already read, under the unread ones in the Notifications list (N.2)."
+  },
+  "notificationsTimeNow": "Now",
+  "@notificationsTimeNow": {
+    "description": "Time at the end of a notification's title line in the list (N.2) when it was sent less than a minute ago. Older ones show minutes, hours or a date."
+  },
+  "notificationsTimeMinutes": "{count}m",
+  "@notificationsTimeMinutes": {
+    "description": "Time at the end of a notification's title line in the list (N.2) when it was sent between 1 and 59 minutes ago, for example '5m'. count is the number of minutes; keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsTimeHours": "{count}h",
+  "@notificationsTimeHours": {
+    "description": "Time at the end of a notification's title line in the list (N.2) when it was sent between 1 and 23 hours ago, for example '3h'. count is the number of hours; keep {count} unchanged, it is shown with Western digits (0-9) in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsEmptyTitle": "No notifications yet",
+  "@notificationsEmptyTitle": {
+    "description": "Title of the Notifications screen when the student has no notifications (N.4)."
+  },
+  "notificationsEmptyBody": "When a university replies, a document is needed, or there’s news about your applications, you’ll see it here.",
+  "@notificationsEmptyBody": {
+    "description": "Body of the Notifications empty state (N.4), under the title. The button under it is 'Back to Explore'."
+  },
+  "notificationsLoadErrorBody": "We couldn’t load your notifications. Try again in a moment.",
+  "@notificationsLoadErrorBody": {
+    "description": "Body of the Notifications error state (N.11), under the title 'Something went wrong' and above the Try again button."
+  },
+  "notificationsOfflineTitle": "Connect to see your notifications",
+  "@notificationsOfflineTitle": {
+    "description": "Title of the Notifications screen with no connection (N.12), under the offline banner."
+  },
+  "notificationsOfflineBody": "Your notifications are kept in your account, so they need a connection to load.",
+  "@notificationsOfflineBody": {
+    "description": "Body of the Notifications offline state (N.12), under the title and above the Try again button."
+  },
+  "notificationsMarkReadFailed": "Couldn’t mark it as read. Try again.",
+  "@notificationsMarkReadFailed": {
+    "description": "Message of the snackbar when the server refused to mark a notification as read; the notification goes back to unread (N.13). 'It' is the notification the student tapped."
+  },
+  "notificationsMarkReadOffline": "You’re offline. Try again when you’re connected.",
+  "@notificationsMarkReadOffline": {
+    "description": "Message of the same snackbar (N.13) when the phone had no connection, so the notification went back to unread. No frame draws it; written in the frame's tone."
+  },
+  "notificationsMarkReadRetry": "Retry",
+  "@notificationsMarkReadRetry": {
+    "description": "Action at the end of the snackbar of N.13: marks the same notification as read again. Short, because it shares one line with the message."
+  },
+  "notificationsOffTitle": "Notifications are off",
+  "@notificationsOffTitle": {
+    "description": "Title of the banner at the top of the Notifications list while the phone doesn't let the app send notifications (N.7)."
+  },
+  "notificationsOffBody": "You’ll only see updates when you open the app.",
+  "@notificationsOffBody": {
+    "description": "Body of N.7's banner, under its title."
+  },
+  "notificationsOffAction": "Turn on",
+  "@notificationsOffAction": {
+    "description": "Link at the bottom of N.7's banner. It asks for permission again, or opens the phone's settings when the system won't ask a second time."
+  },
+  "notificationsPromptTitle": "Get told when something moves?",
+  "@notificationsPromptTitle": {
+    "description": "Title of the sheet that asks the student, once after the first sign-in, whether to allow notifications (N.6). It comes before the system's own question."
+  },
+  "notificationsPromptBody": "Applications take weeks. We’ll notify you when a university replies, a document is needed, or your counsellor has news, so you don’t have to keep checking.",
+  "@notificationsPromptBody": {
+    "description": "Body of N.6's sheet, under its title; the three short lines below it say what the student will be told about."
+  },
+  "notificationsPromptReplies": "University replies",
+  "@notificationsPromptReplies": {
+    "description": "First short line of N.6's sheet, next to a university icon: what the student will be told about."
+  },
+  "notificationsPromptDocuments": "Documents you need to send",
+  "@notificationsPromptDocuments": {
+    "description": "Second short line of N.6's sheet, next to a document icon."
+  },
+  "notificationsPromptCounsellor": "News from your counsellor",
+  "@notificationsPromptCounsellor": {
+    "description": "Third short line of N.6's sheet, next to a chat icon."
+  },
+  "notificationsPromptAllow": "Turn on notifications",
+  "@notificationsPromptAllow": {
+    "description": "Main button of N.6's sheet. It opens the system's question about notifications."
+  },
+  "notificationsPromptLater": "Not now",
+  "@notificationsPromptLater": {
+    "description": "Second button of N.6's sheet. It closes the sheet without asking the system."
+  },
+  "notificationsBannerLabel": "New notification: {title}",
+  "@notificationsBannerLabel": {
+    "description": "Accessibility label read by screen readers for the banner that drops from the top while the app is open and a notification arrives (N.8). title is the notification's title exactly as the server sent it, in either language; keep {title} unchanged.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsChannelName": "Notifications",
+  "@notificationsChannelName": {
+    "description": "Name of the app's notification channel in the Android system settings (Settings, Apps, Notifications). It is created at start, so it is a separate key from the screen's title."
   }
 }

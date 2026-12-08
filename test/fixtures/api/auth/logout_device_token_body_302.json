@@ -1,0 +1,7 @@
+{
+  "status": 302,
+  "headers": {
+    "location": "https://dev.example/Identity/Account/Login?ReturnUrl=%2Fapi%2FAuth%2Flogout"
+  },
+  "body": null
+}

@@ -1,3 +1,5 @@
+import 'package:go_router/go_router.dart';
+
 /// Route names and paths, so navigation never spells them inline.
 ///
 /// Navigate by name (`context.goNamed(AppRoutes.explore)`); the path
@@ -218,11 +220,28 @@ abstract final class AppRoutes {
   /// `/documents/18` (spec 007, research R13).
   static String documentPreviewPath(int id) => '$documentsPath/$id';
 
-  /// Name of the notifications screen (G.6 for a guest, N.1 signed in).
+  /// Name of the notifications screen (G.6 for a guest, N.2 signed in).
   static const String notifications = 'notifications';
 
   /// Path of the notifications screen, on the root navigator.
   static const String notificationsPath = '/notifications';
+
+  /// Query key of the notification to highlight on the list (spec 008).
+  static const String highlightQuery = 'highlight';
+
+  /// The location of the notifications list: `/notifications`, or
+  /// `/notifications?highlight={id}` when [highlight] is given (spec 008, PR
+  /// §2).
+  static String notificationsLocation({int? highlight}) =>
+      _location(notificationsPath, {highlightQuery: highlight});
+
+  /// The notification id to highlight in [state]'s location: a positive
+  /// integer, else `null` (a missing, non-numeric, zero or negative value is
+  /// ignored, spec 008 PR §2).
+  static int? highlightOf(GoRouterState state) {
+    final id = int.tryParse(state.uri.queryParameters[highlightQuery] ?? '');
+    return id != null && id > 0 ? id : null;
+  }
 
   /// Path parameter of an application's id (spec 007).
   static const String applicationIdParam = 'id';
@@ -399,6 +418,12 @@ abstract final class AppRoutes {
 
   /// Path of the dev-only My documents screens, on the root navigator.
   static const String devDocumentsPath = '/dev/documents';
+
+  /// Name of the dev-only Notifications screens (spec 008, T029).
+  static const String devNotifications = 'devNotifications';
+
+  /// Path of the dev-only Notifications screens, on the root navigator.
+  static const String devNotificationsPath = '/dev/notifications';
 
   /// Name stem of the dev-only sample sub-screen nested in each tab.
   ///

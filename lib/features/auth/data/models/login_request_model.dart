@@ -13,10 +13,16 @@ class LoginRequestModel {
     this.deviceToken,
   });
 
-  /// Builds the body from [params]. The device token stays `null` until
-  /// spec 009 registers push (FR-015).
-  factory LoginRequestModel.fromParams(SignInParams params) =>
-      LoginRequestModel(email: params.email, password: params.password);
+  /// Builds the body from [params], carrying [deviceToken] (the push
+  /// address, spec 008) when one is ready.
+  factory LoginRequestModel.fromParams(
+    SignInParams params, {
+    String? deviceToken,
+  }) => LoginRequestModel(
+    email: params.email,
+    password: params.password,
+    deviceToken: deviceToken,
+  );
 
   /// The email, already normalised.
   final String email;
@@ -24,7 +30,9 @@ class LoginRequestModel {
   /// The password as typed.
   final String password;
 
-  /// The push token; always sent, as `null` in spec 003.
+  /// The push address (FCM token) this phone gets pushes at; left out of the
+  /// body when null, which is a sign-in without one (spec 008 FR-027).
+  @JsonKey(includeIfNull: false)
   final String? deviceToken;
 
   /// The JSON body.

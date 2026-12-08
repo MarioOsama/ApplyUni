@@ -5,6 +5,7 @@ import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_strokes.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
+import 'package:apply_uni_app/core/widgets/src/app_bar_large.dart';
 import 'package:apply_uni_app/core/widgets/src/app_image.dart';
 import 'package:apply_uni_app/core/widgets/src/interactive_surface.dart';
 import 'package:apply_uni_app/core/widgets/src/nav_bar_frame.dart';
@@ -20,6 +21,8 @@ class AppBarRoot extends StatelessWidget {
     required this.title,
     required this.languageLabel,
     required this.hasUnread,
+    this.unreadCount,
+    this.maxCount = AppBarLarge.defaultMaxCount,
     this.subtitle,
     this.onLanguage,
     this.onBell,
@@ -49,6 +52,12 @@ class AppBarRoot extends StatelessWidget {
 
   /// See `AppAppBar.hasUnread`.
   final bool hasUnread;
+
+  /// See `AppAppBar.unreadCount`.
+  final int? unreadCount;
+
+  /// See `AppAppBar.maxCount`.
+  final int maxCount;
 
   /// See `AppAppBar.bottom`.
   final Widget? bottom;
@@ -91,13 +100,7 @@ class AppBarRoot extends StatelessWidget {
                       ),
                     ),
                     SizedBox(width: AppSpacing.s8),
-                    NavBellButton(
-                      semanticLabel: hasUnread
-                          ? l10n.notificationsUnreadLabel
-                          : l10n.notificationsLabel,
-                      onTap: onBell,
-                      dot: hasUnread,
-                    ),
+                    _bell(context),
                   ],
                 ),
               ),
@@ -112,6 +115,23 @@ class AppBarRoot extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+
+  // A count wins over the dot: N.5 draws the number on this bar's bell.
+  Widget _bell(BuildContext context) {
+    if ((unreadCount ?? 0) > 0 || !hasUnread) {
+      return NavBellButton.counted(
+        context,
+        count: unreadCount,
+        maxCount: maxCount,
+        onTap: onBell,
+      );
+    }
+    return NavBellButton(
+      semanticLabel: context.l10n.notificationsUnreadLabel,
+      onTap: onBell,
+      dot: true,
     );
   }
 }

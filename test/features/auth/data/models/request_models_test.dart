@@ -14,15 +14,33 @@ void main() {
   group('LoginRequestModel', () {
     final json = LoginRequestModel.fromParams(sampleSignIn).toJson();
 
-    test("keys are exactly Swagger's LoginRequest", () {
-      expect(json.keys.toSet(), {'email', 'password', 'deviceToken'});
+    test("keys are Swagger's LoginRequest; deviceToken is left out when "
+        'there is none (FR-027)', () {
+      expect(json.keys.toSet(), {'email', 'password'});
+      expect(json.containsKey('deviceToken'), isFalse);
     });
 
-    test('deviceToken is sent as null; the password as typed', () {
-      expect(json.containsKey('deviceToken'), isTrue);
-      expect(json['deviceToken'], isNull);
+    test('the password as typed', () {
       expect(json['email'], 'student@example.com');
       expect(json['password'], ' Pa55 word ');
+    });
+
+    test('deviceToken is sent when a push address is ready', () {
+      final withToken = LoginRequestModel.fromParams(
+        sampleSignIn,
+        deviceToken: 'push-address',
+      ).toJson();
+
+      expect(withToken.keys.toSet(), {'email', 'password', 'deviceToken'});
+      expect(withToken['deviceToken'], 'push-address');
+    });
+
+    test('toString hides the device token', () {
+      final text = LoginRequestModel.fromParams(
+        sampleSignIn,
+        deviceToken: 'push-address',
+      ).toString();
+      expect(text, isNot(contains('push-address')));
     });
 
     test('toString prints nothing personal', () {

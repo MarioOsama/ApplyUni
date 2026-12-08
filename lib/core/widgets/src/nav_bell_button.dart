@@ -1,3 +1,4 @@
+import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_icon_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
@@ -33,6 +34,34 @@ class NavBellButton extends StatelessWidget {
          !dot || badge == null,
          'The bell shows either the unread dot or a count badge.',
        );
+
+  /// The bell of a bar that shows the unread [count] (S:NavBar `isLarge`,
+  /// and the root bar once notifications are on, spec 008 N.5).
+  ///
+  /// A count of zero or less, or none, draws the plain bell. Above
+  /// [maxCount] the badge prints "{maxCount}+", and a screen reader still
+  /// hears the real count. `int.toString()` keeps Western digits in Arabic
+  /// too, as the l10n label does.
+  factory NavBellButton.counted(
+    BuildContext context, {
+    required int? count,
+    required int maxCount,
+    required VoidCallback? onTap,
+  }) {
+    final l10n = context.l10n;
+    final unread = count ?? 0;
+    if (unread <= 0) {
+      return NavBellButton(
+        semanticLabel: l10n.notificationsLabel,
+        onTap: onTap,
+      );
+    }
+    return NavBellButton(
+      semanticLabel: l10n.notificationsUnreadCount(unread),
+      onTap: onTap,
+      badge: unread > maxCount ? '$maxCount+' : '$unread',
+    );
+  }
 
   /// What a screen reader announces, including the unread state.
   final String semanticLabel;

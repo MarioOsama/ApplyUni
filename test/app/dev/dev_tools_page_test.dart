@@ -100,6 +100,23 @@ void main() {
       }
     }
 
+    testWidgets('shows the Notifications tools (spec 008): address sent, '
+        'copy and show N.6 again', (tester) async {
+      final router = await harness.pump(tester);
+      await _openDevTools(tester, router);
+
+      for (final title in [
+        'Address sent',
+        'Copy push address',
+        'Show N.6 again',
+      ]) {
+        final row = _row(title);
+        await tester.ensureVisible(row);
+        expect(row, findsOneWidget, reason: title);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('the language switch changes the whole app language', (
       tester,
     ) async {

@@ -3,17 +3,22 @@ import 'dart:async';
 import 'package:apply_uni_app/app/app.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/font_licenses.dart';
+import 'package:apply_uni_app/app/notifications_lifecycle_binding.dart';
 import 'package:apply_uni_app/app/orientation.dart';
+import 'package:apply_uni_app/app/push_highlight_channel.dart';
+import 'package:apply_uni_app/app/push_tap_router.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/auth_guard.dart';
 import 'package:apply_uni_app/app/router/auth_refresh.dart';
 import 'package:apply_uni_app/app/router/dev_routes.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
+import 'package:apply_uni_app/app/router/router_location.dart';
 import 'package:apply_uni_app/app/session_at_launch.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/error/exceptions.dart';
+import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/logging/redactor.dart';
@@ -22,9 +27,17 @@ import 'package:apply_uni_app/core/network/session_expired_notifier.dart';
 import 'package:apply_uni_app/core/storage/preferences_service.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/launch_state.dart';
+import 'package:apply_uni_app/features/auth/domain/repositories/push_address_source.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/mark_onboarding_seen_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/restore_session_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/notifications/data/datasources/firebase_push_messaging_data_source.dart';
+import 'package:apply_uni_app/features/notifications/data/datasources/push_messaging_data_source.dart';
+import 'package:apply_uni_app/features/notifications/data/datasources/unavailable_push_messaging_data_source.dart';
+import 'package:apply_uni_app/features/notifications/domain/repositories/push_repository.dart';
+import 'package:apply_uni_app/features/notifications/presentation/widgets/push_banner_host.dart';
+import 'package:apply_uni_app/l10n/app_localizations.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
@@ -119,8 +132,13 @@ Future<void> _start(
   AppLogger logger,
   DevRoutes Function(DevServices services)? dev,
 ) async {
-  // 6. Dependencies.
-  await configureDependencies(env);
+  // 6. Push: Firebase starts after Sentry (a failure here is already
+  //    captured by its handlers) and before DI, which registers the push
+  //    service it yields.
+  final push = await _initPush(logger);
+
+  // 6b. Dependencies.
+  await configureDependencies(env, pushDataSource: push);
 
   // 7. Uncaught errors from here on are logged and reported. This runs after
   //    Sentry init on purpose: see installErrorHooks.
@@ -131,6 +149,7 @@ Future<void> _start(
   //    first frame is built in the default language and then switches.
   final localeCubit = sl<LocaleCubit>();
   await localeCubit.init(PlatformDispatcher.instance.locales);
+  await _preparePush(localeCubit.state.language);
 
   // 9. The session, restored before runApp so the first frame is already
   //    the right screen: a saved session never flashes Sign in (FR-017).
@@ -158,6 +177,15 @@ Future<void> _start(
     dev: dev?.call(
       DevServices(
         simulateSessionExpiry: sl<SessionExpiredNotifier>().notifyExpired,
+        push: DevPushServices(
+          addressSent: () => sl<PreferencesService>().isPushAddressInUse(),
+          address: () async {
+            await sl<PushRepository>().prefetchAddress();
+            return sl<PushAddressSource>().currentAddress();
+          },
+          showPrePromptAgain: () =>
+              sl<PreferencesService>().clearNotificationsPrePromptShown(),
+        ),
       ),
     ),
   );
@@ -166,6 +194,16 @@ Future<void> _start(
   //     files are read when the licence page opens, not at launch.
   registerFontLicenses();
 
+  // 11b. Taps on pushes (spec 008 R12): listening starts before the first
+  //      frame, so no tap is lost, and the launch tap is handled after it.
+  final pushTaps = PushTapRouter(
+    router: router,
+    authState: () => authBloc.state,
+    push: sl<PushRepository>(),
+    highlights: sl<PushHighlightChannel>(),
+    rootNavigator: AppRouter.rootNavigatorKey,
+  )..start();
+
   // 12. Start the UI.
   runApp(
     App(
@@ -173,6 +211,39 @@ Future<void> _start(
       router: router,
       localeCubit: localeCubit,
       authBloc: authBloc,
+      pushTapRouter: pushTaps,
+      // Notifications load on start, resume, sign-in and reconnecting
+      // (spec 008 R19); the use cases come from the locator here, the
+      // composition root, so the app reads none.
+      lifecycleBinding: (child) => NotificationsLifecycleBinding(
+        loadNotifications: sl(),
+        watchConnectivity: sl(),
+        prefetchAddress: sl(),
+        cancelPendingAddress: sl(),
+        ensureChannel: sl(),
+        // Explore coming on screen is read from the router, so neither the
+        // catalogue nor the shell knows about push.
+        locationChanges: router.routerDelegate,
+        // The top of the stack: a list pushed over Explore is not Explore.
+        currentPath: () => router.topLocation.path,
+        child: child,
+      ),
+      // N.8 over every route: the pushes that arrive while the app is open
+      // (spec 008 R13).
+      pushBannerHost:
+          ({
+            required signedIn,
+            required isListOpen,
+            required onTap,
+            required child,
+          }) => PushBannerHost(
+            signedIn: signedIn,
+            watchMessages: sl(),
+            loadNotifications: sl(),
+            isListOpen: isListOpen,
+            onTap: onTap,
+            child: child,
+          ),
     ),
   );
 
@@ -268,4 +339,35 @@ Future<void> _markFirstLaunchDone(
   } on AppException catch (e) {
     logger.warning('Could not record the first launch: ${e.runtimeType}');
   }
+}
+
+/// Starts Firebase and returns the push service the app will use (spec 008,
+/// research R6).
+///
+/// No options are passed: `initializeApp` reads the per-flavor native config
+/// (`google-services.json`, `GoogleService-Info.plist`). If it fails, the app
+/// still runs without push: the unavailable service has no address and
+/// shows no prompt, and the notification list and badge keep working. Only
+/// the exception type is logged.
+Future<PushMessagingDataSource> _initPush(AppLogger logger) async {
+  try {
+    await Firebase.initializeApp();
+    return FirebasePushMessagingDataSource(logger: logger);
+  } on Object catch (e) {
+    logger.warning('Firebase could not start, push is off: ${e.runtimeType}');
+    return const UnavailablePushMessagingDataSource();
+  }
+}
+
+/// The start-up work the push service needs once the start language is
+/// known: the repository's own set-up (the address flag, the address
+/// refresh, iOS's foreground presentation, FR-023), then the Android channel,
+/// named in that language. The repository never throws, so neither step is
+/// guarded here.
+Future<void> _preparePush(AppLanguage language) async {
+  final push = sl<PushRepository>();
+  await push.prepare();
+  await push.ensureChannel(
+    lookupAppLocalizations(language.locale).notificationsChannelName,
+  );
 }

@@ -4,4 +4,7 @@
     <color name="splash_background">#182841</color>
     <!-- Background layer of the adaptive launcher icon. -->
     <color name="ic_launcher_background">#182841</color>
+    <!-- Accent of push notifications (spec 008, R16). Mirrors the Raspberry token
+         AppColors.raspberry in lib/core/theme/app_colors.dart. -->
+    <color name="notification_accent">#DF416A</color>
 </resources>

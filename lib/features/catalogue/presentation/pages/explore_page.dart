@@ -7,6 +7,7 @@ import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/catalogue/domain/entities/explore_overview.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
+import 'package:apply_uni_app/features/catalogue/presentation/catalogue_slots.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/catalogue_banners.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/catalogue_skeleton.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/widgets/catalogue_status_view.dart';
@@ -49,54 +50,73 @@ class _ExplorePageState extends State<ExplorePage> with PushOnce {
     final l10n = context.l10n;
     final cubit = context.read<ExploreCubit>();
     final devEntry = widget.devEntry;
+    final prompts = CatalogueSlots.explorePromptsOf(context);
     return BlocBuilder<ExploreCubit, ExploreState>(
       builder: (context, state) => Scaffold(
         backgroundColor: AppColors.ghost,
-        body: RefreshIndicator(
-          onRefresh: cubit.refresh,
-          // Below the status bar, where the header starts its content.
-          edgeOffset: MediaQuery.paddingOf(context).top,
-          child: CustomScrollView(
-            // A short page still takes the pull.
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(
-                child: ExploreHeader(
-                  // EN ↔ AR for anyone (US10). The page and its cubit are
-                  // kept, so the level and the loaded content stay.
-                  onLanguage: () => LanguageSwitch.toggle(context),
-                  // G.6 for a guest, N.1 signed in, over the tabs (US8).
-                  onBell: () => pushOnce(AppRoutes.notificationsPath),
-                  search: AppSearchField(
-                    hint: l10n.universitySearchHint,
-                    // The entry opens the list with its field focused
-                    // (US2).
-                    onTap: () => pushOnce(
-                      AppRoutes.universitiesLocation(
-                        focus: true,
-                        levelId: state.levelId,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Outside the scroll view, so scrolling never builds or drops it
+            // (spec 008 N.6). It draws nothing and takes no touch.
+            if (prompts != null)
+              Positioned(width: 0, height: 0, child: prompts),
+            RefreshIndicator(
+              onRefresh: cubit.refresh,
+              // Below the status bar, where the header starts its content.
+              edgeOffset: MediaQuery.paddingOf(context).top,
+              child: CustomScrollView(
+                // A short page still takes the pull.
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverToBoxAdapter(
+                    // The bell's count comes from the app layer (spec 008 US3);
+                    // without it, or for a guest, there is no badge.
+                    child: CatalogueSlots.bellBadgeOf(
+                      context,
+                      (count) => ExploreHeader(
+                        unreadCount: count,
+                        // EN ↔ AR for anyone (US10). The page and its cubit are
+                        // kept, so the level and the loaded content stay.
+                        onLanguage: () => LanguageSwitch.toggle(context),
+                        // G.6 for a guest, the list signed in, over the tabs
+                        // (US8).
+                        onBell: () => pushOnce(AppRoutes.notificationsPath),
+                        search: AppSearchField(
+                          hint: l10n.universitySearchHint,
+                          // The entry opens the list with its field focused
+                          // (US2).
+                          onTap: () => pushOnce(
+                            AppRoutes.universitiesLocation(
+                              focus: true,
+                              levelId: state.levelId,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: CatalogueBanners(refreshFailure: state.refreshFailure),
-              ),
-              SliverToBoxAdapter(child: _body(context, state)),
-              if (devEntry != null)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsetsDirectional.only(
-                      start: AppSpacing.screenMargin,
-                      end: AppSpacing.screenMargin,
-                      bottom: AppSpacing.sectionGap,
+                  SliverToBoxAdapter(
+                    child: CatalogueBanners(
+                      refreshFailure: state.refreshFailure,
                     ),
-                    child: devEntry(context),
                   ),
-                ),
-            ],
-          ),
+                  SliverToBoxAdapter(child: _body(context, state)),
+                  if (devEntry != null)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsetsDirectional.only(
+                          start: AppSpacing.screenMargin,
+                          end: AppSpacing.screenMargin,
+                          bottom: AppSpacing.sectionGap,
+                        ),
+                        child: devEntry(context),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -30,6 +30,7 @@ import 'package:apply_uni_app/features/auth/domain/entities/sign_in_outcome.dart
 import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/verify_code_outcome.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:apply_uni_app/features/auth/domain/repositories/push_address_source.dart';
 // Only to tell a reply timeout from a connect or send one (research R4).
 import 'package:dio/dio.dart' show DioExceptionType;
 import 'package:fpdart/fpdart.dart';
@@ -64,12 +65,14 @@ class AuthRepositoryImpl implements AuthRepository {
     required AppLogger logger,
     required DateTime Function() now,
     UserDataCleaner? userDataCleaner,
+    PushAddressSource? pushAddressSource,
   }) : _remote = remote,
        _local = local,
        _sessionExpiredNotifier = sessionExpiredNotifier,
        _logger = logger,
        _now = now,
-       _userDataCleaner = userDataCleaner;
+       _userDataCleaner = userDataCleaner,
+       _pushAddressSource = pushAddressSource;
 
   final AuthRemoteDataSource _remote;
   final AuthLocalDataSource _local;
@@ -80,6 +83,14 @@ class AuthRepositoryImpl implements AuthRepository {
   /// Drops the per-student data other features keep (spec 006, research
   /// R5). Null where no feature keeps any, as in auth's own tests.
   final UserDataCleaner? _userDataCleaner;
+
+  /// Where a sign-in gets the phone's push address (spec 008). Null where
+  /// there is no push, as in most of auth's own tests: the sign-in then goes
+  /// without one.
+  final PushAddressSource? _pushAddressSource;
+
+  /// The most a sign-in waits for the push address (SC-006).
+  static const Duration pushAddressWait = Duration(seconds: 3);
 
   @override
   Future<Either<Failure, SignInOutcome>> signIn(SignInParams params) async {
@@ -170,6 +181,9 @@ class AuthRepositoryImpl implements AuthRepository {
   ///
   /// Other features' per-student data (spec 006's selection, form draft and
   /// Saved list) is dropped right after the device is cleared.
+  ///
+  /// The push address is read before any of that (spec 008, R7) and sent as
+  /// the logout's body, so the server can stop pushing to this phone.
   @override
   Future<void> signOut() async {
     String? token;
@@ -180,6 +194,9 @@ class AuthRepositoryImpl implements AuthRepository {
         'Reading the session to sign out failed: ${e.runtimeType}',
       );
     }
+    // Before anything is cleared: the cleaner below starts cancelling the
+    // address, which empties the one held in memory (spec 008, R7).
+    final address = _currentPushAddress();
     try {
       await _local.clearEverything();
     } on Object catch (e) {
@@ -188,14 +205,27 @@ class AuthRepositoryImpl implements AuthRepository {
         'Clearing the session on sign-out failed: ${e.runtimeType}',
       );
     }
-    // Never throws (UserDataCleaner).
+    // Never throws (UserDataCleaner). The notifications scope inside it
+    // clears the tray and the list and starts the cancel without waiting for
+    // the network (spec 008 T041).
     await _userDataCleaner?.signedOut();
     if (token == null || token.isEmpty) return;
     unawaited(
-      _remote.logout(token).catchError((Object e) {
+      _remote.logout(token, address).catchError((Object e) {
         _logger.warning('The logout request failed: ${e.runtimeType}');
       }),
     );
+  }
+
+  /// The push address held in memory, or null; never throws.
+  String? _currentPushAddress() {
+    try {
+      final address = _pushAddressSource?.currentAddress();
+      return address == null || address.isEmpty ? null : address;
+    } on Object catch (e) {
+      _logger.warning('Reading the push address failed: ${e.runtimeType}');
+      return null;
+    }
   }
 
   /// The launch table of data-model §6. A session with no expiry, in its
@@ -276,8 +306,18 @@ class AuthRepositoryImpl implements AuthRepository {
 
   /// Signs in, saves the session and re-arms the expiry latch, so the next
   /// expiry is heard. Throws the data layer's exceptions.
+  ///
+  /// The login carries the push address when one is ready within
+  /// [pushAddressWait] (spec 008 R7); the sign-in after an account is created
+  /// comes through here too. Once the server has answered 200 the address is
+  /// marked as in use, before the session is saved: the server holds it
+  /// whatever happens to the local save. A rejected login marks nothing.
   Future<Session> _signInAndSave(SignInParams params) async {
-    final reply = await _remote.login(LoginRequestModel.fromParams(params));
+    final address = await _pushAddress();
+    final reply = await _remote.login(
+      LoginRequestModel.fromParams(params, deviceToken: address),
+    );
+    if (address != null) await _markAddressInUse();
     final session = reply.toEntity();
     try {
       await _local.saveSession(session);
@@ -288,6 +328,31 @@ class AuthRepositoryImpl implements AuthRepository {
     }
     _sessionExpiredNotifier.reset();
     return session;
+  }
+
+  /// The push address for a sign-in, or null for none. The source holds the
+  /// 3 s deadline; this one is a second guard, so a source that misbehaves
+  /// still can't hold a sign-in longer. Never throws.
+  Future<String?> _pushAddress() async {
+    final source = _pushAddressSource;
+    if (source == null) return null;
+    try {
+      final address = await source
+          .addressForSignIn(timeout: pushAddressWait)
+          .timeout(pushAddressWait, onTimeout: () => null);
+      return address == null || address.isEmpty ? null : address;
+    } on Object catch (e) {
+      _logger.warning('Getting the push address failed: ${e.runtimeType}');
+      return null;
+    }
+  }
+
+  Future<void> _markAddressInUse() async {
+    try {
+      await _pushAddressSource?.markAddressInUse();
+    } on Object catch (e) {
+      _logger.warning('Marking the push address failed: ${e.runtimeType}');
+    }
   }
 
   /// The launch with no session: guest mode if it was left on, else signed

@@ -55,12 +55,19 @@ abstract final class AppRadii {
   /// sheets.
   static Radius get sheet => Radius.circular(24.r);
 
+  /// 22 at the design size: the in-app push banner (spec 008, N.8, a
+  /// Claude-drawn frame). Not a tokens.json radius.
+  static Radius get pushBanner => Radius.circular(22.r);
+
   /// A fully rounded end (`radius.pill`, 999): buttons, chips, progress
   /// segments and dots.
   ///
   /// Not scaled: 999 only has to exceed half of any control's height, and
   /// Flutter clamps it to a stadium shape.
   static const Radius pill = Radius.circular(999);
+
+  /// [pushBanner] on every corner.
+  static BorderRadius get pushBannerBorder => BorderRadius.all(pushBanner);
 
   /// [badgeSmall] on every corner.
   static BorderRadius get badgeSmallBorder => BorderRadius.all(badgeSmall);

@@ -92,7 +92,6 @@ void main() {
       expect(sentBodies().single, {
         'email': 'student@example.com',
         'password': ' Pa55 word ',
-        'deviceToken': null,
       });
     });
 
@@ -248,7 +247,6 @@ void main() {
         {
           'email': 'student+003@example.com',
           'password': ' Pa55 word ',
-          'deviceToken': null,
         },
       ]);
     });
