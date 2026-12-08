@@ -71,7 +71,7 @@ those DTOs are PROVISIONAL (table below).
 - the ID token is logged at debug level by a dev-only action;
 - test accounts: new dev throwaways;
 - sign-out keeps 003's routing (→ Sign in);
-- CLAUDE.md: v1.18 is proposed, not applied;
+- CLAUDE.md: v1.18 proposed, then approved and applied (constitution 1.18.0);
 - the spec ends 🟡;
 - the provider code goes in `core/auth/`;
 - reach-us values live in a committed config class;
@@ -93,7 +93,7 @@ those DTOs are PROVISIONAL (table below).
 - The secure-storage `session_details` gains `hasPassword`; `phoneNumber` is already kept since 006
   (R3).
 - New secure-storage key `known_sign_in_methods` (R4). It is kept across sign-out and expiry and
-  needs CLAUDE.md §7's v1.18 exception.
+  is allowed by CLAUDE.md §7 since v1.18.
 - No new preferences. The 5-failures / 30 s wait (clarify) reuses existing counters:
   - Link account and A.23 are password attempts before a session, so they share the sign-in counter
     (`SignInAttempts`).
@@ -118,7 +118,7 @@ address (008's limit). Settings rows open their targets in under 1 s.
 
 **Constraints**:
 
-- CLAUDE.md v1.17, with v1.18 proposed (R22).
+- CLAUDE.md v1.18 (constitution 1.18.0; R22, approved and applied 2026-12-08).
 - No token, password, name, email, phone or message in logs or Sentry (FR-062, R19).
 - EN/AR RTL, text scale 1.3, 360 × 640.
 - Dev builds reach the dev Firebase project only.
@@ -158,8 +158,7 @@ address (008's limit). Settings rows open their targets in under 1 s.
 **Architecture & state**
 
 - [x] Feature-first: `features/profile`, `features/settings`, `features/contact`; auth extended.
-- [~] `core/auth/` is a new `core/` folder that §4 doesn't list yet. Maro chose it; §4 gains it in
-      v1.18 (Complexity Tracking).
+- [x] `core/auth/` is listed in §4 since v1.18 (Maro chose it; approved 2026-12-08).
 - [x] Domain pure Dart; DTOs in `data/`; repositories return `Future<Either<Failure, T>>`.
 - [x] Cubits use use cases. Cross-feature needs go through domain contracts:
   - profile and settings read the session through auth's `GetSignedInStudentUseCase` and the
@@ -185,8 +184,7 @@ address (008's limit). Settings rows open their targets in under 1 s.
 - [x] `Redactor` gains `message`. Sensitive requests use `logBody: false`. Firebase errors are
       logged by code only (R19).
 - [x] Provider names and emails stay in memory only (R3, R4).
-- [~] The known-methods record survives sign-out, against §7's "logout clears secure storage" as
-      written. v1.18 proposes the exception (R22).
+- [x] The known-methods record survives sign-out, as §7 allows since v1.18 (R22).
 - [x] Logout and deletion sign out of Firebase and Google, release the push address, and clear the
       per-user caches (R10, R18).
 - [x] Firebase config per flavor. The dev change was made by Claude within Maro's OK; prod and Apple
@@ -208,7 +206,7 @@ address (008's limit). Settings rows open their targets in under 1 s.
 - [x] Tests per quickstart "Automated checks"; ≥ 80% domain/data/blocs.
 - [x] One branch, Conventional Commits, one PR into `dev`. §15 → 🟡 at the end (Maro).
 
-Re-check after Phase 1: **pass**. The two `[~]` items wait on Maro's v1.18 approval (R22); the other
+Re-check after Phase 1: **pass**. v1.18 was approved and applied on 2026-12-08 (R22); the other
 exceptions are in Complexity Tracking.
 
 ## Project Structure
@@ -341,18 +339,18 @@ docs/design/{auth,settings,account-deletion,contact}/   # A.23, ST.9, ST.10, AD.
 | Exception | Why needed | Approved |
 | --- | --- | --- |
 | **`firebase_auth ^7.0.1`, `google_sign_in ^7.2.0`, `package_info_plus ^9.0.1`** | Provider ID tokens, Google's native chooser, Apple's sheet and withdrawal; the app version (R5) | Maro, 2026-12-08 (plan): "Approve all three" |
-| **`core/auth/`**, a new `core/` folder §4 doesn't list | The provider contract is used by auth, profile (Connect) and deletion; it holds no feature logic | Maro chose it (plan); §4 amendment in v1.18, **pending approval** |
-| **Known-methods record survives sign-out** (§7 says logout clears secure storage) | Clarify: "Remember per account" (FR-038) | Maro (clarify); §7 exception in v1.18, **pending approval** |
+| **`core/auth/`**, a new `core/` folder §4 doesn't list | The provider contract is used by auth, profile (Connect) and deletion; it holds no feature logic | Maro chose it (plan); §4 in v1.18, approved and applied (Maro, 2026-12-08 ("Approve all open items")) |
+| **Known-methods record survives sign-out** (§7 says logout clears secure storage) | Clarify: "Remember per account" (FR-038) | Maro (clarify); §7 exception in v1.18, approved and applied (Maro, 2026-12-08 ("Approve all open items")) |
 | **Dev Firebase changes by Claude** (debug SHA-1/SHA-256 added; enabling Google failed → Maro's console step) | Captures and device checks need Google sign-in on dev | Maro, 2026-12-08: "Claude, dev only (specify wins)"; prod and Apple: Maro (R24) |
 | **Dev-only Dev tools action logs the Firebase ID token (debug)** | The only way to get a real token for captures (R20) | Maro, 2026-12-08: "Debug log, as briefed" |
 | **Frames drawn by Claude**: A.23, ST.9, ST.10, AD.5b, CT.9 | No Claude Design export covers them (R21) | §8 v1.12; Maro reviews before release |
 | **New shared components**: multi-line field (`AppTextField` gains lines and a counter) and `AppInitialsAvatar` | CT.1 and PR.1; both on §8's "no design yet" list, now covered by the contact and profile designs | §8 (first spec that needs them) |
-| **`Redactor` masks `message`** | Brief: "Redactor covers … message". Side effect: server envelope messages are masked in debug logs too | Brief; Maro sees it here |
+| **`Redactor` masks `message`** | Brief: "Redactor covers … message". Side effect: server envelope messages are masked in debug logs too | Brief; side effect approved: Maro, 2026-12-08 ("Approve all open items") |
 | **008's notification item and push payload read `contentType` and `value`** (008 left them unread on purpose) | FR-059: a status notification opens its application | Spec (clarify); PROVISIONAL (R16) |
 | **Sign-out keeps 003's routing (Sign in), not the brief's "go to welcome"**; deletion → Welcome | Brief vs 003 | Maro, 2026-12-08: "Keep 003: Sign in" |
-| **Notifications row opens settings through 008's `AppSettingsOpener`**, not `url_launcher` | 008 already opens the per-app notification settings on both platforms (R13) | Lead's decision; Maro sees it here |
-| **Deletion sends no `Auth/logout`** | The account is gone; the push address is released by 008's cancel (R10) | Lead's decision; Maro sees it here |
-| **Wrong-password waits share existing counters**: Link account and A.23 share sign-in's; Connect and deletion share change-password's | The clarify answer applies 003's wait to all four; keeping in-session checks apart follows 004 | Lead's decision; Maro sees it here |
+| **Notifications row opens settings through 008's `AppSettingsOpener`**, not `url_launcher` | 008 already opens the per-app notification settings on both platforms (R13) | Lead's decision; approved: Maro, 2026-12-08 ("Approve all open items") |
+| **Deletion sends no `Auth/logout`** | The account is gone; the push address is released by 008's cancel (R10) | Lead's decision; approved: Maro, 2026-12-08 ("Approve all open items") |
+| **Wrong-password waits share existing counters**: Link account and A.23 share sign-in's; Connect and deletion share change-password's | The clarify answer applies 003's wait to all four; keeping in-session checks apart follows 004 | Lead's decision; approved: Maro, 2026-12-08 ("Approve all open items") |
 | **Final status 🟡, not the brief's ✅** | Definition of done needs iOS, Apple and prod | Maro, 2026-12-08 |
 
 No other violations.

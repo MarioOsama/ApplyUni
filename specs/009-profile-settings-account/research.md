@@ -16,7 +16,7 @@ is a release blocker (plan, PROVISIONAL table).
 | Test accounts | New dev throwaways (≤ 2 password accounts) plus one throwaway Gmail that Claude creates on the emulator. `env/capture.json` is not used (its accounts were created on prod) |
 | Writes | Maro's OK **before each write**, within the budget: provider sign-ins ≤ 8, creations with a provider ≤ 2, links ≤ 5, deletions ≤ 3, password throwaways ≤ 2, password sign-ins ≤ 4, contact sends ≤ 2, sign-outs ≤ 3; #31 excluded |
 | Sign out | Keeps spec 003's routing (→ Sign in once onboarding was seen). Only deletion lands on Welcome with the AD.8 toast |
-| CLAUDE.md | v1.17 already applied (specify). The plan **proposes** v1.18 (R22), which Maro approves before it is applied |
+| CLAUDE.md | v1.17 applied at specify. v1.18 (R22) proposed at plan, approved ("Approve all open items") and applied the same day |
 | Status at the end | 009 ends 🟡 with what it waits on, not ✅ (Definition of done needs iOS, Apple and prod) |
 | Provider code | `lib/core/auth/` (contract + Firebase implementation); §4 gains it in v1.18 |
 | Reach us values | A committed `core/config/app_contacts.dart`, like 003's `AppLinks` (public numbers, same in both flavors) |
@@ -453,7 +453,7 @@ A.23, ST.9, ST.10, AD.5b and CT.9 are drawn by Claude in Claude Design's format 
 `Contact screens.dc.html`), with EN and AR PNG exports. Maro reviews them with the rest (CLAUDE.md §8,
 v1.12). The account-deletion README is corrected (re-verification goes with the delete request).
 
-## R22. CLAUDE.md v1.18: proposal (not applied; Maro approves the text)
+## R22. CLAUDE.md v1.18 (approved by Maro on 2026-12-08 and applied; constitution 1.18.0)
 
 - **§3**: "`firebase_auth`, `google_sign_in` and `sign_in_with_apple` come with spec 009" →
   "`firebase_auth` and `google_sign_in` come with spec 009 (Apple through `firebase_auth`; no
