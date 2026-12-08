@@ -1,0 +1,32 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": [
+      {
+        "id": 2,
+        "title": "Welcome test",
+        "content": "Masked content text",
+        "isRead": true,
+        "type": 1,
+        "contentType": 6,
+        "value": "00000000-0000-0000-0000-000000000002",
+        "createdAt": "2026-12-05T20:08:57.3674251"
+      },
+      {
+        "id": 1,
+        "title": "Welcome test",
+        "content": "Masked content text",
+        "isRead": true,
+        "type": 1,
+        "contentType": 6,
+        "value": "00000000-0000-0000-0000-000000000001",
+        "createdAt": "2026-12-05T17:11:10.45353"
+      }
+    ]
+  }
+}

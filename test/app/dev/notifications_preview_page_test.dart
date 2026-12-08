@@ -67,7 +67,7 @@ void main() {
       NotificationsPreviewEntry.all.firstWhere((e) => e.title == title);
 
   group('the embedded fixture', () {
-    test('is a copy of the PROVISIONAL fixture file', () {
+    test('is a copy of the edge-case fixture file', () {
       final file = File(
         'test/fixtures/api/notifications/list_provisional_200.json',
       );

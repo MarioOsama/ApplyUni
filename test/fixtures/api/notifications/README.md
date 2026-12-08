@@ -25,16 +25,24 @@ outside the repo in `~/Projects/apply_uni/api-captures/2026-12-03/dev-notif/raw/
 
 ## Redactions
 
-The notification replies hold no personal data, so nothing in these five files was changed:
+The notification replies hold no personal data, so nothing in the five files captured on 2026-12-03 was changed:
 they are the captured status, headers and body. Tokens, the throwaway's name, email, phone and id,
 and the server's host are in no file here. (The auth fixtures captured the same day are masked as
 described in `test/fixtures/api/auth/README.md`.)
+
+## The 2026-12-05 capture
+
+`list_dev_200.json` was captured on 2026-12-05 from the dev app's own traffic on Maro's own dev
+account, with his approval (not a test account). It is masked: each item's `content` is replaced
+by a 19-character placeholder, the `value` GUIDs are zero GUIDs, and the titles are kept (they are
+test text, "Welcome test"). No host and no token are in it. The `createdAt` values are as sent.
 
 ## Files
 
 | File | Capture name | Case |
 |---|---|---|
 | `list_empty_200.json` | `list_empty` | a student with no notification: 200 `{success: true, message: "", data: []}` |
+| `list_dev_200.json` | (2026-12-05, see above) | a real list of two items (ids 2 and 1, both read): `{id, title, content, isRead, type, contentType, value, createdAt}`; `createdAt` has no offset and 7 or 5 fraction digits |
 | `list_no_token_401.json` | `list_no_token` | dev, no session: 401, no headers, no body |
 | `list_prod_no_token_401.json` | `prod_list_no_token` | prod, no session: 401, no body (the endpoint exists on prod) |
 | `read_not_found_400.json` | `read_nonexistent` | `ReadNotification?id=999999` with a session: 400 `{success: false, message: "Notification not found", data: null}` |
@@ -42,14 +50,18 @@ described in `test/fixtures/api/auth/README.md`.)
 
 ## PROVISIONAL
 
-No notification exists for any test student, so the shape of a notification item (and the reply of a
-successful mark as read) was never captured. These two files are hand-made, follow research R2 and
-R3, and carry a top-level `_provisional` key. Task T059 replaces them with captures once a
-notification can be created for a test student. Never ship a DTO built only from them to the stores.
+The item shape is no longer provisional (`list_dev_200.json`). Still open: the time zone of
+`createdAt` (research R4) and the meaning of `type`, `contentType` and `value` (not read). The
+successful mark-as-read reply was never captured: `read_provisional_200.json` is hand-made, follows
+research R3 and carries a top-level `_provisional` key. Task T059 replaces it once an own
+notification can be marked read. Never ship a DTO built only from it to the stores.
+
+`list_provisional_200.json` is kept as the hand-made **edge-case** fixture: its item keys are the
+real names (`content`, `createdAt`), but the items are invented (its `_provisional` note says so).
 
 | File | Why | Case |
 |---|---|---|
-| `list_provisional_200.json` | R2: the item fields (`id` int, `title`, `body`, `isRead` bool, `createdDate`) are inferred | five valid items (ids 101 to 105: 2 unread, 3 read) with a 400-character English body (101), a 400-character Arabic body (103), no `createdDate` (105), an offset `+02:00` (101 and 103) and no offset (102, 104); plus two to be skipped: id 106 with a blank title and body, and an item with no `id` |
+| `list_provisional_200.json` | Edge cases for the parser (hand-made) | five valid items (ids 101 to 105: 2 unread, 3 read) with a 400-character English text (101), a 400-character Arabic text (103), no `createdAt` (105), an offset `+02:00` (101 and 103) and no offset (102, 104); plus two to be skipped: id 106 with a blank title and text, and an item with no `id` |
 | `read_provisional_200.json` | R3: the success reply of `ReadNotification` is assumed to be the usual envelope | 200 `{success: true, message: "", data: null}` |
 
-All the wording is invented and holds no real person's data.
+All the invented wording holds no real person's data.

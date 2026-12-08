@@ -3,11 +3,15 @@ import 'package:apply_uni_app/features/notifications/domain/entities/app_notific
 
 /// One item of `GET Notifications/GetNotifications`, read leniently.
 ///
-/// PROVISIONAL (spec 008 R2): no notification exists for any test student,
-/// so the item's field names (`id`, `title`, `body`, `isRead`,
-/// `createdDate`) are this plan's guess, from
-/// `test/fixtures/api/notifications/list_provisional_200.json`. A release
-/// blocker until a real reply replaces the fixture (task T059).
+/// The item's shape is from a real reply captured on 2026-12-05 (spec 008
+/// R2, `test/fixtures/api/notifications/list_dev_200.json`): `id`, `title`,
+/// `content` (the text), `isRead` and `createdAt` (the time) are read.
+/// `type`, `contentType` and `value` are not read: their meanings are
+/// unknown, and an undocumented enum is not mapped until it is confirmed
+/// (CLAUDE.md section 5).
+///
+/// PROVISIONAL (R4): `createdAt` has no offset, and whether the server always
+/// writes it in Cairo time is unconfirmed.
 ///
 /// It is hand-written rather than `freezed` + `json_serializable` on
 /// purpose: R2's rules say a bad item is skipped, not that the whole list
@@ -48,14 +52,14 @@ class NotificationModel {
     final id = item['id'];
     if (id is! int || id <= 0) return null;
     final title = _text(item['title']);
-    final body = _text(item['body']);
+    final body = _text(item['content']);
     if (title.isEmpty && body.isEmpty) return null;
     final isRead = item['isRead'];
     return NotificationModel._(
       id: id,
       title: title,
       body: body,
-      sentAt: _time(item['createdDate']),
+      sentAt: _time(item['createdAt']),
       isRead: isRead is bool && isRead,
     );
   }
@@ -101,11 +105,13 @@ class NotificationModel {
   static String _text(Object? value) =>
       value is String && value.trim().isNotEmpty ? value : '';
 
-  /// PROVISIONAL (spec 008 R4): `DateTime.parse` returns UTC for a value
-  /// with an offset (`+02:00`, `Z`), which is converted to the phone's time;
-  /// for a value without one it returns the wall-clock time as written, which
-  /// stays as it is, the way spec 007 reads the server's offset-less
-  /// `createdDate`. Only a capture tells which form the server uses here.
+  /// `DateTime.parse` returns UTC for a value with an offset (`+02:00`, `Z`),
+  /// which is converted to the phone's time; for a value without one it
+  /// returns the wall-clock time as written, which stays as it is, the way
+  /// spec 007 reads the server's offset-less `createdDate`. The real
+  /// `createdAt` has no offset and up to seven fraction digits (Dart reads
+  /// them, keeping microseconds). PROVISIONAL (R4): the time zone it is
+  /// written in matched Cairo (+02:00) at capture but is unconfirmed.
   static DateTime? _time(Object? value) {
     if (value is! String) return null;
     // `DateTime.parse` rolls an impossible date over (month 13 becomes the

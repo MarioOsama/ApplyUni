@@ -7,7 +7,37 @@ void main() {
   Object? data(String name) =>
       (fixture('notifications/$name.json')['body']! as Map)['data'];
 
-  group('parseList on the PROVISIONAL list fixture (spec 008 R2)', () {
+  group('parseList on the real dev list fixture (captured 2026-12-05)', () {
+    late NotificationListModel list;
+
+    setUp(() => list = NotificationModel.parseList(data('list_dev_200')));
+
+    test('keeps both items in the server order, skips none', () {
+      expect(list.items.map((m) => m.id), [2, 1]);
+      expect(list.skipped, 0);
+    });
+
+    test('reads the title, the text (content) and the read flag', () {
+      for (final n in list.toEntities()) {
+        expect(n.title, 'Welcome test');
+        expect(n.body, isNotEmpty);
+        expect(n.isRead, isTrue);
+      }
+    });
+
+    test('createdAt has no offset and seven or five fraction digits: it is '
+        'read as written, not converted', () {
+      final entities = list.toEntities();
+      expect(entities[0].sentAt!.isUtc, isFalse);
+      expect(
+        entities[0].sentAt,
+        DateTime(2026, 12, 5, 20, 8, 57, 367, 425),
+      );
+      expect(entities[1].sentAt, DateTime(2026, 12, 5, 17, 11, 10, 453, 530));
+    });
+  });
+
+  group('parseList on the edge-case list fixture (spec 008 R2)', () {
     late NotificationListModel list;
 
     setUp(
@@ -84,9 +114,9 @@ void main() {
     Map<String, Object?> item([Map<String, Object?> over = const {}]) => {
       'id': 7,
       'title': 'T',
-      'body': 'B',
+      'content': 'B',
       'isRead': true,
-      'createdDate': '2026-12-02T10:15:00Z',
+      'createdAt': '2026-12-02T10:15:00Z',
       ...over,
     };
 
@@ -113,21 +143,21 @@ void main() {
 
     test('a missing or blank text becomes an empty string when the title '
         'is there', () {
-      final model = NotificationModel.tryParse(item({'body': '  '}));
+      final model = NotificationModel.tryParse(item({'content': '  '}));
       expect(model!.body, '');
       expect(model.title, 'T');
     });
 
     test('neither a title nor a text: skipped', () {
       expect(
-        NotificationModel.tryParse(item({'title': null, 'body': ' '})),
+        NotificationModel.tryParse(item({'title': null, 'content': ' '})),
         isNull,
       );
     });
 
     test('a title or text that is not text counts as missing', () {
       expect(
-        NotificationModel.tryParse(item({'title': 1, 'body': <Object?>[]})),
+        NotificationModel.tryParse(item({'title': 1, 'content': <Object?>[]})),
         isNull,
       );
     });
@@ -150,7 +180,7 @@ void main() {
     test('a missing or unreadable time leaves sentAt null', () {
       for (final time in <Object?>[null, '', 'yesterday', 5, '2026-13-45']) {
         expect(
-          NotificationModel.tryParse(item({'createdDate': time}))!.sentAt,
+          NotificationModel.tryParse(item({'createdAt': time}))!.sentAt,
           isNull,
           reason: '$time',
         );
@@ -159,7 +189,7 @@ void main() {
 
     test('a .NET time with seven fraction digits and an offset parses', () {
       final model = NotificationModel.tryParse(
-        item({'createdDate': '2026-11-21T13:09:08.6838456+02:00'}),
+        item({'createdAt': '2026-11-21T13:09:08.6838456+02:00'}),
       );
       final expected = DateTime.utc(2026, 11, 21, 11, 9, 8, 683);
       expect(

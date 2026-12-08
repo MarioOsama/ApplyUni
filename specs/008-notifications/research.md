@@ -37,9 +37,10 @@ Throwaway #31, created by a capture script (`Auth/create`); redacted log:
 
 **Not captured (PROVISIONAL)**, because no notification exists for any test student:
 
-- one notification's fields (identifier, title, text, time, read flag) and their types;
+- one notification's fields (identifier, title, text, time, read flag) and their types (captured
+  2026-12-05, see below);
 - `ReadNotification` on an own unread and an own read notification (reply shape);
-- the time zone of the notification time;
+- the time zone of the notification time (still unconfirmed, R4);
 - a real push payload (the backend sends none yet).
 
 When Maro or the backend adds notifications to #31 (read and unread, a long English and a long
@@ -47,13 +48,33 @@ Arabic text), one capture run reads the list and marks two of them read (own ids
 budget), then #31's credentials are shredded. That run replaces every PROVISIONAL fixture of the
 list and mark-read.
 
-## R2. The notification DTO (PROVISIONAL)
+**2026-12-05** (approved by Maro):
+
+- 7 FCM test pushes went to the dev Firebase project `abeer-applyuni-dev`, targeted at the
+  emulator's push address. The app was in five states: on Explore, on the list, in the background,
+  closed, and in the background with 3 pushes. All were accepted (HTTP 200) and all behaved as the
+  spec says.
+- Maro's own dev account, signed in on the emulator, now lists one server notification, "Welcome
+  test". It was read and showed **no text and no time**. The same day its reply was captured
+  from the emulator's own traffic (Maro's approval; 2 items, ids 2 and 1, both "Welcome test"):
+  each item is `{id, title, content, isRead, type, contentType, value, createdAt}`. The text is
+  `content` and the time `createdAt`, not R2's guessed `body` and `createdDate`, so the empty text
+  and time were that field-name mismatch, now fixed. Fixture `list_dev_200.json` (masked).
+- 1 `GET GetNotifications` as #31 returned 200 with `data: []`, so #31 still has none. Raw file:
+  `~/Projects/apply_uni/api-captures/2026-12-05/dev-notif/raw/list_31.json`.
+
+## R2. The notification DTO (shape captured 2026-12-05)
 
 **Decision**: `NotificationModel` parses one list item defensively and maps to
-`AppNotification`. Until the capture, the fixture `list_provisional_200.json` uses field names that
-are **this plan's guess** (no note or reply has named them; backend-note.md asks for them): `id`
-(int), `title`, `body`, `isRead` (bool), `createdDate` (ISO 8601). The DTO and fixture carry `// PROVISIONAL (spec 008 R2)`. Parsing rules that hold whatever
-the names turn out to be:
+`AppNotification`. The item shape is from a real reply captured on 2026-12-05
+(`list_dev_200.json`, see R1): `id` (int), `title`, `content` (the text), `isRead` (bool),
+`createdAt` (ISO 8601 without an offset, R4), plus `type` (int, 1 seen), `contentType` (int, 6 seen)
+and `value` (a GUID). Only the five named first are read, and only those names (no fallback to the
+earlier guesses `body` and `createdDate`). `type`, `contentType` and `value` are **not read**: their
+meanings are unknown, and CLAUDE.md §5 forbids mapping an undocumented enum until it is confirmed
+(`value` may be the target of a tap; decisions-for-maro row 34). `list_provisional_200.json` stays
+as the hand-made edge-case fixture, with its item keys renamed to the real ones. Parsing rules,
+kept from the first plan:
 
 - an item that isn't an object, or has no integer `id`, is skipped (logged by type only);
 - a missing or blank title or text is an empty string; an item with neither is skipped (spec Edge
@@ -68,9 +89,9 @@ the names turn out to be:
 the first wrong type): `NotificationModel.tryParse(item)` (null = skip) and `parseList(data)`
 returning the entities and the count of skipped items (logged as a number only).
 
-**Rationale**: CLAUDE.md §5 allows building against fakes when no real reply exists, marked
-PROVISIONAL and listed as a release blocker; the rules keep the screen safe if the real shape
-differs slightly.
+**Rationale**: the first plan built against fakes (CLAUDE.md §5) and guessed two names wrong;
+the lenient rules kept the screen safe (a title with no text and no time) until the capture. They
+stay because a bad item should be skipped, not fail the list.
 
 **Alternatives**: waiting for the capture before any notifications code (blocks the whole spec on
 the backend); guessing several alternative field names (a guess either way, and harder to remove).
@@ -98,11 +119,17 @@ the next load).
 ## R4. Times
 
 **Decision**: parse the time with `DateTime.parse`. A value with an offset (`+02:00`, `Z`) is
-converted to the phone's time. A value without one is PROVISIONAL: read as the wall-clock time it
+converted to the phone's time. A value without one is read as the wall-clock time it
 names, with no conversion — the rule 007 uses for its offset-less `createdDate` (007 research,
-"Dates"). This server sends both forms (uploads with `+02:00`, `Documents/mine` and
-`Application/mine` without), so only the capture tells which the notifications use; a fixed offset
-would also be wrong when the server's zone observes summer time. FR-004's wording comes from one pure function
+"Dates").
+
+*Captured 2026-12-05*: `createdAt` has **no offset** and up to 7 fraction digits
+(`2026-12-05T20:08:57.3674251`, `2026-12-05T17:11:10.45353`); Dart's `DateTime.parse` reads them
+(microseconds kept). The first was written at 20:08 and captured at 20:39 Cairo (+02:00), so the
+server's wall-clock time matched +02:00 that day. **Still PROVISIONAL**: whether it is always
+Cairo time, and whether a phone in another zone should convert, is a decision for Maro
+(decisions-for-maro row 33). A fixed offset would also be wrong when the server's zone observes
+summer time. FR-004's wording comes from one pure function
 `formatNotificationTime(sentAt, now, locale)`:
 
 | Age (now − sentAt) | EN | AR (strings review) |
@@ -466,7 +493,7 @@ screens" (N.2–N.13 with fakes). Prod never compiles them.
 *As built (T029, T052; decisions 29, 30, 32)*: the N states are their own route,
 `/dev/notifications` ("Notifications screens" in Dev tools' list, not a section of "Catalogue
 screens"): the real page, cubit, use cases and a private store over stub repositories, with a copy
-of the PROVISIONAL list (a test pins it equal to the fixture file), and a "Sheet and banner" section
+of the edge-case list (a test pins it equal to the fixture file), and a "Sheet and banner" section
 for N.6 and N.8. Dev tools gets a "Notifications" section. `bootstrap`'s `DevServices` is compiled
 into prod (only `main_dev.dart` passes `dev`), so it cannot hold a dev-folder type: it gains
 `push: DevPushServices` (three callbacks, a no-op default), built only inside `dev?.call(...)`, and

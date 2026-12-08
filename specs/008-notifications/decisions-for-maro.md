@@ -60,3 +60,9 @@ so nothing is blocked. Answer in chat; Claude updates the code and this file.
 | 31 | The privacy audit found no leak, but the logging interceptor never printed the "`<n items>`" summary of a list reply on the real client: it asks for plain text, so the reply was a string and only the status line showed (safe, less than the contract said) | `_countOf` in `lib/core/network/interceptors/logging_interceptor.dart` now decodes a text reply (not JSON or not a list: nothing printed). Revert it if you prefer status-only lines |
 | 32 | Dev tools needs the push service, but bootstrap's `DevServices` is compiled into prod (only `main_dev.dart` passes `dev`), so it cannot hold a dev-folder type | `DevServices` gains `push: DevPushServices` (three callbacks, a no-op default) in `lib/app/router/dev_routes.dart`; the clipboard code and all labels live in `lib/app/dev/`. The callbacks are built only inside `dev?.call(...)`, so a prod run builds none of them |
 
+## Device test 2026-12-05
+
+| # | Decision | Built meanwhile (default) |
+| --- | --- | --- |
+| 33 | The time zone of `createdAt`. It has no offset; it was written in the server's wall-clock time, which matched Cairo (+02:00) at capture (written 20:08, captured 20:39 local). Should a phone outside Egypt convert it? | Kept as written (R4, as spec 007 reads its offset-less dates): the row shows the Cairo clock time on any phone, so "3h" can be off by the zone difference elsewhere. Converting needs the backend to confirm the zone (or to send an offset) |
+| 34 | The item's `type` (1 seen), `contentType` (6 seen) and `value` (a GUID) have unknown meanings | Not read (CLAUDE.md section 5: no undocumented enum mapped). Ask the backend what they mean: `value` may be the target of a tap (for example an application or a document), and `type`/`contentType` may choose an icon or a screen |

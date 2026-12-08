@@ -751,6 +751,10 @@ on" asks or opens Settings.
   `list_provisional_200.json` / `read_provisional_200.json` with captures, fix
   `notification_model.dart` / R2 / R3 / R4 to the real fields and remove their PROVISIONAL marks;
   then `shred -u` both credential files and update memory `dev-check-test-account`.
+  *Note 2026-12-05 (not done)*: the list shape was captured from Maro's own dev account (emulator
+  traffic, his approval): `list_dev_200.json`, with `content` and `createdAt`; `notification_model.dart`,
+  R1, R2, R4, the plan and the fixtures are fixed. Mark-read of own ids is still uncaptured
+  (`read_provisional_200.json` stays PROVISIONAL), so this task stays open.
 
 - [ ] T060 **Real push payload** (blocked: the backend sends pushes, backend-note item 4): record one
   dev push on the emulator in a debug build (in memory, fields copied by hand with fake values),

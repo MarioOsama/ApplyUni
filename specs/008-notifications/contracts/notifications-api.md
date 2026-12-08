@@ -22,7 +22,7 @@ All in CLAUDE.md §15 row 008 (status-only edit, 2026-12-03). No other endpoint 
 | Case | Reply | Status | App behaviour |
 | --- | --- | --- | --- |
 | List, none | 200 `data: []` | ✅ captured | N.4; badge none |
-| List, items | 200 `data: [ {…} ]` | ⏳ **PROVISIONAL** (item shape, R2) | N.2 |
+| List, items | 200 `data: [ {id, title, content, isRead, type, contentType, value, createdAt} ]` | ✅ captured 2026-12-05 (`list_dev_200`; R2). `createdAt` has no offset (zone: PROVISIONAL, R4); `type`, `contentType`, `value` not read | N.2 |
 | List / read, no or dead session | 401, no body | ✅ captured (dev, prod list) | spec 003's expiry flow |
 | Read, nonexistent id | 400 `{success:false, message:"Notification not found", data:null}` | ✅ captured | Roll back + N.13 (FR-009); message text not shown |
 | Read, own unread | 2xx | ⏳ **PROVISIONAL** (R3) | Row stays read. As built: an empty body or `{success: true}` is done; any other 2xx (`success:false`, a non-envelope) is a `ServerException(200)` and rolls the row back |

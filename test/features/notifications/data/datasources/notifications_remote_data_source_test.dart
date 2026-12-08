@@ -45,7 +45,7 @@ void main() {
     });
 
     test(
-      'list_provisional_200 (PROVISIONAL): five kept, two skipped',
+      'list_provisional_200 (edge cases): five kept, two skipped',
       () async {
         api.adapter.enqueue(notificationsResponse('list_provisional_200'));
 
@@ -55,6 +55,15 @@ void main() {
         expect(list.skipped, 2);
       },
     );
+
+    test('list_dev_200 (real capture): both items kept', () async {
+      api.adapter.enqueue(notificationsResponse('list_dev_200'));
+
+      final list = await remote.list();
+
+      expect(list.items.map((m) => m.id), [2, 1]);
+      expect(list.skipped, 0);
+    });
 
     test('list_no_token_401 → UnauthorizedException, and the session '
         'ends', () async {

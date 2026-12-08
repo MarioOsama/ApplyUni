@@ -35,6 +35,33 @@ void main() {
       }
     });
 
+    test('list_dev_200: two real items with the real field names', () {
+      final f = fixture('notifications/list_dev_200.json');
+      expect(f['status'], 200);
+      expect(f.containsKey('_provisional'), isFalse);
+      final items =
+          (body('notifications/list_dev_200.json')['data']! as List<Object?>)
+              .cast<Map<String, Object?>>();
+      expect(items.map((i) => i['id']), [2, 1]);
+      for (final i in items) {
+        expect(
+          i.keys,
+          [
+            'id',
+            'title',
+            'content',
+            'isRead',
+            'type',
+            'contentType',
+            'value',
+            'createdAt',
+          ],
+        );
+        expect(i['title'], 'Welcome test');
+        expect(i['createdAt'], isNot(matches(RegExp(r'(Z|[+-]\d\d:\d\d)$'))));
+      }
+    });
+
     test('read_not_found_400: the "not found" message in a 400', () {
       final f = fixture('notifications/read_not_found_400.json');
       expect(f['status'], 400);
@@ -56,7 +83,7 @@ void main() {
     test('both carry _provisional with their research note', () {
       expect(
         fixture(provisionalList)['_provisional'],
-        'spec 008 R2 — replace with a capture',
+        contains('hand-made'),
       );
       expect(
         fixture('notifications/read_provisional_200.json')['_provisional'],
@@ -82,7 +109,7 @@ void main() {
         (i) =>
             i.containsKey('id') &&
             (i['title']! as String).trim().isEmpty &&
-            (i['body']! as String).trim().isEmpty,
+            (i['content']! as String).trim().isEmpty,
       );
       expect(blank.map((i) => i['id']), [106]);
 
@@ -97,15 +124,15 @@ void main() {
         for (final i in provisionalItems())
           if (i['id'] != null) i['id']! as int: i,
       };
-      expect((byId[101]!['body']! as String).length, 400);
-      expect((byId[103]!['body']! as String).length, 400);
+      expect((byId[101]!['content']! as String).length, 400);
+      expect((byId[103]!['content']! as String).length, 400);
       expect(
-        (byId[103]!['body']! as String).contains(RegExp('[؀-ۿ]')),
+        (byId[103]!['content']! as String).contains(RegExp('[؀-ۿ]')),
         isTrue,
       );
-      expect(byId[101]!['createdDate'], '2026-12-02T10:15:00+02:00');
-      expect(byId[102]!['createdDate'], '2026-12-01T09:00:00');
-      expect(byId[105]!.containsKey('createdDate'), isFalse);
+      expect(byId[101]!['createdAt'], '2026-12-02T10:15:00+02:00');
+      expect(byId[102]!['createdAt'], '2026-12-01T09:00:00');
+      expect(byId[105]!.containsKey('createdAt'), isFalse);
     });
   });
 

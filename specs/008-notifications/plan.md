@@ -323,9 +323,9 @@ No other violations.
 
 | Item | Why | Handling |
 | --- | --- | --- |
-| **Notification item shape** (`NotificationModel`, `list_provisional_200`) | No notification on any test student (R1) | Built on the proposed names with safe parsing (R2); captured on #31 once Maro/the backend adds notifications; **blocks release** |
+| ~~**Notification item shape**~~ (`NotificationModel`, `list_dev_200`) | Captured 2026-12-05 from Maro's dev account (R1, R2): `content` and `createdAt`, not the guessed `body` and `createdDate` | Fixed; `type`, `contentType` and `value` not read (meanings unknown, decisions row 34); `list_provisional_200` stays as the hand-made edge-case fixture |
 | **Mark-read success reply** | Same | Any 2xx success counts (R3); captured with the item; **blocks release** |
-| **Time format / zone** | Same | Offset honoured; none → read as written, as 007 does (R4); **blocks release** until captured |
+| **Time format / zone** | `createdAt` has no offset; written in server time that matched +02:00 on 2026-12-05 | Offset honoured; none → read as written, as 007 does (R4); zone still to confirm (decisions row 33); **blocks release** until Maro decides |
 | **Push payload** (`notificationId`) | The backend sends no push yet (backend note) | R11 shape; gcloud tests use it; captured from a backend push before release; **blocks release** |
 | **Server forgets the address at sign-out** | `Auth/logout` still 302s (R1) | Body sent anyway; the phone's cancel is what stops pushes; backend to confirm; not a blocker for the phone's behaviour, recorded in the PR |
 | **Updating the address while signed in** | No endpoint (FR-027) | Next sign-in; endpoint when the backend adds it (§15 edit then) |

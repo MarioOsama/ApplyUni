@@ -68,11 +68,11 @@ void main() {
         status: NotificationsLoadStatus.failure,
       ),
       'NotificationModel': NotificationModel.parseList([
-        {'id': 7, 'title': _title, 'body': _text, 'isRead': false},
+        {'id': 7, 'title': _title, 'content': _text, 'isRead': false},
       ]).items.single,
       'NotificationListModel': NotificationModel.parseList([
-        {'id': 7, 'title': _title, 'body': _text, 'isRead': false},
-        {'title': _title, 'body': _text},
+        {'id': 7, 'title': _title, 'content': _text, 'isRead': false},
+        {'title': _title, 'content': _text},
       ]),
       'PushMessage': const PushMessage(
         notificationId: 7,
@@ -143,8 +143,8 @@ void main() {
             'success': true,
             'message': '',
             'data': [
-              {'id': 1, 'title': _title, 'body': _text, 'isRead': false},
-              {'id': 2, 'title': _title, 'body': _text, 'isRead': true},
+              {'id': 1, 'title': _title, 'content': _text, 'isRead': false},
+              {'id': 2, 'title': _title, 'content': _text, 'isRead': true},
             ],
           }),
         );
@@ -255,7 +255,7 @@ void main() {
         event(
           requestData: '"$_address"',
           responseData: [
-            {'id': 1, 'title': _title, 'body': _text},
+            {'id': 1, 'title': _title, 'content': _text},
           ],
         ),
       );
