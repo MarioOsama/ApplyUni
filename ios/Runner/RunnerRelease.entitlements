@@ -4,5 +4,12 @@
 <dict>
 	<key>aps-environment</key>
 	<string>production</string>
+	<!-- Sign in with Apple (spec 009, research R7): firebase_auth's native
+	     Apple sheet needs it; the provisioning profiles must include the
+	     capability (Maro, research R24). -->
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
 </dict>
 </plist>
