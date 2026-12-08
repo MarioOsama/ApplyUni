@@ -1,0 +1,84 @@
+# Contract: account, provider sign-in and contact requests (spec 009)
+
+Base URL from `Env` (dev server for captures). Every reply uses the envelope of
+`core/network/` (`{success, message, data}`) or ASP.NET problem details for field errors. Fixtures
+are in `test/fixtures/api/{social,account,contact,auth}/`. **C** = captured 2026-12-08,
+**P** = PROVISIONAL (backend guide only; a release blocker until captured, research R1).
+
+Every request below is sent with `logBody: false` (research R19).
+
+## `POST Auth/social-login` (public)
+
+Request: `{ "idToken": "<fresh Firebase ID token>", "deviceToken": "<push address>|null" }`
+
+| Reply | Status | Body | Outcome | Source |
+| --- | --- | --- | --- | --- |
+| signed in | 200 | `data: {status:"LoggedIn", provider, login:{token, expiration, user:{…}, hasPassword}}` | `signedIn` | P (G3) |
+| new user | 200 | `data: {status:"RegistrationRequired", provider, email, firstName, lastName}` (missing → null) | `needsAccount` | P (G1) |
+| email exists | 200 | `data: {status:"LinkRequired", provider, email}` | `needsLink` | P (G5) |
+| token refused | 400 | wrapper "Social sign-in failed. Please try again." | `refused` | **C** `social/social_login_invalid_token_400.json` |
+| not a student | 400 | wrapper "Social sign-in is only available for client accounts." | `studentsOnly` | P (not capturable) |
+| empty body | 400 | problem details `IdToken` | `ValidationFailure` | **C** `social/social_login_validation_400.json` |
+
+`login` is read with 003's login parser plus `hasPassword` (research R3).
+
+## `POST Auth/social-link` (public)
+
+Request: `{ idToken, password, email?, deviceToken }` — `email` only from A.23, when it differs from
+the provider's (backend guide).
+
+| Reply | Status | Outcome | Source |
+| --- | --- | --- | --- |
+| linked, signed in | 200 `data:{status:"LoggedIn", login:{…}}` | `signedIn` | P (G6) |
+| wrong password | 400 "Invalid Email or Password" | `wrongPassword` | P (G6; the text is captured for `login`) |
+| linked to another user | 400 "This social account is already linked to another user." | `linkedElsewhere` | P (G7) |
+| already linked to this user | 400/200, text unknown | `alreadyLinked` → Connected (FR-043) | P (G7) |
+| token refused | 400 "Social sign-in failed. Please try again." | `refused` | **C** `social/social_link_invalid_token_400.json` |
+| empty body | 400 problem details `IdToken`, `Password` | `ValidationFailure` | **C** `social/social_link_validation_400.json` |
+
+Connect (ST.5) is sent **with** the session's bearer token; the sign-in variants without.
+
+## `POST Auth/create` with a provider (public)
+
+Request (003's `AddUserExternalDto`): `{ email (provider's, lower-cased), userName (= email),
+firstName, lastName, phoneNumber (E.164), userType: 2, idToken, deviceToken }`; **no `password`**.
+
+| Reply | Status | Outcome | Source |
+| --- | --- | --- | --- |
+| created, signed in | 200 `data:{status:"LoggedIn", login:{…, hasPassword:false}}` | `created(session)` → A.4 | P (G2) |
+| phone used | 400 "User with this phone number already exists." | `phoneTaken` | P (G4) |
+| email used | 400 "User with this email already exists." | `emailTaken` → Link account | **C** for the password variant (003 `auth/create_email_taken_400.json`) |
+| already registered | 400 "This social account is already registered." | `alreadyRegistered` → social-login again | P |
+| field errors | 400 problem details | `ValidationFailure` (003's key mapping) | **C** (003) |
+
+## `POST Auth/login` (003, reply extended)
+
+`data.hasPassword` (bool) sits next to `token`, `expiration` and `user` — **C**
+`auth/login_has_password_200.json`. No list of sign-in methods.
+
+## `POST Auth/remove-account` (bearer token)
+
+Request: `{ "password": "<…>" }` or `{ "idToken": "<fresh token, < 5 min>" }`.
+
+| Reply | Status | Outcome | Source |
+| --- | --- | --- | --- |
+| deleted | 200 `{success:true, message:"Account removed successfully", data:true}` | `deleted` | **C** `account/remove_account_success_200.json` |
+| wrong password | 400 "Incorrect password." | `wrongPassword` (AD.4) | **C** `account/remove_account_wrong_password_400.json` |
+| token refused / wrong provider account | 400 (text unknown) | `wrongAccount` (US4 5a) | P (G9) |
+| no session | 401, no body | 003's session-expired flow | **C** `account/remove_account_no_session_401.json` |
+| afterwards | `login` with the old credentials → 400 "Invalid Email or Password" | — | **C** `account/login_after_remove_400.json` |
+
+## `POST ContactUs/PostContactUs` (bearer token required today)
+
+Request: `{ "name": "<1–100>", "phone": "<E.164>", "message": "<1–500>" }`
+
+| Reply | Status | Outcome | Source |
+| --- | --- | --- | --- |
+| sent | 200 `{success:true, message:"Message Sent successfully", data:true}` | `sent` (CT.5) | **C** `contact/contact_success_200.json` |
+| guest (no token) | **401**, no body | `needsAccount` (CT.9, FR-052a) — never 003's expiry flow | **C** `contact/contact_no_session_401.json` |
+| signed-in 401 | 401 | 003's session-expired flow | (core) |
+| other | 4xx/5xx/timeout | `failed` (CT.6), text kept | (core) |
+
+## `POST Auth/logout` (008)
+
+Unchanged; after deletion it is **not** sent (research R10).

@@ -1,0 +1,121 @@
+# Quickstart: validating spec 009
+
+## Prerequisites
+
+- Branch `009-profile-settings-account` (from `dev` after 008's merge, PR #9). Flutter 3.35.5 via
+  FVM. `env/dev.json` points at the dev server.
+- **Dev Firebase (`abeer-applyuni-dev`) with Google enabled** (research R24, step 1, Maro), then
+  the new dev config files downloaded by Claude. Until then, Google sign-in fails with
+  "client_id cannot be empty", and only the token-free checks below can run.
+- **Throwaway dev students only**, each approved by Maro with its budget (research R0). This means:
+  - a new Gmail account on the emulator, for the provider flows;
+  - a password throwaway with the same email, for linking.
+  Never the main test account. Credentials stay in mode-600 files outside the repo and are shredded
+  after use. Use masked UI dumps where an email shows; never take screenshots of it.
+- **Every write is announced to Maro and approved before it is sent** (plan brief). That covers
+  create, link, contact and delete.
+- An Android emulator with Google Play services (`Medium_Phone_API_37.0`).
+- iOS (Apple sign-in, the Google URL scheme, the Apple withdrawal) needs a Mac, an iPhone and the
+  Apple Developer setup in R24. **It can't be done on Linux**, so the iOS lines stay open.
+
+## Automated checks
+
+```bash
+fvm flutter pub get
+fvm dart run build_runner build --delete-conflicting-outputs
+fvm flutter gen-l10n
+fvm flutter analyze
+fvm dart format --set-exit-if-changed lib test
+fvm flutter test --coverage
+fvm dart run tool/check_coverage.dart
+fvm dart run tool/check_design_tokens.dart
+fvm flutter test --tags golden        # Linux only
+```
+
+The tests cover the following.
+
+**Parsing and repositories**
+
+- Parsing every fixture in `contracts/account-api.md`, both captured and PROVISIONAL. An unknown
+  `status` maps to `refused`. A missing `hasPassword` reads as `true`.
+- Repositories: every row of the contract tables maps to its outcome or `Failure`.
+
+**Sign-in and account cubits**
+
+- `SocialSignInCubit`, with a fake `SocialAuthService`:
+  - signed in;
+  - cancelled (nothing emitted to the UI);
+  - needs account / needs link (the pending sign-in is set);
+  - refused, students only, or a `Failure` → error plus `signOut()`;
+  - a guest who signs in keeps the `from` target and 006's apply selection;
+  - offline → disabled.
+- Complete account, Link account, A.23, Connect, Contact and Delete account cubits:
+  - every outcome;
+  - 003's wait counter on wrong passwords;
+  - one request in flight at a time;
+  - Contact keeps the text on failure, and a guest's 401 gives `needsAccount`.
+
+**Rules for what shows**
+
+- Settings visibility:
+  - guest vs signed in;
+  - password vs provider-only, which hides Connect and Change password;
+  - Apple hidden on Android;
+  - Rate hidden while the platform's store link is empty.
+- Known sign-in methods record:
+  - entries are added and removed as data-model.md says;
+  - they are kept across sign-out and expiry;
+  - a pre-009 session reads as `hasPassword: true` with no phone.
+
+**Clean-up order**
+
+- Sign-out, as 003/008 do, plus `signOut()` of the providers.
+- Deletion:
+  - no `Auth/logout` request;
+  - the push address is released;
+  - Apple's authorization is withdrawn (AD.5 and AD.5b);
+  - the providers are signed out;
+  - the record entry is removed;
+  - then `Unauthenticated(accountDeleted)` → Welcome + AD.8.
+- A failed deletion changes nothing.
+
+**Privacy**
+
+- `privacy_test.dart` gains social-login, social-link, create with a token, remove-account and
+  contact. The test checks:
+  - no `idToken`, password, phone, name, email or message in logs or Sentry;
+  - Firebase errors are logged by code only.
+
+**Screens**
+
+- Widget tests for every new page: loading, success, error, offline and the guest variant, in EN
+  and AR, at text scale 1.3 and 360 × 640.
+- Goldens for the new frames.
+
+## Captures (first implement task, after Maro's console step)
+
+Run the dev-only Dev tools → "Firebase sign-in token" action (research R20). The token never
+leaves a mode-600 file. Run each scenario as research R1's still-to-capture list (G1–G10), **each
+write only after Maro's OK**. Save the masked fixtures, then turn each PROVISIONAL row of
+`contracts/account-api.md` into **C**.
+
+## Manual checks (Android emulator, dev flavor; iOS later)
+
+| # | Check | Expected |
+| --- | --- | --- |
+| QS1 | Welcome / Sign in / Create account → Continue with Google, then close the chooser | nothing happens (FR-004) |
+| QS2 | Google sign-in with a new Gmail account | A.17 with the names filled in; phone required; Continue → A.4 → Explore. Profile shows the Google chip, with no Change password and no Connect (FR-036, FR-042) |
+| QS3 | Same Gmail account, sign out, sign in again | straight to Explore; the Google chip is still known (R4) |
+| QS4 | Google account whose email has a password account | A.19; wrong password → A.20 with the wait; right → signed in; both methods shown |
+| QS5 | A.17 with a phone that is already used | field error + "Link it instead" → A.23 → linked |
+| QS6 | Guest on a programme → Apply → sign in with Google | returns to the apply step with the selection kept |
+| QS7 | Airplane mode on Welcome, A.19, Contact, AD.3 | offline banner, buttons disabled, nothing sent |
+| QS8 | Password account → Connected accounts → Connect Google | asks for the password; Google shows as connected (ST.6) |
+| QS9 | Language EN ↔ AR | the whole app flips at once, and the choice is kept after a restart |
+| QS10 | Notifications row, then turn the permission off in system settings and come back | the row updates; the button opens system settings |
+| QS11 | Privacy, Terms, WhatsApp, Call, Email, Rate | each opens its target; with WhatsApp missing → CT.8 toast |
+| QS12 | Contact as a student, then as a guest | the student's fields are filled in and the send works (CT.5, after Maro's OK); the guest sees CT.9, and the text is kept after sign-in |
+| QS13 | Delete the password throwaway: wrong password, then the right one | AD.4, then the AD.8 toast on Welcome; signing in again fails |
+| QS14 | Delete the Google throwaway | Google re-verification, then deleted; signing in with Google → A.17 again |
+| QS15 | Text scale 1.3, 360 × 640, AR, long email and name on PR.1, PR.3, ST.4, AD.1 and A.17 | no overflow |
+| QS16 (iOS) | Apple sign-in, Hide My Email, the second sign-in has no name; AD.5b withdrawal | works; Apple no longer lists the app |

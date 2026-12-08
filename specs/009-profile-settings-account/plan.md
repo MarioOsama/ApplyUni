@@ -1,0 +1,376 @@
+# Implementation Plan: Profile, settings, contact us, account deletion & Google/Apple sign-in
+
+**Branch**: `009-profile-settings-account` | **Date**: 2026-12-08 | **Spec**: [spec.md](spec.md)
+
+**Input**: Feature specification from `specs/009-profile-settings-account/spec.md`
+
+## Summary
+
+Students can continue with Google (Android and iPhone) or Apple (iPhone) on Welcome, Sign in and
+Create account:
+
+- A known account signs straight in.
+- A new one completes its account with a required phone number (A.17/A.18).
+- An email that already has a password account links after that password (A.19/A.20, or A.23 from
+  "Link it instead").
+- Closing the provider's sheet does nothing.
+
+The Profile tab becomes the hub. It shows:
+
+- the profile card and details (read only, from the session);
+- connected accounts (ST.4, Connect for password accounts);
+- language;
+- the notifications status;
+- privacy and terms;
+- reach us: WhatsApp, call and email sheets for every country;
+- the version and Rate;
+- Change password (password accounts only);
+- Sign out;
+- Delete account.
+
+Contact us sends name, phone and message. Deletion re-verifies with the password, a fresh provider
+sign-in, or both (AD.5b, Apple-linked password accounts). It then cleans the phone, withdraws
+Apple's authorization and lands on Welcome. Guests get ST.2 with Sign in and Create account in place
+of the account rows.
+
+Approach:
+
+- **New `core/auth/`**: the `SocialAuthService` contract and its Firebase + google_sign_in
+  implementation, the only code that touches those packages
+  ([contracts/social-auth-service.md](contracts/social-auth-service.md)).
+- **Auth (003) extended**:
+  - new endpoints: `social-login`, `social-link`, `create` with `idToken`, `remove-account`;
+  - `hasPassword` in the session;
+  - the known-sign-in-methods record (R4);
+  - `SocialSignInCubit` on the three auth screens;
+  - Complete account, Link account and A.23 behind an in-memory `SocialSignInSession`;
+  - account deletion with `UnauthReason.accountDeleted`.
+- **New features**: `profile` (tab hub, details, connected accounts), `settings` (rows, reach us,
+  about), `contact` (form). They replace `ProfileSignOutPage` and `GuestProfilePage`.
+- **008 touched**: the notification item and the push payload gain `contentType` and `value` for
+  FR-059 (PROVISIONAL, R16).
+- **Native**: the iOS Google URL scheme per flavor and the Sign in with Apple entitlement; Android
+  `<queries>` for `tel` and `mailto`.
+
+**Captured on 2026-12-08** (research R1):
+
+- read-only on dev and prod: `social-login`, `social-link` and `remove-account` without a valid
+  token;
+- with throwaway S1 (each write approved by Maro): `login` with `hasPassword`, contact with and
+  without a session (401), `remove-account` with a wrong and then the right password, and `login`
+  after the deletion.
+
+Every reply that needs a real Firebase ID token (G1–G10) waits for Maro to enable Google on the dev
+Firebase project (R24). It is the **first implement task**, each write after his OK. Until then
+those DTOs are PROVISIONAL (table below).
+
+**Plan-time answers from Maro (2026-12-08)** (research R0):
+
+- packages: the three packages, with no `sign_in_with_apple`;
+- Firebase console changes: dev only, by Claude;
+- the ID token is logged at debug level by a dev-only action;
+- test accounts: new dev throwaways;
+- sign-out keeps 003's routing (→ Sign in);
+- CLAUDE.md: v1.18 is proposed, not applied;
+- the spec ends 🟡;
+- the provider code goes in `core/auth/`;
+- reach-us values live in a committed config class;
+- writes W1–W4 approved.
+
+**Baseline**: branched from `dev` after spec 008's merge (PR #9). The PR targets `dev`.
+
+## Technical Context
+
+**Language/Version**: Dart 3.9.2, Flutter 3.35.5 (FVM)
+
+**Primary Dependencies**: the approved set, plus (Maro, 2026-12-08; R5) `firebase_auth ^7.0.1`,
+`google_sign_in ^7.2.0` and `package_info_plus ^9.0.1` (already transitive through
+`sentry_flutter`). `url_launcher ^6.3.2` (003), `firebase_core` (008) and `phone_numbers_parser`
+(003) are reused.
+
+**Storage**:
+
+- The secure-storage `session_details` gains `hasPassword`; `phoneNumber` is already kept since 006
+  (R3).
+- New secure-storage key `known_sign_in_methods` (R4). It is kept across sign-out and expiry and
+  needs CLAUDE.md §7's v1.18 exception.
+- No new preferences. The 5-failures / 30 s wait (clarify) reuses existing counters:
+  - Link account and A.23 are password attempts before a session, so they share the sign-in counter
+    (`SignInAttempts`).
+  - Connect and deletion are checks inside a session, so they share 004's change-password counter
+    (`ChangePasswordAttempts`), as 004 kept its in-session check apart.
+  - Five failed deletions therefore never lock the student out of signing in.
+- Provider hints, the pending sign-in and Apple's authorization code live in memory only.
+
+**Testing**: `flutter_test`, `bloc_test` and `mocktail`.
+
+- Fixtures in `test/fixtures/api/{social,account,contact,auth}/`.
+- `SocialAuthService` is faked: tests never load Firebase or google_sign_in.
+- Goldens for the new frames (EN/AR × 402 × 874 @ 1.0 and 360 × 640 @ 1.3), Linux only, tag
+  `golden`.
+
+**Target Platform**: Android (minSdk 24) and iOS 15+ phones. Apple sign-in is iOS only.
+
+**Project Type**: mobile app (Flutter), feature-first Clean Architecture.
+
+**Performance Goals**: SC-001–SC-011 of the spec. A provider sign-in adds at most 3 s for the push
+address (008's limit). Settings rows open their targets in under 1 s.
+
+**Constraints**:
+
+- CLAUDE.md v1.17, with v1.18 proposed (R22).
+- No token, password, name, email, phone or message in logs or Sentry (FR-062, R19).
+- EN/AR RTL, text scale 1.3, 360 × 640.
+- Dev builds reach the dev Firebase project only.
+- iOS can't be checked on Linux.
+
+**Scale/Scope**:
+
+- About 45 frames (A.16–A.23, PR.*, ST.*, CT.*, AD.*), 5 of them drawn by Claude (R21).
+- 3 new features (`profile`, `settings`, `contact`) and auth extended.
+- `core/auth/` new; `core/config/app_contacts.dart` new.
+- 2 shared components added (multi-line field, initials avatar).
+- About 110 new strings (`social…`, `profile…`, `settings…`, `contact…`, `deleteAccount…`).
+
+## Constitution Check
+
+*Gate: checked before Phase 0 and again after Phase 1 (this plan).*
+
+**Scope & workflow**
+
+- [x] Roadmap order: 009 follows 008 (merged).
+- [x] `spec.md` names no packages, classes or paths.
+- [x] Nothing guessed:
+  - the captured replies are fixtures;
+  - every token-based reply is **PROVISIONAL**, a release blocker, and captured first in implement;
+  - the "students only" text and every Apple item stay PROVISIONAL (not capturable on Linux).
+- [x] **Endpoints**: `Auth/social-login`, `social-link`, `create` (+ `idToken`), `remove-account`,
+      `ContactUs/PostContactUs` and `Application/{id}` are all in §15 row 009 (v1.17). `Auth/login`,
+      `logout` and the notifications endpoints are reused. No back-office endpoint.
+- [x] `userType: 2` on every creation.
+
+**Stack & dependencies**
+
+- [x] Three packages, each approved by Maro (Complexity Tracking). §3's wording is corrected in
+      v1.18 (no `sign_in_with_apple`, `package_info_plus` direct).
+- [x] Latest compatible versions, caret ranges, lock file committed.
+
+**Architecture & state**
+
+- [x] Feature-first: `features/profile`, `features/settings`, `features/contact`; auth extended.
+- [~] `core/auth/` is a new `core/` folder that §4 doesn't list yet. Maro chose it; §4 gains it in
+      v1.18 (Complexity Tracking).
+- [x] Domain pure Dart; DTOs in `data/`; repositories return `Future<Either<Failure, T>>`.
+- [x] Cubits use use cases. Cross-feature needs go through domain contracts:
+  - profile and settings read the session through auth's `GetSignedInStudentUseCase` and the
+    known-methods use case;
+  - settings reads notifications through 008's permission use cases;
+  - nothing imports another feature's `data/` or `presentation/`.
+- [x] Still exactly two global blocs. `SocialSignInSession` is an app-lifetime in-memory holder (as
+      008's store), not a bloc.
+- [x] DI: `app/di/{profile,settings,contact}_dependencies.dart`; auth's file extended.
+
+**API contract & networking**
+
+- [x] Captures first (R1); fixture parsing tests are the first data-layer tasks.
+- [x] Envelope and problem details through `core/network/`; constants in `api_endpoints.dart`
+      (`contactUs` exists).
+- [x] 401 on a signed-in screen follows 003. A guest's contact 401 is an outcome, not an expiry
+      (R11).
+- [x] Server text is read only to tell outcomes apart, never shown (R2, FR-061).
+
+**Security & privacy**
+
+- [x] The ID token is never stored and never logged, except by the dev-only action (R20).
+- [x] `Redactor` gains `message`. Sensitive requests use `logBody: false`. Firebase errors are
+      logged by code only (R19).
+- [x] Provider names and emails stay in memory only (R3, R4).
+- [~] The known-methods record survives sign-out, against §7's "logout clears secure storage" as
+      written. v1.18 proposes the exception (R22).
+- [x] Logout and deletion sign out of Firebase and Google, release the push address, and clear the
+      per-user caches (R10, R18).
+- [x] Firebase config per flavor. The dev change was made by Claude within Maro's OK; prod and Apple
+      are Maro's (R24).
+
+**UI & localization**
+
+- [x] Frames linked (spec Design Sources). The 5 Claude-drawn frames are reviewed by Maro (§8
+      v1.12).
+- [x] Every data screen has loading, error, offline and the guest variant. The profile is offline
+      readable.
+- [x] Tokens and `core/widgets/`. New: a multi-line field and an initials avatar, both from §8's
+      "no design yet" list, now covered by the contact and profile designs.
+- [x] ARB EN + AR. Provider labels follow Google's and Apple's naming in each language (FR-002).
+- [x] 48 × 48 targets; text scale 1.3; long names and emails ellipsize.
+
+**Testing & delivery**
+
+- [x] Tests per quickstart "Automated checks"; ≥ 80% domain/data/blocs.
+- [x] One branch, Conventional Commits, one PR into `dev`. §15 → 🟡 at the end (Maro).
+
+Re-check after Phase 1: **pass**. The two `[~]` items wait on Maro's v1.18 approval (R22); the other
+exceptions are in Complexity Tracking.
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/009-profile-settings-account/
+├── spec.md
+├── plan.md               # this file
+├── research.md           # R0–R24
+├── data-model.md
+├── quickstart.md
+├── contracts/
+│   ├── account-api.md          # social-login, social-link, create+idToken, remove-account, contact
+│   ├── social-auth-service.md  # core/auth contract
+│   └── ui-routes.md            # routes, in-flow guard, outcomes → screens
+├── checklists/requirements.md
+└── tasks.md              # /speckit-tasks
+```
+
+### Source Code (repository root)
+
+```text
+lib/
+  core/
+    auth/                                   # NEW (v1.18 §4)
+      social_auth_service.dart              # contract, SocialProvider, SocialSignInResult, ProviderHints
+      firebase_social_auth_service.dart     # firebase_auth + google_sign_in; codes only in logs
+    config/app_contacts.dart                # NEW: WhatsApp/call points, support email, store ids (R12, R14)
+    logging/redactor.dart                   # + exact key `message`
+    storage/secure_storage_service*.dart    # + known_sign_in_methods (excluded from clearAll)
+    widgets/
+      app_text_field.dart                   # + minLines/maxLines/counter (contact message)
+      app_initials_avatar.dart              # NEW (PR.1, FR-034)
+      widgets.dart                          # exports
+  features/
+    auth/
+      data/
+        datasources/auth_remote_data_source.dart   # + socialLogin, socialLink, create(idToken), removeAccount
+        datasources/auth_local_data_source.dart    # + hasPassword; known-methods record
+        models/social_login_request_model.dart     # NEW
+        models/social_login_response_model.dart    # NEW (PROVISIONAL)
+        models/social_link_request_model.dart      # NEW
+        models/remove_account_request_model.dart   # NEW
+        models/create_account_request_model.dart   # password optional, + idToken
+        models/login_response_model.dart           # + hasPassword
+        repositories/social_auth_repository_impl.dart   # NEW (R2 outcome mapping)
+        repositories/auth_repository_impl.dart     # signOut + SocialAuthService.signOut; deleteAccount (R10)
+      domain/
+        entities/student.dart                      # + hasPassword
+        entities/social_outcomes.dart              # NEW: SocialLoginOutcome, CompleteAccountOutcome, LinkOutcome
+        entities/sign_in_methods.dart              # NEW
+        entities/delete_account.dart               # NEW: proof + outcome
+        repositories/social_auth_repository.dart   # NEW
+        repositories/known_sign_in_methods_repository.dart  # NEW
+        usecases/social_sign_in_usecase.dart, complete_social_account_usecase.dart,
+                 link_social_account_usecase.dart, connect_provider_usecase.dart,
+                 delete_account_usecase.dart, get_sign_in_methods_usecase.dart   # NEW
+      presentation/
+        bloc/auth_state.dart                       # UnauthReason + accountDeleted
+        bloc/social_sign_in_cubit.dart (+state)    # NEW
+        bloc/complete_account_cubit.dart, link_account_cubit.dart, link_existing_cubit.dart  # NEW
+        bloc/delete_account_cubit.dart             # NEW (uses SignInAttempts' wait)
+        social_sign_in_session.dart                # NEW: PendingSocialSignIn holder (memory)
+        pages/complete_account_page.dart, link_account_page.dart, link_existing_page.dart   # NEW
+        pages/delete_account_page.dart, confirm_identity_page.dart   # NEW (AD.*)
+        pages/welcome_page.dart, sign_in_page.dart, sign_up_page.dart   # + provider buttons (A.1/A.3/A.5)
+        pages/profile_sign_out_page.dart           # REMOVED (replaced by features/profile)
+        widgets/social_buttons.dart, social_error_banner.dart   # NEW
+    profile/                                  # NEW
+      domain/usecases/…                       # read session + methods (through auth's contracts)
+      presentation/pages/profile_page.dart    # PR.1 (tab root, signed in) + settings sections
+      presentation/pages/profile_details_page.dart      # PR.3
+      presentation/pages/connected_accounts_page.dart   # ST.4–ST.10
+      presentation/bloc/profile_cubit.dart, connected_accounts_cubit.dart
+      presentation/widgets/…                  # card, method chips, account rows
+    settings/                                 # NEW
+      domain/usecases/get_app_version_usecase.dart, open_contact_point_usecase.dart, …
+      data/…                                  # PackageInfo + url_launcher adapters
+      presentation/bloc/settings_cubit.dart   # language, notifications status, version, rate visibility
+      presentation/widgets/settings_sections.dart, reach_us_sheet.dart, …
+    contact/                                  # NEW
+      data/datasources/contact_remote_data_source.dart, models/contact_request_model.dart,
+           repositories/contact_repository_impl.dart
+      domain/…                                # ContactOutcome {sent, needsAccount}
+      presentation/bloc/contact_cubit.dart, inputs (ContactName, ContactMessage)
+      presentation/pages/contact_page.dart    # CT.1–CT.9
+    notifications/
+      data/models/notification_model.dart     # + contentType, value (PROVISIONAL, R16)
+      domain/entities/app_notification.dart   # + target
+      data/…/push_message_mapper.dart         # + contentType/value
+  app/
+    di/auth_dependencies.dart                 # + SocialAuthService, SocialSignInSession, new use cases/cubits
+    di/profile_dependencies.dart, settings_dependencies.dart, contact_dependencies.dart   # NEW
+    router/app_routes.dart                    # + profileDetails, connectedAccounts, deleteAccount(+confirm),
+                                              #   contact, completeAccount, linkAccount, linkExisting
+    router/route_access.dart                  # /contact guest-allowed; in-flow paths public
+    router/auth_routes.dart, account_routes.dart, profile_routes.dart (NEW)
+    router/auth_guard.dart                    # in-flow guard; accountDeleted → Welcome + AD.8
+    router/tab_root_page.dart                 # Profile tab → features/profile (signed in) / ST.2 (guest)
+    router/guest_profile_page.dart            # REPLACED by the guest variant of ST.2
+    push_tap_router.dart                      # application-status target (R16)
+    dev/dev_tools_page.dart, dev/firebase_token_page.dart (NEW), router/dev_routes.dart (DevServices + social)
+  l10n/app_en.arb, app_ar.arb
+android/app/src/main/AndroidManifest.xml     # <queries> tel, mailto
+android/app/src/{dev,prod}/google-services.json   # new files after R24
+ios/Runner/Info.plist                        # REVERSED_CLIENT_ID scheme via build setting
+ios/Runner/Runner.entitlements               # com.apple.developer.applesignin
+ios/Flutter/*.xcconfig / per-flavor config  # GOOGLE_REVERSED_CLIENT_ID per configuration
+test/
+  fixtures/api/{social,account,contact}/ (+ auth/login_has_password_200.json)
+  core/auth/…, features/{auth,profile,settings,contact}/…, app/router/…
+  privacy_test.dart                          # + new requests
+  goldens/{auth_social,profile,settings,contact,account_deletion}/
+docs/design/{auth,settings,account-deletion,contact}/   # A.23, ST.9, ST.10, AD.5b, CT.9 frames (R21)
+```
+
+**Structure Decision**:
+
+- Profile, settings and contact are separate features (as the brief asks), each with its own DI
+  file.
+- Deletion and every provider flow stay in `auth`, because they change the session. `profile`
+  only reads it.
+- The Profile tab page composes settings sections from `features/settings` through the app layer
+  (`tab_root_page.dart`), so the two features don't import each other's presentation.
+
+## Complexity Tracking
+
+| Exception | Why needed | Approved |
+| --- | --- | --- |
+| **`firebase_auth ^7.0.1`, `google_sign_in ^7.2.0`, `package_info_plus ^9.0.1`** | Provider ID tokens, Google's native chooser, Apple's sheet and withdrawal; the app version (R5) | Maro, 2026-12-08 (plan): "Approve all three" |
+| **`core/auth/`**, a new `core/` folder §4 doesn't list | The provider contract is used by auth, profile (Connect) and deletion; it holds no feature logic | Maro chose it (plan); §4 amendment in v1.18, **pending approval** |
+| **Known-methods record survives sign-out** (§7 says logout clears secure storage) | Clarify: "Remember per account" (FR-038) | Maro (clarify); §7 exception in v1.18, **pending approval** |
+| **Dev Firebase changes by Claude** (debug SHA-1/SHA-256 added; enabling Google failed → Maro's console step) | Captures and device checks need Google sign-in on dev | Maro, 2026-12-08: "Claude, dev only (specify wins)"; prod and Apple: Maro (R24) |
+| **Dev-only Dev tools action logs the Firebase ID token (debug)** | The only way to get a real token for captures (R20) | Maro, 2026-12-08: "Debug log, as briefed" |
+| **Frames drawn by Claude**: A.23, ST.9, ST.10, AD.5b, CT.9 | No Claude Design export covers them (R21) | §8 v1.12; Maro reviews before release |
+| **New shared components**: multi-line field (`AppTextField` gains lines and a counter) and `AppInitialsAvatar` | CT.1 and PR.1; both on §8's "no design yet" list, now covered by the contact and profile designs | §8 (first spec that needs them) |
+| **`Redactor` masks `message`** | Brief: "Redactor covers … message". Side effect: server envelope messages are masked in debug logs too | Brief; Maro sees it here |
+| **008's notification item and push payload read `contentType` and `value`** (008 left them unread on purpose) | FR-059: a status notification opens its application | Spec (clarify); PROVISIONAL (R16) |
+| **Sign-out keeps 003's routing (Sign in), not the brief's "go to welcome"**; deletion → Welcome | Brief vs 003 | Maro, 2026-12-08: "Keep 003: Sign in" |
+| **Notifications row opens settings through 008's `AppSettingsOpener`**, not `url_launcher` | 008 already opens the per-app notification settings on both platforms (R13) | Lead's decision; Maro sees it here |
+| **Deletion sends no `Auth/logout`** | The account is gone; the push address is released by 008's cancel (R10) | Lead's decision; Maro sees it here |
+| **Wrong-password waits share existing counters**: Link account and A.23 share sign-in's; Connect and deletion share change-password's | The clarify answer applies 003's wait to all four; keeping in-session checks apart follows 004 | Lead's decision; Maro sees it here |
+| **Final status 🟡, not the brief's ✅** | Definition of done needs iOS, Apple and prod | Maro, 2026-12-08 |
+
+No other violations.
+
+## PROVISIONAL items and release blockers
+
+| Item | Why | Handling |
+| --- | --- | --- |
+| **`social-login` replies** (signed in, registration needed, link needed: `SocialLoginResponseModel`) | Need a real Firebase ID token; Google isn't enabled on dev (R1) | G1, G3, G5 in implement's first task, after Maro's console step and his OK per write; **blocks release** |
+| **`create` with `idToken`** (success, phone used, already registered) | Same | G2, G4; **blocks release** |
+| **`social-link`** (success, wrong password, linked elsewhere, already linked, other email) | Same | G6–G8; **blocks release** |
+| **`remove-account {idToken}`** (success, wrong account) | Same | G9; **blocks release** |
+| **"Students only" refusal** | No staff Gmail | Backend guide text; backend to confirm (R23); **blocks release** |
+| **Everything Apple** (sign-in, hints, Hide My Email, withdrawal, AD.5b) | No Apple Developer setup or iPhone (R7, R24) | Built and unit-tested against the fake; iOS run before release; **blocks release** |
+| **FR-059 status notifications** (`contentType 3`, `value`) | No status notification seen; the push carries no payload yet (R16) | Backend to confirm (R23 #5); **blocks release** |
+| **Guest contact** | The server answers 401 to guests (R1 #4) | CT.9 fallback ships; the backend may open the endpoint (R23 #3); not a blocker |
+| **Prod**: Google enabled, Play signing fingerprints, prod configs; captures on prod | R24 | Maro; capture on prod with his approval; **blocks release** |
+| **iOS**: URL scheme, entitlement, all QS on iOS | No Mac on Linux | **Blocks release** (as 001–008) |
+
+Every PROVISIONAL DTO and fixture carries `// PROVISIONAL: replace with real response` and is listed
+in the PR.
