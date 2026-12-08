@@ -106,13 +106,16 @@ A task is checked off only when all of these hold. They are not repeated per tas
 **Purpose**: check in the approved packages, the native setup, the five missing frames and every
 009 string. Nothing uses them yet.
 
-- [ ] T001 Add the approved packages with `fvm flutter pub add` (Maro, 2026-12-08; R5):
+- [X] T001 Add the approved packages with `fvm flutter pub add` (Maro, 2026-12-08; R5):
   `firebase_auth: ^7.0.1`, `google_sign_in: ^7.2.0`, `package_info_plus: ^9.0.1`. Commit
   `pubspec.lock`.
   - If resolution needs a newer Dart or Flutter, **stop and ask Maro**. Don't change the
     constraints.
   - Record the resolved versions in plan.md's Technical Context ("Resolved on …").
   - Check: `fvm flutter pub get`, `fvm flutter analyze`.
+  *Notes (implement, 2026-12-08)*: resolved firebase_auth 7.0.1, google_sign_in 7.2.0,
+  package_info_plus 9.0.1 (now direct), plus 7 transitives (plan.md, Technical Context). No
+  constraint change was needed. `flutter analyze --fatal-infos --fatal-warnings` is clean.
 
 - [ ] T002 [P] Android: add `<intent>` entries for `DIAL tel` and `SENDTO mailto` to the
   `<queries>` block of `android/app/src/main/AndroidManifest.xml` (R12; `VIEW https` is there since
@@ -123,6 +126,14 @@ A task is checked off only when all of these hold. They are not repeated per tas
     `client_type` 3.
   - Leave prod's file alone until Maro does R24's prod steps.
   - Check: the dev debug APK builds.
+  *Notes (implement, 2026-12-08)*:
+  - `tel` and `mailto` entries were added. The dev debug APK builds.
+  - `firebase_auth`'s Android SDK (firebase-auth 25.0.0) carries Kotlin 2.4 metadata, so the Kotlin
+    Gradle plugin was raised from 2.1.0 to 2.3.21 (`android/settings.gradle.kts`). Kotlin 2.3
+    refuses `kotlinOptions.jvmTarget`, so `android/app/build.gradle.kts` sets JVM 11 through
+    `kotlin { compilerOptions }`. This is listed in plan.md's Complexity Tracking for Maro.
+  - **Open**: the new dev `google-services.json`. Firebase still lists no Google OAuth client for
+    the dev app (checked 2026-12-08), so it waits on T083.
 
 - [ ] T003 [P] iOS (R6, R7):
   - Add `com.apple.developer.applesignin = [Default]` to `ios/Runner/Runner.entitlements`, in both
@@ -135,8 +146,15 @@ A task is checked off only when all of these hold. They are not repeated per tas
   - Prod gets its value when Maro has done R24's prod steps. Until then, prod's build setting holds
     a placeholder that a comment marks `PROVISIONAL (spec 009 R6)`.
   - Check: `plutil -lint` on both plists. The iOS build itself is checked on a Mac later (T090).
+  *Notes (implement, 2026-12-08)*:
+  - Both entitlements files have `com.apple.developer.applesignin`.
+  - `Info.plist` has `CFBundleURLTypes` with `$(GOOGLE_REVERSED_CLIENT_ID)`.
+  - All 8 `ios/Flutter/*.xcconfig` files set a `PROVISIONAL (spec 009 R6)` placeholder, because
+    neither flavor's `GoogleService-Info.plist` has a `CLIENT_ID` yet.
+  - Python's `plistlib` parses all three files (no `plutil` on Linux).
+  - **Open**: the real values and the new dev plist wait on T083; prod's wait on T088.
 
-- [ ] T004 [P] Draw the five missing frames in Claude Design's format from the design tokens
+- [X] T004 [P] Draw the five missing frames in Claude Design's format from the design tokens
   (R21):
   - **A.23**: in `docs/design/auth/Auth Social.dc.html`, from A.19;
   - **ST.9 and ST.10**: in `docs/design/settings/Settings screens.dc.html`, from ST.3;
@@ -148,8 +166,19 @@ A task is checked off only when all of these hold. They are not repeated per tas
   - Correct `docs/design/account-deletion/README.md`: re-verification goes with the delete request.
   - Add each frame to the folder READMEs.
   - The country list in ST.9/ST.10 comes from `AppContacts` (T019).
+  *Notes (implement, 2026-12-08)*:
+  - The frames were drawn in the four `.dc.html` files. There are 10 PNGs, 804 × 1748, exported
+    with headless Chrome at 2× (the helper scripts are outside the repo, in the job tmp folder).
+    The READMEs were updated, and the account-deletion README now says re-verification goes with
+    the request.
+  - Left for Maro's review (T085):
+    - ST.9/ST.10 have a close button that ST.3 lacks, and their hint lines were written by Claude.
+    - CT.9's message box is shorter, so the frame fits.
+    - Arabic writes WhatsApp as "واتساب", as the existing frames do.
+    - A.16–A.22 were exported earlier in a fallback font, not Cairo, and could be re-exported for
+      consistency.
 
-- [ ] T005 Add every 009 string to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb`, with
+- [X] T005 Add every 009 string to `lib/l10n/app_en.arb` and `lib/l10n/app_ar.arb`, with
   `@`-descriptions and placeholders. Use prefixes `social…`, `completeAccount…`, `linkAccount…`,
   `profile…`, `settings…`, `connected…`, `reachUs…`, `contact…`, `deleteAccount…`, about 110 keys.
   - Provider labels follow each provider's naming rules in each language (FR-002): "Continue with
@@ -160,6 +189,17 @@ A task is checked off only when all of these hold. They are not repeated per tas
     Maro, as in 008.
   - Run `fvm flutter gen-l10n`.
   - Test: `test/l10n/arb_parity_test.dart` (existing) passes with the new keys.
+  *Notes (implement, 2026-12-08)*:
+  - 134 new keys: social 11, completeAccount 12, link 8, profile 8, settings 15, connected 16,
+    reachUs 12, contact 25, deleteAccount 29, and a shared `actionCancel`.
+  - Existing 003/004 keys are reused where the text is the same.
+  - Provider labels take a `{provider}` placeholder, so the brand name stays in Latin script.
+  - `contactCounter` and `profileDetailsPhoneUnknown` were added to the parity test's
+    same-on-purpose list.
+  - `strings-for-review.md` lists 9 open wording questions for Maro (T085), among them
+    `signOutSheetBody` still saying "email and password" for provider accounts.
+  - gen-l10n, analyze, format and `test/l10n` (87) pass. The full suite passes (10,258 tests,
+    goldens excluded).
 
 **Checkpoint**: the packages resolve, the native files lint, the frames and strings are in place.
 

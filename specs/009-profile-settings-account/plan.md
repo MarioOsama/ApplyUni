@@ -87,6 +87,10 @@ those DTOs are PROVISIONAL (table below).
 `google_sign_in ^7.2.0` and `package_info_plus ^9.0.1` (already transitive through
 `sentry_flutter`). `url_launcher ^6.3.2` (003), `firebase_core` (008) and `phone_numbers_parser`
 (003) are reused.
+Resolved on 2026-12-08 (T001): firebase_auth 7.0.1, google_sign_in 7.2.0, package_info_plus 9.0.1
+(now direct). New transitives: firebase_auth_platform_interface 9.1.2, firebase_auth_web 6.3.2,
+google_sign_in_android 7.2.11, google_sign_in_ios 6.2.5, google_sign_in_platform_interface 3.1.0,
+google_sign_in_web 1.1.3, google_identity_services_web 0.3.3+1.
 
 **Storage**:
 
@@ -351,6 +355,7 @@ docs/design/{auth,settings,account-deletion,contact}/   # A.23, ST.9, ST.10, AD.
 | **Notifications row opens settings through 008's `AppSettingsOpener`**, not `url_launcher` | 008 already opens the per-app notification settings on both platforms (R13) | Lead's decision; approved: Maro, 2026-12-08 ("Approve all open items") |
 | **Deletion sends no `Auth/logout`** | The account is gone; the push address is released by 008's cancel (R10) | Lead's decision; approved: Maro, 2026-12-08 ("Approve all open items") |
 | **Wrong-password waits share existing counters**: Link account and A.23 share sign-in's; Connect and deletion share change-password's | The clarify answer applies 003's wait to all four; keeping in-session checks apart follows 004 | Lead's decision; approved: Maro, 2026-12-08 ("Approve all open items") |
+| **Kotlin Gradle plugin 2.1.0 → 2.3.21**, with `jvmTarget` moved to `kotlin { compilerOptions }` (T002) | `firebase_auth`'s Android SDK (firebase-auth 25.0.0) is compiled with Kotlin 2.4 metadata; Kotlin 2.1 can't read it, so the dev APK didn't build | A consequence of the approved package; **pending Maro's OK** (toolchain change, not a new package) |
 | **Final status 🟡, not the brief's ✅** | Definition of done needs iOS, Apple and prod | Maro, 2026-12-08 |
 
 No other violations.
