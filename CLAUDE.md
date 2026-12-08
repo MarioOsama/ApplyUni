@@ -35,9 +35,11 @@ at several universities in one application (`Application/apply`), my application
 (`Application/mine`, `Application/{id}`; no status in V1), uploading the student's own documents
 (`Documents/upload` with a type, Passport or Attachment; list with `Documents/mine`; delete with
 the endpoint the backend is adding), notifications (in-app list + push via FCM),
-profile/settings, contact us, account deletion, EN/AR localization.
+profile/settings, contact us, account deletion, Google sign-in (Android and iPhone) and Apple
+sign-in (iPhone) through Firebase, linking them to a password account, and seeing an account's
+sign-in methods (spec 009), EN/AR localization.
 
-Out (V2+): Google & Apple sign-in via Firebase, agent user type and its features (referrals,
+Out (V2+): Facebook sign-in, Apple sign-in on Android, agent user type and its features (referrals,
 points, withdrawals), dark mode, anything that uses back-office/admin endpoints.
 
 ### Endpoints never used by the V1 app
@@ -93,7 +95,8 @@ If a spec seems to need any endpoint above, stop and ask.
 | Dev / test           | `bloc_test`, `mocktail`, `very_good_analysis`                                             |
 | UI/UX source         | Claude Design, frames at **402 × 874 pt** (exports in `docs/design/`)                     |
 
-`firebase_auth` is deferred to V2 (social login). `postgrest`, `dartz` and `pdf` were removed.
+`firebase_auth`, `google_sign_in` and `sign_in_with_apple` come with spec 009 (pre-approved by Maro,
+2026-12-07; its plan records their purpose and maintenance). `postgrest`, `dartz` and `pdf` were removed.
 
 Packages are added to `pubspec.yaml` by the spec that first uses them, not up front.
 
@@ -380,7 +383,7 @@ fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-fr
 | 006 | Multi-select apply, favourite programmes & compare         | `Application/apply`, `Application/mine` (read only: duplicate warning), `Wishlist` (list, add, remove), `Dropdowns/Countries`; reuses 005's `programs` (with `q`), `programs/{id}`, `Universities` | 🟡     |
 | 007 | My applications and my documents (upload, list, preview, delete) | `Application/mine`, `Application/{id}`, `Documents/upload`, `Documents/mine`, `DELETE Documents/{id}`, `Documents/file/{id}` (download); reuses 005's `Universities`, `programs/{id}` | 🟡     |
 | 008 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`), `Auth/logout` (body: the push address) | ⬜     |
-| 009 | Profile, settings, contact us & account deletion           | `ContactUs/PostContactUs`, account-deletion endpoint (being built by backend)      | ⬜     |
+| 009 | Profile, settings, contact us, account deletion & Google/Apple sign-in | `Auth/social-login`, `Auth/social-link`, `Auth/create` (+ `idToken`), `Auth/remove-account`, `ContactUs/PostContactUs`, `Application/{id}` (open a status notification) | ⬜     |
 | 010 | Release readiness (stores)                                 | —                                                                                  | ⬜     |
 
 Status: ⬜ not started · 🟡 implemented, in review or waiting on an open check · ✅ done (Definition of
@@ -424,14 +427,21 @@ apply check passed with it on Android on 2026-11-27. 007 also ships on top of 00
 applies to it.
 
 Blocker for 009/010: Apple requires in-app account deletion for any app that allows sign-up.
-The backend team is building the endpoint; 010 can't ship without it. Since 2026-11-05 the dev
-server has `POST Auth/remove-account` (not on prod yet); spec 009 confirms whether it is that
-endpoint.
+`Auth/remove-account` (password or a fresh Google/Apple token) is on dev and prod (Swagger,
+2026-12-07); 009 captures it. 010 can't ship without it.
 
 ---
 
 ## Changelog
 
+- 2026-12-08 — v1.17: Google sign-in (Android and iPhone) and Apple sign-in (iPhone) through
+  Firebase move into V1 with spec 009, with linking to a password account and the account's
+  sign-in methods (§1 In); §1 Out lists Facebook sign-in and Apple sign-in on Android instead;
+  §3: `firebase_auth`, `google_sign_in` and `sign_in_with_apple` come with 009; §15 row 009
+  renamed, with its endpoints (`Auth/social-login`, `social-link`, `create` + `idToken`,
+  `remove-account`, `ContactUs/PostContactUs`, `Application/{id}` for a status notification);
+  the 009/010 blocker notes `Auth/remove-account` on dev and prod. Approved by Maro during spec
+  009's specify.
 - 2026-12-03 — status only, no rule change (stays v1.16): §15 row 008 adds `Auth/logout`, whose
   body carries the phone's push address at sign-out (spec 008 FR-029). Approved by Maro during
   spec 008's plan.

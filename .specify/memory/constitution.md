@@ -42,8 +42,9 @@ not own.
   `flutter_local_notifications`; monitoring `sentry_flutter`, `logger`; connectivity
   `connectivity_plus`; dev/test `bloc_test`, `mocktail`, `very_good_analysis`.
 - UI/UX source: Claude Design, frames at **402 × 874 pt** (exports in `docs/design/`).
-- `firebase_auth` is deferred to V2 (social login). `postgrest`, `dartz` and `pdf` are removed and
-  MUST NOT be used.
+- `firebase_auth`, `google_sign_in` and `sign_in_with_apple` come with spec 009 (pre-approved by
+  Maro, 2026-12-07; its plan records their purpose and maintenance). `postgrest`, `dartz` and
+  `pdf` are removed and MUST NOT be used.
 - Packages MUST be added to `pubspec.yaml` by the spec that first uses them, not up front.
 
 Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
@@ -272,8 +273,9 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   V1), uploading the student's own documents (`Documents/upload` with a type, Passport or
   Attachment; list with `Documents/mine`; delete with the endpoint the backend is adding),
   notifications (in-app list + push via FCM), profile/settings, contact us, account deletion,
-  EN/AR localization.
-- **Out (V2+):** Google & Apple sign-in via Firebase, agent user type and its features
+  Google sign-in (Android and iPhone) and Apple sign-in (iPhone) through Firebase, linking them
+  to a password account, and seeing an account's sign-in methods (spec 009), EN/AR localization.
+- **Out (V2+):** Facebook sign-in, Apple sign-in on Android, agent user type and its features
   (referrals, points, withdrawals), dark mode, anything that uses back-office/admin endpoints.
 - **Endpoints never used by the V1 app:**
   - Back-office: `/api/User/*`, `Data/create`, `Data/get-all`, `Data/set-status`,
@@ -294,7 +296,7 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   | 006 | Multi-select apply, favourite programmes & compare         | `Application/apply`, `Application/mine` (read only: duplicate warning), `Wishlist` (list, add, remove), `Dropdowns/Countries`; reuses 005's `programs` (with `q`), `programs/{id}`, `Universities` |
   | 007 | My applications and my documents (upload, list, preview, delete) | `Application/mine`, `Application/{id}`, `Documents/upload`, `Documents/mine`, `DELETE Documents/{id}`, `Documents/file/{id}` (download); reuses 005's `Universities`, `programs/{id}` |
   | 008 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`), `Auth/logout` (body: the push address) |
-  | 009 | Profile, settings, contact us & account deletion           | `ContactUs/PostContactUs`, account-deletion endpoint (being built by backend)      |
+  | 009 | Profile, settings, contact us, account deletion & Google/Apple sign-in | `Auth/social-login`, `Auth/social-link`, `Auth/create` (+ `idToken`), `Auth/remove-account`, `ContactUs/PostContactUs`, `Application/{id}` (open a status notification) |
   | 010 | Release readiness (stores)                                 | —                                                                                  |
 
 - 003's guest-mode blocker is cleared: prod answers `GET Universities` without a session since at
@@ -318,7 +320,8 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   uploaded; 007's documents step (US10) handles it, and 006's apply check passed with it on
   Android on 2026-11-27. 007 also ships on top of 006, so 006's blocker applies to it.
 - Blocker for 009/010: Apple requires in-app account deletion for any app that allows sign-up.
-  The backend team is building the endpoint; 010 MUST NOT ship without it.
+  `Auth/remove-account` (password or a fresh Google/Apple token) is on dev and prod (Swagger,
+  2026-12-07); 009 captures it. 010 MUST NOT ship without it.
 
 ## Constitution Check
 
@@ -415,4 +418,4 @@ other violation requires amending `CLAUDE.md` first.*
 5. **Compliance review.** Every `plan.md` MUST pass the Constitution Check before Phase 0 and after
    Phase 1. Every PR MUST be reviewed against the Definition of Done (Principle XIV).
 
-**Version**: 1.16.5 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-12-03
+**Version**: 1.17.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-12-08
