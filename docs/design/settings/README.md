@@ -14,6 +14,10 @@ Built by Claude for spec 009 from the existing exports and the design tokens (20
 | ST.6 | Connected accounts · Apple connected | en/ST6-connect-apple-done.png | ar/ST6-connect-apple-done.png | Auth/social-link |
 | ST.7 | Connected accounts · already used elsewhere | en/ST7-connect-failed.png | ar/ST7-connect-failed.png | Auth/social-link |
 | ST.8 | Connected accounts · offline | en/ST8-connected-offline.png | ar/ST8-connected-offline.png | — |
+| ST.9 | WhatsApp us (sheet) | en/ST9-whatsapp-sheet.png | ar/ST9-whatsapp-sheet.png | — |
+| ST.10 | Call us (sheet) | en/ST10-call-sheet.png | ar/ST10-call-sheet.png | — |
+
+ST.9 and ST.10: Drawn by Claude for spec 009 (2026-12-08) from the design tokens; for Maro’s review.
 
 ## Rows (signed in)
 
@@ -32,6 +36,8 @@ Built by Claude for spec 009 from the existing exports and the design tokens (20
 - Guest (ST.2): the sign-in card replaces the profile card; Account, Notifications, Sign out and Delete account are hidden. Language, Reach us, Legal and About stay.
 - Connected accounts (ST.4): every method that opens the account, with Connected for linked ones and Connect for the rest. There is no disconnect. Connect runs the Apple/Google sign-in, then asks for the ApplyUni password once in a sheet (ST.5); success shows ST.6 with a toast. A provider account already linked to another ApplyUni account is refused (ST.7). Offline disables Connect (ST.8).
 - Apple rows and the Connect button use Apple’s black style and logo. On Android the Apple row is hidden.
+
+- WhatsApp and Call us (ST.9, ST.10) open a bottom sheet over Settings (the same pattern as ST.3), listing the contact points published on applyuni.com/contact grouped by country: the country name as a small label, then one row per number with the glyph, the number and the external-link icon. Country and number only, no staff names. Numbers stay left-to-right in Arabic. A second number in the same country is its own row. Call us starts with the main office line. The sheet scrolls when it is taller than the screen (ST.10 shows the cut-off last row); the X closes it. Picking a row opens a WhatsApp chat (`wa.me`) or the dialler; if it can’t open, show the toast in CT.8. The same two sheets open from CT.1–CT.9’s “Or reach us directly”.
 
 ## Open questions
 

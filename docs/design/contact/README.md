@@ -14,6 +14,9 @@ Built by Claude for spec 009 from the existing exports and the design tokens (20
 | CT.6 | Contact us · failed (text kept) | en/CT6-contact-failed.png | ar/CT6-contact-failed.png | ContactUs/PostContactUs |
 | CT.7 | Contact us · offline | en/CT7-contact-offline.png | ar/CT7-contact-offline.png | — |
 | CT.8 | Reach us · couldn’t open WhatsApp | en/CT8-contact-app-missing.png | ar/CT8-contact-app-missing.png | — |
+| CT.9 | Contact us · guest, sending needs an account | en/CT9-contact-guest-needs-account.png | ar/CT9-contact-guest-needs-account.png | ContactUs/PostContactUs |
+
+CT.9: Drawn by Claude for spec 009 (2026-12-08) from the design tokens; for Maro’s review.
 
 ## Behaviour
 
@@ -22,4 +25,5 @@ Built by Claude for spec 009 from the existing exports and the design tokens (20
 - Validation on Send: a phone too short for its country, an empty message (CT.3).
 - Sending shows a spinner in the button and locks the form (CT.4). Success replaces the form with CT.5; Done closes it.
 - On failure the text stays and a banner says so (CT.6). Offline keeps the text and disables Send (CT.7).
+- A guest whose send is refused because the server needs an account sees CT.9 (FR-052a): the typed name, phone and message stay, an info banner says a message can only be sent from an account for now, and a card offers Sign in and Create an account in place of Send. “Or reach us directly” stays. After signing in the student returns to the form with the text kept and name and phone prefilled. Once the server accepts guests, a guest’s send just succeeds and CT.9 is never shown.
 - “Or reach us directly” opens WhatsApp, the dialler or the mail app. If the app can’t be opened, show the toast (CT.8). The real numbers and address come from config; the designs show labels only.

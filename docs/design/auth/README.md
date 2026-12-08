@@ -65,6 +65,9 @@ A.1, A.3 and A.5 in `Auth Screens.dc.html` now carry Continue with Apple and Con
 | A.20 | Link account · wrong password | en/A20-link-wrong-password.png | ar/A20-link-wrong-password.png | Auth/social-link |
 | A.21 | Sign in · social sign-in refused | en/A21-social-failed.png | ar/A21-social-failed.png | Auth/social-login |
 | A.22 | Sign in · offline | en/A22-sign-in-offline.png | ar/A22-sign-in-offline.png | — |
+| A.23 | Link your existing account (email + password) | en/A23-link-existing-account.png | ar/A23-link-existing-account.png | Auth/social-link |
+
+A.23: Drawn by Claude for spec 009 (2026-12-08) from the design tokens; for Maro’s review. Reached from “Already have an ApplyUni account? Link it instead” on A.17 (and from the phone-already-used message under the phone field). Like A.19 but the email is editable and starts empty, so a student whose provider email differs from their account’s (for example Apple’s hidden relay address) can type the right one. Link and sign in stays disabled until both fields are filled; Forgot password? opens spec 004’s recovery; wrong credentials behave as in A.20; Cancel or back returns signed out of the provider with nothing linked.
 
 ### Button rules
 
