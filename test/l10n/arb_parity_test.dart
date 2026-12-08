@@ -78,6 +78,9 @@ void main() {
       'documentsRowMeta',
       'documentsPreviewPage',
       'documentsPreviewFooter',
+      // A dash and "{count}/{max}": no words to translate (PR.3, CT.1).
+      'profileDetailsPhoneUnknown',
+      'contactCounter',
     };
     final copied = messageKeys(en)
         .where((key) => !sameOnPurpose.contains(key) && en[key] == ar[key])

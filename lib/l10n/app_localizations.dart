@@ -3451,6 +3451,810 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notifications'**
   String get notificationsChannelName;
+
+  /// Label of the Google and Apple sign-in buttons on Welcome, Sign in, the sign-in refused and offline screens, and of the re-verify button when deleting an account. provider is the brand name, 'Google' or 'Apple', always in Latin letters; keep {provider} unchanged. Follows each provider's approved button titles.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with {provider}'**
+  String socialContinueWith(String provider);
+
+  /// Label of the Google and Apple buttons on Create account (A.3). provider is the brand name, 'Google' or 'Apple', always in Latin letters; keep {provider} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up with {provider}'**
+  String socialSignUpWith(String provider);
+
+  /// Accessibility label read by screen readers for the spinner on a provider button while the provider's own sign-in is open (A.16). provider is 'Google' or 'Apple'; keep {provider} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in with {provider}'**
+  String socialSigningIn(String provider);
+
+  /// Banner at the top of Sign in (and Create account) when the provider sign-in worked but the server refused it, or when no reply came. provider is 'Google' or 'Apple'; keep {provider} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t sign you in with {provider}. Try again, or sign in with your email.'**
+  String socialFailed(String provider);
+
+  /// Banner at the top of Sign in, Welcome and Create account while the phone has no connection; the provider buttons are disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re offline. Connect to sign in.'**
+  String get socialOffline;
+
+  /// Banner on Sign in when the server says the email belongs to a staff or agent account, which cannot use a provider sign-in. Google and Apple are brand names, always in Latin letters.
+  ///
+  /// In en, this message translates to:
+  /// **'Google and Apple sign-in is only for student accounts. Use your email and password instead.'**
+  String get socialStudentsOnly;
+
+  /// Banner when the provider refuses a second provider because the same email already uses the other one and this phone knows which. method is 'Google' or 'Apple', always in Latin letters; keep {method} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This email already signs in with {method}. Continue with {method} instead.'**
+  String socialOtherMethod(String method);
+
+  /// Banner for the same refusal as socialOtherMethod when this phone doesn't know which method was used before.
+  ///
+  /// In en, this message translates to:
+  /// **'This email already has an account with another sign-in method. Continue with the method you used before.'**
+  String get socialOtherMethodUnknown;
+
+  /// Message on Complete your account, Link account and the delete-account re-verify screens when the provider's sign-in has expired (about an hour, or 5 minutes for deleting) and the student must ask the provider again. provider is 'Google' or 'Apple'; keep {provider} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'That took too long. Continue with {provider} again. What you typed is kept.'**
+  String socialExpired(String provider);
+
+  /// Message when the Apple account the student chose is already linked to another ApplyUni account. Shown on Link account, Link your existing account and Connected accounts. Nothing is changed. Apple ID is Apple's own name and stays in Latin letters.
+  ///
+  /// In en, this message translates to:
+  /// **'This Apple ID is already used by another ApplyUni account, so it can’t be connected here.'**
+  String get socialLinkedElsewhereApple;
+
+  /// Same message as socialLinkedElsewhereApple, for a Google account. Google is a brand name and stays in Latin letters.
+  ///
+  /// In en, this message translates to:
+  /// **'This Google account is already used by another ApplyUni account, so it can’t be connected here.'**
+  String get socialLinkedElsewhereGoogle;
+
+  /// Small label above the title of Complete your account. provider is 'Google' or 'Apple'; keep {provider} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in with {provider}'**
+  String completeAccountSignedInWith(String provider);
+
+  /// Title of the screen a new student sees after their first Google or Apple sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete your account'**
+  String get completeAccountTitle;
+
+  /// Line under the title of Complete your account, explaining why the phone number is asked.
+  ///
+  /// In en, this message translates to:
+  /// **'One more step. Your counsellor uses your phone number to follow up on your applications.'**
+  String get completeAccountBody;
+
+  /// Note under the locked email field of Complete your account. provider is 'Google' or 'Apple'; keep {provider} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'From your {provider} account. You can’t change it here.'**
+  String completeAccountEmailNote(String provider);
+
+  /// Note under the locked email field when Apple shared a private relay address (an address like x7k2q9@privaterelay.appleid.com). Apple and Apple ID stay in Latin letters.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple’s private relay address. Emails we send reach your Apple ID inbox.'**
+  String get completeAccountRelayNote;
+
+  /// Button that creates the account from the provider sign-in on Complete your account.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get completeAccountContinue;
+
+  /// Consent line near the Continue button of Complete your account. terms is the tappable signUpConsentTerms link and privacy the tappable signUpConsentPrivacy link; keep {terms} and {privacy} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'By continuing you agree to our {terms} and {privacy}.'**
+  String completeAccountConsent(String terms, String privacy);
+
+  /// First part of the link under Complete your account; followed by completeAccountUseAnother, which is the tappable part.
+  ///
+  /// In en, this message translates to:
+  /// **'Not you?'**
+  String get completeAccountNotYou;
+
+  /// Tappable part of the link under Complete your account. It signs out of the provider and opens its account chooser again.
+  ///
+  /// In en, this message translates to:
+  /// **'Use another account'**
+  String get completeAccountUseAnother;
+
+  /// Message under the phone field of Complete your account when the server says another account already uses the number. Followed by the completeAccountLinkInstead link.
+  ///
+  /// In en, this message translates to:
+  /// **'This number is already used by an ApplyUni account. Is it yours?'**
+  String get completeAccountPhoneTaken;
+
+  /// Tappable link under the phone message, and at the bottom of Complete your account after completeAccountHaveAccount. It opens Link your existing account.
+  ///
+  /// In en, this message translates to:
+  /// **'Link it instead'**
+  String get completeAccountLinkInstead;
+
+  /// Question above the completeAccountLinkInstead link at the bottom of Complete your account.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an ApplyUni account?'**
+  String get completeAccountHaveAccount;
+
+  /// Title of Link account, shown when the provider's email already belongs to a password account.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have an account'**
+  String get linkAccountTitle;
+
+  /// Explanation under the title of Link account. provider is 'Google' or 'Apple'; keep {provider} unchanged. 'Continue with Google' is the provider button's title.
+  ///
+  /// In en, this message translates to:
+  /// **'An ApplyUni account already uses this email. Enter its password once to link {provider} to it. After that, Continue with {provider} signs you straight in.'**
+  String linkAccountBody(String provider);
+
+  /// Accessibility label read by screen readers for the pair of logos at the top of Link account. provider is 'Google' or 'Apple'; keep {provider} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider} and ApplyUni'**
+  String linkAccountLogosLabel(String provider);
+
+  /// Message under the password field of Link account after a wrong password.
+  ///
+  /// In en, this message translates to:
+  /// **'That password isn’t right. Try again or reset it.'**
+  String get linkAccountWrongPassword;
+
+  /// Main button of Link account and Link your existing account.
+  ///
+  /// In en, this message translates to:
+  /// **'Link and sign in'**
+  String get linkAccountButton;
+
+  /// Banner on Link account and Link your existing account when the link failed for any reason other than a wrong password or an account used elsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t link your account. Please try again.'**
+  String get linkAccountGeneralError;
+
+  /// Title of the screen opened by 'Link it instead' on Complete your account.
+  ///
+  /// In en, this message translates to:
+  /// **'Link your existing account'**
+  String get linkExistingTitle;
+
+  /// Explanation under the title of Link your existing account. provider is 'Google' or 'Apple'; keep {provider} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the email and password of the ApplyUni account you already have. We’ll link this {provider} sign-in to it, so either one opens the same account.'**
+  String linkExistingBody(String provider);
+
+  /// Accessibility label read by screen readers for the profile card at the top of the Profile tab. name and email are the student's own; keep {name} and {email} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {email}. Opens your profile details.'**
+  String profileCardLabel(String name, String email);
+
+  /// Banner on the Profile tab and Profile details while the phone has no connection. The details are kept on the phone, so they still show.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re offline. Showing your saved details.'**
+  String get profileOfflineBanner;
+
+  /// Title of the view-only profile details screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile details'**
+  String get profileDetailsTitle;
+
+  /// Label of the name row in Profile details.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get profileDetailsName;
+
+  /// Label of the row in Profile details that lists the methods this phone knows open the account (Password, Google, Apple).
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in methods'**
+  String get profileDetailsMethods;
+
+  /// Note under the details in Profile details. Details can't be edited in the app.
+  ///
+  /// In en, this message translates to:
+  /// **'To change your name, email or phone, contact us and we’ll update them for you.'**
+  String get profileDetailsChangeNote;
+
+  /// Button under the note in Profile details that opens Contact us.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact us'**
+  String get profileDetailsContactButton;
+
+  /// Shown in place of the phone number when this phone doesn't have it (a session saved by an older version of the app). It is a dash in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'—'**
+  String get profileDetailsPhoneUnknown;
+
+  /// Heading of the Account section on the Profile tab (My documents, Connected accounts, Change password).
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get settingsSectionAccount;
+
+  /// Heading of the Preferences section on the Profile tab (Language, Notifications).
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get settingsSectionPreferences;
+
+  /// Heading of the section with Contact us, WhatsApp, Call us and Email us on the Profile tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Reach us'**
+  String get settingsSectionReachUs;
+
+  /// Heading of the Legal section (Privacy policy, Terms of use) on the Profile tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Legal'**
+  String get settingsSectionLegal;
+
+  /// Heading of the About section (Rate, Version) on the Profile tab.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsSectionAbout;
+
+  /// Second line of the Contact us row on the Profile tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave a message and we’ll call you back'**
+  String get settingsContactSubtitle;
+
+  /// Row on the Profile tab that opens the privacy policy in the in-app browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get settingsPrivacyPolicy;
+
+  /// Row on the Profile tab that opens the terms of use in the in-app browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of use'**
+  String get settingsTermsOfUse;
+
+  /// Row on the Profile tab that opens the app's store page. Hidden until the store page is set up. ApplyUni is the brand name and stays in Latin letters.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate ApplyUni'**
+  String get settingsRateApp;
+
+  /// Label of the row on the Profile tab that shows the app's version and build, for example '1.0.0 (12)'. The row does nothing when tapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get settingsVersion;
+
+  /// Value of the Notifications row on the Profile tab when the phone allows this app's notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get settingsNotificationsOn;
+
+  /// Value of the Notifications row when the phone doesn't allow this app's notifications. Shown in the accent colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsNotificationsOff;
+
+  /// Second line of the Notifications row while the notifications are off. Tapping the row opens the phone's settings for the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn them on in your phone’s Settings'**
+  String get settingsNotificationsOffHint;
+
+  /// Note at the bottom of the language sheet opened from the Language row on the Profile tab.
+  ///
+  /// In en, this message translates to:
+  /// **'The app restarts its screens in the new language. Programme and university names stay as the universities write them.'**
+  String get settingsLanguageSheetNote;
+
+  /// Accessibility hint read by screen readers for the rows that leave the app (WhatsApp, Call us, Email us, Privacy policy, Terms of use, Rate ApplyUni).
+  ///
+  /// In en, this message translates to:
+  /// **'Opens outside the app'**
+  String get settingsExternalLinkLabel;
+
+  /// Title of the Connected accounts screen, and label of its row in the Account section of the Profile tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected accounts'**
+  String get connectedTitle;
+
+  /// Line under the title of Connected accounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to ApplyUni with any of these. Each one opens the same account.'**
+  String get connectedIntro;
+
+  /// Name of the email-and-password row in Connected accounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Email and password'**
+  String get connectedEmailPassword;
+
+  /// Value shown on a Connected accounts row whose sign-in method opens this account.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get connectedStatus;
+
+  /// Button on a Connected accounts row, and the confirm button of the connect-password sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get connectedConnect;
+
+  /// Second line of the Apple row in Connected accounts while Apple isn't connected. Apple ID stays in Latin letters.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your Apple ID'**
+  String get connectedHintApple;
+
+  /// Second line of the Google row in Connected accounts while Google isn't connected. Google stays in Latin letters.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your Google account'**
+  String get connectedHintGoogle;
+
+  /// Note at the bottom of Connected accounts. Disconnecting a method isn't offered in the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected sign-in methods can’t be removed in the app. Contact us if you need one removed.'**
+  String get connectedRemoveNote;
+
+  /// Note under the other provider's row in Connected accounts for an account created with Google or Apple, which has no password, so the Connect button isn't offered.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting another sign-in method needs an ApplyUni password, and this account doesn’t have one.'**
+  String get connectedProviderOnlyNote;
+
+  /// Title of the sheet that asks for the ApplyUni password before linking a provider. provider is 'Google' or 'Apple'; keep {provider} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect {provider}'**
+  String connectedSheetTitle(String provider);
+
+  /// Text of the connect-password sheet when linking Apple.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your ApplyUni password once to connect this Apple ID. You won’t be asked again.'**
+  String get connectedSheetBodyApple;
+
+  /// Text of the connect-password sheet when linking Google.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your ApplyUni password once to connect this Google account. You won’t be asked again.'**
+  String get connectedSheetBodyGoogle;
+
+  /// Message under the password field of the connect-password sheet after a wrong password. The sheet stays open.
+  ///
+  /// In en, this message translates to:
+  /// **'That password isn’t right. Try again.'**
+  String get connectedWrongPassword;
+
+  /// Toast after a provider was connected. provider is 'Google' or 'Apple'; keep {provider} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider} is now connected to your account.'**
+  String connectedDone(String provider);
+
+  /// Banner at the top of Connected accounts while the phone has no connection. The Connect buttons are disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re offline. Connect to link an account.'**
+  String get connectedOffline;
+
+  /// Banner on Connected accounts when linking failed for any reason other than a wrong password or an account used elsewhere. provider is 'Google' or 'Apple'; keep {provider} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t connect {provider}. Please try again.'**
+  String connectedFailed(String provider);
+
+  /// Name of WhatsApp in the Reach us rows, the contact buttons and the 'couldn't open' toast. The Arabic uses WhatsApp's Arabic name.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get reachUsWhatsApp;
+
+  /// Row on the Profile tab and title of the sheet that lists the phone numbers to call.
+  ///
+  /// In en, this message translates to:
+  /// **'Call us'**
+  String get reachUsCallUs;
+
+  /// Row on the Profile tab that opens the mail app with a new message to the support address.
+  ///
+  /// In en, this message translates to:
+  /// **'Email us'**
+  String get reachUsEmailUs;
+
+  /// Title of the sheet that lists the WhatsApp contacts by country. 'WhatsApp us' is used as a verb: a request to message the team on WhatsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp us'**
+  String get reachUsWhatsAppSheetTitle;
+
+  /// Line under the title of the WhatsApp contacts sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a number to open a WhatsApp chat.'**
+  String get reachUsWhatsAppSheetBody;
+
+  /// Line under the title of the call numbers sheet. Nothing is dialled until the student taps call in the phone app.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a number to open your dialler.'**
+  String get reachUsCallSheetBody;
+
+  /// Label of the first entry in the call numbers sheet, the main number, before the country offices.
+  ///
+  /// In en, this message translates to:
+  /// **'Main office'**
+  String get reachUsMainOffice;
+
+  /// Accessibility label read by screen readers for an entry in the WhatsApp and call sheets. country is the country's name in the app's language; number is the phone number, read left to right; keep {country} and {number} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{country}, {number}'**
+  String reachUsEntryLabel(String country, String number);
+
+  /// Name of the phone (dialler) app, inserted in reachUsCouldNotOpen as {app}.
+  ///
+  /// In en, this message translates to:
+  /// **'the phone app'**
+  String get reachUsAppPhone;
+
+  /// Name of the mail app, inserted in reachUsCouldNotOpen as {app}.
+  ///
+  /// In en, this message translates to:
+  /// **'your mail app'**
+  String get reachUsAppMail;
+
+  /// Toast when WhatsApp, the dialler or the mail app can't be opened. app is the app's name (reachUsWhatsApp, reachUsAppPhone or reachUsAppMail); keep {app} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open {app}. Is it installed?'**
+  String reachUsCouldNotOpen(String app);
+
+  /// Toast when Rate ApplyUni can't open the app's store page.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open the store page. Try again.'**
+  String get reachUsStoreCouldNotOpen;
+
+  /// Title of the Contact us screen, and label of its row on the Profile tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact us'**
+  String get contactTitle;
+
+  /// Line under the title of the contact form.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave a message and a counsellor will call you back, usually within one working day.'**
+  String get contactIntro;
+
+  /// Note above the form for a signed-in student, whose name and phone are prefilled and editable.
+  ///
+  /// In en, this message translates to:
+  /// **'We filled in your name and phone from your profile.'**
+  String get contactPrefilledNote;
+
+  /// Label of the name field of the contact form.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get contactNameLabel;
+
+  /// Label of the message field of the contact form.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get contactMessageLabel;
+
+  /// Placeholder text inside the empty message field.
+  ///
+  /// In en, this message translates to:
+  /// **'How can we help?'**
+  String get contactMessageHint;
+
+  /// Character counter under the message field. count is the characters typed and max the limit (500); keep both unchanged, shown with Western digits (0-9) in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}/{max}'**
+  String contactCounter(int count, int max);
+
+  /// Button that sends the contact form.
+  ///
+  /// In en, this message translates to:
+  /// **'Send message'**
+  String get contactSend;
+
+  /// Accessibility label read by screen readers for the spinner in the Send button while the message is sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending your message'**
+  String get contactSending;
+
+  /// Message under the phone field of the contact form when the number is too short or invalid for its country.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid phone number'**
+  String get contactErrorPhoneInvalid;
+
+  /// Message under the message field of the contact form when it is empty or blank.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a message'**
+  String get contactErrorMessageEmpty;
+
+  /// Message under the name field of the contact form when the name is longer than 100 characters.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at most 100 characters.'**
+  String get contactErrorNameTooLong;
+
+  /// Message under the message field of the contact form when a pasted text is longer than 500 characters.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at most 500 characters.'**
+  String get contactErrorMessageTooLong;
+
+  /// Banner at the top of the contact form when sending failed. The typed text is kept.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t send your message. Your text is still here. Try again.'**
+  String get contactFailed;
+
+  /// Banner at the top of the contact form while the phone has no connection. Send is disabled and the text is kept.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re offline. Your message is kept; send it when you’re back online.'**
+  String get contactOffline;
+
+  /// Heading above the WhatsApp, Call and Email buttons at the bottom of the contact form.
+  ///
+  /// In en, this message translates to:
+  /// **'Or reach us directly'**
+  String get contactReachDirectly;
+
+  /// Short label of the call button under 'Or reach us directly'.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get contactDirectCall;
+
+  /// Short label of the email button under 'Or reach us directly'.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get contactDirectEmail;
+
+  /// Title of the screen that replaces the form after a message was sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Message sent'**
+  String get contactSentTitle;
+
+  /// Text of the sent screen. name is the first name the student typed; phone is their number with the country code, shown left to right (in bold); keep {name} and {phone} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks, {name}. A counsellor will call you on {phone}, usually within one working day.'**
+  String contactSentBody(String name, String phone);
+
+  /// Button on the sent screen that closes Contact us.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get contactDone;
+
+  /// Banner at the top of the contact form for a guest whose message the server refused because it needs an account. The typed text is kept.
+  ///
+  /// In en, this message translates to:
+  /// **'For now, a message can only be sent from an account. Your text is kept here.'**
+  String get contactNeedsAccountBanner;
+
+  /// Title of the card that replaces the Send button on the contact form after a guest's message was refused. The card holds the Sign in and Create an account buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to send your message'**
+  String get contactNeedsAccountTitle;
+
+  /// Title of the delete-account screens, and label of the Delete account row at the bottom of the Profile tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccountTitle;
+
+  /// Heading of the first delete-account screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get deleteAccountHeading;
+
+  /// Line under the heading of the first delete-account screen.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes your ApplyUni account. You can’t undo it.'**
+  String get deleteAccountIntro;
+
+  /// Heading of the list of what deleting the account removes. The list is a placeholder until the backend confirms what is removed.
+  ///
+  /// In en, this message translates to:
+  /// **'What gets deleted'**
+  String get deleteAccountListTitle;
+
+  /// First item of the list of what gets deleted (PLACEHOLDER until the backend confirms).
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile and contact details'**
+  String get deleteAccountItemProfile;
+
+  /// Item of the list of what gets deleted (PLACEHOLDER until the backend confirms).
+  ///
+  /// In en, this message translates to:
+  /// **'Your applications and their history'**
+  String get deleteAccountItemApplications;
+
+  /// Item of the list of what gets deleted (PLACEHOLDER until the backend confirms).
+  ///
+  /// In en, this message translates to:
+  /// **'Saved programmes'**
+  String get deleteAccountItemSaved;
+
+  /// Item of the list of what gets deleted (PLACEHOLDER until the backend confirms).
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded documents'**
+  String get deleteAccountItemDocuments;
+
+  /// Item of the list of what gets deleted (PLACEHOLDER until the backend confirms).
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get deleteAccountItemNotifications;
+
+  /// Note under the list of what gets deleted (PLACEHOLDER until the backend confirms what happens to applications already sent).
+  ///
+  /// In en, this message translates to:
+  /// **'Applications already sent to universities can’t be withdrawn by deleting your account. Contact us first if you want to cancel one.'**
+  String get deleteAccountSentNote;
+
+  /// Main button of the first delete-account screen; it opens the confirmation sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get deleteAccountContinue;
+
+  /// Second button of the first delete-account screen; it goes back and deletes nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my account'**
+  String get deleteAccountKeep;
+
+  /// Title of the confirmation sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account permanently?'**
+  String get deleteAccountSheetTitle;
+
+  /// Text of the confirmation sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Next, confirm it’s you. Once deleted, your account, applications and documents are gone for good.'**
+  String get deleteAccountSheetBody;
+
+  /// Main button of the confirmation sheet; it goes on to confirming the student's identity.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, delete my account'**
+  String get deleteAccountSheetConfirm;
+
+  /// Title of the screens that ask for the password or a provider sign-in before deleting.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it’s you'**
+  String get deleteAccountConfirmTitle;
+
+  /// Line under the title when the account has a password.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password to delete your account.'**
+  String get deleteAccountPasswordBody;
+
+  /// Message under the password field after a wrong password. Nothing is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'That password isn’t right. Try again.'**
+  String get deleteAccountWrongPassword;
+
+  /// Button that deletes the account after the password is entered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete my account'**
+  String get deleteAccountButton;
+
+  /// Label of the button while the deletion is running; the screen is locked.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting…'**
+  String get deleteAccountDeleting;
+
+  /// Line under the title for an account that has no password. provider is 'Google' or 'Apple'; keep {provider} unchanged. The button below is socialContinueWith.
+  ///
+  /// In en, this message translates to:
+  /// **'You signed up with {provider}. Sign in with {provider} again to delete your account.'**
+  String deleteAccountProviderBody(String provider);
+
+  /// Title shown after the password when this phone knows the account is linked to Apple.
+  ///
+  /// In en, this message translates to:
+  /// **'One more step'**
+  String get deleteAccountAppleStepTitle;
+
+  /// Text under deleteAccountAppleStepTitle. Apple stays in Latin letters. The button below is socialContinueWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Your password is right. This account is also linked to Apple, so continue with Apple once more and we’ll withdraw Apple’s access from ApplyUni. Then your account is deleted.'**
+  String get deleteAccountAppleStepBody;
+
+  /// Note under the Continue with Apple button on the One more step screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has been deleted yet. If you cancel, your account stays as it is.'**
+  String get deleteAccountAppleStepNote;
+
+  /// Banner when the student signs in with another Google or Apple account than the one this account uses. provider is 'Google' or 'Apple'; keep {provider} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn’t the {provider} account you use here. Nothing was deleted. Sign in with the right one.'**
+  String deleteAccountWrongProvider(String provider);
+
+  /// Banner when the deletion failed (server error or no reply). The student stays signed in.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t delete your account. Nothing has changed. Try again.'**
+  String get deleteAccountFailed;
+
+  /// Banner at the top of the delete-account screens while the phone has no connection. The buttons are disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re offline. Connect to delete your account.'**
+  String get deleteAccountOffline;
+
+  /// Toast on Welcome after the account was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has been deleted.'**
+  String get deleteAccountDone;
+
+  /// Generic Cancel button, used by the link, connect and delete-account sheets and screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get actionCancel;
 }
 
 class _AppLocalizationsDelegate

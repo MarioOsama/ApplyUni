@@ -2211,4 +2211,486 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationsChannelName => 'Notifications';
+
+  @override
+  String socialContinueWith(String provider) {
+    return 'Continue with $provider';
+  }
+
+  @override
+  String socialSignUpWith(String provider) {
+    return 'Sign up with $provider';
+  }
+
+  @override
+  String socialSigningIn(String provider) {
+    return 'Signing in with $provider';
+  }
+
+  @override
+  String socialFailed(String provider) {
+    return 'We couldn’t sign you in with $provider. Try again, or sign in with your email.';
+  }
+
+  @override
+  String get socialOffline => 'You’re offline. Connect to sign in.';
+
+  @override
+  String get socialStudentsOnly =>
+      'Google and Apple sign-in is only for student accounts. Use your email and password instead.';
+
+  @override
+  String socialOtherMethod(String method) {
+    return 'This email already signs in with $method. Continue with $method instead.';
+  }
+
+  @override
+  String get socialOtherMethodUnknown =>
+      'This email already has an account with another sign-in method. Continue with the method you used before.';
+
+  @override
+  String socialExpired(String provider) {
+    return 'That took too long. Continue with $provider again. What you typed is kept.';
+  }
+
+  @override
+  String get socialLinkedElsewhereApple =>
+      'This Apple ID is already used by another ApplyUni account, so it can’t be connected here.';
+
+  @override
+  String get socialLinkedElsewhereGoogle =>
+      'This Google account is already used by another ApplyUni account, so it can’t be connected here.';
+
+  @override
+  String completeAccountSignedInWith(String provider) {
+    return 'Signed in with $provider';
+  }
+
+  @override
+  String get completeAccountTitle => 'Complete your account';
+
+  @override
+  String get completeAccountBody =>
+      'One more step. Your counsellor uses your phone number to follow up on your applications.';
+
+  @override
+  String completeAccountEmailNote(String provider) {
+    return 'From your $provider account. You can’t change it here.';
+  }
+
+  @override
+  String get completeAccountRelayNote =>
+      'Apple’s private relay address. Emails we send reach your Apple ID inbox.';
+
+  @override
+  String get completeAccountContinue => 'Continue';
+
+  @override
+  String completeAccountConsent(String terms, String privacy) {
+    return 'By continuing you agree to our $terms and $privacy.';
+  }
+
+  @override
+  String get completeAccountNotYou => 'Not you?';
+
+  @override
+  String get completeAccountUseAnother => 'Use another account';
+
+  @override
+  String get completeAccountPhoneTaken =>
+      'This number is already used by an ApplyUni account. Is it yours?';
+
+  @override
+  String get completeAccountLinkInstead => 'Link it instead';
+
+  @override
+  String get completeAccountHaveAccount => 'Already have an ApplyUni account?';
+
+  @override
+  String get linkAccountTitle => 'You already have an account';
+
+  @override
+  String linkAccountBody(String provider) {
+    return 'An ApplyUni account already uses this email. Enter its password once to link $provider to it. After that, Continue with $provider signs you straight in.';
+  }
+
+  @override
+  String linkAccountLogosLabel(String provider) {
+    return '$provider and ApplyUni';
+  }
+
+  @override
+  String get linkAccountWrongPassword =>
+      'That password isn’t right. Try again or reset it.';
+
+  @override
+  String get linkAccountButton => 'Link and sign in';
+
+  @override
+  String get linkAccountGeneralError =>
+      'We couldn’t link your account. Please try again.';
+
+  @override
+  String get linkExistingTitle => 'Link your existing account';
+
+  @override
+  String linkExistingBody(String provider) {
+    return 'Enter the email and password of the ApplyUni account you already have. We’ll link this $provider sign-in to it, so either one opens the same account.';
+  }
+
+  @override
+  String profileCardLabel(String name, String email) {
+    return '$name, $email. Opens your profile details.';
+  }
+
+  @override
+  String get profileOfflineBanner =>
+      'You’re offline. Showing your saved details.';
+
+  @override
+  String get profileDetailsTitle => 'Profile details';
+
+  @override
+  String get profileDetailsName => 'Name';
+
+  @override
+  String get profileDetailsMethods => 'Sign-in methods';
+
+  @override
+  String get profileDetailsChangeNote =>
+      'To change your name, email or phone, contact us and we’ll update them for you.';
+
+  @override
+  String get profileDetailsContactButton => 'Contact us';
+
+  @override
+  String get profileDetailsPhoneUnknown => '—';
+
+  @override
+  String get settingsSectionAccount => 'Account';
+
+  @override
+  String get settingsSectionPreferences => 'Preferences';
+
+  @override
+  String get settingsSectionReachUs => 'Reach us';
+
+  @override
+  String get settingsSectionLegal => 'Legal';
+
+  @override
+  String get settingsSectionAbout => 'About';
+
+  @override
+  String get settingsContactSubtitle =>
+      'Leave a message and we’ll call you back';
+
+  @override
+  String get settingsPrivacyPolicy => 'Privacy policy';
+
+  @override
+  String get settingsTermsOfUse => 'Terms of use';
+
+  @override
+  String get settingsRateApp => 'Rate ApplyUni';
+
+  @override
+  String get settingsVersion => 'Version';
+
+  @override
+  String get settingsNotificationsOn => 'On';
+
+  @override
+  String get settingsNotificationsOff => 'Off';
+
+  @override
+  String get settingsNotificationsOffHint =>
+      'Turn them on in your phone’s Settings';
+
+  @override
+  String get settingsLanguageSheetNote =>
+      'The app restarts its screens in the new language. Programme and university names stay as the universities write them.';
+
+  @override
+  String get settingsExternalLinkLabel => 'Opens outside the app';
+
+  @override
+  String get connectedTitle => 'Connected accounts';
+
+  @override
+  String get connectedIntro =>
+      'Sign in to ApplyUni with any of these. Each one opens the same account.';
+
+  @override
+  String get connectedEmailPassword => 'Email and password';
+
+  @override
+  String get connectedStatus => 'Connected';
+
+  @override
+  String get connectedConnect => 'Connect';
+
+  @override
+  String get connectedHintApple => 'Sign in with your Apple ID';
+
+  @override
+  String get connectedHintGoogle => 'Sign in with your Google account';
+
+  @override
+  String get connectedRemoveNote =>
+      'Connected sign-in methods can’t be removed in the app. Contact us if you need one removed.';
+
+  @override
+  String get connectedProviderOnlyNote =>
+      'Connecting another sign-in method needs an ApplyUni password, and this account doesn’t have one.';
+
+  @override
+  String connectedSheetTitle(String provider) {
+    return 'Connect $provider';
+  }
+
+  @override
+  String get connectedSheetBodyApple =>
+      'Enter your ApplyUni password once to connect this Apple ID. You won’t be asked again.';
+
+  @override
+  String get connectedSheetBodyGoogle =>
+      'Enter your ApplyUni password once to connect this Google account. You won’t be asked again.';
+
+  @override
+  String get connectedWrongPassword => 'That password isn’t right. Try again.';
+
+  @override
+  String connectedDone(String provider) {
+    return '$provider is now connected to your account.';
+  }
+
+  @override
+  String get connectedOffline => 'You’re offline. Connect to link an account.';
+
+  @override
+  String connectedFailed(String provider) {
+    return 'We couldn’t connect $provider. Please try again.';
+  }
+
+  @override
+  String get reachUsWhatsApp => 'WhatsApp';
+
+  @override
+  String get reachUsCallUs => 'Call us';
+
+  @override
+  String get reachUsEmailUs => 'Email us';
+
+  @override
+  String get reachUsWhatsAppSheetTitle => 'WhatsApp us';
+
+  @override
+  String get reachUsWhatsAppSheetBody =>
+      'Pick a number to open a WhatsApp chat.';
+
+  @override
+  String get reachUsCallSheetBody => 'Pick a number to open your dialler.';
+
+  @override
+  String get reachUsMainOffice => 'Main office';
+
+  @override
+  String reachUsEntryLabel(String country, String number) {
+    return '$country, $number';
+  }
+
+  @override
+  String get reachUsAppPhone => 'the phone app';
+
+  @override
+  String get reachUsAppMail => 'your mail app';
+
+  @override
+  String reachUsCouldNotOpen(String app) {
+    return 'Couldn’t open $app. Is it installed?';
+  }
+
+  @override
+  String get reachUsStoreCouldNotOpen =>
+      'Couldn’t open the store page. Try again.';
+
+  @override
+  String get contactTitle => 'Contact us';
+
+  @override
+  String get contactIntro =>
+      'Leave a message and a counsellor will call you back, usually within one working day.';
+
+  @override
+  String get contactPrefilledNote =>
+      'We filled in your name and phone from your profile.';
+
+  @override
+  String get contactNameLabel => 'Your name';
+
+  @override
+  String get contactMessageLabel => 'Message';
+
+  @override
+  String get contactMessageHint => 'How can we help?';
+
+  @override
+  String contactCounter(int count, int max) {
+    return '$count/$max';
+  }
+
+  @override
+  String get contactSend => 'Send message';
+
+  @override
+  String get contactSending => 'Sending your message';
+
+  @override
+  String get contactErrorPhoneInvalid => 'Enter a valid phone number';
+
+  @override
+  String get contactErrorMessageEmpty => 'Write a message';
+
+  @override
+  String get contactErrorNameTooLong => 'Use at most 100 characters.';
+
+  @override
+  String get contactErrorMessageTooLong => 'Use at most 500 characters.';
+
+  @override
+  String get contactFailed =>
+      'We couldn’t send your message. Your text is still here. Try again.';
+
+  @override
+  String get contactOffline =>
+      'You’re offline. Your message is kept; send it when you’re back online.';
+
+  @override
+  String get contactReachDirectly => 'Or reach us directly';
+
+  @override
+  String get contactDirectCall => 'Call';
+
+  @override
+  String get contactDirectEmail => 'Email';
+
+  @override
+  String get contactSentTitle => 'Message sent';
+
+  @override
+  String contactSentBody(String name, String phone) {
+    return 'Thanks, $name. A counsellor will call you on $phone, usually within one working day.';
+  }
+
+  @override
+  String get contactDone => 'Done';
+
+  @override
+  String get contactNeedsAccountBanner =>
+      'For now, a message can only be sent from an account. Your text is kept here.';
+
+  @override
+  String get contactNeedsAccountTitle => 'Sign in to send your message';
+
+  @override
+  String get deleteAccountTitle => 'Delete account';
+
+  @override
+  String get deleteAccountHeading => 'Delete your account?';
+
+  @override
+  String get deleteAccountIntro =>
+      'This permanently deletes your ApplyUni account. You can’t undo it.';
+
+  @override
+  String get deleteAccountListTitle => 'What gets deleted';
+
+  @override
+  String get deleteAccountItemProfile => 'Your profile and contact details';
+
+  @override
+  String get deleteAccountItemApplications =>
+      'Your applications and their history';
+
+  @override
+  String get deleteAccountItemSaved => 'Saved programmes';
+
+  @override
+  String get deleteAccountItemDocuments => 'Uploaded documents';
+
+  @override
+  String get deleteAccountItemNotifications => 'Notifications';
+
+  @override
+  String get deleteAccountSentNote =>
+      'Applications already sent to universities can’t be withdrawn by deleting your account. Contact us first if you want to cancel one.';
+
+  @override
+  String get deleteAccountContinue => 'Continue';
+
+  @override
+  String get deleteAccountKeep => 'Keep my account';
+
+  @override
+  String get deleteAccountSheetTitle => 'Delete your account permanently?';
+
+  @override
+  String get deleteAccountSheetBody =>
+      'Next, confirm it’s you. Once deleted, your account, applications and documents are gone for good.';
+
+  @override
+  String get deleteAccountSheetConfirm => 'Yes, delete my account';
+
+  @override
+  String get deleteAccountConfirmTitle => 'Confirm it’s you';
+
+  @override
+  String get deleteAccountPasswordBody =>
+      'Enter your password to delete your account.';
+
+  @override
+  String get deleteAccountWrongPassword =>
+      'That password isn’t right. Try again.';
+
+  @override
+  String get deleteAccountButton => 'Delete my account';
+
+  @override
+  String get deleteAccountDeleting => 'Deleting…';
+
+  @override
+  String deleteAccountProviderBody(String provider) {
+    return 'You signed up with $provider. Sign in with $provider again to delete your account.';
+  }
+
+  @override
+  String get deleteAccountAppleStepTitle => 'One more step';
+
+  @override
+  String get deleteAccountAppleStepBody =>
+      'Your password is right. This account is also linked to Apple, so continue with Apple once more and we’ll withdraw Apple’s access from ApplyUni. Then your account is deleted.';
+
+  @override
+  String get deleteAccountAppleStepNote =>
+      'Nothing has been deleted yet. If you cancel, your account stays as it is.';
+
+  @override
+  String deleteAccountWrongProvider(String provider) {
+    return 'That isn’t the $provider account you use here. Nothing was deleted. Sign in with the right one.';
+  }
+
+  @override
+  String get deleteAccountFailed =>
+      'We couldn’t delete your account. Nothing has changed. Try again.';
+
+  @override
+  String get deleteAccountOffline =>
+      'You’re offline. Connect to delete your account.';
+
+  @override
+  String get deleteAccountDone => 'Your account has been deleted.';
+
+  @override
+  String get actionCancel => 'Cancel';
 }
