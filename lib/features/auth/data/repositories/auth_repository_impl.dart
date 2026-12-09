@@ -33,6 +33,7 @@ import 'package:apply_uni_app/features/auth/domain/entities/sign_in_outcome.dart
 import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/verify_code_outcome.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:apply_uni_app/features/auth/domain/repositories/known_sign_in_methods_repository.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/push_address_source.dart';
 // Only to tell a reply timeout from a connect or send one (research R4).
 import 'package:dio/dio.dart' show DioExceptionType;
@@ -70,6 +71,7 @@ class AuthRepositoryImpl implements AuthRepository {
     UserDataCleaner? userDataCleaner,
     PushAddressSource? pushAddressSource,
     SocialAuthService? socialAuthService,
+    KnownSignInMethodsRepository? knownMethods,
   }) : _remote = remote,
        _local = local,
        _sessionExpiredNotifier = sessionExpiredNotifier,
@@ -77,7 +79,8 @@ class AuthRepositoryImpl implements AuthRepository {
        _now = now,
        _userDataCleaner = userDataCleaner,
        _pushAddressSource = pushAddressSource,
-       _socialAuthService = socialAuthService;
+       _socialAuthService = socialAuthService,
+       _knownMethods = knownMethods;
 
   final AuthRemoteDataSource _remote;
   final AuthLocalDataSource _local;
@@ -97,6 +100,11 @@ class AuthRepositoryImpl implements AuthRepository {
   /// Signs the phone out of Firebase and Google at sign-out (spec 009, R18).
   /// Null where there is no provider sign-in, as in most of auth's tests.
   final SocialAuthService? _socialAuthService;
+
+  /// The phone's record of each account's sign-in methods, which a password
+  /// reset forgets (spec 009, R4). Null where there is none, as in most of
+  /// auth's tests.
+  final KnownSignInMethodsRepository? _knownMethods;
 
   // The pieces a password sign-in shares with a provider one. Built on use,
   // which keeps this constructor const.

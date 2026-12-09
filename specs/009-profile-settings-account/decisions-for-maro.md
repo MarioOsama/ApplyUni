@@ -32,3 +32,20 @@ followed literally. Each is in the code and tested; Maro confirms or asks for a 
 | P4-2 | "Link it instead" (phone taken, and that bottom line) opens A.23 (link with another email); a server "email already exists" opens A.19 (link with the provider's email) | the UR, README and strings point there; tasks.md had named only the link placeholder |
 | P4-3 | "Not you? Use another account" reopens the Google/Apple chooser; if the student cancels it, the first account's sign-in stays on the form | nothing is lost by cancelling; the account is created with the token already held |
 | P4-4 | A long Apple relay email is cut off with "…" in the locked field at 360 × 640 and text scale 1.3 | it's locked and read-only; wrapping a text field looked broken |
+
+## Phase 5
+
+| # | Decision | Why |
+| --- | --- | --- |
+| P5-1 | A.19's "Link and sign in" is off until a password is typed (the frame draws it on) | the README says so for A.23; sending an empty password can only fail |
+| P5-2 | A.23's email hint is the app's `authEmailHint` ("you@example.com"); the frame shows "name@example.com" | one hint for every email field |
+| P5-3 | A.19 sends the account's email when it differs from the provider's token email, including when the provider shared none (typed on Complete your account) | otherwise the server cannot find the account; the data model said "email only from A.23" |
+| P5-4 | "Forgot password?" drops the pending sign-in (signs out of the provider) and replaces the screen with 004's reset, the email handed over | the reset is a separate flow; the student taps the provider again afterwards |
+| P5-5 | A wrong password shows under the field (A.20); other errors show in a banner above the button | as the frames draw A.20; the wrong password keeps the email and clears the password |
+| P5-6 | A refused token (waited too long) shows "…expired" with a provider button, as Complete your account does; the provider's answer then signs in, opens Complete your account, or (another account) replaces the email and clears the password | same recovery everywhere in the flow |
+| P5-7 | The server's "only available for client accounts" 400 on link falls to the general message | `LinkOutcome` has no students-only value; the case is not captured on `social-link` |
+| P5-8 | "Linked to another user" is matched by the text "already linked … another" (PROVISIONAL: no capture; other 400s stay server errors, never a wrong password) | a guess at the wording must not count wrong-password attempts |
+| P5-9 | A password reset that signs in forgets that account's providers; a reset whose sign-in failed forgets nothing | the failed case has no user id |
+| P5-10 | The wrong-password counter (5 failures, 30 s) is shared with Sign in | the plan says so; a student cannot dodge the wait by switching screens |
+| P5-11 | `RecoveryEmailHandoff` is created once in the router and passed to the sign-in and link routes | one hand-over place for the reset's email |
+| P5-12 | No new strings; one new icon (`link-2`) and four size tokens for the logo pair | everything else existed |

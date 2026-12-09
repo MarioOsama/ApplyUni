@@ -99,26 +99,25 @@ void main() {
     });
   });
 
-  group('the in-flow social sign-in screens', () {
-    final screens = {
-      AppRoutes.linkAccountPath: _en.linkAccountTitle,
-      AppRoutes.linkExistingPath: _en.linkExistingTitle,
-    };
+  group('the in-flow link screens', () {
+    // They need a pending sign-in that wants a link (their own tests cover
+    // the screens): with nothing pending a student lands on Sign in.
+    for (final path in [
+      AppRoutes.linkAccountPath,
+      AppRoutes.linkExistingPath,
+    ]) {
+      for (final (label, session) in [
+        ('a signed-out student', _signedOut),
+        ('a guest', _guest),
+      ]) {
+        testWidgets('$path with nothing pending opens Sign in for $label', (
+          tester,
+        ) async {
+          await open(tester, path, session: session);
 
-    for (final MapEntry(key: path, value: title) in screens.entries) {
-      testWidgets('$path opens for a signed-out student', (tester) async {
-        await open(tester, path, session: _signedOut);
-
-        expect(uri(), path);
-        expect(find.text(title), findsWidgets);
-      });
-
-      testWidgets('$path opens for a guest', (tester) async {
-        await open(tester, path, session: _guest);
-
-        expect(uri(), path);
-        expect(find.byType(RoutePlaceholderPage), findsOneWidget);
-      });
+          expect(uri(), AppRoutes.signInPath);
+        });
+      }
 
       testWidgets('$path is left by a signed-in student, to Explore', (
         tester,

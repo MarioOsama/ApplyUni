@@ -36,15 +36,20 @@ abstract final class AuthRoutes {
   ///
   /// Reaching Sign in or Create account marks [onboarding] as seen. Without
   /// it (routers built without a session, in tests) nothing is marked.
+  ///
+  /// [recoveryEmail] is the hand-off Sign in fills and the reset flow
+  /// empties; the router passes the one it shares with the link screens
+  /// (spec 009), and without it the routes make their own.
   static List<RouteBase> routes(
     DevRoutes? dev, {
     OnboardingStatus? onboarding,
+    RecoveryEmailHandoff? recoveryEmail,
   }) {
     Widget endsOnboarding(Widget child) => onboarding == null
         ? child
         : EndsOnboarding(onboarding: onboarding, child: child);
     // One per router: Sign in fills it, the reset flow empties it.
-    final recoveryEmail = RecoveryEmailHandoff();
+    final handoff = recoveryEmail ?? RecoveryEmailHandoff();
 
     return [
       GoRoute(
@@ -113,9 +118,9 @@ abstract final class AuthRoutes {
         name: AppRoutes.signIn,
         path: AppRoutes.signInPath,
         builder: (context, state) =>
-            endsOnboarding(_signIn(context, state, dev, recoveryEmail)),
+            endsOnboarding(_signIn(context, state, dev, handoff)),
       ),
-      RecoveryRoutes.publicFlow(handoff: recoveryEmail),
+      RecoveryRoutes.publicFlow(handoff: handoff),
     ];
   }
 

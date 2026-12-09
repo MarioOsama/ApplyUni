@@ -41,10 +41,13 @@ abstract interface class SocialAuthRepository {
 
   /// Links [provider] to the password account of the sign-in, with that
   /// account's [password], and signs in (`Auth/social-link`, no bearer).
-  /// [email] is sent only when the student typed one other than the
-  /// provider's.
+  /// [email] is sent only when the account's email is not the one the
+  /// provider's token carries (A.23's typed one), since the server finds the
+  /// account by the token's email otherwise.
   ///
-  /// Not built yet: returns `Failure.unknown` until spec 009 T039.
+  /// A [LinkSignedIn] has saved the session, carried this phone's push
+  /// address under spec 008's rules, and added [provider] to the phone's
+  /// record. A repeated link answers as a sign-in too.
   Future<Either<Failure, LinkOutcome>> link({
     required SocialProvider provider,
     required String idToken,

@@ -53,4 +53,12 @@ abstract final class AppIconSizes {
   /// 14 at the design size: the provider logo inside the "Signed in with
   /// Google" pill of Complete your account (spec 009, A.17).
   static double get providerPillLogo => 14.w;
+
+  /// 24 at the design size: the provider's logo in its circle on Link
+  /// account (spec 009, A.19).
+  static double get providerLinkLogo => 24.w;
+
+  /// 22 at the design size: the link icon between the two logos on Link
+  /// account (spec 009, A.19).
+  static double get providerLinkIcon => 22.w;
 }

@@ -6,22 +6,31 @@ import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/auth_guard.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
-import 'package:apply_uni_app/app/router/route_placeholder_page.dart';
+import 'package:apply_uni_app/app/router/recovery_email_handoff.dart';
 import 'package:apply_uni_app/app/router/social_flow_routes.dart';
 import 'package:apply_uni_app/core/auth/social_auth_service.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
+import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/pending_social_sign_in.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/provider_sign_in_result.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/social_outcomes.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/complete_account_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/link_account_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/link_existing_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/complete_account_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/link_account_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/link_existing_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mocktail/mocktail.dart';
 
 import '../../features/auth/complete_account_test_setup.dart';
+import '../../features/auth/link_account_test_setup.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/pump_app.dart';
 
@@ -32,9 +41,14 @@ const _guest = AuthState.guest();
 void main() {
   late GoRouter router;
   late FakeCompleteAccount fake;
+  late FakeLinkAccount link;
+  late RecoveryEmailHandoff handoff;
 
   setUp(() {
     fake = FakeCompleteAccount();
+    // The same pending sign-in, which the link screens read too.
+    link = FakeLinkAccount(holder: fake.session);
+    handoff = RecoveryEmailHandoff();
     final connectivity = MockConnectivityCubit();
     whenListen(
       connectivity,
@@ -43,6 +57,8 @@ void main() {
     );
     sl
       ..registerFactory<CompleteAccountCubit>(fake.cubit)
+      ..registerFactory<LinkAccountCubit>(link.accountCubit)
+      ..registerFactory<LinkExistingCubit>(link.existingCubit)
       ..registerFactory<ConnectivityCubit>(() => connectivity);
   });
 
@@ -62,9 +78,16 @@ void main() {
       initialLocation: pushed ? AppRoutes.signInPath : location,
       redirect: guard.redirect,
       routes: [
-        for (final path in [AppRoutes.explorePath, AppRoutes.signInPath])
+        for (final path in [
+          AppRoutes.explorePath,
+          AppRoutes.signInPath,
+          AppRoutes.forgotPasswordPath,
+        ])
           GoRoute(path: path, builder: (_, _) => Text('stub $path')),
-        ...SocialFlowRoutes.rootRoutes(pending: () => fake.session),
+        ...SocialFlowRoutes.rootRoutes(
+          pending: () => fake.session,
+          recoveryEmail: handoff,
+        ),
       ],
     );
     addTearDown(router.dispose);
@@ -148,7 +171,161 @@ void main() {
         router.routerDelegate.currentConfiguration.uri.toString(),
         AppRoutes.withFrom(AppRoutes.linkExistingPath, '/saved'),
       );
-      expect(find.byType(RoutePlaceholderPage), findsOneWidget);
+      expect(find.byType(LinkExistingPage), findsOneWidget);
+    });
+  });
+
+  group('Link account', () {
+    setUp(() => fake.session.set(pendingNeedsLink(returnTo: '/saved')));
+
+    testWidgets('opens with a pending sign-in that needs a link', (
+      tester,
+    ) async {
+      await open(tester, AppRoutes.linkAccountPath);
+
+      expect(uri(), AppRoutes.linkAccountPath);
+      expect(find.byType(LinkAccountPage), findsOneWidget);
+      expect(find.text(_en.linkAccountTitle), findsOneWidget);
+    });
+
+    testWidgets('with nothing pending (a cold start, a deep link) Sign in '
+        'opens instead', (tester) async {
+      fake.session.clear();
+
+      await open(tester, AppRoutes.linkAccountPath);
+
+      expect(uri(), AppRoutes.signInPath);
+      expect(find.byType(LinkAccountPage), findsNothing);
+    });
+
+    testWidgets('a pending sign-in that needs an account is not this '
+        "screen's: Sign in opens", (tester) async {
+      fake.session.set(pendingNeedsAccount());
+
+      await open(tester, AppRoutes.linkAccountPath);
+
+      expect(uri(), AppRoutes.signInPath);
+    });
+
+    testWidgets('back, when pushed over Sign in, returns to it and drops '
+        'the pending sign-in', (tester) async {
+      await open(tester, AppRoutes.linkAccountPath, pushed: true);
+      expect(uri(), AppRoutes.linkAccountPath);
+
+      await tester.tap(find.bySemanticsLabel(_en.actionBack));
+      await tester.pumpAndSettle();
+
+      expect(uri(), AppRoutes.signInPath);
+      expect(fake.session.peek(), isNull);
+      expect(link.service.signOutCalls, 1);
+    });
+
+    testWidgets('Cancel with nothing below it opens Sign in', (tester) async {
+      await open(tester, AppRoutes.linkAccountPath);
+
+      await tester.ensureVisible(find.text(_en.actionCancel));
+      await tester.tap(find.text(_en.actionCancel));
+      await tester.pumpAndSettle();
+
+      expect(uri(), AppRoutes.signInPath);
+    });
+
+    testWidgets('"Forgot password?" replaces the screen with the reset, '
+        'the email handed over and the return path carried, and the '
+        'pending sign-in dropped', (tester) async {
+      await open(
+        tester,
+        AppRoutes.withFrom(AppRoutes.linkAccountPath, '/saved'),
+      );
+
+      await tester.ensureVisible(find.text(_en.signInForgotPassword));
+      await tester.tap(find.text(_en.signInForgotPassword));
+      await tester.pumpAndSettle();
+
+      expect(
+        router.routerDelegate.currentConfiguration.uri.toString(),
+        AppRoutes.withFrom(AppRoutes.forgotPasswordPath, '/saved'),
+      );
+      expect(handoff.take(), 'layla@gmail.com');
+      expect(fake.session.peek(), isNull);
+      expect(find.byType(LinkAccountPage), findsNothing);
+    });
+
+    testWidgets('a provider with no account after all replaces the screen '
+        'with Complete your account, the return path carried', (tester) async {
+      link.linkWith(const LinkRefused());
+      await open(
+        tester,
+        AppRoutes.withFrom(AppRoutes.linkAccountPath, '/saved'),
+      );
+      await tester.enterText(find.byType(TextField).last, 'pw');
+      await tester.pump();
+      await tester.ensureVisible(find.text(_en.linkAccountButton));
+      await tester.tap(find.text(_en.linkAccountButton));
+      await tester.pumpAndSettle();
+      fake.session.set(pendingNeedsAccount(returnTo: '/saved'));
+      when(
+        () => link.signIn(any()),
+      ).thenAnswer((_) async => const ProviderNeedsAccount());
+
+      await tester.ensureVisible(find.byType(AppProviderButton));
+      await tester.tap(find.byType(AppProviderButton));
+      await tester.pumpAndSettle();
+
+      expect(
+        router.routerDelegate.currentConfiguration.uri.toString(),
+        AppRoutes.withFrom(AppRoutes.completeAccountPath, '/saved'),
+      );
+      expect(find.byType(CompleteAccountPage), findsOneWidget);
+    });
+  });
+
+  group('Link your existing account', () {
+    setUp(() => fake.session.set(pendingNeedsLink()));
+
+    testWidgets('opens with a pending sign-in', (tester) async {
+      await open(tester, AppRoutes.linkExistingPath);
+
+      expect(uri(), AppRoutes.linkExistingPath);
+      expect(find.byType(LinkExistingPage), findsOneWidget);
+      expect(find.text(_en.linkExistingTitle), findsOneWidget);
+    });
+
+    testWidgets('with nothing pending Sign in opens instead', (tester) async {
+      fake.session.clear();
+
+      await open(tester, AppRoutes.linkExistingPath);
+
+      expect(uri(), AppRoutes.signInPath);
+    });
+
+    testWidgets('back, when pushed over Sign in, returns to it and drops '
+        'the pending sign-in', (tester) async {
+      await open(tester, AppRoutes.linkExistingPath, pushed: true);
+
+      await tester.tap(find.bySemanticsLabel(_en.actionBack));
+      await tester.pumpAndSettle();
+
+      expect(uri(), AppRoutes.signInPath);
+      expect(fake.session.peek(), isNull);
+    });
+
+    testWidgets('"Forgot password?" hands over the typed email', (
+      tester,
+    ) async {
+      await open(tester, AppRoutes.linkExistingPath, pushed: true);
+      await tester.enterText(
+        find.byType(TextField).first,
+        'layla@work.com',
+      );
+      await tester.pump();
+
+      await tester.ensureVisible(find.text(_en.signInForgotPassword));
+      await tester.tap(find.text(_en.signInForgotPassword));
+      await tester.pumpAndSettle();
+
+      expect(uri(), AppRoutes.forgotPasswordPath);
+      expect(handoff.take(), 'layla@work.com');
     });
   });
 }

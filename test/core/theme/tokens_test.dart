@@ -268,6 +268,8 @@ const Map<String, (int, bool)> _specIcons = {
   'bell-off': (0xe05e, false),
   'bell-ring': (0xe223, false),
   'file-up': (0xe32a, false),
+  // Spec 009, Link account (A.19).
+  'link-2': (0xe108, false),
 };
 
 // The type.button size (data-model §2, T type.button).

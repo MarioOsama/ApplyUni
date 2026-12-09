@@ -400,7 +400,12 @@ void main() {
       expect(signInEmail.controller.text, sampleStudent.email);
       expect(authState(tester).isSignedIn, isFalse);
       // The reset's session isn't kept: logged out, and the device cleared.
-      expect(await const FlutterSecureStorage().readAll(), isEmpty);
+      // Only the account's record of known sign-in methods stays (emptied by
+      // the reset: spec 009 T043); sign-out keeps it by design.
+      expect(
+        (await const FlutterSecureStorage().readAll()).keys,
+        everyElement('known_sign_in_methods'),
+      );
       final logout = api.adapter.requests.singleWhere(
         (r) => r.path == ApiEndpoints.authLogout,
       );

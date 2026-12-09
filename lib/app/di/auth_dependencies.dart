@@ -30,6 +30,7 @@ import 'package:apply_uni_app/features/auth/domain/usecases/get_pending_social_s
 import 'package:apply_uni_app/features/auth/domain/usecases/get_sign_in_attempts_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_sign_in_methods_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_signed_in_student_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/link_social_account_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/mark_onboarding_seen_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/request_reset_code_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/reset_password_usecase.dart';
@@ -43,6 +44,8 @@ import 'package:apply_uni_app/features/auth/domain/usecases/watch_session_expiry
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/change_password_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/complete_account_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/link_account_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/link_existing_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_up_cubit.dart';
@@ -111,6 +114,8 @@ void registerAuthDependencies(GetIt sl) {
             : null,
         // Signs the phone out of Firebase and Google at sign-out (spec 009).
         socialAuthService: sl<SocialAuthService>(),
+        // A password reset forgets the account's providers (spec 009, R4).
+        knownMethods: sl<KnownSignInMethodsRepository>(),
       ),
     )
     // Google and Apple sign-in against the server (spec 009). The helpers
@@ -203,6 +208,16 @@ void registerAuthDependencies(GetIt sl) {
     ..registerLazySingleton<StartSocialLinkUseCase>(
       () => StartSocialLinkUseCase(sl()),
     )
+    // Link account (spec 009, US3). It keeps Sign in's attempt count.
+    ..registerLazySingleton<LinkSocialAccountUseCase>(
+      () => LinkSocialAccountUseCase(
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        now: sl<DateTime Function()>(),
+      ),
+    )
     // Password recovery and change password (spec 004). The bloc and the
     // cubit are registered by their stories.
     ..registerLazySingleton<RequestResetCodeUseCase>(
@@ -254,6 +269,30 @@ void registerAuthDependencies(GetIt sl) {
         startLink: sl(),
         getConnectivity: sl(),
         loadCountries: sl(),
+      ),
+    )
+    ..registerFactory<LinkAccountCubit>(
+      () => LinkAccountCubit(
+        getPending: sl(),
+        link: sl(),
+        signIn: sl(),
+        discard: sl(),
+        getAttempts: sl(),
+        getConnectivity: sl(),
+        ticker: sl(),
+        now: sl<DateTime Function()>(),
+      ),
+    )
+    ..registerFactory<LinkExistingCubit>(
+      () => LinkExistingCubit(
+        getPending: sl(),
+        link: sl(),
+        signIn: sl(),
+        discard: sl(),
+        getAttempts: sl(),
+        getConnectivity: sl(),
+        ticker: sl(),
+        now: sl<DateTime Function()>(),
       ),
     )
     ..registerFactory<ChangePasswordCubit>(

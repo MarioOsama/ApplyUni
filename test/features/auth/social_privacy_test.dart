@@ -18,14 +18,18 @@ import 'package:apply_uni_app/features/auth/data/models/social_login_response_mo
 import 'package:apply_uni_app/features/auth/data/repositories/session_writer.dart';
 import 'package:apply_uni_app/features/auth/data/repositories/sign_in_push_address.dart';
 import 'package:apply_uni_app/features/auth/data/repositories/social_auth_repository_impl.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/sign_in_attempts.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/sign_in_methods.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/complete_social_account_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/discard_social_sign_in_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_pending_social_sign_in_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/link_social_account_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/social_sign_in_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/start_social_link_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/complete_account_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/link_account_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/link_existing_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/social_sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/social_sign_in_session.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +40,7 @@ import 'package:mocktail/mocktail.dart';
 import '../../helpers/fake_http_client_adapter.dart';
 import '../../helpers/fake_push_address_source.dart';
 import '../../helpers/fake_social_auth_service.dart';
+import '../../helpers/fake_ticker.dart';
 import '../../helpers/mocks.dart';
 import 'auth_api_harness.dart';
 import 'auth_bloc_setup.dart';
@@ -839,6 +844,233 @@ void main() {
       addTearDown(c.close);
       expectClean('$c', 'cubit');
       expectClean('${c.state}', 'state');
+    });
+  });
+
+  group('US3, Link account on the real stack', () {
+    late _Recorder recorder;
+    late AppLogger logger;
+    late AuthApiHarness api;
+    late MockAuthLocalDataSource local;
+    late MockKnownSignInMethodsRepository known;
+    late MockGetConnectivityStatusUseCase connectivity;
+    late MockAuthPreferencesRepository preferences;
+    late MockGetSignInAttemptsUseCase attempts;
+    late SocialSignInSession pending;
+    late FakeSocialAuthService service;
+    late FakeTicker ticker;
+
+    setUpAll(() {
+      registerFallbackValue(const NoParams());
+      registerFallbackValue(sampleSession);
+      registerFallbackValue(KnownProvider.google);
+      registerFallbackValue(DateTime(2026));
+    });
+
+    setUp(() {
+      recorder = _Recorder();
+      logger = AppLogger(redactor: const Redactor(), output: recorder);
+      api = AuthApiHarness(logger: logger);
+      local = MockAuthLocalDataSource();
+      known = MockKnownSignInMethodsRepository();
+      connectivity = MockGetConnectivityStatusUseCase();
+      attempts = MockGetSignInAttemptsUseCase();
+      ticker = FakeTicker();
+      preferences = quietAuthPreferences();
+      when(
+        () => preferences.recordFailure(any()),
+      ).thenAnswer((_) async => SignInAttempts.none);
+      when(preferences.clearAttempts).thenAnswer((_) async {});
+      when(
+        () => attempts(any()),
+      ).thenAnswer((_) async => const Right(SignInAttempts.none));
+      pending = SocialSignInSession()
+        ..set(
+          const PendingSocialSignIn(
+            provider: SocialProvider.google,
+            idToken: _token,
+            outcome: PendingNeedsLink(_mail),
+            hints: ProviderHints(
+              firstName: _firstName,
+              lastName: _lastName,
+              email: _mail,
+            ),
+            returnTo: '/applications?name=$_firstName',
+          ),
+        );
+      service = FakeSocialAuthService();
+      when(
+        () => connectivity(any()),
+      ).thenAnswer((_) async => const Right(ConnectivityStatus.online));
+      when(() => local.saveSession(any())).thenAnswer((_) async {});
+      when(
+        () => known.add(any(), any()),
+      ).thenAnswer((_) async => const Right(unit));
+    });
+
+    tearDown(() => api.dispose());
+
+    /// The cubit the page reads, over the real use cases, repository and
+    /// remote. [existing] is Link your existing account's.
+    LinkFormCubit makeCubit({bool existing = false}) {
+      final repository = SocialAuthRepositoryImpl(
+        remote: AuthRemoteDataSource(api.client),
+        sessionWriter: SessionWriter(
+          local: local,
+          sessionExpiredNotifier: api.sessionExpired,
+          logger: logger,
+        ),
+        pushAddress: SignInPushAddress(
+          source: FakePushAddressSource()..address = _push,
+          logger: logger,
+        ),
+        knownMethods: known,
+        logger: logger,
+      );
+      final link = LinkSocialAccountUseCase(
+        repository,
+        preferences,
+        pending,
+        service,
+        now: () => DateTime.utc(2026, 12, 10),
+      );
+      final signIn = SocialSignInUseCase(
+        service,
+        repository,
+        preferences,
+        pending,
+      );
+      final discard = DiscardSocialSignInUseCase(pending, service);
+      final getPending = GetPendingSocialSignInUseCase(pending);
+      final getAttempts = attempts;
+      return existing
+          ? LinkExistingCubit(
+              getPending: getPending,
+              link: link,
+              signIn: signIn,
+              discard: discard,
+              getAttempts: getAttempts,
+              getConnectivity: connectivity,
+              ticker: ticker,
+              now: () => DateTime.utc(2026, 12, 10),
+            )
+          : LinkAccountCubit(
+              getPending: getPending,
+              link: link,
+              signIn: signIn,
+              discard: discard,
+              getAttempts: getAttempts,
+              getConnectivity: connectivity,
+              ticker: ticker,
+              now: () => DateTime.utc(2026, 12, 10),
+            );
+    }
+
+    /// Types the password (and the email on A.23) and submits, returning
+    /// the text of every state it went through.
+    Future<(LinkFormCubit, String)> submitted({bool existing = false}) async {
+      final cubit = makeCubit(existing: existing);
+      addTearDown(cubit.close);
+      await cubit.init();
+      final seen = <String>['${cubit.state}'];
+      final subscription = cubit.stream.listen((s) => seen.add('$s'));
+      if (existing) cubit.emailChanged(_mail);
+      cubit.passwordChanged(_password);
+      await cubit.submit();
+      await subscription.cancel();
+      return (cubit, seen.join('\n'));
+    }
+
+    test('linked: the social-link body, the states and the log hold no '
+        'token, password, name, email, phone or message', () async {
+      api.adapter.enqueue(_envelope(_loggedInData()));
+
+      final (cubit, states) = await submitted();
+
+      expect(cubit.state.exit, LinkExit.signedIn);
+      final sent = utf8.decode(api.adapter.requestBodies.single);
+      expect(sent, contains(_token), reason: 'the request carried the token');
+      expect(sent, contains(_password));
+      expectNoSentinel(states, reason: 'states');
+      expectNoSentinel(recorder.text, reason: 'log');
+      expect(recorder.text, contains(ApiEndpoints.authSocialLink));
+      expect(recorder.text, contains('body: <hidden>'));
+      expect(pending.peek(), isNull, reason: 'the token is dropped');
+      verify(() => local.saveSession(any())).called(1);
+    });
+
+    test('Link your existing account sends the typed email and keeps it '
+        'out of the states and the log', () async {
+      api.adapter.enqueue(_envelope(_loggedInData()));
+
+      final (cubit, states) = await submitted(existing: true);
+
+      expect(cubit.state.exit, LinkExit.signedIn);
+      expect(
+        utf8.decode(api.adapter.requestBodies.single),
+        contains(_mail.toLowerCase()),
+      );
+      expectNoSentinel(states, reason: 'states');
+      expectNoSentinel(recorder.text, reason: 'log');
+    });
+
+    for (final (label, message) in [
+      ('wrong password', 'Invalid Email or Password $_message'),
+      (
+        'linked to another account',
+        'This social account is already linked to another user. $_message',
+      ),
+      ('refused', 'Social sign-in failed. $_message'),
+      ('another message', _message),
+    ]) {
+      test('$label: the server message and the values stay out of the '
+          'states, the pending sign-in and the log', () async {
+        api.adapter.enqueue(
+          FakeResponse.json({
+            'success': false,
+            'message': message,
+            'data': null,
+          }, statusCode: 400),
+        );
+
+        final (cubit, states) = await submitted();
+
+        expect(cubit.state.exit, isNot(LinkExit.signedIn));
+        expectNoSentinel(states, reason: 'states');
+        expectNoSentinel(recorder.text, reason: 'log');
+        expectNoSentinel('${pending.peek()}', reason: 'pending sign-in');
+        expectNoSentinel('$pending', reason: 'holder');
+        expectNoSentinel('${cubit.state}', reason: 'final state');
+        verifyNever(() => local.saveSession(any()));
+      });
+    }
+
+    test('a general failure shows no server text and logs no values', () async {
+      api.adapter.enqueue(
+        FakeResponse.json({
+          'success': false,
+          'message': _message,
+          'data': null,
+        }, statusCode: 500),
+      );
+
+      final (cubit, states) = await submitted();
+
+      expect(cubit.state.error, LinkError.general);
+      expectNoSentinel(states, reason: 'states');
+      expectNoSentinel(recorder.text, reason: 'log');
+    });
+
+    test('the params, the use case and the cubits print without the '
+        'form', () {
+      const params = LinkSocialAccountParams(password: _password, email: _mail);
+      expectNoSentinel('$params', reason: 'params');
+
+      for (final c in [makeCubit(), makeCubit(existing: true)]) {
+        addTearDown(c.close);
+        expectNoSentinel('$c', reason: 'cubit');
+        expectNoSentinel('${c.state}', reason: 'state');
+      }
     });
   });
 

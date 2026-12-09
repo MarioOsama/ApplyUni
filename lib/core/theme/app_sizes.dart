@@ -45,6 +45,14 @@ abstract final class AppSizes {
   /// scale. Not a tap target.
   static double get providerPillHeight => 26.w;
 
+  /// The round tile behind each logo on Link account: 52 at the design size
+  /// (spec 009, A.19). Not a tap target.
+  static double get providerLinkTile => 52.w;
+
+  /// The ApplyUni mark inside its tile on Link account: 36 at the design
+  /// size (spec 009, A.19).
+  static double get providerLinkMark => 36.w;
+
   /// Text field min height: 52 at the design size. T size.field.
   static double get fieldHeight => 52.w;
 

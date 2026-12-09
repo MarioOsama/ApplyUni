@@ -694,7 +694,7 @@ email and password typed by the student.
 
 **Independent test**: QS4, QS5 (second half).
 
-- [ ] T039 [US3] `SocialAuthRepositoryImpl.link({idToken, password, email?})` → `social-link`
+- [X] T039 [US3] `SocialAuthRepositoryImpl.link({idToken, password, email?})` → `social-link`
   without a bearer. Map the link table (R2):
   - `signedIn(session)` (+ record);
   - `wrongPassword`, `linkedElsewhere`, `alreadyLinked` → treated as signed in when the reply
@@ -703,11 +703,23 @@ email and password typed by the student.
 
   Test: extend `social_auth_repository_impl_test.dart`.
 
-- [ ] T040 [US3] `link_social_account_usecase.dart`: the pending sign-in plus the password (and
+  *Notes* (2026-12-10): `link` sends the token, password, the typed or pending email (lower-cased)
+  and the push address, with no bearer; a 200 `LoggedIn` is saved like Sign in (`LinkSignedIn`).
+  A 400 is read by its text, case-insensitive: "invalid email or password" → `LinkWrongPassword`;
+  "social sign-in failed" → `LinkRefused`; "already linked … another" → `LinkLinkedElsewhere`
+  (PROVISIONAL (spec 009 research R2): no capture of that reply). Any other 400 stays a
+  `ServerFailure`/`ValidationFailure`, never a wrong password. A repeated link answers 200
+  `LoggedIn`, so it signs in. Device check deferred to T089.
+- [X] T040 [US3] `link_social_account_usecase.dart`: the pending sign-in plus the password (and
   the email for A.23). On success, clear the pending sign-in and `signOut()`.
   Test: `test/features/auth/domain/usecases/link_social_account_usecase_test.dart`.
 
-- [ ] T041 [US3] `link_account_cubit.dart` (A.19/A.20) and `link_existing_cubit.dart` (A.23),
+  *Notes* (2026-12-10): `LinkSocialAccountUseCase(repository, preferences, pending, service, {now})`
+  keeps the counter bookkeeping: `recordFailure` on a wrong password, `clearAttempts` on success.
+  The typed email wins; otherwise the pending `PendingNeedsLink` email is sent when it differs from
+  the provider's own (or the provider shared none). With no `PendingNeedsLink` it sends nothing
+  (`Failure.unknown`). On success: leave guest mode, clear the pending sign-in, `signOut()`.
+- [X] T041 [US3] `link_account_cubit.dart` (A.19/A.20) and `link_existing_cubit.dart` (A.23),
   with `RequiredPasswordInput` (+ `EmailInput` for A.23).
   - A wrong password clears the password and keeps the email. **5 failures / 30 s through the
     sign-in counter** (`SignInAttempts` keys, plan Storage), with `Ticker` for the countdown.
@@ -718,21 +730,43 @@ email and password typed by the student.
   Tests: `test/features/auth/presentation/bloc/link_account_cubit_test.dart` and
   `link_existing_cubit_test.dart`.
 
-- [ ] T042 [US3] `link_account_page.dart` (A.19/A.20: both logos, the email locked) and
+  *Notes* (2026-12-10): one abstract `LinkFormCubit` (`link_form_cubit.dart`) over one freezed
+  `LinkAccountState` (with `LinkField`, `LinkError`, `LinkExit` and `emailLocked`); `LinkAccountCubit`
+  and `LinkExistingCubit` only set what they start with. The countdown uses `Ticker` as
+  `ChangePasswordCubit` does, reading the clock each tick. An expired token shows "Continue with X"
+  (as Complete your account); the provider's answer then signs in, opens Complete your account, or
+  (another account's email) swaps the email and clears the password. Forgot password discards the
+  pending sign-in and leaves with the email. Test helper: `test/features/auth/link_account_test_setup.dart`
+  (`FakeLinkAccount`). Device check deferred to T089.
+- [X] T042 [US3] `link_account_page.dart` (A.19/A.20: both logos, the email locked) and
   `link_existing_page.dart` (A.23, from T004's frame), on their in-flow routes (UR). "Link it
   instead" from A.17 opens A.23.
   Tests: `test/features/auth/presentation/pages/link_account_page_test.dart` and
   `link_existing_page_test.dart` (PTS; the wait countdown; offline). Extend
   `social_flow_routes_test.dart`.
 
-- [ ] T043 [US3] Own-account password reset (004) forgets the providers for that account (R4,
+  *Notes* (2026-12-10): `LinkFormView` (shared body), `LinkAccountPage`, `LinkExistingPage`,
+  `LinkSubmit`, and `AppProviderLinkLogos` in `core/widgets/` (new `link2` icon, tokens
+  `providerLinkTile/Mark/Logo/Icon`). The routes redirect to `/sign-in` without a `PendingNeedsLink`.
+  `RecoveryEmailHandoff` is now created once in `app_router.dart` and shared by the sign-in routes
+  and these. Route tests also check that a guest's `?from=/saved` survives a link
+  (`social_link_landing_test.dart`): it does, the global guard runs first. Device check deferred to T089.
+- [X] T043 [US3] Own-account password reset (004) forgets the providers for that account (R4,
   spec edge case): call `KnownSignInMethodsRepository.forgetAll` on `PasswordResetAndSignedIn`
   for the signed-in account.
   Test: extend `test/features/auth/data/repositories/auth_repository_recovery_test.dart`.
 
-- [ ] T044 [US3] Add US3's privacy cases (the social-link body hidden) and goldens for A.19, A.20
+  *Notes* (2026-12-10): `AuthRepositoryImpl` takes an optional `knownMethods`
+  (`KnownSignInMethodsRepository`); `_resetPassword` calls `forgetAll(session.userId)` after the
+  sign-in saved, ignoring a failed write. `PasswordResetButSignInFailed` has no user id, so nothing is
+  forgotten there (decision P5-9).
+- [X] T044 [US3] Add US3's privacy cases (the social-link body hidden) and goldens for A.19, A.20
   and A.23.
 
+  *Notes* (2026-12-10): privacy cases in `social_privacy_test.dart` ("US3, Link account on the real
+  stack": token, password and email out of states and log, body `<hidden>`, params and cubits).
+  Goldens in `test/goldens/auth_social/link_account_golden_test.dart`: `a19_link_account`,
+  `a20_link_wrong_password`, `a23_link_existing_account`, EN/AR × 402×874 @1.0 and 360×640 @1.3.
 **Checkpoint**: linking works (fakes; QS4/QS5 after T011).
 
 ---

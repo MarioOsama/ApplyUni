@@ -690,16 +690,220 @@ void main() {
     });
   });
 
-  group('not built yet', () {
-    test('link and connect answer unknown until their tasks', () async {
-      expect(
-        await repository.link(
-          provider: SocialProvider.google,
-          idToken: _idToken,
-          password: 'x',
-        ),
-        const Left<Failure, LinkOutcome>(Failure.unknown()),
+  group('link', () {
+    Map<String, Object?> linkBody() {
+      final index = api.adapter.requests.indexWhere(
+        (r) => r.path == ApiEndpoints.authSocialLink,
       );
+      expect(index, isNot(-1), reason: 'no social-link was sent');
+      return jsonDecode(utf8.decode(api.adapter.requestBodies[index]))
+          as Map<String, Object?>;
+    }
+
+    Future<Either<Failure, LinkOutcome>> link({
+      SocialProvider provider = SocialProvider.google,
+      String? email,
+    }) => repository.link(
+      provider: provider,
+      idToken: _idToken,
+      password: ' pass word ',
+      email: email,
+    );
+
+    test('linked: the session is saved with hasPassword true, the provider '
+        'joins the record, and the address is marked after the 200', () async {
+      reply('social_link_logged_in_200');
+
+      final result = await link();
+
+      final outcome = result.getRight().toNullable();
+      expect(outcome, isA<LinkSignedIn>());
+      final session = (outcome! as LinkSignedIn).session;
+      expect(session.student.hasPassword, isTrue);
+      verify(() => local.saveSession(session)).called(1);
+      verify(() => known.add(session.userId, KnownProvider.google)).called(1);
+      expect(order, ['save', 'record']);
+      expect(source.events, ['address', 'mark']);
+    });
+
+    test('Apple is recorded as Apple', () async {
+      reply('social_link_logged_in_200');
+
+      await link(provider: SocialProvider.apple);
+
+      verify(() => known.add(any(), KnownProvider.apple)).called(1);
+    });
+
+    test('linking again answers 200 LoggedIn and signs in like a first '
+        'link (captured)', () async {
+      reply('social_link_already_linked_200');
+
+      final result = await link();
+
+      expect(result.getRight().toNullable(), isA<LinkSignedIn>());
+    });
+
+    test('the body: the token, the password as typed and the address; no '
+        'email unless given', () async {
+      reply('social_link_logged_in_200');
+
+      await link();
+
+      expect(linkBody(), {
+        'idToken': _idToken,
+        'password': ' pass word ',
+        'deviceToken': fakePushAddress,
+      });
+    });
+
+    test('a typed email is sent trimmed and lower-cased', () async {
+      reply('social_link_logged_in_200');
+
+      await link(email: ' Layla@Example.COM ');
+
+      expect(linkBody()['email'], 'layla@example.com');
+    });
+
+    test('no bearer is sent: nobody is signed in', () async {
+      reply('social_link_logged_in_200');
+
+      await link();
+
+      final request = api.adapter.requests.single;
+      expect(request.headers.containsKey('Authorization'), isFalse);
+    });
+
+    test('no address: the key is left out and nothing is marked', () async {
+      source.address = null;
+      reply('social_link_logged_in_200');
+
+      await link();
+
+      expect(linkBody().containsKey('deviceToken'), isFalse);
+      expect(source.events, ['address']);
+    });
+
+    test('wrong password: wrongPassword, nothing saved, marked or '
+        'recorded', () async {
+      reply('social_link_wrong_password_400');
+
+      final result = await link();
+
+      expect(result.getRight().toNullable(), isA<LinkWrongPassword>());
+      verifyNever(() => local.saveSession(any()));
+      verifyNever(() => known.add(any(), any()));
+      expect(source.events, ['address']);
+    });
+
+    test('an email no account has answers like a wrong password '
+        '(captured)', () async {
+      reply('social_link_other_email_400');
+
+      final result = await link(email: 'nobody@example.com');
+
+      expect(result.getRight().toNullable(), isA<LinkWrongPassword>());
+    });
+
+    test('token refused: refused (captured)', () async {
+      reply('social_link_invalid_token_400');
+
+      final result = await link();
+
+      expect(result.getRight().toNullable(), isA<LinkRefused>());
+      verifyNever(() => local.saveSession(any()));
+    });
+
+    // PROVISIONAL (spec 009 R2): the text is the backend guide's, with no
+    // capture, since it needs a third account.
+    test(
+      'linked to another user: linkedElsewhere (PROVISIONAL text)',
+      () async {
+        replyJson({
+          'success': false,
+          'message': 'This social account is already linked to another user.',
+          'data': null,
+        }, statusCode: 400);
+
+        final result = await link();
+
+        expect(result.getRight().toNullable(), isA<LinkLinkedElsewhere>());
+        verifyNever(() => local.saveSession(any()));
+        verifyNever(() => known.add(any(), any()));
+      },
+    );
+
+    test('field errors stay a validation failure, not a wrong password '
+        '(captured)', () async {
+      reply('social_link_validation_400');
+
+      final result = await link();
+
+      final failure = result.getLeft().toNullable();
+      expect(failure, isA<ValidationFailure>());
+      expect(
+        (failure! as ValidationFailure).messagesFor('password'),
+        isNotEmpty,
+      );
+    });
+
+    test('another 400 message stays a server failure', () async {
+      replyJson({
+        'success': false,
+        'message': 'Something else',
+        'data': null,
+      }, statusCode: 400);
+
+      final result = await link();
+
+      expect(result.getLeft().toNullable(), isA<ServerFailure>());
+    });
+
+    test('a 200 that is not a sign-in is refused and logged without its '
+        'body', () async {
+      reply('social_login_registration_required_200');
+
+      final result = await link();
+
+      expect(result.getRight().toNullable(), isA<LinkRefused>());
+      verifyNever(() => local.saveSession(any()));
+      expect(logged, ['A link reply held no sign-in']);
+      expectNothingSecretLogged();
+    });
+
+    test(
+      'a 500, a lost connection and a timeout are the core failures',
+      () async {
+        api.adapter.enqueue(const FakeResponse(statusCode: 500));
+        expect((await link()).getLeft().toNullable(), isA<ServerFailure>());
+        api.adapter.enqueue(
+          const FakeResponse(throwType: DioExceptionType.connectionError),
+        );
+        expect((await link()).getLeft().toNullable(), const Failure.network());
+        api.adapter.enqueue(
+          const FakeResponse(throwType: DioExceptionType.receiveTimeout),
+        );
+        expect((await link()).getLeft().toNullable(), const Failure.timeout());
+      },
+    );
+
+    test('a session that cannot be saved is a cache failure; only types '
+        'are logged', () async {
+      when(() => local.saveSession(any())).thenThrow(const CacheException());
+      reply('social_link_logged_in_200');
+
+      final result = await link();
+
+      expect(result.getLeft().toNullable(), const Failure.cache());
+      expect(logged, contains('Link failed: CacheException'));
+      expectNothingSecretLogged();
+      for (final line in logged) {
+        expect(line, isNot(contains('pass word')));
+      }
+    });
+  });
+
+  group('not built yet', () {
+    test('connect answers unknown until its task', () async {
       expect(
         await repository.connect(
           provider: SocialProvider.google,

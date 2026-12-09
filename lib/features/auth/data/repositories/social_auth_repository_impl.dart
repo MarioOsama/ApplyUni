@@ -6,6 +6,7 @@ import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:apply_uni_app/features/auth/data/models/create_account_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/login_response_model.dart';
+import 'package:apply_uni_app/features/auth/data/models/social_link_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/social_login_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/social_login_response_model.dart';
 import 'package:apply_uni_app/features/auth/data/repositories/session_writer.dart';
@@ -216,14 +217,69 @@ class SocialAuthRepositoryImpl implements SocialAuthRepository {
     return session;
   }
 
-  // TODO(T039): link a provider to a password account.
+  /// Links [provider] to the password account of the sign-in with
+  /// `Auth/social-link`, no bearer (spec 009 R2, `social/social_link_*`).
+  ///
+  /// A 200 `LoggedIn` signs the student in, also when the provider was linked
+  /// already (G7, captured). 400 replies are told apart by their message,
+  /// which is read and never shown. They are not all "wrong password", as at
+  /// sign-in: the field errors of `social_link_validation_400.json` stay a
+  /// `ValidationFailure`.
+  ///
+  /// - "Invalid Email or Password" (captured, also when [email] has no
+  ///   account): [LinkWrongPassword];
+  /// - "Social sign-in failed. Please try again." (captured): [LinkRefused];
+  /// - "… already linked to another user" is PROVISIONAL (spec 009 R2: no
+  ///   third account to capture it with): [LinkLinkedElsewhere].
+  ///
+  /// The "client accounts only" refusal has no outcome of its own here: the
+  /// student typed the account's own email, so it falls through to a
+  /// `ServerFailure`, which the screen words as a general error.
   @override
   Future<Either<Failure, LinkOutcome>> link({
     required SocialProvider provider,
     required String idToken,
     required String password,
     String? email,
-  }) async => const Left(Failure.unknown());
+  }) async {
+    try {
+      final address = await _pushAddress.forSignIn();
+      final reply = await _remote.socialLink(
+        SocialLinkRequestModel(
+          idToken: idToken,
+          password: password,
+          email: email?.trim().toLowerCase(),
+          deviceToken: address,
+        ),
+      );
+      final login = reply.login;
+      if (reply.status != SocialLoginStatus.loggedIn || login == null) {
+        // The link may have happened, but the reply isn't the sign-in the
+        // contract promises: signing in again is the student's to ask for.
+        _logger.warning('A link reply held no sign-in');
+        return const Right(LinkRefused());
+      }
+      return Right(
+        LinkSignedIn(await _saveSignIn(login, provider, sentAddress: address)),
+      );
+    } on ServerException catch (e) {
+      final text = e.message?.toLowerCase() ?? '';
+      if (e.statusCode == 400) {
+        if (text.contains('invalid email or password')) {
+          return const Right(LinkWrongPassword());
+        }
+        if (text.contains('social sign-in failed')) {
+          return const Right(LinkRefused());
+        }
+        if (text.contains('already linked') && text.contains('another')) {
+          return const Right(LinkLinkedElsewhere());
+        }
+      }
+      return Left(mapExceptionToFailure(e));
+    } on Object catch (e) {
+      return Left(_failureOf(e, 'Link failed'));
+    }
+  }
 
   // TODO(T065): connect a provider to the signed-in account.
   @override

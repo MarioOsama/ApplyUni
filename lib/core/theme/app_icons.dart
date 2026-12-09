@@ -272,6 +272,10 @@ abstract final class AppIcons {
   /// (spec 008).
   static const IconData fileUp = IconData(0xe32a, fontFamily: _family);
 
+  /// Lucide `link-2` (U+E108): between the two logos of Link account (spec
+  /// 009, A.19).
+  static const IconData link2 = IconData(0xe108, fontFamily: _family);
+
   /// Every icon above, in data-model §6 order, for the gallery's icon grid.
   ///
   /// A `const` list, so the gallery never builds an [IconData] at runtime.
@@ -353,6 +357,7 @@ abstract final class AppIcons {
     bellOff,
     bellRing,
     fileUp,
+    link2,
   ];
 
   /// The Lucide name of each entry in [all], at the same index.
@@ -434,5 +439,6 @@ abstract final class AppIcons {
     'bell-off',
     'bell-ring',
     'file-up',
+    'link-2',
   ];
 }
