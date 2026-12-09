@@ -20,6 +20,7 @@ is a release blocker (plan, PROVISIONAL table).
 | Status at the end | 009 ends 🟡 with what it waits on, not ✅ (Definition of done needs iOS, Apple and prod) |
 | Provider code | `lib/core/auth/` (contract + Firebase implementation); §4 gains it in v1.18 |
 | Reach us values | A committed `core/config/app_contacts.dart`, like 003's `AppLinks` (public numbers, same in both flavors) |
+| Captures, Phase 2 (2026-12-08) | **G1–G10 approved as one list** (no per-write OK), within the budget, and everything created is deleted at the end. The Google account is **a spare Gmail that Maro adds to the emulator himself**; Claude only picks it in the chooser and removes it from the emulator afterwards. The Kotlin Gradle plugin at 2.3.21 is approved. Maro asked Claude to turn Google on in the console itself: that isn't possible without a browser (the IAP OAuth admin API is disabled and deprecated; Firebase creates the clients only from the console) |
 
 ## R1. Captured replies (2026-12-08)
 
@@ -68,7 +69,65 @@ Google isn't enabled in `abeer-applyuni-dev`. Its Firebase config has no OAuth c
 Identity Toolkit API refuses to enable Google without a web OAuth client ("client_id cannot be
 empty"), which Firebase creates only when Google is turned on in the console. The debug SHA-1 and
 SHA-256 were added to the dev Android app on 2026-12-08 (Firebase CLI, within Maro's dev-only OK).
-**Maro turns Google on in the console** (R24), then Claude downloads the new dev config files.
+Done on 2026-12-08: Claude turned Google on in the dev console (Maro's request, through Claude in
+Chrome) and set "Create multiple accounts for each identity provider"; the new dev config files
+(an Android client with the debug SHA-1, and a web client) are in the repo.
+
+**2026-12-09, first real token (blocked)**: the dev-only action signed in with the emulator's Gmail
+(Maro agreed to Google's consent screen), and the Firebase ID token was valid: RS256, `aud` and
+`iss` = `abeer-applyuni-dev`, provider `google.com`, 30 s old. Google sign-in on Android works
+without a `serverClientId` (R6, checked on the device). G1 (`social-login`) with it got **400
+"Social sign-in failed. Please try again."**, the same reply as a made-up token. So the dev server
+doesn't accept tokens from `abeer-applyuni-dev`: it most likely checks them against another Firebase
+project. Stopped there, per plan; the token was shredded. Budget used: provider sign-ins 1/8. Maro
+approved the plan for the rest (G1 → G4 → G2 → G3 → G10 → G9, then S2 → G5–G8 → delete S2; deletions
+raised to 4; G7's "linked to another user" stays PROVISIONAL) on 2026-12-09.
+Retried at Maro's request at 15:30:46 UTC the same day with a new token (same claims, 19 s old):
+same 400 and same message. Token shredded; provider sign-ins 2/8. Retried again at 16:19:03 UTC: same
+400; provider sign-ins 3/8. Again at 16:50:40 UTC: same 400; provider sign-ins 4/8.
+Again at 17:53:28 UTC, while the backend team was testing: same 400; provider sign-ins 5/8.
+Again at 18:31:54 UTC with the same token (still valid): same 400.
+
+**Cause, found with the backend team (2026-12-09)**: the server was right. Our capture tool cut the
+token. T010's action wrote it as one log line, and Android's logcat cuts a Flutter line at about
+1 KB, so every token read back was 996 characters with a truncated signature (the header and claims
+were whole, which is why they looked valid). The real token is 1,046–1,174 characters. Fixed: the
+action now writes numbered pieces of at most 400 characters (`DevTokenLog.writeToken`), and the
+capture script joins them, checks the length and verifies the RS256 signature against Google's
+public keys before anything is sent.
+
+**Second finding: the token had no `email` claim.** With "Create multiple accounts for each identity
+provider" (R8), Firebase leaves the email out of a federated user's ID token, so G1 answered
+`RegistrationRequired` with `email: null`. Maro chose to switch dev to **"Link accounts that use the
+same email"**; Claude changed it in the console and deleted the one dev Firebase user so it was
+recreated with the email (2026-12-09). The next token carried `email` and `email_verified: true`.
+R8 is revised accordingly. Provider sign-ins raised to 12 (Maro); 7 used.
+
+### Captured with a real Google token (2026-12-09, 19:17–19:19 UTC)
+
+Maro approved the plan (G4 used throwaway #31's phone, his choice; nothing on #31 changed). Raw
+replies are in `~/Projects/apply_uni/api-captures/2026-12-09/raw/`; masked fixtures in
+`test/fixtures/api/{social,account,auth}/` (their READMEs list each file).
+
+| # | Request | Reply | Notes |
+| --- | --- | --- | --- |
+| G1 | `social-login`, new Google user | 200 `{status:"RegistrationRequired", provider:"google.com", login:null, email, firstName, lastName}` | nothing created; `email` is the token's |
+| G4 | `create` + `idToken` + a used phone | 400 "User with this phone number already exists." | as R2 |
+| G2 | `create` + `idToken` (no password) | 200 `{status:"LoggedIn", provider, login:{token, expiration, user, hasPassword:false}, email:null, firstName:null, lastName:null}` | account A |
+| G3 | `social-login`, returning | 200 `LoggedIn`, same shape | |
+| G10 | `logout` with A's session, body `""` | **200** `{success:true, message:"Logout successfully", data:true}` | no longer 302 (008's fixtures); the app doesn't wait for it, so nothing breaks |
+| G9 | `remove-account {idToken}` with A's session (token 60 s old) | 200 "Account removed successfully", `data:true` | then `social-login` → `RegistrationRequired`: the link goes with the account |
+| S2 | password `create` with the same Gmail address | 200 `{id, userName, email}` | |
+| G5 | `social-login` | 200 `{status:"LinkRequired", provider, login:null, email, firstName, lastName}` | |
+| G6 | `social-link` wrong / right password | 400 "Invalid Email or Password" / 200 `LoggedIn` with `hasPassword:true` | |
+| G7 | `social-link` again (already linked to S2) | **200 `LoggedIn`** | no error: FR-043's "already linked" is just a sign-in |
+| G8 | `social-link` with another `email` (no account has it) | 400 "Invalid Email or Password" | the server signs in with that email and password; no "must match" message |
+| — | `social-login` after linking | 200 `LoggedIn` (`hasPassword:true`) | |
+| S2 deleted | `remove-account {password}` | 200 "Account removed successfully" | then `social-login` → `RegistrationRequired` |
+
+Still PROVISIONAL: "linked to another user" (G7's other half), "already registered", "students
+only", and every Apple reply. Budget used: provider sign-ins 7/12, creations with a provider 1,
+links 3, deletions 4/4, password throwaways 2/2. Left on dev: nothing from these captures.
 
 The first implement task (tasks.md, "capture fixtures") then runs these. Each needs Maro's OK
 before it is sent:
@@ -99,14 +158,16 @@ for password sign-in:
 
 | Reply | Outcome |
 | --- | --- |
-| 200, `status` "LoggedIn" with `login` | `signedIn(session)` |
-| 200, "RegistrationRequired" (+ `email`, `firstName`, `lastName`) | `needsAccount(hints)` |
-| 200, "LinkRequired" (+ `email`) | `needsLink(email)` |
+| 200, `status` "LoggedIn" with `login` (captured) | `signedIn(session)` |
+| 200, "RegistrationRequired" (+ `email`, `firstName`, `lastName`) (captured) | `needsAccount(hints)` |
+| 200, "LinkRequired" (+ `email`, `firstName`, `lastName`) (captured) | `needsLink(email)` |
 | 400 "Social sign-in failed. Please try again." (captured) | `refused` |
 | 400 "… only available for client accounts." | `studentsOnly` |
 
 `status` is matched case-insensitively. An unknown status maps to `refused` and is logged at
-warning level, without the body. The shapes are **PROVISIONAL** until G1–G3.
+warning level, without the body. The three status texts and shapes were captured on 2026-12-09 (R1):
+every reply has `status`, `provider`, `login`, `email`, `firstName` and `lastName`, with `login` or
+the three hints `null`.
 
 Create and link refusals are told apart by their message, the one place where server text is
 read. 003 already does this for "already exists". The checks are case-insensitive substrings, and
@@ -114,15 +175,20 @@ the text is never shown:
 
 | Message (backend guide; captured ones marked) | Outcome |
 | --- | --- |
-| "User with this phone number already exists." | `phoneTaken` (FR-013) |
+| "User with this phone number already exists." (captured for `create` + `idToken`) | `phoneTaken` (FR-013) |
 | "User with this email already exists." | `emailTaken` → Link account |
-| "Invalid Email or Password" (captured for `login`) | `wrongPassword` (FR-020) |
+| "Invalid Email or Password" (captured for `login` and `social-link`, also when A.23's `email` has no account) | `wrongPassword` (FR-020) |
 | "This social account is already linked to another user." | `linkedElsewhere` (FR-023, FR-041) |
 | "This social account is already registered." | → run `social-login` again (`alreadyRegistered`) |
-| "Email must match your social account." | `general` (the app never edits that email) |
+| "Email must match your social account." (not seen: G8 with an unknown email got "Invalid Email or Password") | `general` (the app never edits that email) |
 | anything else, 5xx, timeout | `general` / the core `Failure`s |
 
 Field errors stay `ValidationFailure`, mapped with 003's `messagesFor`.
+
+**Linking twice (G7, captured)**: `social-link` for a provider already linked to the same account
+answers 200 `LoggedIn`, like a first link, so the sign-in variants map it to `signedIn`. FR-043's
+`alreadyLinked` stays only for Connect (ST.5, with a session), which is not captured; if Connect also
+answers `LoggedIn`, the app treats it as connected.
 
 **Rationale**: the outcomes are normal branches, not errors, and the core `Failure` stays generic.
 
@@ -219,9 +285,9 @@ Google (`signOut`, not `disconnect`).
 - Android needs the project's web OAuth client id (`serverClientId`) to get an ID token.
 - The Google services Gradle plugin generates the `default_web_client_id` resource from
   `google-services.json`.
-- The first implement task verifies whether `google_sign_in_android` 7.2 reads it by itself. If
-  not, it is read from the native resource through the existing settings channel. It is **never**
-  hard-coded.
+- `google_sign_in_android` 7.2.11 reads it by itself (`getGoogleServicesJsonServerClientId`, used
+  when `initialize` gets no `serverClientId`), so the app passes none (checked in the plugin's code
+  during Phase 2; the device check is T011). It is **never** hard-coded.
 - iOS reads `CLIENT_ID` from each flavor's `GoogleService-Info.plist`. The URL scheme
   (`REVERSED_CLIENT_ID`) goes in `Info.plist` through a per-configuration build setting, so dev and
   prod each get their own.
@@ -272,16 +338,26 @@ account.
 
 ## R8. Same email with Google and Apple in Firebase
 
-**Decision**: map `account-exists-with-different-credential` to an outcome that names the method
-used before, when this phone knows it (spec edge case). **Recommend to Maro**: set both projects'
-"User account linking" to "Create multiple accounts for each identity provider" (R24). Then Firebase
-never refuses, and the backend's own linking (`social-link`) decides.
+**Decision (revised 2026-12-09, Maro)**: both projects use "User account linking" → **"Link
+accounts that use the same email"** (one Firebase account per email). Dev was switched on
+2026-12-09; prod is Maro's console step (R24). The app keeps mapping
+`account-exists-with-different-credential` to an outcome that names the method used before, when this
+phone knows it (spec edge case).
 
-**Rationale**: the backend links by its own rules. Firebase's one-account-per-email rule only adds a
-dead end.
+**Rationale**: with "Create multiple accounts for each identity provider" (the first decision),
+Firebase leaves `email` out of a Google or Apple user's ID token. The backend reads the email from
+the token: G1 answered `RegistrationRequired` with `email: null`, and it could neither fill the
+create form nor find the password account to link (R1, 2026-12-09). With one account per email the
+token carries `email` and `email_verified`.
 
-**Alternatives**: linking the two Firebase users on the phone (`linkWithCredential`, more flows for
-no gain).
+**Trade-off**: a student who used Google and later tries Apple with the same (non-relay) email gets
+Firebase's `account-exists-with-different-credential` on the phone, before the backend is asked.
+The app shows the "use the method you used before" message. Apple's private relay addresses never
+collide.
+
+**Alternatives**: keeping multiple accounts per provider and sending the email in the request body
+(the backend can't trust an email that isn't in the signed token); linking the two Firebase users on
+the phone (`linkWithCredential`, more flows for no gain).
 
 ## R9. Push address on every sign-in variant
 
@@ -437,8 +513,11 @@ fire-and-forget, and an error is logged (no PII). R4's record is kept.
 token": a Google button (and an Apple one on iOS).
 
 - It runs `SocialAuthService` and logs the token **once at debug level**, as
-  `DEV_FIREBASE_ID_TOKEN <token>`. That line has no `token=` key, so `Redactor` lets it through in
-  the dev flavor. Prod never compiles the action.
+  `DEV_FIREBASE_ID_TOKEN <token>`. Prod never compiles the action.
+- The line does **not** go through `AppLogger`: its `Redactor` masks anything JWT-shaped, and an ID
+  token is a JWT (found in Phase 2). A dev-only writer, `lib/app/dev/dev_token_log.dart`, writes that
+  one line unredacted, at debug level, in debug builds only (`DevelopmentFilter`). Maro chose this on
+  2026-12-09 ("Dev-only raw line"); the Redactor and `AppLogger` are unchanged.
 - Then it signs out of Firebase and Google.
 - Claude's capture script runs `adb logcat -d` through a filter into a mode-600 file outside the
   repo. It never prints the token, and shreds the file after the run.
@@ -489,12 +568,13 @@ v1.12). The account-deletion README is corrected (re-verification goes with the 
 
 ## R24. Firebase and Apple console steps (Maro)
 
-**Dev (`abeer-applyuni-dev`), now**:
+**Dev (`abeer-applyuni-dev`), now** (done 2026-12-08, by Claude at Maro's request):
 
 1. Authentication → Sign-in method → **Google** → Enable. Pick the project support email and save.
    This creates the web OAuth client.
-2. (Recommended, R8) Authentication → Settings → User account linking → "Create multiple accounts
-   for each identity provider".
+2. (R8, revised 2026-12-09) Authentication → Settings → User account linking → **"Link accounts
+   that use the same email"** (the default). Not "Create multiple accounts …": that drops `email`
+   from the ID token. Dev was switched on 2026-12-09.
 3. Tell Claude. Claude downloads the new dev `google-services.json` and `GoogleService-Info.plist`
    with the Firebase CLI and commits them. The SHA-1/SHA-256 are already added.
 

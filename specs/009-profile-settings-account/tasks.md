@@ -212,7 +212,7 @@ A task is checked off only when all of these hold. They are not repeated per tas
 
 ### Provider sign-in contract and the dev token action
 
-- [ ] T006 Create the contract `lib/core/auth/social_auth_service.dart` (SAS):
+- [X] T006 Create the contract `lib/core/auth/social_auth_service.dart` (SAS):
   - `SocialProvider { google, apple }`, with `id` `google.com` / `apple.com`;
   - `ProviderHints(firstName?, lastName?, email?)`, with a `toString` that hides the values;
   - the sealed `SocialSignInResult`: `SocialSignedIn(provider, idToken, hints,
@@ -225,7 +225,7 @@ A task is checked off only when all of these hold. They are not repeated per tas
   Test: `test/core/auth/social_auth_service_test.dart` checks the `toString`s hide the token and
   hints, and the provider ids.
 
-- [ ] T007 Implement `lib/core/auth/firebase_social_auth_service.dart` (R6, R7, R8, SAS rules).
+- [X] T007 Implement `lib/core/auth/firebase_social_auth_service.dart` (R6, R7, R8, SAS rules).
   - **Google**:
     1. `GoogleSignIn.instance.initialize(serverClientId: …)` once per run, with
        `serverClientId` from the flavor's config. First verify whether `google_sign_in_android`
@@ -254,16 +254,19 @@ A task is checked off only when all of these hold. They are not repeated per tas
     - the name split;
     - `signOut` / `revokeApple` swallow errors;
     - no `e.message` reaches the logger (a capturing `AppLogger` fake).
+  Done 2026-12-08: `google_sign_in_android` 7.2.11 reads the web client id from
+  `google-services.json` by itself, so `initialize` gets no `serverClientId` (R6); plugin errors are
+  reduced to their code; the device check is T011.
 
-- [ ] T008 Register `SocialAuthService` as a lazy singleton in `lib/app/di/auth_dependencies.dart`.
+- [X] T008 Register `SocialAuthService` as a lazy singleton in `lib/app/di/auth_dependencies.dart`.
   Firebase is already initialized in `app/bootstrap.dart` (008).
   Test: new `test/app/di/auth_dependencies_test.dart` (as `notifications_dependencies_test.dart`) resolves it.
 
-- [ ] T009 [P] Add `test/helpers/fake_social_auth_service.dart`, a scriptable fake that queues
+- [X] T009 [P] Add `test/helpers/fake_social_auth_service.dart`, a scriptable fake that queues
   results per call, records `signOut` and `revokeApple` calls with their order, and exposes
   `available`. Self-test in `test/helpers/fake_social_auth_service_test.dart`.
 
-- [ ] T010 Add the dev-only "Firebase sign-in token" action (R20):
+- [X] T010 Add the dev-only "Firebase sign-in token" action (R20):
   - `lib/app/dev/firebase_token_page.dart`: a Google button, plus an Apple button when
     `available` has it.
   - A row in `lib/app/dev/dev_tools_page.dart`, the route in `lib/app/dev/dev_routes_factory.dart`
@@ -277,10 +280,13 @@ A task is checked off only when all of these hold. They are not repeated per tas
     line, then `signOut`).
   - Add a check that `lib/main_prod.dart`'s import graph doesn't reach `firebase_token_page.dart`
     to the existing dev-import test in `test/app/dev/`.
+  Done 2026-12-09: the line goes through the dev-only `lib/app/dev/dev_token_log.dart`, not
+  `AppLogger`, whose Redactor masks JWTs (R20, Maro's "Dev-only raw line"). The import-graph check is
+  the new `test/app/dev/dev_import_graph_test.dart` (no dev-import test existed before).
 
 ### Captures (Claude, first, before any DTO)
 
-- [ ] T011 **Capture G1–G10 on the dev server** (R1's "still to capture" table). It needs **Maro's
+- [X] T011 **Capture G1–G10 on the dev server** (R1's "still to capture" table). It needs **Maro's
   console step (R24) and T002/T003's new dev config first**, plus **his OK before each write**:
   tell him exactly what each request creates, links or deletes.
   - **Accounts**: a new Gmail account created on the emulator, and one password throwaway S2 with
@@ -300,10 +306,23 @@ A task is checked off only when all of these hold. They are not repeated per tas
     first).
   - **If Maro's console step isn't done when Phase 2 starts**: build T012–T014 from the backend
     guide with `PROVISIONAL (spec 009 R2)` marks, and keep this task open as a release blocker.
+  Blocked 2026-12-09: the dev server refuses a valid `abeer-applyuni-dev` Google token with 400
+  "Social sign-in failed" (research R1). Maro chose to wait for the backend before T012–T014 and
+  T026; he sends the backend team the request and reply.
+  Done 2026-12-09 (19:17–19:19 UTC). The 400s came from our side: logcat cut T010's one-line token
+  at ~1 KB, so the signature was incomplete. T010 now logs numbered pieces, and the script verifies
+  the signature before sending. A second fix: dev's account linking was switched to "one account
+  per email" (Maro), because "multiple accounts per provider" left `email` out of the token (R8
+  revised). Captured G1–G10 except G7's "linked to another user"; G4 used #31's phone (Maro's
+  choice, nothing on #31 changed); G10 lives in `auth/` with 008's sign-out fixtures. A and S2 were
+  deleted. Replies differing from the plan: a repeated link answers `LoggedIn` (G7); A.23's other
+  email answers "Invalid Email or Password" (G8); sign-out answers 200, not 302 (G10). R1, R2,
+  data-model and the API contract are updated. Budget: provider sign-ins 7/12 (raised by Maro),
+  deletions 4/4.
 
 ### DTOs and remote data source
 
-- [ ] T012 [P] Add the request DTOs in `features/auth/data/models/` (DM "Requests"):
+- [X] T012 [P] Add the request DTOs in `features/auth/data/models/` (DM "Requests"):
   - `social_login_request_model.dart` `{idToken, deviceToken?}`;
   - `social_link_request_model.dart` `{idToken, password, email?, deviceToken?}`;
   - `remove_account_request_model.dart` (`password` **or** `idToken`, exactly one key: two
@@ -315,20 +334,24 @@ A task is checked off only when all of these hold. They are not repeated per tas
   Test: `test/features/auth/data/models/social_requests_model_test.dart` checks the JSON keys,
   that nulls are left out, and the asserts.
 
-- [ ] T013 [P] Add the reply DTOs:
+- [X] T013 [P] Add the reply DTOs:
   - `features/auth/data/models/login_response_model.dart` gains `hasPassword` (bool, missing →
     `true`, R3);
   - new `features/auth/data/models/social_login_response_model.dart`
     `{status, provider, email?, firstName?, lastName?, login?}`. `status` is matched
-    case-insensitively; an unknown one maps to `refused` (R2). It is `PROVISIONAL (spec 009 R2)`
-    until T011.
+    case-insensitively; an unknown one maps to `refused` (R2). Written from T011's captures, so
+    not PROVISIONAL.
 
   Test: `test/features/auth/data/models/social_login_response_model_test.dart` parses every
-  `test/fixtures/api/social/*.json` and `auth/login_has_password_200.json`. It also covers the
-  provisional bodies (in `test/fixtures/api/social/provisional/` until T011 replaces them), an
-  unknown status, and a missing `hasPassword`.
+  `test/fixtures/api/social/*.json` and `auth/login_has_password_200.json`. It also covers an
+  unknown status and a missing `hasPassword`.
+  *Notes* (2026-12-09): built after T011, from the captured replies; no provisional folder. The
+  model is hand-written (freezed refuses its custom `fromJson`), like `acknowledged_model.dart`.
+  `SocialLoginStatus` is `loggedIn | registrationRequired | linkRequired | unknown`; a `LoggedIn`
+  without `login` reads as `unknown`, which the repository (T028) maps to `refused`. `hasPassword`
+  was already in the login reply (T015).
 
-- [ ] T014 Extend `features/auth/data/datasources/auth_remote_data_source.dart`, adding the
+- [X] T014 Extend `features/auth/data/datasources/auth_remote_data_source.dart`, adding the
   constants to `core/network/api_endpoints.dart`:
   - `socialLogin(req)`, `socialLink(req, {String? bearer})` and `removeAccount(req, bearer)`;
   - `create(req)` accepts the token variant.
@@ -340,9 +363,17 @@ A task is checked off only when all of these hold. They are not repeated per tas
   - 401 → `UnauthorizedException`;
   - the request bodies are checked.
 
+  *Notes* (2026-12-09): `createWithToken` is a separate method (its reply is a sign-in), and the
+  token variant of the create request also carries `deviceToken` (API contract). Every new call
+  and the password `create` send `logBody: false`. `social-login`, `social-link` and
+  `remove-account` are **not** public paths (§5's list stays the five): signed-out calls carry no
+  token, and the error interceptor only signals an expiry when a 401 answers the stored session,
+  so a sign-in can't log anyone out; Connect can send its bearer. T012's create request gained a
+  `withIdToken` factory.
+
 ### Session, known methods, redaction
 
-- [ ] T015 Session `hasPassword` (R3, DM "Session"):
+- [X] T015 Session `hasPassword` (R3, DM "Session"):
   - `features/auth/domain/entities/student.dart` gains `hasPassword` (default `true`);
   - `auth_local_data_source.dart` writes and reads it in `session_details` (missing → `true`);
   - `LoginResponseModel.toEntity` passes it on.
@@ -350,7 +381,7 @@ A task is checked off only when all of these hold. They are not repeated per tas
   Test: extend `test/features/auth/data/datasources/auth_local_data_source_test.dart` (pre-009
   JSON → `true`; round-trip `false`).
 
-- [ ] T016 Known sign-in methods record (R4, DM "KnownSignInMethods"):
+- [X] T016 Known sign-in methods record (R4, DM "KnownSignInMethods"):
   - `core/storage/secure_storage_service*.dart` gains the key `known_sign_in_methods`, left out of
     `clear()` and `clearAll()`.
   - New `features/auth/domain/repositories/known_sign_in_methods_repository.dart` with `add`,
@@ -359,6 +390,9 @@ A task is checked off only when all of these hold. They are not repeated per tas
     `studentMarker(userId)` (003's FNV-1a).
   - New `features/auth/domain/entities/sign_in_methods.dart` (`password`, `google`, `apple`).
   - New `get_sign_in_methods_usecase.dart` (session `hasPassword` + record).
+  Done 2026-12-08: the domain uses its own `KnownProvider { google, apple }` (ids `google.com`,
+  `apple.com`), so it imports nothing from `core/auth`; presentation maps `SocialProvider` to it.
+  Repository and use case registered in `auth_dependencies.dart` (lazy singletons).
 
   Test: `test/features/auth/data/repositories/known_sign_in_methods_repository_impl_test.dart`:
   - add, forget and read per account;
@@ -366,52 +400,64 @@ A task is checked off only when all of these hold. They are not repeated per tas
   - corrupt JSON → empty;
   - survives `clearAll`.
 
-- [ ] T017 [P] `core/logging/redactor.dart` gains the exact key `message` (R19).
+- [X] T017 [P] `core/logging/redactor.dart` gains the exact key `message` (R19).
   Test: extend `test/core/logging/redactor_test.dart` (`message` masked; `messages` and
   `messageId` untouched).
 
 ### Shared widgets and config
 
-- [ ] T018 [P] Add the multi-line mode to `core/widgets/app_text_field.dart`: `minLines`,
+- [X] T018 [P] Add the multi-line mode to `core/widgets/app_text_field.dart`: `minLines`,
   `maxLines`, `maxLength`, and a counter drawn as CT.1 draws it ("123/500", end-aligned, Western
   digits). Use tokens only.
   Test: extend `test/core/widgets/app_text_field_test.dart` (PTS: wraps at 1.3, the counter in AR,
   `maxLength` enforced).
+  Done 2026-12-08: the counter sits on the start side, as CT.1 draws it (EN left, AR right).
 
-- [ ] T019 [P] Add `lib/core/config/app_contacts.dart` (R12, R14):
+- [X] T019 [P] Add `lib/core/config/app_contacts.dart` (R12, R14):
   - `ContactPoint(countryCode, e164)` lists for WhatsApp and call, with the values from
     applyuni.com/contact read on 2026-12-08 (Malaysia's call number is "+60 11-2800 8596");
   - `supportEmail = 'contact@applyuni.com'`;
   - `appStoreId = ''` and `playPackage = ''` (spec 010 fills them).
+  Done 2026-12-08: `AppContacts.standard` holds the values; the contact and settings stories
+  register it (T025).
 
   Doc comment: public numbers, the same in both flavors.
   Test: `test/core/config/app_contacts_test.dart` checks each number parses as valid for its
   country (003's parser) and the codes are ISO.
 
-- [ ] T020 [P] Add `core/widgets/app_initials_avatar.dart` (PR.1, FR-034): two letters for Latin
+- [X] T020 [P] Add `core/widgets/app_initials_avatar.dart` (PR.1, FR-034): two letters for Latin
   names, the first letter of each Arabic name part, "?" when empty, with the semantic label "Profile
   picture of <name>". Export it from `widgets.dart`.
   Test: `test/core/widgets/app_initials_avatar_test.dart` (Latin, Arabic, mixed, empty, PTS).
+  Done 2026-12-08: the Arabic article "ال" at the start of a part is skipped (PR.1's `ل س`) and
+  Arabic takes at most two letters (more don't fit the 56 circle): Maro to confirm in T085. New
+  string `profileAvatarLabel` (in strings-for-review.md).
 
-- [ ] T021 [P] Add a provider button pair, `features/auth/presentation/widgets/social_buttons.dart`
+- [X] T021 [P] Add a provider button pair, `features/auth/presentation/widgets/social_buttons.dart`
   (A.1/A.3/A.5, FR-002):
   - Google (white, outline) and Apple (black), built from `available`;
   - busy spinner on the tapped one; all disabled while busy or offline;
   - logos as assets per each provider's guidelines (SVG from the frames' `assets/`).
+  Done 2026-12-08: logos drawn as vectors from the frames' SVG paths (`core/utils/svg_path_data.dart`,
+  `core/widgets/src/provider_logo.dart`; no package); the shared `AppProviderButton` in `core/widgets`;
+  brand colours in `AppProviderBrand`. Labels use Cairo, not the system font the README names, and
+  the Apple logo's 3 px nudge is not applied: Maro to confirm in T085.
 
   Test: `test/features/auth/presentation/widgets/social_buttons_test.dart` (Android: Google only,
   iOS: both; busy; disabled; PTS).
 
 ### Session holder, routes, DI
 
-- [ ] T022 `features/auth/presentation/social_sign_in_session.dart` (UR "In-flow guard", DM
+- [X] T022 `features/auth/presentation/social_sign_in_session.dart` (UR "In-flow guard", DM
   `PendingSocialSignIn`): an app-lifetime, memory-only holder with `set`, `take`, `peek` and
   `clear`. It clears on sign-out through `UserDataCleaner` (a `UserDataScope`).
   Register it in `auth_dependencies.dart`.
   Test: `test/features/auth/presentation/social_sign_in_session_test.dart` (`toString` hides the
   token; cleared by the scope).
+  Done 2026-12-08: the pending outcome is a local sealed class (`PendingNeedsAccount`,
+  `PendingNeedsLink(email)`) until T012 adds the domain outcome.
 
-- [ ] T023 Routes (UR, R17):
+- [X] T023 Routes (UR, R17):
   - `app/router/app_routes.dart` gains `completeAccountPath '/complete-account'`,
     `linkAccountPath '/link-account'`, `linkExistingPath '/link-existing'`,
     `profileDetailsPath '/profile/details'`, `connectedAccountsPath '/profile/connected-accounts'`,
@@ -424,22 +470,27 @@ A task is checked off only when all of these hold. They are not repeated per tas
       `_isOwnAccountReset`);
     - the `/profile/…` paths are account-only.
   - The pages are placeholders until their story.
+  Done 2026-12-08: `AppRoutes.socialFlowPaths` keeps the three in-flow paths out of `authPaths`; a
+  signed-in student on them goes to Explore (guard's public-path rule).
 
   Test: extend `test/app/router/route_access_test.dart`.
 
-- [ ] T024 `features/auth/presentation/bloc/auth_state.dart`: `UnauthReason` gains
+- [X] T024 `features/auth/presentation/bloc/auth_state.dart`: `UnauthReason` gains
   `accountDeleted`. `app/router/auth_guard.dart` sends `accountDeleted` to Welcome (not Sign in).
   Welcome shows the AD.8 toast once through the existing notice mechanism
   (`signInNoticeShown`-style).
   Test: extend `test/app/router/auth_guard_test.dart` and
   `test/features/auth/presentation/bloc/auth_bloc_test.dart`.
+  Done 2026-12-08: `AccountDeletedNotice` wraps Welcome and reuses `signInNoticeShown` to clear the
+  reason; `deleteAccountDone` is the toast.
 
-- [ ] T025 Add the DI files `app/di/profile_dependencies.dart`, `settings_dependencies.dart` and
+- [X] T025 Add the DI files `app/di/profile_dependencies.dart`, `settings_dependencies.dart` and
   `contact_dependencies.dart` (empty registrations for now), called from `app/di/injection.dart`
   after Notifications.
   Test: extend `test/app/di/injection_test.dart`.
+  Done 2026-12-08: `AppContacts.standard` registered in `registerCoreDependencies`.
 
-- [ ] T026 Privacy test scaffold: create `test/features/auth/social_privacy_test.dart` in the
+- [X] T026 Privacy test scaffold: create `test/features/auth/social_privacy_test.dart` in the
   style of 008's `privacy_test.dart`, with sentinel values for the token, password, name, email,
   phone and message. It covers T012–T016's `toString`s and a real-stack log of each new request
   (bodies hidden). Each story adds its cases to it.
@@ -1026,7 +1077,9 @@ then.
 
 ### Waiting on Maro or the backend
 
-- [ ] T083 **Maro**: R24's dev console step (unblocks T002/T003's config downloads and T011).
+- [X] T083 **Maro**: R24's dev console step (unblocks T002/T003's config downloads and T011).
+  *Notes*: done by Claude at Maro's request: Google enabled on 2026-12-08 (new dev configs in the
+  repo); account linking switched to "Link accounts that use the same email" on 2026-12-09 (R8).
 - [X] T084 **Maro**: approve the CLAUDE.md v1.18 text (R22). Then Claude applies it to `CLAUDE.md`
   and regenerates `.specify/memory/constitution.md` (1.18.0).
   *Notes*: approved 2026-12-08 ("Approve all open items"); applied the same day.

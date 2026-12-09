@@ -35,7 +35,7 @@ plus the record. Shown on PR.1/PR.3 chips and ST.4 rows.
 | `PendingSocialSignIn` | `provider`, `idToken`, `hints`, `outcome` (needsAccount / needsLink(email)), `returnTo?`, `appleAuthorizationCode?` (memory only, `SocialSignInSession`) |
 | `SocialLoginOutcome` (sealed) | `signedIn(Session)` · `needsAccount(ProviderHints)` · `needsLink(String email)` · `refused` · `studentsOnly` |
 | `CompleteAccountOutcome` (sealed) | `created(Session)` · `phoneTaken` · `emailTaken` · `alreadyRegistered` |
-| `LinkOutcome` (sealed) | `signedIn(Session)` · `wrongPassword` · `linkedElsewhere` · `alreadyLinked` |
+| `LinkOutcome` (sealed) | `signedIn(Session)` · `wrongPassword` · `linkedElsewhere` · `alreadyLinked` (the server answers a repeated link with `LoggedIn`, so `alreadyLinked` comes only from a Connect reply that says so; research R2, G7) |
 
 Failures (network, timeout, 5xx, validation) stay the core `Failure`s.
 

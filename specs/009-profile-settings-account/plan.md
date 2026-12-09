@@ -355,7 +355,7 @@ docs/design/{auth,settings,account-deletion,contact}/   # A.23, ST.9, ST.10, AD.
 | **Notifications row opens settings through 008's `AppSettingsOpener`**, not `url_launcher` | 008 already opens the per-app notification settings on both platforms (R13) | Lead's decision; approved: Maro, 2026-12-08 ("Approve all open items") |
 | **Deletion sends no `Auth/logout`** | The account is gone; the push address is released by 008's cancel (R10) | Lead's decision; approved: Maro, 2026-12-08 ("Approve all open items") |
 | **Wrong-password waits share existing counters**: Link account and A.23 share sign-in's; Connect and deletion share change-password's | The clarify answer applies 003's wait to all four; keeping in-session checks apart follows 004 | Lead's decision; approved: Maro, 2026-12-08 ("Approve all open items") |
-| **Kotlin Gradle plugin 2.1.0 → 2.3.21**, with `jvmTarget` moved to `kotlin { compilerOptions }` (T002) | `firebase_auth`'s Android SDK (firebase-auth 25.0.0) is compiled with Kotlin 2.4 metadata; Kotlin 2.1 can't read it, so the dev APK didn't build | A consequence of the approved package; **pending Maro's OK** (toolchain change, not a new package) |
+| **Kotlin Gradle plugin 2.1.0 → 2.3.21**, with `jvmTarget` moved to `kotlin { compilerOptions }` (T002) | `firebase_auth`'s Android SDK (firebase-auth 25.0.0) is compiled with Kotlin 2.4 metadata; Kotlin 2.1 can't read it, so the dev APK didn't build | A consequence of the approved package; approved: Maro, 2026-12-08 (Phase 2 questions) |
 | **Final status 🟡, not the brief's ✅** | Definition of done needs iOS, Apple and prod | Maro, 2026-12-08 |
 
 No other violations.

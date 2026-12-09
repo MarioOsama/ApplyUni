@@ -81,6 +81,7 @@ How strings are built:
 | Key | English | Arabic (proposed) | Frame / FR | From |
 |---|---|---|---|---|
 | `profileCardLabel` | `{name}`, `{email}`. Opens your profile details. | `{name}`، `{email}`. يفتح بيانات حسابك. | PR.1 (card; no visible text) | Claude |
+| `profileAvatarLabel` | Profile picture of `{name}` | صورة الملف الشخصي لـ `{name}` | PR.1 (initials picture; no visible text; added in Phase 2, T020) | Claude |
 | `profileOfflineBanner` | You’re offline. Showing your saved details. | أنت غير متصل. نعرض بياناتك المحفوظة. | PR.7, FR-039 | frame |
 | `profileDetailsTitle` | Profile details | بيانات الحساب | PR.3, PR.4 | frame |
 | `profileDetailsName` | Name | الاسم | PR.3 | frame |
