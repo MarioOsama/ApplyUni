@@ -23,6 +23,12 @@ S1's credentials were shredded after the run. The raw replies stay outside the r
 
 Deletion with a provider token (`{idToken}`) is not captured yet (G9), so it is **PROVISIONAL**.
 
+## With a Google token (2026-12-09, T011, research R1 G9)
+
+| File | Request | Reply |
+| --- | --- | --- |
+| `remove_account_with_token_200.json` | `remove-account {idToken}` with the account's session and a 60-second-old Google token | 200 "Account removed successfully", `data: true`, the same as with a password. Google sign-in afterwards answers `RegistrationRequired` (`social/social_login_after_remove_200.json`) |
+
 ## Redactions
 
 None needed. These replies carry no personal data (`data: true` / `null`), and no token is in

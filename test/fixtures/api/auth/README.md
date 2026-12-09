@@ -129,3 +129,12 @@ and R3. It is masked like the files above:
 | File | Request | Case |
 |---|---|---|
 | `login_has_password_200.json` | `POST /api/Auth/login` with `deviceToken` | 200, the 003 envelope plus `data.hasPassword: true` next to `token`, `expiration` and `user` |
+
+## Sign-out answers 200 now (spec 009, research R1 G10)
+
+Captured on 2026-12-09 at 19:18 UTC on the dev server, with Google throwaway A's session and the
+body `""` (no push address), without following redirects.
+
+| File | Request | Case |
+|---|---|---|
+| `logout_success_200.json` | `POST /api/Auth/logout` with a session, body `""` | **200** `{success:true, message:"Logout successfully", data:true}`, no `location`. Dev no longer answers 302 (the `*_302.json` files above are older replies). |
