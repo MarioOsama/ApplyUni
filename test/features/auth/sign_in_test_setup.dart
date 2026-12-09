@@ -3,6 +3,7 @@ import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/sign_in_attempts.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/sign_in_outcome.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/social_sign_in_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:get_it/get_it.dart';
@@ -10,6 +11,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/mocks.dart';
 import 'auth_samples.dart';
+import 'presentation/pages/social_page_stub.dart';
 
 /// Mocked use cases behind a real [SignInCubit], for page and route tests.
 ///
@@ -54,10 +56,21 @@ final class FakeSignIn {
 /// removes it when the test ends.
 ///
 /// The Sign in route creates its cubit from the service locator, so any
-/// test that lands on Sign in needs one.
+/// test that lands on Sign in needs one. So do the provider buttons of
+/// Sign in, Create account and Welcome: a quiet [SocialSignInCubit] (idle,
+/// both providers) is registered with it.
 FakeSignIn registerFakeSignIn(GetIt sl) {
   final fake = FakeSignIn();
   sl.registerFactory<SignInCubit>(fake.cubit);
   addTearDown(() => sl.unregister<SignInCubit>());
+  registerQuietSocialSignIn(sl);
   return fake;
+}
+
+/// Registers a [SocialSignInCubit] factory in [sl] that stays idle and
+/// offers both providers, and removes it when the test ends.
+void registerQuietSocialSignIn(GetIt sl) {
+  if (sl.isRegistered<SocialSignInCubit>()) return;
+  sl.registerFactory<SocialSignInCubit>(stubSocialCubit);
+  addTearDown(() => sl.unregister<SocialSignInCubit>());
 }

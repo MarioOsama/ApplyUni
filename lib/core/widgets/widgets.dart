@@ -42,6 +42,7 @@ export 'package:apply_uni_app/core/widgets/app_phone_field.dart';
 export 'package:apply_uni_app/core/widgets/app_picker_sheet.dart';
 export 'package:apply_uni_app/core/widgets/app_progress_segments.dart';
 export 'package:apply_uni_app/core/widgets/app_provider_button.dart';
+export 'package:apply_uni_app/core/widgets/app_provider_pill.dart';
 export 'package:apply_uni_app/core/widgets/app_push_banner.dart';
 export 'package:apply_uni_app/core/widgets/app_scaffold.dart';
 export 'package:apply_uni_app/core/widgets/app_search_field.dart';

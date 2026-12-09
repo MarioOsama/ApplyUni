@@ -1,9 +1,12 @@
 import 'dart:async';
 
+import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:apply_uni_app/core/l10n/locale_state.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/social_sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/welcome_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/account_deleted_notice.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
@@ -17,6 +20,7 @@ import '../../../../helpers/mocks.dart';
 import '../../../../helpers/pump_app.dart';
 import '../../auth_bloc_setup.dart';
 import '../pages/auth_page_harness.dart';
+import '../pages/social_page_stub.dart';
 
 class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
     implements AuthBloc {}
@@ -29,6 +33,7 @@ void main() {
   );
 
   late MockLocaleCubit locale;
+  late MockConnectivityCubit connectivity;
 
   setUp(() {
     locale = MockLocaleCubit();
@@ -38,6 +43,12 @@ void main() {
       initialState: const LocaleState(),
     );
     when(() => locale.setLanguage(any())).thenAnswer((_) async {});
+    connectivity = MockConnectivityCubit();
+    whenListen(
+      connectivity,
+      const Stream<ConnectivityState>.empty(),
+      initialState: const ConnectivityState(),
+    );
   });
 
   setUpAll(() => registerFallbackValue(AppLanguage.en));
@@ -46,9 +57,15 @@ void main() {
     providers: [
       BlocProvider<AuthBloc>.value(value: auth),
       BlocProvider<LocaleCubit>.value(value: locale),
+      BlocProvider<ConnectivityCubit>.value(value: connectivity),
+      BlocProvider<SocialSignInCubit>.value(value: stubSocialCubit()),
     ],
     child: AccountDeletedNotice(
-      child: WelcomePage(onStart: () {}, onHaveAccount: () {}),
+      child: WelcomePage(
+        onStart: () {},
+        onHaveAccount: () {},
+        onSocialPending: (_) async {},
+      ),
     ),
   );
 

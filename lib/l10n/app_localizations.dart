@@ -518,7 +518,13 @@ abstract class AppLocalizations {
   /// **'Forgot password?'**
   String get signInForgotPassword;
 
-  /// Button on the Sign in screen, under the "or" line, that opens the Create account screen.
+  /// Question at the bottom of the Sign in screen (A.5) before the "Create an account" link.
+  ///
+  /// In en, this message translates to:
+  /// **'New to ApplyUni?'**
+  String get signInNewHere;
+
+  /// Link on the Sign in screen, after "New to ApplyUni?", that opens the Create account screen.
   ///
   /// In en, this message translates to:
   /// **'Create an account'**
@@ -830,7 +836,7 @@ abstract class AppLocalizations {
   /// **'Start exploring'**
   String get welcomeStart;
 
-  /// Second button on the Welcome screen that opens the Sign in screen.
+  /// Question at the bottom of the Welcome screen (A.1), before the "Sign in" link that opens the Sign in screen.
   ///
   /// In en, this message translates to:
   /// **'I already have an account'**

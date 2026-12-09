@@ -20,8 +20,8 @@ class SignUpSubmit extends StatelessWidget {
   /// The form's state.
   final SignUpState state;
 
-  /// Sends the form.
-  final VoidCallback onSubmit;
+  /// Sends the form; null disables the button.
+  final VoidCallback? onSubmit;
 
   @override
   Widget build(BuildContext context) {

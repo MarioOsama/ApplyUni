@@ -321,9 +321,13 @@
   "@signInForgotPassword": {
     "description": "Link under the password field on the Sign in screen that opens password recovery."
   },
+  "signInNewHere": "New to ApplyUni?",
+  "@signInNewHere": {
+    "description": "Question at the bottom of the Sign in screen (A.5) before the \"Create an account\" link."
+  },
   "signInCreateAccountLink": "Create an account",
   "@signInCreateAccountLink": {
-    "description": "Button on the Sign in screen, under the \"or\" line, that opens the Create account screen."
+    "description": "Link on the Sign in screen, after \"New to ApplyUni?\", that opens the Create account screen."
   },
   "signInInvalidCredentials": "The email or password is incorrect.",
   "@signInInvalidCredentials": {
@@ -554,7 +558,7 @@
   },
   "welcomeHaveAccount": "I already have an account",
   "@welcomeHaveAccount": {
-    "description": "Second button on the Welcome screen that opens the Sign in screen."
+    "description": "Question at the bottom of the Welcome screen (A.1), before the \"Sign in\" link that opens the Sign in screen."
   },
   "howItWorksTitle": "How it works",
   "@howItWorksTitle": {

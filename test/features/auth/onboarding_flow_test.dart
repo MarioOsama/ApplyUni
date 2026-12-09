@@ -69,6 +69,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// A text link, such as Welcome's "Sign in" (A.1), not a button.
+  Future<void> tapLink(WidgetTester tester, String label) async {
+    final link = find.text(label);
+    await tester.ensureVisible(link);
+    await tester.tap(link);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> tapBack(WidgetTester tester) async {
     await tester.tap(find.bySemanticsLabel(en.actionBack));
     await tester.pumpAndSettle();
@@ -124,7 +132,7 @@ void main() {
       'control and no pill; back returns to Welcome (US7 #4)', (tester) async {
     var router = await launch(tester);
 
-    await tapButton(tester, en.welcomeHaveAccount);
+    await tapLink(tester, en.signUpSignInLink);
     expect(top(router), AppRoutes.signInPath);
     expect(find.byType(SignInPage), findsOneWidget);
     expect(router.canPop(), isTrue);
@@ -195,7 +203,7 @@ void main() {
         authFakeResponse('logout_with_token_302'),
       );
     final router = await launch(tester);
-    await tapButton(tester, en.welcomeHaveAccount);
+    await tapLink(tester, en.signUpSignInLink);
     final fields = find.byType(EditableText);
     await tester.enterText(fields.at(0), 'student@example.com');
     await tester.enterText(fields.at(1), 'secret-pass');

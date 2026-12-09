@@ -9,16 +9,24 @@ import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_so
 import 'package:apply_uni_app/features/auth/data/repositories/auth_preferences_repository_impl.dart';
 import 'package:apply_uni_app/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:apply_uni_app/features/auth/data/repositories/known_sign_in_methods_repository_impl.dart';
+import 'package:apply_uni_app/features/auth/data/repositories/session_writer.dart';
+import 'package:apply_uni_app/features/auth/data/repositories/sign_in_push_address.dart';
+import 'package:apply_uni_app/features/auth/data/repositories/social_auth_repository_impl.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_preferences_repository.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/known_sign_in_methods_repository.dart';
+import 'package:apply_uni_app/features/auth/domain/repositories/pending_social_sign_in_store.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/push_address_source.dart';
+import 'package:apply_uni_app/features/auth/domain/repositories/social_auth_repository.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/change_password_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/check_returning_student_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/complete_social_account_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/continue_as_guest_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/create_account_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/discard_social_sign_in_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/expire_session_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_change_password_attempts_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/get_pending_social_sign_in_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_sign_in_attempts_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_sign_in_methods_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_signed_in_student_usecase.dart';
@@ -28,13 +36,17 @@ import 'package:apply_uni_app/features/auth/domain/usecases/reset_password_useca
 import 'package:apply_uni_app/features/auth/domain/usecases/restore_session_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/sign_in_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/sign_out_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/social_sign_in_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/start_social_link_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/verify_reset_code_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/watch_session_expiry_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/change_password_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/complete_account_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_up_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/social_sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/social_sign_in_session.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
@@ -97,6 +109,28 @@ void registerAuthDependencies(GetIt sl) {
         pushAddressSource: sl.isRegistered<PushAddressSource>()
             ? sl<PushAddressSource>()
             : null,
+        // Signs the phone out of Firebase and Google at sign-out (spec 009).
+        socialAuthService: sl<SocialAuthService>(),
+      ),
+    )
+    // Google and Apple sign-in against the server (spec 009). The helpers
+    // are the ones the password sign-in uses, built over the same stores.
+    ..registerLazySingleton<SocialAuthRepository>(
+      () => SocialAuthRepositoryImpl(
+        remote: sl(),
+        sessionWriter: SessionWriter(
+          local: sl(),
+          sessionExpiredNotifier: sl(),
+          logger: sl(),
+        ),
+        pushAddress: SignInPushAddress(
+          source: sl.isRegistered<PushAddressSource>()
+              ? sl<PushAddressSource>()
+              : null,
+          logger: sl(),
+        ),
+        knownMethods: sl(),
+        logger: sl(),
       ),
     )
     ..registerLazySingleton<AuthPreferencesRepository>(
@@ -141,6 +175,10 @@ void registerAuthDependencies(GetIt sl) {
     // The pending Google or Apple sign-in (spec 009), memory only. A
     // singleton: the flow's routes share it. Cleared on sign-out below.
     ..registerLazySingleton<SocialSignInSession>(SocialSignInSession.new)
+    // The domain's view of the same instance.
+    ..registerLazySingleton<PendingSocialSignInStore>(
+      () => sl<SocialSignInSession>(),
+    )
     // The phone's record of each account's sign-in methods (spec 009, R4).
     // A singleton: it holds the queue that keeps its writes in order.
     ..registerLazySingleton<KnownSignInMethodsRepository>(
@@ -148,6 +186,22 @@ void registerAuthDependencies(GetIt sl) {
     )
     ..registerLazySingleton<GetSignInMethodsUseCase>(
       () => GetSignInMethodsUseCase(sl(), sl()),
+    )
+    ..registerLazySingleton<SocialSignInUseCase>(
+      () => SocialSignInUseCase(sl(), sl(), sl(), sl()),
+    )
+    // Complete your account (spec 009, US2).
+    ..registerLazySingleton<CompleteSocialAccountUseCase>(
+      () => CompleteSocialAccountUseCase(sl(), sl(), sl(), sl()),
+    )
+    ..registerLazySingleton<GetPendingSocialSignInUseCase>(
+      () => GetPendingSocialSignInUseCase(sl()),
+    )
+    ..registerLazySingleton<DiscardSocialSignInUseCase>(
+      () => DiscardSocialSignInUseCase(sl(), sl()),
+    )
+    ..registerLazySingleton<StartSocialLinkUseCase>(
+      () => StartSocialLinkUseCase(sl()),
     )
     // Password recovery and change password (spec 004). The bloc and the
     // cubit are registered by their stories.
@@ -186,6 +240,20 @@ void registerAuthDependencies(GetIt sl) {
         getAttempts: sl(),
         getConnectivity: sl(),
         now: sl<DateTime Function()>(),
+      ),
+    )
+    ..registerFactory<SocialSignInCubit>(
+      () => SocialSignInCubit(signIn: sl(), getConnectivity: sl()),
+    )
+    ..registerFactory<CompleteAccountCubit>(
+      () => CompleteAccountCubit(
+        getPending: sl(),
+        completeAccount: sl(),
+        signIn: sl(),
+        discard: sl(),
+        startLink: sl(),
+        getConnectivity: sl(),
+        loadCountries: sl(),
       ),
     )
     ..registerFactory<ChangePasswordCubit>(

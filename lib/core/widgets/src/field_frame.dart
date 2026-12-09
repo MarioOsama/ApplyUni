@@ -41,6 +41,7 @@ class FieldFrame extends StatefulWidget {
     this.errorText,
     this.isValid = false,
     this.enabled = true,
+    this.locked = false,
     this.keyboardType,
     this.textInputAction,
     this.onChanged,
@@ -79,6 +80,10 @@ class FieldFrame extends StatefulWidget {
 
   /// False fades the frame and makes the field unfocusable.
   final bool enabled;
+
+  /// Whether the value is read-only: a Ghost box with secondary text and a
+  /// lock at the end, which takes no focus and no taps. Not faded.
+  final bool locked;
 
   /// The keyboard to show.
   final TextInputType? keyboardType;
@@ -211,6 +216,7 @@ class _FieldFrameState extends State<FieldFrame> {
     final hasError = errorText != null;
     final focused =
         enabled &&
+        !widget.locked &&
         (_focusNode.hasFocus ||
             ForcedInteractionState.of(context).contains(WidgetState.focused));
 
@@ -242,11 +248,13 @@ class _FieldFrameState extends State<FieldFrame> {
         ? (AppColors.navy, AppStrokes.focus)
         : (AppColors.lineStrong, AppStrokes.hairline);
     final suffix = widget.suffix;
-    final showValid = widget.isValid && !hasError && suffix == null;
+    final showValid =
+        widget.isValid && !hasError && suffix == null && !widget.locked;
 
     final box = Semantics(
       container: true,
       label: widget.label,
+      readOnly: widget.locked,
       validationResult: hasError
           ? SemanticsValidationResult.invalid
           : showValid
@@ -257,7 +265,7 @@ class _FieldFrameState extends State<FieldFrame> {
         // 52 box, padding included, focus it.
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,
-        onTap: enabled ? _handleBoxTap : null,
+        onTap: enabled && !widget.locked ? _handleBoxTap : null,
         child: Container(
           constraints: BoxConstraints(
             minHeight: _multiline ? textAreaMinHeight : fieldMinHeight,
@@ -271,7 +279,11 @@ class _FieldFrameState extends State<FieldFrame> {
             bottom: _multiline ? AppSpacing.s12 : 0,
           ),
           decoration: BoxDecoration(
-            color: hasError ? colors.errorSurface : AppColors.white,
+            color: hasError
+                ? colors.errorSurface
+                : widget.locked
+                ? AppColors.ghost
+                : AppColors.white,
             borderRadius: AppRadii.fieldBorder,
             border: Border.all(color: borderColor, width: borderWidth),
           ),
@@ -293,6 +305,16 @@ class _FieldFrameState extends State<FieldFrame> {
                 ),
               ],
               ?suffix,
+              if (widget.locked) ...[
+                SizedBox(width: AppSpacing.s8),
+                ExcludeSemantics(
+                  child: Icon(
+                    AppIcons.lock,
+                    size: AppIconSizes.inline,
+                    color: colors.textSecondaryOnTint,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -355,6 +377,10 @@ class _FieldFrameState extends State<FieldFrame> {
       controller: _controller,
       focusNode: _focusNode,
       enabled: widget.enabled,
+      readOnly: widget.locked,
+      // A locked value takes no focus, so no caret or keyboard appears.
+      canRequestFocus: !widget.locked,
+      enableInteractiveSelection: !widget.locked,
       keyboardType: widget.keyboardType,
       textInputAction: widget.textInputAction,
       onChanged: widget.onChanged,
@@ -384,7 +410,7 @@ class _FieldFrameState extends State<FieldFrame> {
           ? TextAlign.right
           : TextAlign.start,
       style: (_multiline ? text.inputMultiline : text.input).copyWith(
-        color: colors.textPrimary,
+        color: widget.locked ? colors.textSecondaryOnTint : colors.textPrimary,
       ),
       // FR-019's raspberry caret, set here so it holds under any theme.
       cursorColor: colors.primary,

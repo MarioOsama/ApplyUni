@@ -1,9 +1,13 @@
 import 'dart:convert';
 
+import 'package:apply_uni_app/core/auth/firebase_social_auth_service.dart';
 import 'package:apply_uni_app/core/auth/social_auth_service.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
+import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/logging/redactor.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
+import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:apply_uni_app/features/auth/data/models/create_account_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/login_response_model.dart';
@@ -11,13 +15,32 @@ import 'package:apply_uni_app/features/auth/data/models/remove_account_request_m
 import 'package:apply_uni_app/features/auth/data/models/social_link_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/social_login_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/social_login_response_model.dart';
+import 'package:apply_uni_app/features/auth/data/repositories/session_writer.dart';
+import 'package:apply_uni_app/features/auth/data/repositories/sign_in_push_address.dart';
+import 'package:apply_uni_app/features/auth/data/repositories/social_auth_repository_impl.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/sign_in_methods.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/complete_social_account_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/discard_social_sign_in_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/get_pending_social_sign_in_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/social_sign_in_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/start_social_link_usecase.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/complete_account_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/social_sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/social_sign_in_session.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:logger/logger.dart';
+import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/fake_http_client_adapter.dart';
+import '../../helpers/fake_push_address_source.dart';
+import '../../helpers/fake_social_auth_service.dart';
+import '../../helpers/mocks.dart';
 import 'auth_api_harness.dart';
+import 'auth_bloc_setup.dart';
+import 'auth_samples.dart';
+import 'data/repositories/known_methods_mock.dart';
 
 // The privacy audit of spec 009 (FR-037, research R19), in the style of spec
 // 008's. Each sentinel is distinctive and has the shape of nothing the
@@ -97,6 +120,50 @@ Map<String, Object?> _hintsData(String status) => {
 
 FakeResponse _envelope(Object? data, {String message = _message}) =>
     FakeResponse.json({'success': true, 'message': message, 'data': data});
+
+/// A Google plugin that always hands out a token, or fails as [fail] says.
+class _FixedGoogle implements GoogleSignInAdapter {
+  _FixedGoogle({this.fail});
+
+  /// Throws, when set.
+  final void Function()? fail;
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<String?> authenticate() async {
+    fail?.call();
+    return 'google-token';
+  }
+
+  @override
+  Future<void> signOut() async {}
+}
+
+/// A Firebase plugin whose Google sign-in fails as [fail] says.
+class _ThrowingFirebase implements FirebaseAuthAdapter {
+  _ThrowingFirebase({this.fail});
+
+  /// Throws, when set.
+  final void Function()? fail;
+
+  @override
+  Future<FirebaseSignInResult> signInWithGoogle(String googleIdToken) async {
+    fail?.call();
+    return const FirebaseSignInResult(idToken: _token);
+  }
+
+  @override
+  Future<FirebaseSignInResult> signInWithApple() async =>
+      const FirebaseSignInResult(idToken: _token);
+
+  @override
+  Future<void> revokeApple(String authorizationCode) async {}
+
+  @override
+  Future<void> signOut() async {}
+}
 
 void main() {
   group('toString shows no token, password, name, email, phone or message', () {
@@ -357,6 +424,421 @@ void main() {
       final text = '${redactor.redact({'message': _message})}';
 
       expect(text, isNot(contains(_message)));
+    });
+  });
+
+  group('US1, a provider sign-in on the real stack', () {
+    late _Recorder recorder;
+    late AppLogger logger;
+    late AuthApiHarness api;
+    late MockAuthLocalDataSource local;
+    late MockKnownSignInMethodsRepository known;
+    late MockGetConnectivityStatusUseCase connectivity;
+    late SocialSignInSession pending;
+
+    setUpAll(() {
+      registerFallbackValue(const NoParams());
+      registerFallbackValue(sampleSession);
+    });
+
+    setUp(() {
+      recorder = _Recorder();
+      logger = AppLogger(redactor: const Redactor(), output: recorder);
+      api = AuthApiHarness(logger: logger);
+      local = MockAuthLocalDataSource();
+      known = MockKnownSignInMethodsRepository();
+      connectivity = MockGetConnectivityStatusUseCase();
+      pending = SocialSignInSession();
+      registerFallbackValue(KnownProvider.google);
+      when(
+        () => connectivity(any()),
+      ).thenAnswer((_) async => const Right(ConnectivityStatus.online));
+      when(() => local.saveSession(any())).thenAnswer((_) async {});
+      when(() => known.add(any(), any())).thenAnswer(
+        (_) async => const Right(unit),
+      );
+    });
+
+    tearDown(() => api.dispose());
+
+    /// The cubit a screen reads, over the real use case, repository and
+    /// remote, with [service] as the provider.
+    SocialSignInCubit cubitOver(SocialAuthService service) {
+      final repository = SocialAuthRepositoryImpl(
+        remote: AuthRemoteDataSource(api.client),
+        sessionWriter: SessionWriter(
+          local: local,
+          sessionExpiredNotifier: api.sessionExpired,
+          logger: logger,
+        ),
+        pushAddress: SignInPushAddress(
+          source: FakePushAddressSource()..address = _push,
+          logger: logger,
+        ),
+        knownMethods: known,
+        logger: logger,
+      );
+      return SocialSignInCubit(
+        signIn: SocialSignInUseCase(
+          service,
+          repository,
+          quietAuthPreferences(),
+          pending,
+        ),
+        getConnectivity: connectivity,
+      );
+    }
+
+    FakeSocialAuthService providerWithSentinels() =>
+        FakeSocialAuthService()..queueSignedIn(
+          idToken: _token,
+          hints: const ProviderHints(
+            firstName: _firstName,
+            lastName: _lastName,
+            email: _mail,
+          ),
+          appleAuthorizationCode: _code,
+        );
+
+    /// Runs one sign-in and returns the text of every state it went through.
+    Future<String> statesOf(SocialSignInCubit cubit) async {
+      final seen = <String>[];
+      final subscription = cubit.stream.listen((s) => seen.add('$s'));
+      await cubit.signIn(
+        SocialProvider.google,
+        returnTo: '/applications?name=$_firstName',
+      );
+      await subscription.cancel();
+      return seen.join('\n');
+    }
+
+    test('signed in: the social-login body, the states and the log hold no '
+        'token, name, email, phone or message', () async {
+      api.adapter.enqueue(_envelope(_loggedInData()));
+      final cubit = cubitOver(providerWithSentinels());
+      addTearDown(cubit.close);
+
+      final states = await statesOf(cubit);
+
+      expect(cubit.state, isA<SocialSignInDone>(), reason: 'it signed in');
+      final sent = utf8.decode(api.adapter.requestBodies.single);
+      expect(sent, contains(_token), reason: 'the request carried the token');
+      expect(sent, contains(_push));
+      expectNoSentinel(states, reason: 'states');
+      expectNoSentinel(recorder.text, reason: 'log');
+      expect(recorder.text, contains(ApiEndpoints.authSocialLogin));
+      expect(recorder.text, contains('body: <hidden>'));
+      verify(() => local.saveSession(any())).called(1);
+    });
+
+    for (final status in ['RegistrationRequired', 'LinkRequired']) {
+      test('$status: the pending sign-in, the states and the log hold no '
+          'token, name or email', () async {
+        api.adapter.enqueue(_envelope(_hintsData(status)));
+        final cubit = cubitOver(providerWithSentinels());
+        addTearDown(cubit.close);
+
+        final states = await statesOf(cubit);
+
+        expect(cubit.state, isA<SocialSignInPending>());
+        final held = pending.peek();
+        expect(held, isNotNull, reason: 'the sign-in waits for the student');
+        expectNoSentinel('$held', reason: 'pending sign-in');
+        expectNoSentinel('$pending', reason: 'holder');
+        expectNoSentinel(states, reason: 'states');
+        expectNoSentinel(recorder.text, reason: 'log');
+        expect(recorder.text, contains('body: <hidden>'));
+      });
+    }
+
+    test('refused: the server message and the token stay out of the states '
+        'and the log', () async {
+      api.adapter.enqueue(
+        FakeResponse.json({
+          'success': false,
+          'message': _message,
+          'data': null,
+        }, statusCode: 400),
+      );
+      final cubit = cubitOver(providerWithSentinels());
+      addTearDown(cubit.close);
+
+      final states = await statesOf(cubit);
+
+      expect(cubit.state, isA<SocialSignInErrored>());
+      expectNoSentinel(states, reason: 'states');
+      expectNoSentinel(recorder.text, reason: 'log');
+    });
+
+    test('a Firebase failure is logged as its code only, and the screen '
+        'sees no text from it', () async {
+      final firebase = _ThrowingFirebase(
+        fail: () => throw const SocialProviderException(
+          SocialErrorSource.firebase,
+          'account-exists-with-different-credential',
+        ),
+      );
+      final cubit = cubitOver(
+        FirebaseSocialAuthService(
+          logger: logger,
+          google: _FixedGoogle(),
+          firebase: firebase,
+        ),
+      );
+      addTearDown(cubit.close);
+
+      final states = await statesOf(cubit);
+
+      expect(
+        cubit.state,
+        isA<SocialSignInErrored>().having(
+          (e) => e.reason,
+          'reason',
+          SocialSignInError.otherAccountExists,
+        ),
+      );
+      expect(
+        recorder.text,
+        contains('account-exists-with-different-credential'),
+      );
+      expect(api.adapter.requestBodies, isEmpty, reason: 'nothing was sent');
+      expectNoSentinel(states, reason: 'states');
+      expectNoSentinel(recorder.text, reason: 'log');
+    });
+
+    test('an unexpected provider error is logged by its type, never its '
+        'message', () async {
+      final cubit = cubitOver(
+        FirebaseSocialAuthService(
+          logger: logger,
+          google: _FixedGoogle(
+            fail: () =>
+                throw StateError('$_mail $_token $_firstName $_message'),
+          ),
+          firebase: _ThrowingFirebase(),
+        ),
+      );
+      addTearDown(cubit.close);
+
+      final states = await statesOf(cubit);
+
+      expect(cubit.state, isA<SocialSignInErrored>());
+      expect(recorder.text, contains('StateError'));
+      expectNoSentinel(states, reason: 'states');
+      expectNoSentinel(recorder.text, reason: 'log');
+    });
+
+    test('every state of the cubit prints without the session or the '
+        'token', () {
+      final session = LoginResponseModel.fromJson(
+        Map<String, dynamic>.from(_loggedInData()['login']! as Map),
+      );
+      for (final state in <SocialSignInState>[
+        const SocialSignInState.idle(),
+        const SocialSignInState.inProgress(SocialProvider.apple),
+        const SocialSignInState.disabled(),
+        const SocialSignInState.pending(SocialPendingStep.linkAccount),
+        const SocialSignInState.error(
+          SocialSignInError.otherAccountExists,
+          provider: SocialProvider.google,
+          otherMethod: SocialProvider.apple,
+        ),
+      ]) {
+        expectNoSentinel('$state', reason: '$state');
+      }
+      expectNoSentinel(session.toString());
+    });
+  });
+
+  group('US2, Complete your account on the real stack', () {
+    // The phone a student types: a number can't hold a letter sentinel, so
+    // this one is checked on its own.
+    const typedPhone = '1001234567';
+
+    late _Recorder recorder;
+    late AppLogger logger;
+    late AuthApiHarness api;
+    late MockAuthLocalDataSource local;
+    late MockKnownSignInMethodsRepository known;
+    late MockGetConnectivityStatusUseCase connectivity;
+    late MockLoadCountriesUseCase countries;
+    late SocialSignInSession pending;
+    late FakeSocialAuthService service;
+
+    setUpAll(() {
+      registerFallbackValue(const NoParams());
+      registerFallbackValue(sampleSession);
+      registerFallbackValue(KnownProvider.google);
+    });
+
+    setUp(() {
+      recorder = _Recorder();
+      logger = AppLogger(redactor: const Redactor(), output: recorder);
+      api = AuthApiHarness(logger: logger);
+      local = MockAuthLocalDataSource();
+      known = MockKnownSignInMethodsRepository();
+      connectivity = MockGetConnectivityStatusUseCase();
+      countries = MockLoadCountriesUseCase();
+      pending = SocialSignInSession()
+        ..set(
+          const PendingSocialSignIn(
+            provider: SocialProvider.google,
+            idToken: _token,
+            outcome: PendingNeedsAccount(),
+            hints: ProviderHints(
+              firstName: _firstName,
+              lastName: _lastName,
+              email: _mail,
+            ),
+            returnTo: '/applications?name=$_firstName',
+          ),
+        );
+      service = FakeSocialAuthService();
+      when(
+        () => connectivity(any()),
+      ).thenAnswer((_) async => const Right(ConnectivityStatus.online));
+      when(
+        () => countries(any()),
+      ).thenAnswer((_) async => const Left(Failure.unknown()));
+      when(() => local.saveSession(any())).thenAnswer((_) async {});
+      when(
+        () => known.add(any(), any()),
+      ).thenAnswer((_) async => const Right(unit));
+    });
+
+    tearDown(() => api.dispose());
+
+    /// The cubit the page reads, over the real use cases, repository and
+    /// remote.
+    CompleteAccountCubit makeCubit() {
+      final repository = SocialAuthRepositoryImpl(
+        remote: AuthRemoteDataSource(api.client),
+        sessionWriter: SessionWriter(
+          local: local,
+          sessionExpiredNotifier: api.sessionExpired,
+          logger: logger,
+        ),
+        pushAddress: SignInPushAddress(
+          source: FakePushAddressSource()..address = _push,
+          logger: logger,
+        ),
+        knownMethods: known,
+        logger: logger,
+      );
+      final preferences = quietAuthPreferences();
+      return CompleteAccountCubit(
+        getPending: GetPendingSocialSignInUseCase(pending),
+        completeAccount: CompleteSocialAccountUseCase(
+          repository,
+          preferences,
+          pending,
+          service,
+        ),
+        signIn: SocialSignInUseCase(service, repository, preferences, pending),
+        discard: DiscardSocialSignInUseCase(pending, service),
+        startLink: StartSocialLinkUseCase(pending),
+        getConnectivity: connectivity,
+        loadCountries: countries,
+      );
+    }
+
+    /// Fills the form as a student does and submits, returning the text of
+    /// every state it went through.
+    Future<(CompleteAccountCubit, String)> submitted() async {
+      final cubit = makeCubit();
+      addTearDown(cubit.close);
+      await cubit.init();
+      final seen = <String>['${cubit.state}'];
+      final subscription = cubit.stream.listen((s) => seen.add('$s'));
+      cubit
+        ..firstNameChanged(_firstName)
+        ..lastNameChanged(_lastName)
+        ..phoneChanged(typedPhone);
+      await cubit.submit();
+      await subscription.cancel();
+      return (cubit, seen.join('\n'));
+    }
+
+    void expectClean(String text, String reason) {
+      expectNoSentinel(text, reason: reason);
+      expect(text, isNot(contains(typedPhone)), reason: '$reason: phone');
+    }
+
+    test('created: the create-with-token body, the states and the log hold '
+        'no token, name, email, phone or message', () async {
+      api.adapter.enqueue(_envelope(_loggedInData()));
+
+      final (cubit, states) = await submitted();
+
+      expect(cubit.state.exit, CompleteAccountExit.created);
+      final sent = utf8.decode(api.adapter.requestBodies.single);
+      expect(sent, contains(_token), reason: 'the request carried the token');
+      expect(sent, contains(_firstName));
+      expect(sent, isNot(contains('password')), reason: 'no password');
+      expectClean(states, 'states');
+      expectClean(recorder.text, 'log');
+      expect(recorder.text, contains(ApiEndpoints.authCreate));
+      expect(recorder.text, contains('body: <hidden>'));
+      expect(pending.peek(), isNull, reason: 'the token is dropped');
+      verify(() => local.saveSession(any())).called(1);
+    });
+
+    for (final (label, message) in [
+      ('phone taken', 'User with this phone number already exists. $_message'),
+      ('email taken', 'User with this email already exists. $_message'),
+      ('refused', 'Social sign-in failed. $_message'),
+    ]) {
+      test('$label: the server message and the values stay out of the '
+          'states, the pending sign-in and the log', () async {
+        api.adapter.enqueue(
+          FakeResponse.json({
+            'success': false,
+            'message': message,
+            'data': null,
+          }, statusCode: 400),
+        );
+
+        final (cubit, states) = await submitted();
+
+        expect(cubit.state.exit, isNot(CompleteAccountExit.created));
+        expectClean(states, 'states');
+        expectClean(recorder.text, 'log');
+        expectClean('${pending.peek()}', 'pending sign-in');
+        expectClean('$pending', 'holder');
+        expectClean('${cubit.state}', 'final state');
+        verifyNever(() => local.saveSession(any()));
+      });
+    }
+
+    test('a general failure shows no server text and logs no values', () async {
+      api.adapter.enqueue(
+        FakeResponse.json({
+          'success': false,
+          'message': _message,
+          'data': null,
+        }, statusCode: 500),
+      );
+
+      final (cubit, states) = await submitted();
+
+      expect(cubit.state.generalError, CompleteAccountError.server);
+      expectClean(states, 'states');
+      expectClean(recorder.text, 'log');
+    });
+
+    test('the params, the use case and the cubit print without the form', () {
+      const params = CompleteSocialAccountParams(
+        firstName: _firstName,
+        lastName: _lastName,
+        phoneE164: '+20$typedPhone',
+        email: _mail,
+      );
+      expectClean('$params', 'params');
+
+      final c = makeCubit();
+      addTearDown(c.close);
+      expectClean('$c', 'cubit');
+      expectClean('${c.state}', 'state');
     });
   });
 

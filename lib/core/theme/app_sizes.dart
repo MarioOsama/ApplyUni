@@ -40,6 +40,11 @@ abstract final class AppSizes {
   /// heights it is a minimum.
   static double get providerButtonHeight => 52.w;
 
+  /// The "Signed in with Google" pill's min height: 26 at the design size
+  /// (spec 009, A.17). A minimum: the label wraps taller at a large text
+  /// scale. Not a tap target.
+  static double get providerPillHeight => 26.w;
+
   /// Text field min height: 52 at the design size. T size.field.
   static double get fieldHeight => 52.w;
 

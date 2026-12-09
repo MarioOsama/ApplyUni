@@ -396,6 +396,35 @@ void main() {
     );
   });
 
+  test('a guest who signs in with Google or Apple from the apply form goes '
+      'back to the form, its selection kept (spec 009 FR-006)', () {
+    // The provider sign-in ends with the same session as a password one:
+    // the guard sees a signed-in student on an auth route, and the `from`
+    // the guest prompt carried holds the form's own location.
+    const form = '/explore/programme/42/apply?university=7&university=9';
+    final signIn = '/sign-in?from=${Uri.encodeComponent(form)}';
+    final signUp = '/sign-up?from=${Uri.encodeComponent(form)}';
+    bool matches(String path) =>
+        _matches(path) || Uri.parse(path).path.startsWith('/explore/');
+    var state = _guest;
+    final guard = AuthGuard(
+      authState: () => state,
+      onboarding: OnboardingStatus(seen: true),
+      isDevFlavor: false,
+    );
+
+    // The guest stays on the auth screens (rule 5) while the sheet is open.
+    expect(guard.redirectFor(Uri.parse(signIn), matches), isNull);
+    expect(guard.redirectFor(Uri.parse(signUp), matches), isNull);
+
+    state = _signedIn;
+
+    expect(guard.redirectFor(Uri.parse(signIn), matches), form);
+    expect(guard.redirectFor(Uri.parse(signUp), matches), form);
+    // Welcome has no return location: Explore.
+    expect(guard.redirectFor(Uri.parse('/welcome'), matches), '/explore');
+  });
+
   test('rule 8 returns to the screen on top when the location is the one '
       'shown (a screen pushed over it)', () {
     final guard = AuthGuard(

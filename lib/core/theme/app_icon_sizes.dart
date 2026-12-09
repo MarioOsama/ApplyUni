@@ -49,4 +49,8 @@ abstract final class AppIconSizes {
   /// The Google and Apple logos on the sign-in buttons: 19 at the design
   /// size (spec 009, A.1/A.3/A.5).
   static double get providerLogo => 19.w;
+
+  /// 14 at the design size: the provider logo inside the "Signed in with
+  /// Google" pill of Complete your account (spec 009, A.17).
+  static double get providerPillLogo => 14.w;
 }

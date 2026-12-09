@@ -30,8 +30,8 @@ class AuthSwitchLine extends StatelessWidget {
   /// The link's text, such as "Sign in".
   final String linkLabel;
 
-  /// Follows the link.
-  final VoidCallback onTap;
+  /// Follows the link; null disables it.
+  final VoidCallback? onTap;
 
   /// Whether the link is the navy text button rather than a link.
   final bool quiet;

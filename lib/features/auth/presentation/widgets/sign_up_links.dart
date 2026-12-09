@@ -4,9 +4,9 @@ import 'package:apply_uni_app/features/auth/presentation/widgets/auth_switch_lin
 import 'package:apply_uni_app/features/auth/presentation/widgets/consent_line.dart';
 import 'package:flutter/widgets.dart';
 
-/// The links under the Create account button (A.3): the consent line,
-/// "Not ready? Continue as guest", then "Already have an account? Sign
-/// in".
+/// The links under the provider buttons of Create account (A.3): the consent
+/// line, "Already have an account? Sign in", then "Not ready? Continue as
+/// guest".
 class SignUpLinks extends StatelessWidget {
   /// Creates the links.
   const SignUpLinks({
@@ -46,15 +46,15 @@ class SignUpLinks extends StatelessWidget {
           linkFailed: linkFailed,
         ),
         AuthSwitchLine(
+          prompt: l10n.signUpHaveAccount,
+          linkLabel: l10n.signUpSignInLink,
+          onTap: onSignIn,
+        ),
+        AuthSwitchLine(
           prompt: l10n.signUpNotReady,
           linkLabel: l10n.authContinueAsGuest,
           onTap: onContinueAsGuest,
           quiet: true,
-        ),
-        AuthSwitchLine(
-          prompt: l10n.signUpHaveAccount,
-          linkLabel: l10n.signUpSignInLink,
-          onTap: onSignIn,
         ),
       ],
     );

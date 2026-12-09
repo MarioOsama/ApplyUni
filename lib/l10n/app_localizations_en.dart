@@ -250,6 +250,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInForgotPassword => 'Forgot password?';
 
   @override
+  String get signInNewHere => 'New to ApplyUni?';
+
+  @override
   String get signInCreateAccountLink => 'Create an account';
 
   @override

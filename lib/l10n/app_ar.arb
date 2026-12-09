@@ -70,6 +70,7 @@
   "signInSubtitle": "قائمتك وطلباتك بانتظارك.",
   "signInButton": "تسجيل الدخول",
   "signInForgotPassword": "نسيت كلمة المرور؟",
+  "signInNewHere": "جديد على ApplyUni؟",
   "signInCreateAccountLink": "إنشاء حساب",
   "signInInvalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
   "signInTooManyAttempts": "محاولات كثيرة جدًا. يُرجى المحاولة لاحقًا.",

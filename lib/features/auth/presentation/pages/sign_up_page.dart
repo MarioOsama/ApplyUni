@@ -9,25 +9,32 @@ import 'package:apply_uni_app/core/utils/reveal_above_keyboard.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_up_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/social_sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_title.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_top_bar.dart';
 
 import 'package:apply_uni_app/features/auth/presentation/widgets/sign_up_form_fields.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/sign_up_links.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/sign_up_submit.dart';
+import 'package:apply_uni_app/features/auth/presentation/widgets/social_error_banner.dart';
+import 'package:apply_uni_app/features/auth/presentation/widgets/social_sign_in_host.dart';
+import 'package:apply_uni_app/features/auth/presentation/widgets/social_sign_in_section.dart';
+import 'package:apply_uni_app/features/auth/presentation/widgets/social_sign_in_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:formz/formz.dart';
 
 /// Create account (A.3): names, email, phone with its country code and a
-/// password, the consent line, and the way to Sign in.
+/// password, Sign up with Apple and Google, the consent line, and the way to
+/// Sign in.
 ///
-/// It reads [SignUpCubit] from its route, and [AuthBloc] and
-/// `LocaleCubit` from above the router. On success it reports the session
-/// to [AuthBloc], and the guard opens Account created. When the account
-/// was created but its sign-in failed, it reports that, waits for the
-/// session state to hold the email, then opens Sign in with
-/// [onSignIn] (contracts/auth-routing.md).
+/// It reads [SignUpCubit], `SocialSignInCubit` and `ConnectivityCubit` from
+/// its route, and [AuthBloc] and `LocaleCubit` from above the router. On
+/// success it reports the session to [AuthBloc], and the guard opens Account
+/// created. When the account was created but its sign-in failed, it reports
+/// that, waits for the session state to hold the email, then opens Sign in
+/// with [onSignIn] (contracts/auth-routing.md). A Google or Apple sign-in of
+/// a known student is a plain sign-in: it never opens Account created.
 ///
 /// Navigation and opening web pages are passed in by the route, so the page
 /// depends on neither the router nor the platform: [isRoot] picks the
@@ -41,6 +48,8 @@ class SignUpPage extends StatefulWidget {
     required this.onSignIn,
     required this.onContinueAsGuest,
     required this.openLink,
+    required this.onSocialPending,
+    this.returnTo,
     this.step,
     this.devEntry,
     super.key,
@@ -65,6 +74,14 @@ class SignUpPage extends StatefulWidget {
   /// Opens a web page in an in-app browser view; false or a throw means it
   /// couldn't be opened.
   final Future<bool> Function(Uri url) openLink;
+
+  /// Opens the screen a Google or Apple sign-in needs next; completes when
+  /// the student is back.
+  final Future<void> Function(SocialPendingStep step) onSocialPending;
+
+  /// The location a guest came from, which a provider sign-in keeps until
+  /// it ends (`from`).
+  final String? returnTo;
 
   /// The onboarding step to show, or null for none.
   final int? step;
@@ -169,9 +186,10 @@ class _SignUpPageState extends State<SignUpPage> with WidgetsBindingObserver {
   }
 
   // Back and Sign in are ignored while a request runs: leaving would drop
-  // its outcome.
+  // its outcome. A provider sign-in counts too (A.16).
   void _unlessBusy(VoidCallback action) {
-    if (!_cubit.state.status.isInProgress) action();
+    final social = context.read<SocialSignInCubit>().state;
+    if (!_cubit.state.status.isInProgress && !social.locksForm) action();
   }
 
   void _onStateChanged(BuildContext context, SignUpState state) {
@@ -206,70 +224,92 @@ class _SignUpPageState extends State<SignUpPage> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final devEntry = widget.devEntry;
-    return BlocListener<AuthBloc, AuthState>(
-      listener: (_, auth) => _openSignInWhenReady(auth),
-      child: BlocConsumer<SignUpCubit, SignUpState>(
-        listenWhen: (previous, current) => previous.status != current.status,
-        listener: _onStateChanged,
-        builder: (context, state) => PopScope(
-          // Leaving mid-request would drop an account the server just made.
-          canPop: !state.status.isInProgress,
-          child: AppScaffold(
-            background: AppColors.white,
-            navBar: widget.isRoot
-                ? AuthTopBar.language(
-                    languageLabel: LanguageSwitch.label(context),
-                    onLanguage: () => LanguageSwitch.toggle(context),
-                  )
-                : AuthTopBar.back(
-                    onBack: () => _unlessBusy(widget.onBack),
-                    step: widget.step,
-                    total: widget.step == null
-                        ? null
-                        : SignUpPage.onboardingSteps,
-                  ),
-            top: const OfflineBanner(),
-            body: Padding(
-              // The auth screens inset 24: the scaffold's 20 plus 4 (A.3).
-              padding: EdgeInsetsDirectional.only(
-                start: AppSpacing.s4,
-                end: AppSpacing.s4,
-                top: AppSpacing.s24 + AppSpacing.s4,
-                bottom: AppSpacing.sectionGap,
-              ),
-              child: AutofillGroup(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: AppSpacing.s14,
-                  children: [
-                    AuthTitle(
-                      title: l10n.signUpTitle,
-                      subtitle: l10n.signUpSubtitle,
-                    ),
-                    SignUpFormFields(
-                      state: state,
-                      controls: _controls,
-                      onCountryCode: state.catalog == null
+    final social = SocialSignInStatus.of(context);
+    final locked = social.locksForm;
+    return SocialSignInHost(
+      onPending: widget.onSocialPending,
+      child: BlocListener<AuthBloc, AuthState>(
+        listener: (_, auth) => _openSignInWhenReady(auth),
+        child: BlocConsumer<SignUpCubit, SignUpState>(
+          listenWhen: (previous, current) => previous.status != current.status,
+          listener: _onStateChanged,
+          builder: (context, state) => PopScope(
+            // Leaving mid-request would drop an account the server just made.
+            canPop: !state.status.isInProgress && !locked,
+            child: AppScaffold(
+              background: AppColors.white,
+              navBar: widget.isRoot
+                  ? AuthTopBar.language(
+                      languageLabel: LanguageSwitch.label(context),
+                      onLanguage: locked
+                          ? () {}
+                          : () => LanguageSwitch.toggle(context),
+                    )
+                  : AuthTopBar.back(
+                      onBack: () => _unlessBusy(widget.onBack),
+                      step: widget.step,
+                      total: widget.step == null
                           ? null
-                          : () => unawaited(_pickCountry()),
-                      onSignIn: () => _unlessBusy(widget.onSignIn),
-                      onSubmit: _submit,
+                          : SignUpPage.onboardingSteps,
                     ),
-                    SignUpSubmit(
-                      key: _submitKey,
-                      state: state,
-                      onSubmit: _submit,
-                    ),
-                    SignUpLinks(
-                      onTerms: () => unawaited(_open(AppLinks.terms)),
-                      onPrivacy: () => unawaited(_open(AppLinks.privacyPolicy)),
-                      linkFailed: _linkFailed,
-                      onContinueAsGuest: () =>
-                          _unlessBusy(widget.onContinueAsGuest),
-                      onSignIn: () => _unlessBusy(widget.onSignIn),
-                    ),
-                    if (devEntry != null) devEntry(context),
-                  ],
+              // A phone with no network is the shared bar's to say; the
+              // sign-in's own offline finding (A.22) otherwise.
+              top: !social.online
+                  ? const OfflineBanner()
+                  : social.socialOffline
+                  ? SocialErrorBanner(status: social)
+                  : null,
+              body: Padding(
+                // The auth screens inset 24: the scaffold's 20 plus 4 (A.3).
+                padding: EdgeInsetsDirectional.only(
+                  start: AppSpacing.s4,
+                  end: AppSpacing.s4,
+                  top: AppSpacing.s24 + AppSpacing.s4,
+                  bottom: AppSpacing.sectionGap,
+                ),
+                child: AutofillGroup(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: AppSpacing.s14,
+                    children: [
+                      AuthTitle(
+                        title: l10n.signUpTitle,
+                        subtitle: l10n.signUpSubtitle,
+                      ),
+                      if (social.refusal != null)
+                        SocialErrorBanner(status: social),
+                      SignUpFormFields(
+                        state: state,
+                        controls: _controls,
+                        enabled: !locked,
+                        onCountryCode: state.catalog == null
+                            ? null
+                            : () => unawaited(_pickCountry()),
+                        onSignIn: () => _unlessBusy(widget.onSignIn),
+                        onSubmit: _submit,
+                      ),
+                      SignUpSubmit(
+                        key: _submitKey,
+                        state: state,
+                        onSubmit: locked ? null : _submit,
+                      ),
+                      SocialSignInSection(
+                        signUp: true,
+                        returnTo: widget.returnTo,
+                        formBusy: state.status.isInProgress,
+                      ),
+                      SignUpLinks(
+                        onTerms: () => unawaited(_open(AppLinks.terms)),
+                        onPrivacy: () =>
+                            unawaited(_open(AppLinks.privacyPolicy)),
+                        linkFailed: _linkFailed,
+                        onContinueAsGuest: () =>
+                            _unlessBusy(widget.onContinueAsGuest),
+                        onSignIn: () => _unlessBusy(widget.onSignIn),
+                      ),
+                      if (devEntry != null) devEntry(context),
+                    ],
+                  ),
                 ),
               ),
             ),

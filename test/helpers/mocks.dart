@@ -26,6 +26,7 @@ import 'package:apply_uni_app/features/auth/domain/usecases/sign_in_usecase.dart
 import 'package:apply_uni_app/features/auth/domain/usecases/verify_reset_code_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/change_password_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_bloc.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/social_sign_in_cubit.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -147,3 +148,9 @@ class MockGetChangePasswordAttemptsUseCase extends Mock
 /// Give it a state with `whenListen(cubit, stream, initialState: ...)`.
 class MockChangePasswordCubit extends MockCubit<ChangePasswordState>
     implements ChangePasswordCubit {}
+
+/// Mock of [SocialSignInCubit] for the pages that show the Google and Apple
+/// buttons. Stub its state with `whenListen`; `available` is read on build,
+/// so `social_page_stub.dart` stubs it too.
+class MockSocialSignInCubit extends MockCubit<SocialSignInState>
+    implements SocialSignInCubit {}

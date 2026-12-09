@@ -1,0 +1,714 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:apply_uni_app/core/auth/social_auth_service.dart';
+import 'package:apply_uni_app/core/error/exceptions.dart';
+import 'package:apply_uni_app/core/error/failures.dart';
+import 'package:apply_uni_app/core/network/api_endpoints.dart';
+import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_source.dart';
+import 'package:apply_uni_app/features/auth/data/repositories/session_writer.dart';
+import 'package:apply_uni_app/features/auth/data/repositories/sign_in_push_address.dart';
+import 'package:apply_uni_app/features/auth/data/repositories/social_auth_repository_impl.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/sign_in_methods.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/social_outcomes.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../../../../helpers/fake_http_client_adapter.dart';
+import '../../../../helpers/fake_push_address_source.dart';
+import '../../../../helpers/mocks.dart';
+import '../../auth_api_harness.dart';
+import '../../auth_fixtures.dart';
+import '../../auth_samples.dart';
+import 'known_methods_mock.dart';
+
+const _idToken = 'sentinel.id-token.sig';
+
+void main() {
+  late AuthApiHarness api;
+  late MockAuthLocalDataSource local;
+  late MockAppLogger logger;
+  late FakePushAddressSource source;
+  late MockKnownSignInMethodsRepository known;
+  late SocialAuthRepositoryImpl repository;
+  late List<String> logged;
+  late List<String> order;
+
+  setUpAll(() {
+    registerFallbackValue(sampleSession);
+    registerFallbackValue(KnownProvider.google);
+  });
+
+  setUp(() {
+    api = AuthApiHarness();
+    local = MockAuthLocalDataSource();
+    logger = MockAppLogger();
+    source = FakePushAddressSource();
+    known = MockKnownSignInMethodsRepository();
+    logged = [];
+    order = [];
+    when(() => logger.warning(any())).thenAnswer(
+      (i) => logged.add(i.positionalArguments.single as String),
+    );
+    when(() => local.saveSession(any())).thenAnswer((_) async {
+      order.add('save');
+    });
+    when(local.clearSession).thenAnswer((_) async {});
+    when(() => known.add(any(), any())).thenAnswer((_) async {
+      order.add('record');
+      return const Right(unit);
+    });
+    repository = SocialAuthRepositoryImpl(
+      remote: AuthRemoteDataSource(api.client),
+      sessionWriter: SessionWriter(
+        local: local,
+        sessionExpiredNotifier: api.sessionExpired,
+        logger: logger,
+      ),
+      pushAddress: SignInPushAddress(source: source, logger: logger),
+      knownMethods: known,
+      logger: logger,
+    );
+  });
+
+  tearDown(() => api.dispose());
+
+  Map<String, Object?> sentBody() {
+    final index = api.adapter.requests.indexWhere(
+      (r) => r.path == ApiEndpoints.authSocialLogin,
+    );
+    expect(index, isNot(-1), reason: 'no social-login was sent');
+    return jsonDecode(utf8.decode(api.adapter.requestBodies[index]))
+        as Map<String, Object?>;
+  }
+
+  Future<Either<Failure, SocialLoginOutcome>> login({
+    SocialProvider provider = SocialProvider.google,
+  }) => repository.socialLogin(provider, _idToken);
+
+  void reply(String fixtureName) =>
+      api.adapter.enqueue(socialFakeResponse(fixtureName));
+
+  void replyJson(Object? json, {int statusCode = 200}) => api.adapter.enqueue(
+    FakeResponse.json(json, statusCode: statusCode),
+  );
+
+  void expectNothingSecretLogged() {
+    for (final line in logged) {
+      expect(line, isNot(contains(_idToken)));
+      expect(line, isNot(contains(fakePushAddress)));
+      expect(line, isNot(contains('student@example.com')));
+    }
+  }
+
+  group('LoggedIn', () {
+    test('signs in: the session is saved with hasPassword false, and the '
+        'provider joins the record', () async {
+      reply('social_login_logged_in_200');
+
+      final result = await login();
+
+      final outcome = result.getRight().toNullable();
+      expect(outcome, isA<SocialLoginSignedIn>());
+      final session = (outcome! as SocialLoginSignedIn).session;
+      expect(session.student.hasPassword, isFalse);
+      expect(session.userId, '00000000-0000-0000-0000-000000000009');
+      final saved = verify(() => local.saveSession(captureAny())).captured;
+      expect(saved.single, session);
+      verify(() => known.add(session.userId, KnownProvider.google)).called(1);
+      // The record is written after the session.
+      expect(order, ['save', 'record']);
+    });
+
+    test('Apple is recorded as Apple', () async {
+      reply('social_login_logged_in_200');
+
+      await login(provider: SocialProvider.apple);
+
+      verify(() => known.add(any(), KnownProvider.apple)).called(1);
+    });
+
+    test('the token and the push address are sent, and the address is '
+        'marked only after the 200', () async {
+      reply('social_login_logged_in_200');
+
+      await login();
+
+      final body = sentBody();
+      expect(body['idToken'], _idToken);
+      expect(body['deviceToken'], fakePushAddress);
+      expect(source.events, ['address', 'mark']);
+      // The 3 s of SC-006.
+      expect(source.timeouts, [const Duration(seconds: 3)]);
+    });
+
+    test('no address: the key is left out and nothing is marked', () async {
+      source.address = null;
+      reply('social_login_logged_in_200');
+
+      final result = await login();
+
+      expect(result.getRight().toNullable(), isA<SocialLoginSignedIn>());
+      expect(sentBody().containsKey('deviceToken'), isFalse);
+      expect(source.events, ['address']);
+    });
+
+    test('a source that throws: the sign-in goes without an address', () async {
+      source.error = const FormatException('push down');
+      reply('social_login_logged_in_200');
+
+      final result = await login();
+
+      expect(result.getRight().toNullable(), isA<SocialLoginSignedIn>());
+      expect(sentBody().containsKey('deviceToken'), isFalse);
+      expect(logged, contains(contains('FormatException')));
+      expectNothingSecretLogged();
+    });
+
+    testWidgets('a source that never answers: the request goes at 3 s '
+        'without an address', (tester) async {
+      source.hang = true;
+      reply('social_login_logged_in_200');
+      SocialLoginOutcome? outcome;
+      unawaited(login().then((r) => outcome = r.toNullable()));
+
+      await tester.pump(const Duration(milliseconds: 2900));
+      expect(api.adapter.requests, isEmpty);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+
+      expect(outcome, isA<SocialLoginSignedIn>());
+      expect(sentBody().containsKey('deviceToken'), isFalse);
+    });
+
+    test('a record write that fails does not fail the sign-in', () async {
+      when(
+        () => known.add(any(), any()),
+      ).thenAnswer((_) async => const Left(Failure.cache()));
+      reply('social_login_logged_in_200');
+
+      final result = await login();
+
+      expect(result.getRight().toNullable(), isA<SocialLoginSignedIn>());
+    });
+
+    test('a session that cannot be saved: a cache failure, the partial '
+        'session is cleared, and the address was still marked', () async {
+      when(() => local.saveSession(any())).thenThrow(const CacheException());
+      reply('social_login_logged_in_200');
+
+      final result = await login();
+
+      expect(result.getLeft().toNullable(), const Failure.cache());
+      verify(local.clearSession).called(1);
+      verifyNever(() => known.add(any(), any()));
+      expect(source.events, ['address', 'mark']);
+      expect(logged, contains('Social sign-in failed: CacheException'));
+    });
+
+    test('a LoggedIn with no login is refused', () async {
+      replyJson({
+        'success': true,
+        'message': '',
+        'data': {'status': 'LoggedIn', 'provider': 'google.com'},
+      });
+
+      final result = await login();
+
+      expect(result.getRight().toNullable(), isA<SocialLoginRefused>());
+      verifyNever(() => local.saveSession(any()));
+      expect(source.events, ['address']);
+    });
+  });
+
+  group('RegistrationRequired', () {
+    test('needs an account, with the server hints; nothing is saved or '
+        'marked', () async {
+      reply('social_login_registration_required_200');
+
+      final result = await login();
+
+      final outcome = result.getRight().toNullable();
+      expect(outcome, isA<SocialLoginNeedsAccount>());
+      final hints = (outcome! as SocialLoginNeedsAccount).hints;
+      expect(hints.email, 'student@example.com');
+      expect(hints.firstName, 'Test');
+      expect(hints.lastName, 'Student');
+      verifyNever(() => local.saveSession(any()));
+      verifyNever(() => known.add(any(), any()));
+      // The address went with the request but signs nobody in (R9).
+      expect(sentBody()['deviceToken'], fakePushAddress);
+      expect(source.events, ['address']);
+    });
+
+    test('missing hints stay null', () async {
+      replyJson({
+        'success': true,
+        'message': '',
+        'data': {
+          'status': 'registrationrequired',
+          'provider': 'apple.com',
+          'login': null,
+          'email': null,
+          'firstName': null,
+          'lastName': null,
+        },
+      });
+
+      final result = await login(provider: SocialProvider.apple);
+
+      final outcome = result.getRight().toNullable()!;
+      expect(
+        (outcome as SocialLoginNeedsAccount).hints,
+        const ProviderHints(),
+      );
+    });
+  });
+
+  group('LinkRequired', () {
+    test('needs a link with the email; nothing is saved, marked or '
+        'forgotten', () async {
+      reply('social_login_link_required_200');
+
+      final result = await login();
+
+      expect(
+        result.getRight().toNullable(),
+        const SocialLoginNeedsLink('student@example.com'),
+      );
+      verifyNever(() => local.saveSession(any()));
+      verifyNever(() => known.add(any(), any()));
+      // The reply names no account, so the record can't be keyed (R4).
+      verifyNever(() => known.forget(any(), any()));
+      expect(source.events, ['address']);
+    });
+
+    test('without an email it is refused: linking could not go on', () async {
+      replyJson({
+        'success': true,
+        'message': '',
+        'data': {
+          'status': 'LinkRequired',
+          'provider': 'google.com',
+          'login': null,
+          'email': null,
+        },
+      });
+
+      final result = await login();
+
+      expect(result.getRight().toNullable(), isA<SocialLoginRefused>());
+    });
+  });
+
+  group('refusals and failures', () {
+    test('an unknown status is refused and logged without the body', () async {
+      replyJson({
+        'success': true,
+        'message': '',
+        'data': {'status': 'Surprise', 'email': 'student@example.com'},
+      });
+
+      final result = await login();
+
+      expect(result.getRight().toNullable(), isA<SocialLoginRefused>());
+      expect(logged, ['A provider sign-in reply had an unknown status']);
+      expectNothingSecretLogged();
+    });
+
+    test('400 "Social sign-in failed" is refused; nothing is marked', () async {
+      reply('social_login_invalid_token_400');
+
+      final result = await login();
+
+      expect(result.getRight().toNullable(), isA<SocialLoginRefused>());
+      expect(source.events, ['address']);
+      verifyNever(() => local.saveSession(any()));
+    });
+
+    test('400 "only available for client accounts" is students only', () async {
+      replyJson({
+        'success': false,
+        'message': 'Social sign-in is only available for client accounts.',
+        'data': null,
+      }, statusCode: 400);
+
+      final result = await login();
+
+      expect(result.getRight().toNullable(), isA<SocialLoginStudentsOnly>());
+    });
+
+    test('another 400 message stays a server failure', () async {
+      replyJson({
+        'success': false,
+        'message': 'Something else',
+        'data': null,
+      }, statusCode: 400);
+
+      final result = await login();
+
+      expect(result.getLeft().toNullable(), isA<ServerFailure>());
+    });
+
+    test('400 problem details is a validation failure', () async {
+      reply('social_login_validation_400');
+
+      final result = await login();
+
+      expect(result.getLeft().toNullable(), isA<ValidationFailure>());
+    });
+
+    test('a 500 is a server failure', () async {
+      api.adapter.enqueue(const FakeResponse(statusCode: 500));
+
+      final result = await login();
+
+      expect(result.getLeft().toNullable(), isA<ServerFailure>());
+      expect(source.events, ['address']);
+    });
+
+    test('a lost connection is a network failure', () async {
+      api.adapter.enqueue(
+        const FakeResponse(throwType: DioExceptionType.connectionError),
+      );
+
+      final result = await login();
+
+      expect(result.getLeft().toNullable(), const Failure.network());
+    });
+
+    test('a receive timeout is a timeout failure', () async {
+      api.adapter.enqueue(
+        const FakeResponse(throwType: DioExceptionType.receiveTimeout),
+      );
+
+      final result = await login();
+
+      expect(result.getLeft().toNullable(), const Failure.timeout());
+    });
+
+    test('a reply that is not an object is an unknown failure', () async {
+      replyJson(['not', 'an', 'object']);
+
+      final result = await login();
+
+      expect(result.getLeft().toNullable(), isA<UnknownFailure>());
+    });
+
+    test('only exception types reach the log', () async {
+      api.adapter.enqueue(
+        const FakeResponse(throwType: DioExceptionType.connectionError),
+      );
+
+      await login();
+
+      expect(logged, ['Social sign-in failed: NetworkException']);
+      expectNothingSecretLogged();
+    });
+  });
+
+  group('without a push source', () {
+    test('the request has no address and nothing breaks', () async {
+      repository = SocialAuthRepositoryImpl(
+        remote: AuthRemoteDataSource(api.client),
+        sessionWriter: SessionWriter(
+          local: local,
+          sessionExpiredNotifier: api.sessionExpired,
+          logger: logger,
+        ),
+        pushAddress: SignInPushAddress(source: null, logger: logger),
+        knownMethods: known,
+        logger: logger,
+      );
+      reply('social_login_logged_in_200');
+
+      final result = await login();
+
+      expect(result.getRight().toNullable(), isA<SocialLoginSignedIn>());
+      expect(sentBody().containsKey('deviceToken'), isFalse);
+    });
+  });
+
+  group('completeAccount', () {
+    Map<String, Object?> createBody() {
+      final index = api.adapter.requests.indexWhere(
+        (r) => r.path == ApiEndpoints.authCreate,
+      );
+      expect(index, isNot(-1), reason: 'no create was sent');
+      return jsonDecode(utf8.decode(api.adapter.requestBodies[index]))
+          as Map<String, Object?>;
+    }
+
+    Future<Either<Failure, CompleteAccountOutcome>> complete({
+      SocialProvider provider = SocialProvider.google,
+      String email = ' Layla@Example.COM ',
+    }) => repository.completeAccount(
+      provider: provider,
+      idToken: _idToken,
+      firstName: ' Layla ',
+      lastName: ' Al-Sayed ',
+      email: email,
+      phoneE164: '+201001234567',
+    );
+
+    test('created: the session is saved with hasPassword false, the '
+        'provider joins the record, and the address is marked after the '
+        '200', () async {
+      reply('create_with_token_logged_in_200');
+
+      final result = await complete();
+
+      final outcome = result.getRight().toNullable();
+      expect(outcome, isA<AccountCompleted>());
+      final session = (outcome! as AccountCompleted).session;
+      expect(session.student.hasPassword, isFalse);
+      expect(session.userId, '00000000-0000-0000-0000-000000000009');
+      verify(() => local.saveSession(session)).called(1);
+      verify(() => known.add(session.userId, KnownProvider.google)).called(1);
+      expect(order, ['save', 'record']);
+      expect(source.events, ['address', 'mark']);
+    });
+
+    test('Apple is recorded as Apple', () async {
+      reply('create_with_token_logged_in_200');
+
+      await complete(provider: SocialProvider.apple);
+
+      verify(() => known.add(any(), KnownProvider.apple)).called(1);
+    });
+
+    test('the body: no password, a lower-cased email that is also the '
+        'username, trimmed names, userType 2 and the token and the '
+        'address', () async {
+      reply('create_with_token_logged_in_200');
+
+      await complete();
+
+      final body = createBody();
+      expect(body, {
+        'email': 'layla@example.com',
+        'userName': 'layla@example.com',
+        'firstName': 'Layla',
+        'lastName': 'Al-Sayed',
+        'phoneNumber': '+201001234567',
+        'userType': 2,
+        'idToken': _idToken,
+        'deviceToken': fakePushAddress,
+      });
+      expect(body.containsKey('password'), isFalse);
+    });
+
+    test('no address: the key is left out and nothing is marked', () async {
+      source.address = null;
+      reply('create_with_token_logged_in_200');
+
+      await complete();
+
+      expect(createBody().containsKey('deviceToken'), isFalse);
+      expect(source.events, ['address']);
+    });
+
+    test('phone used: phoneTaken, nothing saved or marked', () async {
+      reply('create_with_token_phone_taken_400');
+
+      final result = await complete();
+
+      expect(result.getRight().toNullable(), isA<CompletePhoneTaken>());
+      verifyNever(() => local.saveSession(any()));
+      verifyNever(() => known.add(any(), any()));
+      expect(source.events, ['address']);
+    });
+
+    test('email used: emailTaken (003 captured reply)', () async {
+      api.adapter.enqueue(authFakeResponse('create_email_taken_400'));
+
+      final result = await complete();
+
+      expect(result.getRight().toNullable(), isA<CompleteEmailTaken>());
+      verifyNever(() => local.saveSession(any()));
+    });
+
+    test('token refused: refused, nothing saved or marked', () async {
+      replyJson({
+        'success': false,
+        'message': 'Social sign-in failed. Please try again.',
+        'data': null,
+      }, statusCode: 400);
+
+      final result = await complete();
+
+      expect(result.getRight().toNullable(), isA<CompleteRefused>());
+      expect(source.events, ['address']);
+    });
+
+    group('already registered', () {
+      void registered() => replyJson({
+        'success': false,
+        'message': 'This social account is already registered.',
+        'data': null,
+      }, statusCode: 400);
+
+      test('signs in again with the same token and answers as created, '
+          'saving the session', () async {
+        registered();
+        reply('social_login_logged_in_200');
+
+        final result = await complete();
+
+        expect(result.getRight().toNullable(), isA<AccountCompleted>());
+        final paths = api.adapter.requests.map((r) => r.path).toList();
+        expect(paths, [ApiEndpoints.authCreate, ApiEndpoints.authSocialLogin]);
+        expect(sentBody()['idToken'], _idToken);
+        verify(() => local.saveSession(any())).called(1);
+        verify(() => known.add(any(), KnownProvider.google)).called(1);
+      });
+
+      test('a link-needed answer becomes emailTaken', () async {
+        registered();
+        reply('social_login_link_required_200');
+
+        final result = await complete();
+
+        expect(result.getRight().toNullable(), isA<CompleteEmailTaken>());
+      });
+
+      test('a refused answer is refused', () async {
+        registered();
+        reply('social_login_invalid_token_400');
+
+        final result = await complete();
+
+        expect(result.getRight().toNullable(), isA<CompleteRefused>());
+      });
+
+      test('an answer that asks for an account is alreadyRegistered', () async {
+        registered();
+        reply('social_login_registration_required_200');
+
+        final result = await complete();
+
+        expect(
+          result.getRight().toNullable(),
+          isA<CompleteAlreadyRegistered>(),
+        );
+      });
+
+      test('a failure of the second call is a failure', () async {
+        registered();
+        api.adapter.enqueue(const FakeResponse(statusCode: 500));
+
+        final result = await complete();
+
+        expect(result.getLeft().toNullable(), isA<ServerFailure>());
+      });
+    });
+
+    test('a 200 that is not a sign-in is refused and logged without its '
+        'body', () async {
+      reply('social_login_registration_required_200');
+
+      final result = await complete();
+
+      expect(result.getRight().toNullable(), isA<CompleteRefused>());
+      verifyNever(() => local.saveSession(any()));
+      expect(logged, ['A create reply held no sign-in']);
+      expectNothingSecretLogged();
+    });
+
+    test('field errors stay a validation failure', () async {
+      replyJson({
+        'type': 'https://tools.ietf.org/html/rfc9110#section-15.5.1',
+        'title': 'One or more validation errors occurred.',
+        'status': 400,
+        'errors': {
+          'PhoneNumber': ['The PhoneNumber field is not a valid phone number.'],
+        },
+      }, statusCode: 400);
+
+      final result = await complete();
+
+      final failure = result.getLeft().toNullable();
+      expect(failure, isA<ValidationFailure>());
+      expect(
+        (failure! as ValidationFailure).messagesFor('phonenumber'),
+        isNotEmpty,
+      );
+    });
+
+    test('another 400 message stays a server failure', () async {
+      replyJson({
+        'success': false,
+        'message': 'Something else',
+        'data': null,
+      }, statusCode: 400);
+
+      final result = await complete();
+
+      expect(result.getLeft().toNullable(), isA<ServerFailure>());
+    });
+
+    test(
+      'a 500, a lost connection and a timeout are the core failures',
+      () async {
+        api.adapter.enqueue(const FakeResponse(statusCode: 500));
+        expect(
+          (await complete()).getLeft().toNullable(),
+          isA<ServerFailure>(),
+        );
+        api.adapter.enqueue(
+          const FakeResponse(throwType: DioExceptionType.connectionError),
+        );
+        expect(
+          (await complete()).getLeft().toNullable(),
+          const Failure.network(),
+        );
+        api.adapter.enqueue(
+          const FakeResponse(throwType: DioExceptionType.receiveTimeout),
+        );
+        expect(
+          (await complete()).getLeft().toNullable(),
+          const Failure.timeout(),
+        );
+      },
+    );
+
+    test('a session that cannot be saved is a cache failure; only types '
+        'are logged', () async {
+      when(() => local.saveSession(any())).thenThrow(const CacheException());
+      reply('create_with_token_logged_in_200');
+
+      final result = await complete();
+
+      expect(result.getLeft().toNullable(), const Failure.cache());
+      expect(logged, contains('Complete account failed: CacheException'));
+      expectNothingSecretLogged();
+      for (final line in logged) {
+        expect(line, isNot(contains('layla')));
+      }
+    });
+  });
+
+  group('not built yet', () {
+    test('link and connect answer unknown until their tasks', () async {
+      expect(
+        await repository.link(
+          provider: SocialProvider.google,
+          idToken: _idToken,
+          password: 'x',
+        ),
+        const Left<Failure, LinkOutcome>(Failure.unknown()),
+      );
+      expect(
+        await repository.connect(
+          provider: SocialProvider.google,
+          idToken: _idToken,
+          password: 'x',
+        ),
+        const Left<Failure, LinkOutcome>(Failure.unknown()),
+      );
+      expect(api.adapter.requests, isEmpty);
+    });
+  });
+}

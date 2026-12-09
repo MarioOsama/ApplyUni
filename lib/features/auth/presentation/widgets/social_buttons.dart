@@ -70,8 +70,11 @@ class SocialButtons extends StatelessWidget {
                 : l10n.socialContinueWith(provider.brandName),
             isLoading: busyProvider == provider,
             busyLabel: l10n.socialSigningIn(provider.brandName),
-            // Disabled while any sign-in is open, and while offline.
-            onPressed: enabled && busyProvider == null
+            // Disabled while any sign-in is open, and while offline. The busy
+            // button keeps its colours (A.16): it takes no input anyway.
+            onPressed: busyProvider == provider
+                ? () {}
+                : enabled && busyProvider == null
                 ? () => onPressed(provider)
                 : null,
           ),

@@ -24,6 +24,12 @@ import 'package:flutter/material.dart';
 /// "count/max" counter shows under the box, on the start side, in Western
 /// digits. An error or helper text takes that line instead.
 ///
+/// **Locked** ([locked]): a value the student can read but not change, such as
+/// the email a Google account shared (spec 009, A.17). The box is Ghost with
+/// secondary text and a lock at its end; the field can't be focused or
+/// edited, and screen readers hear it as read-only. Use [helperText] to say
+/// where the value comes from.
+///
 /// Email, URL and password keyboards ([TextInputType.emailAddress],
 /// [TextInputType.url], [TextInputType.visiblePassword]) type left to right
 /// in Arabic too, so `maro@` never shows as `@maro`. This is automatic. Only
@@ -42,6 +48,7 @@ class AppTextField extends StatelessWidget {
     this.errorText,
     this.isValid = false,
     this.enabled = true,
+    this.locked = false,
     this.keyboardType,
     this.textInputAction,
     this.onChanged,
@@ -74,6 +81,11 @@ class AppTextField extends StatelessWidget {
 
   /// False fades the field and makes it unfocusable.
   final bool enabled;
+
+  /// Whether the value is shown read-only, with a lock (see the class
+  /// comment). Unlike [enabled] it isn't faded: the value must stay
+  /// readable.
+  final bool locked;
 
   /// The keyboard to show.
   final TextInputType? keyboardType;
@@ -126,6 +138,7 @@ class AppTextField extends StatelessWidget {
       errorText: errorText,
       isValid: isValid,
       enabled: enabled,
+      locked: locked,
       keyboardType: keyboardType,
       textInputAction: textInputAction,
       onChanged: onChanged,

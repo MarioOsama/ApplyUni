@@ -949,4 +949,90 @@ void main() {
       expect(tester.widget<TextField>(find.byType(TextField)).maxLength, 100);
     });
   });
+
+  group('locked (spec 009, A.17)', () {
+    testWidgets('a Ghost box with secondary text and a lock, not faded, in '
+        'en and ar at 360 x 640 @1.3', (tester) async {
+      await forEachLayout(
+        tester,
+        (context) => const AppTextField(
+          label: 'Email',
+          locked: true,
+          helperText: 'From your Google account. You can’t change it here.',
+          keyboardType: TextInputType.emailAddress,
+        ),
+        (layout) {
+          expectNoOverflow(tester);
+          expect(_boxDecoration(tester).color, AppColors.ghost);
+          expect(_icon(AppIcons.lock), findsOneWidget);
+          expect(_opacityOf(tester, _icon(AppIcons.lock)), 1);
+          final editable = tester.widget<EditableText>(_input);
+          expect(editable.readOnly, isTrue);
+          expect(editable.focusNode.canRequestFocus, isFalse);
+          expect(editable.style.color, isNot(AppColors.navy));
+        },
+        layouts: [
+          for (final layout in ComponentLayout.all)
+            if (layout.size.width == 360) layout,
+        ],
+      );
+    });
+
+    testWidgets('it shows its value, is read only for screen readers and a '
+        'tap does not focus it', (tester) async {
+      final controller = TextEditingController(text: 'layla@gmail.com');
+      addTearDown(controller.dispose);
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      await pumpComponent(
+        tester,
+        (context) => AppTextField(
+          label: 'Email',
+          controller: controller,
+          focusNode: focus,
+          locked: true,
+        ),
+      );
+
+      await tester.tap(_box);
+      await tester.pump();
+
+      expect(find.text('layla@gmail.com'), findsOneWidget);
+      expect(focus.hasFocus, isFalse);
+      final handle = tester.ensureSemantics();
+      expect(find.bySemanticsLabel(RegExp('Email')), findsWidgets);
+      expect(_fieldNode(tester).flagsCollection.isReadOnly, isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('an ordinary field is not locked: white, no lock', (
+      tester,
+    ) async {
+      await pumpComponent(
+        tester,
+        (context) => const AppTextField(label: 'Email'),
+      );
+
+      expect(_boxDecoration(tester).color, AppColors.white);
+      expect(_icon(AppIcons.lock), findsNothing);
+      expect(tester.widget<EditableText>(_input).readOnly, isFalse);
+    });
+
+    testWidgets('typed text does not change it', (tester) async {
+      final controller = TextEditingController(text: 'layla@gmail.com');
+      addTearDown(controller.dispose);
+      await pumpComponent(
+        tester,
+        (context) => AppTextField(
+          label: 'Email',
+          controller: controller,
+          locked: true,
+        ),
+      );
+
+      await tester.enterText(_input, 'other@example.com');
+
+      expect(controller.text, 'layla@gmail.com');
+    });
+  });
 }

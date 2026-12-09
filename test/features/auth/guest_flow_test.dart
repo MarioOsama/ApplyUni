@@ -111,6 +111,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// A text link, such as Sign in's "Create an account" (A.5), not a button.
+  Future<void> tapLink(WidgetTester tester, String label) async {
+    final link = find.text(label);
+    await tester.ensureVisible(link);
+    await tester.tap(link);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> openTab(WidgetTester tester, AppTab tab) async {
     await tester.tap(
       find.descendant(
@@ -195,7 +203,7 @@ void main() {
     tester,
   ) async {
     final router = await launch(tester);
-    await tapButton(tester, en.signInCreateAccountLink);
+    await tapLink(tester, en.signInCreateAccountLink);
     expect(routerLocation(router), AppRoutes.signUpPath);
 
     await tapButton(tester, en.authContinueAsGuest);

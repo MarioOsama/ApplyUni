@@ -10,6 +10,7 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/create_account_outcome.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_up_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/social_sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_up_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/consent_line.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
@@ -28,6 +29,7 @@ import '../../auth_bloc_setup.dart';
 import '../../auth_samples.dart';
 import '../../sign_up_test_setup.dart';
 import 'auth_page_harness.dart';
+import 'social_page_stub.dart';
 
 AppLocalizations _l10n(Locale locale) =>
     locale.languageCode == 'ar' ? AppLocalizationsAr() : AppLocalizationsEn();
@@ -64,6 +66,7 @@ void main() {
         BlocProvider<AuthBloc>.value(value: auth),
         BlocProvider<LocaleCubit>.value(value: locale),
         BlocProvider<ConnectivityCubit>.value(value: connectivity),
+        BlocProvider<SocialSignInCubit>.value(value: stubSocialCubit()),
         BlocProvider<SignUpCubit>(
           create: (_) {
             final cubit = fake.cubit();
@@ -78,6 +81,7 @@ void main() {
         onSignIn: () {},
         onContinueAsGuest: () => guests++,
         openLink: (_) async => true,
+        onSocialPending: (_) async {},
       ),
     );
   }
@@ -89,7 +93,7 @@ void main() {
     final l10n = _l10n(lang);
 
     testWidgets('${lang.languageCode}: "${l10n.signUpNotReady}" and a navy '
-        'text button, between the consent line and the way to Sign in', (
+        'text button, last, under the way to Sign in (A.3)', (
       tester,
     ) async {
       await tester.pumpApp(page(), locale: lang);
@@ -102,8 +106,8 @@ void main() {
         greaterThan(tester.getRect(find.byType(ConsentLine)).bottom),
       );
       expect(
-        guest.bottom,
-        lessThan(tester.getRect(find.text(l10n.signUpHaveAccount)).top),
+        guest.top,
+        greaterThan(tester.getRect(find.text(l10n.signUpHaveAccount)).bottom),
       );
       expect(
         tester.widget<Text>(find.text(l10n.authContinueAsGuest)).style?.color,

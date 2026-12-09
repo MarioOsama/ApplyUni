@@ -1,3 +1,4 @@
+import 'package:apply_uni_app/core/auth/social_auth_service.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
@@ -12,10 +13,12 @@ import 'package:apply_uni_app/features/auth/domain/entities/reset_password_outco
 import 'package:apply_uni_app/features/auth/domain/entities/session.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/sign_in_attempts.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/sign_in_outcome.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/social_outcomes.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/verify_code_outcome.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_preferences_repository.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:apply_uni_app/features/auth/domain/repositories/social_auth_repository.dart';
 import 'package:fpdart/fpdart.dart';
 
 /// The student of the Recovery screens: the fixtures' masked email.
@@ -199,4 +202,56 @@ class PreviewConnectivityService implements ConnectivityService {
   @override
   Stream<ConnectivityStatus> get onStatusChanged =>
       const Stream<ConnectivityStatus>.empty();
+}
+
+/// A [SocialAuthService] that offers no provider, so Sign in in the Recovery
+/// screens shows no Google or Apple button and never reaches Firebase.
+class PreviewSocialAuthService implements SocialAuthService {
+  @override
+  List<SocialProvider> get available => const [];
+
+  @override
+  Future<SocialSignInResult> signIn(SocialProvider provider) async =>
+      const SocialCancelled();
+
+  @override
+  Future<bool> revokeApple(String authorizationCode) async => false;
+
+  @override
+  Future<void> signOut() async {}
+}
+
+/// A [SocialAuthRepository] that fails every call; the preview offers no
+/// provider, so nothing calls it.
+class PreviewSocialAuthRepository implements SocialAuthRepository {
+  @override
+  Future<Either<Failure, SocialLoginOutcome>> socialLogin(
+    SocialProvider provider,
+    String idToken,
+  ) async => left(const Failure.unknown());
+
+  @override
+  Future<Either<Failure, CompleteAccountOutcome>> completeAccount({
+    required SocialProvider provider,
+    required String idToken,
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String phoneE164,
+  }) async => left(const Failure.unknown());
+
+  @override
+  Future<Either<Failure, LinkOutcome>> link({
+    required SocialProvider provider,
+    required String idToken,
+    required String password,
+    String? email,
+  }) async => left(const Failure.unknown());
+
+  @override
+  Future<Either<Failure, LinkOutcome>> connect({
+    required SocialProvider provider,
+    required String idToken,
+    required String password,
+  }) async => left(const Failure.unknown());
 }

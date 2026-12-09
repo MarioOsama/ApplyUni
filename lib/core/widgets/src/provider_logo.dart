@@ -37,22 +37,25 @@ const String _apple =
     '1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 '
     '2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701';
 
-/// The Google G or the Apple logo, drawn as vectors at
-/// [AppIconSizes.providerLogo] square (spec 009, A.1/A.3/A.5).
+/// The Google G or the Apple logo, drawn as vectors at [size] square, which
+/// is [AppIconSizes.providerLogo] unless given (spec 009, A.1/A.3/A.5).
 ///
 /// It carries no semantics: the button's label already names the provider.
 class ProviderLogo extends StatelessWidget {
   /// Creates the logo of [provider].
-  const ProviderLogo({required this.provider, super.key});
+  const ProviderLogo({required this.provider, this.size, super.key});
 
   /// Whose logo to draw.
   final SocialProvider provider;
+
+  /// The side of the square, or null for [AppIconSizes.providerLogo].
+  final double? size;
 
   @override
   Widget build(BuildContext context) {
     return ExcludeSemantics(
       child: SizedBox.square(
-        dimension: AppIconSizes.providerLogo,
+        dimension: size ?? AppIconSizes.providerLogo,
         child: CustomPaint(painter: _LogoPainter(provider)),
       ),
     );

@@ -248,6 +248,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signInForgotPassword => 'نسيت كلمة المرور؟';
 
   @override
+  String get signInNewHere => 'جديد على ApplyUni؟';
+
+  @override
   String get signInCreateAccountLink => 'إنشاء حساب';
 
   @override

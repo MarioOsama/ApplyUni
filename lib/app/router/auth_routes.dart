@@ -13,6 +13,7 @@ import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_up_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/social_sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/account_created_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/how_it_works_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
@@ -51,10 +52,24 @@ abstract final class AuthRoutes {
         path: AppRoutes.welcomePath,
         builder: (context, _) {
           final router = GoRouter.of(context);
-          return AccountDeletedNotice(
-            child: WelcomePage(
-              onStart: () => unawaited(router.push(AppRoutes.howItWorksPath)),
-              onHaveAccount: () => unawaited(router.push(AppRoutes.signInPath)),
+          // The getIt call sites of this route (CLAUDE.md §4): the provider
+          // buttons and the connectivity that disables them offline.
+          return MultiBlocProvider(
+            providers: [
+              BlocProvider<SocialSignInCubit>(
+                create: (_) => sl<SocialSignInCubit>(),
+              ),
+              BlocProvider<ConnectivityCubit>(
+                create: (_) => sl<ConnectivityCubit>(),
+              ),
+            ],
+            child: AccountDeletedNotice(
+              child: WelcomePage(
+                onStart: () => unawaited(router.push(AppRoutes.howItWorksPath)),
+                onHaveAccount: () =>
+                    unawaited(router.push(AppRoutes.signInPath)),
+                onSocialPending: _openPending(router, null),
+              ),
             ),
           );
         },
@@ -146,6 +161,9 @@ abstract final class AuthRoutes {
           BlocProvider<ConnectivityCubit>(
             create: (_) => sl<ConnectivityCubit>(),
           ),
+          BlocProvider<SocialSignInCubit>(
+            create: (_) => sl<SocialSignInCubit>(),
+          ),
         ],
         child: AuthScreenExit(
           child: SignInPage(
@@ -167,6 +185,8 @@ abstract final class AuthRoutes {
               AppRoutes.withFrom(AppRoutes.signUpPath, from),
             ),
             onContinueAsGuest: () => _continueAsGuest(authBloc, router),
+            onSocialPending: _openPending(router, from),
+            returnTo: from,
             devEntry: dev?.entry,
           ),
         ),
@@ -220,6 +240,7 @@ abstract final class AuthRoutes {
           },
         ),
         BlocProvider<ConnectivityCubit>(create: (_) => sl<ConnectivityCubit>()),
+        BlocProvider<SocialSignInCubit>(create: (_) => sl<SocialSignInCubit>()),
       ],
       child: AuthScreenExit(
         child: SignUpPage(
@@ -231,12 +252,30 @@ abstract final class AuthRoutes {
           ),
           onContinueAsGuest: () => _continueAsGuest(authBloc, router),
           openLink: (url) => launchUrl(url, mode: LaunchMode.inAppBrowserView),
+          onSocialPending: _openPending(router, from),
+          returnTo: from,
           step: step,
           devEntry: dev?.entry,
         ),
       ),
     );
   }
+
+  /// Opens the screen a Google or Apple sign-in needs next ("Complete your
+  /// account", "Link account"), keeping the guest's return location, and
+  /// completes when the student is back (contracts/ui-routes.md). The
+  /// pending sign-in itself is in memory, so only `from` travels in the
+  /// location.
+  static Future<void> Function(SocialPendingStep step) _openPending(
+    GoRouter router,
+    String? from,
+  ) => (step) async {
+    final path = switch (step) {
+      SocialPendingStep.completeAccount => AppRoutes.completeAccountPath,
+      SocialPendingStep.linkAccount => AppRoutes.linkAccountPath,
+    };
+    await router.push<void>(AppRoutes.withFrom(path, from));
+  };
 
   /// "Continue as guest" (FR-030). A signed-out student becomes a guest,
   /// and [AuthScreenExit] opens Explore once the state says so: going there

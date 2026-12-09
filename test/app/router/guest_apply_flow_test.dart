@@ -2,11 +2,16 @@
 // on the app's real router with the real auth pages over stub use cases.
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
+import 'package:apply_uni_app/core/auth/social_auth_service.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/apply/presentation/pages/apply_form_page.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/selection_bar.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/provider_sign_in_result.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/social_sign_in_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/social_sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/account_created_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_up_page.dart';
@@ -14,12 +19,17 @@ import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:mocktail/mocktail.dart';
 
 import '../../features/apply/apply_samples.dart';
 import '../../features/auth/auth_samples.dart';
 import '../../helpers/apply_flow_harness.dart';
+import '../../helpers/mocks.dart';
 
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
+
+class _MockSocialSignInUseCase extends Mock implements SocialSignInUseCase {}
 
 void main() {
   late ApplyFlowHarness app;
@@ -100,6 +110,65 @@ void main() {
     expect(app.prefill?.phoneDigits, '1000000000');
     expect(find.text('Test Student'), findsOneWidget);
   });
+
+  for (final (label, buttonLabel) in [
+    ('Sign in', _en.socialContinueWith('Google')),
+    ('Create account', _en.socialSignUpWith('Google')),
+  ]) {
+    testWidgets('$label → Google → the form with the same three '
+        'universities, filled from the account (spec 009 FR-006)', (
+      tester,
+    ) async {
+      registerFallbackValue(
+        const SocialSignInParams(provider: SocialProvider.google),
+      );
+      final useCase = _MockSocialSignInUseCase();
+      when(() => useCase.available).thenReturn(const [SocialProvider.google]);
+      when(
+        () => useCase(any()),
+      ).thenAnswer((_) async => ProviderSignedIn(sampleSession));
+      final connectivity = MockGetConnectivityStatusUseCase();
+      when(
+        () => connectivity(any()),
+      ).thenAnswer((_) async => const Right(ConnectivityStatus.online));
+      // A real cubit and page over the stubbed use case; the harness's
+      // teardown removes the registration.
+      sl
+        ..unregister<SocialSignInCubit>()
+        ..registerFactory<SocialSignInCubit>(
+          () =>
+              SocialSignInCubit(signIn: useCase, getConnectivity: connectivity),
+        );
+      await continueAsGuest(tester);
+      await tester.tap(
+        promptButton(
+          label == 'Sign in'
+              ? _en.guestPromptSignIn
+              : _en.accountPromptCreateAccount,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text(buttonLabel));
+      await tester.tap(find.text(buttonLabel));
+      await tester.pumpAndSettle();
+
+      // The guest's `from` went along with the sign-in.
+      verify(
+        () => useCase(
+          const SocialSignInParams(
+            provider: SocialProvider.google,
+            returnTo: AppRoutes.applyFormPath,
+          ),
+        ),
+      ).called(1);
+      expect(find.byType(SignInPage), findsNothing);
+      expect(find.byType(SignUpPage), findsNothing);
+      expect(find.byType(AccountCreatedPage), findsNothing);
+      expectFormWithSelection();
+      expect(find.text('Test Student'), findsOneWidget);
+    });
+  }
 
   testWidgets('Create an account → Account created → Continue opens the '
       'form with the selection', (tester) async {

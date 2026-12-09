@@ -8,6 +8,7 @@ import 'package:apply_uni_app/app/router/profile_routes.dart';
 import 'package:apply_uni_app/app/router/route_placeholder_page.dart';
 import 'package:apply_uni_app/app/router/social_flow_routes.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/auth/presentation/social_sign_in_session.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,7 +43,8 @@ void main() {
       routes: [
         for (final path in [AppRoutes.explorePath, AppRoutes.signInPath])
           GoRoute(path: path, builder: (_, _) => Text('stub $path')),
-        ...SocialFlowRoutes.rootRoutes(),
+        // Nothing is pending: Complete your account has its own tests.
+        ...SocialFlowRoutes.rootRoutes(pending: SocialSignInSession.new),
         ...ProfileRoutes.rootRoutes(),
       ],
     );
@@ -99,7 +101,6 @@ void main() {
 
   group('the in-flow social sign-in screens', () {
     final screens = {
-      AppRoutes.completeAccountPath: _en.completeAccountTitle,
       AppRoutes.linkAccountPath: _en.linkAccountTitle,
       AppRoutes.linkExistingPath: _en.linkExistingTitle,
     };
@@ -129,6 +130,21 @@ void main() {
         expect(uri(), AppRoutes.explorePath);
       });
     }
+  });
+
+  testWidgets('/complete-account with no pending sign-in opens Sign in', (
+    tester,
+  ) async {
+    await open(tester, AppRoutes.completeAccountPath, session: _guest);
+
+    expect(uri(), AppRoutes.signInPath);
+  });
+
+  testWidgets('/complete-account is left by a signed-in student, to '
+      'Explore', (tester) async {
+    await open(tester, AppRoutes.completeAccountPath, session: _signedIn);
+
+    expect(uri(), AppRoutes.explorePath);
   });
 
   testWidgets('a placeholder is titled in Arabic', (tester) async {
