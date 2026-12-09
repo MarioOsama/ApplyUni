@@ -3065,6 +3065,15 @@
       }
     }
   },
+  "profileAvatarLabel": "Profile picture of {name}",
+  "@profileAvatarLabel": {
+    "description": "Accessibility label read by screen readers for the round picture with the student's initials on the Profile tab. name is the student's own; keep {name} unchanged.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "profileOfflineBanner": "You’re offline. Showing your saved details.",
   "@profileOfflineBanner": {
     "description": "Banner on the Profile tab and Profile details while the phone has no connection. The details are kept on the phone, so they still show."

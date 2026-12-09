@@ -26,8 +26,8 @@ sealed class AuthEvent with _$AuthEvent {
   /// The student moved on from Account created.
   const factory AuthEvent.welcomeAcknowledged() = AuthWelcomeAcknowledged;
 
-  /// Sign in took the session-expired or account-created notice, so the
-  /// next Sign in opens without it.
+  /// Sign in took the session-expired or account-created notice (or Welcome
+  /// took the account-deleted one), so the next screen opens without it.
   const factory AuthEvent.signInNoticeShown() = AuthSignInNoticeShown;
 
   /// The student tapped "Continue as guest" (FR-030).

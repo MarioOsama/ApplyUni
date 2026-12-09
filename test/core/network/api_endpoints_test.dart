@@ -108,6 +108,25 @@ void main() {
     });
   });
 
+  group('provider sign-in and account removal (spec 009)', () {
+    test('paths match the contract', () {
+      expect(ApiEndpoints.authSocialLogin, '/api/Auth/social-login');
+      expect(ApiEndpoints.authSocialLink, '/api/Auth/social-link');
+      expect(ApiEndpoints.authRemoveAccount, '/api/Auth/remove-account');
+    });
+
+    test('none is public: Connect and deletion send the session token', () {
+      for (final path in [
+        ApiEndpoints.authSocialLogin,
+        ApiEndpoints.authSocialLink,
+        ApiEndpoints.authRemoveAccount,
+      ]) {
+        expect(ApiEndpoints.publicEndpoints, isNot(contains(path)));
+        expect(ApiEndpoints.isPublic(path), isFalse, reason: path);
+      }
+    });
+  });
+
   group('catalogue (spec 005)', () {
     test('paths match the catalogue contract', () {
       expect(ApiEndpoints.departments, '/api/departments');

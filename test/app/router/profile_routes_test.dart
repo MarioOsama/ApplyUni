@@ -1,0 +1,145 @@
+// Spec 009's routes outside the tab roots (T023, contracts/ui-routes.md), on
+// the real guard over their placeholder pages: who may open each, and where
+// the others go.
+import 'package:apply_uni_app/app/router/app_routes.dart';
+import 'package:apply_uni_app/app/router/auth_guard.dart';
+import 'package:apply_uni_app/app/router/onboarding_status.dart';
+import 'package:apply_uni_app/app/router/profile_routes.dart';
+import 'package:apply_uni_app/app/router/route_placeholder_page.dart';
+import 'package:apply_uni_app/app/router/social_flow_routes.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../features/auth/auth_samples.dart';
+import '../../helpers/pump_app.dart';
+
+final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
+
+const _signedIn = AuthState.authenticated(student: sampleStudent);
+const _guest = AuthState.guest();
+const _signedOut = AuthState.unauthenticated();
+
+void main() {
+  late GoRouter router;
+
+  Future<void> open(
+    WidgetTester tester,
+    String location, {
+    required AuthState session,
+    Locale locale = const Locale('en'),
+  }) async {
+    final guard = AuthGuard(
+      authState: () => session,
+      onboarding: OnboardingStatus(seen: true),
+      isDevFlavor: false,
+    );
+    router = GoRouter(
+      initialLocation: location,
+      redirect: guard.redirect,
+      routes: [
+        for (final path in [AppRoutes.explorePath, AppRoutes.signInPath])
+          GoRoute(path: path, builder: (_, _) => Text('stub $path')),
+        ...SocialFlowRoutes.rootRoutes(),
+        ...ProfileRoutes.rootRoutes(),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpRouterApp(router, authState: session, locale: locale);
+  }
+
+  String uri() => router.routerDelegate.currentConfiguration.uri.toString();
+
+  group('the profile screens', () {
+    final screens = {
+      AppRoutes.profileDetailsPath: _en.profileDetailsTitle,
+      AppRoutes.connectedAccountsPath: _en.connectedTitle,
+      AppRoutes.deleteAccountPath: _en.deleteAccountTitle,
+      AppRoutes.deleteAccountConfirmPath: _en.deleteAccountConfirmTitle,
+    };
+
+    for (final MapEntry(key: path, value: title) in screens.entries) {
+      testWidgets('$path opens for a signed-in student', (tester) async {
+        await open(tester, path, session: _signedIn);
+
+        expect(uri(), path);
+        expect(find.byType(RoutePlaceholderPage), findsOneWidget);
+        expect(find.text(title), findsWidgets);
+      });
+
+      testWidgets('$path sends a guest to Sign in, returning here', (
+        tester,
+      ) async {
+        await open(tester, path, session: _guest);
+
+        expect(uri(), AppRoutes.withFrom(AppRoutes.signInPath, path));
+        expect(find.byType(RoutePlaceholderPage), findsNothing);
+      });
+    }
+  });
+
+  group('Contact us', () {
+    testWidgets('opens for a guest', (tester) async {
+      await open(tester, AppRoutes.contactPath, session: _guest);
+
+      expect(uri(), AppRoutes.contactPath);
+      expect(find.byType(RoutePlaceholderPage), findsOneWidget);
+      expect(find.text(_en.contactTitle), findsWidgets);
+    });
+
+    testWidgets('opens for a signed-in student', (tester) async {
+      await open(tester, AppRoutes.contactPath, session: _signedIn);
+
+      expect(uri(), AppRoutes.contactPath);
+      expect(find.byType(RoutePlaceholderPage), findsOneWidget);
+    });
+  });
+
+  group('the in-flow social sign-in screens', () {
+    final screens = {
+      AppRoutes.completeAccountPath: _en.completeAccountTitle,
+      AppRoutes.linkAccountPath: _en.linkAccountTitle,
+      AppRoutes.linkExistingPath: _en.linkExistingTitle,
+    };
+
+    for (final MapEntry(key: path, value: title) in screens.entries) {
+      testWidgets('$path opens for a signed-out student', (tester) async {
+        await open(tester, path, session: _signedOut);
+
+        expect(uri(), path);
+        expect(find.text(title), findsWidgets);
+      });
+
+      testWidgets('$path opens for a guest', (tester) async {
+        await open(tester, path, session: _guest);
+
+        expect(uri(), path);
+        expect(find.byType(RoutePlaceholderPage), findsOneWidget);
+      });
+
+      testWidgets('$path is left by a signed-in student, to Explore', (
+        tester,
+      ) async {
+        await open(tester, path, session: _signedIn);
+
+        // Public, so the guard moves a signed-in student off it; and since
+        // it is never a return path, `from` can't bring the student back.
+        expect(uri(), AppRoutes.explorePath);
+      });
+    }
+  });
+
+  testWidgets('a placeholder is titled in Arabic', (tester) async {
+    final ar = lookupAppLocalizations(const Locale('ar'));
+    await open(
+      tester,
+      AppRoutes.profileDetailsPath,
+      session: _signedIn,
+      locale: const Locale('ar'),
+    );
+
+    expect(find.text(ar.profileDetailsTitle), findsWidgets);
+  });
+}

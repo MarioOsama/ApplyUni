@@ -591,6 +591,7 @@
   "linkExistingTitle": "ربط حسابك الحالي",
   "linkExistingBody": "أدخل البريد الإلكتروني وكلمة المرور لحساب ApplyUni الذي لديك بالفعل. سنربط به تسجيل الدخول عبر {provider}، فيفتح أيٌّ منهما الحساب نفسه.",
   "profileCardLabel": "{name}، {email}. يفتح بيانات حسابك.",
+  "profileAvatarLabel": "صورة الملف الشخصي لـ {name}",
   "profileOfflineBanner": "أنت غير متصل. نعرض بياناتك المحفوظة.",
   "profileDetailsTitle": "بيانات الحساب",
   "profileDetailsName": "الاسم",

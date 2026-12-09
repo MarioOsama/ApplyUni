@@ -3,9 +3,13 @@ import 'package:apply_uni_app/app/di/apply_dependencies.dart';
 import 'package:apply_uni_app/app/di/auth_dependencies.dart';
 import 'package:apply_uni_app/app/di/catalogue_dependencies.dart';
 import 'package:apply_uni_app/app/di/compare_dependencies.dart';
+import 'package:apply_uni_app/app/di/contact_dependencies.dart';
 import 'package:apply_uni_app/app/di/documents_dependencies.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
+import 'package:apply_uni_app/app/di/profile_dependencies.dart';
 import 'package:apply_uni_app/app/di/saved_dependencies.dart';
+import 'package:apply_uni_app/app/di/settings_dependencies.dart';
+import 'package:apply_uni_app/core/config/app_contacts.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
@@ -492,6 +496,49 @@ void main() {
         sl<PushMessagingDataSource>(),
         isA<UnavailablePushMessagingDataSource>(),
       );
+    });
+  });
+
+  group('spec 009 features', () {
+    test('AppContacts is the standard set, as one app-wide instance', () {
+      expect(locator<AppContacts>(), AppContacts.standard);
+      expect(
+        identical(locator<AppContacts>(), locator<AppContacts>()),
+        isTrue,
+      );
+    });
+
+    test('a set registered before the core services is kept', () async {
+      const own = AppContacts(appStoreId: '123');
+      final other = GetIt.asNewInstance()
+        ..registerLazySingleton<AppContacts>(() => own);
+      addTearDown(other.reset);
+
+      registerCoreDependencies(
+        other,
+        env,
+        await SharedPreferences.getInstance(),
+      );
+
+      expect(identical(other<AppContacts>(), own), isTrue);
+    });
+
+    test('the profile, settings and contact registrations run on their '
+        'own, and add nothing yet', () {
+      final before = locator<AppContacts>();
+
+      registerProfileDependencies(locator);
+      registerSettingsDependencies(locator);
+      registerContactDependencies(locator);
+
+      expect(identical(locator<AppContacts>(), before), isTrue);
+    });
+
+    test('configureDependencies calls them and resolves AppContacts', () async {
+      addTearDown(sl.reset);
+      await configureDependencies(env);
+
+      expect(sl<AppContacts>(), AppContacts.standard);
     });
   });
 }

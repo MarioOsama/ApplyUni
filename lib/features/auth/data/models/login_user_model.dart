@@ -31,12 +31,14 @@ abstract class LoginUserModel with _$LoginUserModel {
 
   /// The student, with trimmed names, a trimmed, lower-cased email, the
   /// phone trimmed (blank reads as none) and [id] as its user id.
-  Student toEntity() => Student(
+  /// [hasPassword] comes from the reply's `data`, beside `user`.
+  Student toEntity({bool hasPassword = true}) => Student(
     firstName: firstName.trim(),
     lastName: lastName.trim(),
     email: email.trim().toLowerCase(),
     phoneNumber: _blankToNull(phoneNumber),
     userId: id,
+    hasPassword: hasPassword,
   );
 
   static String? _blankToNull(String? value) {

@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../helpers/component_harness.dart';
+import '../../helpers/fake_social_auth_service.dart';
 import 'dev_app_harness.dart';
 
 /// The `GoRoute`s in [routes], failing if any route is of another kind.
@@ -24,7 +25,10 @@ List<GoRoute> _goRoutes(List<RouteBase> routes) {
 }
 
 /// Services that do nothing: these tests only read the routes.
-final _services = DevServices(simulateSessionExpiry: () {});
+final _services = DevServices(
+  simulateSessionExpiry: () {},
+  socialAuth: FakeSocialAuthService(),
+);
 
 void main() {
   group('createDevRoutes', () {
@@ -46,6 +50,7 @@ void main() {
           (AppRoutes.devApplications, AppRoutes.devApplicationsPath),
           (AppRoutes.devDocuments, AppRoutes.devDocumentsPath),
           (AppRoutes.devNotifications, AppRoutes.devNotificationsPath),
+          (AppRoutes.devFirebaseToken, AppRoutes.devFirebaseTokenPath),
         ],
       );
       for (final route in routes) {

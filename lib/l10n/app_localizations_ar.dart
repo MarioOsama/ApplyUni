@@ -2425,6 +2425,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String profileAvatarLabel(String name) {
+    return 'صورة الملف الشخصي لـ $name';
+  }
+
+  @override
   String get profileOfflineBanner => 'أنت غير متصل. نعرض بياناتك المحفوظة.';
 
   @override

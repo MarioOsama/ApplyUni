@@ -35,8 +35,20 @@ abstract final class AppSizes {
   /// is still [minTapTarget]. C:Button (floating).
   static double get floatingButton => 44.w;
 
+  /// The Google and Apple sign-in buttons' min height: 52 at the design
+  /// size, above Apple's 44 minimum (spec 009, A.1/A.3/A.5). Like the other
+  /// heights it is a minimum.
+  static double get providerButtonHeight => 52.w;
+
   /// Text field min height: 52 at the design size. T size.field.
   static double get fieldHeight => 52.w;
+
+  /// Multi-line text field min height: 120 at the design size (spec 009,
+  /// CT.1). Like [fieldHeight] it is a minimum: the box grows with its text.
+  static double get textAreaHeight => 120.w;
+
+  /// The profile avatar circle: 56 at the design size (spec 009, PR.1).
+  static double get avatar => 56.w;
 
   /// Phone field country-code box width: 96 at the design size.
   /// C:TextField.

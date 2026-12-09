@@ -56,6 +56,7 @@ void main() {
         'lastName': 'Student',
         'email': 'student@example.com',
         'phoneNumber': '01000000000',
+        'hasPassword': true,
         'expiresAt': '2100-01-02T00:00:00.000Z',
       });
     });
@@ -77,6 +78,59 @@ void main() {
       expect(student.phoneNumber, isNull);
       expect(student.userId, 'stored-id');
       expect(student.firstName, 'Test');
+    });
+
+    test('details stored before spec 009 read back with a password', () async {
+      store.values
+        ..['token'] = fixtureToken
+        ..['userId'] = 'stored-id'
+        ..['details'] = jsonEncode({
+          'firstName': 'Test',
+          'lastName': 'Student',
+          'email': 'student@example.com',
+          'phoneNumber': '01000000000',
+          'expiresAt': null,
+        });
+
+      expect((await local.readSession())!.student.hasPassword, isTrue);
+    });
+
+    test('a student without a password round-trips and is stored', () async {
+      final session = Session(
+        token: sampleSession.token,
+        userId: sampleUserId,
+        expiresAt: sampleExpiresAt,
+        student: const Student(
+          firstName: 'Test',
+          lastName: 'Student',
+          email: 'student@example.com',
+          userId: sampleUserId,
+          hasPassword: false,
+        ),
+      );
+      await local.saveSession(session);
+
+      expect(await local.readSession(), session);
+      expect(
+        (jsonDecode(store.values['details']!)
+            as Map<String, Object?>)['hasPassword'],
+        isFalse,
+      );
+    });
+
+    test('a hasPassword that is not a bool reads true', () async {
+      store.values
+        ..['token'] = fixtureToken
+        ..['userId'] = 'stored-id'
+        ..['details'] = jsonEncode({
+          'firstName': 'Test',
+          'lastName': 'Student',
+          'email': 'student@example.com',
+          'hasPassword': 'no',
+          'expiresAt': null,
+        });
+
+      expect((await local.readSession())!.student.hasPassword, isTrue);
     });
 
     test('a student saved with no phone round-trips with none', () async {

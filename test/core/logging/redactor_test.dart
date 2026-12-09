@@ -305,6 +305,40 @@ void main() {
       expect(application['applicationId'], 6);
     });
 
+    test('matches message exactly (spec 009, R19), at any depth', () {
+      final input = <String, Object?>{
+        'message': 'I need help with my visa',
+        'data': <String, Object?>{'Message': 'hello', 'messages': 3},
+        'items': [
+          <String, Object?>{'MESSAGE': 'x', 'messageId': 9},
+        ],
+        'messages': ['kept'],
+        'messageId': 'abc',
+      };
+
+      final result = redactor.redact(input)! as Map<Object?, Object?>;
+
+      expect(result['message'], redacted);
+      final data = result['data']! as Map<Object?, Object?>;
+      expect(data['Message'], redacted);
+      expect(data['messages'], 3);
+      final item =
+          (result['items']! as List<Object?>).single! as Map<Object?, Object?>;
+      expect(item['MESSAGE'], redacted);
+      expect(item['messageId'], 9);
+      expect(result['messages'], ['kept']);
+      expect(result['messageId'], 'abc');
+    });
+
+    test('hides the value of message in free text, not messageId', () {
+      final text = redactor.redactText(
+        '{"message":"my passport is late"} messageId=7',
+      );
+
+      expect(text, isNot(contains('passport')));
+      expect(text, contains('messageId=7'));
+    });
+
     test('hides the value of countryCode in free text and JSON text', () {
       final text = redactor.redactText(
         '{"countryCode":"EG","departmentId":1} and countryCode=SA',
@@ -392,7 +426,7 @@ void main() {
         'status': 404,
         'traceId': 'abc-123',
         'success': false,
-        'message': 'Not found',
+        'detail': 'Not found',
       };
 
       expect(redactor.redact(input), equals(input));
@@ -401,11 +435,11 @@ void main() {
     test('applies text patterns to non-sensitive string values', () {
       final result =
           redactor.redact(<String, Object?>{
-                'message': 'No user with a@b.co',
+                'detail': 'No user with a@b.co',
               })!
               as Map<Object?, Object?>;
 
-      expect(result['message'], 'No user with $redacted');
+      expect(result['detail'], 'No user with $redacted');
     });
 
     test('passes null, numbers and booleans through', () {

@@ -56,14 +56,36 @@ abstract class SecureStorageService {
   /// Throws `CacheException` if it could not be removed.
   Future<void> deleteExpiredStudentMarker();
 
+  /// Reads the known sign-in methods record (a JSON string), or `null` when
+  /// there is none or the platform store can't be read.
+  ///
+  /// The record maps a one-way fingerprint of a user id to the provider ids
+  /// seen for that account (spec 009, research R4). Decoding is the auth
+  /// layer's job.
+  ///
+  /// It is **not** part of the session: neither [clear] nor [clearAll]
+  /// removes it, so the phone remembers which providers an account used
+  /// across sign-outs and expiries. The auth layer removes an account's
+  /// entry itself (deletion, own-account password reset). This is the one
+  /// exception to "sign-out clears secure storage" in CLAUDE.md §7 (v1.18):
+  /// the record holds no name, email or token, and its fingerprint
+  /// identifies nothing outside this phone.
+  Future<String?> readKnownSignInMethods();
+
+  /// Stores [json] as the known sign-in methods record.
+  ///
+  /// Throws `CacheException` if the platform store rejects the write.
+  Future<void> writeKnownSignInMethods(String json);
+
   /// Removes the session: the token, the user id and the session details.
   ///
-  /// Keeps the expired-student marker, which [clearAll] also removes. Every
+  /// Keeps the expired-student marker, which [clearAll] also removes, and the
+  /// known sign-in methods record, which neither removes. Every
   /// delete is attempted; throws `CacheException` if any of them failed.
   Future<void> clear();
 
   /// Removes everything [clear] removes plus the expired-student marker, for
-  /// an explicit sign-out.
+  /// an explicit sign-out. The known sign-in methods record stays.
   ///
   /// Every delete is attempted; throws `CacheException` if any of them
   /// failed.

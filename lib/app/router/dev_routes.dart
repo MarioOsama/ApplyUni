@@ -1,4 +1,5 @@
 import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/core/auth/social_auth_service.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
@@ -46,6 +47,7 @@ class DevServices {
   /// answers nothing, so a dev page built without it (a test) still works.
   const DevServices({
     required this.simulateSessionExpiry,
+    required this.socialAuth,
     this.push = DevPushServices.none,
   });
 
@@ -55,6 +57,10 @@ class DevServices {
 
   /// What the Notifications dev tools read and change (spec 008, T052).
   final DevPushServices push;
+
+  /// The Google and Apple sign-in the "Firebase sign-in token" action runs
+  /// (spec 009, T010, research R20). Built for the dev flavor only.
+  final SocialAuthService socialAuth;
 }
 
 /// The push service as Dev tools needs it (spec 008, research R20), handed

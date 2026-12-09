@@ -13,4 +13,5 @@ _LoginResponseModel _$LoginResponseModelFromJson(Map<String, dynamic> json) =>
       expiration: json['expiration'] == null
           ? null
           : DateTime.parse(json['expiration'] as String),
+      hasPassword: json['hasPassword'] as bool? ?? true,
     );

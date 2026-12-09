@@ -23,6 +23,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../features/auth/auth_bloc_setup.dart';
 import '../../helpers/fake_explore.dart';
+import '../../helpers/fake_social_auth_service.dart';
 import '../../helpers/mocks.dart';
 
 /// The real dev app, for the Dev tools tests: the [App] widget, a real
@@ -108,7 +109,10 @@ class DevAppHarness {
       flavor: Flavor.dev,
       errorReporter: const NoopErrorReporter(),
       dev: createDevRoutes(
-        DevServices(simulateSessionExpiry: () => simulatedExpiries++),
+        DevServices(
+          simulateSessionExpiry: () => simulatedExpiries++,
+          socialAuth: FakeSocialAuthService(),
+        ),
       ),
     );
     addTearDown(router.dispose);

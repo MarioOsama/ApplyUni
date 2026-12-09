@@ -45,4 +45,8 @@ abstract final class AppIconSizes {
   /// Empty-state icon: 36 at the design size. C:EmptyState, and the check
   /// in Account created's success bubble (A.4).
   static double get empty => 36.w;
+
+  /// The Google and Apple logos on the sign-in buttons: 19 at the design
+  /// size (spec 009, A.1/A.3/A.5).
+  static double get providerLogo => 19.w;
 }

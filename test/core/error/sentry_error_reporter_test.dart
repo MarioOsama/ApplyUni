@@ -76,14 +76,14 @@ void main() {
       'path': '/api/Data/files?sheetId=$redacted',
       'status': 500,
       'token': 'abc',
-      'message': 'failed for a@b.com',
+      'note': 'failed for a@b.com',
     };
     const expected = <String, Object?>{
       'method': 'GET',
       'path': '/api/Data/files?sheetId=$redacted',
       'status': 500,
       'token': redacted,
-      'message': 'failed for $redacted',
+      'note': 'failed for $redacted',
     };
 
     test('is redacted before it reaches the SDK hint', () async {

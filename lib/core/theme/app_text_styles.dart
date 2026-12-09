@@ -61,6 +61,9 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
   /// 16 / 400: field values (T type.input).
   TextStyle get input => this[AppTextRole.input];
 
+  /// 16 / 400 / 1.55: the text inside a multi-line field (spec 009, CT.1).
+  TextStyle get inputMultiline => this[AppTextRole.inputMultiline];
+
   /// 15 / 700: list row titles (T type.rowTitle).
   TextStyle get rowTitle => this[AppTextRole.rowTitle];
 
@@ -168,6 +171,9 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
 
   /// 26 / 800: a digit in a code box (A.7).
   TextStyle get otpDigit => this[AppTextRole.otpDigit];
+
+  /// 21 / 800: the initials in the profile avatar (spec 009, PR.1).
+  TextStyle get avatarInitials => this[AppTextRole.avatarInitials];
 
   /// Maps the named styles onto Material's slots (data-model §2).
   ///

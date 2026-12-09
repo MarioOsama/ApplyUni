@@ -141,7 +141,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 
   // Each notice shows once (spec edge cases): the reason, and the prefill
-  // that goes with it, are dropped once a Sign in has them.
+  // that goes with it, are dropped once a Sign in (or, for a deleted
+  // account, Welcome) has them.
   void _onSignInNoticeShown(
     AuthSignInNoticeShown event,
     Emitter<AuthState> emit,
@@ -149,7 +150,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     if (state case Unauthenticated(
       reason: UnauthReason.expired ||
           UnauthReason.accountCreated ||
-          UnauthReason.passwordReset,
+          UnauthReason.passwordReset ||
+          UnauthReason.accountDeleted,
     )) {
       emit(const AuthState.unauthenticated());
     }

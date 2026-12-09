@@ -18,6 +18,12 @@ import 'package:flutter/material.dart';
 /// under the field until an error replaces it, and `enabled: false` fades
 /// the field to `AppStateTokens.disabledOpacity` and makes it unfocusable.
 ///
+/// **Multi-line** ([maxLines] other than 1): CT.1's text area. The box is at
+/// least `AppSizes.textAreaHeight` tall, starts its text at the top and
+/// grows with it. With [maxLength] the input stops at the limit and a
+/// "count/max" counter shows under the box, on the start side, in Western
+/// digits. An error or helper text takes that line instead.
+///
 /// Email, URL and password keyboards ([TextInputType.emailAddress],
 /// [TextInputType.url], [TextInputType.visiblePassword]) type left to right
 /// in Arabic too, so `maro@` never shows as `@maro`. This is automatic. Only
@@ -42,6 +48,9 @@ class AppTextField extends StatelessWidget {
     this.onSubmitted,
     this.focusNode,
     this.autofillHints,
+    this.minLines,
+    this.maxLines = 1,
+    this.maxLength,
     super.key,
   });
 
@@ -86,6 +95,18 @@ class AppTextField extends StatelessWidget {
   /// `AutofillHints`.
   final Iterable<String>? autofillHints;
 
+  /// The fewest lines a multi-line field shows, or null for the box's
+  /// minimum height alone.
+  final int? minLines;
+
+  /// The most lines before the field scrolls. 1 (the default) is a
+  /// single-line field; null or more than 1 makes it a text area.
+  final int? maxLines;
+
+  /// The most characters the field takes. A text area counts them under the
+  /// box.
+  final int? maxLength;
+
   /// Whether [keyboardType] holds latin-script data that must read left to
   /// right. Compared by index: TextInputType has no usable `==` for these.
   bool get _typesLeftToRight {
@@ -111,6 +132,9 @@ class AppTextField extends StatelessWidget {
       onSubmitted: onSubmitted,
       focusNode: focusNode,
       autofillHints: autofillHints,
+      minLines: minLines,
+      maxLines: maxLines,
+      maxLength: maxLength,
       textDirection: _typesLeftToRight ? TextDirection.ltr : null,
     );
   }

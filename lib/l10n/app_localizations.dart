@@ -3644,6 +3644,12 @@ abstract class AppLocalizations {
   /// **'{name}, {email}. Opens your profile details.'**
   String profileCardLabel(String name, String email);
 
+  /// Accessibility label read by screen readers for the round picture with the student's initials on the Profile tab. name is the student's own; keep {name} unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile picture of {name}'**
+  String profileAvatarLabel(String name);
+
   /// Banner on the Profile tab and Profile details while the phone has no connection. The details are kept on the phone, so they still show.
   ///
   /// In en, this message translates to:

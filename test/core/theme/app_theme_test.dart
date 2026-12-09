@@ -17,9 +17,10 @@ const _ar = Locale('ar');
 
 /// The English line height of every style that has one, written out from
 /// data-model §2 rather than read from AppTextRole, so the test can't agree
-/// with a wrong table. These 16 are exactly the styles Arabic boosts
+/// with a wrong table. These 17 are exactly the styles Arabic boosts
 /// (FR-005, research R2): spec 002's data-model §2 lists 15, and spec
-/// 003's data-model §11 adds `authTitle`.
+/// 003's data-model §11 adds `authTitle`, and spec 009 adds
+/// `inputMultiline`.
 /// Every other style uses the font's natural height.
 const _designLineHeights = <AppTextRole, double>{
   AppTextRole.display: 1.15,
@@ -38,6 +39,7 @@ const _designLineHeights = <AppTextRole, double>{
   AppTextRole.feeNote: 1.5,
   AppTextRole.navSubtitle: 1.5,
   AppTextRole.authTitle: 1.3,
+  AppTextRole.inputMultiline: 1.55,
 };
 
 /// What Arabic adds to each of those line heights (research R2).
@@ -191,8 +193,9 @@ void main() {
       ar = arStyles!;
     }
 
-    test('the expected set is data-model §2 plus authTitle', () {
-      expect(_designLineHeights, hasLength(16));
+    test('the expected set is data-model §2 plus authTitle and '
+        'inputMultiline', () {
+      expect(_designLineHeights, hasLength(17));
     });
 
     testWidgets('adds exactly 0.15 to every style with a line height', (

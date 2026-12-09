@@ -132,7 +132,9 @@ void main() {
 
     final text = logged();
     expect(text, isNot(contains(_email)));
-    expect(text, contains('hello'));
+    // `message` is masked as a key since spec 009 (R19): it carries a
+    // contact message.
+    expect(text, isNot(contains('hello')));
   });
 
   test('a non-JSON text body is redacted as free text', () async {

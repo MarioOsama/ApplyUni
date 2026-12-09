@@ -30,6 +30,9 @@ class _Row {
 
 const _signedOut = AuthState.unauthenticated();
 const _expired = AuthState.unauthenticated(reason: UnauthReason.expired);
+const _deleted = AuthState.unauthenticated(
+  reason: UnauthReason.accountDeleted,
+);
 const _signedIn = AuthState.authenticated(student: sampleStudent);
 const _guest = AuthState.guest();
 const _newAccount = AuthState.authenticated(
@@ -255,6 +258,20 @@ void main() {
       '/account-created?from=%2F',
       onboardingSeen: false,
     ),
+
+    // Rule 12: a deleted account lands on Welcome, seen or not, from any
+    // route that isn't public (spec 009); the public ones stay.
+    _Row('12', _deleted, '/', '/welcome'),
+    _Row('12', _deleted, '/explore', '/welcome'),
+    _Row('12', _deleted, '/profile', '/welcome'),
+    _Row('12', _deleted, '/profile/change-password', '/welcome'),
+    _Row('12', _deleted, '/applications/42', '/welcome'),
+    _Row('12 unseen', _deleted, '/profile', '/welcome', onboardingSeen: false),
+    _Row('12 dev', _deleted, '/dev', null, dev: true),
+    _Row('12 public', _deleted, '/welcome', null),
+    _Row('12 public', _deleted, '/welcome/how-it-works', null),
+    _Row('12 public', _deleted, '/sign-in', null),
+    _Row('12 public', _deleted, '/sign-up', null),
 
     // Rule 10: signed out, guest-allowed routes → Sign in.
     _Row('10', _signedOut, '/', '/sign-in'),

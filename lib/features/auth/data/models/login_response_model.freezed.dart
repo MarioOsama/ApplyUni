@@ -15,7 +15,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$LoginResponseModel {
 
- String get token; LoginUserModel get user; DateTime? get expiration;
+ String get token; LoginUserModel get user; DateTime? get expiration;// Missing on replies from before spec 009: such an account has a
+// password (research R3).
+ bool get hasPassword;
 /// Create a copy of LoginResponseModel
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -26,12 +28,12 @@ $LoginResponseModelCopyWith<LoginResponseModel> get copyWith => _$LoginResponseM
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoginResponseModel&&(identical(other.token, token) || other.token == token)&&(identical(other.user, user) || other.user == user)&&(identical(other.expiration, expiration) || other.expiration == expiration));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoginResponseModel&&(identical(other.token, token) || other.token == token)&&(identical(other.user, user) || other.user == user)&&(identical(other.expiration, expiration) || other.expiration == expiration)&&(identical(other.hasPassword, hasPassword) || other.hasPassword == hasPassword));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,token,user,expiration);
+int get hashCode => Object.hash(runtimeType,token,user,expiration,hasPassword);
 
 
 
@@ -42,7 +44,7 @@ abstract mixin class $LoginResponseModelCopyWith<$Res>  {
   factory $LoginResponseModelCopyWith(LoginResponseModel value, $Res Function(LoginResponseModel) _then) = _$LoginResponseModelCopyWithImpl;
 @useResult
 $Res call({
- String token, LoginUserModel user, DateTime? expiration
+ String token, LoginUserModel user, DateTime? expiration, bool hasPassword
 });
 
 
@@ -59,12 +61,13 @@ class _$LoginResponseModelCopyWithImpl<$Res>
 
 /// Create a copy of LoginResponseModel
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? token = null,Object? user = null,Object? expiration = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? token = null,Object? user = null,Object? expiration = freezed,Object? hasPassword = null,}) {
   return _then(_self.copyWith(
 token: null == token ? _self.token : token // ignore: cast_nullable_to_non_nullable
 as String,user: null == user ? _self.user : user // ignore: cast_nullable_to_non_nullable
 as LoginUserModel,expiration: freezed == expiration ? _self.expiration : expiration // ignore: cast_nullable_to_non_nullable
-as DateTime?,
+as DateTime?,hasPassword: null == hasPassword ? _self.hasPassword : hasPassword // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 /// Create a copy of LoginResponseModel
@@ -158,10 +161,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String token,  LoginUserModel user,  DateTime? expiration)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String token,  LoginUserModel user,  DateTime? expiration,  bool hasPassword)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LoginResponseModel() when $default != null:
-return $default(_that.token,_that.user,_that.expiration);case _:
+return $default(_that.token,_that.user,_that.expiration,_that.hasPassword);case _:
   return orElse();
 
 }
@@ -179,10 +182,10 @@ return $default(_that.token,_that.user,_that.expiration);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String token,  LoginUserModel user,  DateTime? expiration)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String token,  LoginUserModel user,  DateTime? expiration,  bool hasPassword)  $default,) {final _that = this;
 switch (_that) {
 case _LoginResponseModel():
-return $default(_that.token,_that.user,_that.expiration);case _:
+return $default(_that.token,_that.user,_that.expiration,_that.hasPassword);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -199,10 +202,10 @@ return $default(_that.token,_that.user,_that.expiration);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String token,  LoginUserModel user,  DateTime? expiration)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String token,  LoginUserModel user,  DateTime? expiration,  bool hasPassword)?  $default,) {final _that = this;
 switch (_that) {
 case _LoginResponseModel() when $default != null:
-return $default(_that.token,_that.user,_that.expiration);case _:
+return $default(_that.token,_that.user,_that.expiration,_that.hasPassword);case _:
   return null;
 
 }
@@ -214,12 +217,15 @@ return $default(_that.token,_that.user,_that.expiration);case _:
 @JsonSerializable(createToJson: false)
 
 class _LoginResponseModel extends LoginResponseModel {
-  const _LoginResponseModel({required this.token, required this.user, this.expiration}): super._();
+  const _LoginResponseModel({required this.token, required this.user, this.expiration, this.hasPassword = true}): super._();
   factory _LoginResponseModel.fromJson(Map<String, dynamic> json) => _$LoginResponseModelFromJson(json);
 
 @override final  String token;
 @override final  LoginUserModel user;
 @override final  DateTime? expiration;
+// Missing on replies from before spec 009: such an account has a
+// password (research R3).
+@override@JsonKey() final  bool hasPassword;
 
 /// Create a copy of LoginResponseModel
 /// with the given fields replaced by the non-null parameter values.
@@ -231,12 +237,12 @@ _$LoginResponseModelCopyWith<_LoginResponseModel> get copyWith => __$LoginRespon
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _LoginResponseModel&&(identical(other.token, token) || other.token == token)&&(identical(other.user, user) || other.user == user)&&(identical(other.expiration, expiration) || other.expiration == expiration));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _LoginResponseModel&&(identical(other.token, token) || other.token == token)&&(identical(other.user, user) || other.user == user)&&(identical(other.expiration, expiration) || other.expiration == expiration)&&(identical(other.hasPassword, hasPassword) || other.hasPassword == hasPassword));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,token,user,expiration);
+int get hashCode => Object.hash(runtimeType,token,user,expiration,hasPassword);
 
 
 
@@ -247,7 +253,7 @@ abstract mixin class _$LoginResponseModelCopyWith<$Res> implements $LoginRespons
   factory _$LoginResponseModelCopyWith(_LoginResponseModel value, $Res Function(_LoginResponseModel) _then) = __$LoginResponseModelCopyWithImpl;
 @override @useResult
 $Res call({
- String token, LoginUserModel user, DateTime? expiration
+ String token, LoginUserModel user, DateTime? expiration, bool hasPassword
 });
 
 
@@ -264,12 +270,13 @@ class __$LoginResponseModelCopyWithImpl<$Res>
 
 /// Create a copy of LoginResponseModel
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? token = null,Object? user = null,Object? expiration = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? token = null,Object? user = null,Object? expiration = freezed,Object? hasPassword = null,}) {
   return _then(_LoginResponseModel(
 token: null == token ? _self.token : token // ignore: cast_nullable_to_non_nullable
 as String,user: null == user ? _self.user : user // ignore: cast_nullable_to_non_nullable
 as LoginUserModel,expiration: freezed == expiration ? _self.expiration : expiration // ignore: cast_nullable_to_non_nullable
-as DateTime?,
+as DateTime?,hasPassword: null == hasPassword ? _self.hasPassword : hasPassword // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

@@ -56,8 +56,22 @@ Object? authFixtureBody(String name) => authFixture(name)['body'];
 
 /// A scripted response replaying `auth/<name>.json`: its status, its
 /// headers and its body, re-encoded as the text the server sent.
-FakeResponse authFakeResponse(String name) {
-  final data = authFixture(name);
+FakeResponse authFakeResponse(String name) =>
+    fixtureFakeResponse('auth/$name.json');
+
+/// A scripted response replaying `social/<name>.json` (spec 009).
+FakeResponse socialFakeResponse(String name) =>
+    fixtureFakeResponse('social/$name.json');
+
+/// A scripted response replaying `account/<name>.json` (spec 009).
+FakeResponse accountFakeResponse(String name) =>
+    fixtureFakeResponse('account/$name.json');
+
+/// A scripted response replaying the fixture at [path], relative to
+/// `test/fixtures/api/`: its status, its headers and its body, re-encoded as
+/// the text the server sent.
+FakeResponse fixtureFakeResponse(String path) {
+  final data = fixture(path);
   final body = data['body'];
   final headers = data['headers']! as Map<String, Object?>;
   return FakeResponse(

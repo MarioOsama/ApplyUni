@@ -28,6 +28,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_explore.dart';
+import '../helpers/fake_social_auth_service.dart';
 import '../helpers/mocks.dart';
 import '../helpers/no_documents.dart';
 import '../helpers/pump_app.dart';
@@ -79,7 +80,12 @@ Future<void> _openRoute(
   final router = AppRouter.create(
     flavor: Flavor.dev,
     errorReporter: const NoopErrorReporter(),
-    dev: createDevRoutes(DevServices(simulateSessionExpiry: () {})),
+    dev: createDevRoutes(
+      DevServices(
+        simulateSessionExpiry: () {},
+        socialAuth: FakeSocialAuthService(),
+      ),
+    ),
   );
   addTearDown(router.dispose);
   await tester.pumpRouterApp(

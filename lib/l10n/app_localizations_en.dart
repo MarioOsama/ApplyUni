@@ -2344,6 +2344,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String profileAvatarLabel(String name) {
+    return 'Profile picture of $name';
+  }
+
+  @override
   String get profileOfflineBanner =>
       'You’re offline. Showing your saved details.';
 

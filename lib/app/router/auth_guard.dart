@@ -13,6 +13,9 @@ import 'package:go_router/go_router.dart';
 ///    message and the return location. Checked first, so an expiry on a
 ///    dev route ends there too (T054);
 /// 1. dev routes in the dev flavor: no redirect;
+/// 12. account deleted, anywhere but a public route → Welcome, whether or
+///     not it was seen before (spec 009; checked right after rule 1, so
+///     its toast shows there);
 /// 2. a new account anywhere but Account created → Account created,
 ///    carrying the return location;
 /// 3. signed in, on an auth route or Account created → the return
@@ -132,6 +135,11 @@ class AuthGuard implements RouteGuard {
           // Rule 6.
           RouteAccess.accountOnly => _signInReturningTo(location, matches),
         };
+
+      case Unauthenticated(reason: UnauthReason.accountDeleted)
+          when access != RouteAccess.public:
+        // Rule 12.
+        return AppRoutes.welcomePath;
 
       case Unauthenticated():
         return switch (access) {

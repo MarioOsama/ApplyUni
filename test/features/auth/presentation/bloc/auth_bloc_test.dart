@@ -171,6 +171,16 @@ void main() {
     );
 
     blocTest<AuthBloc, AuthState>(
+      'from account deleted → signed out with no reason (Welcome took the '
+      'toast)',
+      build: () => build(
+        const AuthState.unauthenticated(reason: UnauthReason.accountDeleted),
+      ),
+      act: (bloc) => bloc.add(const AuthEvent.signInNoticeShown()),
+      expect: () => [const AuthState.unauthenticated()],
+    );
+
+    blocTest<AuthBloc, AuthState>(
       'from account created → no reason and no prefill',
       build: () => build(createdButFailed),
       act: (bloc) => bloc.add(const AuthEvent.signInNoticeShown()),
@@ -223,6 +233,12 @@ void main() {
         expect(text, isNot(contains('Test')), reason: text);
       }
       expect(createdButFailed.toString(), contains('accountCreated'));
+      expect(
+        const AuthState.unauthenticated(
+          reason: UnauthReason.accountDeleted,
+        ).toString(),
+        contains('accountDeleted'),
+      );
       expect(newAccount.toString(), contains('isNewAccount: true'));
     });
 

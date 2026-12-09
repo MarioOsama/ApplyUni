@@ -10,7 +10,11 @@ import 'package:apply_uni_app/features/auth/data/models/create_account_response_
 import 'package:apply_uni_app/features/auth/data/models/forgot_password_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/login_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/login_response_model.dart';
+import 'package:apply_uni_app/features/auth/data/models/remove_account_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/reset_password_request_model.dart';
+import 'package:apply_uni_app/features/auth/data/models/social_link_request_model.dart';
+import 'package:apply_uni_app/features/auth/data/models/social_login_request_model.dart';
+import 'package:apply_uni_app/features/auth/data/models/social_login_response_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/verify_otp_request_model.dart';
 
 /// The auth endpoints of the Abeer System API (contracts/auth-api.md, and
@@ -39,12 +43,74 @@ class AuthRemoteDataSource {
   );
 
   /// Creates a student account with [request]. The reply holds no session.
+  ///
+  /// For a provider account (`request.idToken`) use [createWithToken]: its
+  /// reply is a sign-in.
   Future<CreateAccountResponseModel> create(
     CreateAccountRequestModel request,
   ) => _client.post(
     ApiEndpoints.authCreate,
     body: request.toJson(),
     parse: (json) => CreateAccountResponseModel.fromJson(_asMap(json)),
+    // The password variant's body is as redacted as before; the token
+    // variant carries a secret no key list may miss (research R19).
+    extra: const {RequestExtras.logBody: false},
+  );
+
+  /// Creates a student account from a provider sign-in: [request] holds
+  /// `idToken` and no password, and the reply signs the student in (spec 009,
+  /// `social/create_with_token_logged_in_200.json`).
+  Future<SocialLoginResponseModel> createWithToken(
+    CreateAccountRequestModel request,
+  ) => _client.post(
+    ApiEndpoints.authCreate,
+    body: request.toJson(),
+    extra: const {RequestExtras.logBody: false},
+    parse: (json) => SocialLoginResponseModel.fromJson(_asMap(json)),
+  );
+
+  /// Signs in with a provider ID token (spec 009). Public: nobody is signed
+  /// in. A reply may ask for an account or a link instead of a session.
+  Future<SocialLoginResponseModel> socialLogin(
+    SocialLoginRequestModel request,
+  ) => _client.post(
+    ApiEndpoints.authSocialLogin,
+    body: request.toJson(),
+    extra: const {RequestExtras.logBody: false},
+    parse: (json) => SocialLoginResponseModel.fromJson(_asMap(json)),
+  );
+
+  /// Links a provider to a password account (spec 009).
+  ///
+  /// Pass [bearer] from Connected accounts, where a session exists; the
+  /// sign-in variants pass none. As for `logout`, the auth interceptor
+  /// keeps the stored token over [bearer] when there is one.
+  Future<SocialLoginResponseModel> socialLink(
+    SocialLinkRequestModel request, {
+    String? bearer,
+  }) => _client.post(
+    ApiEndpoints.authSocialLink,
+    body: request.toJson(),
+    headers: bearer == null ? null : {'Authorization': 'Bearer $bearer'},
+    extra: const {RequestExtras.logBody: false},
+    parse: (json) => SocialLoginResponseModel.fromJson(_asMap(json)),
+  );
+
+  /// Deletes the account of the session with [bearer] (spec 009), proven by
+  /// [request]. Completes on `data: true`; any other reply is a
+  /// `ParseException`, so a changed reply can't pass as a deletion.
+  ///
+  /// [bearer] is passed explicitly, as for `logout`, so a caller can send the
+  /// token it holds before it clears storage (research R10).
+  Future<void> removeAccount(
+    RemoveAccountRequestModel request,
+    String bearer,
+  ) => _client.post<void>(
+    ApiEndpoints.authRemoveAccount,
+    body: request.toJson(),
+    headers: {'Authorization': 'Bearer $bearer'},
+    extra: const {RequestExtras.logBody: false},
+    parse: AcknowledgedModel.fromData,
   );
 
   /// Tells the server the session with [token] ended, and which push

@@ -15,6 +15,9 @@ abstract class LoginResponseModel with _$LoginResponseModel {
     required String token,
     required LoginUserModel user,
     DateTime? expiration,
+    // Missing on replies from before spec 009: such an account has a
+    // password (research R3).
+    @Default(true) bool hasPassword,
   }) = _LoginResponseModel;
 
   const LoginResponseModel._();
@@ -30,7 +33,7 @@ abstract class LoginResponseModel with _$LoginResponseModel {
     token: token,
     userId: user.id,
     expiresAt: expiration?.toUtc() ?? readExpiry(token),
-    student: user.toEntity(),
+    student: user.toEntity(hasPassword: hasPassword),
   );
 
   // The token and the user are secrets and personal data (FR-037).
