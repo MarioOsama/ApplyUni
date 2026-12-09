@@ -508,14 +508,20 @@ provider.
 
 **Independent test**: QS1, QS3, QS6, QS7 (Welcome), plus the bloc and page tests below.
 
-- [ ] T027 [US1] `features/auth/domain/entities/social_outcomes.dart`: the sealed
+- [X] T027 [US1] `features/auth/domain/entities/social_outcomes.dart`: the sealed
   `SocialLoginOutcome` (`signedIn(Session)`, `needsAccount(ProviderHints)`, `needsLink(String
   email)`, `refused`, `studentsOnly`), plus `CompleteAccountOutcome` and `LinkOutcome` (DM).
   New `features/auth/domain/repositories/social_auth_repository.dart` with `socialLogin`,
   `completeAccount`, `link` and `connect`.
   Test: `test/features/auth/domain/entities/social_outcomes_test.dart` (equality, `toString`).
+  *Notes* (2026-12-09): outcome names avoid a clash with core's `SocialSignedIn`
+  (`SocialLoginSignedIn`, `SocialLoginNeedsAccount`, … ; `AccountCompleted`, `Complete*`; `Link*`).
+  `CompleteAccountOutcome` and `LinkOutcome` gained `refused` (T036/T039 need it).
+  `PendingSocialSignIn` moved to `domain/entities/` behind a `PendingSocialSignInStore` contract
+  (a use case can't import presentation); `social_sign_in_session.dart` re-exports it.
+  `completeAccount`, `link` and `connect` are declared and stubbed (`TODO(T034/T039/T065)`).
 
-- [ ] T028 [US1] `features/auth/data/repositories/social_auth_repository_impl.dart`,
+- [X] T028 [US1] `features/auth/data/repositories/social_auth_repository_impl.dart`,
   `socialLogin`:
   1. Get the push address through `PushAddressSource.addressForSignIn` (3 s, R9).
   2. Call the remote.
@@ -529,20 +535,27 @@ provider.
   R2 row plus the failures:
   - the push address is sent, absent after the timeout, and marked only after a 200;
   - the record is written.
+  *Notes* (2026-12-09): the session save and the push-address step are shared with 003's
+  repository (`session_writer.dart`, `sign_in_push_address.dart`; 003's tests unchanged). Only
+  "social sign-in failed" (→ refused) and "only available for client" (→ studentsOnly) are read;
+  other 400s stay `ServerFailure`. Step 5 (forget on link-needed) is not built: the reply names no
+  account to key the record by (decisions-for-maro P3-1).
 
-- [ ] T029 [US1] `features/auth/domain/usecases/social_sign_in_usecase.dart`:
+- [X] T029 [US1] `features/auth/domain/usecases/social_sign_in_usecase.dart`:
   1. `SocialAuthService.signIn`.
   2. On `SocialSignedIn`: `repository.socialLogin(token)`.
   3. On any outcome other than `needsAccount` / `needsLink`: `SocialAuthService.signOut()`
      (FR-008).
   4. For `needsAccount` / `needsLink`: store the `PendingSocialSignIn` (T022).
+  `failed(reason)`. A sign-in leaves guest mode like 003's; the password attempt count is untouched.
 
   It returns a presentation-neutral result: `signedIn`, `cancelled`, `needsAccount`, `needsLink`,
   `failed(reason)`.
   Test: `test/features/auth/domain/usecases/social_sign_in_usecase_test.dart` (fake service and
   repository mock; signOut order; cancel → no request).
+  *Notes* (2026-12-09): returns `ProviderSignInResult` (not `Either`): every failure folds into
 
-- [ ] T030 [US1] `features/auth/presentation/bloc/social_sign_in_cubit.dart` (+ freezed state),
+- [X] T030 [US1] `features/auth/presentation/bloc/social_sign_in_cubit.dart` (+ freezed state),
   following DM's state diagram:
   - `idle → providerSheet(provider) → sending → done / pending / error`;
   - cancelled → back to `idle` and nothing emitted for the UI;
@@ -561,8 +574,11 @@ provider.
   - otherAccountExists names the known method (R4);
   - a guest signing in keeps the selection and `from`;
   - a double tap is ignored.
+  *Notes* (2026-12-09): `providerSheet` and `sending` are one `inProgress(provider)` state
+  (decisions-for-maro P3-3); `done` carries only the session (the page keeps `from`);
+  otherAccountExists names the other provider when offered (P3-2).
 
-- [ ] T031 [US1] Put the provider buttons on `welcome_page.dart`, `sign_in_page.dart` and
+- [X] T031 [US1] Put the provider buttons on `welcome_page.dart`, `sign_in_page.dart` and
   `sign_up_page.dart` (A.1/A.3/A.5), with `auth_or_divider.dart` between them and the form as the
   frames draw it:
   - A.16: the busy state disables the form fields and the other buttons;
@@ -576,16 +592,28 @@ provider.
   Test: extend `test/features/auth/presentation/pages/{welcome,sign_in,sign_up}_page_test.dart`
   (PTS, each state, Android without Apple) and `test/app/router/auth_guard_test.dart` (guest from
   the apply form → back to the form with the selection).
+  *Notes* (2026-12-09): shared pieces in `features/auth/presentation/widgets/`
+  (`social_sign_in_section.dart`, `social_sign_in_host.dart`, `social_sign_in_status.dart`,
+  `social_error_banner.dart`); the cubit is created in the route builders, and pending pushes
+  complete-account / link-account with `from`. `done` adds `AuthEvent.signedIn` on all three pages
+  (`accountCreated` would send a known student to Account created). Followed the frames where they
+  differ from 003's layout (decisions-for-maro P3-4..P3-6). New string `signInNewHere`. The auth
+  screens' tap-target audit uses `sizeGuideline: false` (the forms now scroll), as
+  `auth_screens_audit_test.dart` already did.
 
-- [ ] T032 [US1] Sign-out adds the provider sign-out (R18, FR-037):
+- [X] T032 [US1] Sign-out adds the provider sign-out (R18, FR-037):
   `AuthRepositoryImpl.signOut` calls `SocialAuthService.signOut()` after `UserDataCleaner` and
   before the logout request, fire-and-forget. The known-methods record is kept.
   Test: extend `test/features/auth/data/repositories/auth_repository_impl_test.dart` (the order
   read → clear → cleaner → provider signOut → logout; the record survives).
+  *Notes* (2026-12-09): order tests in `auth_repository_sign_out_test.dart`.
 
-- [ ] T033 [US1] Add US1's cases to `social_privacy_test.dart` (the social-login body hidden, a
+- [X] T033 [US1] Add US1's cases to `social_privacy_test.dart` (the social-login body hidden, a
   Firebase error code only), and goldens `test/goldens/auth_social/` for A.1, A.3, A.5, A.16, A.21
   and A.22 (EN/AR × 402 × 874 @ 1.0 and 360 × 640 @ 1.3, tag `golden`).
+  *Notes* (2026-12-09): 24 goldens in `test/goldens/auth_social/goldens/` (the file names use the
+  design's numbers: A.3 = Create account, A.5 = Sign in). Privacy cases on the real stack for
+  signed in, registration, link and refusal, plus a Firebase failure logged as its code only.
 
 **Checkpoint**: US1 works against fakes, and on the emulator once T011 is done (QS1, QS3).
 
@@ -598,7 +626,7 @@ phone, then go through A.4 to the return path.
 
 **Independent test**: QS2, QS5 (first half).
 
-- [ ] T034 [US2] `SocialAuthRepositoryImpl.completeAccount`: `create` with `{email (provider's,
+- [X] T034 [US2] `SocialAuthRepositoryImpl.completeAccount`: `create` with `{email (provider's,
   lower-cased), userName = email, firstName, lastName, phoneNumber (E.164), userType: 2, idToken,
   deviceToken}` and no password (API).
   - Map the create table: `created(session)` (+ record), `phoneTaken`, `emailTaken`,
@@ -606,13 +634,18 @@ phone, then go through A.4 to the return path.
   - `ValidationFailure` uses 003's `messagesFor`.
 
   Test: extend `social_auth_repository_impl_test.dart` (every row; the body; `userType` 2).
+  *Notes* (2026-12-10): a 200 without `login` is logged and returns `CompleteRefused`; the push
+  address is marked and the record written only after a 200 with a login.
 
-- [ ] T035 [US2] `complete_social_account_usecase.dart`: reads the pending sign-in and calls the
+- [X] T035 [US2] `complete_social_account_usecase.dart`: reads the pending sign-in and calls the
   repository. On `created`, clear the pending sign-in and `signOut()`. On `emailTaken`, turn the
   pending sign-in into `needsLink(email)`.
   Test: `test/features/auth/domain/usecases/complete_social_account_usecase_test.dart`.
+  *Notes* (2026-12-10): also added `get_pending_social_sign_in_usecase.dart`,
+  `discard_social_sign_in_usecase.dart` and `start_social_link_usecase.dart`;
+  `SocialSignInParams.chooseAnother` signs out of the provider first so the chooser shows again.
 
-- [ ] T036 [US2] `features/auth/presentation/bloc/complete_account_cubit.dart` (+ state), built on
+- [X] T036 [US2] `features/auth/presentation/bloc/complete_account_cubit.dart` (+ state), built on
   `NameInput` ×2, `EmailInput` (only when the provider shared no email, FR-017) and
   `PhoneInput`/`PhoneValue` (+20 default):
   - prefilled from `ProviderHints`;
@@ -624,8 +657,10 @@ phone, then go through A.4 to the return path.
     (spec edge case "Waiting too long").
 
   Test: `test/features/auth/presentation/bloc/complete_account_cubit_test.dart`.
+  *Notes* (2026-12-10): "Not you?" reruns the chooser (`chooseAnother`); if cancelled, the old
+  pending sign-in stays usable (decisions-for-maro P4-3). Back signs out and clears before the pop.
 
-- [ ] T037 [US2] `features/auth/presentation/pages/complete_account_page.dart` (A.17, A.18):
+- [X] T037 [US2] `features/auth/presentation/pages/complete_account_page.dart` (A.17, A.18):
   - the provider email locked with "From your Google account" / "From your Apple account", or the
     relay email shown as is;
   - the consent line (`consent_line.dart`, FR-014);
@@ -637,9 +672,16 @@ phone, then go through A.4 to the return path.
   Test: `test/features/auth/presentation/pages/complete_account_page_test.dart` (PTS, A.17, A.18,
   the field errors, phone taken, offline) and `test/app/router/social_flow_routes_test.dart`
   (in-flow guard; not a `from` target).
+  *Notes* (2026-12-10): "Link it instead" (phone taken and the footer line) opens `/link-existing`
+  (A.23); email taken opens `/link-account` (A.19); both placeholders until Phase 5 (P4-2). The
+  footer line follows the README and strings, not the PNG (P4-1). New shared pieces: `AppTextField`
+  `locked`, `AppProviderPill`, `ConsentLine.whenContinuing`, tokens `providerPillLogo` and
+  `providerPillHeight`. `profile_routes_test.dart` updated (the route now redirects).
 
-- [ ] T038 [US2] Add US2's privacy cases (the create-with-token body hidden) and goldens for A.17
+- [X] T038 [US2] Add US2's privacy cases (the create-with-token body hidden) and goldens for A.17
   and A.18.
+  *Notes* (2026-12-10): 8 goldens (`a17_complete_account`, `a18_complete_account_apple`). No new
+  strings.
 
 **Checkpoint**: a new provider user gets an account (fakes; QS2 after T011).
 

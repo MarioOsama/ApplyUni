@@ -119,3 +119,33 @@ write only after Maro's OK**. Save the masked fixtures, then turn each PROVISION
 | QS14 | Delete the Google throwaway | Google re-verification, then deleted; signing in with Google → A.17 again |
 | QS15 | Text scale 1.3, 360 × 640, AR, long email and name on PR.1, PR.3, ST.4, AD.1 and A.17 | no overflow |
 | QS16 (iOS) | Apple sign-in, Hide My Email, the second sign-in has no name; AD.5b withdrawal | works; Apple no longer lists the app |
+
+## Results
+
+### Phase 3 checkpoint (Android emulator, dev flavor, 2026-12-09, 21:11–21:20 UTC)
+
+| # | Result |
+| --- | --- |
+| QS1 | Pass on Welcome: closing the chooser shows nothing and sends nothing ("Sign-in cancelled" logged) |
+| QS7 (Welcome) | Pass: airplane mode shows "You're offline. Connect to sign in.", the Google button does nothing; back online, both clear |
+| New Gmail → A.17 | Pass on the second try: the first `social-login` timed out after 30 s on the dev server (the general A.21 banner showed, the app recovered); the retry answered in 694 ms and opened the Complete account placeholder; Back returned to Welcome |
+| QS3 | Pass (Sign in → Google → straight to Explore, after 008's notifications prompt). The account was created by script first (`Auth/create` + token, Maro's choice); it is kept on dev for later phases and deleted in QS14. The log held no token and no email |
+| QS6 | Pass: guest → programme → 2 universities → Continue → Sign in → Google → back on the application form, "Sending to 2 universities", details filled in. Not sent |
+
+Seen and already tracked: Profile still shows Change password for a Google-only account (Phase 6,
+FR-036), and the sign-out sheet says "email and password" (`signOutSheetBody`, T085). Provider
+sign-ins: 12/12 used.
+
+### Phase 4 checkpoint (Android emulator, dev flavor, 2026-12-10, 22:15–22:20 UTC)
+
+Setup (Maro's choice): the Phase 3 account A2 was deleted by script with a fresh Google token
+(`remove-account {idToken}` → 200; `social-login` afterwards → `RegistrationRequired`).
+
+| # | Result |
+| --- | --- |
+| A.17 | Pass: onboarding's "Sign up with Google" → Complete account with the names filled in, the Gmail locked ("From your Google account…"), "Link it instead" and "Not you?" lines |
+| QS5 (first half) | Pass: #31's phone (nothing on #31 changed) → `Auth/create` 400 → "This number is already used by an ApplyUni account. Is it yours?" with "Link it instead" under the field. Link not tapped (Phase 5) |
+| QS2 | Pass (the A.17 → Continue part): a new random phone → `Auth/create` 200 → A.4 "You're in" → Start exploring → 008's notifications prompt → Explore. The log held no token and no email. The Profile checks of QS2 wait for Phase 6 |
+
+The account (Google only, the emulator's Gmail) is kept on dev for Phases 5–7; QS14 deletes it.
+Budget: Google sign-ins 14/16, deletions 5/5, provider creations: 1 in the app.

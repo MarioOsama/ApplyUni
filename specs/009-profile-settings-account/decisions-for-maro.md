@@ -1,0 +1,34 @@
+# Implement-time decisions for Maro's review (spec 009, T085)
+
+Decisions taken while implementing, where the spec, plan or frames left a choice or could not be
+followed literally. Each is in the code and tested; Maro confirms or asks for a change in T085.
+
+## Phase 2
+
+| # | Decision | Why |
+| --- | --- | --- |
+| P2-1 | Arabic initials skip a leading "ال" in each name part and use at most two letters | "عبد الرحمن العلي" → "عع" reads better than "اا" |
+| P2-2 | The character counter sits on the start side of the multi-line field | as the frame draws it |
+| P2-3 | Provider button labels use Cairo, not the system font the design notes name | every other label in the app is Cairo; mixing fonts looked off in Arabic |
+| P2-4 | The Apple logo is drawn from the frame's path without the optical nudge some guides add | keeps the frame's geometry; easy to change after review |
+| P2-5 | New string `profileAvatarLabel` ("Profile picture of {name}" / "صورة الملف الشخصي لـ {name}") | screen-reader label for the initials avatar |
+
+## Phase 3
+
+| # | Decision | Why |
+| --- | --- | --- |
+| P3-1 | On a "link needed" reply the known-methods record is **not** changed (R4 says to forget that provider for the account) | the record is keyed by the user id, and a link-needed reply names no account (`login: null`), so there is nothing to key. A successful link writes the record anyway |
+| P3-2 | When Firebase refuses a provider because the email already has the other one (`account-exists-with-different-credential`, R8), the message names **the other provider** when this phone offers it (on iPhone: "use Apple"/"use Google"); on Android it shows the general "use the method you used before" text | R8 says "when this phone knows it", but nobody is signed in, so the per-account record can't be read. With one Firebase account per email and only Google and Apple enabled, the existing method can only be the other provider |
+| P3-3 | The sign-in screen state has one "in progress" state for the provider sheet and the server request | the two can't be told apart from outside one use-case call; the frame shows the same busy state (A.16) |
+| P3-4 | Sign in (A.5) drops 003's outline "Create an account" button for the frame's line "New to ApplyUni? Create an account" (new string `signInNewHere`), and Create account's links read consent → "Already have an account?" → "Continue as guest" | as the 009 frames draw them |
+| P3-5 | Welcome's refusal/offline banner sits above the buttons, not at the top of the screen | it stays next to what failed; the frame leaves room there |
+| P3-6 | Offline (A.22): the provider buttons are disabled and the banner shows, but the password **Sign in** button is not greyed as the frame draws it | password sign-in keeps 003's own offline handling (it shows its offline message on tap); greying it is a small change if you want the frame exactly |
+
+## Phase 4
+
+| # | Decision | Why |
+| --- | --- | --- |
+| P4-1 | A.17 shows the line "Already have an ApplyUni account? Link it instead" at the bottom | the README and the strings have it; the A.17 PNG doesn't draw it |
+| P4-2 | "Link it instead" (phone taken, and that bottom line) opens A.23 (link with another email); a server "email already exists" opens A.19 (link with the provider's email) | the UR, README and strings point there; tasks.md had named only the link placeholder |
+| P4-3 | "Not you? Use another account" reopens the Google/Apple chooser; if the student cancels it, the first account's sign-in stays on the form | nothing is lost by cancelling; the account is created with the token already held |
+| P4-4 | A long Apple relay email is cut off with "…" in the locked field at 360 × 640 and text scale 1.3 | it's locked and read-only; wrapping a text field looked broken |

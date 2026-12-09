@@ -63,7 +63,7 @@ sign-in.
 | `CreateAccountRequestModel` (003, extended) | + `idToken?`; `password` optional | password **xor** idToken |
 | `RemoveAccountRequestModel` | `{password}` or `{idToken}` | exactly one key |
 | `ContactRequestModel` | `{name, phone, message}` | |
-| `SocialLoginResponseModel` **P** | `{status, provider, email?, firstName?, lastName?, login?}` | `status` case-insensitive; unknown → refused |
+| `SocialLoginResponseModel` **C** (T011) | `{status, provider, email?, firstName?, lastName?, login?}` | `status` case-insensitive; unknown → refused |
 | `LoginResponseModel` (003, extended) | + `hasPassword` | **C** `auth/login_has_password_200.json` |
 
 ## Forms (FormzInput)

@@ -45,6 +45,7 @@ How strings are built:
 | `socialExpired` | That took too long. Continue with `{provider}` again. What you typed is kept. | استغرق ذلك وقتاً طويلاً. تابع باستخدام `{provider}` مرة أخرى. ما كتبته محفوظ. | Edge case: waiting too long; FR-026 | Claude |
 | `socialLinkedElsewhereApple` | This Apple ID is already used by another ApplyUni account, so it can’t be connected here. | Apple ID هذا مستخدم في حساب ApplyUni آخر، لذا لا يمكن ربطه هنا. | ST.7, FR-023 | frame |
 | `socialLinkedElsewhereGoogle` | This Google account is already used by another ApplyUni account, so it can’t be connected here. | حساب Google هذا مستخدم في حساب ApplyUni آخر، لذا لا يمكن ربطه هنا. | ST.7 (Google variant), FR-023 | Claude |
+| `signInNewHere` | New to ApplyUni? | جديد على ApplyUni؟ | A.5 (the re-drawn frame replaces the outline "Create an account" button with this line and the link; added by T031, 2026-12-09) | frame |
 
 ## Complete your account (A.17, A.18) and Link it instead
 
