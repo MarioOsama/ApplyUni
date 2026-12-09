@@ -18,6 +18,7 @@ class AppInitialsAvatar extends StatelessWidget {
   const AppInitialsAvatar({
     required this.name,
     required this.semanticLabel,
+    this.large = false,
     super.key,
   });
 
@@ -26,6 +27,10 @@ class AppInitialsAvatar extends StatelessWidget {
 
   /// What a screen reader says for the avatar.
   final String semanticLabel;
+
+  /// Whether the avatar is the larger one Profile details draws (PR.3)
+  /// instead of the card's.
+  final bool large;
 
   /// The letters for [name], or `?` when it has none:
   ///
@@ -80,13 +85,14 @@ class AppInitialsAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final size = large ? AppSizes.avatarLarge : AppSizes.avatar;
     return Semantics(
       image: true,
       label: semanticLabel,
       excludeSemantics: true,
       child: Container(
-        width: AppSizes.avatar,
-        height: AppSizes.avatar,
+        width: size,
+        height: size,
         alignment: Alignment.center,
         decoration: const BoxDecoration(
           gradient: AppGradients.primary,

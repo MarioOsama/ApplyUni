@@ -1,20 +1,24 @@
 // Spec 009's routes outside the tab roots (T023, contracts/ui-routes.md), on
 // the real guard over their placeholder pages: who may open each, and where
 // the others go.
+import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/auth_guard.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/app/router/profile_routes.dart';
 import 'package:apply_uni_app/app/router/route_placeholder_page.dart';
 import 'package:apply_uni_app/app/router/social_flow_routes.dart';
+import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/social_sign_in_session.dart';
+import 'package:apply_uni_app/features/profile/presentation/pages/profile_details_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/auth_samples.dart';
+import '../../helpers/fake_profile.dart';
 import '../../helpers/pump_app.dart';
 
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
@@ -56,7 +60,6 @@ void main() {
 
   group('the profile screens', () {
     final screens = {
-      AppRoutes.profileDetailsPath: _en.profileDetailsTitle,
       AppRoutes.connectedAccountsPath: _en.connectedTitle,
       AppRoutes.deleteAccountPath: _en.deleteAccountTitle,
       AppRoutes.deleteAccountConfirmPath: _en.deleteAccountConfirmTitle,
@@ -80,6 +83,51 @@ void main() {
         expect(find.byType(RoutePlaceholderPage), findsNothing);
       });
     }
+  });
+
+  group('Profile details (spec 009 US5)', () {
+    setUp(() {
+      registerFakeProfile();
+      addTearDown(sl.reset);
+    });
+
+    testWidgets('opens the view-only details for a signed-in student', (
+      tester,
+    ) async {
+      await open(tester, AppRoutes.profileDetailsPath, session: _signedIn);
+
+      expect(uri(), AppRoutes.profileDetailsPath);
+      expect(find.byType(ProfileDetailsPage), findsOneWidget);
+      expect(find.byType(RoutePlaceholderPage), findsNothing);
+      expect(find.text(_en.profileDetailsTitle), findsOneWidget);
+      expect(find.textContaining('student@example.com'), findsOneWidget);
+    });
+
+    testWidgets('sends a guest to Sign in, returning here', (tester) async {
+      await open(tester, AppRoutes.profileDetailsPath, session: _guest);
+
+      expect(
+        uri(),
+        AppRoutes.withFrom(AppRoutes.signInPath, AppRoutes.profileDetailsPath),
+      );
+      expect(find.byType(ProfileDetailsPage), findsNothing);
+    });
+
+    testWidgets('Contact us opens the form route', (tester) async {
+      await open(tester, AppRoutes.profileDetailsPath, session: _signedIn);
+
+      final contact = find.widgetWithText(
+        AppButton,
+        _en.profileDetailsContactButton,
+      );
+      await tester.ensureVisible(contact);
+      await tester.tap(contact);
+      await tester.pumpAndSettle();
+
+      // A pushed route: the router's state, not its base configuration.
+      expect(router.routerDelegate.state.uri.toString(), AppRoutes.contactPath);
+      expect(find.byType(RoutePlaceholderPage), findsOneWidget);
+    });
   });
 
   group('Contact us', () {
@@ -150,11 +198,11 @@ void main() {
     final ar = lookupAppLocalizations(const Locale('ar'));
     await open(
       tester,
-      AppRoutes.profileDetailsPath,
+      AppRoutes.connectedAccountsPath,
       session: _signedIn,
       locale: const Locale('ar'),
     );
 
-    expect(find.text(ar.profileDetailsTitle), findsWidgets);
+    expect(find.text(ar.connectedTitle), findsWidgets);
   });
 }

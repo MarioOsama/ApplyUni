@@ -12,7 +12,6 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/apply/presentation/pages/review_page.dart';
 import 'package:apply_uni_app/features/apply/presentation/widgets/documents_needed_notice.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_page.dart';
 import 'package:apply_uni_app/features/documents/domain/repositories/document_uploads.dart';
 import 'package:apply_uni_app/features/documents/domain/repositories/documents_repository.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/document_preview_cubit.dart';
@@ -29,6 +28,7 @@ import 'package:apply_uni_app/features/documents/presentation/widgets/image_prev
 import 'package:apply_uni_app/features/documents/presentation/widgets/pdf_page_pill.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/pdf_preview_view.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/upload_row.dart';
+import 'package:apply_uni_app/features/settings/presentation/widgets/account_section.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -161,23 +161,23 @@ void documentsPreviewTests(DevAppHarness harness) {
         (l) => find.text(l.documentsOfflineTitle),
       ),
       'D.14 Profile row, one attachment': (
-        ProfileSignOutPage,
+        AccountSection,
         (l) => find.text(l.documentsSummaryPassportAttachments(1)),
       ),
       'D.14 Profile row, three attachments': (
-        ProfileSignOutPage,
+        AccountSection,
         (l) => find.text(l.documentsSummaryPassportAttachments(3)),
       ),
       'D.14 Profile row, nothing uploaded': (
-        ProfileSignOutPage,
+        AccountSection,
         (l) => find.text(l.documentsSummaryNone),
       ),
       'D.14 Profile row, no passport': (
-        ProfileSignOutPage,
+        AccountSection,
         (l) => find.text(l.documentsSummaryNoPassport),
       ),
       'D.14 Profile row, no attachment': (
-        ProfileSignOutPage,
+        AccountSection,
         (l) => find.text(l.documentsSummaryNoAttachment),
       ),
       'D.2 Choose a type': (

@@ -115,6 +115,22 @@ sealed class AppRowTrailing {
   /// a choice, such as G.7's Language row ("English ›").
   const factory AppRowTrailing.value(String value) = AppRowValueTrailing;
 
+  /// The setting's current value in slate, then the external-link glyph: the
+  /// row opens the phone's own settings (Notifications "On"; spec 009,
+  /// PR.1). With [alert] the value is Raspberry Deep and bold, for "Off".
+  const factory AppRowTrailing.externalValue(
+    String value, {
+    bool alert,
+  }) = AppRowExternalValueTrailing;
+
+  /// A plain value in slate with nothing after it: information, not a link
+  /// (the app's Version; spec 009, PR.1).
+  const factory AppRowTrailing.note(String value) = AppRowNoteTrailing;
+
+  /// A slate external-link glyph: the row leaves the app (WhatsApp, the mail
+  /// app, a web page; spec 009, PR.1).
+  static const AppRowTrailing external = AppRowExternalTrailing();
+
   /// A slate chevron pointing to the end edge: the row opens a page.
   static const AppRowTrailing chevron = AppRowChevronTrailing();
 
@@ -198,4 +214,31 @@ final class AppRowAddedTrailing extends AppRowTrailing {
 final class AppRowNoTrailing extends AppRowTrailing {
   /// See [AppRowTrailing.none].
   const AppRowNoTrailing();
+}
+
+/// [AppRowTrailing.external].
+final class AppRowExternalTrailing extends AppRowTrailing {
+  /// See [AppRowTrailing.external].
+  const AppRowExternalTrailing();
+}
+
+/// [AppRowTrailing.externalValue].
+final class AppRowExternalValueTrailing extends AppRowTrailing {
+  /// See [AppRowTrailing.externalValue].
+  const AppRowExternalValueTrailing(this.value, {this.alert = false});
+
+  /// The current value, shown as passed.
+  final String value;
+
+  /// Whether the value is drawn as a warning.
+  final bool alert;
+}
+
+/// [AppRowTrailing.note].
+final class AppRowNoteTrailing extends AppRowTrailing {
+  /// See [AppRowTrailing.note].
+  const AppRowNoteTrailing(this.value);
+
+  /// The value, shown as passed.
+  final String value;
 }

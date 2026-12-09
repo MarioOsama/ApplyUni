@@ -778,28 +778,31 @@ account; Profile details (PR.3/PR.4). This replaces `profile_sign_out_page.dart`
 
 **Independent test**: QS15 (Profile parts), plus the page tests.
 
-- [ ] T045 [US5] `features/profile/presentation/bloc/profile_cubit.dart` (+ state): reads
+- [X] T045 [US5] `features/profile/presentation/bloc/profile_cubit.dart` (+ state): reads
   `GetSignedInStudentUseCase` and `GetSignInMethodsUseCase` (auth domain) and connectivity.
   - States: loading → ready(student, methods) or offline-ready.
   - No network call (FR-032).
 
   Test: `test/features/profile/presentation/bloc/profile_cubit_test.dart` (password, provider-only,
   pre-009 session → `hasPassword` true and phone "—").
+  *Notes* (2026-12-10): `profile_cubit.dart` and `profile_state.dart` (freezed `loading`, `ready(student, methods, {offline})`, `noSession`) in `features/profile/presentation/bloc/`. It takes `GetSignedInStudentUseCase`, `GetSignInMethodsUseCase` and `WatchConnectivityUseCase` (core), and `load()` reads both, then follows the connectivity, which only flips `offline` (PR.7's banner); nothing is read twice and no request is made. A failed read or a missing session is `noSession`. Registered as a factory in `app/di/profile_dependencies.dart`. Tests also hide the data in `toString` (`Student`'s own override). `test/helpers/fake_profile.dart` (`fakeProfileCubit`, `registerFakeProfile`) lets tests that boot the real router register the cubit without the auth stack; `registerAuthApp` registers the real one. Decisions P6-1, P6-2.
 
-- [ ] T046 [US5] Profile card and method chips: `features/profile/presentation/widgets/
+- [X] T046 [US5] Profile card and method chips: `features/profile/presentation/widgets/
   profile_card.dart` (avatar T020, name, email, chips "Email", "Google", "Apple") and
   `sign_in_method_chips.dart`.
   Test: `test/features/profile/presentation/widgets/profile_card_test.dart` (PTS, a long relay
   email wraps, PR.4).
+  *Notes* (2026-12-10): `profile_card.dart` (the whole card is one button; name 2 lines, email 1 line with an ellipsis, as ST.1 draws the relay address; `ProfileCard.displayName`) and `sign_in_method_chips.dart`. The chips reuse `AppProviderPill` for Google/Apple and draw Password as a neutral pill with a key. `AppInitialsAvatar` gained `large` (80, `AppSizes.avatarLarge`) for Profile details. Decisions P6-3, P6-4.
 
-- [ ] T047 [US5] `features/profile/presentation/pages/profile_details_page.dart` (PR.3/PR.4):
+- [X] T047 [US5] `features/profile/presentation/pages/profile_details_page.dart` (PR.3/PR.4):
   name, email, phone ("—" when unknown), methods, and the "To change your details, contact us"
   note with a button to `/contact`. Route `profileDetailsPath` in the new
   `app/router/profile_routes.dart`.
   Test: `test/features/profile/presentation/pages/profile_details_page_test.dart` (PTS, offline
   banner PR.7).
+  *Notes* (2026-12-10): `profile_details_page.dart` (+ `profile_offline_banner.dart`, shared with the tab). Name, email, phone ("—" when unknown), methods, the note (`AppBanner.info`) and an outline Contact us button (to `/contact`). The route is in `profile_routes.dart` with its own `ProfileCubit` (no connectivity cubit needed: the banner comes from the cubit). A long relay email wraps (PR.4). Back goes to `/profile` when there is nothing to pop.
 
-- [ ] T048 [US5] `features/settings/presentation/widgets/` section widgets, one public widget per
+- [X] T048 [US5] `features/settings/presentation/widgets/` section widgets, one public widget per
   file: `account_section.dart` (My documents through 007's `DocumentsEntryRow`, passed in by the
   app layer; Connected accounts; Change password **only when `hasPassword`**, FR-036),
   `preferences_section.dart`, `reach_us_section.dart`, `legal_section.dart`,
@@ -808,8 +811,9 @@ account; Profile details (PR.3/PR.4). This replaces `profile_sign_out_page.dart`
   phase.
   Test: `test/features/settings/presentation/widgets/settings_sections_test.dart` (visibility
   rules: password vs provider-only; PTS).
+  *Notes* (2026-12-10): `settings_section.dart` (heading + `AppListCard`, shared), `account_section.dart`, `preferences_section.dart`, `reach_us_section.dart`, `legal_section.dart`, `about_section.dart`, `session_actions.dart`. They take their values and callbacks as parameters so the later stories only change the app layer: `notificationsOn` (bool?, T069), `version` and `showRate` (T071), and the Reach us and Legal callbacks (T063, T064, T070) are no-ops with `TODO(T0xx)` in `app/router/profile_tab_page.dart`. Core additions for the frames: `AppRowTrailing.external`, `.externalValue(value, {alert})` and `.note(value)`; icons `folder-open`, `message-square-text`, `phone`, `external-link`, `shield-check`, `scroll-text`, `star` (tokens test updated). `DocumentsEntryRow` now implements `AppListCardRow` (`inCard: true` makes it the first row of the Account card, with the open folder; standalone it is unchanged). `connectedValue` joins the known providers ("Google, Apple"). Decisions P6-5 to P6-8.
 
-- [ ] T049 [US5] `features/profile/presentation/pages/profile_page.dart` (PR.1/PR.2/ST.1): the
+- [X] T049 [US5] `features/profile/presentation/pages/profile_page.dart` (PR.1/PR.2/ST.1): the
   card, then the section widgets **received as builders from the app layer**, so `profile` doesn't
   import `settings` presentation. `app/router/tab_root_page.dart` composes it for `Authenticated`,
   and `profile_sign_out_page.dart` is **deleted** along with its test. Sign out keeps 003's
@@ -817,8 +821,10 @@ account; Profile details (PR.3/PR.4). This replaces `profile_sign_out_page.dart`
   Tests: `test/features/profile/presentation/pages/profile_page_test.dart` (PTS, offline PR.7,
   loading PR.6-style skeleton if the frames draw one) and `test/app/router/tab_root_page_test.dart`
   (signed in → profile page; sign out → Sign in).
+  *Notes* (2026-12-10): `profile_page.dart` (card + `ProfileSectionsBuilder` from the app layer, offline banner, spec 001's `TestErrorButton` kept for prod debug builds) and `app/router/profile_tab_page.dart`, which `tab_root_page.dart` builds for `Authenticated` on Profile (it makes the keyed `ProfileCubit` and composes the sections; `_changePassword` moved there). `profile_sign_out_page.dart` and its test are deleted; the `find.byType(ProfileSignOutPage)` checks in the other tests now look for `ProfilePage`, and the sign-out taps scroll the row into view first. The language picker moved to `app/router/language_picker.dart` (`appLanguageName`, `pickAppLanguage`), shared by the guest page and the Language row; T057 may replace it with the settings cubit. `documents_preview_profile.dart` (dev) now shows the Account section and the session actions. No skeleton or error state (FR-033; PR.5/PR.6 unused): decision P6-9. The sign-out sheet keeps `signOutSheetBody`: decision P6-10. Device check deferred to T089.
 
-- [ ] T050 [US5] Goldens `test/goldens/profile/` for PR.1, PR.2, PR.3, PR.4, PR.7 and ST.1.
+- [X] T050 [US5] Goldens `test/goldens/profile/` for PR.1, PR.2, PR.3, PR.4, PR.7 and ST.1.
+  *Notes* (2026-12-10): 24 PNGs in `test/goldens/profile/goldens/` (PR.1, PR.2 at 402×1429, PR.3, PR.4, PR.7, ST.1 at 402×1388; EN and AR; 402×874 @1.0 or the tall size, and 360×640 @1.3). The Arabic goldens use the Arabic frames' name ("ليلى السيد"). The goldens set Rate, the version and the notification status as the frames draw them.
 
 **Checkpoint**: the Profile hub replaces 003's temporary page, and the account rows are visible.
 

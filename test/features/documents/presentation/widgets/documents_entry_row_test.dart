@@ -299,4 +299,67 @@ void main() {
       greaterThan(tester.getCenter(title).dx),
     );
   });
+
+  group('inCard (spec 009, PR.1)', () {
+    Widget inCardRows(BuildContext _) =>
+        BlocProvider<DocumentsSummaryCubit>.value(
+          value: cubit,
+          child: AppListCard(
+            rows: [
+              DocumentsEntryRow(inCard: true, onOpen: () => opened++),
+              const AppListRow(
+                title: 'Second row',
+                leading: AppRowLeading.none,
+                trailing: AppRowTrailing.chevron,
+              ),
+            ],
+          ),
+        );
+
+    testWidgets('is a row of the card it is placed in: one card, a divider '
+        'under it, the open folder, still one button', (tester) async {
+      show(const DocumentsSummaryState.unknown());
+      final handle = tester.ensureSemantics();
+      await forEachLayout(tester, inCardRows, layouts: _small, (layout) {
+        final l10n = _l10n(layout.locale);
+        expectNoOverflow(tester);
+        expect(find.byType(AppListCard), findsOneWidget);
+        expect(find.byType(AppListRow), findsNWidgets(2));
+        final rows = tester.widgetList<AppListRow>(find.byType(AppListRow));
+        expect(rows.first.divider, isFalse);
+        expect(rows.last.divider, isTrue);
+        expect(
+          (rows.first.leading as AppRowIconLeading).icon,
+          AppIcons.folderOpen,
+        );
+        expect(find.text(isolated(l10n.documentsTitle)), findsOneWidget);
+        final node = tester.getSemantics(find.byType(AppListRow).first);
+        expect(node.getSemanticsData().flagsCollection.isButton, isTrue);
+        expectMinTapTarget(tester, find.byType(AppListRow).first);
+      });
+      handle.dispose();
+    });
+
+    testWidgets('loads the summary once and opens on a tap', (tester) async {
+      show(const DocumentsSummaryState.unknown());
+      await pumpComponent(tester, inCardRows);
+
+      verify(() => cubit.load()).called(1);
+      await tester.tap(find.byType(AppListRow).first);
+      expect(opened, 1);
+    });
+
+    testWidgets('copyWith keeps the open handler and the placement', (
+      tester,
+    ) async {
+      var calls = 0;
+      final row = DocumentsEntryRow(inCard: true, onOpen: () => calls++);
+      final copy = row.copyWith(divider: true);
+
+      expect(copy.inCard, isTrue);
+      expect(copy.divider, isTrue);
+      copy.onOpen();
+      expect(calls, 1);
+    });
+  });
 }

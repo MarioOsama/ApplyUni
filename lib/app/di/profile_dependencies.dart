@@ -1,9 +1,21 @@
+import 'package:apply_uni_app/features/profile/presentation/bloc/profile_cubit.dart';
 import 'package:get_it/get_it.dart';
 
 /// Registers the profile feature's dependencies in [sl] (spec 009).
 ///
-/// Empty until its stories add their use cases and cubits; it exists so the
-/// composition root already has the call in the right place. Like every
-/// `registerXDependencies`, it takes the locator as a parameter so tests can
-/// pass a fresh one.
-void registerProfileDependencies(GetIt sl) {}
+/// The profile reads the signed-in student and the known sign-in methods
+/// through auth's use cases (registered by `registerAuthDependencies`) and
+/// follows the connectivity, so it needs `registerAuthDependencies` and the
+/// connectivity registration first. Like every `registerXDependencies`, it
+/// takes the locator as a parameter so tests can pass a fresh one.
+void registerProfileDependencies(GetIt sl) {
+  // A factory: each Profile screen reads its own copy and stops watching
+  // the connectivity when it goes.
+  sl.registerFactory<ProfileCubit>(
+    () => ProfileCubit(
+      getStudent: sl(),
+      getMethods: sl(),
+      watchConnectivity: sl(),
+    ),
+  );
+}

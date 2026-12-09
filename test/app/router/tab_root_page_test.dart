@@ -28,11 +28,15 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/applications/presentation/bloc/applications_cubit.dart';
 import 'package:apply_uni_app/features/applications/presentation/pages/applications_page.dart';
 import 'package:apply_uni_app/features/applications/presentation/widgets/application_card.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/sign_in_methods.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/programme_details_page.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/documents_entry_row.dart';
+import 'package:apply_uni_app/features/profile/presentation/bloc/profile_cubit.dart';
+import 'package:apply_uni_app/features/profile/presentation/pages/profile_page.dart';
+import 'package:apply_uni_app/features/profile/presentation/widgets/profile_card.dart';
 import 'package:apply_uni_app/features/saved/data/saved_store.dart';
 import 'package:apply_uni_app/features/saved/domain/entities/saved_state.dart';
 import 'package:apply_uni_app/features/saved/presentation/pages/saved_page.dart';
@@ -54,6 +58,7 @@ import '../../features/saved/saved_fixtures.dart';
 import '../../helpers/apply_flow_harness.dart';
 import '../../helpers/fake_explore.dart';
 import '../../helpers/fake_http_client_adapter.dart';
+import '../../helpers/fake_profile.dart';
 import '../../helpers/mocks.dart';
 
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
@@ -131,6 +136,7 @@ void main() {
     // cache; the plugin has no host here, and a call to it would never end.
     _messenger.setMockMethodCallHandler(_filePickerChannel, (_) async => true);
     registerDocumentsDependencies(sl);
+    registerFakeProfile();
     // Sign-out clears the saved store too, as the real repository does.
     when(
       app.authRepository.signOut,
@@ -380,7 +386,7 @@ void main() {
       );
       await openTab(tester, AppTab.profile);
 
-      expect(find.byType(ProfileSignOutPage), findsOneWidget);
+      expect(find.byType(ProfilePage), findsOneWidget);
       expect(find.byType(DocumentsEntryRow), findsOneWidget);
       expect(find.text(_en.documentsSummaryNoAttachment), findsOneWidget);
       expect(documentsCalls(), ['GET /api/Documents/mine']);
@@ -408,6 +414,98 @@ void main() {
     });
   });
 
+  group('Profile, the hub (spec 009 US5)', () {
+    flowTest('a password account: the card, every section in order, '
+        'Change password and the session actions', (tester) async {
+      api.adapter.onPath(
+        ApiEndpoints.documentsMine,
+        documentsResponse('mine_passport_only_200'),
+      );
+      await openTab(tester, AppTab.profile);
+
+      expect(find.byType(ProfilePage), findsOneWidget);
+      expect(find.byType(ProfileCard), findsOneWidget);
+      final labels = [
+        _en.settingsSectionAccount,
+        _en.settingsSectionPreferences,
+        _en.settingsSectionReachUs,
+        _en.settingsSectionLegal,
+        _en.settingsSectionAbout,
+      ];
+      final tops = <double>[];
+      for (final label in labels) {
+        final heading = find.text(label);
+        await tester.ensureVisible(heading);
+        await tester.pumpAndSettle();
+        expect(heading, findsOneWidget);
+        tops.add(tester.getTopLeft(heading).dy);
+      }
+      expect(find.text(isolate(_en.profileChangePassword)), findsOneWidget);
+      expect(find.text(isolate(_en.profileSignOut)), findsOneWidget);
+      expect(find.text(isolate(_en.deleteAccountTitle)), findsOneWidget);
+      // My documents is a row of the Account card, not a card of its own.
+      expect(find.byType(DocumentsEntryRow), findsOneWidget);
+      expect(find.byType(AppListCard), findsNWidgets(7));
+    });
+
+    flowTest('a provider-only account never sees Change password '
+        '(FR-036)', (tester) async {
+      await sl.unregister<ProfileCubit>();
+      registerFakeProfile(
+        student: const Student(
+          firstName: 'Layla',
+          lastName: 'Al-Sayed',
+          email: 'layla@example.com',
+          userId: 'u9',
+          hasPassword: false,
+        ),
+        methods: const SignInMethods(password: false, google: true),
+      );
+      await openTab(
+        tester,
+        AppTab.profile,
+        initial: const AuthState.authenticated(
+          student: Student(
+            firstName: 'Layla',
+            lastName: 'Al-Sayed',
+            email: 'layla@example.com',
+            userId: 'u9',
+            hasPassword: false,
+          ),
+        ),
+      );
+
+      expect(find.byType(ProfilePage), findsOneWidget);
+      expect(find.text(isolate(_en.profileChangePassword)), findsNothing);
+      expect(find.text(isolate(_en.connectedTitle)), findsOneWidget);
+      expect(find.text('Google'), findsWidgets);
+    });
+
+    flowTest('the card opens Profile details, and Delete account and '
+        'Connected accounts open their routes', (tester) async {
+      await openTab(tester, AppTab.profile);
+
+      await tester.tap(find.byType(ProfileCard));
+      await tester.pumpAndSettle();
+      expect(app.location, AppRoutes.profileDetailsPath);
+      app.router.pop();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(isolate(_en.connectedTitle)));
+      await tester.pumpAndSettle();
+      expect(app.location, AppRoutes.connectedAccountsPath);
+      app.router.pop();
+      await tester.pumpAndSettle();
+
+      final delete = find.text(isolate(_en.deleteAccountTitle));
+      await tester.ensureVisible(delete);
+      await tester.pumpAndSettle();
+      await tester.tap(delete);
+      await tester.pumpAndSettle();
+      expect(app.location, AppRoutes.deleteAccountPath);
+    });
+  });
+
   group('Profile, as a guest', () {
     flowTest('G.7 has no My documents row, and nothing asks for the '
         'documents', (tester) async {
@@ -415,7 +513,7 @@ void main() {
 
       expect(find.byType(GuestProfilePage), findsOneWidget);
       expect(find.byType(DocumentsEntryRow), findsNothing);
-      expect(find.byType(ProfileSignOutPage), findsNothing);
+      expect(find.byType(ProfilePage), findsNothing);
       expect(documentsCalls(), isEmpty);
     });
   });

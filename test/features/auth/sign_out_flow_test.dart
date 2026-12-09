@@ -16,8 +16,8 @@ import 'package:apply_uni_app/features/auth/data/datasources/auth_local_data_sou
 import 'package:apply_uni_app/features/auth/domain/entities/launch_state.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/restore_session_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
+import 'package:apply_uni_app/features/profile/presentation/pages/profile_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations_en.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
@@ -72,11 +72,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(ProfileSignOutPage), findsOneWidget);
+    expect(find.byType(ProfilePage), findsOneWidget);
     return router;
   }
 
   Future<void> tapSignOut(WidgetTester tester, String button) async {
+    await tester.ensureVisible(find.text(isolate(en.profileSignOut)));
     await tester.tap(find.text(isolate(en.profileSignOut)));
     await tester.pumpAndSettle();
     expect(find.byType(AppConfirmSheet), findsOneWidget);
@@ -118,7 +119,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(routerLocation(router), AppRoutes.signInPath);
-    expect(find.byType(ProfileSignOutPage), findsNothing);
+    expect(find.byType(ProfilePage), findsNothing);
   }
 
   testWidgets('Cancel keeps the student signed in on Profile', (
@@ -129,7 +130,7 @@ void main() {
     await tapSignOut(tester, en.signOutCancel);
 
     expect(routerLocation(router), AppTab.profile.path);
-    expect(find.byType(ProfileSignOutPage), findsOneWidget);
+    expect(find.byType(ProfilePage), findsOneWidget);
     expect(api.adapter.requests, isEmpty);
     expect(await const FlutterSecureStorage().readAll(), isNotEmpty);
   });

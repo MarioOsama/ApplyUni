@@ -22,7 +22,6 @@ import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/core/utils/app_settings_opener.dart';
 import 'package:apply_uni_app/features/applications/presentation/pages/applications_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_page.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/pick_result.dart';
@@ -46,6 +45,7 @@ import 'package:apply_uni_app/features/documents/presentation/bloc/documents_cub
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_summary_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/upload_flow_cubit.dart';
 import 'package:apply_uni_app/features/documents/presentation/pages/documents_page.dart';
+import 'package:apply_uni_app/features/profile/presentation/pages/profile_page.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -58,6 +58,7 @@ import '../../features/auth/auth_bloc_setup.dart';
 import '../../features/auth/auth_samples.dart';
 import '../../features/auth/sign_in_test_setup.dart';
 import '../../helpers/fake_explore.dart';
+import '../../helpers/fake_profile.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/no_applications.dart';
 import '../../helpers/pump_app.dart';
@@ -129,6 +130,7 @@ void main() {
   });
 
   setUp(() {
+    registerFakeProfile();
     platformCalls = [];
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -270,7 +272,7 @@ void main() {
     expect(platformCalls, isEmpty, reason: 'on Applications');
 
     await go(tester, AppRoutes.profilePath);
-    expect(find.byType(ProfileSignOutPage), findsOneWidget);
+    expect(find.byType(ProfilePage), findsOneWidget);
     expect(platformCalls, isEmpty, reason: 'on Profile');
 
     await go(tester, AppRoutes.documentsPath);

@@ -32,6 +32,7 @@ import '../../features/auth/auth_bloc_setup.dart';
 import '../../features/auth/auth_samples.dart';
 import '../../features/auth/sign_in_test_setup.dart';
 import '../../helpers/fake_explore.dart';
+import '../../helpers/fake_profile.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/no_applications.dart';
 import '../../helpers/no_documents.dart';
@@ -55,6 +56,7 @@ void main() {
     registerFakeExplore();
     registerNoSaved();
     registerNoDocuments();
+    registerFakeProfile();
     registerNoApplications();
     registerFakeSignIn(sl);
   });

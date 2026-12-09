@@ -63,6 +63,10 @@ abstract final class AppSizes {
   /// The profile avatar circle: 56 at the design size (spec 009, PR.1).
   static double get avatar => 56.w;
 
+  /// The larger initials avatar at the top of Profile details (spec 009,
+  /// PR.3): 80.
+  static double get avatarLarge => 80.w;
+
   /// Phone field country-code box width: 96 at the design size.
   /// C:TextField.
   static double get prefixBoxWidth => 96.w;

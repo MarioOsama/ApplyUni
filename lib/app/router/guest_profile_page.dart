@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/guest_account_card.dart';
+import 'package:apply_uni_app/app/router/language_picker.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
@@ -11,7 +12,6 @@ import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/theme/app_typography.dart';
-import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -80,9 +80,9 @@ class GuestProfilePage extends StatelessWidget {
                   title: l10n.languageRowLabel,
                   leading: const AppRowLeading.icon(AppIcons.globe),
                   trailing: AppRowTrailing.value(
-                    _languageName(context, language),
+                    appLanguageName(context, language),
                   ),
-                  onTap: () => unawaited(_pickLanguage(context, language)),
+                  onTap: () => unawaited(pickAppLanguage(context)),
                 ),
               ],
             ),
@@ -90,36 +90,5 @@ class GuestProfilePage extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  /// [language] in its own name; English reads left to right in Arabic.
-  static String _languageName(BuildContext context, AppLanguage language) =>
-      switch (language) {
-        AppLanguage.en => ltr(context.l10n.languageEnglish),
-        AppLanguage.ar => context.l10n.languageArabic,
-      };
-
-  /// G.8: picking the other language switches the app; picking the current
-  /// one or dismissing the sheet changes nothing. There is no Save.
-  Future<void> _pickLanguage(BuildContext context, AppLanguage current) async {
-    final l10n = context.l10n;
-    final locale = context.read<LocaleCubit>();
-    final picked = await showAppPickerSheet<AppLanguage>(
-      context,
-      title: l10n.languageRowLabel,
-      message: l10n.languageSheetBody,
-      items: [
-        for (final language in AppLanguage.values)
-          AppPickerItem(
-            label: _languageName(context, language),
-            value: language,
-          ),
-      ],
-      selected: current,
-      closeLabel: l10n.actionClose,
-    );
-    if (picked != null && picked != locale.state.language) {
-      unawaited(locale.setLanguage(picked));
-    }
   }
 }

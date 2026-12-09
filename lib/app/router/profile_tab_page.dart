@@ -1,0 +1,132 @@
+import 'dart:async';
+
+import 'package:apply_uni_app/app/di/injection.dart';
+import 'package:apply_uni_app/app/router/app_routes.dart';
+import 'package:apply_uni_app/app/router/language_picker.dart';
+import 'package:apply_uni_app/core/config/flavor.dart';
+import 'package:apply_uni_app/core/error/error_reporter.dart';
+import 'package:apply_uni_app/core/extensions/context_l10n.dart';
+import 'package:apply_uni_app/core/l10n/app_language.dart';
+import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
+import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/sign_in_methods.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/documents/presentation/widgets/documents_entry_row.dart';
+import 'package:apply_uni_app/features/profile/presentation/bloc/profile_cubit.dart';
+import 'package:apply_uni_app/features/profile/presentation/pages/profile_page.dart';
+import 'package:apply_uni_app/features/settings/presentation/widgets/about_section.dart';
+import 'package:apply_uni_app/features/settings/presentation/widgets/account_section.dart';
+import 'package:apply_uni_app/features/settings/presentation/widgets/legal_section.dart';
+import 'package:apply_uni_app/features/settings/presentation/widgets/preferences_section.dart';
+import 'package:apply_uni_app/features/settings/presentation/widgets/reach_us_section.dart';
+import 'package:apply_uni_app/features/settings/presentation/widgets/session_actions.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+/// The Profile tab for a signed-in student (spec 009 US5, PR.1): the
+/// profile feature's [ProfilePage] over its [ProfileCubit], with the
+/// settings sections built from `features/settings` (the app layer composes
+/// the features, CLAUDE.md §4).
+///
+/// The cubit is made here, keyed by the student so a student who signs in
+/// after another one never sees the earlier details. Rows whose stories
+/// come later (WhatsApp, Call us, Email us, the legal pages, Rate, the
+/// notification status and the version) are laid out and do nothing yet.
+class ProfileTabPage extends StatelessWidget {
+  /// Creates the tab for [student], in the running [flavor].
+  const ProfileTabPage({
+    required this.student,
+    required this.flavor,
+    required this.errorReporter,
+    super.key,
+  });
+
+  /// Who is signed in.
+  final Student student;
+
+  /// The running flavor, for the test error button.
+  final Flavor flavor;
+
+  /// Where the test error button reports.
+  final ErrorReporter errorReporter;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider<ProfileCubit>(
+      key: ValueKey(student),
+      create: (_) {
+        final cubit = sl<ProfileCubit>();
+        unawaited(cubit.load());
+        return cubit;
+      },
+      child: ProfilePage(
+        flavor: flavor,
+        errorReporter: errorReporter,
+        onOpenDetails: () =>
+            unawaited(context.push<void>(AppRoutes.profileDetailsPath)),
+        sectionsBuilder: _sections,
+      ),
+    );
+  }
+
+  List<Widget> _sections(
+    BuildContext context,
+    Student student,
+    SignInMethods methods,
+  ) {
+    final language = context.select<LocaleCubit, AppLanguage>(
+      (cubit) => cubit.state.language,
+    );
+    void open(String path) => unawaited(context.push<void>(path));
+    return [
+      AccountSection(
+        // Its cubit is the shell's (app_router.dart); the row loads it when
+        // it first builds, so only a signed-in Profile asks.
+        documentsEntry: DocumentsEntryRow(
+          inCard: true,
+          onOpen: () => open(AppRoutes.documentsPath),
+        ),
+        methods: methods,
+        onConnectedAccounts: () => open(AppRoutes.connectedAccountsPath),
+        onChangePassword: () => unawaited(_changePassword(context)),
+      ),
+      PreferencesSection(
+        language: appLanguageName(context, language),
+        onLanguage: () => unawaited(pickAppLanguage(context)),
+        // TODO(T069): the phone's notification permission and its settings.
+        notificationsOn: null,
+        onNotifications: () {},
+      ),
+      ReachUsSection(
+        onContact: () => open(AppRoutes.contactPath),
+        // TODO(T063): the WhatsApp and call sheets, and the mail app.
+        onWhatsApp: () {},
+        onCall: () {},
+        onEmail: () {},
+      ),
+      // TODO(T070): the in-app browser.
+      LegalSection(onPrivacyPolicy: () {}, onTermsOfUse: () {}),
+      // TODO(T071): the store page and the app version.
+      AboutSection(showRate: false, onRate: () {}, version: null),
+      SessionActions(
+        onSignOut: () =>
+            context.read<AuthBloc>().add(const AuthEvent.signOutRequested()),
+        onDeleteAccount: () => open(AppRoutes.deleteAccountPath),
+      ),
+    ];
+  }
+
+  /// Opens A.15 and shows "Password updated" when it comes back with a
+  /// change (spec 004).
+  Future<void> _changePassword(BuildContext context) async {
+    final message = context.l10n.passwordUpdatedSnackbar;
+    final changed = await GoRouter.of(
+      context,
+    ).push<bool>(AppRoutes.changePasswordPath);
+    if ((changed ?? false) && context.mounted) {
+      showAppSnackbar(context, message: message);
+    }
+  }
+}

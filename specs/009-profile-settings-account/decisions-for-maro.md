@@ -49,3 +49,22 @@ followed literally. Each is in the code and tested; Maro confirms or asks for a 
 | P5-10 | The wrong-password counter (5 failures, 30 s) is shared with Sign in | the plan says so; a student cannot dodge the wait by switching screens |
 | P5-11 | `RecoveryEmailHandoff` is created once in the router and passed to the sign-in and link routes | one hand-over place for the reset's email |
 | P5-12 | No new strings; one new icon (`link-2`) and four size tokens for the logo pair | everything else existed |
+
+## Phase 6
+
+| # | Decision | Why |
+| --- | --- | --- |
+| P6-1 | The Profile cubit reads the student and the known sign-in methods once on open (nothing is re-read), and follows connectivity only to show the offline banner | FR-032: no request on open; PR.7 only needs the banner |
+| P6-2 | A missing session or a failed read gives a `noSession` state that draws nothing; the router has already sent a signed-out student away | the frames have no error or skeleton state for Profile (PR.5/PR.6 are not used) |
+| P6-3 | The method chips are "Password", "Google" and "Apple"; Password is a neutral pill with a key, Google/Apple reuse the provider pill | the frames draw the provider pills and a plain "Email" pill; the string is "Password" because the UR and 004 call it the password sign-in |
+| P6-4 | On the Profile card the name wraps to 2 lines and the email shows 1 line with an ellipsis; Profile details lets the email wrap | ST.1 draws the relay address cut with "…" on the card; PR.4 draws it in full on details |
+| P6-5 | "Change password" shows only when the account has a password (`methods.password`), not `hasPassword` of the student alone | the known-methods record is what the chips show, so the two can't disagree; pre-009 sessions count as password |
+| P6-6 | Connected accounts' value reads the known providers ("Google", "Apple", "Google, Apple"); no value when there are none | as ST.1 draws "Apple" |
+| P6-7 | Notifications shows "On" or "Off" (alert colour, with the hint) from a value the app layer passes; until T069 it passes none | T069 owns the permission state; the row and its look are ready |
+| P6-8 | "Rate ApplyUni" and the version row take `showRate`/`version` from the app layer; the callbacks of Reach us, Legal and Rate are no-ops with `TODO(T063/T064/T070/T071)` | those stories own the actions; the screen is complete for review now |
+| P6-9 | Sections are composed in `app/router/profile_tab_page.dart` and passed to `ProfilePage` as a builder | the `profile` feature can't import `settings` or `documents` (feature rule); the app layer is the composition root |
+| P6-10 | The sign-out sheet keeps `signOutSheetBody` ("…your email and password") for every account | the frames give no provider-aware wording; a provider-aware sheet text needs Maro's wording |
+| P6-11 | Section headings use the darker `textSecondaryOnTint` instead of the lighter slate, and the avatar initials (white on the brand gradient, 4.1:1 at the lightest stop) are skipped by the real-contrast check in `responsive_layout_test.dart` | the heading read 4.43:1 on the page background, under the 4.5:1 check; the avatar is the approved gradient design, bold and decorative, read by its own label |
+| P6-12 | `AppListCard` accepts `DocumentsEntryRow` as a row (`inCard: true`), so My documents is the first row of Account while keeping its own summary loading and its standalone card elsewhere | 007's row keeps working unchanged; PR.1 puts it in the Account card |
+| P6-13 | The language row opens the existing picker (moved to `language_picker.dart` and shared with the guest page) | T057 owns the settings language flow; no duplicate picker |
+| P6-14 | Seven Lucide icons were added to the tokens (`folder-open`, `message-square-text`, `phone`, `external-link`, `shield-check`, `scroll-text`, `star`) | the frames draw them; no new package |

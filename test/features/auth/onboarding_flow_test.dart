@@ -212,6 +212,7 @@ void main() {
 
     router.go(AppTab.profile.path);
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text(isolate(en.profileSignOut)));
     await tester.tap(find.text(isolate(en.profileSignOut)));
     await tester.pumpAndSettle();
     await tapButton(tester, en.signOutConfirm);

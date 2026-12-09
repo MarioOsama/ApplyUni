@@ -22,10 +22,10 @@ import 'package:apply_uni_app/features/auth/presentation/pages/account_created_p
 import 'package:apply_uni_app/features/auth/presentation/pages/change_password_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/forgot_password_email_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/password_reset_success_page.dart';
-import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/reset_password_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/verify_otp_page.dart';
+import 'package:apply_uni_app/features/profile/presentation/pages/profile_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations_en.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -304,6 +304,7 @@ void main() {
     router.go(AppTab.profile.path);
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text(isolate(l10n.profileSignOut)));
     await tester.tap(find.text(isolate(l10n.profileSignOut)));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(AppButton, l10n.signOutConfirm));
@@ -450,7 +451,7 @@ void main() {
     );
     await change();
 
-    expect(find.byType(ProfileSignOutPage), findsOneWidget);
+    expect(find.byType(ProfilePage), findsOneWidget);
     expect(routerLocation(router), AppTab.profile.path);
     expectLogged([ApiEndpoints.authChangePassword]);
     _expectNoPersonalData(recorder.lines);

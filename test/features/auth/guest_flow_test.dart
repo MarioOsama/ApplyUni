@@ -16,10 +16,10 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/launch_state.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/restore_session_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/welcome_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
+import 'package:apply_uni_app/features/profile/presentation/pages/profile_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations_en.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -189,7 +189,7 @@ void main() {
     // Profile is G.7 since spec 005 (T062).
     await openTab(tester, AppTab.profile);
     expect(find.byType(GuestProfilePage), findsOneWidget);
-    expect(find.byType(ProfileSignOutPage), findsNothing);
+    expect(find.byType(ProfilePage), findsNothing);
     expect(find.text(isolate(en.profileSignOut)), findsNothing);
     expect(await const FlutterSecureStorage().readAll(), isEmpty);
     // Back on Explore, the catalogue is still there; only it was asked
@@ -278,9 +278,10 @@ void main() {
     expect(routerLocation(router), AppTab.profile.path);
     expect(router.canPop(), isFalse, reason: 'Sign in is gone');
     expect(find.byType(SignInPage), findsNothing);
-    expect(find.byType(ProfileSignOutPage), findsOneWidget);
+    expect(find.byType(ProfilePage), findsOneWidget);
     expect(await sl<PreferencesService>().isGuestMode(), isFalse);
 
+    await tester.ensureVisible(find.text(isolate(en.profileSignOut)));
     await tester.tap(find.text(isolate(en.profileSignOut)));
     await tester.pumpAndSettle();
     await tapButton(tester, en.signOutConfirm);

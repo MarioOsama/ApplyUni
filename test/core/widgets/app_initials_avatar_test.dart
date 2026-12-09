@@ -172,6 +172,27 @@ void main() {
     );
     handle.dispose();
   });
+  testWidgets('large is the 80 avatar of Profile details, with no overflow', (
+    tester,
+  ) async {
+    await forEachLayout(
+      tester,
+      (context) => AppInitialsAvatar(
+        large: true,
+        name: 'Layla Al-Sayed',
+        semanticLabel: _label(context, 'Layla Al-Sayed'),
+      ),
+      (layout) {
+        expect(find.text('LA'), findsOneWidget);
+        expect(
+          tester.getSize(_avatar),
+          Size(AppSizes.avatarLarge, AppSizes.avatarLarge),
+        );
+        expect(AppSizes.avatarLarge, greaterThan(AppSizes.avatar));
+        expectNoOverflow(tester);
+      },
+    );
+  });
 }
 
 bool _isRtl(ComponentLayout layout) => layout.locale.languageCode == 'ar';

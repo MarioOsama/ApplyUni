@@ -276,6 +276,33 @@ abstract final class AppIcons {
   /// 009, A.19).
   static const IconData link2 = IconData(0xe108, fontFamily: _family);
 
+  /// Lucide `folder-open` (U+E246): My documents on the Profile tab (spec
+  /// 009, PR.1).
+  static const IconData folderOpen = IconData(0xe246, fontFamily: _family);
+
+  /// Lucide `message-square-text` (U+E579): Contact us (spec 009, PR.1,
+  /// PR.3).
+  static const IconData messageSquareText = IconData(
+    0xe579,
+    fontFamily: _family,
+  );
+
+  /// Lucide `phone` (U+E136): Call us (spec 009, PR.1).
+  static const IconData phone = IconData(0xe136, fontFamily: _family);
+
+  /// Lucide `external-link` (U+E0BD): a row that leaves the app (spec 009,
+  /// PR.1).
+  static const IconData externalLink = IconData(0xe0bd, fontFamily: _family);
+
+  /// Lucide `shield-check` (U+E1FE): Privacy policy (spec 009, PR.1).
+  static const IconData shieldCheck = IconData(0xe1fe, fontFamily: _family);
+
+  /// Lucide `scroll-text` (U+E463): Terms of use (spec 009, PR.1).
+  static const IconData scrollText = IconData(0xe463, fontFamily: _family);
+
+  /// Lucide `star` (U+E179): Rate ApplyUni (spec 009, PR.1).
+  static const IconData star = IconData(0xe179, fontFamily: _family);
+
   /// Every icon above, in data-model §6 order, for the gallery's icon grid.
   ///
   /// A `const` list, so the gallery never builds an [IconData] at runtime.
@@ -358,6 +385,13 @@ abstract final class AppIcons {
     bellRing,
     fileUp,
     link2,
+    folderOpen,
+    messageSquareText,
+    phone,
+    externalLink,
+    shieldCheck,
+    scrollText,
+    star,
   ];
 
   /// The Lucide name of each entry in [all], at the same index.
@@ -440,5 +474,12 @@ abstract final class AppIcons {
     'bell-ring',
     'file-up',
     'link-2',
+    'folder-open',
+    'message-square-text',
+    'phone',
+    'external-link',
+    'shield-check',
+    'scroll-text',
+    'star',
   ];
 }
