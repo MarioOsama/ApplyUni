@@ -938,13 +938,14 @@ after T011), and with Apple against the fake.
 
 **Independent test**: quickstart US11 test (switch language, sign in, back on Profile).
 
-- [ ] T058 [US11] `features/settings/presentation/pages/guest_settings_page.dart` (ST.2): reuses
+- [X] T058 [US11] `features/settings/presentation/pages/guest_settings_page.dart` (ST.2): reuses
   `GuestAccountCard` (moved from `app/router/` into `features/settings/presentation/widgets/`
   only if no other route uses it; otherwise passed in by the app layer) and the sections allowed
   for guests. `tab_root_page.dart` uses it for `Guest`, and `app/router/guest_profile_page.dart` is
   **deleted** with its test. Sign in / Create account return to `/profile` (FR-058).
   Tests: `test/features/settings/presentation/pages/guest_settings_page_test.dart` (only the
   allowed sections; PTS) and extend `tab_root_page_test.dart`. Golden ST.2.
+  *Notes* (2026-12-10): `features/settings/presentation/pages/guest_settings_page.dart` (ST.2) takes only the values and actions the kept sections need (it cannot show Account, Notifications, Sign out or Delete account); `app/router/guest_profile_tab_page.dart` wires it (the `SettingsCubit` from `LocaleCubit`, `pickAppLanguage`, Sign in / Create an account pushed with `from=/profile`, Contact us to `/contact`) and `tab_root_page.dart` builds it for `Guest` on Profile. `GuestAccountCard` moved to `features/settings/presentation/widgets/guest_account_card.dart` (nothing else used it); `PreferencesSection.languageOnly` leaves Notifications out. `app/router/guest_profile_page.dart` is deleted and its test is now `test/app/router/guest_profile_tab_page_test.dart` (language flow, return from Sign in / Create account); the other tests and the audit's G.7/G.8 steps (renamed ST.2) look for `GuestSettingsPage`. New tests: `guest_settings_page_test.dart`, the guest case in `settings_sections_test.dart`, `tab_root_page_test.dart` (ST.2 rows, Contact us), and the router-level return in `guest_tabs_flow_test.dart` (ST.2 → Sign in → signed in → `/profile` with `ProfilePage`). Golden: `test/goldens/profile/settings_guest_golden_test.dart` (ST.2, 4 PNGs). T063, T070 and T071 must wire the no-op rows in both `profile_tab_page.dart` and `guest_profile_tab_page.dart`. Decisions P9-1 to P9-8. Device check: see quickstart Phase 9 checkpoint.
 
 **Checkpoint**: guests see ST.2.
 

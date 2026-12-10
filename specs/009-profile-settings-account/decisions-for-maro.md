@@ -95,3 +95,16 @@ followed literally. Each is in the code and tested; Maro confirms or asks for a 
 | P8-3 | The note is ST.3's "The app restarts its screens in the new language. Programme and university names stay as the universities write them." (Arabic as drawn); G.8's "…stay in English until the catalogue has Arabic" is no longer shown | the brief says match ST.3; "restarts" is not quite true (the switch is at once), see Unsure 2 in `strings-for-review.md`: say if you want "switches" instead |
 | P8-4 | Each card's second line is always the English name ("English", "Arabic"), also in the Arabic app, with a new key `languageArabicEnglishName` ("Arabic" in both ARB files) | both the EN and AR frames draw "English" and "Arabic" under the names |
 | P8-5 | `SettingsCubit` is built in the app layer from the global `LocaleCubit` and is not in get_it until it gets a use case (T069/T071); the radio mark is 24 wide (the existing `trailingCheck` token), the frame draws 22 | no new dependency to register yet; the 2 pt difference did not justify a new size token |
+
+## Phase 9
+
+| # | Decision | Why |
+| --- | --- | --- |
+| P9-1 | ST.2 is drawn with the signed-in sections (Preferences, Reach us, Legal, About), so the old "Settings" heading and the G.7 layout are gone; the Language row sits under "Preferences" | ST.2 names the section "Preferences" and draws no "Settings" heading; one look for guests and students |
+| P9-2 | Notifications is left out for a guest with `PreferencesSection.languageOnly`, and the page takes only the values the kept sections need, so a guest page cannot show Account, Sign out or Delete account | FR-058; hiding by construction is safer than hiding by a flag |
+| P9-3 | The page is passed its actions by the app layer (`app/router/guest_profile_tab_page.dart`), as the signed-in tab is. WhatsApp, Call us, Email us, Legal, Rate and the version are no-ops with the same `TODO(T063/T070/T071)` as `profile_tab_page.dart`; those tasks must wire both files | features cannot import the app layer; the two tabs stay in step by hand until then |
+| P9-4 | Contact us from ST.2 pushes `/contact` (guest-allowed, as T062/T063 plan) | FR-058 lists Reach us for guests; CT.9 handles a guest's 401 |
+| P9-5 | `GuestAccountCard` moved to `features/settings/presentation/widgets/` | no other route uses it (T058) |
+| P9-6 | The ARB key `settingsTitle` ("Settings") is no longer used by any screen; it is kept | removing a key is Maro's wording decision, and the dev gallery or later stories may still want it |
+| P9-7 | Sign in and Create an account still push with `from=/profile` (as G.7 did), so a successful sign-in or sign-up lands on `/profile`; tested end to end in `guest_tabs_flow_test.dart` | FR-058 |
+| P9-8 | The ST.2 golden is 402 × 1170 (the frame's full length) and 360 × 640 @1.3 | the frame is full length, like ST.1 |

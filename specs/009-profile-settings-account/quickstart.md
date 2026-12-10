@@ -173,3 +173,15 @@ Budget: deletions 6 (5 + #32), Google sign-ins unchanged (14/16).
 
 The signed-in Profile uses the same picker (`language_picker.dart`); covered by the widget tests
 and the ST.3 goldens, rechecked on the device at T089.
+
+### Phase 9 checkpoint (Android emulator, dev flavor, 2026-12-10)
+
+Maro's choice: stop before signing in (no account used, nothing sent to the server).
+
+| # | Result |
+| --- | --- |
+| ST.2 | Pass, as a guest: Profile shows the guest subtitle, the sign-in card (Sign in, Create an account), Preferences (Language only), Reach us (Contact us, WhatsApp, Call us, Email us), Legal (Privacy policy, Terms of use) and About (Version). No profile card, Account, Notifications, Sign out or Delete account |
+| Language on ST.2 | Pass: English → العربية (right to left at once) → English |
+| Sign in from ST.2 | Pass: opens Sign in ("Welcome back"); Back returns to the guest Profile. Landing on Profile after a real sign-in is covered by `guest_tabs_flow_test.dart`; recheck at T089 |
+
+No Flutter errors or overflows in the log. The Version row shows no number yet (T071).
