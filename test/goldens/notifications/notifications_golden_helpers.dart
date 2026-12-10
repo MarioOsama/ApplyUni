@@ -183,6 +183,7 @@ Future<void> pumpListGolden(
       child: NotificationsPage(
         onBack: () {},
         onExplore: () {},
+        onOpenApplication: (_) {},
         now: () => goldenNow,
       ),
     ),

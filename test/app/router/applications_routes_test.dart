@@ -7,6 +7,7 @@ import 'package:apply_uni_app/app/router/auth_guard.dart';
 import 'package:apply_uni_app/app/router/auth_refresh.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/app/router/route_access.dart';
+import 'package:apply_uni_app/app/router/router_location.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
@@ -29,6 +30,9 @@ import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/university_details_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/university_details_page.dart';
+import 'package:apply_uni_app/features/notifications/domain/entities/app_notification.dart';
+import 'package:apply_uni_app/features/notifications/domain/entities/notification_target.dart';
+import 'package:apply_uni_app/features/notifications/presentation/bloc/notifications_list_cubit.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/widgets.dart';
@@ -44,6 +48,7 @@ import '../../features/auth/auth_bloc_setup.dart';
 import '../../features/auth/auth_samples.dart';
 import '../../features/auth/sign_in_test_setup.dart';
 import '../../features/catalogue/catalogue_mocks.dart';
+import '../../features/notifications/notifications_mocks.dart';
 import '../../helpers/fake_explore.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/no_applications.dart';
@@ -302,5 +307,71 @@ void main() {
     expect(find.byType(SignInPage), findsOneWidget);
     expect(uri(), '/sign-in?from=%2Fapplications%2F25');
     verifyNever(() => getApplication(any()));
+  });
+
+  // Spec 009 FR-059 (PROVISIONAL R16): a status notification in the list opens
+  // its application over the list.
+  group('from a status notification in the list', () {
+    late MockNotificationsListCubit notifications;
+
+    setUp(() {
+      notifications = MockNotificationsListCubit();
+      whenListen(
+        notifications,
+        const Stream<NotificationsListState>.empty(),
+        initialState: const NotificationsListState(
+          view: NotificationsListView.content,
+          newItems: [
+            AppNotification(
+              id: 10,
+              title: 'Status changed',
+              body: 'Body',
+              target: NotificationTarget.applicationStatus(25),
+            ),
+          ],
+        ),
+      );
+      when(
+        () => notifications.open(highlight: any(named: 'highlight')),
+      ).thenAnswer((_) async {});
+      when(() => notifications.tapRow(any())).thenAnswer((_) async {});
+      when(notifications.refreshPermission).thenAnswer((_) async {});
+      when(notifications.messageShown).thenReturn(null);
+      sl.registerFactory<NotificationsListCubit>(() => notifications);
+    });
+
+    testWidgets('the tap marks the row and opens MA.2 over the list; back '
+        'returns to the list', (tester) async {
+      await pumpRouter(tester);
+      await go(tester, AppRoutes.notificationsPath);
+
+      await tester.tap(find.text('Status changed'));
+      await tester.pumpAndSettle();
+
+      verify(() => notifications.tapRow(10)).called(1);
+      expect(find.byType(ApplicationDetailsPage), findsOneWidget);
+      expect(uri(), AppRoutes.notificationsPath);
+      expect(router.topLocation.path, '/applications/25');
+      verify(() => getApplication(const GetApplicationParams(25))).called(1);
+
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(ApplicationDetailsPage), findsNothing);
+      expect(find.text('Status changed'), findsOneWidget);
+    });
+
+    testWidgets('an application the server does not have shows the '
+        'not-found state', (tester) async {
+      when(
+        () => getApplication(any()),
+      ).thenAnswer((_) async => const Right(ApplicationNotFound()));
+      await pumpRouter(tester);
+      await go(tester, AppRoutes.notificationsPath);
+
+      await tester.tap(find.text('Status changed'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_en.applicationsNotFoundTitle), findsOneWidget);
+    });
   });
 }

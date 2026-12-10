@@ -268,6 +268,11 @@ abstract final class CatalogueRoutes {
             child: NotificationsPage(
               onBack: () => _leaveNotifications(router),
               onExplore: () => router.go(AppRoutes.explorePath),
+              // A status notification opens its application (spec 009
+              // FR-059); back returns to the list.
+              onOpenApplication: (id) => unawaited(
+                router.push<void>(AppRoutes.applicationDetailsPath(id)),
+              ),
             ),
           );
         },

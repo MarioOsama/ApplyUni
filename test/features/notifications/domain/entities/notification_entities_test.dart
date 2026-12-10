@@ -1,5 +1,6 @@
 import 'package:apply_uni_app/features/notifications/domain/entities/app_notification.dart';
 import 'package:apply_uni_app/features/notifications/domain/entities/notification_permission.dart';
+import 'package:apply_uni_app/features/notifications/domain/entities/notification_target.dart';
 import 'package:apply_uni_app/features/notifications/domain/entities/push_message.dart';
 import 'package:apply_uni_app/features/notifications/domain/entities/push_tap_intent.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,24 @@ void main() {
       const n = AppNotification(id: 1, title: '', body: '');
       expect(n.isRead, isFalse);
       expect(n.sentAt, isNull);
+    });
+
+    test('has no target by default, and copyWith keeps it', () {
+      const n = AppNotification(
+        id: 1,
+        title: 'a',
+        body: 'b',
+        target: NotificationTarget.applicationStatus(3),
+      );
+      expect(
+        const AppNotification(id: 1, title: 'a', body: 'b').target,
+        const NotificationTarget.none(),
+      );
+      expect(n.copyWith(isRead: true).target, n.target);
+      expect(
+        n,
+        isNot(const AppNotification(id: 1, title: 'a', body: 'b')),
+      );
     });
 
     test('compares by every field', () {

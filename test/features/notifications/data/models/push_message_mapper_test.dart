@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:apply_uni_app/features/notifications/data/models/push_message_mapper.dart';
+import 'package:apply_uni_app/features/notifications/domain/entities/notification_target.dart';
 import 'package:apply_uni_app/features/notifications/domain/entities/push_message.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -155,6 +156,72 @@ void main() {
 
       expect(message.toString(), isNot(contains('Document')));
       expect(message.toString(), isNot(contains('102')));
+    });
+  });
+
+  // PROVISIONAL (spec 009 R16): the payload is hand-made from the backend
+  // guide's description; FCM data values are strings.
+  group('the application-status fields (spec 009 R16, PROVISIONAL)', () {
+    Map<String, Object?> status(Map<String, Object?> data) => {
+      'notification': {'title': 'T', 'body': 'B'},
+      'data': data,
+    };
+
+    test('contentType "3" and value "25" name the application', () {
+      final message = pushMessageFromMap(
+        status({'notificationId': '9', 'contentType': '3', 'value': '25'}),
+      );
+
+      expect(message.notificationId, 9);
+      expect(message.contentType, 3);
+      expect(message.value, '25');
+      expect(message.target, const NotificationTarget.applicationStatus(25));
+    });
+
+    test('real ints are tolerated', () {
+      final message = pushMessageFromMap(
+        status({'contentType': 3, 'value': 25}),
+      );
+
+      expect(message.target, const NotificationTarget.applicationStatus(25));
+    });
+
+    test('a GUID value or another kind leads nowhere', () {
+      expect(
+        pushMessageFromMap(
+          status({'contentType': '3', 'value': 'f47ac10b-58cc'}),
+        ).target,
+        const NotificationTarget.none(),
+      );
+      expect(
+        pushMessageFromMap(status({'contentType': '6', 'value': '25'})).target,
+        const NotificationTarget.none(),
+      );
+    });
+
+    test('a bad contentType is dropped and the rest still maps', () {
+      final message = pushMessageFromMap(
+        status({'notificationId': '9', 'contentType': 'x', 'value': '25'}),
+      );
+
+      expect(message.notificationId, 9);
+      expect(message.contentType, isNull);
+      expect(message.target, const NotificationTarget.none());
+    });
+
+    test('a payload without them has no target', () {
+      expect(
+        pushMessageFromMap(fixtureCase('with_id')).target,
+        const NotificationTarget.none(),
+      );
+    });
+
+    test('toString still shows no content', () {
+      final message = pushMessageFromMap(
+        status({'contentType': '3', 'value': '4242'}),
+      );
+
+      expect(message.toString(), isNot(contains('4242')));
     });
   });
 }

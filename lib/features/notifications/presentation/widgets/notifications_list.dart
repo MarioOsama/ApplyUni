@@ -10,6 +10,7 @@ import 'package:apply_uni_app/core/theme/app_strokes.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/notifications/domain/entities/app_notification.dart';
+import 'package:apply_uni_app/features/notifications/domain/entities/notification_target.dart';
 import 'package:apply_uni_app/features/notifications/domain/notification_age.dart';
 import 'package:apply_uni_app/features/notifications/presentation/notification_time_text.dart';
 import 'package:flutter/rendering.dart';
@@ -63,7 +64,9 @@ class NotificationsList extends StatefulWidget {
   /// The row a push opened: outlined and scrolled into view; null for none.
   final int? highlightId;
 
-  /// The student tapped the unread row with this id; null for no taps.
+  /// The student tapped the row with this id; null for no taps. An unread row
+  /// can be tapped, and so can a read one that leads somewhere (an application
+  /// status, spec 009 FR-059).
   final ValueChanged<int>? onTap;
 
   @override
@@ -228,7 +231,10 @@ class _NotificationsListState extends State<NotificationsList> {
           tone: AppNotificationTone.plain,
           unread: unread,
           highlighted: highlighted,
-          onTap: unread && onTap != null ? () => onTap(item.id) : null,
+          onTap:
+              (unread || item.target is! NoNotificationTarget) && onTap != null
+              ? () => onTap(item.id)
+              : null,
         ),
       ],
     );

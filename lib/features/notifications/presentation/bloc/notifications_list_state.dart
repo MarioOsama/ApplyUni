@@ -1,5 +1,6 @@
 import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/features/notifications/domain/entities/app_notification.dart';
+import 'package:apply_uni_app/features/notifications/domain/entities/notification_target.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'notifications_list_state.freezed.dart';
@@ -75,6 +76,17 @@ abstract class NotificationsListState with _$NotificationsListState {
   }) = _NotificationsListState;
 
   const NotificationsListState._();
+
+  /// Where a tap on the row [id] leads besides marking it read: the
+  /// application a status notification names, or none (also for an id that is
+  /// not in the list). The page does the navigation. PROVISIONAL (spec 009
+  /// R16).
+  NotificationTarget targetOf(int id) {
+    for (final item in [...newItems, ...earlierItems]) {
+      if (item.id == id) return item.target;
+    }
+    return const NotificationTarget.none();
+  }
 
   /// Titles and texts are personal content: only the view and the counts are
   /// printed (FR-033).

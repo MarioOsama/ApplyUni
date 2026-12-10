@@ -4,6 +4,7 @@ import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:apply_uni_app/features/notifications/domain/entities/notification_target.dart';
 import 'package:apply_uni_app/features/notifications/presentation/bloc/notifications_list_cubit.dart';
 import 'package:apply_uni_app/features/notifications/presentation/widgets/notifications_list.dart';
 import 'package:apply_uni_app/features/notifications/presentation/widgets/notifications_off_banner.dart';
@@ -41,6 +42,7 @@ class NotificationsPage extends StatefulWidget {
   const NotificationsPage({
     required this.onBack,
     required this.onExplore,
+    required this.onOpenApplication,
     this.now = DateTime.now,
     super.key,
   });
@@ -50,6 +52,10 @@ class NotificationsPage extends StatefulWidget {
 
   /// Opens Explore.
   final VoidCallback onExplore;
+
+  /// Opens the details of an application (spec 007's AL.2), pushed over the
+  /// list: a tap on a status notification (spec 009 FR-059, PROVISIONAL).
+  final ValueChanged<int> onOpenApplication;
 
   /// The current time, for the rows' ages.
   final DateTime Function() now;
@@ -193,6 +199,19 @@ class _NotificationsPageState extends State<NotificationsPage> {
     cubit.messageShown();
   }
 
+  // 008's mark-read first (it shows the read look at once; the request goes on
+  // in the background), then, for a status notification, the application's
+  // details. PROVISIONAL (spec 009 R16).
+  void _onTapRow(
+    NotificationsListCubit cubit,
+    NotificationsListState state,
+    int id,
+  ) {
+    unawaited(cubit.tapRow(id));
+    final target = state.targetOf(id);
+    if (target is ApplicationStatusTarget) widget.onOpenApplication(target.id);
+  }
+
   Widget _body(NotificationsListState state, NotificationsListCubit cubit) =>
       switch (state.view) {
         NotificationsListView.content => NotificationsList(
@@ -200,7 +219,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           earlierItems: state.earlierItems,
           readDuringVisit: state.readDuringVisit,
           highlightId: state.highlightId,
-          onTap: (id) => unawaited(cubit.tapRow(id)),
+          onTap: (id) => _onTapRow(cubit, state, id),
           now: widget.now,
         ),
         _ => NotificationsStatusView(

@@ -1,3 +1,4 @@
+import 'package:apply_uni_app/features/notifications/domain/entities/notification_target.dart';
 import 'package:equatable/equatable.dart';
 
 /// One notification in the student's list (spec 008, data-model §1).
@@ -12,6 +13,7 @@ class AppNotification extends Equatable {
     required this.body,
     this.sentAt,
     this.isRead = false,
+    this.target = const NotificationTarget.none(),
   }) : assert(id > 0, 'A notification id is positive');
 
   /// The server's id: the key for mark-read and for the highlight.
@@ -31,6 +33,11 @@ class AppNotification extends Equatable {
   /// as unread.
   final bool isRead;
 
+  /// Where a tap leads besides marking it read. PROVISIONAL (spec 009 R16):
+  /// `applicationStatus` when the server marks it as an application status
+  /// change and names the application; `none` otherwise.
+  final NotificationTarget target;
+
   /// A copy with [isRead] changed.
   AppNotification copyWith({bool? isRead}) => AppNotification(
     id: id,
@@ -38,10 +45,11 @@ class AppNotification extends Equatable {
     body: body,
     sentAt: sentAt,
     isRead: isRead ?? this.isRead,
+    target: target,
   );
 
   @override
-  List<Object?> get props => [id, title, body, sentAt, isRead];
+  List<Object?> get props => [id, title, body, sentAt, isRead, target];
 
   // Title and text are personal content: never printed (FR-033).
   @override

@@ -5,6 +5,7 @@ import 'package:apply_uni_app/core/utils/app_settings_opener.dart';
 import 'package:apply_uni_app/features/notifications/data/datasources/push_permission_status.dart';
 import 'package:apply_uni_app/features/notifications/data/repositories/push_repository_impl.dart';
 import 'package:apply_uni_app/features/notifications/domain/entities/notification_permission.dart';
+import 'package:apply_uni_app/features/notifications/domain/entities/notification_target.dart';
 import 'package:apply_uni_app/features/notifications/domain/entities/push_message.dart';
 import 'package:apply_uni_app/features/notifications/domain/entities/push_tap_intent.dart';
 import 'package:flutter/foundation.dart';
@@ -925,6 +926,45 @@ void main() {
       expect(await repository.launchTap(), isNull);
       expect(source.initialMessageCalls, 1);
     });
+
+    // PROVISIONAL (spec 009 R16): the payload is built from the backend
+    // guide's description; FCM data values are strings.
+    const statusPush = <String, Object?>{
+      'data': <String, Object?>{
+        'notificationId': '102',
+        'contentType': '3',
+        'value': '25',
+      },
+    };
+    const statusTap = PushTapIntent(
+      notificationId: 102,
+      contentType: 3,
+      value: '25',
+    );
+
+    test('taps carry the status fields (app in the background)', () async {
+      final taps = <PushTapIntent>[];
+      final sub = repository.taps.listen(taps.add);
+      addTearDown(sub.cancel);
+
+      source.emitMessageOpened(statusPush);
+      await pumpEventQueue();
+
+      expect(taps, [statusTap]);
+      expect(
+        taps.single.target,
+        const NotificationTarget.applicationStatus(25),
+      );
+    });
+
+    test(
+      'launchTap carries the status fields (app started by the tap)',
+      () async {
+        source.launchMessage = statusPush;
+
+        expect(await repository.launchTap(), statusTap);
+      },
+    );
 
     test('launchTap: none when the app was not started by a push', () async {
       expect(await repository.launchTap(), isNull);

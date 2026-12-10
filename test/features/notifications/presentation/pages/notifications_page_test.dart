@@ -8,6 +8,7 @@ import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/notifications/domain/entities/app_notification.dart';
+import 'package:apply_uni_app/features/notifications/domain/entities/notification_target.dart';
 import 'package:apply_uni_app/features/notifications/presentation/bloc/notifications_list_cubit.dart';
 import 'package:apply_uni_app/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:apply_uni_app/features/notifications/presentation/widgets/notifications_off_banner.dart';
@@ -95,6 +96,7 @@ void main() {
   late MockNotificationsListCubit cubit;
   var backed = 0;
   var explored = 0;
+  final opened = <int>[];
 
   setUpAll(() async {
     await initializeDateFormatting('en');
@@ -114,6 +116,7 @@ void main() {
     when(() => cubit.turnOn()).thenAnswer((_) async {});
     backed = 0;
     explored = 0;
+    opened.clear();
   });
 
   Future<void> pumpPage(
@@ -133,6 +136,7 @@ void main() {
         child: NotificationsPage(
           onBack: () => backed++,
           onExplore: () => explored++,
+          onOpenApplication: opened.add,
           now: now ?? () => _now,
         ),
       ),
@@ -832,6 +836,7 @@ void main() {
                       child: NotificationsPage(
                         onBack: () {},
                         onExplore: () {},
+                        onOpenApplication: (_) {},
                         now: () => _now,
                       ),
                     )
@@ -1070,6 +1075,84 @@ void main() {
         containsSemantics(isButton: true, hasTapAction: true),
       );
       handle.dispose();
+    });
+  });
+
+  // PROVISIONAL (spec 009 R16): a status notification is built inline.
+  group('US12: a status notification opens its application (FR-059)', () {
+    AppNotification status(int id, int application, {bool read = false}) =>
+        AppNotification(
+          id: id,
+          title: 'Status $id',
+          body: 'Body $id',
+          isRead: read,
+          target: NotificationTarget.applicationStatus(application),
+        );
+
+    NotificationsListState withStatus() => _content(
+      newItems: [status(10, 25), _n(11)],
+      earlierItems: [status(12, 31, read: true), _n(13, read: true)],
+    );
+
+    testWidgets('an unread status row is marked read first, then opens its '
+        'application', (tester) async {
+      var marked = 0;
+      when(() => cubit.tapRow(any())).thenAnswer((_) async {
+        // The mark is asked for before the page navigates.
+        expect(opened, isEmpty);
+        marked++;
+      });
+      await pumpPage(tester, withStatus());
+
+      await tester.tap(find.text('Status 10'));
+
+      expect(marked, 1);
+      verify(() => cubit.tapRow(10)).called(1);
+      expect(opened, [25]);
+    });
+
+    testWidgets('a read status row opens its application too', (tester) async {
+      await pumpPage(tester, withStatus());
+
+      await tester.tap(find.text('Status 12'));
+
+      expect(opened, [31]);
+      // Nothing to mark: the cubit ignores a read row (FR-010), and it is
+      // asked, as before.
+      verify(() => cubit.tapRow(12)).called(1);
+    });
+
+    testWidgets('an unread row with no target only marks it read', (
+      tester,
+    ) async {
+      await pumpPage(tester, withStatus());
+
+      await tester.tap(find.text('Title 11'));
+
+      verify(() => cubit.tapRow(11)).called(1);
+      expect(opened, isEmpty);
+    });
+
+    testWidgets('a read row with no target is not tappable', (tester) async {
+      await pumpPage(tester, withStatus());
+
+      await tester.tap(find.text('Title 13'));
+
+      verifyNever(() => cubit.tapRow(13));
+      expect(opened, isEmpty);
+    });
+
+    testWidgets('a row read this visit still opens its application', (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        withStatus().copyWith(readDuringVisit: {10}),
+      );
+
+      await tester.tap(find.text('Status 10'));
+
+      expect(opened, [25]);
     });
   });
 }

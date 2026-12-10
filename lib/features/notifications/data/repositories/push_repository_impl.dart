@@ -236,8 +236,14 @@ class PushRepositoryImpl implements PushRepository, PushAddressSource {
     }
   }
 
-  PushTapIntent _tapOf(Map<String, Object?> raw) =>
-      PushTapIntent(notificationId: pushMessageFromMap(raw).notificationId);
+  PushTapIntent _tapOf(Map<String, Object?> raw) {
+    final message = pushMessageFromMap(raw);
+    return PushTapIntent(
+      notificationId: message.notificationId,
+      contentType: message.contentType,
+      value: message.value,
+    );
+  }
 
   // --- Notification area and channel -------------------------------------
 

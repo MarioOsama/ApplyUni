@@ -1,4 +1,5 @@
 import 'package:apply_uni_app/features/notifications/data/models/notification_model.dart';
+import 'package:apply_uni_app/features/notifications/domain/entities/notification_target.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/fixture.dart';
@@ -205,6 +206,82 @@ void main() {
       expect(entity.body, 'B');
       expect(entity.isRead, isTrue);
       expect(entity.sentAt, isNotNull);
+    });
+  });
+
+  // PROVISIONAL (spec 009 R16): there is no captured application-status
+  // notification, so these items are built inline from the backend guide's
+  // description (`contentType` 3, the application id as `value`).
+  group('the application-status target (spec 009 R16, PROVISIONAL)', () {
+    NotificationTarget targetOf(Map<String, Object?> extra) =>
+        NotificationModel.tryParse({
+          'id': 7,
+          'title': 'T',
+          'content': 'B',
+          ...extra,
+        })!.toEntity().target;
+
+    test('contentType 3 with an integer value names the application', () {
+      expect(
+        targetOf({'contentType': 3, 'value': '25'}),
+        const NotificationTarget.applicationStatus(25),
+      );
+    });
+
+    test('a value sent as a number is read the same way', () {
+      expect(
+        targetOf({'contentType': 3, 'value': 25}),
+        const NotificationTarget.applicationStatus(25),
+      );
+    });
+
+    test('contentType 3 with a GUID value leads nowhere', () {
+      expect(
+        targetOf({
+          'contentType': 3,
+          'value': 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
+        }),
+        const NotificationTarget.none(),
+      );
+    });
+
+    test('contentType 6 with a GUID value (as dev showed) leads nowhere', () {
+      expect(
+        targetOf({
+          'contentType': 6,
+          'value': 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
+        }),
+        const NotificationTarget.none(),
+      );
+    });
+
+    test('contentType 3 with zero, a negative or a decimal value leads '
+        'nowhere', () {
+      for (final value in ['0', '-4', '2.5', '', ' ', '12a']) {
+        expect(
+          targetOf({'contentType': 3, 'value': value}),
+          const NotificationTarget.none(),
+          reason: 'value "$value"',
+        );
+      }
+    });
+
+    test('a missing contentType or value leads nowhere', () {
+      expect(targetOf({}), const NotificationTarget.none());
+      expect(targetOf({'contentType': 3}), const NotificationTarget.none());
+      expect(targetOf({'value': '25'}), const NotificationTarget.none());
+      expect(
+        targetOf({'contentType': '3', 'value': '25'}),
+        const NotificationTarget.none(),
+      );
+    });
+
+    test('the real dev list fixture has no target', () {
+      final list = NotificationModel.parseList(data('list_dev_200'));
+      expect(
+        list.toEntities().map((n) => n.target),
+        everyElement(const NotificationTarget.none()),
+      );
     });
   });
 }
