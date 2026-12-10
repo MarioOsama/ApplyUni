@@ -39,6 +39,18 @@ void main() {
       }
     });
 
+    test('a display text spells the same digits as its number', () {
+      for (final point in all) {
+        final shown = point.display;
+        if (shown == null) continue;
+        expect(
+          shown.replaceAll(RegExp(r'\D'), ''),
+          point.e164.substring(1),
+          reason: point.e164,
+        );
+      }
+    });
+
     test('no number is listed twice within a list', () {
       for (final list in [contacts.whatsApp, contacts.phones]) {
         expect(list.map((p) => p.e164).toSet(), hasLength(list.length));

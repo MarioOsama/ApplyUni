@@ -7,10 +7,15 @@ class ContactPoint extends Equatable {
   /// (such as `SA`) and the number [e164] (such as `+966535233261`).
   ///
   /// [isMain] marks the company's main line, which lists show first.
+  ///
+  /// [display] is how the number is written when the phone-number parser's
+  /// grouping reads badly (Egypt's and the main line's, ST.9 and ST.10); it
+  /// is shown only, never dialled.
   const ContactPoint({
     required this.countryCode,
     required this.e164,
     this.isMain = false,
+    this.display,
   });
 
   /// The country's ISO 3166-1 alpha-2 code. Its name comes from 003's CLDR
@@ -24,8 +29,11 @@ class ContactPoint extends Equatable {
   /// Whether this is the main line, shown before the country lines.
   final bool isMain;
 
+  /// The number as it is shown, or null to let the parser group [e164].
+  final String? display;
+
   @override
-  List<Object?> get props => [countryCode, e164, isMain];
+  List<Object?> get props => [countryCode, e164, isMain, display];
 }
 
 /// How a student can reach Abeer Education outside the app, and where the
@@ -55,7 +63,11 @@ class AppContacts extends Equatable {
     ContactPoint(countryCode: 'SA', e164: '+966535233261'),
     ContactPoint(countryCode: 'SA', e164: '+966553051598'),
     ContactPoint(countryCode: 'AE', e164: '+971586463589'),
-    ContactPoint(countryCode: 'EG', e164: '+201118555757'),
+    ContactPoint(
+      countryCode: 'EG',
+      e164: '+201118555757',
+      display: '+20 111 855 5757',
+    ),
     ContactPoint(countryCode: 'SD', e164: '+249967222335'),
     ContactPoint(countryCode: 'MY', e164: '+601128008596'),
     ContactPoint(countryCode: 'MY', e164: '+601127229537'),
@@ -66,9 +78,18 @@ class AppContacts extends Equatable {
   /// Malaysia's is the visible "+60 11-2800 8596" on the page: its `tel:`
   /// link drops digits.
   static const List<ContactPoint> defaultPhones = [
-    ContactPoint(countryCode: 'AE', e164: '+97145850528', isMain: true),
+    ContactPoint(
+      countryCode: 'AE',
+      e164: '+97145850528',
+      isMain: true,
+      display: '+971 4 585 0528',
+    ),
     ContactPoint(countryCode: 'AE', e164: '+971589983341'),
-    ContactPoint(countryCode: 'EG', e164: '+201118555757'),
+    ContactPoint(
+      countryCode: 'EG',
+      e164: '+201118555757',
+      display: '+20 111 855 5757',
+    ),
     ContactPoint(countryCode: 'SA', e164: '+966553051598'),
     ContactPoint(countryCode: 'SA', e164: '+966539356061'),
     ContactPoint(countryCode: 'MY', e164: '+601128008596'),

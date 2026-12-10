@@ -20,6 +20,7 @@ import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/network/api_client.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
 import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
+import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/core/utils/applications_changed_notifier.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
@@ -42,6 +43,7 @@ import 'package:apply_uni_app/features/saved/presentation/pages/saved_page.dart'
 import 'package:apply_uni_app/features/saved/presentation/widgets/saved_row.dart';
 import 'package:apply_uni_app/features/settings/presentation/pages/guest_settings_page.dart';
 import 'package:apply_uni_app/features/settings/presentation/widgets/guest_account_card.dart';
+import 'package:apply_uni_app/features/settings/presentation/widgets/reach_us_sheet.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -61,6 +63,7 @@ import '../../helpers/apply_flow_harness.dart';
 import '../../helpers/fake_explore.dart';
 import '../../helpers/fake_http_client_adapter.dart';
 import '../../helpers/fake_profile.dart';
+import '../../helpers/fake_reach_us.dart';
 import '../../helpers/mocks.dart';
 
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
@@ -507,6 +510,41 @@ void main() {
       await tester.pumpAndSettle();
       expect(app.location, AppRoutes.deleteAccountPath);
     });
+
+    flowTest('Reach us: WhatsApp and Call open their sheets, Email the mail '
+        'app, and a refusal shows CT.8 (US8)', (tester) async {
+      final platform = registerFakeReachUs(sl);
+      await openTab(tester, AppTab.profile);
+
+      final whatsApp = find.text(isolate(_en.reachUsWhatsApp));
+      await tester.ensureVisible(whatsApp);
+      await tester.pumpAndSettle();
+      await tester.tap(whatsApp);
+      await tester.pumpAndSettle();
+      expect(find.byType(ReachUsSheet), findsOneWidget);
+      await tester.tap(find.byIcon(AppIcons.x));
+      await tester.pumpAndSettle();
+      expect(platform.launches, isEmpty);
+
+      final call = find.text(isolate(_en.reachUsCallUs));
+      await tester.tap(call);
+      await tester.pumpAndSettle();
+      expect(find.text(_en.reachUsMainOffice), findsOneWidget);
+      await tester.tap(find.byIcon(AppIcons.x));
+      await tester.pumpAndSettle();
+
+      platform.result = false;
+      final email = find.text(isolate(_en.reachUsEmailUs));
+      await tester.tap(email);
+      await tester.pumpAndSettle();
+      expect(platform.launches.single.$1, 'mailto:contact@applyuni.com');
+      expect(
+        find.text(_en.reachUsCouldNotOpen(_en.reachUsAppMail)),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
   });
 
   group('Profile, as a guest', () {
@@ -540,6 +578,30 @@ void main() {
       await tester.tap(find.text(isolate(_en.contactTitle)));
       await tester.pumpAndSettle();
       expect(app.location, AppRoutes.contactPath);
+    });
+
+    flowTest('ST.2: WhatsApp opens its sheet and the pick opens the chat '
+        '(US8)', (tester) async {
+      final platform = registerFakeReachUs(sl);
+      await openTab(tester, AppTab.profile, initial: const AuthState.guest());
+
+      final whatsApp = find.text(isolate(_en.reachUsWhatsApp));
+      await tester.ensureVisible(whatsApp);
+      await tester.pumpAndSettle();
+      await tester.tap(whatsApp);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(ReachUsSheet),
+              matching: find.byType(AppListRow),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+
+      expect(platform.launches.single.$1, 'https://wa.me/966535233261');
+      expect(app.location, AppTab.profile.path);
     });
   });
 

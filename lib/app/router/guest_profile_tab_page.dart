@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/language_picker.dart';
+import 'package:apply_uni_app/app/router/reach_us_actions.dart';
 import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:apply_uni_app/features/settings/presentation/bloc/settings_cubit.dart';
@@ -17,9 +18,9 @@ import 'package:go_router/go_router.dart';
 /// Sign in and Create an account are pushed with the Profile tab as the
 /// location to come back to (FR-058), as the other guest tabs do. The
 /// [SettingsCubit] follows the app's `LocaleCubit` and applies the language
-/// pick, so the student stays a guest. Rows whose stories come later
-/// (WhatsApp, Call us, Email us, the legal pages, Rate and the version) are
-/// laid out and do nothing yet, as in `ProfileTabPage`.
+/// pick, so the student stays a guest. Rows whose stories come later (the
+/// legal pages, Rate and the version) are laid out and do nothing yet, as in
+/// `ProfileTabPage`.
 class GuestProfileTabPage extends StatelessWidget {
   /// Creates the tab.
   const GuestProfileTabPage({super.key});
@@ -46,10 +47,9 @@ class GuestProfileTabPage extends StatelessWidget {
       language: appLanguageName(context, language),
       onLanguage: () => unawaited(pickAppLanguage(context)),
       onContact: () => unawaited(context.push<void>(AppRoutes.contactPath)),
-      // TODO(T063): the WhatsApp and call sheets, and the mail app.
-      onWhatsApp: () {},
-      onCall: () {},
-      onEmail: () {},
+      onWhatsApp: () => unawaited(ReachUs.whatsApp(context)),
+      onCall: () => unawaited(ReachUs.call(context)),
+      onEmail: () => unawaited(ReachUs.email(context)),
       // TODO(T070): the in-app browser.
       onPrivacyPolicy: () {},
       onTermsOfUse: () {},

@@ -18,6 +18,7 @@ import 'package:apply_uni_app/features/auth/presentation/social_sign_in_session.
 import 'package:apply_uni_app/features/contact/presentation/pages/contact_page.dart';
 import 'package:apply_uni_app/features/contact/presentation/widgets/contact_reach_directly.dart';
 import 'package:apply_uni_app/features/profile/presentation/pages/profile_details_page.dart';
+import 'package:apply_uni_app/features/settings/presentation/widgets/reach_us_sheet.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
@@ -28,6 +29,7 @@ import '../../features/auth/auth_samples.dart';
 import '../../features/auth/delete_account_test_setup.dart';
 import '../../features/contact/contact_test_setup.dart';
 import '../../helpers/fake_profile.dart';
+import '../../helpers/fake_reach_us.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/pump_app.dart';
 
@@ -211,7 +213,7 @@ void main() {
       addTearDown(sl.reset);
     });
 
-    testWidgets('opens for a guest, with no "Or reach us directly" yet', (
+    testWidgets('opens for a guest, with "Or reach us directly"', (
       tester,
     ) async {
       await open(tester, AppRoutes.contactPath, session: _guest);
@@ -219,7 +221,56 @@ void main() {
       expect(uri(), AppRoutes.contactPath);
       expect(find.byType(ContactPage), findsOneWidget);
       expect(find.text(_en.contactTitle), findsWidgets);
-      expect(find.byType(ContactReachDirectly), findsNothing);
+      expect(find.byType(ContactReachDirectly), findsOneWidget);
+    });
+
+    testWidgets('Call opens the call sheet, and the pick dials (US8)', (
+      tester,
+    ) async {
+      final platform = registerFakeReachUs(sl);
+      await open(tester, AppRoutes.contactPath, session: _guest);
+
+      await tester.ensureVisible(find.text(_en.contactDirectCall));
+      await tester.tap(find.text(_en.contactDirectCall));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReachUsSheet), findsOneWidget);
+      await tester.tap(find.byType(AppListRow).first);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ReachUsSheet), findsNothing);
+      expect(platform.launches.single.$1, 'tel:+97145850528');
+    });
+
+    testWidgets('WhatsApp that cannot open shows the CT.8 toast over the '
+        'form (US8)', (tester) async {
+      final platform = registerFakeReachUs(sl)..result = false;
+      await open(tester, AppRoutes.contactPath, session: _signedIn);
+
+      await tester.ensureVisible(find.text(_en.reachUsWhatsApp));
+      await tester.tap(find.text(_en.reachUsWhatsApp));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(AppListRow).first);
+      await tester.pumpAndSettle();
+
+      expect(platform.launches, hasLength(1));
+      expect(
+        find.text(_en.reachUsCouldNotOpen(_en.reachUsWhatsApp)),
+        findsOneWidget,
+      );
+      expect(uri(), AppRoutes.contactPath);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('Email opens the mail app (US8)', (tester) async {
+      final platform = registerFakeReachUs(sl);
+      await open(tester, AppRoutes.contactPath, session: _guest);
+
+      await tester.ensureVisible(find.text(_en.contactDirectEmail));
+      await tester.tap(find.text(_en.contactDirectEmail));
+      await tester.pumpAndSettle();
+
+      expect(platform.launches.single.$1, 'mailto:contact@applyuni.com');
     });
 
     testWidgets('opens for a signed-in student', (tester) async {

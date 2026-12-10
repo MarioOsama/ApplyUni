@@ -12,6 +12,7 @@ import 'dart:async';
 
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/language_picker.dart';
+import 'package:apply_uni_app/core/config/app_contacts.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
@@ -20,6 +21,7 @@ import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:apply_uni_app/core/l10n/locale_state.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
+import 'package:apply_uni_app/core/utils/country_catalog.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/sign_in_methods.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
@@ -34,6 +36,7 @@ import 'package:apply_uni_app/features/settings/presentation/widgets/account_sec
 import 'package:apply_uni_app/features/settings/presentation/widgets/legal_section.dart';
 import 'package:apply_uni_app/features/settings/presentation/widgets/preferences_section.dart';
 import 'package:apply_uni_app/features/settings/presentation/widgets/reach_us_section.dart';
+import 'package:apply_uni_app/features/settings/presentation/widgets/reach_us_sheet.dart';
 import 'package:apply_uni_app/features/settings/presentation/widgets/session_actions.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
@@ -41,6 +44,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_profile.dart';
+import '../../helpers/fake_reach_us.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/no_documents.dart';
 import '../../helpers/pump_app.dart';
@@ -127,7 +131,8 @@ void profileGoldenMatrix(
 /// [notificationsOn], [version] and [rate] are what the later stories supply
 /// (T069, T071); the frames draw them, so the golden sets them. With
 /// [languageSheet] the Language row is tapped, so ST.3's sheet is open over
-/// the tab.
+/// the tab. With [reachSheet] the WhatsApp or Call us row is tapped instead,
+/// so ST.9's or ST.10's sheet is open (T064).
 Future<void> pumpProfileGolden(
   WidgetTester tester, {
   required Student student,
@@ -139,6 +144,7 @@ Future<void> pumpProfileGolden(
   String? version = '1.0.0 (12)',
   bool rate = true,
   bool languageSheet = false,
+  ReachUsKind? reachSheet,
 }) async {
   final profile = fakeProfileCubit(
     student: _named(student, locale),
@@ -205,8 +211,12 @@ Future<void> pumpProfileGolden(
                 ),
                 ReachUsSection(
                   onContact: () {},
-                  onWhatsApp: () {},
-                  onCall: () {},
+                  onWhatsApp: () => unawaited(
+                    _openReachSheet(context, ReachUsKind.whatsApp, locale),
+                  ),
+                  onCall: () => unawaited(
+                    _openReachSheet(context, ReachUsKind.call, locale),
+                  ),
                   onEmail: () {},
                 ),
                 LegalSection(onPrivacyPolicy: () {}, onTermsOfUse: () {}),
@@ -235,6 +245,39 @@ Future<void> pumpProfileGolden(
     await tester.tap(row);
     await tester.pumpAndSettle();
   }
+  if (reachSheet != null) {
+    final icon = reachSheet == ReachUsKind.whatsApp
+        ? AppIcons.messageCircle
+        : AppIcons.phone;
+    final row = find.byWidgetPredicate(
+      (w) =>
+          w is AppListRow &&
+          w.leading is AppRowIconLeading &&
+          (w.leading as AppRowIconLeading).icon == icon,
+    );
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+  }
+}
+
+/// The app layer's sheet (`ReachUs`) over a fixed set of country names, so a
+/// golden never reads get_it or the asset bundle.
+Future<void> _openReachSheet(
+  BuildContext context,
+  ReachUsKind kind,
+  Locale locale,
+) async {
+  final names = CountryCatalog.fromJson(reachUsCountriesJson);
+  await showReachUsSheet(
+    context,
+    kind: kind,
+    points: kind == ReachUsKind.whatsApp
+        ? AppContacts.defaultWhatsApp
+        : AppContacts.defaultPhones,
+    countryName: (iso) => names.byIso(iso)?.name(locale) ?? iso,
+  );
 }
 
 /// Pumps Profile details for [student].

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/language_picker.dart';
+import 'package:apply_uni_app/app/router/reach_us_actions.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
@@ -33,8 +34,8 @@ import 'package:go_router/go_router.dart';
 ///
 /// The cubit is made here, keyed by the student so a student who signs in
 /// after another one never sees the earlier details. Rows whose stories
-/// come later (WhatsApp, Call us, Email us, the legal pages, Rate, the
-/// notification status and the version) are laid out and do nothing yet.
+/// come later (the legal pages, Rate, the notification status and the
+/// version) are laid out and do nothing yet.
 class ProfileTabPage extends StatelessWidget {
   /// Creates the tab for [student], in the running [flavor].
   const ProfileTabPage({
@@ -112,10 +113,9 @@ class ProfileTabPage extends StatelessWidget {
       ),
       ReachUsSection(
         onContact: () => open(AppRoutes.contactPath),
-        // TODO(T063): the WhatsApp and call sheets, and the mail app.
-        onWhatsApp: () {},
-        onCall: () {},
-        onEmail: () {},
+        onWhatsApp: () => unawaited(ReachUs.whatsApp(context)),
+        onCall: () => unawaited(ReachUs.call(context)),
+        onEmail: () => unawaited(ReachUs.email(context)),
       ),
       // TODO(T070): the in-app browser.
       LegalSection(onPrivacyPolicy: () {}, onTermsOfUse: () {}),

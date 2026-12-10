@@ -1,9 +1,10 @@
 /// Golden tests for the Contact us frames (spec 009, T062): CT.1 a student's
 /// form with the profile note, CT.2 an empty guest form, CT.3 the messages
 /// of a short phone and a message of spaces, CT.4 sending, CT.5 sent, CT.6 a
-/// failed send, CT.7 offline and CT.9 a guest the server refused. EN and AR
-/// at 402 x 874 @1.0 and 360 x 640 @1.3. "Or reach us directly" comes with
-/// T063 and gets its own frame there.
+/// failed send, CT.7 offline, CT.8 a toast when WhatsApp can't open and CT.9
+/// a guest the server refused. EN and AR at 402 x 874 @1.0 and 360 x 640
+/// @1.3. Every frame draws "Or reach us directly", as the route builds it
+/// (T063, T064).
 ///
 /// Linux only: font rasterization differs per OS, so baselines made on
 /// Windows or macOS never match CI (research R16).
@@ -12,6 +13,8 @@ library;
 
 import 'dart:async';
 
+import 'package:apply_uni_app/app/di/injection.dart';
+import 'package:apply_uni_app/app/router/reach_us_actions.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
@@ -29,6 +32,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../features/contact/contact_test_setup.dart';
+import '../../helpers/fake_reach_us.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/pump_app.dart';
 import '../auth_social/auth_social_golden_helpers.dart';
@@ -59,10 +63,17 @@ Future<ContactCubit> _pump(
         BlocProvider<ConnectivityCubit>.value(value: connectivity),
         BlocProvider<ContactCubit>.value(value: cubit),
       ],
-      child: ContactPage(
-        onClose: () {},
-        onSignIn: () {},
-        onCreateAccount: () {},
+      // As the route builds it: the three direct buttons run the real
+      // actions, which need `registerFakeReachUs` only when tapped.
+      child: Builder(
+        builder: (context) => ContactPage(
+          onClose: () {},
+          onSignIn: () {},
+          onCreateAccount: () {},
+          onWhatsApp: () => unawaited(ReachUs.whatsApp(context)),
+          onCall: () => unawaited(ReachUs.call(context)),
+          onEmail: () => unawaited(ReachUs.email(context)),
+        ),
       ),
     ),
     locale: locale,
@@ -163,6 +174,24 @@ void main() {
     final l10n = _l10n(locale);
     await _pump(tester, FakeContact(), locale, layout, online: false);
     await _fill(tester, l10n);
+  });
+
+  goldenMatrix('ct8_app_missing', (tester, locale, layout) async {
+    final l10n = _l10n(locale);
+    registerFakeReachUs(sl).result = false;
+    addTearDown(sl.reset);
+    await _pump(tester, FakeContact(student: contactStudent), locale, layout);
+    final whatsApp = find.widgetWithText(AppButton, l10n.reachUsWhatsApp);
+    await tester.ensureVisible(whatsApp);
+    await tester.tap(whatsApp);
+    await tester.pumpAndSettle();
+    // The first number of ST.9; WhatsApp then refuses to open.
+    await tester.tap(find.byType(AppListRow).first);
+    await tester.pumpAndSettle();
+    expect(
+      find.text(l10n.reachUsCouldNotOpen(l10n.reachUsWhatsApp)),
+      findsOneWidget,
+    );
   });
 
   goldenMatrix('ct9_needs_account', (tester, locale, layout) async {

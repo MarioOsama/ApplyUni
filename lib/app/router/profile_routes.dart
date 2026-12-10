@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
+import 'package:apply_uni_app/app/router/reach_us_actions.dart';
 import 'package:apply_uni_app/app/router/route_placeholder_page.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
@@ -121,7 +122,9 @@ abstract final class ProfileRoutes {
               onSignIn: () => unawaited(openToReturn(AppRoutes.signInPath)),
               onCreateAccount: () =>
                   unawaited(openToReturn(AppRoutes.signUpPath)),
-              // TODO(T063): WhatsApp, the phone app and the mail app.
+              onWhatsApp: () => unawaited(ReachUs.whatsApp(context)),
+              onCall: () => unawaited(ReachUs.call(context)),
+              onEmail: () => unawaited(ReachUs.email(context)),
             );
           },
         ),
