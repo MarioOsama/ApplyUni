@@ -166,6 +166,24 @@ void main() {
       });
     });
 
+    testWidgets('the guest variant keeps Language and leaves Notifications '
+        'out (ST.2)', (tester) {
+      return forEachLayout(
+        tester,
+        (_) => PreferencesSection.languageOnly(
+          language: 'English',
+          onLanguage: () {},
+        ),
+        (layout) {
+          final l10n = _l10n(layout.locale);
+          expectNoOverflow(tester);
+          expect(find.text(isolate(l10n.languageRowLabel)), findsOneWidget);
+          expect(find.text(isolate(l10n.notificationsLabel)), findsNothing);
+          expect(find.byIcon(AppIcons.externalLink), findsNothing);
+        },
+      );
+    });
+
     testWidgets('ST.1: Notifications Off is highlighted with its hint', (
       tester,
     ) {

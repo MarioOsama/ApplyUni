@@ -1,7 +1,6 @@
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
-import 'package:apply_uni_app/app/router/guest_profile_page.dart';
 import 'package:apply_uni_app/app/router/guest_tab_prompt.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
 import 'package:apply_uni_app/app/router/tab_root_page.dart';
@@ -15,6 +14,7 @@ import 'package:apply_uni_app/features/applications/presentation/pages/applicati
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_summary_cubit.dart';
 import 'package:apply_uni_app/features/profile/presentation/pages/profile_page.dart';
+import 'package:apply_uni_app/features/settings/presentation/pages/guest_settings_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
@@ -203,9 +203,9 @@ void main() {
     });
   }
 
-  testWidgets("a guest's Profile is G.7, not a prompt", (tester) async {
+  testWidgets("a guest's Profile is ST.2, not a prompt", (tester) async {
     await pumpTabs(tester, start: AppTab.profile);
-    expect(find.byType(GuestProfilePage), findsOneWidget);
+    expect(find.byType(GuestSettingsPage), findsOneWidget);
     expect(find.byType(GuestTabPrompt), findsNothing);
     expect(find.byType(ProfilePage), findsNothing);
   });
@@ -241,7 +241,7 @@ void main() {
       router.go(AppTab.profile.path);
       await tester.pumpAndSettle();
       expect(find.byType(ProfilePage), findsOneWidget);
-      expect(find.byType(GuestProfilePage), findsNothing);
+      expect(find.byType(GuestSettingsPage), findsNothing);
     },
   );
 

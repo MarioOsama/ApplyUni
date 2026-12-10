@@ -2,7 +2,6 @@ import 'package:apply_uni_app/app/di/catalogue_dependencies.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
-import 'package:apply_uni_app/app/router/guest_profile_page.dart';
 import 'package:apply_uni_app/app/router/guest_tab_prompt.dart';
 import 'package:apply_uni_app/app/session_at_launch.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
@@ -20,6 +19,7 @@ import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart
 import 'package:apply_uni_app/features/auth/presentation/pages/welcome_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
 import 'package:apply_uni_app/features/profile/presentation/pages/profile_page.dart';
+import 'package:apply_uni_app/features/settings/presentation/pages/guest_settings_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations_en.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -186,9 +186,9 @@ void main() {
       await openTab(tester, tab);
       expect(find.byType(GuestTabPrompt), findsOneWidget, reason: tab.name);
     }
-    // Profile is G.7 since spec 005 (T062).
+    // Profile is ST.2 since spec 009 (T058).
     await openTab(tester, AppTab.profile);
-    expect(find.byType(GuestProfilePage), findsOneWidget);
+    expect(find.byType(GuestSettingsPage), findsOneWidget);
     expect(find.byType(ProfilePage), findsNothing);
     expect(find.text(isolate(en.profileSignOut)), findsNothing);
     expect(await const FlutterSecureStorage().readAll(), isEmpty);

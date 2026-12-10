@@ -11,7 +11,6 @@ import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/di/saved_dependencies.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
-import 'package:apply_uni_app/app/router/guest_profile_page.dart';
 import 'package:apply_uni_app/app/router/guest_tab_prompt.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
@@ -41,6 +40,8 @@ import 'package:apply_uni_app/features/saved/data/saved_store.dart';
 import 'package:apply_uni_app/features/saved/domain/entities/saved_state.dart';
 import 'package:apply_uni_app/features/saved/presentation/pages/saved_page.dart';
 import 'package:apply_uni_app/features/saved/presentation/widgets/saved_row.dart';
+import 'package:apply_uni_app/features/settings/presentation/pages/guest_settings_page.dart';
+import 'package:apply_uni_app/features/settings/presentation/widgets/guest_account_card.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -507,14 +508,36 @@ void main() {
   });
 
   group('Profile, as a guest', () {
-    flowTest('G.7 has no My documents row, and nothing asks for the '
+    flowTest('ST.2 has no My documents row, and nothing asks for the '
         'documents', (tester) async {
       await openTab(tester, AppTab.profile, initial: const AuthState.guest());
 
-      expect(find.byType(GuestProfilePage), findsOneWidget);
+      expect(find.byType(GuestSettingsPage), findsOneWidget);
       expect(find.byType(DocumentsEntryRow), findsNothing);
       expect(find.byType(ProfilePage), findsNothing);
       expect(documentsCalls(), isEmpty);
+    });
+
+    flowTest('ST.2 has the sign-in card, Language, Reach us, Legal and About, '
+        'and none of the signed-in rows (FR-058)', (tester) async {
+      await openTab(tester, AppTab.profile, initial: const AuthState.guest());
+
+      expect(find.byType(GuestAccountCard), findsOneWidget);
+      expect(find.byType(ProfileCard), findsNothing);
+      expect(find.text(isolate(_en.languageRowLabel)), findsOneWidget);
+      expect(find.text(isolate(_en.contactTitle)), findsOneWidget);
+      for (final hidden in [
+        _en.connectedTitle,
+        _en.notificationsLabel,
+        _en.profileSignOut,
+        _en.deleteAccountTitle,
+      ]) {
+        final row = find.text(isolate(hidden));
+        expect(row, findsNothing, reason: hidden);
+      }
+      await tester.tap(find.text(isolate(_en.contactTitle)));
+      await tester.pumpAndSettle();
+      expect(app.location, AppRoutes.contactPath);
     });
   });
 

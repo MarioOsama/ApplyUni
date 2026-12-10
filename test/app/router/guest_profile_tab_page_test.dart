@@ -1,7 +1,6 @@
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
-import 'package:apply_uni_app/app/router/guest_account_card.dart';
-import 'package:apply_uni_app/app/router/guest_profile_page.dart';
+import 'package:apply_uni_app/app/router/guest_profile_tab_page.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
@@ -13,6 +12,7 @@ import 'package:apply_uni_app/core/theme/app_theme.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/settings/presentation/widgets/guest_account_card.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
@@ -30,8 +30,9 @@ import '../../helpers/mocks.dart';
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
 final AppLocalizations _ar = lookupAppLocalizations(const Locale('ar'));
 
-/// G.7, a guest's Profile, and its language sheet G.8 (spec 005 T062,
-/// US8 #3 and #6).
+/// ST.2 as the app layer wires it, a guest's Profile, and its language sheet
+/// (spec 005 T062, spec 009 T058): the language flow, and Sign in and Create
+/// an account pushed with Profile to return to.
 void main() {
   late GoRouter router;
   late LocaleCubit localeCubit;
@@ -40,7 +41,7 @@ void main() {
 
   setUpAll(() => registerFallbackValue(AppLanguage.en));
 
-  /// G.7 at `/profile`, with Sign in and Create account stand-ins, in an
+  /// ST.2 at `/profile`, with Sign in and Create account stand-ins, in an
   /// app whose locale follows a real [LocaleCubit] starting in [language],
   /// as `App` builds it.
   Future<void> pumpPage(
@@ -84,7 +85,7 @@ void main() {
       routes: [
         GoRoute(
           path: AppTab.profile.path,
-          builder: (_, _) => const GuestProfilePage(),
+          builder: (_, _) => const GuestProfileTabPage(),
         ),
         for (final path in [AppRoutes.signInPath, AppRoutes.signUpPath])
           GoRoute(
@@ -187,7 +188,7 @@ void main() {
         find.widgetWithText(AppButton, l10n.accountPromptCreateAccount),
         findsOneWidget,
       );
-      expect(find.text(l10n.settingsTitle), findsOneWidget);
+      expect(find.text(l10n.settingsSectionPreferences), findsOneWidget);
       expect(
         tester.widget<AppListRow>(languageRow()).title,
         l10n.languageRowLabel,
@@ -265,10 +266,10 @@ void main() {
     verify(() => setLanguage(AppLanguage.ar)).called(1);
     // The page is now in Arabic, right to left.
     expect(find.text(_ar.guestPromptTitle), findsOneWidget);
-    expect(find.text(_ar.settingsTitle), findsOneWidget);
+    expect(find.text(_ar.settingsSectionPreferences), findsOneWidget);
     expect(rowValue(tester), _ar.languageArabic);
     expect(
-      Directionality.of(tester.element(find.byType(GuestProfilePage))),
+      Directionality.of(tester.element(find.byType(GuestProfileTabPage))),
       TextDirection.rtl,
     );
     expect(authBloc.state, const AuthState.guest());
@@ -319,7 +320,7 @@ void main() {
       router.pop();
       await tester.pumpAndSettle();
       expect(top(), AppTab.profile.path);
-      expect(find.byType(GuestProfilePage), findsOneWidget);
+      expect(find.byType(GuestProfileTabPage), findsOneWidget);
     }
   });
 }

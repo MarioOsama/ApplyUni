@@ -7,7 +7,6 @@ import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/auth_guard.dart';
 import 'package:apply_uni_app/app/router/auth_refresh.dart';
-import 'package:apply_uni_app/app/router/guest_profile_page.dart';
 import 'package:apply_uni_app/app/router/guest_tab_prompt.dart';
 import 'package:apply_uni_app/app/router/notifications_guest_page.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
@@ -21,6 +20,8 @@ import 'package:apply_uni_app/features/applications/presentation/pages/applicati
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/explore_page.dart';
+import 'package:apply_uni_app/features/profile/presentation/pages/profile_page.dart';
+import 'package:apply_uni_app/features/settings/presentation/pages/guest_settings_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
@@ -131,11 +132,11 @@ void main() {
       expectNoExpiryOrSignOut();
     }
 
-    // G.7.
+    // ST.2.
     await tapTab(tester, AppTab.profile);
     expect(location(), AppTab.profile.path);
     expect(selectedTab(tester), AppTab.profile.index);
-    expect(find.byType(GuestProfilePage), findsOneWidget);
+    expect(find.byType(GuestSettingsPage), findsOneWidget);
     expect(find.byType(GuestTabPrompt), findsNothing);
     expectNoExpiryOrSignOut();
 
@@ -176,5 +177,30 @@ void main() {
     expect(find.byType(ApplicationsPage), findsOneWidget);
     expect(find.byType(TabPlaceholderPage), findsNothing);
     expect(find.text(_en.signInExpiredBannerTitle), findsNothing);
+  });
+
+  testWidgets('a guest signs in from ST.2 and lands back on Profile, signed '
+      'in with the profile page (spec 009 FR-058)', (tester) async {
+    await pumpApp(tester);
+    await tapTab(tester, AppTab.profile);
+    expect(find.byType(GuestSettingsPage), findsOneWidget);
+
+    final signIn = find.widgetWithText(AppButton, _en.guestPromptSignIn);
+    await tester.tap(signIn);
+    await tester.pumpAndSettle();
+    expect(find.byType(SignInPage), findsOneWidget);
+    expect(
+      router.routerDelegate.state.uri.toString(),
+      AppRoutes.withFrom(AppRoutes.signInPath, AppTab.profile.path),
+    );
+
+    authBloc.add(AuthEvent.signedIn(sampleSession));
+    await tester.pumpAndSettle();
+
+    expect(location(), AppTab.profile.path);
+    expect(find.byType(SignInPage), findsNothing);
+    expect(selectedTab(tester), AppTab.profile.index);
+    expect(find.byType(GuestSettingsPage), findsNothing);
+    expect(find.byType(ProfilePage), findsOneWidget);
   });
 }

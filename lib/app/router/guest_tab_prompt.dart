@@ -12,7 +12,7 @@ import 'package:go_router/go_router.dart';
 /// over what it holds, the tab's icon in a bubble, why an account is
 /// needed there, and "Sign in" and "Create an account" (005 US8,
 /// contracts/catalogue-routing.md §5). Profile has its own page
-/// (`GuestProfilePage`, G.7).
+/// (`GuestProfileTabPage`, ST.2).
 ///
 /// Both buttons push their screen with the tab as the return location, so
 /// back returns to the tab as a guest (003 US8 #4) and finishing returns to
@@ -23,7 +23,7 @@ class GuestTabPrompt extends StatelessWidget {
   const GuestTabPrompt({required this.tab, super.key})
     : assert(
         tab == AppTab.saved || tab == AppTab.applications,
-        'Guests may use Explore; Profile is GuestProfilePage.',
+        'Guests may use Explore; Profile is GuestProfileTabPage.',
       );
 
   /// The tab the prompt stands in for.

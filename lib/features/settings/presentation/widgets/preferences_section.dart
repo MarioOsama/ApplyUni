@@ -17,9 +17,19 @@ class PreferencesSection extends StatelessWidget {
     required this.language,
     required this.onLanguage,
     required this.notificationsOn,
-    required this.onNotifications,
+    required VoidCallback this.onNotifications,
     super.key,
-  });
+  }) : showNotifications = true;
+
+  /// Language alone, for a guest (ST.2): a guest has no notifications to
+  /// switch on, so the row is left out (FR-058).
+  const PreferencesSection.languageOnly({
+    required this.language,
+    required this.onLanguage,
+    super.key,
+  }) : showNotifications = false,
+       notificationsOn = null,
+       onNotifications = null;
 
   /// The current language in its own name, as the Language row's value.
   final String language;
@@ -31,7 +41,10 @@ class PreferencesSection extends StatelessWidget {
   final bool? notificationsOn;
 
   /// Opens the phone's notification settings for the app.
-  final VoidCallback onNotifications;
+  final VoidCallback? onNotifications;
+
+  /// Whether the Notifications row shows.
+  final bool showNotifications;
 
   @override
   Widget build(BuildContext context) {
@@ -46,20 +59,21 @@ class PreferencesSection extends StatelessWidget {
           trailing: AppRowTrailing.value(language),
           onTap: onLanguage,
         ),
-        AppListRow(
-          title: l10n.notificationsLabel,
-          subtitle: on == false ? l10n.settingsNotificationsOffHint : null,
-          leading: const AppRowLeading.icon(AppIcons.bell),
-          trailing: on == null
-              ? AppRowTrailing.external
-              : AppRowTrailing.externalValue(
-                  on
-                      ? l10n.settingsNotificationsOn
-                      : l10n.settingsNotificationsOff,
-                  alert: !on,
-                ),
-          onTap: onNotifications,
-        ),
+        if (showNotifications)
+          AppListRow(
+            title: l10n.notificationsLabel,
+            subtitle: on == false ? l10n.settingsNotificationsOffHint : null,
+            leading: const AppRowLeading.icon(AppIcons.bell),
+            trailing: on == null
+                ? AppRowTrailing.external
+                : AppRowTrailing.externalValue(
+                    on
+                        ? l10n.settingsNotificationsOn
+                        : l10n.settingsNotificationsOff,
+                    alert: !on,
+                  ),
+            onTap: onNotifications,
+          ),
       ],
     );
   }

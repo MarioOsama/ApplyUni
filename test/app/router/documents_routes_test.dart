@@ -11,7 +11,6 @@ import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/auth_guard.dart';
 import 'package:apply_uni_app/app/router/auth_refresh.dart';
-import 'package:apply_uni_app/app/router/guest_profile_page.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/app/router/route_access.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
@@ -54,6 +53,7 @@ import 'package:apply_uni_app/features/documents/presentation/pages/document_pre
 import 'package:apply_uni_app/features/documents/presentation/pages/documents_page.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/documents_entry_row.dart';
 import 'package:apply_uni_app/features/profile/presentation/pages/profile_page.dart';
+import 'package:apply_uni_app/features/settings/presentation/pages/guest_settings_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart' show SnackBar;
@@ -478,7 +478,7 @@ void main() {
     await pumpRouter(tester, initial: const AuthState.guest());
     await go(tester, AppRoutes.profilePath);
 
-    expect(find.byType(GuestProfilePage), findsOneWidget);
+    expect(find.byType(GuestSettingsPage), findsOneWidget);
     expect(find.byType(DocumentsEntryRow), findsNothing);
     expect(find.text(_en.documentsTitle), findsNothing);
     expect(summaryCubitsMade, 0);

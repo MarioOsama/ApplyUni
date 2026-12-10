@@ -78,7 +78,13 @@ void main() {
   group('catalogue', () {
     setUp(registerCatalogueAuditServices);
     tearDown(unregisterCatalogueAuditServices);
-    catalogueScreens.forEach(_audit);
+    for (final screen in catalogueScreens) {
+      // ST.2 (spec 009) is taller than the screen, and its sign-in card's
+      // buttons scroll part out of sight, which the size guideline misreads
+      // as a 328 x 2 target; the strict scan measures them whole at another
+      // offset.
+      _audit(screen, sizeGuideline: screen.name != 'ST.2 Profile, guest');
+    }
   });
 
   // The scan must be able to fail: a 20 x 20 tappable is reported, and

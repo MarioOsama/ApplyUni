@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
-import 'package:apply_uni_app/app/router/guest_profile_page.dart';
+import 'package:apply_uni_app/app/router/guest_profile_tab_page.dart';
 import 'package:apply_uni_app/app/router/guest_tab_prompt.dart';
 import 'package:apply_uni_app/app/router/profile_tab_page.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
@@ -27,7 +27,7 @@ import 'package:go_router/go_router.dart';
 ///   built. Its cards open the application's details; its empty state opens
 ///   Explore;
 /// - For a guest: the [GuestTabPrompt] on Saved and Applications (G.4,
-///   G.5), and the [GuestProfilePage] on Profile (G.7; spec 005 US8);
+///   G.5), and the [GuestProfileTabPage] on Profile (ST.2; spec 009 US11);
 /// - Profile, signed in: the [ProfileTabPage] (spec 009 US5, PR.1): the
 ///   profile card and the settings sections, with the "Change password"
 ///   row (spec 004) and the "My documents" row (spec 007 US4) among them;
@@ -68,7 +68,7 @@ class TabRootPage extends StatelessWidget {
     return BlocBuilder<AuthBloc, AuthState>(
       buildWhen: (_, next) => next is! Unauthenticated,
       builder: (context, state) => switch (state) {
-        Guest() when tab == AppTab.profile => const GuestProfilePage(),
+        Guest() when tab == AppTab.profile => const GuestProfileTabPage(),
         Guest() => GuestTabPrompt(tab: tab),
         Authenticated(:final student) when tab == AppTab.profile =>
           ProfileTabPage(
