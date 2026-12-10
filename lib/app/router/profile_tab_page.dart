@@ -101,7 +101,7 @@ class ProfileTabPage extends StatelessWidget {
           onOpen: () => open(AppRoutes.documentsPath),
         ),
         methods: methods,
-        onConnectedAccounts: () => open(AppRoutes.connectedAccountsPath),
+        onConnectedAccounts: () => unawaited(_connectedAccounts(context)),
         onChangePassword: () => unawaited(_changePassword(context)),
       ),
       PreferencesSection(
@@ -127,6 +127,15 @@ class ProfileTabPage extends StatelessWidget {
         onDeleteAccount: () => open(AppRoutes.deleteAccountPath),
       ),
     ];
+  }
+
+  /// Opens Connected accounts and reads the chips again when it comes back,
+  /// since a Connect there changes them (spec 009 US9, P6-1: the cubit reads
+  /// once).
+  Future<void> _connectedAccounts(BuildContext context) async {
+    final profile = context.read<ProfileCubit>();
+    await GoRouter.of(context).push<void>(AppRoutes.connectedAccountsPath);
+    if (!profile.isClosed) await profile.load();
   }
 
   /// Opens A.15 and shows "Password updated" when it comes back with a

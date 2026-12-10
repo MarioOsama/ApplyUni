@@ -21,6 +21,7 @@ import 'package:apply_uni_app/features/auth/domain/repositories/social_auth_repo
 import 'package:apply_uni_app/features/auth/domain/usecases/change_password_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/check_returning_student_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/complete_social_account_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/connect_provider_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/continue_as_guest_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/create_account_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/delete_account_usecase.dart';
@@ -39,6 +40,7 @@ import 'package:apply_uni_app/features/auth/domain/usecases/restore_session_usec
 import 'package:apply_uni_app/features/auth/domain/usecases/sign_in_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/sign_out_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/social_sign_in_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/start_connect_provider_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/start_social_link_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/verify_reset_code_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/watch_session_expiry_usecase.dart';
@@ -241,6 +243,19 @@ void registerAuthDependencies(GetIt sl) {
     // password's, not Sign in's.
     ..registerLazySingleton<DeleteAccountUseCase>(
       () => DeleteAccountUseCase(
+        sl(),
+        sl(),
+        sl(),
+        now: sl<DateTime Function()>(),
+      ),
+    )
+    // Connect on Connected accounts (spec 009, US9). It shares Change
+    // password's attempt count, as Delete account does.
+    ..registerLazySingleton<StartConnectProviderUseCase>(
+      () => StartConnectProviderUseCase(sl()),
+    )
+    ..registerLazySingleton<ConnectProviderUseCase>(
+      () => ConnectProviderUseCase(
         sl(),
         sl(),
         sl(),

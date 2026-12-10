@@ -1,3 +1,5 @@
+import 'package:apply_uni_app/core/utils/ticker.dart';
+import 'package:apply_uni_app/features/profile/presentation/bloc/connected_accounts_cubit.dart';
 import 'package:apply_uni_app/features/profile/presentation/bloc/profile_cubit.dart';
 import 'package:get_it/get_it.dart';
 
@@ -11,11 +13,26 @@ import 'package:get_it/get_it.dart';
 void registerProfileDependencies(GetIt sl) {
   // A factory: each Profile screen reads its own copy and stops watching
   // the connectivity when it goes.
-  sl.registerFactory<ProfileCubit>(
-    () => ProfileCubit(
-      getStudent: sl(),
-      getMethods: sl(),
-      watchConnectivity: sl(),
-    ),
-  );
+  sl
+    ..registerFactory<ProfileCubit>(
+      () => ProfileCubit(
+        getStudent: sl(),
+        getMethods: sl(),
+        watchConnectivity: sl(),
+      ),
+    )
+    // Connected accounts (US9). Its use cases are auth's, so this needs
+    // `registerAuthDependencies` first, and the ticker and the clock.
+    ..registerFactory<ConnectedAccountsCubit>(
+      () => ConnectedAccountsCubit(
+        getMethods: sl(),
+        startConnect: sl(),
+        connectProvider: sl(),
+        discard: sl(),
+        getAttempts: sl(),
+        getConnectivity: sl(),
+        ticker: sl<Ticker>(),
+        now: sl<DateTime Function()>(),
+      ),
+    );
 }

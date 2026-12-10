@@ -40,7 +40,14 @@ its password).
 | `social_link_already_linked_200.json` | G7 | `social-link` again, already linked to this account | 200 `LoggedIn` (no error: linking again just signs in) |
 | `social_link_other_email_400.json` | G8 | `social-link` with an `email` that differs from the token's (no account has it) | 400 "Invalid Email or Password" |
 
-Not captured: "linked to another user" (needs a third account; stays PROVISIONAL), the
+Connect (Connected accounts, ST.5) sends the same request **with the session's bearer token**.
+That variant is **PROVISIONAL (spec 009 R2, Connect with a session)**: no reply with a bearer is
+captured, and the app reads it with the mapping of the files above. Its tests pin that mapping, not
+a fixture (`social_auth_repository_impl_test.dart`, group `connect`).
+
+Seen on the device but not saved (2026-12-10, with a bearer): "linked to another user" is a 400
+whose message has "already linked" and "another" (the app read it as ST.7; quickstart Phase 12
+checkpoint). Not captured: its exact body (stays PROVISIONAL), the
 "students only" refusal and every Apple reply (research R1).
 
 ## Redactions

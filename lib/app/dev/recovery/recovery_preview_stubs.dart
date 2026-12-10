@@ -262,5 +262,6 @@ class PreviewSocialAuthRepository implements SocialAuthRepository {
     required SocialProvider provider,
     required String idToken,
     required String password,
+    String? providerEmail,
   }) async => left(const Failure.unknown());
 }

@@ -191,6 +191,32 @@ void main() {
       );
     });
 
+    testWidgets('compact is a small pill as wide as its label, 48 tall to '
+        'tap, with the same colours and a tap that works', (tester) async {
+      var taps = 0;
+      await pumpComponent(
+        tester,
+        (_) => Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: AppProviderButton.compact(
+            provider: SocialProvider.apple,
+            label: 'Connect',
+            onPressed: () => taps++,
+          ),
+        ),
+      );
+
+      final size = tester.getSize(find.byType(AppProviderButton));
+      expect(size.height, greaterThanOrEqualTo(48), reason: 'hit area');
+      expect(size.width, lessThan(200), reason: 'not full width');
+      expect(
+        _decoration(tester, SocialProvider.apple).color,
+        AppProviderBrand.appleFill,
+      );
+      await tester.tap(find.byType(AppProviderButton));
+      expect(taps, 1);
+    });
+
     testWidgets('a tap calls onPressed once', (tester) async {
       var taps = 0;
       await pumpComponent(

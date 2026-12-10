@@ -30,6 +30,10 @@ import 'package:flutter/material.dart';
 /// a spinner replaces the logo and label, the button keeps its size and
 /// colours, ignores taps and screen readers hear [busyLabel] (or "Loading"),
 /// disabled.
+///
+/// [AppProviderButton.compact] is the small pill of a Connected accounts row
+/// (spec 009, ST.4): [AppSizes.chipSm] tall and as wide as its label, in the
+/// same provider colours. Its hit area is still 48 tall.
 class AppProviderButton extends StatelessWidget {
   /// Creates the button for [provider] with [label], the provider's approved
   /// title such as "Continue with Apple".
@@ -40,7 +44,18 @@ class AppProviderButton extends StatelessWidget {
     this.isLoading = false,
     this.busyLabel,
     super.key,
-  });
+  }) : compact = false;
+
+  /// Creates the small pill of a Connected accounts row: as wide as its
+  /// [label] instead of filling the width.
+  const AppProviderButton.compact({
+    required this.provider,
+    required this.label,
+    this.onPressed,
+    this.isLoading = false,
+    this.busyLabel,
+    super.key,
+  }) : compact = true;
 
   /// Whose button this is.
   final SocialProvider provider;
@@ -59,6 +74,9 @@ class AppProviderButton extends StatelessWidget {
   /// with Apple". Falls back to the general "Loading".
   final String? busyLabel;
 
+  /// Whether this is the small pill that is as wide as its label.
+  final bool compact;
+
   bool get _isApple => provider == SocialProvider.apple;
 
   @override
@@ -70,7 +88,9 @@ class AppProviderButton extends StatelessWidget {
     // Apple asks for the system font and Google for Roboto; the app keeps
     // Cairo for both, which also covers Arabic, and takes only their sizes
     // and weights.
-    final style = _isApple
+    final style = compact
+        ? text.buttonText.copyWith(color: foreground)
+        : _isApple
         ? text.navTitle.copyWith(
             fontWeight: AppFontWeights.semiBold,
             color: foreground,
@@ -92,12 +112,14 @@ class AppProviderButton extends StatelessWidget {
     );
 
     final visual = ConstrainedBox(
-      constraints: BoxConstraints(minHeight: AppSizes.providerButtonHeight),
+      constraints: BoxConstraints(
+        minHeight: compact ? AppSizes.chipSm : AppSizes.providerButtonHeight,
+      ),
       child: DecoratedBox(
         decoration: _decoration(),
         child: Padding(
           padding: EdgeInsetsDirectional.symmetric(
-            horizontal: AppSpacing.s24,
+            horizontal: compact ? AppSpacing.s16 : AppSpacing.s24,
           ),
           child: Center(
             widthFactor: 1,
@@ -131,7 +153,7 @@ class AppProviderButton extends StatelessWidget {
         ),
       );
     }
-    return FillWidth(child: button);
+    return compact ? button : FillWidth(child: button);
   }
 
   ShapeDecoration _decoration() {

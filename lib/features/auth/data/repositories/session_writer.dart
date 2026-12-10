@@ -35,6 +35,10 @@ class SessionWriter {
     _sessionExpiredNotifier.reset();
   }
 
+  /// The stored session, or `null` when there is none: Connected accounts
+  /// sends its token as the bearer of `social-link` (spec 009 US9).
+  Future<Session?> readCurrent() => _local.readSession();
+
   /// Clears the stored session; never throws, and logs the type only.
   Future<void> clearQuietly() async {
     try {

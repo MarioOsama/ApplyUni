@@ -9,8 +9,10 @@ import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_so
 import 'package:apply_uni_app/features/auth/data/repositories/session_writer.dart';
 import 'package:apply_uni_app/features/auth/data/repositories/sign_in_push_address.dart';
 import 'package:apply_uni_app/features/auth/data/repositories/social_auth_repository_impl.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/session.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/sign_in_methods.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/social_outcomes.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
@@ -902,17 +904,304 @@ void main() {
     });
   });
 
-  group('not built yet', () {
-    test('connect answers unknown until its task', () async {
-      expect(
-        await repository.connect(
-          provider: SocialProvider.google,
-          idToken: _idToken,
-          password: 'x',
-        ),
-        const Left<Failure, LinkOutcome>(Failure.unknown()),
+  // PROVISIONAL (spec 009 R2, Connect with a session): the bearer variant is
+  // not captured. These tests pin the mapping the app builds on the
+  // captured `social-link` replies; they are checked on the device.
+  group('connect', () {
+    const fixtureUserId = '00000000-0000-0000-0000-000000000009';
+    const ownToken = 'own.session.token';
+    final ownSession = Session(
+      token: ownToken,
+      userId: fixtureUserId,
+      expiresAt: DateTime.utc(2100),
+      student: const Student(
+        firstName: 'Test',
+        lastName: 'Student',
+        email: 'Student@Example.com',
+        userId: fixtureUserId,
+      ),
+    );
+
+    setUp(() => when(local.readSession).thenAnswer((_) async => ownSession));
+
+    Map<String, Object?> connectBody() {
+      final index = api.adapter.requests.indexWhere(
+        (r) => r.path == ApiEndpoints.authSocialLink,
       );
+      expect(index, isNot(-1), reason: 'no social-link was sent');
+      return jsonDecode(utf8.decode(api.adapter.requestBodies[index]))
+          as Map<String, Object?>;
+    }
+
+    Future<Either<Failure, LinkOutcome>> connect({
+      SocialProvider provider = SocialProvider.google,
+      String? providerEmail,
+    }) => repository.connect(
+      provider: provider,
+      idToken: _idToken,
+      password: ' pass word ',
+      providerEmail: providerEmail,
+    );
+
+    test('connected: the session is replaced, the provider joins the record '
+        'and no push address is sent or marked', () async {
+      reply('social_link_logged_in_200');
+
+      final result = await connect();
+
+      final outcome = result.getRight().toNullable();
+      expect(outcome, isA<LinkSignedIn>());
+      final session = (outcome! as LinkSignedIn).session;
+      verify(() => local.saveSession(session)).called(1);
+      verify(() => known.add(fixtureUserId, KnownProvider.google)).called(1);
+      expect(order, ['save', 'record']);
+      expect(source.events, isEmpty);
+      expect(connectBody().containsKey('deviceToken'), isFalse);
+    });
+
+    test("the session's token is the bearer", () async {
+      reply('social_link_logged_in_200');
+
+      await connect();
+
+      expect(
+        api.adapter.requests.single.headers['Authorization'],
+        'Bearer $ownToken',
+      );
+    });
+
+    test('Apple is recorded as Apple', () async {
+      reply('social_link_logged_in_200');
+
+      await connect(provider: SocialProvider.apple);
+
+      verify(() => known.add(any(), KnownProvider.apple)).called(1);
+    });
+
+    test("the body: token and password as typed, and the account's own "
+        'email lower-cased when the provider shared none', () async {
+      reply('social_link_logged_in_200');
+
+      await connect();
+
+      expect(connectBody(), {
+        'idToken': _idToken,
+        'password': ' pass word ',
+        'email': 'student@example.com',
+      });
+    });
+
+    test("the account's email is sent when the provider's differs", () async {
+      reply('social_link_logged_in_200');
+
+      await connect(providerEmail: 'someone.else@gmail.com');
+
+      expect(connectBody()['email'], 'student@example.com');
+    });
+
+    test("no email is sent when the provider's is the account's own, in any "
+        'case (the captured shape)', () async {
+      reply('social_link_logged_in_200');
+
+      await connect(providerEmail: ' STUDENT@example.com ');
+
+      expect(connectBody().containsKey('email'), isFalse);
+    });
+
+    test('a repeated link answers 200 LoggedIn and connects like a first '
+        'one (captured for the other variant)', () async {
+      reply('social_link_already_linked_200');
+
+      final result = await connect();
+
+      expect(result.getRight().toNullable(), isA<LinkSignedIn>());
+    });
+
+    test('wrong password: wrongPassword, nothing saved or recorded', () async {
+      reply('social_link_wrong_password_400');
+
+      final result = await connect();
+
+      expect(result.getRight().toNullable(), isA<LinkWrongPassword>());
+      verifyNever(() => local.saveSession(any()));
+      verifyNever(() => known.add(any(), any()));
+    });
+
+    test('token refused: refused', () async {
+      reply('social_link_invalid_token_400');
+
+      expect(
+        (await connect()).getRight().toNullable(),
+        isA<LinkRefused>(),
+      );
+    });
+
+    // PROVISIONAL (spec 009 R2): the wording is the backend guide's.
+    test('linked to another user: linkedElsewhere, nothing changes', () async {
+      replyJson({
+        'success': false,
+        'message': 'This social account is already linked to another user.',
+        'data': null,
+      }, statusCode: 400);
+
+      final result = await connect();
+
+      expect(result.getRight().toNullable(), isA<LinkLinkedElsewhere>());
+      verifyNever(() => local.saveSession(any()));
+      verifyNever(() => known.add(any(), any()));
+    });
+
+    // PROVISIONAL (spec 009 R2): a guess at how the server says "already
+    // this account's".
+    test('already linked to this account: alreadyLinked, and the record '
+        'learns the provider', () async {
+      replyJson({
+        'success': false,
+        'message': 'This social account is already linked.',
+        'data': null,
+      }, statusCode: 400);
+
+      final result = await connect();
+
+      expect(result.getRight().toNullable(), isA<LinkAlreadyLinked>());
+      verifyNever(() => local.saveSession(any()));
+      verify(() => known.add(fixtureUserId, KnownProvider.google)).called(1);
+    });
+
+    test('"already linked" does not mean alreadyLinked for the sign-in '
+        'variant', () async {
+      replyJson({
+        'success': false,
+        'message': 'This social account is already linked.',
+        'data': null,
+      }, statusCode: 400);
+
+      final result = await repository.link(
+        provider: SocialProvider.google,
+        idToken: _idToken,
+        password: 'x',
+      );
+
+      expect(result.getLeft().toNullable(), isA<ServerFailure>());
+    });
+
+    test('a reply for another user is never saved: linkedElsewhere '
+        '(PROVISIONAL guard)', () async {
+      when(local.readSession).thenAnswer(
+        (_) async => Session(
+          token: ownToken,
+          userId: '00000000-0000-0000-0000-0000000000aa',
+          expiresAt: DateTime.utc(2100),
+          student: ownSession.student,
+        ),
+      );
+      reply('social_link_logged_in_200');
+
+      final result = await connect();
+
+      expect(result.getRight().toNullable(), isA<LinkLinkedElsewhere>());
+      verifyNever(() => local.saveSession(any()));
+      verifyNever(() => known.add(any(), any()));
+      expect(logged, ['A connect reply was for another account']);
+    });
+
+    test('a 200 that is not a sign-in is refused and logged without its '
+        'body', () async {
+      reply('social_login_registration_required_200');
+
+      final result = await connect();
+
+      expect(result.getRight().toNullable(), isA<LinkRefused>());
+      verifyNever(() => local.saveSession(any()));
+      expect(logged, ['A connect reply held no sign-in']);
+      expectNothingSecretLogged();
+    });
+
+    test('field errors stay a validation failure', () async {
+      reply('social_link_validation_400');
+
+      expect(
+        (await connect()).getLeft().toNullable(),
+        isA<ValidationFailure>(),
+      );
+    });
+
+    test('no stored session: unauthorized, nothing is sent', () async {
+      when(local.readSession).thenAnswer((_) async => null);
+
+      final result = await connect();
+
+      expect(result.getLeft().toNullable(), const Failure.unauthorized());
       expect(api.adapter.requests, isEmpty);
     });
+
+    test(
+      'a session with an empty token: unauthorized, nothing is sent',
+      () async {
+        when(local.readSession).thenAnswer(
+          (_) async => Session(
+            token: '',
+            userId: fixtureUserId,
+            expiresAt: null,
+            student: ownSession.student,
+          ),
+        );
+
+        final result = await connect();
+
+        expect(result.getLeft().toNullable(), const Failure.unauthorized());
+        expect(api.adapter.requests, isEmpty);
+      },
+    );
+
+    test(
+      'a 500, a lost connection and a timeout are the core failures',
+      () async {
+        api.adapter.enqueue(const FakeResponse(statusCode: 500));
+        expect((await connect()).getLeft().toNullable(), isA<ServerFailure>());
+        api.adapter.enqueue(
+          const FakeResponse(throwType: DioExceptionType.connectionError),
+        );
+        expect(
+          (await connect()).getLeft().toNullable(),
+          const Failure.network(),
+        );
+        api.adapter.enqueue(
+          const FakeResponse(throwType: DioExceptionType.receiveTimeout),
+        );
+        expect(
+          (await connect()).getLeft().toNullable(),
+          const Failure.timeout(),
+        );
+      },
+    );
+
+    test('a session that cannot be saved is a cache failure; only types are '
+        'logged', () async {
+      when(() => local.saveSession(any())).thenThrow(const CacheException());
+      reply('social_link_logged_in_200');
+
+      final result = await connect();
+
+      expect(result.getLeft().toNullable(), const Failure.cache());
+      expect(logged, contains('Connect failed: CacheException'));
+      expectNothingSecretLogged();
+      for (final line in logged) {
+        expect(line, isNot(contains('pass word')));
+        expect(line, isNot(contains(ownToken)));
+      }
+    });
+
+    test(
+      'an unreadable session store is a failure, logged by type only',
+      () async {
+        when(local.readSession).thenThrow(const CacheException());
+
+        final result = await connect();
+
+        expect(result.getLeft().toNullable(), const Failure.cache());
+        expect(api.adapter.requests, isEmpty);
+      },
+    );
   });
 }

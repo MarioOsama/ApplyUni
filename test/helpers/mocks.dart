@@ -17,14 +17,17 @@ import 'package:apply_uni_app/features/auth/data/datasources/auth_local_data_sou
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_preferences_repository.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/change_password_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/connect_provider_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/create_account_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/delete_account_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/discard_social_sign_in_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_change_password_attempts_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_sign_in_attempts_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_sign_in_methods_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/request_reset_code_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/reset_password_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/sign_in_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/start_connect_provider_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/verify_reset_code_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/change_password_cubit.dart';
@@ -176,3 +179,16 @@ class MockDeleteAccountCubit extends MockCubit<DeleteAccountState>
 /// Mock of [AuthBloc] for pages that report to the session (Confirm it's you
 /// sends `accountDeleted`).
 class MockAuthBloc extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
+
+/// Mock of [StartConnectProviderUseCase] for Connected accounts' cubit.
+class MockStartConnectProviderUseCase extends Mock
+    implements StartConnectProviderUseCase {}
+
+/// Mock of [ConnectProviderUseCase] for Connected accounts' cubit.
+class MockConnectProviderUseCase extends Mock
+    implements ConnectProviderUseCase {}
+
+/// Mock of [DiscardSocialSignInUseCase] for the cubits that sign the phone
+/// out of a provider when they are left.
+class MockDiscardSocialSignInUseCase extends Mock
+    implements DiscardSocialSignInUseCase {}

@@ -13,6 +13,7 @@ import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/guest_tab_prompt.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
+import 'package:apply_uni_app/core/auth/social_auth_service.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/connectivity/get_connectivity_status_usecase.dart';
@@ -30,11 +31,13 @@ import 'package:apply_uni_app/features/applications/presentation/pages/applicati
 import 'package:apply_uni_app/features/applications/presentation/widgets/application_card.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/sign_in_methods.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/get_signed_in_student_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/programme_details_page.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/documents_entry_row.dart';
 import 'package:apply_uni_app/features/profile/presentation/bloc/profile_cubit.dart';
+import 'package:apply_uni_app/features/profile/presentation/pages/connected_accounts_page.dart';
 import 'package:apply_uni_app/features/profile/presentation/pages/profile_page.dart';
 import 'package:apply_uni_app/features/profile/presentation/widgets/profile_card.dart';
 import 'package:apply_uni_app/features/saved/data/saved_store.dart';
@@ -58,6 +61,7 @@ import '../../features/auth/auth_samples.dart';
 import '../../features/catalogue/catalogue_fixtures.dart';
 import '../../features/contact/contact_test_setup.dart';
 import '../../features/documents/documents_fixtures.dart';
+import '../../features/profile/connected_accounts_test_setup.dart';
 import '../../features/saved/saved_fixtures.dart';
 import '../../helpers/apply_flow_harness.dart';
 import '../../helpers/fake_explore.dart';
@@ -79,6 +83,8 @@ const MethodChannel _filePickerChannel = MethodChannel(
 
 TestDefaultBinaryMessenger get _messenger =>
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+class _MockGetStudent extends Mock implements GetSignedInStudentUseCase {}
 
 void main() {
   late ApplyFlowHarness app;
@@ -497,9 +503,11 @@ void main() {
       app.router.pop();
       await tester.pumpAndSettle();
 
+      registerFakeConnectedAccounts(sl);
       await tester.tap(find.text(isolate(_en.connectedTitle)));
       await tester.pumpAndSettle();
       expect(app.location, AppRoutes.connectedAccountsPath);
+      expect(find.byType(ConnectedAccountsPage), findsOneWidget);
       app.router.pop();
       await tester.pumpAndSettle();
 
@@ -509,6 +517,61 @@ void main() {
       await tester.tap(delete);
       await tester.pumpAndSettle();
       expect(app.location, AppRoutes.deleteAccountPath);
+    });
+
+    flowTest('a Connect on Connected accounts shows in the Profile chips when '
+        'the page returns (US9)', (tester) async {
+      var methods = const SignInMethods();
+      registerFallbackValue(const NoParams());
+      final getStudent = _MockGetStudent();
+      when(
+        () => getStudent(any()),
+      ).thenAnswer((_) async => const Right(sampleStudent));
+      final getMethods = MockGetSignInMethodsUseCase();
+      when(() => getMethods(any())).thenAnswer((_) async => Right(methods));
+      final watch = MockWatchConnectivityUseCase();
+      when(() => watch(any())).thenAnswer((_) => const Stream.empty());
+      await sl.unregister<ProfileCubit>();
+      sl.registerFactory<ProfileCubit>(
+        () => ProfileCubit(
+          getStudent: getStudent,
+          getMethods: getMethods,
+          watchConnectivity: watch,
+        ),
+      );
+      final connected = registerFakeConnectedAccounts(
+        sl,
+        available: const [SocialProvider.google],
+      );
+      await openTab(tester, AppTab.profile);
+      expect(find.byType(AppProviderPill), findsNothing);
+
+      await tester.tap(find.text(isolate(_en.connectedTitle)));
+      await tester.pumpAndSettle();
+      // The row's spinner turns while the sheet is open: no pumpAndSettle.
+      Future<void> frames() async {
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      await tester.tap(
+        find.byWidgetPredicate((w) => w is AppProviderButton && w.compact),
+      );
+      await frames();
+      await tester.enterText(find.byType(EditableText), 'pw');
+      methods = const SignInMethods(google: true);
+      connected.answerMethods(methods);
+      await tester.tap(find.widgetWithText(AppButton, _en.connectedConnect));
+      await frames();
+      expect(find.text(_en.connectedStatus), findsNWidgets(2));
+
+      app.router.pop();
+      await tester.pumpAndSettle();
+
+      expect(app.location, AppRoutes.profilePath);
+      expect(find.byType(AppProviderPill), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
     });
 
     flowTest('Reach us: WhatsApp and Call open their sheets, Email the mail '

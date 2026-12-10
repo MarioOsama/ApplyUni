@@ -252,42 +252,155 @@ class SocialAuthRepositoryImpl implements SocialAuthRepository {
           deviceToken: address,
         ),
       );
-      final login = reply.login;
-      if (reply.status != SocialLoginStatus.loggedIn || login == null) {
-        // The link may have happened, but the reply isn't the sign-in the
-        // contract promises: signing in again is the student's to ask for.
-        _logger.warning('A link reply held no sign-in');
-        return const Right(LinkRefused());
-      }
       return Right(
-        LinkSignedIn(await _saveSignIn(login, provider, sentAddress: address)),
+        await _linkOutcomeOf(
+          reply,
+          provider,
+          sentAddress: address,
+          what: 'A link',
+        ),
       );
     } on ServerException catch (e) {
-      final text = e.message?.toLowerCase() ?? '';
-      if (e.statusCode == 400) {
-        if (text.contains('invalid email or password')) {
-          return const Right(LinkWrongPassword());
-        }
-        if (text.contains('social sign-in failed')) {
-          return const Right(LinkRefused());
-        }
-        if (text.contains('already linked') && text.contains('another')) {
-          return const Right(LinkLinkedElsewhere());
-        }
-      }
+      final refusal = _linkRefusalOf(e, connecting: false);
+      if (refusal != null) return Right(refusal);
       return Left(mapExceptionToFailure(e));
     } on Object catch (e) {
       return Left(_failureOf(e, 'Link failed'));
     }
   }
 
-  // TODO(T065): connect a provider to the signed-in account.
+  /// Links [provider] to the signed-in student's account with
+  /// `Auth/social-link` sent WITH the session's bearer token (Connected
+  /// accounts, spec 009 US9).
+  ///
+  /// PROVISIONAL (spec 009 R2, Connect with a session): the replies of this
+  /// variant are not captured. It is mapped as [link] is, on the same
+  /// helpers, and what differs is a guess to confirm on the device:
+  ///
+  /// - the body carries the account's own email (the session's) when it
+  ///   differs from the provider's [providerEmail], or the provider shared
+  ///   none, as P5-3 does for A.19; otherwise it is left out, which is the
+  ///   shape of the captured `social_link_logged_in_200.json`;
+  /// - no push address is sent: this is not a sign-in, and this session
+  ///   registered its address already (decision P12-4);
+  /// - a 200 `LoggedIn` replaces the session as every sign-in does, but only
+  ///   when it is this account's. Another user id is never saved and answers
+  ///   [LinkLinkedElsewhere];
+  /// - a 400 that says "already linked" without "another" is
+  ///   [LinkAlreadyLinked]: the provider is this account's (FR-043).
+  ///
+  /// Without a stored session (or token) it is `Failure.unauthorized`, which
+  /// spec 003's flow already owns.
   @override
   Future<Either<Failure, LinkOutcome>> connect({
     required SocialProvider provider,
     required String idToken,
     required String password,
-  }) async => const Left(Failure.unknown());
+    String? providerEmail,
+  }) async {
+    final Session? session;
+    try {
+      session = await _sessionWriter.readCurrent();
+    } on Object catch (e) {
+      return Left(_failureOf(e, 'Reading the session to connect failed'));
+    }
+    if (session == null || session.token.isEmpty) {
+      return const Left(Failure.unauthorized());
+    }
+    try {
+      final reply = await _remote.socialLink(
+        SocialLinkRequestModel(
+          idToken: idToken,
+          password: password,
+          email: _bodyEmailOf(session.student.email, providerEmail),
+        ),
+        bearer: session.token,
+      );
+      return Right(
+        await _linkOutcomeOf(
+          reply,
+          provider,
+          sentAddress: null,
+          what: 'A connect',
+          sessionUserId: session.userId,
+        ),
+      );
+    } on ServerException catch (e) {
+      final refusal = _linkRefusalOf(e, connecting: true);
+      if (refusal is LinkAlreadyLinked) {
+        // The server says the provider is this account's: the phone's record
+        // learns it too.
+        final known = KnownProvider.fromProviderId(provider.id);
+        if (known != null && session.userId.isNotEmpty) {
+          await _knownMethods.add(session.userId, known);
+        }
+      }
+      if (refusal != null) return Right(refusal);
+      return Left(mapExceptionToFailure(e));
+    } on Object catch (e) {
+      return Left(_failureOf(e, 'Connect failed'));
+    }
+  }
+
+  // The server finds the account by the token's email unless one is sent, so
+  // the account's own goes along when the provider's differs or is unknown.
+  static String? _bodyEmailOf(String accountEmail, String? providerEmail) {
+    final own = accountEmail.trim().toLowerCase();
+    if (own.isEmpty) return null;
+    final shared = providerEmail?.trim().toLowerCase();
+    return shared == null || shared.isEmpty || shared != own ? own : null;
+  }
+
+  /// The outcome of a 200 reply to `social-link`: a sign-in is saved like any
+  /// other, and a reply that holds none is refused. With [sessionUserId] (a
+  /// Connect), a sign-in of another user is not saved.
+  Future<LinkOutcome> _linkOutcomeOf(
+    SocialLoginResponseModel reply,
+    SocialProvider provider, {
+    required String? sentAddress,
+    required String what,
+    String? sessionUserId,
+  }) async {
+    final login = reply.login;
+    if (reply.status != SocialLoginStatus.loggedIn || login == null) {
+      // The link may have happened, but the reply isn't the sign-in the
+      // contract promises: signing in again is the student's to ask for.
+      _logger.warning('$what reply held no sign-in');
+      return const LinkRefused();
+    }
+    if (sessionUserId != null &&
+        sessionUserId.isNotEmpty &&
+        login.toEntity().userId != sessionUserId) {
+      // Never swap the signed-in account for another one (PROVISIONAL, spec
+      // 009 R2: Connect is not captured).
+      _logger.warning('$what reply was for another account');
+      return const LinkLinkedElsewhere();
+    }
+    return LinkSignedIn(
+      await _saveSignIn(login, provider, sentAddress: sentAddress),
+    );
+  }
+
+  /// The outcome a 400 to `social-link` stands for, read by its message, or
+  /// null when it is not one of them (it stays a server or validation
+  /// failure). [connecting] adds the Connect-only "already linked to this
+  /// account" (PROVISIONAL, spec 009 R2).
+  static LinkOutcome? _linkRefusalOf(
+    ServerException e, {
+    required bool connecting,
+  }) {
+    if (e.statusCode != 400) return null;
+    final text = e.message?.toLowerCase() ?? '';
+    if (text.contains('invalid email or password')) {
+      return const LinkWrongPassword();
+    }
+    if (text.contains('social sign-in failed')) return const LinkRefused();
+    if (text.contains('already linked')) {
+      if (text.contains('another')) return const LinkLinkedElsewhere();
+      if (connecting) return const LinkAlreadyLinked();
+    }
+    return null;
+  }
 
   /// The failure for anything a call threw, logged by type only.
   Failure _failureOf(Object e, String what) {

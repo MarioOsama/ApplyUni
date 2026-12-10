@@ -39,6 +39,16 @@ the provider's (backend guide).
 
 Connect (ST.5) is sent **with** the session's bearer token; the sign-in variants without.
 
+**PROVISIONAL (spec 009 R2, Connect with a session):** no reply to `social-link` with a bearer has
+been captured. The app reads Connect's replies with the same mapping as the captured no-bearer
+variant (rows above), and adds: the body's `email` is the account's own when it differs from the
+provider's or none was shared; no `deviceToken` is sent (this session registered its address at
+sign-in); a 200 `LoggedIn` for another user id, or a 200 with no `login`, is never saved. Seen on
+the device (quickstart Phase 12 checkpoint, 2026-12-10): with a bearer, a provider account linked
+to another user gets **400**, whose message has "already linked" and "another" (the app read it as
+ST.7; the body itself was not recorded). A 200 with a bearer (ST.6) is checked at T089; this note
+and the code's `PROVISIONAL` marks go once it is.
+
 ## `POST Auth/create` with a provider (public)
 
 Request (003's `AddUserExternalDto`): `{ email (provider's, lower-cased), userName (= email),

@@ -55,13 +55,23 @@ abstract interface class SocialAuthRepository {
     String? email,
   });
 
-  /// Links [provider] to the signed-in student's account, with the session's
-  /// bearer token (Connected accounts).
+  /// Links [provider] to the signed-in student's account with the
+  /// session's bearer token (Connected accounts, spec 009 US9), proving it
+  /// with that account's [password].
   ///
-  /// Not built yet: returns `Failure.unknown` until spec 009 T065.
+  /// The account's own email is read from the session. [providerEmail] is the
+  /// one the provider's token carries, when the provider shared one: the
+  /// account's email is sent only when it differs (or none was shared).
+  ///
+  /// PROVISIONAL (spec 009 R2, Connect with a session): the replies of this
+  /// variant are not captured, so it is mapped as [link] is. A
+  /// [LinkSignedIn] has replaced the session with the reply's and added
+  /// [provider] to the phone's record; so has a [LinkAlreadyLinked]. No push
+  /// address is sent. Without a session it answers `Failure.unauthorized`.
   Future<Either<Failure, LinkOutcome>> connect({
     required SocialProvider provider,
     required String idToken,
     required String password,
+    String? providerEmail,
   });
 }

@@ -10,6 +10,7 @@ import 'package:apply_uni_app/app/router/route_placeholder_page.dart';
 import 'package:apply_uni_app/app/router/social_flow_routes.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
+import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/confirm_identity_page.dart';
@@ -17,6 +18,7 @@ import 'package:apply_uni_app/features/auth/presentation/pages/delete_account_pa
 import 'package:apply_uni_app/features/auth/presentation/social_sign_in_session.dart';
 import 'package:apply_uni_app/features/contact/presentation/pages/contact_page.dart';
 import 'package:apply_uni_app/features/contact/presentation/widgets/contact_reach_directly.dart';
+import 'package:apply_uni_app/features/profile/presentation/pages/connected_accounts_page.dart';
 import 'package:apply_uni_app/features/profile/presentation/pages/profile_details_page.dart';
 import 'package:apply_uni_app/features/settings/presentation/widgets/reach_us_sheet.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
@@ -28,6 +30,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/auth_samples.dart';
 import '../../features/auth/delete_account_test_setup.dart';
 import '../../features/contact/contact_test_setup.dart';
+import '../../features/profile/connected_accounts_test_setup.dart';
 import '../../helpers/fake_profile.dart';
 import '../../helpers/fake_reach_us.dart';
 import '../../helpers/mocks.dart';
@@ -70,29 +73,58 @@ void main() {
 
   String uri() => router.routerDelegate.currentConfiguration.uri.toString();
 
-  group('the profile screens', () {
-    final screens = {
-      AppRoutes.connectedAccountsPath: _en.connectedTitle,
-    };
+  group('Connected accounts (spec 009 US9)', () {
+    setUp(() {
+      final connectivity = MockConnectivityCubit();
+      whenListen(
+        connectivity,
+        const Stream<ConnectivityState>.empty(),
+        initialState: const ConnectivityState(),
+      );
+      sl.registerFactory<ConnectivityCubit>(() => connectivity);
+      registerFakeConnectedAccounts(sl);
+      addTearDown(sl.reset);
+    });
 
-    for (final MapEntry(key: path, value: title) in screens.entries) {
-      testWidgets('$path opens for a signed-in student', (tester) async {
-        await open(tester, path, session: _signedIn);
-
-        expect(uri(), path);
-        expect(find.byType(RoutePlaceholderPage), findsOneWidget);
-        expect(find.text(title), findsWidgets);
-      });
-
-      testWidgets('$path sends a guest to Sign in, returning here', (
+    testWidgets("opens for a signed-in student, with the account's email", (
+      tester,
+    ) async {
+      await open(
         tester,
-      ) async {
-        await open(tester, path, session: _guest);
+        AppRoutes.connectedAccountsPath,
+        session: _signedIn,
+      );
 
-        expect(uri(), AppRoutes.withFrom(AppRoutes.signInPath, path));
-        expect(find.byType(RoutePlaceholderPage), findsNothing);
-      });
-    }
+      expect(uri(), AppRoutes.connectedAccountsPath);
+      expect(find.byType(ConnectedAccountsPage), findsOneWidget);
+      expect(find.text(_en.connectedTitle), findsWidgets);
+      expect(find.text(ltr(sampleStudent.email)), findsOneWidget);
+    });
+
+    testWidgets('sends a guest to Sign in, returning here', (tester) async {
+      await open(tester, AppRoutes.connectedAccountsPath, session: _guest);
+
+      expect(
+        uri(),
+        AppRoutes.withFrom(
+          AppRoutes.signInPath,
+          AppRoutes.connectedAccountsPath,
+        ),
+      );
+      expect(find.byType(ConnectedAccountsPage), findsNothing);
+    });
+
+    testWidgets('is titled in Arabic', (tester) async {
+      final ar = lookupAppLocalizations(const Locale('ar'));
+      await open(
+        tester,
+        AppRoutes.connectedAccountsPath,
+        session: _signedIn,
+        locale: const Locale('ar'),
+      );
+
+      expect(find.text(ar.connectedTitle), findsWidgets);
+    });
   });
 
   group('Delete account (spec 009 US4)', () {
@@ -326,17 +358,5 @@ void main() {
     await open(tester, AppRoutes.completeAccountPath, session: _signedIn);
 
     expect(uri(), AppRoutes.explorePath);
-  });
-
-  testWidgets('a placeholder is titled in Arabic', (tester) async {
-    final ar = lookupAppLocalizations(const Locale('ar'));
-    await open(
-      tester,
-      AppRoutes.connectedAccountsPath,
-      session: _signedIn,
-      locale: const Locale('ar'),
-    );
-
-    expect(find.text(ar.connectedTitle), findsWidgets);
   });
 }

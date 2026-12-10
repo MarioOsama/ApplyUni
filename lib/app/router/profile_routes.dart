@@ -3,16 +3,17 @@ import 'dart:async';
 import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/reach_us_actions.dart';
-import 'package:apply_uni_app/app/router/route_placeholder_page.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
-import 'package:apply_uni_app/core/extensions/context_l10n.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/delete_account_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/confirm_identity_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/delete_account_page.dart';
 import 'package:apply_uni_app/features/contact/presentation/bloc/contact_cubit.dart';
 import 'package:apply_uni_app/features/contact/presentation/pages/contact_page.dart';
+import 'package:apply_uni_app/features/profile/presentation/bloc/connected_accounts_cubit.dart';
 import 'package:apply_uni_app/features/profile/presentation/bloc/profile_cubit.dart';
+import 'package:apply_uni_app/features/profile/presentation/pages/connected_accounts_page.dart';
 import 'package:apply_uni_app/features/profile/presentation/pages/profile_details_page.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -25,8 +26,7 @@ import 'package:go_router/go_router.dart';
 /// They are top level, on the root navigator, so they cover the tab bar.
 /// `accessOf` makes `/profile/…` account-only and `/contact` open to guests.
 /// Profile details (US5), Delete account with its identity step (US4) and
-/// Contact us (US7) are built; the others build a [RoutePlaceholderPage]
-/// until their story replaces it.
+/// Contact us (US7) and Connected accounts (US9) are built.
 abstract final class ProfileRoutes {
   /// The top-level routes.
   static List<RouteBase> rootRoutes() => [
@@ -55,8 +55,7 @@ abstract final class ProfileRoutes {
     GoRoute(
       name: AppRoutes.connectedAccounts,
       path: AppRoutes.connectedAccountsPath,
-      builder: (context, _) =>
-          RoutePlaceholderPage(title: context.l10n.connectedTitle),
+      builder: _connectedAccounts,
     ),
     GoRoute(
       name: AppRoutes.deleteAccount,
@@ -74,6 +73,31 @@ abstract final class ProfileRoutes {
       builder: _contact,
     ),
   ];
+
+  /// Connected accounts (ST.4 to ST.8, spec 009 US9). Its cubit reads the
+  /// rows from the phone and runs Connect; the page opens the password sheet
+  /// over itself.
+  static Widget _connectedAccounts(BuildContext context, GoRouterState _) {
+    final router = GoRouter.of(context);
+    final student = context.read<AuthBloc>().state.student ?? Student.empty;
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<ConnectedAccountsCubit>(
+          create: (_) {
+            final cubit = sl<ConnectedAccountsCubit>();
+            unawaited(cubit.load());
+            return cubit;
+          },
+        ),
+        BlocProvider<ConnectivityCubit>(create: (_) => sl<ConnectivityCubit>()),
+      ],
+      child: ConnectedAccountsPage(
+        student: student,
+        onBack: () =>
+            router.canPop() ? router.pop() : router.go(AppRoutes.profilePath),
+      ),
+    );
+  }
 
   /// Contact us (CT.1 to CT.9). A guest's text is still there when Sign in
   /// returns here (FR-052a): while Sign in is only open over the form its
