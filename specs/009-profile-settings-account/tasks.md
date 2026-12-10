@@ -1011,7 +1011,7 @@ can't open.
 
 **Independent test**: QS11 (WhatsApp, Call, Email).
 
-- [ ] T063 [US8] `features/settings/domain/usecases/open_contact_point_usecase.dart` and its
+- [X] T063 [US8] `features/settings/domain/usecases/open_contact_point_usecase.dart` and its
   adapter `features/settings/data/contact_launcher.dart` over `url_launcher`:
   - WhatsApp: `https://wa.me/<digits>` with `LaunchMode.externalNonBrowserApplication`;
   - Call: `tel:<e164>`;
@@ -1020,13 +1020,15 @@ can't open.
 
   Test: `test/features/settings/domain/usecases/open_contact_point_usecase_test.dart` with
   `test/helpers/fake_url_launcher.dart` (the URIs and modes; false and throw).
+  *Notes* (2026-12-10): domain `features/settings/domain/{entities/contact_target.dart (ContactChannel, ContactTarget, ContactOpenOutcome = ContactOpened | ContactCouldNotOpen(target)), repositories/contact_launcher.dart (ContactLauncher), usecases/open_contact_point_usecase.dart}`; data `features/settings/data/contact_launcher.dart` (`UrlContactLauncher`). The use case returns the outcome, not an `Either`: opening an app has no server `Failure`, and the core `Failure` stays unchanged; a `false` answer or a throw is `ContactCouldNotOpen(target)`. The adapter calls `launchUrl` only (never `canLaunchUrl`) and logs only the channel and the exception's type. Registered in `app/di/settings_dependencies.dart` (`ContactLauncher`, `OpenContactPointUseCase`); `test/app/di/settings_dependencies_test.dart`. Tests assert the platform's `PreferredLaunchMode` (not `LaunchMode`) through `FakeUrlLauncher`. Platform config: no change. `AndroidManifest.xml` already has `<queries>` for `VIEW https`, `DIAL tel` and `SENDTO mailto` (added earlier in 009), and `launchUrl` needs neither them nor iOS's `LSApplicationQueriesSchemes` (only `canLaunchUrl` does), so `Info.plist` is untouched. Android's `FLAG_ACTIVITY_REQUIRE_NON_BROWSER` is API 30+ and `minSdk` is 24 (decision P11-2). Device check: see quickstart Phase 11 checkpoint. Decisions P11-1 to P11-3.
 
-- [ ] T064 [US8] Sheets `features/settings/presentation/widgets/reach_us_sheet.dart` (ST.9/ST.10
+- [X] T064 [US8] Sheets `features/settings/presentation/widgets/reach_us_sheet.dart` (ST.9/ST.10
   from T004: country name from 003's CLDR asset in the active language, numbers shown left to
   right, `AppContacts` lists) and the CT.8 toast through `showAppSnackbar(tone: failed)`. Wire them
   to the Reach us section (T048), ST.2 (T058) and Contact's "Or reach us directly" (T062).
   Tests: `test/features/settings/presentation/widgets/reach_us_sheet_test.dart` (PTS, AR order,
   long country names) and extend `contact_page_test.dart`. Goldens ST.9, ST.10, CT.8.
+  *Notes* (2026-12-10): `features/settings/presentation/widgets/reach_us_sheet.dart` (`showReachUsSheet`, `ReachUsSheet`, `ReachUsKind`) and `reach_us_groups.dart` (`groupContactPoints`, `contactNumberLabel`); the sheet takes plain country names (`countryName(iso)`) so it waits for nothing. The app layer is `app/router/reach_us_actions.dart` (`ReachUs.whatsApp/call/email(context)`): it reads `AppContacts`, `LoadCountriesUseCase` and `OpenContactPointUseCase` from get_it at the tap (not at build, so pages that show the rows need nothing registered), shows the sheet, and launches after the sheet has closed, so CT.8's `showAppSnackbar(tone: failed)` shows on the screen and not behind the barrier. Wired in `profile_tab_page.dart`, `guest_profile_tab_page.dart` and the Contact route in `profile_routes.dart` (no `TODO(T063)` is left). Core additions: `AppListRow.semanticLabel` (reads "country, number" for a row; copyWith keeps it; tested) and `ContactPoint.display` (the shown text where the parser's grouping reads badly: Egypt and the main line). `ContactReachDirectly` now stacks its three buttons when a label would not fit in a third (Decision P11-5). Tests: `reach_us_groups_test.dart`, `reach_us_sheet_test.dart` (PTS 1 and 2, AR order), `test/app/router/reach_us_actions_test.dart` (sheet, launch after the pick, CT.8 for each target, dismissal, ISO fallback), `contact_reach_directly_test.dart`, extended `profile_routes_test.dart` (Contact route), `tab_root_page_test.dart` (signed-in and guest Profile), `app_list_row_test.dart`, `app_contacts_test.dart`; helper `test/helpers/fake_reach_us.dart` (`registerFakeReachUs(sl)`). Goldens: `test/goldens/profile/settings_reach_us_golden_test.dart` (ST.9, ST.10; 8 PNGs), `ct8_app_missing` in `contact_golden_test.dart` (4 PNGs), and every Contact golden is regenerated because the route now draws "Or reach us directly" (the frames all draw it). The sheets are not in `test/audit` (the language sheet is not either). Device check: see quickstart Phase 11 checkpoint. Decisions P11-1 to P11-8.
 
 **Checkpoint**: every reach-us target opens or explains itself.
 

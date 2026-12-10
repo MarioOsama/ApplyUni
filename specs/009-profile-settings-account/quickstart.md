@@ -200,3 +200,16 @@ Maro's choice: guest first, then 1 real send signed in with the kept Google acco
 
 The log held no token, name or message. No Flutter errors or overflows. Budget: Google sign-ins 15/16;
 contact sends in 009: 3 (2 at plan time + 1).
+
+### Phase 11 checkpoint (Android emulator API 37, dev flavor, 2026-12-10)
+
+As a guest (ST.2's Reach us rows); nothing was called, written or sent.
+
+| # | Result |
+| --- | --- |
+| QS11 WhatsApp | Pass: ST.9 sheet grouped by country ("WhatsApp us", "Pick a number…") → a Saudi and a UAE number → WhatsApp isn't installed on the emulator → the sheet closes and CT.8 shows "Couldn't open WhatsApp. Is it installed?" |
+| QS11 Call | Pass: ST.10 sheet with "Main office" first → the main office → the dialer opens with +971 4 585 0528 (no call placed) → Back returns to the app |
+| QS11 Email | Pass: Email us opens Gmail (its first-run welcome screen, so the compose view wasn't reached) → Back returns to the app |
+| Contact us | Pass: "Or reach us directly" shows WhatsApp, Call and Email (stacked); WhatsApp opens the ST.9 sheet |
+
+No Flutter errors or overflows. Android 7–10's `wa.me` browser fallback (P11-2) isn't checked (no such emulator); the signed-in Profile uses the same actions (tests), recheck at T089.
