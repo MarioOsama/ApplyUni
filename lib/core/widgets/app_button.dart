@@ -133,17 +133,47 @@ class AppButton extends StatelessWidget {
       _variant == _ButtonVariant.navy ||
       _variant == _ButtonVariant.destructive;
 
+  TextStyle _labelStyle(AppTextStyles text) => switch (_variant) {
+    _ButtonVariant.primary ||
+    _ButtonVariant.navy ||
+    _ButtonVariant.destructive => text.button,
+    _ButtonVariant.outline => text.buttonSecondary,
+    _ButtonVariant.text => text.buttonText,
+  };
+
+  double get _paddingX => switch (_variant) {
+    _ButtonVariant.primary ||
+    _ButtonVariant.navy ||
+    _ButtonVariant.destructive => AppSpacing.s24,
+    // The export's `box-sizing: border-box` puts the 22 padding inside
+    // the border, which the decoration paints over this padding.
+    _ButtonVariant.outline => AppSpacing.s22 + AppStrokes.outline,
+    _ButtonVariant.text => 0.0,
+  };
+
+  /// The width this button needs to show [label] on one line, at the
+  /// current text scale and direction: the label's own width plus the
+  /// button's horizontal padding (an [icon] is not counted).
+  ///
+  /// For layouts that put buttons side by side only when none of the
+  /// labels would wrap.
+  double singleLineWidth(BuildContext context) {
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: _labelStyle(context.appText)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width + 2 * _paddingX;
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = context.appText;
     final foreground = _filled ? AppColors.white : AppColors.navy;
-    final textStyle = switch (_variant) {
-      _ButtonVariant.primary ||
-      _ButtonVariant.navy ||
-      _ButtonVariant.destructive => text.button,
-      _ButtonVariant.outline => text.buttonSecondary,
-      _ButtonVariant.text => text.buttonText,
-    }.copyWith(color: foreground);
+    final textStyle = _labelStyle(text).copyWith(color: foreground);
     final minHeight = switch (_variant) {
       _ButtonVariant.primary ||
       _ButtonVariant.navy ||
@@ -153,15 +183,7 @@ class AppButton extends StatelessWidget {
       // floor as the floating button; the hit area is still minTapTarget.
       _ButtonVariant.text => AppSizes.floatingButton,
     };
-    final paddingX = switch (_variant) {
-      _ButtonVariant.primary ||
-      _ButtonVariant.navy ||
-      _ButtonVariant.destructive => AppSpacing.s24,
-      // The export's `box-sizing: border-box` puts the 22 padding inside
-      // the border, which the decoration paints over this padding.
-      _ButtonVariant.outline => AppSpacing.s22 + AppStrokes.outline,
-      _ButtonVariant.text => 0.0,
-    };
+    final paddingX = _paddingX;
     final isText = _variant == _ButtonVariant.text;
 
     final content = _Content(

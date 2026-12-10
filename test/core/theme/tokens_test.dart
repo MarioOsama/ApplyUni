@@ -279,6 +279,7 @@ const Map<String, (int, bool)> _specIcons = {
   'scroll-text': (0xe463, false),
   'star': (0xe179, false),
   'user-x': (0xe1a2, false),
+  'user-check': (0xe19f, false),
 };
 
 // The type.button size (data-model §2, T type.button).

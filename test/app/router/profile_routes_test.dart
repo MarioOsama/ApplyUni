@@ -15,6 +15,8 @@ import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/confirm_identity_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/delete_account_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/social_sign_in_session.dart';
+import 'package:apply_uni_app/features/contact/presentation/pages/contact_page.dart';
+import 'package:apply_uni_app/features/contact/presentation/widgets/contact_reach_directly.dart';
 import 'package:apply_uni_app/features/profile/presentation/pages/profile_details_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
@@ -24,6 +26,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/auth_samples.dart';
 import '../../features/auth/delete_account_test_setup.dart';
+import '../../features/contact/contact_test_setup.dart';
 import '../../helpers/fake_profile.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/pump_app.dart';
@@ -170,6 +173,15 @@ void main() {
     });
 
     testWidgets('Contact us opens the form route', (tester) async {
+      final connectivity = MockConnectivityCubit();
+      whenListen(
+        connectivity,
+        const Stream<ConnectivityState>.empty(),
+        initialState: const ConnectivityState(),
+      );
+      sl.registerFactory<ConnectivityCubit>(() => connectivity);
+      registerFakeContact();
+      addTearDown(sl.reset);
       await open(tester, AppRoutes.profileDetailsPath, session: _signedIn);
 
       final contact = find.widgetWithText(
@@ -182,24 +194,39 @@ void main() {
 
       // A pushed route: the router's state, not its base configuration.
       expect(router.routerDelegate.state.uri.toString(), AppRoutes.contactPath);
-      expect(find.byType(RoutePlaceholderPage), findsOneWidget);
+      expect(find.byType(ContactPage), findsOneWidget);
     });
   });
 
-  group('Contact us', () {
-    testWidgets('opens for a guest', (tester) async {
+  group('Contact us (spec 009 US7)', () {
+    setUp(() {
+      final connectivity = MockConnectivityCubit();
+      whenListen(
+        connectivity,
+        const Stream<ConnectivityState>.empty(),
+        initialState: const ConnectivityState(),
+      );
+      sl.registerFactory<ConnectivityCubit>(() => connectivity);
+      registerFakeContact();
+      addTearDown(sl.reset);
+    });
+
+    testWidgets('opens for a guest, with no "Or reach us directly" yet', (
+      tester,
+    ) async {
       await open(tester, AppRoutes.contactPath, session: _guest);
 
       expect(uri(), AppRoutes.contactPath);
-      expect(find.byType(RoutePlaceholderPage), findsOneWidget);
+      expect(find.byType(ContactPage), findsOneWidget);
       expect(find.text(_en.contactTitle), findsWidgets);
+      expect(find.byType(ContactReachDirectly), findsNothing);
     });
 
     testWidgets('opens for a signed-in student', (tester) async {
       await open(tester, AppRoutes.contactPath, session: _signedIn);
 
       expect(uri(), AppRoutes.contactPath);
-      expect(find.byType(RoutePlaceholderPage), findsOneWidget);
+      expect(find.byType(ContactPage), findsOneWidget);
     });
   });
 

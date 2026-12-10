@@ -2,7 +2,7 @@ import 'package:apply_uni_app/core/utils/country_catalog.dart';
 import 'package:apply_uni_app/core/utils/digits.dart';
 import 'package:apply_uni_app/core/utils/phone_rules.dart';
 
-/// The account's phone as the form's country and number (spec 006
+/// The account's phone as a form's country and number (spec 006
 /// Assumptions, FR-011).
 ///
 /// - A value starting with "+" (what an account the app created reads back,

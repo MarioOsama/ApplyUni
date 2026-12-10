@@ -54,6 +54,7 @@ import '../../features/applications/applications_fixtures.dart';
 import '../../features/auth/auth_api_harness.dart';
 import '../../features/auth/auth_samples.dart';
 import '../../features/catalogue/catalogue_fixtures.dart';
+import '../../features/contact/contact_test_setup.dart';
 import '../../features/documents/documents_fixtures.dart';
 import '../../features/saved/saved_fixtures.dart';
 import '../../helpers/apply_flow_harness.dart';
@@ -138,6 +139,7 @@ void main() {
     _messenger.setMockMethodCallHandler(_filePickerChannel, (_) async => true);
     registerDocumentsDependencies(sl);
     registerFakeProfile();
+    registerFakeContact();
     // Sign-out clears the saved store too, as the real repository does.
     when(
       app.authRepository.signOut,

@@ -160,6 +160,35 @@ void main() {
     );
   });
 
+  testWidgets('the success tone draws a Success Tint bubble with a Success '
+      'icon and no border (spec 009, CT.5), in en and ar', (tester) async {
+    await forEachLayout(
+      tester,
+      (context) =>
+          _state(context, key: _state0, actions: 1, tone: AppEmptyTone.success),
+      (_) {
+        expectNoOverflow(tester);
+        final bubble = _in(_state0, find.byType(IconBubble));
+        final decoration =
+            tester
+                    .widget<DecoratedBox>(
+                      find.descendant(
+                        of: bubble,
+                        matching: find.byType(DecoratedBox),
+                      ),
+                    )
+                    .decoration
+                as BoxDecoration;
+        expect(decoration.shape, BoxShape.circle);
+        expect(decoration.color, AppColors.successTint);
+        expect(decoration.border, isNull);
+        final icon = tester.widget<Icon>(_in(_state0, find.byType(Icon)));
+        expect(icon.color, AppColors.success);
+        expect(icon.size, AppIconSizes.empty);
+      },
+    );
+  });
+
   testWidgets('gaps: s14 between bubble, title and body, s24 to the first '
       'action, s10 between actions', (tester) async {
     await forEachLayout(

@@ -36,6 +36,13 @@ import 'package:apply_uni_app/features/auth/presentation/bloc/link_account_cubit
 import 'package:apply_uni_app/features/auth/presentation/bloc/link_existing_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/social_sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/social_sign_in_session.dart';
+import 'package:apply_uni_app/features/contact/data/datasources/contact_remote_data_source.dart';
+import 'package:apply_uni_app/features/contact/data/models/contact_request_model.dart';
+import 'package:apply_uni_app/features/contact/data/repositories/contact_repository_impl.dart';
+import 'package:apply_uni_app/features/contact/domain/entities/contact_message.dart';
+import 'package:apply_uni_app/features/contact/domain/usecases/send_contact_message_usecase.dart';
+import 'package:apply_uni_app/features/contact/presentation/bloc/contact_cubit.dart';
+import 'package:apply_uni_app/features/contact/presentation/bloc/contact_draft_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:logger/logger.dart';
@@ -46,6 +53,7 @@ import '../../helpers/fake_push_address_source.dart';
 import '../../helpers/fake_social_auth_service.dart';
 import '../../helpers/fake_ticker.dart';
 import '../../helpers/mocks.dart';
+import '../contact/contact_test_setup.dart';
 import 'auth_api_harness.dart';
 import 'auth_bloc_setup.dart';
 import 'auth_samples.dart';
@@ -1175,6 +1183,121 @@ void main() {
       addTearDown(cubit.close);
       expectNoSentinel('$cubit', reason: 'cubit');
       expectNoSentinel('${cubit.state}', reason: 'state');
+    });
+  });
+
+  group('US7, Contact us on the real stack', () {
+    late _Recorder recorder;
+    late AppLogger logger;
+    late AuthApiHarness api;
+    late FakeContact fake;
+
+    setUp(() {
+      recorder = _Recorder();
+      logger = AppLogger(redactor: const Redactor(), output: recorder);
+      api = AuthApiHarness(logger: logger);
+      fake = FakeContact();
+    });
+
+    tearDown(() => api.dispose());
+
+    ContactCubit cubit() => ContactCubit(
+      getStudent: fake.getStudent,
+      sendMessage: SendContactMessageUseCase(
+        ContactRepositoryImpl(
+          remote: ContactRemoteDataSource(api.client),
+          storage: api.secureStorage,
+          logger: logger,
+        ),
+      ),
+      loadCountries: fake.countries,
+      getConnectivity: fake.connectivity,
+      draftStore: fake.draftStore,
+    );
+
+    for (final (label, reply) in <(String, FakeResponse)>[
+      ('accepted', _envelope(true)),
+      (
+        'refused with the server message',
+        FakeResponse.json({
+          'success': false,
+          'message': _message,
+          'data': null,
+        }, statusCode: 400),
+      ),
+      ('a failure', FakeResponse.json({'message': _message}, statusCode: 500)),
+    ]) {
+      test('$label: the body, the states and the log hold no value', () async {
+        when(api.secureStorage.readToken).thenAnswer((_) async => 'jwt');
+        api.adapter.enqueue(reply);
+        final form = cubit();
+        addTearDown(form.close);
+        final states = <String>[];
+        final sub = form.stream.listen((s) => states.add('$s'));
+        addTearDown(sub.cancel);
+
+        await form.init();
+        form
+          ..nameChanged(_firstName)
+          ..phoneChanged('1001234567')
+          ..messageChanged(_message);
+        await form.submit();
+
+        expectNoSentinel(recorder.text, reason: 'log');
+        expectNoSentinel(states.join('\n'), reason: 'states');
+        expectNoSentinel('${form.state}', reason: 'state');
+        expectNoSentinel('$form', reason: 'cubit');
+        expect(recorder.text, isNot(contains('1001234567')), reason: 'phone');
+        expect(recorder.text, contains(ApiEndpoints.contactUs));
+      });
+    }
+
+    test('a guest refused with 401 logs and shows no value either', () async {
+      api.adapter.enqueue(const FakeResponse(statusCode: 401));
+      final form = cubit();
+      addTearDown(form.close);
+
+      await form.init();
+      form
+        ..nameChanged(_firstName)
+        ..phoneChanged('1001234567')
+        ..messageChanged(_message);
+      await form.submit();
+
+      expect(form.state.needsAccount, isTrue);
+      expectNoSentinel(recorder.text, reason: 'log');
+      expectNoSentinel('${form.state}', reason: 'state');
+    });
+
+    test('the kept text, the request and the entity print no value', () {
+      const draft = ContactDraft(
+        name: _firstName,
+        countryIso: 'EG',
+        phoneDigits: '1001234567',
+        message: _message,
+      );
+      const message = ContactMessage(
+        name: _firstName,
+        phoneE164: '+201001234567',
+        message: _message,
+      );
+      const request = ContactRequestModel(
+        name: _firstName,
+        phone: _phone,
+        message: _message,
+      );
+      expectNoSentinel('$draft', reason: 'draft');
+      expectNoSentinel('$message', reason: 'entity');
+      expectNoSentinel('$request', reason: 'request');
+      expect('$message', isNot(contains('1001234567')));
+      expect('$draft', isNot(contains('1001234567')));
+      expect(
+        const ContactSent(
+          firstName: _firstName,
+          phone: '+20 10 01234567',
+        ).toString(),
+        isNot(contains(_firstName)),
+      );
     });
   });
 

@@ -307,6 +307,10 @@ abstract final class AppIcons {
   /// (spec 009).
   static const IconData userX = IconData(0xe1a2, fontFamily: _family);
 
+  /// Lucide `user-check` (U+E19F): "We filled in your name and phone from
+  /// your profile" on Contact us (spec 009, CT.1).
+  static const IconData userCheck = IconData(0xe19f, fontFamily: _family);
+
   /// Every icon above, in data-model §6 order, for the gallery's icon grid.
   ///
   /// A `const` list, so the gallery never builds an [IconData] at runtime.
@@ -397,6 +401,7 @@ abstract final class AppIcons {
     scrollText,
     star,
     userX,
+    userCheck,
   ];
 
   /// The Lucide name of each entry in [all], at the same index.
@@ -487,5 +492,6 @@ abstract final class AppIcons {
     'scroll-text',
     'star',
     'user-x',
+    'user-check',
   ];
 }

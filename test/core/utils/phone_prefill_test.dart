@@ -1,5 +1,5 @@
+import 'package:apply_uni_app/core/utils/phone_prefill.dart';
 import 'package:apply_uni_app/features/apply/domain/entities/applicant_prefill.dart';
-import 'package:apply_uni_app/features/apply/presentation/bloc/phone_prefill.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
