@@ -185,3 +185,18 @@ Maro's choice: stop before signing in (no account used, nothing sent to the serv
 | Sign in from ST.2 | Pass: opens Sign in ("Welcome back"); Back returns to the guest Profile. Landing on Profile after a real sign-in is covered by `guest_tabs_flow_test.dart`; recheck at T089 |
 
 No Flutter errors or overflows in the log. The Version row shows no number yet (T071).
+
+### Phase 10 checkpoint (Android emulator, dev flavor, 2026-12-10)
+
+Maro's choice: guest first, then 1 real send signed in with the kept Google account.
+
+| # | Result |
+| --- | --- |
+| CT.1 (guest) | Pass: ST.2 → Contact us → the empty form; Send disabled until all three fields are filled |
+| CT.9 | Pass: as a guest, Send → `PostContactUs` 401 (nothing stored) → "For now, a message can only be sent from an account. Your text is kept here." with the text kept and Sign in / Create an account stacked under it. No session-expiry message |
+| CT.9 → sign in | Pass: Sign in → Continue with Google (the kept account; `social-login` 200) → back on Contact us with the name, phone and message still there |
+| QS12 send (CT.5) | Pass: Send → `PostContactUs` 200 → "Message sent" with the first name and the phone → Done → Profile. 1 test message stored on dev ("Test message from the ApplyUni app dev check, spec 009. Please ignore.", name "Devcheck Tester", a random +20 phone) |
+| CT.2 / CT.7 | Pass: opened again offline: the offline banner, the name and phone prefilled from the profile ("We filled in your name and phone…"), Send disabled |
+
+The log held no token, name or message. No Flutter errors or overflows. Budget: Google sign-ins 15/16;
+contact sends in 009: 3 (2 at plan time + 1).

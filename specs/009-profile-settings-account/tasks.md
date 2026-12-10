@@ -958,21 +958,23 @@ text is kept on failure, and a guest's 401 leads to CT.9.
 
 **Independent test**: QS12, QS7 (Contact).
 
-- [ ] T059 [P] [US7] `features/contact/data/models/contact_request_model.dart` `{name, phone,
+- [X] T059 [P] [US7] `features/contact/data/models/contact_request_model.dart` `{name, phone,
   message}` (`toString` hidden) and `features/contact/data/datasources/
   contact_remote_data_source.dart` → `ApiEndpoints.contactUs` with `logBody: false`. It sends the
   bearer token when there is a session, and none for a guest.
   Test: `test/features/contact/data/datasources/contact_remote_data_source_test.dart` with the
   `contact/` fixtures.
+  *Notes* (2026-12-10): `ContactRequestModel` (`toJson` gives `{name, phone, message}`, `toString` hidden) and `ContactRemoteDataSource` (`RequestExtras.logBody: false`). `ApiEndpoints.contactUs` is not public, so the auth interceptor sends the bearer token only when a session is stored and none for a guest. Fixtures `test/fixtures/api/contact/contact_success_200.json` and `contact_no_session_401.json` (captured). The redactor already masks `name`, `phone` and `message`. Decisions P10-1, P10-2.
 
-- [ ] T060 [US7] `features/contact/domain/` (`ContactOutcome { sent, needsAccount }`,
+- [X] T060 [US7] `features/contact/domain/` (`ContactOutcome { sent, needsAccount }`,
   `contact_repository.dart`, `send_contact_message_usecase.dart`) and
   `features/contact/data/repositories/contact_repository_impl.dart`. A 200 with `success:true` →
   `sent`. **401 without a session → `needsAccount`** (R11), never the expiry flow. A 401 with a
   session → 003's expiry. Anything else → `Failure`.
   Test: `test/features/contact/data/repositories/contact_repository_impl_test.dart`.
+  *Notes* (2026-12-10): `ContactMessage` (name, E.164 phone, message; `toString` hidden), `ContactOutcome { sent, needsAccount }`, `ContactRepository`, `SendContactMessageUseCase`, `ContactRepositoryImpl`. The repository reads the stored token BEFORE the request, because 003's error interceptor clears it when it expires a session: no token and a 401 is `needsAccount` (the interceptor never fires the expiry for a request that carried no token, checked end to end in `contact_flow_test.dart` with the real interceptors); a token and a 401 is `Failure.unauthorized` and 003's expiry; a 200 with `success:true` and `data:true` is `sent`; everything else is a `Failure`. 27 data-layer tests. Decision P10-1.
 
-- [ ] T061 [US7] Inputs `features/contact/presentation/bloc/contact_name_input.dart`
+- [X] T061 [US7] Inputs `features/contact/presentation/bloc/contact_name_input.dart`
   ("trimmed 1–100") and `contact_message_input.dart` ("trimmed 1–500, counter"), plus
   `contact_cubit.dart` (+ state):
   - prefill from `GetSignedInStudentUseCase` (name and phone; an unknown phone stays empty);
@@ -987,14 +989,16 @@ text is kept on failure, and a guest's 401 leads to CT.9.
 
   Tests: `test/features/contact/presentation/bloc/contact_cubit_test.dart` and
   `contact_inputs_test.dart` (the limits: 100/101, 500/501, whitespace only).
+  *Notes* (2026-12-10): `ContactNameInput` (trimmed 1 to 100), `ContactMessageInput` (trimmed 1 to 500), core `PhoneInput` for the phone, `ContactState` (freezed) and `ContactCubit`. Send is enabled when the three raw values are non-empty (FR-050); the messages show when a field is left or on tap, so a message of spaces gives "Write a message". `init` prefills the empty fields from the profile (an unknown phone stays empty) and loads the countries. **Signing in replaces the router's stack (`AuthScreenExit` does `go`, then guard rule 3 redirects to `from`), which builds the form again, so a cubit held by the route alone would lose the text**; the new `ContactDraftStore` (an app singleton in `contact_dependencies.dart`, in memory only, 10 minutes, taken once) carries it: `keepForSignIn()` before Sign in or Create account opens, `init` restores it and then fills only the fields still empty, `discardKept()` when the student comes back without a session. `sessionStarted()` (a `BlocListener<AuthBloc>` in the route) covers the case where the same cubit is still there. `AppEmptyTone.success` (new, for CT.5's green bubble) and the icon `user-check` were added to core; `phone_prefill.dart` moved from `features/apply` to `core/utils` so both features share it. Tests: `contact_inputs_test.dart`, `contact_cubit_test.dart` (incl. the draft). Decisions P10-4, P10-5, P10-8.
 
-- [ ] T062 [US7] `features/contact/presentation/pages/contact_page.dart` (CT.1–CT.7, CT.9; CT.9
+- [X] T062 [US7] `features/contact/presentation/pages/contact_page.dart` (CT.1–CT.7, CT.9; CT.9
   from T004's frame), with the multi-line field (T018) and "Or reach us directly" (filled in by
   US8). The `contactPath` route is guest-allowed, and the Contact us rows (T048, T058) and PR.3's
   button open it.
   Test: `test/features/contact/presentation/pages/contact_page_test.dart` (PTS, every frame,
   guest → CT.9 → sign in → back with the text). Register in `contact_dependencies.dart`. Goldens
   `test/goldens/contact/` CT.1–CT.7, CT.9. Add privacy cases (the contact body and `message`).
+  *Notes* (2026-12-10): `contact_page.dart` plus `contact_fields.dart`, `contact_field_controls.dart`, `contact_needs_account_card.dart`, `contact_sent_view.dart` and `contact_reach_directly.dart` (the multi-line field is `AppTextField` with `minLines`/`maxLines`/`maxLength` and the counter, from T018). `app/router/profile_routes.dart` builds the route (`_contact`): the cubit, the `ConnectivityCubit`, the `AuthBloc` listener and the Sign in / Create account pushes with `from=/contact`. The signed-in Profile row, ST.2's row and PR.3's button already push `contactPath`; the old placeholder expectations in `profile_routes_test.dart` and `tab_root_page_test.dart` now build the real page over `registerFakeContact()`. "Or reach us directly" is left as a seam: `ContactPage` takes optional `onWhatsApp`, `onCall`, `onEmail` and draws the block only when all three are given; `_contact` passes none (`TODO(T063)`), so there are no dead buttons (P10-3). Tests: `contact_page_test.dart` (PTS, every frame, EN and AR), `test/app/router/contact_flow_test.dart` (guest: ST.2 → Contact us → Send refused → CT.9 → Sign in → signed in → back on `/contact` with the same text and Send in place of the card; back out of Sign in or Create account keeps CT.9 and the text; the guest 401 over the real API stack is CT.9 and never the session-expired flow, then a real send with the token; a signed-in student's 401 is 003's expiry), goldens `test/goldens/contact/` (CT.1 to CT.7 and CT.9, EN and AR at 402 × 874 @1.0 and 360 × 640 @1.3, 32 PNGs), and the privacy cases in `test/features/auth/social_privacy_test.dart` ("US7": body, states, logs, `message` and the phone for an accepted, refused, failed and guest-401 send). No new strings. Decisions P10-1 to P10-9. Device check: see quickstart Phase 10 checkpoint.
 
 **Checkpoint**: students and guests can use the form (QS12 needs Maro's new send allowance).
 
