@@ -231,3 +231,20 @@ emulator's Google account, which belongs to another ApplyUni account already (Ma
 Maro (2026-12-10): leave the rest to T089, with one budget raise then: the device recheck of the
 fix, ST.6 (a connection) and its toast with a Google account that has no ApplyUni account, and the
 exact "linked to another user" body (a new password throwaway; #33's credentials are shredded). No Flutter errors or overflows; the app's data was cleared after the check.
+
+### Phase 13 checkpoint (Android emulator API 37, dev flavor, 2026-12-10)
+
+As a guest, then as throwaway #34 (a password account created in the app for this check, kept on
+dev; Maro: "New throwaway #34"). The only server write was `Auth/create` (200 in 3 s this time).
+
+| # | Result |
+| --- | --- |
+| Guest About | Pass: Version shows "1.0.0 (1)"; no Rate row (both store ids empty, FR-049); no Notifications row |
+| QS11 Privacy / Terms | Pass as far as the browser: each tap sends a VIEW intent for `https://abeereducation.com/…` to Chrome, which opens on its first-run screen (Chrome was never set up on this emulator, and getting past it means accepting Chrome's terms, so the page itself wasn't loaded); Back returns to the app |
+| QS10, signed in | Pass: after `pm clear` the permission isn't granted, and the row shows Off with "Turn them on in your phone's Settings". A tap opens Android's notification settings for ApplyUni Dev; turning them on and pressing Back shows On, with no hint (the resume read) |
+| QS10, turned off | Pass: turning them off in the same screen revokes the permission, so Android ends the app's process (as it does for any revoked runtime permission). Back starts the app again, 008's prompt shows, and Profile shows Off with its hint |
+| Signed-in About | Pass: Version "1.0.0 (1)", no Rate |
+
+No Flutter errors or overflows. The Legal rows read "Opens outside the app" to a screen reader,
+although they open in the in-app browser (Chrome Custom Tab); noted for T085. Rate with a store id
+waits for spec 010's ids. The app's data was cleared after the check.

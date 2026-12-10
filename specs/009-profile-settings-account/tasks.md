@@ -1088,25 +1088,28 @@ store id.
 
 **Independent test**: QS10, QS11 (Privacy, Terms, Rate).
 
-- [ ] T069 [US10] Notifications row (R13): `settings_cubit.dart` reads 008's
+- [X] T069 [US10] Notifications row (R13): `settings_cubit.dart` reads 008's
   `GetNotificationPermissionUseCase` (On when `granted`). It re-reads on resume through an
   `AppLifecycleListener` in the section widget. A tap → `AppSettingsOpener.openNotificationSettings()`
   through a settings use case wrapping 008's opener. Off is highlighted with its hint (ST.1).
   Test: extend `settings_cubit_test.dart` and `preferences_section_test.dart` (On, Off, resume
   updates).
+  *Notes* (2026-12-10): `SettingsState` gains `notificationsOn` (bool?) and `version` (String?). `SettingsCubit` takes `getAppVersion` (required), `getNotificationPermission` and `openNotificationSettings` (both optional: a guest's cubit passes none, so a guest never reads the phone's permission) and `ratePage` (Uri?). `refreshNotifications()` reads 008's `GetNotificationPermissionUseCase` (On when `granted`, Off for the other three; a failed read leaves the row as it was); `openNotificationSettings()` calls the new `features/settings/domain/usecases/open_notification_settings_usecase.dart`, which wraps 008's `PushRepository.openSettings()` (that already runs `AppSettingsOpener.openNotificationSettings()`), so the row and 008's banner go the same way. `PreferencesSection` is now a `StatefulWidget` with an `AppLifecycleListener` calling a new `onResume` callback (null for `.languageOnly`); the pages pass `cubit.refreshNotifications`. The cubit is built by `app/router/settings_cubit_factory.dart` (`createSettingsCubit(localeCubit, withNotifications:)`, get_it for the use cases; it reads the version and the status at once), used by `profile_tab_page.dart` and `guest_profile_tab_page.dart`. DI in `app/di/settings_dependencies.dart`. Tests: `settings_cubit_test.dart` (18), `preferences_section_test.dart` (resume On/Off, tap, Arabic, gone section, guest), `tab_root_page_test.dart` (signed-in Profile On, Off with hint, resume). Test helpers: `test/helpers/fake_settings.dart` (`registerFakeSettings`, called by `ApplyFlowHarness.setUp`), mocks in `mocks.dart`. No golden changes: the rows were already drawn with On/Off and the version in 009's earlier goldens. Decisions P13-1, P13-2. Device check: see quickstart Phase 13 checkpoint.
 
-- [ ] T070 [P] [US10] Legal rows: reuse 003's `openLink` (`launchUrl(..., inAppBrowserView)`) with
+- [X] T070 [P] [US10] Legal rows: reuse 003's `openLink` (`launchUrl(..., inAppBrowserView)`) with
   `AppLinks.privacyPolicy` / `AppLinks.terms`. A failure shows 003's link-failed message as a
   toast.
   Test: extend `test/features/settings/presentation/widgets/legal_section_test.dart`.
+  *Notes* (2026-12-10): `app/router/settings_links.dart` (`SettingsLinks.privacyPolicy`, `.terms`, `.rate`; the app layer, like `ReachUs`) runs the new `features/settings/domain/usecases/open_link_usecase.dart` (`OpenLinkUseCase`, never throws; `LinkTarget.inApp` / `.external`; contract `domain/repositories/link_launcher.dart`; adapter `data/link_launcher.dart` = `launchUrl` with `inAppBrowserView` or `externalApplication`). It reuses 003's launch mode and `AppLinks`, not 003's page code. A page that cannot open shows `showAppSnackbar` (failed tone) with 003's `linkOpenFailed`. Both Profile tabs wire it. Tests: new `test/features/settings/presentation/widgets/legal_section_test.dart` (en and ar: in-app mode and URL, a false answer, a throw, 360 x 640 @ 1.3), `open_link_usecase_test.dart`, `guest_profile_tab_page_test.dart` and `tab_root_page_test.dart`. Decision P13-3.
 
-- [ ] T071 [US10] About:
+- [X] T071 [US10] About:
   - `features/settings/domain/usecases/get_app_version_usecase.dart` with the adapter
     `features/settings/data/app_version_reader.dart` (`PackageInfo.fromPlatform()` →
     `"${version} (${buildNumber})"`);
   - Rate is hidden while the running platform's store id in `AppContacts` is empty (FR-049);
   - Rate opens the store URL from R14 externally, and a failure shows the CT.8-style toast;
   - Version does nothing when tapped.
+  *Notes* (2026-12-10): `domain/repositories/app_version_reader.dart`, `domain/usecases/get_app_version_usecase.dart` (`Either<Failure, String>`; a throw is `Failure.unknown()`) and the adapter `data/app_version_reader.dart` (`PackageInfoAppVersionReader`, `PackageInfo.fromPlatform()` -> `"1.0.0 (12)"`, or the version alone when the build number is empty). The cubit reads it once (`loadVersion()`, later calls do nothing); About shows it LTR-isolated and a tap does nothing (no `onTap`). Rate: `domain/entities/store_link.dart` (`StoreLink.ratePage(AppContacts, isIos:)`) answers null while the running platform's id is empty, so the row is hidden; otherwise R14's URL (`https://apps.apple.com/app/id<id>?action=write-review`, `https://play.google.com/store/apps/details?id=<package>`) opens externally; a failure shows the existing `reachUsStoreCouldNotOpen` toast (CT.8-style). The store page is resolved once in `createSettingsCubit` from `sl<AppContacts>()` and `defaultTargetPlatform`, and kept as `SettingsCubit.ratePage`. Tests: `get_app_version_usecase_test.dart` (use case and reader), `store_link_test.dart`, new `about_section_test.dart` (hidden with the real set and with only the other platform's id, shown with an injected `AppContacts`, Android and iPhone URLs and modes, the toast, Version LTR and inert, 360 x 640 @ 1.3), `guest_profile_tab_page_test.dart`, `tab_root_page_test.dart`. No new strings. Decisions P13-4, P13-5.
 
   Tests: `test/features/settings/domain/usecases/get_app_version_usecase_test.dart` and
   `about_section_test.dart` (hidden when empty, shown when set via an injected `AppContacts`).
