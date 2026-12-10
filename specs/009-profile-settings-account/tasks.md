@@ -1126,24 +1126,27 @@ list and from a push. **PROVISIONAL (R16).**
 **Independent test**: needs a real status notification (Waiting on Maro); against fixtures until
 then.
 
-- [ ] T072 [US12] `features/notifications/data/models/notification_model.dart` gains `contentType`
+- [X] T072 [US12] `features/notifications/data/models/notification_model.dart` gains `contentType`
   (int?) and `value` (String?). `domain/entities/app_notification.dart` gains
   `target: NotificationTarget` (`applicationStatus(int id)` | `none`), set when
   `contentType == 3` and `value` parses as an int. Mark both `PROVISIONAL (spec 009 R16)`, and
   update the comment at `notification_model.dart:9`.
   Test: extend `test/features/notifications/data/models/notification_model_test.dart` (3 + int,
   3 + GUID → none, 6 + GUID → none, missing).
+  *Notes* (2026-12-10): `domain/entities/notification_target.dart` is the new sealed `NotificationTarget` (`.applicationStatus(id)` as `ApplicationStatusTarget`, `.none()` as `NoNotificationTarget`, and `NotificationTarget.fromServer(contentType:, value:)`, the one place the rule lives: `contentType == 3` and `value` plain ASCII digits, positive, in an int; a GUID, a sign, a decimal, zero or a blank value gives `none`). `AppNotification.target` (default `none`, in `props` and kept by `copyWith`); `NotificationModel.contentType` (int?) and `value` (String?; a JSON number is read as its digits), all marked `PROVISIONAL (spec 009 R16)`, and the header comment of the model updated. `NotificationsListState.targetOf(id)` (not the cubit, so page tests over a mocked cubit keep working) finds the target of a row. Tests: `notification_model_test.dart` (3 + int, 3 + number, 3 + GUID, 6 + GUID, zero/negative/decimal/blank, missing, the real dev fixture), `notification_entities_test.dart`. The status items are built inline (no fixture invented). Device check: see quickstart Phase 14 checkpoint.
 
-- [ ] T073 [US12] List tap: after 008's mark-read, the page pushes
+- [X] T073 [US12] List tap: after 008's mark-read, the page pushes
   `AppRoutes.applicationDetailsPath(id)` when the target is `applicationStatus`.
   `NotificationsListCubit` exposes the target; the page does the navigation.
   Test: extend `test/features/notifications/presentation/pages/notifications_page_test.dart`
   (status → AL.2; other → unchanged; not found → 007's state).
+  *Notes* (2026-12-10): `NotificationsPage` gained a required `onOpenApplication(int)` callback (like `onBack`/`onExplore`); the route (`catalogue_routes.dart`) pushes `AppRoutes.applicationDetailsPath(id)` on the router, the dev preview host passes a no-op. A tap calls `cubit.tapRow(id)` first (the optimistic read look is emitted at once; the request is not awaited), then, when `state.targetOf(id)` is an application, `onOpenApplication`. A row that leads somewhere is tappable even when it is read (`NotificationsList` enables `onTap` for `unread || target != none`); `tapRow` ignores a read row as before (FR-010). Other rows behave exactly as before. Tests: `notifications_page_test.dart` (group US12: unread status marks then opens, read status opens, unread no-target only marks, read no-target not tappable, row read this visit still opens) and, on the app's real router, `test/app/router/applications_routes_test.dart` (tap opens MA.2 over the list and back returns to it; a not-found application shows 007's MA.7 state). Device check: see quickstart Phase 14 checkpoint.
 
-- [ ] T074 [US12] Push tap: `push_message_mapper.dart` and `PushTapIntent` gain `contentType` and
+- [X] T074 [US12] Push tap: `push_message_mapper.dart` and `PushTapIntent` gain `contentType` and
   `value` (PROVISIONAL). `app/push_tap_router.dart` opens the list and then pushes the details, so
   back leads to the list. A signed-out student goes through sign-in with that location as `from`.
   Test: extend `test/app/push_tap_router_test.dart` and the mapper test.
+  *Notes* (2026-12-10): `PushMessage` and `PushTapIntent` gained `contentType` (int?) and `value` (String?) plus a `target` getter (both PROVISIONAL, spec 009 R16). `pushMessageFromMap` reads `data.contentType` and `data.value` as FCM strings (ints tolerated; a bad `contentType` becomes null). `PushRepositoryImpl._tapOf` and the banner's tap in `app.dart` copy the two fields into the intent, so warm (`onMessageOpenedApp`), cold (`getInitialMessage` through `launchTap`) and in-app-banner taps all carry them. `PushTapRouter._open`: signed in, the list is shown as 008 did (Explore, then the list when launched by the tap; the open list gets its highlight request instead of a second push) and the details are then pushed on top, so back goes details, list, previous screen; the same application already on top is not pushed again; a new account still on Account created goes to the details (`go`, so the guard carries them as the return location and "Start exploring" lands there; no list under them). Signed out: Sign in with `from` = `/applications/<id>` (the list location when there is no status target); `expired` still sets `reason`; the guard then lands on the details after sign-in. A guest still gets G.6 and no details. Taps held before the first frame, and the launch tap, use the same path. Payload keys (`data` map): `notificationId`, `contentType` = `"3"`, `value` = `"<application id>"`, plus a `notification` block (title, body): 008 registers no background handler, so a data-only push is not shown by the system when the app is in the background or closed. Tests: `push_message_mapper_test.dart`, `push_repository_impl_test.dart` (warm and cold), `test/app/push_tap_router_test.dart` (group: warm, banner, list already open, same application twice, cold launch, held tap, signed out, expired, launched signed out, guest, other kinds). Device check: see quickstart Phase 14 checkpoint.
 
 **Checkpoint**: status notifications open their application (fixtures only).
 

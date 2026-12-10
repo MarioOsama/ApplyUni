@@ -248,3 +248,33 @@ dev; Maro: "New throwaway #34"). The only server write was `Auth/create` (200 in
 No Flutter errors or overflows. The Legal rows read "Opens outside the app" to a screen reader,
 although they open in the in-app browser (Chrome Custom Tab); noted for T085. Rate with a store id
 waits for spec 010's ids. The app's data was cleared after the check.
+
+### Phase 14 checkpoint (Android emulator API 37, dev flavor, 2026-12-10)
+
+Signed in as throwaway #31 (008's kept account, which owns application 31; Maro: "Test push with
+#31"). Three FCM test pushes on the **dev** project only, shaped as R16's PROVISIONAL status
+notification: a `notification` block plus `data` `{"contentType": "3", "value": "31"}`, with no
+`notificationId`, so no mark-read was sent. Server writes: 2 sign-ins (the first timed out at 30 s,
+the second answered in 0.8 s; both reached the server, see below) and 1 sign-out (200).
+
+| # | Result |
+| --- | --- |
+| Push, app in the background | Pass: the tray notification opens AL.2 for application 31 (`GET Application/31` 200); Back shows the notifications list, which was loaded under it |
+| Push, app closed (process ended, not force-stopped) | Pass: a cold start shows AL.2; Back goes to the list, then Explore |
+| Push, app open (N.8 banner) | Not checked: the banner had gone (about 4 s) before the tap landed. The app stayed on Explore. Covered by `push_tap_router_test.dart` (banner); recheck at T089 |
+| Signed out | Not checkable on a device: sign-out deletes the push address and clears the tray (008), so only an expired session with a waiting notification reaches it. Covered by tests (Sign in with `from=/applications/<id>`, `reason=expired` kept) |
+| List row tap | Not checked: no status notification exists on the server (T089) |
+
+Seen on the way:
+
+- The dev server now posts a "Welcome Devcheck / Welcome to ApplyUni" notification at each
+  sign-in. #31 got two, one per sign-in, so the sign-in that timed out was processed too. They
+  were not opened or marked read.
+- Getting the push address: Dev tools' "Copy push address" works, but this emulator's clipboard
+  can't be read from the host (no shell clipboard command; the Flutter field offered no Paste).
+  The token was read instead from the debug app's own Firebase prefs (`adb exec-out run-as … cat
+  shared_prefs/com.google.android.gms.appid.xml`) into a mode-600 file, never printed, and shredded
+  after. Dev tools isn't on the signed-in Profile; an explicit intent to the app's activity with
+  `-d applyuni://app/dev` opens it.
+
+No Flutter errors. The app's data was cleared after the check.
