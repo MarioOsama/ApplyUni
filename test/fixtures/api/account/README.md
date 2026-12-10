@@ -29,6 +29,12 @@ Deletion with a provider token (`{idToken}`) is not captured yet (G9), so it is 
 | --- | --- | --- |
 | `remove_account_with_token_200.json` | `remove-account {idToken}` with the account's session and a 60-second-old Google token | 200 "Account removed successfully", `data: true`, the same as with a password. Google sign-in afterwards answers `RegistrationRequired` (`social/social_login_after_remove_200.json`) |
 
+## Provisional (spec 009 R10)
+
+| File | Request | Reply |
+| --- | --- | --- |
+| `remove_account_wrong_account_400.json` | `remove-account {idToken}` with a token of another account than the signed-in student's | **PROVISIONAL.** Not captured: Maro skipped the capture (2026-12-10). The shape and text are invented from the other 400 replies, and the file carries a `_provisional` key. The app reads any 400 to a token proof as "not this account's sign-in" (`_wrongAccountOfTokenProof` in `auth_repository_delete.dart`). **Release blocker until the real reply is captured**, and the mapping and the test checked against it. |
+
 ## Redactions
 
 None needed. These replies carry no personal data (`data: true` / `null`), and no token is in

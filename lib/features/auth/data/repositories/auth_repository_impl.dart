@@ -16,6 +16,7 @@ import 'package:apply_uni_app/features/auth/data/models/change_password_request_
 import 'package:apply_uni_app/features/auth/data/models/create_account_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/forgot_password_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/login_request_model.dart';
+import 'package:apply_uni_app/features/auth/data/models/remove_account_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/reset_password_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/verify_otp_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/repositories/recovery_reply_mapping.dart';
@@ -24,6 +25,7 @@ import 'package:apply_uni_app/features/auth/data/repositories/sign_in_push_addre
 import 'package:apply_uni_app/features/auth/domain/entities/auth_params.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/change_password_outcome.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/create_account_outcome.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/delete_account.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/launch_state.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/password_recovery_params.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/request_code_outcome.dart';
@@ -39,6 +41,7 @@ import 'package:apply_uni_app/features/auth/domain/repositories/push_address_sou
 import 'package:dio/dio.dart' show DioExceptionType;
 import 'package:fpdart/fpdart.dart';
 
+part 'auth_repository_delete.dart';
 part 'auth_repository_recovery.dart';
 
 /// The [AuthRepository] over the auth API and the device's stores.
@@ -57,7 +60,8 @@ part 'auth_repository_recovery.dart';
 /// - any other create 400 is a server failure.
 ///
 /// Password recovery and change password (spec 004) live in
-/// `auth_repository_recovery.dart`.
+/// `auth_repository_recovery.dart`, and account deletion (spec 009) in
+/// `auth_repository_delete.dart`.
 ///
 /// Nothing here throws, and only exception types are logged (FR-037).
 class AuthRepositoryImpl implements AuthRepository {
@@ -189,6 +193,11 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Either<Failure, ChangePasswordOutcome>> changePassword(
     ChangePasswordParams params,
   ) => _changePassword(params);
+
+  @override
+  Future<Either<Failure, DeleteAccountOutcome>> deleteAccount(
+    DeleteAccountProof proof,
+  ) => _deleteAccount(proof);
 
   @override
   Future<Student?> currentStudent() async =>

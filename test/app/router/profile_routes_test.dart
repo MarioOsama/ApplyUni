@@ -8,17 +8,24 @@ import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/app/router/profile_routes.dart';
 import 'package:apply_uni_app/app/router/route_placeholder_page.dart';
 import 'package:apply_uni_app/app/router/social_flow_routes.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
+import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/confirm_identity_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/pages/delete_account_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/social_sign_in_session.dart';
 import 'package:apply_uni_app/features/profile/presentation/pages/profile_details_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/auth_samples.dart';
+import '../../features/auth/delete_account_test_setup.dart';
 import '../../helpers/fake_profile.dart';
+import '../../helpers/mocks.dart';
 import '../../helpers/pump_app.dart';
 
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
@@ -61,8 +68,6 @@ void main() {
   group('the profile screens', () {
     final screens = {
       AppRoutes.connectedAccountsPath: _en.connectedTitle,
-      AppRoutes.deleteAccountPath: _en.deleteAccountTitle,
-      AppRoutes.deleteAccountConfirmPath: _en.deleteAccountConfirmTitle,
     };
 
     for (final MapEntry(key: path, value: title) in screens.entries) {
@@ -81,6 +86,57 @@ void main() {
 
         expect(uri(), AppRoutes.withFrom(AppRoutes.signInPath, path));
         expect(find.byType(RoutePlaceholderPage), findsNothing);
+      });
+    }
+  });
+
+  group('Delete account (spec 009 US4)', () {
+    setUp(() {
+      final connectivity = MockConnectivityCubit();
+      whenListen(
+        connectivity,
+        const Stream<ConnectivityState>.empty(),
+        initialState: const ConnectivityState(),
+      );
+      sl.registerFactory<ConnectivityCubit>(() => connectivity);
+      registerFakeDeleteAccount(sl);
+      addTearDown(sl.reset);
+    });
+
+    testWidgets('AD.1 opens for a signed-in student', (tester) async {
+      await open(tester, AppRoutes.deleteAccountPath, session: _signedIn);
+
+      expect(uri(), AppRoutes.deleteAccountPath);
+      expect(find.byType(DeleteAccountPage), findsOneWidget);
+      expect(find.text(_en.deleteAccountHeading), findsOneWidget);
+    });
+
+    testWidgets('the identity step opens for a signed-in student', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        AppRoutes.deleteAccountConfirmPath,
+        session: _signedIn,
+      );
+
+      expect(uri(), AppRoutes.deleteAccountConfirmPath);
+      expect(find.byType(ConfirmIdentityPage), findsOneWidget);
+      expect(find.text(_en.deleteAccountConfirmTitle), findsWidgets);
+    });
+
+    for (final path in [
+      AppRoutes.deleteAccountPath,
+      AppRoutes.deleteAccountConfirmPath,
+    ]) {
+      testWidgets('$path sends a guest to Sign in, returning here', (
+        tester,
+      ) async {
+        await open(tester, path, session: _guest);
+
+        expect(uri(), AppRoutes.withFrom(AppRoutes.signInPath, path));
+        expect(find.byType(DeleteAccountPage), findsNothing);
+        expect(find.byType(ConfirmIdentityPage), findsNothing);
       });
     }
   });

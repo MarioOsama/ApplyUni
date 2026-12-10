@@ -6,6 +6,7 @@ import 'package:apply_uni_app/features/auth/domain/entities/auth_params.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/change_password_attempts.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/change_password_outcome.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/create_account_outcome.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/delete_account.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/launch_state.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/password_recovery_params.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/request_code_outcome.dart';
@@ -70,6 +71,14 @@ class PreviewAuthRepository implements AuthRepository {
   Future<Either<Failure, SignInOutcome>> signIn(SignInParams params) async {
     calls.add('signIn');
     return const Right(InvalidCredentials());
+  }
+
+  @override
+  Future<Either<Failure, DeleteAccountOutcome>> deleteAccount(
+    DeleteAccountProof proof,
+  ) async {
+    calls.add('deleteAccount');
+    return const Left(Failure.unknown());
   }
 
   @override

@@ -303,6 +303,10 @@ abstract final class AppIcons {
   /// Lucide `star` (U+E179): Rate ApplyUni (spec 009, PR.1).
   static const IconData star = IconData(0xe179, fontFamily: _family);
 
+  /// Lucide `user-x` (U+E1A2): "Your profile and contact details" in AD.1
+  /// (spec 009).
+  static const IconData userX = IconData(0xe1a2, fontFamily: _family);
+
   /// Every icon above, in data-model §6 order, for the gallery's icon grid.
   ///
   /// A `const` list, so the gallery never builds an [IconData] at runtime.
@@ -392,6 +396,7 @@ abstract final class AppIcons {
     shieldCheck,
     scrollText,
     star,
+    userX,
   ];
 
   /// The Lucide name of each entry in [all], at the same index.
@@ -481,5 +486,6 @@ abstract final class AppIcons {
     'shield-check',
     'scroll-text',
     'star',
+    'user-x',
   ];
 }

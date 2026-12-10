@@ -7,6 +7,7 @@ import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/logging/redactor.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
+import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:apply_uni_app/features/auth/data/models/create_account_request_model.dart';
@@ -15,13 +16,16 @@ import 'package:apply_uni_app/features/auth/data/models/remove_account_request_m
 import 'package:apply_uni_app/features/auth/data/models/social_link_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/social_login_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/social_login_response_model.dart';
+import 'package:apply_uni_app/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:apply_uni_app/features/auth/data/repositories/session_writer.dart';
 import 'package:apply_uni_app/features/auth/data/repositories/sign_in_push_address.dart';
 import 'package:apply_uni_app/features/auth/data/repositories/social_auth_repository_impl.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/delete_account.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/sign_in_attempts.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/sign_in_methods.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/complete_social_account_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/delete_account_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/discard_social_sign_in_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_pending_social_sign_in_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/link_social_account_usecase.dart';
@@ -46,6 +50,7 @@ import 'auth_api_harness.dart';
 import 'auth_bloc_setup.dart';
 import 'auth_samples.dart';
 import 'data/repositories/known_methods_mock.dart';
+import 'delete_account_test_setup.dart';
 
 // The privacy audit of spec 009 (FR-037, research R19), in the style of spec
 // 008's. Each sentinel is distinctive and has the shape of nothing the
@@ -75,6 +80,8 @@ const List<String> _sentinels = [
   _push,
   _code,
 ];
+
+class _MockCleaner extends Mock implements UserDataCleaner {}
 
 class _Recorder extends LogOutput {
   final List<String> lines = [];
@@ -1071,6 +1078,103 @@ void main() {
         expectNoSentinel('$c', reason: 'cubit');
         expectNoSentinel('${c.state}', reason: 'state');
       }
+    });
+  });
+
+  group('US4, Delete account on the real stack', () {
+    late _Recorder recorder;
+    late AppLogger logger;
+    late AuthApiHarness api;
+    late MockAuthLocalDataSource local;
+    late MockKnownSignInMethodsRepository known;
+    late FakeSocialAuthService service;
+    late AuthRepositoryImpl repository;
+
+    setUp(() {
+      recorder = _Recorder();
+      logger = AppLogger(redactor: const Redactor(), output: recorder);
+      api = AuthApiHarness(logger: logger);
+      local = MockAuthLocalDataSource();
+      known = MockKnownSignInMethodsRepository();
+      service = FakeSocialAuthService();
+      final cleaner = _MockCleaner();
+      when(local.readSession).thenAnswer((_) async => sampleSession);
+      when(local.clearEverything).thenAnswer((_) async {});
+      when(cleaner.signedOut).thenAnswer((_) async {});
+      when(() => known.forgetAll(any())).thenAnswer((_) async => right(unit));
+      repository = AuthRepositoryImpl(
+        remote: AuthRemoteDataSource(api.client),
+        local: local,
+        sessionExpiredNotifier: api.sessionExpired,
+        logger: logger,
+        now: () => DateTime.utc(2026, 12, 10),
+        userDataCleaner: cleaner,
+        socialAuthService: service,
+        knownMethods: known,
+      );
+    });
+
+    setUpAll(() => registerFallbackValue(KnownProvider.google));
+
+    tearDown(() => api.dispose());
+
+    for (final (label, proof) in const <(String, DeleteAccountProof)>[
+      ('a password', DeleteWithPassword(_password)),
+      (
+        "a provider token and Apple's code",
+        DeleteWithProvider(
+          provider: SocialProvider.apple,
+          idToken: _token,
+          appleCode: _code,
+        ),
+      ),
+      (
+        "a password and Apple's code",
+        DeleteWithPasswordAndApple(password: _password, appleCode: _code),
+      ),
+    ]) {
+      test(
+        '$label: a deletion, a refusal and a failure log no value',
+        () async {
+          api.adapter
+            ..enqueue(_envelope(true))
+            ..enqueue(
+              FakeResponse.json({
+                'success': false,
+                'message': _message,
+                'data': null,
+              }, statusCode: 400),
+            )
+            ..enqueue(
+              FakeResponse.json({
+                'success': false,
+                'message': _message,
+                'data': null,
+              }, statusCode: 500),
+            );
+
+          final results = [
+            await repository.deleteAccount(proof),
+            await repository.deleteAccount(proof),
+            await repository.deleteAccount(proof),
+          ];
+
+          expect(results.every((r) => r.isRight() || r.isLeft()), isTrue);
+          expectNoSentinel(recorder.text, reason: 'log');
+          expectNoSentinel('$proof', reason: 'proof');
+          expect(recorder.text, contains(ApiEndpoints.authRemoveAccount));
+        },
+      );
+    }
+
+    test('the use case params, the cubit and its state print no value', () {
+      const params = DeleteAccountParams.passwordAndApple(_password);
+      expectNoSentinel('$params', reason: 'params');
+
+      final cubit = FakeDeleteAccount().cubit()..passwordChanged(_password);
+      addTearDown(cubit.close);
+      expectNoSentinel('$cubit', reason: 'cubit');
+      expectNoSentinel('${cubit.state}', reason: 'state');
     });
   });
 

@@ -2,6 +2,7 @@ import 'package:apply_uni_app/core/error/failures.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/auth_params.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/change_password_outcome.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/create_account_outcome.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/delete_account.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/launch_state.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/password_recovery_params.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/request_code_outcome.dart';
@@ -83,5 +84,17 @@ abstract interface class AuthRepository {
   /// (research R5); a 401 is `Failure.unauthorized`.
   Future<Either<Failure, ChangePasswordOutcome>> changePassword(
     ChangePasswordParams params,
+  );
+
+  /// Deletes the signed-in student's account, proven by [proof] (spec 009,
+  /// US4, research R10).
+  ///
+  /// On a 200 the device is cleaned up as a sign-out does, with no logout
+  /// request, then Apple's authorization is withdrawn when the proof carries
+  /// Apple's code. A refused password or provider token is an outcome; every
+  /// other failure leaves the session and the data untouched. A 401 is
+  /// `Failure.unauthorized`, and spec 003's expiry flow takes over.
+  Future<Either<Failure, DeleteAccountOutcome>> deleteAccount(
+    DeleteAccountProof proof,
   );
 }

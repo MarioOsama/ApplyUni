@@ -1,0 +1,12 @@
+{
+  "_provisional": "PROVISIONAL (spec 009 R10, wrong-account reply): not captured. Maro skipped the capture on 2026-12-10. The shape is assumed from the other 400 replies (success:false, a message, data:null); the app reads any 400 answered to a token proof as a wrong account, so its text does not matter. A release blocker until the real reply is captured.",
+  "status": 400,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": false,
+    "message": "PROVISIONAL: text not captured",
+    "data": null
+  }
+}

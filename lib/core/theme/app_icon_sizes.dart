@@ -61,4 +61,8 @@ abstract final class AppIconSizes {
   /// 22 at the design size: the link icon between the two logos on Link
   /// account (spec 009, A.19).
   static double get providerLinkIcon => 22.w;
+
+  /// The glyph in the large bubble of the account-deletion screens: 28 at
+  /// the design size (spec 009, AD.1).
+  static double get heroBubble => 28.w;
 }

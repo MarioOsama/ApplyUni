@@ -121,6 +121,14 @@ abstract final class AppSizes {
   /// Icon bubble: 44 at the design size. T size.iconBubble.
   static double get iconBubble => 44.w;
 
+  /// The large round bubble at the top of the account-deletion screens: 64
+  /// at the design size (spec 009, AD.1).
+  static double get heroBubble => 64.w;
+
+  /// The round bubble of a list item inside a card: 36 at the design size
+  /// (spec 009, AD.1's "What gets deleted").
+  static double get listItemBubble => 36.w;
+
   /// Field tile icon bubble: 40 at the design size. C:FieldTile.
   static double get fieldTileBubble => 40.w;
 

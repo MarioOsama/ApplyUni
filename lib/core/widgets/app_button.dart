@@ -12,8 +12,9 @@ import 'package:apply_uni_app/core/widgets/src/fill_width.dart';
 import 'package:apply_uni_app/core/widgets/src/interactive_surface.dart';
 import 'package:flutter/material.dart';
 
-/// The four text-button variants of C:Button.
-enum _ButtonVariant { primary, navy, outline, text }
+/// The text-button variants of C:Button, and the destructive fill drawn for
+/// spec 009's account deletion (AD.1 to AD.7).
+enum _ButtonVariant { primary, navy, outline, text, destructive }
 
 /// A labelled button (C:Button, FR-016): the page's main action, a
 /// secondary action, or a quiet text action.
@@ -24,6 +25,8 @@ enum _ButtonVariant { primary, navy, outline, text }
 /// - [AppButton.text]: navy text with no fill. It is a button, not a link,
 ///   so it is navy as C:Button draws it, not the theme's raspberry link
 ///   colour.
+/// - [AppButton.destructive]: a solid Raspberry Deep fill with a white label,
+///   for an action that can't be undone (spec 009, AD.1 to AD.7).
 ///
 /// The design heights are floors: at a large text scale a long label wraps
 /// and the button grows rather than clipping it. With [expand] it fills the
@@ -43,6 +46,7 @@ class AppButton extends StatelessWidget {
     this.isLoading = false,
     this.expand = true,
     this.semanticLabel,
+    this.busyLabel,
     super.key,
   }) : _variant = _ButtonVariant.primary;
 
@@ -54,6 +58,7 @@ class AppButton extends StatelessWidget {
     this.isLoading = false,
     this.expand = true,
     this.semanticLabel,
+    this.busyLabel,
     super.key,
   }) : _variant = _ButtonVariant.navy;
 
@@ -65,6 +70,7 @@ class AppButton extends StatelessWidget {
     this.isLoading = false,
     this.expand = true,
     this.semanticLabel,
+    this.busyLabel,
     super.key,
   }) : _variant = _ButtonVariant.outline;
 
@@ -76,8 +82,22 @@ class AppButton extends StatelessWidget {
     this.isLoading = false,
     this.expand = true,
     this.semanticLabel,
+    this.busyLabel,
     super.key,
   }) : _variant = _ButtonVariant.text;
+
+  /// A filled Raspberry Deep button with a white label, for an action that
+  /// can't be undone, such as deleting the account (spec 009, AD.1).
+  const AppButton.destructive({
+    required this.label,
+    this.onPressed,
+    this.icon,
+    this.isLoading = false,
+    this.expand = true,
+    this.semanticLabel,
+    this.busyLabel,
+    super.key,
+  }) : _variant = _ButtonVariant.destructive;
 
   /// The visible label.
   final String label;
@@ -101,29 +121,42 @@ class AppButton extends StatelessWidget {
   /// ambiguous (for example "Apply to Istanbul University" for "Apply").
   final String? semanticLabel;
 
+  /// What the button says while [isLoading], such as "Deleting…": a spinner
+  /// before this text replaces the content (AD.6), and screen readers hear
+  /// it. Without it only the spinner shows, and they hear "Loading".
+  final String? busyLabel;
+
   final _ButtonVariant _variant;
 
   bool get _filled =>
-      _variant == _ButtonVariant.primary || _variant == _ButtonVariant.navy;
+      _variant == _ButtonVariant.primary ||
+      _variant == _ButtonVariant.navy ||
+      _variant == _ButtonVariant.destructive;
 
   @override
   Widget build(BuildContext context) {
     final text = context.appText;
     final foreground = _filled ? AppColors.white : AppColors.navy;
     final textStyle = switch (_variant) {
-      _ButtonVariant.primary || _ButtonVariant.navy => text.button,
+      _ButtonVariant.primary ||
+      _ButtonVariant.navy ||
+      _ButtonVariant.destructive => text.button,
       _ButtonVariant.outline => text.buttonSecondary,
       _ButtonVariant.text => text.buttonText,
     }.copyWith(color: foreground);
     final minHeight = switch (_variant) {
-      _ButtonVariant.primary || _ButtonVariant.navy => AppSizes.buttonHeight,
+      _ButtonVariant.primary ||
+      _ButtonVariant.navy ||
+      _ButtonVariant.destructive => AppSizes.buttonHeight,
       _ButtonVariant.outline => AppSizes.buttonSecondaryHeight,
       // C:Button draws the text button at a 44 minimum, the same visual
       // floor as the floating button; the hit area is still minTapTarget.
       _ButtonVariant.text => AppSizes.floatingButton,
     };
     final paddingX = switch (_variant) {
-      _ButtonVariant.primary || _ButtonVariant.navy => AppSpacing.s24,
+      _ButtonVariant.primary ||
+      _ButtonVariant.navy ||
+      _ButtonVariant.destructive => AppSpacing.s24,
       // The export's `box-sizing: border-box` puts the 22 padding inside
       // the border, which the decoration paints over this padding.
       _ButtonVariant.outline => AppSpacing.s22 + AppStrokes.outline,
@@ -156,7 +189,12 @@ class AppButton extends StatelessWidget {
             widthFactor: 1,
             heightFactor: 1,
             child: isLoading
-                ? _Loading(content: content, color: foreground)
+                ? _Loading(
+                    content: content,
+                    color: foreground,
+                    busyLabel: busyLabel,
+                    style: textStyle,
+                  )
                 : content,
           ),
         ),
@@ -181,7 +219,7 @@ class AppButton extends StatelessWidget {
         container: true,
         button: true,
         enabled: false,
-        label: context.l10n.loadingLabel,
+        label: busyLabel ?? context.l10n.loadingLabel,
         child: ExcludeSemantics(
           child: IgnorePointer(child: ExcludeFocus(child: button)),
         ),
@@ -198,6 +236,10 @@ class AppButton extends StatelessWidget {
       ),
       _ButtonVariant.navy => const ShapeDecoration(
         color: AppColors.navy,
+        shape: AppRadii.pillShape,
+      ),
+      _ButtonVariant.destructive => const ShapeDecoration(
+        color: AppColors.raspberryDeep,
         shape: AppRadii.pillShape,
       ),
       // The side is inside the pill, so the outer height stays the token,
@@ -262,13 +304,47 @@ class _Content extends StatelessWidget {
 /// The spinner over the content, which stays laid out but invisible so
 /// the button keeps its idle size in every language and text scale.
 class _Loading extends StatelessWidget {
-  const _Loading({required this.content, required this.color});
+  const _Loading({
+    required this.content,
+    required this.color,
+    required this.busyLabel,
+    required this.style,
+  });
 
   final Widget content;
   final Color color;
+  final String? busyLabel;
+  final TextStyle style;
 
   @override
   Widget build(BuildContext context) {
+    final busyLabel = this.busyLabel;
+    if (busyLabel != null) {
+      // AD.6: the spinner before the busy text, as the frame draws it.
+      return ExcludeSemantics(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox.square(
+              dimension: AppStateTokens.loadingIndicatorSize,
+              child: CircularProgressIndicator(
+                strokeWidth: AppStateTokens.loadingStroke,
+                color: color,
+                backgroundColor: Colors.transparent,
+              ),
+            ),
+            SizedBox(width: AppSpacing.s8),
+            Flexible(
+              child: Text(
+                busyLabel,
+                style: style,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Stack(
       alignment: Alignment.center,
       children: [

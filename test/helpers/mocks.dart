@@ -18,13 +18,17 @@ import 'package:apply_uni_app/features/auth/domain/repositories/auth_preferences
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/change_password_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/create_account_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/delete_account_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_change_password_attempts_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_sign_in_attempts_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/get_sign_in_methods_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/request_reset_code_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/reset_password_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/sign_in_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/verify_reset_code_usecase.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/change_password_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/delete_account_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/social_sign_in_cubit.dart';
 import 'package:bloc_test/bloc_test.dart';
@@ -154,3 +158,21 @@ class MockChangePasswordCubit extends MockCubit<ChangePasswordState>
 /// so `social_page_stub.dart` stubs it too.
 class MockSocialSignInCubit extends MockCubit<SocialSignInState>
     implements SocialSignInCubit {}
+
+/// Mock of [DeleteAccountUseCase] for Confirm it's you's cubit. Stub `call`
+/// and `available`.
+class MockDeleteAccountUseCase extends Mock implements DeleteAccountUseCase {}
+
+/// Mock of [GetSignInMethodsUseCase] for the Profile and Delete account
+/// cubits.
+class MockGetSignInMethodsUseCase extends Mock
+    implements GetSignInMethodsUseCase {}
+
+/// Mock of [DeleteAccountCubit] for Confirm it's you's page. Give it a state
+/// with `whenListen`.
+class MockDeleteAccountCubit extends MockCubit<DeleteAccountState>
+    implements DeleteAccountCubit {}
+
+/// Mock of [AuthBloc] for pages that report to the session (Confirm it's you
+/// sends `accountDeleted`).
+class MockAuthBloc extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}

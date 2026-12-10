@@ -23,6 +23,7 @@ import 'package:apply_uni_app/features/auth/domain/usecases/check_returning_stud
 import 'package:apply_uni_app/features/auth/domain/usecases/complete_social_account_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/continue_as_guest_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/create_account_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/delete_account_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/discard_social_sign_in_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/expire_session_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_change_password_attempts_usecase.dart';
@@ -44,6 +45,7 @@ import 'package:apply_uni_app/features/auth/domain/usecases/watch_session_expiry
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/change_password_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/complete_account_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/delete_account_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/link_account_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/link_existing_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_bloc.dart';
@@ -235,6 +237,16 @@ void registerAuthDependencies(GetIt sl) {
     ..registerLazySingleton<GetChangePasswordAttemptsUseCase>(
       () => GetChangePasswordAttemptsUseCase(sl()),
     )
+    // Delete account (spec 009, US4). Its wrong-password count is Change
+    // password's, not Sign in's.
+    ..registerLazySingleton<DeleteAccountUseCase>(
+      () => DeleteAccountUseCase(
+        sl(),
+        sl(),
+        sl(),
+        now: sl<DateTime Function()>(),
+      ),
+    )
     ..registerLazySingleton<LoadCountriesUseCase>(
       () => LoadCountriesUseCase(sl<Future<CountryCatalog> Function()>()),
     )
@@ -298,6 +310,16 @@ void registerAuthDependencies(GetIt sl) {
     ..registerFactory<ChangePasswordCubit>(
       () => ChangePasswordCubit(
         changePassword: sl(),
+        getAttempts: sl(),
+        getConnectivity: sl(),
+        ticker: sl(),
+        now: sl<DateTime Function()>(),
+      ),
+    )
+    ..registerFactory<DeleteAccountCubit>(
+      () => DeleteAccountCubit(
+        deleteAccount: sl(),
+        getMethods: sl(),
         getAttempts: sl(),
         getConnectivity: sl(),
         ticker: sl(),
