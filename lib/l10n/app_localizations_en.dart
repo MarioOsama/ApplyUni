@@ -2420,6 +2420,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'The app restarts its screens in the new language. Programme and university names stay as the universities write them.';
 
   @override
+  String get languageArabicEnglishName => 'Arabic';
+
+  @override
   String get settingsExternalLinkLabel => 'Opens outside the app';
 
   @override

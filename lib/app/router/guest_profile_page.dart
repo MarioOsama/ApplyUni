@@ -13,6 +13,7 @@ import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/theme/app_typography.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
+import 'package:apply_uni_app/features/settings/presentation/bloc/settings_cubit.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -32,12 +33,27 @@ class GuestProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The settings cubit follows the app's LocaleCubit and applies the pick
+    // (spec 009 T057), as the signed-in Profile tab does.
+    return BlocProvider<SettingsCubit>(
+      create: (context) =>
+          SettingsCubit(localeCubit: context.read<LocaleCubit>()),
+      child: const _GuestProfileView(),
+    );
+  }
+}
+
+class _GuestProfileView extends StatelessWidget {
+  const _GuestProfileView();
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final text = context.appText;
     final router = GoRouter.of(context);
     void open(String path) =>
         unawaited(router.push(AppRoutes.withFrom(path, AppTab.profile.path)));
-    final language = context.select<LocaleCubit, AppLanguage>(
+    final language = context.select<SettingsCubit, AppLanguage>(
       (cubit) => cubit.state.language,
     );
 

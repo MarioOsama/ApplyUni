@@ -3162,6 +3162,10 @@
   "@settingsLanguageSheetNote": {
     "description": "Note at the bottom of the language sheet opened from the Language row on the Profile tab."
   },
+  "languageArabicEnglishName": "Arabic",
+  "@languageArabicEnglishName": {
+    "description": "Second line of the Arabic card in the language sheet (ST.3): the English name of the language, shown under its own name whatever the current language is. The English card's second line is languageEnglish."
+  },
   "settingsExternalLinkLabel": "Opens outside the app",
   "@settingsExternalLinkLabel": {
     "description": "Accessibility hint read by screen readers for the rows that leave the app (WhatsApp, Call us, Email us, Privacy policy, Terms of use, Rate ApplyUni)."

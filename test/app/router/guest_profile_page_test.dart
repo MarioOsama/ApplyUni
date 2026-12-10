@@ -144,18 +144,16 @@ void main() {
     return (trailing as AppRowValueTrailing).value;
   }
 
-  /// The sheet's row for [label].
+  /// The sheet's card for [label].
   Finder sheetRow(String label) => find.descendant(
-    of: find.byType(AppPickerSheet<AppLanguage>),
-    matching: find.byWidgetPredicate(
-      (w) => w is AppListRow && w.title == label,
-    ),
+    of: find.byType(AppOptionCardSheet<AppLanguage>),
+    matching: find.text(label),
   );
 
   Future<void> openSheet(WidgetTester tester) async {
     await tester.tap(languageRow());
     await tester.pumpAndSettle();
-    expect(find.byType(AppPickerSheet<AppLanguage>), findsOneWidget);
+    expect(find.byType(AppOptionCardSheet<AppLanguage>), findsOneWidget);
   }
 
   for (final (language, l10n) in [
@@ -234,19 +232,20 @@ void main() {
     });
   }
 
-  testWidgets('G.8: the sheet has the title, the line, both languages in '
-      'their own names, and the current one checked', (tester) async {
+  testWidgets('ST.3: the sheet has the title, the note, both languages in '
+      'their own names over their English names, and the current one '
+      'selected', (tester) async {
     await pumpPage(tester);
     await openSheet(tester);
 
-    final sheet = tester.widget<AppPickerSheet<AppLanguage>>(
-      find.byType(AppPickerSheet<AppLanguage>),
+    final sheet = tester.widget<AppOptionCardSheet<AppLanguage>>(
+      find.byType(AppOptionCardSheet<AppLanguage>),
     );
     expect(sheet.title, _en.languageRowLabel);
-    expect(sheet.message, _en.languageSheetBody);
-    expect(sheet.items.map((i) => (i.label, i.value)), [
-      (ltr(_en.languageEnglish), AppLanguage.en),
-      (_en.languageArabic, AppLanguage.ar),
+    expect(sheet.note, _en.settingsLanguageSheetNote);
+    expect(sheet.items.map((i) => (i.label, i.subLabel, i.value)), [
+      (ltr(_en.languageEnglish), _en.languageEnglish, AppLanguage.en),
+      (_en.languageArabic, _en.languageArabicEnglishName, AppLanguage.ar),
     ]);
     expect(sheet.selected, AppLanguage.en);
   });
@@ -261,7 +260,7 @@ void main() {
     await tester.tap(sheetRow(_en.languageArabic));
     await tester.pumpAndSettle();
 
-    expect(find.byType(AppPickerSheet<AppLanguage>), findsNothing);
+    expect(find.byType(AppOptionCardSheet<AppLanguage>), findsNothing);
     expect(localeCubit.state.language, AppLanguage.ar);
     verify(() => setLanguage(AppLanguage.ar)).called(1);
     // The page is now in Arabic, right to left.
@@ -290,12 +289,12 @@ void main() {
     await openSheet(tester);
     await tester.tap(sheetRow(ltr(_en.languageEnglish)));
     await tester.pumpAndSettle();
-    expect(find.byType(AppPickerSheet<AppLanguage>), findsNothing);
+    expect(find.byType(AppOptionCardSheet<AppLanguage>), findsNothing);
 
     await openSheet(tester);
     await tester.tapAt(const Offset(200, 20));
     await tester.pumpAndSettle();
-    expect(find.byType(AppPickerSheet<AppLanguage>), findsNothing);
+    expect(find.byType(AppOptionCardSheet<AppLanguage>), findsNothing);
 
     verifyNever(() => setLanguage(any()));
     expect(localeCubit.state.language, AppLanguage.en);

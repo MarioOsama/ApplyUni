@@ -15,6 +15,7 @@ import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/documents_entry_row.dart';
 import 'package:apply_uni_app/features/profile/presentation/bloc/profile_cubit.dart';
 import 'package:apply_uni_app/features/profile/presentation/pages/profile_page.dart';
+import 'package:apply_uni_app/features/settings/presentation/bloc/settings_cubit.dart';
 import 'package:apply_uni_app/features/settings/presentation/widgets/about_section.dart';
 import 'package:apply_uni_app/features/settings/presentation/widgets/account_section.dart';
 import 'package:apply_uni_app/features/settings/presentation/widgets/legal_section.dart';
@@ -54,13 +55,23 @@ class ProfileTabPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<ProfileCubit>(
+    return MultiBlocProvider(
       key: ValueKey(student),
-      create: (_) {
-        final cubit = sl<ProfileCubit>();
-        unawaited(cubit.load());
-        return cubit;
-      },
+      providers: [
+        BlocProvider<ProfileCubit>(
+          create: (_) {
+            final cubit = sl<ProfileCubit>();
+            unawaited(cubit.load());
+            return cubit;
+          },
+        ),
+        // Follows the app's LocaleCubit and applies the language pick
+        // (T057); it has no use case yet, so it isn't registered in get_it.
+        BlocProvider<SettingsCubit>(
+          create: (context) =>
+              SettingsCubit(localeCubit: context.read<LocaleCubit>()),
+        ),
+      ],
       child: ProfilePage(
         flavor: flavor,
         errorReporter: errorReporter,
@@ -76,7 +87,7 @@ class ProfileTabPage extends StatelessWidget {
     Student student,
     SignInMethods methods,
   ) {
-    final language = context.select<LocaleCubit, AppLanguage>(
+    final language = context.select<SettingsCubit, AppLanguage>(
       (cubit) => cubit.state.language,
     );
     void open(String path) => unawaited(context.push<void>(path));

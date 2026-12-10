@@ -672,7 +672,7 @@ final List<AuditScreen> catalogueScreens = [
           (w) => w is AppListRow && w.title == l10n.languageRowLabel,
         ),
       );
-      expect(find.text(l10n.languageSheetBody), findsOneWidget);
+      expect(find.text(l10n.settingsLanguageSheetNote), findsOneWidget);
     },
     page: GuestProfilePage,
     shows: _Shows.page,

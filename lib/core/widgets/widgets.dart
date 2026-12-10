@@ -36,6 +36,7 @@ export 'package:apply_uni_app/core/widgets/app_list_row.dart';
 export 'package:apply_uni_app/core/widgets/app_logo_tile.dart';
 export 'package:apply_uni_app/core/widgets/app_notification_row.dart';
 export 'package:apply_uni_app/core/widgets/app_offline_state.dart';
+export 'package:apply_uni_app/core/widgets/app_option_card_sheet.dart';
 export 'package:apply_uni_app/core/widgets/app_otp_field.dart';
 export 'package:apply_uni_app/core/widgets/app_password_field.dart';
 export 'package:apply_uni_app/core/widgets/app_phone_field.dart';

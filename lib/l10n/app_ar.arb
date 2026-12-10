@@ -614,6 +614,7 @@
   "settingsNotificationsOff": "متوقفة",
   "settingsNotificationsOffHint": "فعّلها من إعدادات هاتفك",
   "settingsLanguageSheetNote": "يُعاد عرض الشاشات باللغة الجديدة. تبقى أسماء البرامج والجامعات كما تكتبها الجامعات.",
+  "languageArabicEnglishName": "Arabic",
   "settingsExternalLinkLabel": "يفتح خارج التطبيق",
   "connectedTitle": "الحسابات المرتبطة",
   "connectedIntro": "سجّل الدخول إلى ApplyUni بأيٍّ منها. كلها تفتح الحساب نفسه.",

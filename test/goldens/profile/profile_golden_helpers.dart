@@ -11,12 +11,14 @@ library;
 import 'dart:async';
 
 import 'package:apply_uni_app/app/router/app_tab.dart';
+import 'package:apply_uni_app/app/router/language_picker.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:apply_uni_app/core/l10n/locale_state.dart';
+import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/sign_in_methods.dart';
@@ -26,6 +28,7 @@ import 'package:apply_uni_app/features/documents/presentation/widgets/documents_
 import 'package:apply_uni_app/features/profile/presentation/bloc/profile_cubit.dart';
 import 'package:apply_uni_app/features/profile/presentation/pages/profile_details_page.dart';
 import 'package:apply_uni_app/features/profile/presentation/pages/profile_page.dart';
+import 'package:apply_uni_app/features/settings/presentation/bloc/settings_cubit.dart';
 import 'package:apply_uni_app/features/settings/presentation/widgets/about_section.dart';
 import 'package:apply_uni_app/features/settings/presentation/widgets/account_section.dart';
 import 'package:apply_uni_app/features/settings/presentation/widgets/legal_section.dart';
@@ -122,7 +125,9 @@ void profileGoldenMatrix(
 /// app layer composes them, over the tab bar.
 ///
 /// [notificationsOn], [version] and [rate] are what the later stories supply
-/// (T069, T071); the frames draw them, so the golden sets them.
+/// (T069, T071); the frames draw them, so the golden sets them. With
+/// [languageSheet] the Language row is tapped, so ST.3's sheet is open over
+/// the tab.
 Future<void> pumpProfileGolden(
   WidgetTester tester, {
   required Student student,
@@ -133,6 +138,7 @@ Future<void> pumpProfileGolden(
   bool? notificationsOn = true,
   String? version = '1.0.0 (12)',
   bool rate = true,
+  bool languageSheet = false,
 }) async {
   final profile = fakeProfileCubit(
     student: _named(student, locale),
@@ -160,6 +166,10 @@ Future<void> pumpProfileGolden(
         BlocProvider<ProfileCubit>.value(value: profile),
         BlocProvider<LocaleCubit>.value(value: localeCubit),
         BlocProvider<DocumentsSummaryCubit>.value(value: documents),
+        BlocProvider<SettingsCubit>(
+          create: (context) =>
+              SettingsCubit(localeCubit: context.read<LocaleCubit>()),
+        ),
       ],
       child: Builder(
         builder: (context) {
@@ -189,7 +199,7 @@ Future<void> pumpProfileGolden(
                   language: locale.languageCode == 'ar'
                       ? l10n.languageArabic
                       : ltr(l10n.languageEnglish),
-                  onLanguage: () {},
+                  onLanguage: () => unawaited(pickAppLanguage(context)),
                   notificationsOn: notificationsOn,
                   onNotifications: () {},
                 ),
@@ -212,6 +222,19 @@ Future<void> pumpProfileGolden(
     size: layout.$1,
     textScale: layout.$2,
   );
+  if (languageSheet) {
+    final row = find.byWidgetPredicate(
+      (w) =>
+          w is AppListRow &&
+          w.leading is AppRowIconLeading &&
+          (w.leading as AppRowIconLeading).icon == AppIcons.globe,
+    );
+    // Below the fold on a short screen: scroll it in, as a student would.
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+  }
 }
 
 /// Pumps Profile details for [student].

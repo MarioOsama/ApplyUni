@@ -3782,6 +3782,12 @@ abstract class AppLocalizations {
   /// **'The app restarts its screens in the new language. Programme and university names stay as the universities write them.'**
   String get settingsLanguageSheetNote;
 
+  /// Second line of the Arabic card in the language sheet (ST.3): the English name of the language, shown under its own name whatever the current language is. The English card's second line is languageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic'**
+  String get languageArabicEnglishName;
+
   /// Accessibility hint read by screen readers for the rows that leave the app (WhatsApp, Call us, Email us, Privacy policy, Terms of use, Rate ApplyUni).
   ///
   /// In en, this message translates to:

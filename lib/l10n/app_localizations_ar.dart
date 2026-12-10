@@ -2498,6 +2498,9 @@ class AppLocalizationsAr extends AppLocalizations {
       'يُعاد عرض الشاشات باللغة الجديدة. تبقى أسماء البرامج والجامعات كما تكتبها الجامعات.';
 
   @override
+  String get languageArabicEnglishName => 'Arabic';
+
+  @override
   String get settingsExternalLinkLabel => 'يفتح خارج التطبيق';
 
   @override
