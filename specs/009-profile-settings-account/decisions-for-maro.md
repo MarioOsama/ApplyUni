@@ -85,3 +85,13 @@ followed literally. Each is in the code and tested; Maro confirms or asks for a 
 | P7-10 | Cancel goes to Profile and back pops to AD.1. A provider sheet that fails for network or another reason shows AD.7's banner; "another account exists" shows the wrong-account message. A 429 is a generic failure; a 401 shows nothing (003's expiry leaves the screen) | the frames give no more states; each case changes nothing |
 | P7-11 | No new strings | every text existed in the ARB files |
 | P7-12 | The flow test uses the real router and session over a mocked use case, not fake HTTP; the repository's fake-HTTP tests cover the request and the cleanup order | the two halves are each tested at the layer that owns them |
+
+## Phase 8
+
+| # | Decision | Why |
+| --- | --- | --- |
+| P8-1 | ST.3 is a new core component (option cards with a radio mark, a note under them), shared by the Profile row and the guest Profile; G.8's plain-row sheet is no longer used for the language, but the picker sheet stays for the levels and documents | the ST.3 frame differs from the picker sheet; changing the picker would have changed the level and document sheets, which have their own frames |
+| P8-2 | The guest Profile's language sheet now looks like ST.3 (and uses ST.3's note) instead of G.8 | R15 says one sheet for both screens; the two frames cannot both be kept |
+| P8-3 | The note is ST.3's "The app restarts its screens in the new language. Programme and university names stay as the universities write them." (Arabic as drawn); G.8's "…stay in English until the catalogue has Arabic" is no longer shown | the brief says match ST.3; "restarts" is not quite true (the switch is at once), see Unsure 2 in `strings-for-review.md`: say if you want "switches" instead |
+| P8-4 | Each card's second line is always the English name ("English", "Arabic"), also in the Arabic app, with a new key `languageArabicEnglishName` ("Arabic" in both ARB files) | both the EN and AR frames draw "English" and "Arabic" under the names |
+| P8-5 | `SettingsCubit` is built in the app layer from the global `LocaleCubit` and is not in get_it until it gets a use case (T069/T071); the radio mark is 24 wide (the existing `trailingCheck` token), the frame draws 22 | no new dependency to register yet; the 2 pt difference did not justify a new size token |

@@ -918,7 +918,7 @@ after T011), and with Apple against the fake.
 
 **Independent test**: QS9.
 
-- [ ] T057 [US6] `features/settings/presentation/bloc/settings_cubit.dart` (+ state): to start,
+- [X] T057 [US6] `features/settings/presentation/bloc/settings_cubit.dart` (+ state): to start,
   the current `AppLanguage` from `LocaleCubit` (passed in, not read through `getIt` in widgets).
   The language row opens `showAppPickerSheet` (as `guest_profile_page.dart` does today) →
   `LocaleCubit.setLanguage`. Picking the current one just closes (R15). If ST.3's frame differs
@@ -926,6 +926,7 @@ after T011), and with Apple against the fake.
   Tests: `test/features/settings/presentation/bloc/settings_cubit_test.dart` and
   `test/features/settings/presentation/widgets/preferences_section_test.dart` (switch → AR, RTL,
   the row label; PTS). Golden ST.3.
+  *Notes* (2026-12-10): ST.3 differs from the picker sheet (option cards with a radio mark, the language's English name under its own, a note under the cards; G.8 drew plain rows), so there is a new core component `core/widgets/app_option_card_sheet.dart` (`showAppOptionCardSheet`, `AppOptionCardSheet`, `AppOptionCardItem`; exported by `widgets.dart`) and `AppPickerSheet` is unchanged for the level and document sheets. `app/router/language_picker.dart` (`pickAppLanguage`, `appLanguageName`) now opens that sheet for both the guest page and the Language row, and applies the pick through `SettingsCubit`, which it reads from the context. `features/settings/presentation/bloc/settings_cubit.dart` and `settings_state.dart` (freezed `SettingsState(language)`): takes the global `LocaleCubit` as a constructor argument, follows its stream, and `selectLanguage` ignores the current language (R15) or calls `LocaleCubit.setLanguage`. It has no use case yet, so it is built in the app layer, not registered in get_it: `ProfileTabPage` provides it next to `ProfileCubit` (keyed by the student) and `GuestProfilePage` provides it itself; later settings stories (T069 notification status, T071 version) add their fields to the same state and then register it as a factory. Strings: `settingsLanguageSheetNote` (T005) is now the note for both uses, and `languageArabicEnglishName` ("Arabic" in both languages) is new; `languageSheetBody` stays for the dev gallery. Tests: `settings_cubit_test.dart`, `preferences_section_test.dart`, `test/core/widgets/app_option_card_sheet_test.dart`, `guest_profile_page_test.dart` (now checks the option-card sheet), the audit's G.8 step and the ARB parity allow-list. Goldens: `test/goldens/profile/settings_language_golden_test.dart` (ST.3, 4 PNGs; `pumpProfileGolden` gained `languageSheet`, which scrolls the Language row in and taps it). Decisions P8-1 to P8-5. Device check: see quickstart Phase 8 checkpoint.
 
 **Checkpoint**: the language switch works from Profile.
 

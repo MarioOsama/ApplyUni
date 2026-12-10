@@ -108,7 +108,8 @@ How strings are built:
 | `settingsNotificationsOn` | On | مفعّلة | PR.1 | frame |
 | `settingsNotificationsOff` | Off | متوقفة | ST.1 | frame |
 | `settingsNotificationsOffHint` | Turn them on in your phone’s Settings | فعّلها من إعدادات هاتفك | ST.1, FR-046 | frame |
-| `settingsLanguageSheetNote` | The app restarts its screens in the new language. Programme and university names stay as the universities write them. | يُعاد عرض الشاشات باللغة الجديدة. تبقى أسماء البرامج والجامعات كما تكتبها الجامعات. | ST.3 (see Unsure: languageSheetBody exists) | frame |
+| `settingsLanguageSheetNote` | The app restarts its screens in the new language. Programme and university names stay as the universities write them. | يُعاد عرض الشاشات باللغة الجديدة. تبقى أسماء البرامج والجامعات كما تكتبها الجامعات. | ST.3, and the guest Profile's language sheet (see Unsure 2) | frame |
+| `languageArabicEnglishName` | Arabic | Arabic (the same, on purpose) | ST.3, second line of the Arabic card | frame |
 | `settingsExternalLinkLabel` | Opens outside the app | يفتح خارج التطبيق | PR.1 (external-link icon) | Claude |
 
 ## Connected accounts (ST.4 to ST.8)

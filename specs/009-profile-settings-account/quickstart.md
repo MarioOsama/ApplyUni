@@ -164,3 +164,12 @@ wrong-account reply is not captured (decision P7-2, release blocker).
 | AD.8 toast | Not seen: the screen dump came about 7 s after the reply, when the toast had gone. The flow test covers it; recheck by eye at T089 |
 
 Budget: deletions 6 (5 + #32), Google sign-ins unchanged (14/16).
+
+### Phase 8 checkpoint (Android emulator, dev flavor, 2026-12-10)
+
+| # | Result |
+| --- | --- |
+| QS9 | Pass, as a guest (Profile → Settings → Language; no account needed, nothing sent to the server): the ST.3 sheet (option cards, English name under each, the note) → العربية → the app switched at once, right to left. After a force-stop and relaunch it opened in Arabic. Picking العربية again just closed the sheet. English → back to left to right. No Flutter errors or overflows in the log |
+
+The signed-in Profile uses the same picker (`language_picker.dart`); covered by the widget tests
+and the ST.3 goldens, rechecked on the device at T089.
