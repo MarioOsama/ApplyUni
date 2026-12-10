@@ -1042,20 +1042,22 @@ provider-only account gets no Connect and a note.
 
 **Independent test**: QS8.
 
-- [ ] T065 [US9] `SocialAuthRepositoryImpl.connect({idToken, password})` → `social-link` **with
+- [X] T065 [US9] `SocialAuthRepositoryImpl.connect({idToken, password})` → `social-link` **with
   the session's bearer token** (API), mapped as `link`. On success, add the provider to the record
   and keep the current session (a new token in the reply replaces it, as 003 saves).
   Test: extend `social_auth_repository_impl_test.dart`.
+  *Notes* (2026-12-10): `SocialAuthRepositoryImpl.connect({provider, idToken, password, providerEmail})` reads the session through the new `SessionWriter.readCurrent()` (so the constructor, and its five call sites, did not change) and sends `social-link` with `bearer: session.token`; no stored session is `Failure.unauthorized`. `link` and `connect` share two private helpers, `_linkOutcomeOf` and `_linkRefusalOf`, so the mapping is written once. **PROVISIONAL (spec 009 R2, Connect with a session):** the bearer variant is not captured, so it is built on Phase 5's `link` mapping and marked in `social_auth_repository.dart`, `social_auth_repository_impl.dart`, `contracts/account-api.md` and `test/fixtures/api/social/README.md`; the lead captures the real "linked elsewhere" reply on the device (decision P12-1). Differences from `link`: the body email is the account's own when it differs from the provider's or none was shared (P12-3); no push address is sent (P12-4); a 200 `LoggedIn` for another user id is never saved and is `LinkLinkedElsewhere`, and a 200 without `login` is `LinkRefused` (P12-5); "already linked" without "another" is `LinkAlreadyLinked` and teaches the phone's record. Test: the `connect` group in `social_auth_repository_impl_test.dart`. Decisions P12-1, P12-3 to P12-5.
 
-- [ ] T066 [US9] `connect_provider_usecase.dart`:
+- [X] T066 [US9] `connect_provider_usecase.dart`:
   1. `SocialAuthService.signIn`; cancel → nothing.
   2. Hand the token to the sheet's password step.
   3. On submit → `connect`.
   4. `signOut()` after any end.
 
   Test: `test/features/auth/domain/usecases/connect_provider_usecase_test.dart`.
+  *Notes* (2026-12-10): domain `entities/connect_provider.dart` (`ConnectGrant`, `ConnectStartResult` = Ready, Cancelled or Failed) and two use cases: `StartConnectProviderUseCase` (the provider's sheet; a cancel or a failure signs the phone out of the provider; `available` = Google, plus Apple on iPhone) and `ConnectProviderUseCase` (`ConnectProviderParams(grant, password)`). The second counts a wrong password through Change password's counter (`recordChangeFailure`; `clearChangeAttempts` on a connection), signs out of the provider after a connection, an already-connected reply, another account's provider and a refused token, and does not after a wrong password or a failure, because the sheet stays open and uses the same token (the cubit signs out when the sheet closes). It never touches guest mode. Registered in `app/di/auth_dependencies.dart`. Tests: `connect_provider_usecase_test.dart` (11). Decision P12-2.
 
-- [ ] T067 [US9] `features/profile/presentation/bloc/connected_accounts_cubit.dart` (+ state):
+- [X] T067 [US9] `features/profile/presentation/bloc/connected_accounts_cubit.dart` (+ state):
   - rows from `GetSignInMethodsUseCase` (Apple on iOS only);
   - a provider's email only while this session has seen it (memory);
   - Connect hidden for provider-only accounts, with the note (FR-042);
@@ -1064,12 +1066,15 @@ provider-only account gets no Connect and a note.
   - offline → ST.8.
 
   Test: `test/features/profile/presentation/bloc/connected_accounts_cubit_test.dart`.
+  *Notes* (2026-12-10): `connected_accounts_cubit.dart`, `connected_accounts_state.dart` (+ `.freezed.dart`) and `connect_password_input.dart` (a formz input local to profile, so no cross-feature presentation import). Steps `idle`, `signingIn`, `password`, `connecting`; notices `offline` (ST.8), `linkedElsewhere` (ST.7), `failed`; sheet errors `wrongPassword`, `offline`, `failed`. The provider's token lives only in the cubit's private `_grant` (never in state, storage or the printed state); the printed state has no email or password. The rows come from `GetSignInMethodsUseCase`; Apple is offered on iPhone only (`available`); a provider's email shows only while this screen lives (`emails`); a provider-only account gets no Email row, no Connect and the note (FR-042). Five wrong passwords start a 30 s wait read from Change password's counter, with the `Ticker` countdown. An `alreadyLinked` reply is Connected without an error (FR-043). A 401 ends quietly (spec 003's expiry flow owns it). Registered as a factory in `app/di/profile_dependencies.dart` (`profile_dependencies_test.dart`). Tests: `connected_accounts_cubit_test.dart` (28), helper `test/features/profile/connected_accounts_test_setup.dart` (`FakeConnectedAccounts`, `registerFakeConnectedAccounts`). Decisions P12-2, P12-6, P12-7, P12-8.
 
-- [ ] T068 [US9] `features/profile/presentation/pages/connected_accounts_page.dart` (ST.4–ST.8),
+- [X] T068 [US9] `features/profile/presentation/pages/connected_accounts_page.dart` (ST.4–ST.8),
   with the password sheet `connect_password_sheet.dart` and the ST.6 toast. Route
   `connectedAccountsPath`. Profile chips update when the page returns.
   Tests: `test/features/profile/presentation/pages/connected_accounts_page_test.dart` (PTS, each
   frame, Android without Apple). Goldens ST.4–ST.8.
+  *Notes* (2026-12-10): `connected_accounts_page.dart` with `connected_account_row.dart`, `connected_account_tile.dart`, `connected_label.dart`, `connected_accounts_note.dart`, `connected_accounts_banner.dart` and `connect_password_sheet.dart` (ST.5; built outside the route's providers, so it takes the cubit with `BlocProvider.value`; non-dismissible and `PopScope(canPop: !busy)` while the request runs; Cancel or the system back signs out of the provider). The ST.6 toast is `showAppSnackbar`. Core addition: `AppProviderButton.compact` (the row's small pill, 48 tall to tap; `app_provider_button_test.dart`). Route `connectedAccountsPath` is built by `_connectedAccounts` in `app/router/profile_routes.dart` (cubit through get_it plus `load()`, `ConnectivityCubit`, the student from `AuthBloc`); the Profile row and Profile details open it, and `profile_tab_page.dart` reloads `ProfileCubit` when the page returns, so the chips update (ProfileCubit reads once, P6-1). Tests: `connected_accounts_page_test.dart` (38; PTS, every frame, Android without Apple, provider-only, long email, the sheet, the keyboard, the wait), `tab_root_page_test.dart` (a Connect then back shows the new chip) and `profile_routes_test.dart`; privacy cases in `test/features/profile/connected_accounts_privacy_test.dart` (the real stack: body, bearer, states and log hold no token, password, email or message, for a connection, a wrong password, a 500 and a lost connection). Goldens: `test/goldens/profile/settings_connected_golden_test.dart` (ST.4 to ST.8; 20 PNGs). No new strings. Decisions P12-9 to P12-12. Device check: see quickstart Phase 12 checkpoint.
+  *Fix after the device check* (2026-12-10, lead): a reply that came after a busy frame left the sheet open (its `maybePop` was refused by its own `PopScope`); `_onState` now closes it with `Navigator.pop` when it is the top route. Tests: `connected_accounts_page_test.dart`, "a slow reply still closes the sheet" (ST.6 and ST.7, en and ar). Decision P12-13.
 
 **Checkpoint**: a password account can add Google (fakes; QS8 after T011).
 

@@ -213,3 +213,21 @@ As a guest (ST.2's Reach us rows); nothing was called, written or sent.
 | Contact us | Pass: "Or reach us directly" shows WhatsApp, Call and Email (stacked); WhatsApp opens the ST.9 sheet |
 
 No Flutter errors or overflows. Android 7–10's `wa.me` browser fallback (P11-2) isn't checked (no such emulator); the signed-in Profile uses the same actions (tests), recheck at T089.
+
+### Phase 12 checkpoint (Android emulator API 37, dev flavor, 2026-12-10)
+
+With throwaway #33 (a password account created in the app for this check, kept on dev) and the
+emulator's Google account, which belongs to another ApplyUni account already (Maro's choice:
+"linked elsewhere" with #33; one Google sign-in, 16 of 16).
+
+| # | Result |
+| --- | --- |
+| Create #33 | Pass with a known gap: `Auth/create` took over 30 s, so the app showed its timeout, but the account was created (the sign-in that followed worked), as with #32 |
+| ST.4 | Pass: Email and password Connected with the account's email; Google with "Sign in with your Google account" and Connect; no Apple row on Android; the note under the rows |
+| ST.5 | Pass: Connect opens Google's account picker, then the password sheet ("Connect Google", the line, the field, Connect, Cancel) |
+| QS8 / ST.7 | Mapping pass, sheet fail (fixed in code, device recheck pending): `social-link` **with the session's bearer** answered **400** in 1.4 s, and the app read it as "linked to another user": ST.7's bar shows ("This Google account is already used by another ApplyUni account…") and Google keeps Connect. So the real reply's message has "already linked" and "another", the words the PROVISIONAL mapping reads. Its exact wording isn't recorded: the app's log hides bodies, and seeing it would take another Google sign-in |
+| Bug found | **Fixed in code, not on the device yet:** the sheet stayed open after the reply, with Connect doing nothing, until the system back. The reply arrived after a busy frame, so the sheet's `maybePop` was refused by its own `PopScope(canPop: !busy)`; the tests' fakes answered within one frame. The sheet now closes with `pop` when it is the top route; regression tests "ST.6/ST.7: a slow reply still closes the sheet" (en, ar) fail without the fix. Not rechecked on the device (it needs a 17th Google sign-in): T089 |
+
+Maro (2026-12-10): leave the rest to T089, with one budget raise then: the device recheck of the
+fix, ST.6 (a connection) and its toast with a Google account that has no ApplyUni account, and the
+exact "linked to another user" body (a new password throwaway; #33's credentials are shredded). No Flutter errors or overflows; the app's data was cleared after the check.
