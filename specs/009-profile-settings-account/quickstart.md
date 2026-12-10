@@ -149,3 +149,18 @@ Setup (Maro's choice): the Phase 3 account A2 was deleted by script with a fresh
 
 The account (Google only, the emulator's Gmail) is kept on dev for Phases 5–7; QS14 deletes it.
 Budget: Google sign-ins 14/16, deletions 5/5, provider creations: 1 in the app.
+
+### Phase 7 checkpoint (Android emulator, dev flavor, 2026-12-10)
+
+Maro's choice: QS13 only (the Google account stays for Phases 5, 6 and 12's checks); the
+wrong-account reply is not captured (decision P7-2, release blocker).
+
+| # | Result |
+| --- | --- |
+| Setup | Password throwaway #32 created in the app (onboarding → Create account). The app's `Auth/create` timed out after 30 s, but the server had created the account (a script sign-in answered 200); the app then signed in through Sign in |
+| AD.1 → AD.2 → AD.3 | Pass: Profile → Delete account → the list of what goes → Continue → the confirm sheet → "Confirm it's you" with the email shown and a password field |
+| QS13 wrong password | Pass: `remove-account` 400 → AD.4 "That password isn't right. Try again." Nothing changed |
+| QS13 right password | Pass: `remove-account` 200 → Welcome (onboarding page 1). No `Auth/logout` was sent; the log held no token and no email. A script sign-in with #32 afterwards → 400 "Invalid Email or Password" |
+| AD.8 toast | Not seen: the screen dump came about 7 s after the reply, when the toast had gone. The flow test covers it; recheck by eye at T089 |
+
+Budget: deletions 6 (5 + #32), Google sign-ins unchanged (14/16).

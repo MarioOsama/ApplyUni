@@ -837,13 +837,14 @@ AD.6 → Welcome + AD.8. Failures change nothing (AD.7); offline is AD.9.
 
 **Independent test**: QS13, QS14 (QS16 for Apple on iOS later).
 
-- [ ] T051 [US4] `features/auth/domain/entities/delete_account.dart`: the sealed
+- [X] T051 [US4] `features/auth/domain/entities/delete_account.dart`: the sealed
   `DeleteAccountProof` (`password(String)`, `provider(SocialProvider, idToken, appleCode?)`,
   `passwordAndApple(String password, appleCode)`) and `DeleteAccountOutcome` (`deleted`,
   `wrongPassword`, `wrongAccount` — PROVISIONAL R10 until G9).
   Test: `test/features/auth/domain/entities/delete_account_test.dart` (`toString` hides the values).
+  *Notes* (2026-12-10): `delete_account.dart` holds the proofs and the outcome as written, and every `toString` hides the password, the token and the code. The result type the use case returns (`DeleteAccountResult`: done, wrongPassword, wrongAccount, cancelled, providerFailed(reason)) is in `delete_account_result.dart`. Device check: see quickstart Phase 7 checkpoint.
 
-- [ ] T052 [US4] `AuthRepositoryImpl.deleteAccount(proof)` (R10). Send `remove-account` with the
+- [X] T052 [US4] `AuthRepositoryImpl.deleteAccount(proof)` (R10). Send `remove-account` with the
   bearer token (`{password}` or `{idToken}`). On 200, run these steps in this order:
   1. read the push address;
   2. `clearEverything`;
@@ -853,6 +854,7 @@ AD.6 → Welcome + AD.8. Failures change nothing (AD.7); offline is AD.9.
      doesn't undo the deletion);
   6. `SocialAuthService.signOut()`;
   7. `KnownSignInMethodsRepository.forgetAll` for the account.
+  *Notes* (2026-12-10): `auth_repository_delete.dart` is a `part` of `auth_repository_impl.dart` (an extension, to keep the impl under 300 lines). Order after the 200: `clearEverything`, `UserDataCleaner.signedOut()`, `revokeApple` (only with a code), `SocialAuthService.signOut()`, `forgetAll(userId)`; each step's failure is logged by type only and never undoes the deletion. Step 1 (read the push address) is dropped: `signedOut()` already does the release (decision P7-1). No `Auth/logout` (tested). A 401 sends nothing here: the interceptor signals the expiry when the request carried the stored token. **PROVISIONAL (spec 009 R10, wrong-account reply):** the reply to a token from another account is uncaptured (Maro skipped the capture on 2026-12-10), so `_wrongAccountOfTokenProof` reads any 400 to a token proof as `wrongAccount`; the fixture `remove_account_wrong_account_400.json` is invented and marked PROVISIONAL in `test/fixtures/api/account/README.md`. **Release blocker until the real reply is captured** (decision P7-2). Device check: see quickstart Phase 7 checkpoint.
 
   Failure mapping:
   - 400 "Incorrect password." → `wrongPassword`;
@@ -867,14 +869,15 @@ AD.6 → Welcome + AD.8. Failures change nothing (AD.7); offline is AD.9.
   - failure → nothing touched;
   - Apple revoke failure → still deleted.
 
-- [ ] T053 [US4] `delete_account_usecase.dart`. For a provider proof it first calls
+- [X] T053 [US4] `delete_account_usecase.dart`. For a provider proof it first calls
   `SocialAuthService.signIn(provider)`, so the token is fresh (< 5 min, FR-026). For AD.5b it calls
   `signIn(apple)` **after** the password was entered and **before** the request (R7 order). A
   cancelled sheet → `cancelled` with nothing sent. A wrong account → `signOut()` (US4 5a). On
   success, `AuthBloc` gets `accountDeleted` (an event added by the page).
   Test: `test/features/auth/domain/usecases/delete_account_usecase_test.dart`.
+  *Notes* (2026-12-10): `DeleteAccountUseCase(repository, preferences, service, {now})` with `DeleteAccountParams` (`password`, `provider`, `passwordAndApple`). After a deletion it clears 004's change-password count; a wrong password records one failure on that counter (never sign-in's). After a result that is not a deletion, and after a failure, it signs out of the provider session it opened (after a deletion the repository does). `AuthEvent.accountDeleted` is added in `auth_bloc.dart` (state `Unauthenticated(accountDeleted)`, no clear and no logout, ignored unless signed in); the page sends it. Device check: see quickstart Phase 7 checkpoint.
 
-- [ ] T054 [US4] `features/auth/presentation/bloc/delete_account_cubit.dart` (+ state):
+- [X] T054 [US4] `features/auth/presentation/bloc/delete_account_cubit.dart` (+ state):
   - mode from `hasPassword` + the known methods: password / password+Apple / provider-only
     (which provider);
   - `RequiredPasswordInput`;
@@ -883,11 +886,12 @@ AD.6 → Welcome + AD.8. Failures change nothing (AD.7); offline is AD.9.
   - one request in flight (FR-028);
   - offline → disabled (AD.9);
   - failure → AD.7 with retry.
+  *Notes* (2026-12-10): `delete_account_cubit.dart` and `delete_account_state.dart` (freezed). Modes `password`, `passwordAndApple` (the phone knows Apple is linked and offers Apple) and `provider` (Apple first when known, then Google; Google when the phone knows nothing). The wait (5 failures, 30 s) is read from `GetChangePasswordAttemptsUseCase` after load and after each wrong password, and counted down from the clock on every tick. One request at a time (`_submitting`), offline sends nothing, a 401 shows nothing (the expiry flow leaves). Decisions P7-3, P7-4, P7-9. Device check: see quickstart Phase 7 checkpoint.
 
   Test: `test/features/auth/presentation/bloc/delete_account_cubit_test.dart` (every mode and
   outcome; the counter is shared with change password and not with sign-in).
 
-- [ ] T055 [US4] Pages `features/auth/presentation/pages/delete_account_page.dart` (AD.1 with
+- [X] T055 [US4] Pages `features/auth/presentation/pages/delete_account_page.dart` (AD.1 with
   "Keep my account", AD.2 via `showAppConfirmSheet`) and `confirm_identity_page.dart`
   (AD.3/AD.4/AD.5/AD.5b/AD.6/AD.7/AD.9; AD.6 locks the whole screen and back), on
   `deleteAccountPath` / `deleteAccountConfirmPath` (account-only, in `profile_routes.dart`). Wire
@@ -897,9 +901,11 @@ AD.6 → Welcome + AD.8. Failures change nothing (AD.7); offline is AD.9.
   `confirm_identity_page_test.dart` (PTS, each frame) and an end-to-end
   `test/app/router/delete_account_flow_test.dart` (fake HTTP: password → Welcome with AD.8,
   language and onboarding-seen kept).
+  *Notes* (2026-12-10): `delete_account_page.dart` (AD.1, AD.2 through `showAppConfirmSheet`) and `confirm_identity_page.dart`, with widgets in `features/auth/presentation/widgets/` (`delete_account_header`, `delete_account_list`, `delete_account_actions`, `delete_account_offline_banner`, `confirm_identity_password_body`, `confirm_identity_provider_body`). The routes are real in `profile_routes.dart`; the Delete account row was already wired. Shared components: `AppButton.destructive` and a `busyLabel` on every `AppButton` constructor; `AppConfirmSheet` takes a null icon and `destructive`; icon `user-x`; size tokens `heroBubble`, `listItemBubble` and icon size `heroBubble`. Tests: `delete_account_page_test.dart` covers both pages (so there is no separate `confirm_identity_page_test.dart`), `delete_account_flow_test.dart` runs the real router and session over a mocked use case (not fake HTTP): it checks Welcome with AD.8 once and that an onboarding-seen student lands on Welcome, not onboarding; keeping the language and the onboarding flag is the cleaner's job and is covered by its own tests. `profile_routes_test.dart` now asserts the real pages. No new strings. Decisions P7-5 to P7-8, P7-10. Device check: see quickstart Phase 7 checkpoint.
 
-- [ ] T056 [US4] Add US4's privacy cases (the remove-account body hidden in both variants) and
+- [X] T056 [US4] Add US4's privacy cases (the remove-account body hidden in both variants) and
   goldens `test/goldens/account_deletion/` for AD.1–AD.9 and AD.5b.
+  *Notes* (2026-12-10): privacy cases are in `social_privacy_test.dart` ("US4, Delete account on the real stack": the three proofs through a deletion, a refusal and a failure with the real logger, and the params, cubit and state printing). The request body is hidden by the logging interceptor, which that file's existing remove-account tests already cover for both bodies. Goldens: 52 PNGs in `test/goldens/account_deletion/goldens/` (AD.1, AD.2, AD.3, AD.4 wrong and empty and with the wait, AD.5 and its wrong-account state, AD.5b, AD.6, AD.7, AD.9 on both pages; EN and AR; 402×874 @1.0 and 360×640 @1.3). AD.8 is Welcome's toast (spec 003's page), covered by the flow test. Device check: see quickstart Phase 7 checkpoint.
 
 **Checkpoint**: deletion works with a password (fakes, then QS13), with a provider (fakes; QS14
 after T011), and with Apple against the fake.

@@ -68,3 +68,20 @@ followed literally. Each is in the code and tested; Maro confirms or asks for a 
 | P6-12 | `AppListCard` accepts `DocumentsEntryRow` as a row (`inCard: true`), so My documents is the first row of Account while keeping its own summary loading and its standalone card elsewhere | 007's row keeps working unchanged; PR.1 puts it in the Account card |
 | P6-13 | The language row opens the existing picker (moved to `language_picker.dart` and shared with the guest page) | T057 owns the settings language flow; no duplicate picker |
 | P6-14 | Seven Lucide icons were added to the tokens (`folder-open`, `message-square-text`, `phone`, `external-link`, `shield-check`, `scroll-text`, `star`) | the frames draw them; no new package |
+
+## Phase 7
+
+| # | Decision | Why |
+| --- | --- | --- |
+| P7-1 | The plan's step "read the push address" before the cleanup is dropped; `UserDataCleaner.signedOut()` already releases the address | one place does it; reading it twice would have duplicated 008's work |
+| P7-2 | **Release blocker:** the reply to `remove-account` with a token of another account is uncaptured (Maro skipped the capture, 2026-12-10). Any 400 to a token proof is read as "wrong account" in one named function (`_wrongAccountOfTokenProof`, `PROVISIONAL (spec 009 R10)`), with an invented fixture marked PROVISIONAL | a guessed mapping must not ship: capture the real reply, then check the mapping and its test |
+| P7-3 | The deletion shares 004's change-password counter (5 failures, then 30 s), not sign-in's; a deletion clears it | the plan says so; a student cannot dodge the wait by switching screens |
+| P7-4 | AD.5b's "Your password is right" shows before the password is checked, because the server checks it only at the request; a wrong password then goes back to the password step with AD.4 | the server has no check-only call; nothing is deleted before the final tap |
+| P7-5 | Added `AppButton.destructive` (solid Raspberry Deep, white label) and a `busyLabel` on every `AppButton` constructor ("Deleting…" in AD.6) | the frames draw a solid destructive button and a spinner with a label; no existing variant matched |
+| P7-6 | AD.2 uses `showAppConfirmSheet` with `destructive: true` and no icon (a null `icon` leaves the bubble out) | the frame draws no bubble, a solid confirm and a text Cancel |
+| P7-7 | AD.5's note "Google accounts see…" from the frame is not drawn | it is a design annotation, not copy for the student |
+| P7-8 | Headings use `titleL`; new tokens: `AppSizes.heroBubble` (64), `AppSizes.listItemBubble` (36), `AppIconSizes.heroBubble` (28); new icon `user-x` | the frames draw them; no hardcoded sizes |
+| P7-9 | A provider-only account asks for Apple when the phone knows it, then Google, and Google when it knows nothing; a password account known to be linked to Apple goes through AD.5b only where the phone offers Apple (otherwise the password alone deletes) | only Apple's sign-in gives the code that withdraws its authorization; Android cannot ask for Apple |
+| P7-10 | Cancel goes to Profile and back pops to AD.1. A provider sheet that fails for network or another reason shows AD.7's banner; "another account exists" shows the wrong-account message. A 429 is a generic failure; a 401 shows nothing (003's expiry leaves the screen) | the frames give no more states; each case changes nothing |
+| P7-11 | No new strings | every text existed in the ARB files |
+| P7-12 | The flow test uses the real router and session over a mocked use case, not fake HTTP; the repository's fake-HTTP tests cover the request and the cleanup order | the two halves are each tested at the layer that owns them |
