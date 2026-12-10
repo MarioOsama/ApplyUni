@@ -78,6 +78,7 @@ import '../../features/auth/auth_bloc_setup.dart';
 import '../../features/auth/auth_samples.dart';
 import '../../features/auth/sign_in_test_setup.dart';
 import '../../helpers/fake_explore.dart';
+import '../../helpers/fake_settings.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/no_applications.dart';
 import '../../helpers/pump_app.dart';
@@ -160,6 +161,7 @@ void main() {
     );
     sl.registerFactory<ConnectivityCubit>(() => connectivityCubit);
     registerFakeExplore();
+    registerFakeSettings(sl);
     registerFakeSignIn(sl);
     // MA.1, over an empty list that never asks the server.
     registerNoApplications();

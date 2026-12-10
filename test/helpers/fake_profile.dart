@@ -12,6 +12,7 @@ import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../features/auth/auth_samples.dart';
+import 'fake_settings.dart';
 
 class _MockGetStudent extends Mock implements GetSignedInStudentUseCase {}
 
@@ -55,6 +56,8 @@ void registerFakeProfile({
   Stream<ConnectivityStatus> Function()? connectivity,
 }) {
   final l = locator ?? sl;
+  // The Profile tab also builds its settings rows' cubit (spec 009 US10).
+  registerFakeSettings(l);
   if (l.isRegistered<ProfileCubit>()) return;
   l.registerFactory<ProfileCubit>(
     () => fakeProfileCubit(

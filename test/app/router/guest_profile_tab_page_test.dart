@@ -1,6 +1,9 @@
+import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/guest_profile_tab_page.dart';
+import 'package:apply_uni_app/core/config/app_contacts.dart';
+import 'package:apply_uni_app/core/config/app_links.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
@@ -22,9 +25,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 import '../../features/auth/auth_bloc_setup.dart';
 import '../../features/auth/presentation/pages/auth_page_harness.dart';
+import '../../helpers/fake_settings.dart';
 import '../../helpers/mocks.dart';
 
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
@@ -39,7 +44,14 @@ void main() {
   late MockSetLanguageUseCase setLanguage;
   late AuthBloc authBloc;
 
+  late FakeSettings settings;
+
   setUpAll(() => registerFallbackValue(AppLanguage.en));
+
+  setUp(() {
+    settings = registerFakeSettings(sl);
+    addTearDown(sl.reset);
+  });
 
   /// ST.2 at `/profile`, with Sign in and Create account stand-ins, in an
   /// app whose locale follows a real [LocaleCubit] starting in [language],
@@ -300,6 +312,85 @@ void main() {
     verifyNever(() => setLanguage(any()));
     expect(localeCubit.state.language, AppLanguage.en);
     expect(find.text(_en.guestPromptTitle), findsOneWidget);
+  });
+
+  group('Legal and About (spec 009 US10, US11)', () {
+    Future<void> reveal(WidgetTester tester, String label) async {
+      final row = find.text(isolate(label));
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Privacy policy and Terms open in the in-app browser', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+
+      await reveal(tester, _en.settingsPrivacyPolicy);
+      await tester.tap(find.text(isolate(_en.settingsPrivacyPolicy)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(isolate(_en.settingsTermsOfUse)));
+      await tester.pumpAndSettle();
+
+      expect(settings.platform.launches.map((l) => l.$1), [
+        AppLinks.privacyPolicy.toString(),
+        AppLinks.terms.toString(),
+      ]);
+      expect(
+        settings.platform.launches.every(
+          (l) => l.$2.mode == PreferredLaunchMode.inAppBrowserView,
+        ),
+        isTrue,
+      );
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('a page that cannot open shows the toast, and the guest '
+        'stays on Profile', (tester) async {
+      settings.platform.result = false;
+      await pumpPage(tester);
+
+      await reveal(tester, _en.settingsTermsOfUse);
+      await tester.tap(find.text(isolate(_en.settingsTermsOfUse)));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_en.linkOpenFailed), findsOneWidget);
+      expect(top(), AppTab.profile.path);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('the version shows, Rate is hidden while there is no store '
+        'id, and a guest never reads the notification permission', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+      await reveal(tester, _en.settingsVersion);
+
+      expect(find.text(ltr('1.0.0 (12)')), findsOneWidget);
+      expect(find.text(isolate(_en.settingsRateApp)), findsNothing);
+      verifyNever(() => settings.permission(any()));
+    });
+
+    testWidgets('Rate shows once the Play package is set, and opens it '
+        'outside the app', (tester) async {
+      await sl.unregister<AppContacts>();
+      sl.registerLazySingleton<AppContacts>(
+        () => const AppContacts(playPackage: 'com.example.applyuni'),
+      );
+      await pumpPage(tester);
+      await reveal(tester, _en.settingsRateApp);
+
+      await tester.tap(find.text(isolate(_en.settingsRateApp)));
+      await tester.pumpAndSettle();
+
+      final (url, options) = settings.platform.launches.single;
+      expect(
+        url,
+        'https://play.google.com/store/apps/details?id=com.example.applyuni',
+      );
+      expect(options.mode, PreferredLaunchMode.externalApplication);
+    });
   });
 
   testWidgets('Sign in and Create an account are pushed with Profile to '

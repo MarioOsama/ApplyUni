@@ -34,6 +34,11 @@ import 'package:apply_uni_app/features/auth/presentation/bloc/change_password_cu
 import 'package:apply_uni_app/features/auth/presentation/bloc/delete_account_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/social_sign_in_cubit.dart';
+import 'package:apply_uni_app/features/notifications/domain/usecases/get_notification_permission_usecase.dart';
+import 'package:apply_uni_app/features/settings/domain/repositories/app_version_reader.dart';
+import 'package:apply_uni_app/features/settings/domain/repositories/link_launcher.dart';
+import 'package:apply_uni_app/features/settings/domain/usecases/get_app_version_usecase.dart';
+import 'package:apply_uni_app/features/settings/domain/usecases/open_notification_settings_usecase.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -192,3 +197,20 @@ class MockConnectProviderUseCase extends Mock
 /// out of a provider when they are left.
 class MockDiscardSocialSignInUseCase extends Mock
     implements DiscardSocialSignInUseCase {}
+
+/// Mock of [GetNotificationPermissionUseCase] for the Notifications row.
+class MockGetNotificationPermissionUseCase extends Mock
+    implements GetNotificationPermissionUseCase {}
+
+/// Mock of [OpenNotificationSettingsUseCase] for the Notifications row.
+class MockOpenNotificationSettingsUseCase extends Mock
+    implements OpenNotificationSettingsUseCase {}
+
+/// Mock of [GetAppVersionUseCase] for About's Version row.
+class MockGetAppVersionUseCase extends Mock implements GetAppVersionUseCase {}
+
+/// Mock of [AppVersionReader].
+class MockAppVersionReader extends Mock implements AppVersionReader {}
+
+/// Mock of [LinkLauncher].
+class MockLinkLauncher extends Mock implements LinkLauncher {}

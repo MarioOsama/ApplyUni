@@ -31,8 +31,11 @@ FakeUrlLauncher registerFakeReachUs(
   Future<CountryCatalog> Function()? loadCountries,
 }) {
   final platform = installFakeUrlLauncher();
+  // A test that also registered the settings rows' fakes has the contacts.
+  if (!sl.isRegistered<AppContacts>()) {
+    sl.registerLazySingleton<AppContacts>(() => AppContacts.standard);
+  }
   sl
-    ..registerLazySingleton<AppContacts>(() => AppContacts.standard)
     ..registerLazySingleton<OpenContactPointUseCase>(
       () => OpenContactPointUseCase(
         UrlContactLauncher(logger: MockAppLogger()),

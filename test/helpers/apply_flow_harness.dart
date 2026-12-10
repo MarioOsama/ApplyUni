@@ -47,6 +47,7 @@ import '../features/auth/auth_samples.dart';
 import '../features/auth/sign_in_test_setup.dart';
 import '../features/auth/sign_up_test_setup.dart';
 import 'fake_explore.dart';
+import 'fake_settings.dart';
 import 'mocks.dart';
 import 'pump_app.dart';
 
@@ -142,6 +143,8 @@ final class ApplyFlowHarness {
       () => checkDuplicates(any()),
     ).thenAnswer((_) async => DuplicateCheck.unchecked);
 
+    // The Profile tab's settings rows (spec 009 US10).
+    registerFakeSettings(sl);
     final watch = WatchSelectionUseCase(repository);
     sl
       ..registerFactory<ConnectivityCubit>(() => connectivityCubit)

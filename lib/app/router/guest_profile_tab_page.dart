@@ -4,9 +4,11 @@ import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/language_picker.dart';
 import 'package:apply_uni_app/app/router/reach_us_actions.dart';
-import 'package:apply_uni_app/core/l10n/app_language.dart';
+import 'package:apply_uni_app/app/router/settings_cubit_factory.dart';
+import 'package:apply_uni_app/app/router/settings_links.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:apply_uni_app/features/settings/presentation/bloc/settings_cubit.dart';
+import 'package:apply_uni_app/features/settings/presentation/bloc/settings_state.dart';
 import 'package:apply_uni_app/features/settings/presentation/pages/guest_settings_page.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -18,9 +20,8 @@ import 'package:go_router/go_router.dart';
 /// Sign in and Create an account are pushed with the Profile tab as the
 /// location to come back to (FR-058), as the other guest tabs do. The
 /// [SettingsCubit] follows the app's `LocaleCubit` and applies the language
-/// pick, so the student stays a guest. Rows whose stories come later (the
-/// legal pages, Rate and the version) are laid out and do nothing yet, as in
-/// `ProfileTabPage`.
+/// pick, so the student stays a guest. A guest has no Notifications row, so
+/// the cubit never reads the phone's permission.
 class GuestProfileTabPage extends StatelessWidget {
   /// Creates the tab.
   const GuestProfileTabPage({super.key});
@@ -28,35 +29,40 @@ class GuestProfileTabPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider<SettingsCubit>(
-      create: (context) =>
-          SettingsCubit(localeCubit: context.read<LocaleCubit>()),
+      create: (context) => createSettingsCubit(
+        context.read<LocaleCubit>(),
+        withNotifications: false,
+      ),
       child: Builder(builder: _page),
     );
   }
 
   Widget _page(BuildContext context) {
-    final language = context.select<SettingsCubit, AppLanguage>(
-      (cubit) => cubit.state.language,
+    final settings = context.select<SettingsCubit, SettingsState>(
+      (cubit) => cubit.state,
     );
+    final ratePage = context.read<SettingsCubit>().ratePage;
     void openToReturn(String path) => unawaited(
       context.push<void>(AppRoutes.withFrom(path, AppTab.profile.path)),
     );
     return GuestSettingsPage(
       onSignIn: () => openToReturn(AppRoutes.signInPath),
       onCreateAccount: () => openToReturn(AppRoutes.signUpPath),
-      language: appLanguageName(context, language),
+      language: appLanguageName(context, settings.language),
       onLanguage: () => unawaited(pickAppLanguage(context)),
       onContact: () => unawaited(context.push<void>(AppRoutes.contactPath)),
       onWhatsApp: () => unawaited(ReachUs.whatsApp(context)),
       onCall: () => unawaited(ReachUs.call(context)),
       onEmail: () => unawaited(ReachUs.email(context)),
-      // TODO(T070): the in-app browser.
-      onPrivacyPolicy: () {},
-      onTermsOfUse: () {},
-      // TODO(T071): the store page and the app version.
-      showRate: false,
-      onRate: () {},
-      version: null,
+      onPrivacyPolicy: () => unawaited(SettingsLinks.privacyPolicy(context)),
+      onTermsOfUse: () => unawaited(SettingsLinks.terms(context)),
+      showRate: ratePage != null,
+      onRate: () {
+        if (ratePage != null) {
+          unawaited(SettingsLinks.rate(context, ratePage));
+        }
+      },
+      version: settings.version,
     );
   }
 }

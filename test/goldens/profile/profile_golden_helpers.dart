@@ -173,8 +173,10 @@ Future<void> pumpProfileGolden(
         BlocProvider<LocaleCubit>.value(value: localeCubit),
         BlocProvider<DocumentsSummaryCubit>.value(value: documents),
         BlocProvider<SettingsCubit>(
-          create: (context) =>
-              SettingsCubit(localeCubit: context.read<LocaleCubit>()),
+          create: (context) => SettingsCubit(
+            localeCubit: context.read<LocaleCubit>(),
+            getAppVersion: MockGetAppVersionUseCase(),
+          ),
         ),
       ],
       child: Builder(

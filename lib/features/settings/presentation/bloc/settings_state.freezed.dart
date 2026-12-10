@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$SettingsState {
 
- AppLanguage get language;
+ AppLanguage get language; bool? get notificationsOn; String? get version;
 /// Create a copy of SettingsState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +25,16 @@ $SettingsStateCopyWith<SettingsState> get copyWith => _$SettingsStateCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SettingsState&&(identical(other.language, language) || other.language == language));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SettingsState&&(identical(other.language, language) || other.language == language)&&(identical(other.notificationsOn, notificationsOn) || other.notificationsOn == notificationsOn)&&(identical(other.version, version) || other.version == version));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,language);
+int get hashCode => Object.hash(runtimeType,language,notificationsOn,version);
 
 @override
 String toString() {
-  return 'SettingsState(language: $language)';
+  return 'SettingsState(language: $language, notificationsOn: $notificationsOn, version: $version)';
 }
 
 
@@ -45,7 +45,7 @@ abstract mixin class $SettingsStateCopyWith<$Res>  {
   factory $SettingsStateCopyWith(SettingsState value, $Res Function(SettingsState) _then) = _$SettingsStateCopyWithImpl;
 @useResult
 $Res call({
- AppLanguage language
+ AppLanguage language, bool? notificationsOn, String? version
 });
 
 
@@ -62,10 +62,12 @@ class _$SettingsStateCopyWithImpl<$Res>
 
 /// Create a copy of SettingsState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? language = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? language = null,Object? notificationsOn = freezed,Object? version = freezed,}) {
   return _then(_self.copyWith(
 language: null == language ? _self.language : language // ignore: cast_nullable_to_non_nullable
-as AppLanguage,
+as AppLanguage,notificationsOn: freezed == notificationsOn ? _self.notificationsOn : notificationsOn // ignore: cast_nullable_to_non_nullable
+as bool?,version: freezed == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -150,10 +152,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( AppLanguage language)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( AppLanguage language,  bool? notificationsOn,  String? version)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SettingsState() when $default != null:
-return $default(_that.language);case _:
+return $default(_that.language,_that.notificationsOn,_that.version);case _:
   return orElse();
 
 }
@@ -171,10 +173,10 @@ return $default(_that.language);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( AppLanguage language)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( AppLanguage language,  bool? notificationsOn,  String? version)  $default,) {final _that = this;
 switch (_that) {
 case _SettingsState():
-return $default(_that.language);case _:
+return $default(_that.language,_that.notificationsOn,_that.version);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -191,10 +193,10 @@ return $default(_that.language);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( AppLanguage language)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( AppLanguage language,  bool? notificationsOn,  String? version)?  $default,) {final _that = this;
 switch (_that) {
 case _SettingsState() when $default != null:
-return $default(_that.language);case _:
+return $default(_that.language,_that.notificationsOn,_that.version);case _:
   return null;
 
 }
@@ -206,10 +208,12 @@ return $default(_that.language);case _:
 
 
 class _SettingsState implements SettingsState {
-  const _SettingsState({required this.language});
+  const _SettingsState({required this.language, this.notificationsOn, this.version});
   
 
 @override final  AppLanguage language;
+@override final  bool? notificationsOn;
+@override final  String? version;
 
 /// Create a copy of SettingsState
 /// with the given fields replaced by the non-null parameter values.
@@ -221,16 +225,16 @@ _$SettingsStateCopyWith<_SettingsState> get copyWith => __$SettingsStateCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SettingsState&&(identical(other.language, language) || other.language == language));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SettingsState&&(identical(other.language, language) || other.language == language)&&(identical(other.notificationsOn, notificationsOn) || other.notificationsOn == notificationsOn)&&(identical(other.version, version) || other.version == version));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,language);
+int get hashCode => Object.hash(runtimeType,language,notificationsOn,version);
 
 @override
 String toString() {
-  return 'SettingsState(language: $language)';
+  return 'SettingsState(language: $language, notificationsOn: $notificationsOn, version: $version)';
 }
 
 
@@ -241,7 +245,7 @@ abstract mixin class _$SettingsStateCopyWith<$Res> implements $SettingsStateCopy
   factory _$SettingsStateCopyWith(_SettingsState value, $Res Function(_SettingsState) _then) = __$SettingsStateCopyWithImpl;
 @override @useResult
 $Res call({
- AppLanguage language
+ AppLanguage language, bool? notificationsOn, String? version
 });
 
 
@@ -258,10 +262,12 @@ class __$SettingsStateCopyWithImpl<$Res>
 
 /// Create a copy of SettingsState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? language = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? language = null,Object? notificationsOn = freezed,Object? version = freezed,}) {
   return _then(_SettingsState(
 language: null == language ? _self.language : language // ignore: cast_nullable_to_non_nullable
-as AppLanguage,
+as AppLanguage,notificationsOn: freezed == notificationsOn ? _self.notificationsOn : notificationsOn // ignore: cast_nullable_to_non_nullable
+as bool?,version: freezed == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

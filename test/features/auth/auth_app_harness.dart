@@ -30,6 +30,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_explore.dart';
+import '../../helpers/fake_settings.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/no_documents.dart';
 import '../../helpers/no_saved.dart';
@@ -83,6 +84,8 @@ Future<void> registerAuthApp(
   registerProfileDependencies(sl);
   // Explore is tested on its own; the flows only need it on screen.
   registerFakeExplore();
+  // The Profile tab's settings rows (spec 009 US10).
+  registerFakeSettings(sl);
   registerNoSaved();
   registerNoDocuments();
 

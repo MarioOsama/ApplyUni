@@ -14,6 +14,7 @@ import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/guest_tab_prompt.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
 import 'package:apply_uni_app/core/auth/social_auth_service.dart';
+import 'package:apply_uni_app/core/config/app_links.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/connectivity/get_connectivity_status_usecase.dart';
@@ -36,6 +37,7 @@ import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/programme_details_page.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/documents_entry_row.dart';
+import 'package:apply_uni_app/features/notifications/domain/entities/notification_permission.dart';
 import 'package:apply_uni_app/features/profile/presentation/bloc/profile_cubit.dart';
 import 'package:apply_uni_app/features/profile/presentation/pages/connected_accounts_page.dart';
 import 'package:apply_uni_app/features/profile/presentation/pages/profile_page.dart';
@@ -68,6 +70,7 @@ import '../../helpers/fake_explore.dart';
 import '../../helpers/fake_http_client_adapter.dart';
 import '../../helpers/fake_profile.dart';
 import '../../helpers/fake_reach_us.dart';
+import '../../helpers/fake_settings.dart';
 import '../../helpers/mocks.dart';
 
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
@@ -89,6 +92,7 @@ class _MockGetStudent extends Mock implements GetSignedInStudentUseCase {}
 void main() {
   late ApplyFlowHarness app;
   late AuthApiHarness api;
+  late FakeSettings settings;
 
   setUpAll(() => registerFallbackValue(const NoParams()));
 
@@ -149,6 +153,8 @@ void main() {
     registerDocumentsDependencies(sl);
     registerFakeProfile();
     registerFakeContact();
+    // The Profile tab's settings rows: notification status, version, links.
+    settings = registerFakeSettings(sl);
     // Sign-out clears the saved store too, as the real repository does.
     when(
       app.authRepository.signOut,
@@ -574,6 +580,92 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     });
 
+    /// Scrolls to [label]'s row, as a student would.
+    Future<void> reveal(WidgetTester tester, String label) async {
+      final row = find.text(isolate(label));
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+    }
+
+    /// The app goes to the background and comes back.
+    Future<void> leaveAndReturn(WidgetTester tester) async {
+      [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ].forEach(tester.binding.handleAppLifecycleStateChanged);
+      await tester.pumpAndSettle();
+    }
+
+    flowTest('Notifications shows On, and a tap opens the phone settings '
+        '(US10, FR-046)', (tester) async {
+      await openTab(tester, AppTab.profile);
+      await reveal(tester, _en.notificationsLabel);
+
+      expect(find.text(_en.settingsNotificationsOn), findsOneWidget);
+      expect(find.text(_en.settingsNotificationsOffHint), findsNothing);
+
+      await tester.tap(find.text(isolate(_en.notificationsLabel)));
+      await tester.pumpAndSettle();
+
+      verify(() => settings.openSettings(any())).called(1);
+    });
+
+    flowTest('Notifications shows Off with its hint when the phone refuses, '
+        'and On after the student allows it and comes back (US10, R13)', (
+      tester,
+    ) async {
+      when(() => settings.permission(any())).thenAnswer(
+        (_) async => const Right(NotificationPermission.deniedSettingsOnly),
+      );
+      await openTab(tester, AppTab.profile);
+      await reveal(tester, _en.notificationsLabel);
+      expect(find.text(_en.settingsNotificationsOff), findsOneWidget);
+      expect(find.text(_en.settingsNotificationsOffHint), findsOneWidget);
+
+      when(
+        () => settings.permission(any()),
+      ).thenAnswer((_) async => const Right(NotificationPermission.granted));
+      await leaveAndReturn(tester);
+
+      expect(find.text(_en.settingsNotificationsOn), findsOneWidget);
+      expect(find.text(_en.settingsNotificationsOffHint), findsNothing);
+    });
+
+    flowTest('Privacy policy and Terms open in the in-app browser; a page '
+        'that cannot open shows the toast (US10, FR-047)', (tester) async {
+      await openTab(tester, AppTab.profile);
+      await reveal(tester, _en.settingsPrivacyPolicy);
+
+      await tester.tap(find.text(isolate(_en.settingsPrivacyPolicy)));
+      await tester.pumpAndSettle();
+      expect(
+        settings.platform.launches.single.$1,
+        AppLinks.privacyPolicy.toString(),
+      );
+
+      settings.platform.result = false;
+      await tester.tap(find.text(isolate(_en.settingsTermsOfUse)));
+      await tester.pumpAndSettle();
+      expect(settings.platform.launches.last.$1, AppLinks.terms.toString());
+      expect(find.text(_en.linkOpenFailed), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    flowTest('About shows the version and no Rate while there is no store '
+        'id (US10, FR-049)', (tester) async {
+      await openTab(tester, AppTab.profile);
+      await reveal(tester, _en.settingsVersion);
+
+      expect(find.text(ltr('1.0.0 (12)')), findsOneWidget);
+      expect(find.text(isolate(_en.settingsRateApp)), findsNothing);
+      verify(() => settings.version(any())).called(1);
+    });
+
     flowTest('Reach us: WhatsApp and Call open their sheets, Email the mail '
         'app, and a refusal shows CT.8 (US8)', (tester) async {
       final platform = registerFakeReachUs(sl);
@@ -641,6 +733,26 @@ void main() {
       await tester.tap(find.text(isolate(_en.contactTitle)));
       await tester.pumpAndSettle();
       expect(app.location, AppRoutes.contactPath);
+    });
+
+    flowTest('ST.2: Privacy policy opens in the in-app browser, About shows '
+        'the version and no Rate, and the permission is never read (US10, '
+        'US11)', (tester) async {
+      await openTab(tester, AppTab.profile, initial: const AuthState.guest());
+      final privacy = find.text(isolate(_en.settingsPrivacyPolicy));
+      await tester.ensureVisible(privacy);
+      await tester.pumpAndSettle();
+
+      await tester.tap(privacy);
+      await tester.pumpAndSettle();
+
+      expect(
+        settings.platform.launches.single.$1,
+        AppLinks.privacyPolicy.toString(),
+      );
+      expect(find.text(ltr('1.0.0 (12)')), findsOneWidget);
+      expect(find.text(isolate(_en.settingsRateApp)), findsNothing);
+      verifyNever(() => settings.permission(any()));
     });
 
     flowTest('ST.2: WhatsApp opens its sheet and the pick opens the chat '

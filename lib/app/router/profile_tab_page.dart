@@ -4,10 +4,11 @@ import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/language_picker.dart';
 import 'package:apply_uni_app/app/router/reach_us_actions.dart';
+import 'package:apply_uni_app/app/router/settings_cubit_factory.dart';
+import 'package:apply_uni_app/app/router/settings_links.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
-import 'package:apply_uni_app/core/l10n/app_language.dart';
 import 'package:apply_uni_app/core/l10n/locale_cubit.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/sign_in_methods.dart';
@@ -17,6 +18,7 @@ import 'package:apply_uni_app/features/documents/presentation/widgets/documents_
 import 'package:apply_uni_app/features/profile/presentation/bloc/profile_cubit.dart';
 import 'package:apply_uni_app/features/profile/presentation/pages/profile_page.dart';
 import 'package:apply_uni_app/features/settings/presentation/bloc/settings_cubit.dart';
+import 'package:apply_uni_app/features/settings/presentation/bloc/settings_state.dart';
 import 'package:apply_uni_app/features/settings/presentation/widgets/about_section.dart';
 import 'package:apply_uni_app/features/settings/presentation/widgets/account_section.dart';
 import 'package:apply_uni_app/features/settings/presentation/widgets/legal_section.dart';
@@ -33,9 +35,7 @@ import 'package:go_router/go_router.dart';
 /// the features, CLAUDE.md §4).
 ///
 /// The cubit is made here, keyed by the student so a student who signs in
-/// after another one never sees the earlier details. Rows whose stories
-/// come later (the legal pages, Rate, the notification status and the
-/// version) are laid out and do nothing yet.
+/// after another one never sees the earlier details.
 class ProfileTabPage extends StatelessWidget {
   /// Creates the tab for [student], in the running [flavor].
   const ProfileTabPage({
@@ -67,10 +67,13 @@ class ProfileTabPage extends StatelessWidget {
           },
         ),
         // Follows the app's LocaleCubit and applies the language pick
-        // (T057); it has no use case yet, so it isn't registered in get_it.
+        // (T057), and reads the notification status and the version; it
+        // takes the app's cubit, so it isn't registered in get_it.
         BlocProvider<SettingsCubit>(
-          create: (context) =>
-              SettingsCubit(localeCubit: context.read<LocaleCubit>()),
+          create: (context) => createSettingsCubit(
+            context.read<LocaleCubit>(),
+            withNotifications: true,
+          ),
         ),
       ],
       child: ProfilePage(
@@ -88,9 +91,10 @@ class ProfileTabPage extends StatelessWidget {
     Student student,
     SignInMethods methods,
   ) {
-    final language = context.select<SettingsCubit, AppLanguage>(
-      (cubit) => cubit.state.language,
+    final settings = context.select<SettingsCubit, SettingsState>(
+      (cubit) => cubit.state,
     );
+    final ratePage = context.read<SettingsCubit>().ratePage;
     void open(String path) => unawaited(context.push<void>(path));
     return [
       AccountSection(
@@ -105,11 +109,14 @@ class ProfileTabPage extends StatelessWidget {
         onChangePassword: () => unawaited(_changePassword(context)),
       ),
       PreferencesSection(
-        language: appLanguageName(context, language),
+        language: appLanguageName(context, settings.language),
         onLanguage: () => unawaited(pickAppLanguage(context)),
-        // TODO(T069): the phone's notification permission and its settings.
-        notificationsOn: null,
-        onNotifications: () {},
+        notificationsOn: settings.notificationsOn,
+        onNotifications: () => unawaited(
+          context.read<SettingsCubit>().openNotificationSettings(),
+        ),
+        onResume: () =>
+            unawaited(context.read<SettingsCubit>().refreshNotifications()),
       ),
       ReachUsSection(
         onContact: () => open(AppRoutes.contactPath),
@@ -117,10 +124,19 @@ class ProfileTabPage extends StatelessWidget {
         onCall: () => unawaited(ReachUs.call(context)),
         onEmail: () => unawaited(ReachUs.email(context)),
       ),
-      // TODO(T070): the in-app browser.
-      LegalSection(onPrivacyPolicy: () {}, onTermsOfUse: () {}),
-      // TODO(T071): the store page and the app version.
-      AboutSection(showRate: false, onRate: () {}, version: null),
+      LegalSection(
+        onPrivacyPolicy: () => unawaited(SettingsLinks.privacyPolicy(context)),
+        onTermsOfUse: () => unawaited(SettingsLinks.terms(context)),
+      ),
+      AboutSection(
+        showRate: ratePage != null,
+        onRate: () {
+          if (ratePage != null) {
+            unawaited(SettingsLinks.rate(context, ratePage));
+          }
+        },
+        version: settings.version,
+      ),
       SessionActions(
         onSignOut: () =>
             context.read<AuthBloc>().add(const AuthEvent.signOutRequested()),
