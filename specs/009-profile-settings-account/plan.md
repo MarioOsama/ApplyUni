@@ -338,6 +338,30 @@ docs/design/{auth,settings,account-deletion,contact}/   # A.23, ST.9, ST.10, AD.
 - The Profile tab page composes settings sections from `features/settings` through the app layer
   (`tab_root_page.dart`), so the two features don't import each other's presentation.
 
+## As built (T081, 2026-12-10)
+
+The source tree above is the plan. Where the build differs, the reason is a row in
+`decisions-for-maro.md` (Phase 15, P15-*). In short:
+
+- **Router and DI**: `SettingsCubit` is built by hand in `app/router/settings_cubit_factory.dart`,
+  not registered in get_it, because it follows the global `LocaleCubit`; its use cases are in
+  `settings_dependencies.dart` (P8-5, P13-6). The tab pages are composed in
+  `app/router/profile_tab_page.dart` and `guest_profile_tab_page.dart` (P6-9, P9-3). Routes live in
+  `profile_routes.dart` and `social_flow_routes.dart`; the "coming soon" `RoutePlaceholderPage`
+  was removed when its last story landed (T075).
+- **Auth data**: `SessionWriter` (with `readCurrent()`, P12-6), `SignInPushAddress`,
+  `auth_repository_delete.dart` and `known_sign_in_methods_repository_impl.dart` are new files the
+  plan folded into `auth_repository_impl.dart`; `RecoveryEmailHandoff` carries the email to 004's
+  reset (P5-11).
+- **Contact**: the typed text survives a sign-in through `ContactDraftStore` (P10-4); the reach-us
+  use case answers with an outcome, not `Either` (P11-1).
+- **Notifications**: `NotificationTarget` (sealed) and `PushTapIntent` carry the status target
+  (P14-1); `NotificationsPage` takes `onOpenApplication` (P14-2).
+- **Core**: `AppButton.destructive`, `busyLabel` and `AppProviderButton.compact` were added
+  (P7-5, P12-9); `AppOptionCardSheet` (ST.3) replaced G.8 for the language (P8-1).
+- **Removed in T075**: the ARB keys `profileComingSoon`, `profileSignedInAs`, `settingsTitle`,
+  `contactCounter` and `contactSending`, and `RoutePlaceholderPage` (P15-1).
+
 ## Complexity Tracking
 
 | Exception | Why needed | Approved |
@@ -352,28 +376,46 @@ docs/design/{auth,settings,account-deletion,contact}/   # A.23, ST.9, ST.10, AD.
 | **`Redactor` masks `message`** | Brief: "Redactor covers … message". Side effect: server envelope messages are masked in debug logs too | Brief; side effect approved: Maro, 2026-12-08 ("Approve all open items") |
 | **008's notification item and push payload read `contentType` and `value`** (008 left them unread on purpose) | FR-059: a status notification opens its application | Spec (clarify); PROVISIONAL (R16) |
 | **Sign-out keeps 003's routing (Sign in), not the brief's "go to welcome"**; deletion → Welcome | Brief vs 003 | Maro, 2026-12-08: "Keep 003: Sign in" |
-| **Notifications row opens settings through 008's `AppSettingsOpener`**, not `url_launcher` | 008 already opens the per-app notification settings on both platforms (R13) | Lead's decision; approved: Maro, 2026-12-08 ("Approve all open items") |
+| **Notifications row opens settings through 008's `PushRepository.openSettings()`** (which wraps `AppSettingsOpener`; a settings use case sits between, P13-2), not `url_launcher` | 008 already opens the per-app notification settings on both platforms (R13) | Lead's decision; approved: Maro, 2026-12-08 ("Approve all open items") |
 | **Deletion sends no `Auth/logout`** | The account is gone; the push address is released by 008's cancel (R10) | Lead's decision; approved: Maro, 2026-12-08 ("Approve all open items") |
 | **Wrong-password waits share existing counters**: Link account and A.23 share sign-in's; Connect and deletion share change-password's | The clarify answer applies 003's wait to all four; keeping in-session checks apart follows 004 | Lead's decision; approved: Maro, 2026-12-08 ("Approve all open items") |
 | **Kotlin Gradle plugin 2.1.0 → 2.3.21**, with `jvmTarget` moved to `kotlin { compilerOptions }` (T002) | `firebase_auth`'s Android SDK (firebase-auth 25.0.0) is compiled with Kotlin 2.4 metadata; Kotlin 2.1 can't read it, so the dev APK didn't build | A consequence of the approved package; approved: Maro, 2026-12-08 (Phase 2 questions) |
+| **60 s receive timeout on `Auth/create`, `Auth/login`, `Auth/social-login` and `Auth/social-link`** (§5 default is 30 s) | Dev's create and login twice took over 30 s: the account was created but the app said "taking too long", and a retry is refused as already registered. §5 lets a named endpoint wait longer when approved (as 004 did for `forgot-password`, 90 s). Other endpoints keep 30 s | Maro, 2026-12-12 |
 | **Final status 🟡, not the brief's ✅** | Definition of done needs iOS, Apple and prod | Maro, 2026-12-08 |
 
 No other violations.
 
 ## PROVISIONAL items and release blockers
 
-| Item | Why | Handling |
-| --- | --- | --- |
-| **`social-login` replies** (signed in, registration needed, link needed: `SocialLoginResponseModel`) | Need a real Firebase ID token; Google isn't enabled on dev (R1) | G1, G3, G5 in implement's first task, after Maro's console step and his OK per write; **blocks release** |
-| **`create` with `idToken`** (success, phone used, already registered) | Same | G2, G4; **blocks release** |
-| **`social-link`** (success, wrong password, linked elsewhere, already linked, other email) | Same | G6–G8; **blocks release** |
-| **`remove-account {idToken}`** (success, wrong account) | Same | G9; **blocks release** |
-| **"Students only" refusal** | No staff Gmail | Backend guide text; backend to confirm (R23); **blocks release** |
-| **Everything Apple** (sign-in, hints, Hide My Email, withdrawal, AD.5b) | No Apple Developer setup or iPhone (R7, R24) | Built and unit-tested against the fake; iOS run before release; **blocks release** |
-| **FR-059 status notifications** (`contentType 3`, `value`) | No status notification seen; the push carries no payload yet (R16) | Backend to confirm (R23 #5); **blocks release** |
-| **Guest contact** | The server answers 401 to guests (R1 #4) | CT.9 fallback ships; the backend may open the endpoint (R23 #3); not a blocker |
-| **Prod**: Google enabled, Play signing fingerprints, prod configs; captures on prod | R24 | Maro; capture on prod with his approval; **blocks release** |
-| **iOS**: URL scheme, entitlement, all QS on iOS | No Mac on Linux | **Blocks release** (as 001–008) |
+Reconciled with `grep -rn PROVISIONAL lib test` on 2026-12-10 (T080). The G1-G9 replies were
+captured on dev on 2026-12-09 (T011, `test/fixtures/api/social/`), so those rows are no longer
+provisional. What is still PROVISIONAL is below.
 
-Every PROVISIONAL DTO and fixture carries `// PROVISIONAL: replace with real response` and is listed
-in the PR.
+| Item | Where in code | Why still open | Handling |
+| --- | --- | --- | --- |
+| **`social-link` with a session (Connect)**: the 200's body and the "already linked to this account" reply with a bearer (P12-1) | `social_auth_repository.dart`, `social_auth_repository_impl.dart` (R2) | The "linked to another user" 400 is captured (2026-12-10, T089, `social_link_linked_elsewhere_400.json`) and the 200 was seen on the device (ST.6), not saved; "already this account's" with a bearer is not seen | Tests pin the mapping; backend to confirm (backend-note.md item 2); **not a release blocker** (Maro, 2026-12-12) |
+| **"Students only" refusal** | `social_auth_repository_impl.dart` (R1) | No staff Gmail; the text comes from the backend guide | Backend to confirm (R23); **blocks release** |
+| **Everything Apple** (sign-in, hints, Hide My Email, authorization withdrawal, AD.5b) | `firebase_social_auth_service.dart`, `delete_account.dart` | No Apple Developer setup or iPhone (R7, R24) | Built and unit-tested against the fake; iOS run before release; **blocks release** |
+| **FR-059 status notifications** (`contentType` 3, `value` = application id) | `notification_target.dart`, `push_tap_intent.dart`, `push_message.dart`, `notification_model.dart`, `push_tap_router.dart` (R16) | Only a dev check with a gcloud-sent push (P14-7); the server's own status notification was not seen | Backend to confirm (backend-note.md, R23); **blocks release** |
+| **Google `serverClientId`** | `firebase_social_auth_service.dart` (R6) | Not passed on purpose; the plugin reads the flavor's config. Works on dev (Android); prod config not downloaded | Maro's prod console step (R24); confirm on prod; **blocks release** |
+| **iOS URL scheme of prod** | `ios/Flutter/*-prod.xcconfig`, `Release.xcconfig` (R6) | `GOOGLE_REVERSED_CLIENT_ID` holds a placeholder until the prod Google OAuth client exists (dev has the real one) | Replace with the real value from the prod plist; **blocks release** |
+| **Guest contact** | `ContactCubit` fallback | The server answers 401 to guests (R1 #4) | CT.9 fallback ships; not a blocker |
+| **Prod**: Google enabled, Play signing fingerprints, prod configs; captures on prod | none | R24 | Maro; capture on prod with his approval; **blocks release** |
+| **iOS**: URL scheme, entitlement, all QS on iOS | none | No Mac on Linux | **Blocks release** (as 001-008) |
+
+Closed on 2026-12-12: the `remove-account` wrong-account reply was captured (P7-2,
+`remove_account_wrong_account_400.json`), and Maro ruled that Connect's two unseen replies don't
+block release (P12-1; they stay PROVISIONAL in the code and in backend-note.md item 2).
+
+### Release blockers (PROVISIONAL), for the PR
+
+1. 009's own: "students only" refusal; Apple (all of it); FR-059's status notification contract;
+   prod Firebase/Google setup (`serverClientId`, prod URL scheme); iOS run.
+2. Carried from earlier specs (still PROVISIONAL in the code, not changed by 009):
+   - 008: notifications list reply and push payload shape (R2, R3, R4, R11), see
+     `specs/008-notifications/backend-note.md`;
+   - 007: applications and documents replies on prod (`Documents/*` captured on dev only);
+   - 006: Wishlist `null`-programme item (dropped by the repository) and `Application/mine` on prod;
+   - 003: the `api_response_parser` envelope guess (FR-015).
+
+Every PROVISIONAL DTO and fixture carries a `PROVISIONAL` comment and is listed in the PR.

@@ -4,9 +4,9 @@
 
 - Branch `009-profile-settings-account` (from `dev` after 008's merge, PR #9). Flutter 3.35.5 via
   FVM. `env/dev.json` points at the dev server.
-- **Dev Firebase (`abeer-applyuni-dev`) with Google enabled** (research R24, step 1, Maro), then
-  the new dev config files downloaded by Claude. Until then, Google sign-in fails with
-  "client_id cannot be empty", and only the token-free checks below can run.
+- **Dev Firebase (`abeer-applyuni-dev`) with Google enabled and "Link accounts that use the same
+  email"** (research R8, R24; done on 2026-12-09), and its config files in place. Prod's Google
+  setup is still Maro's step (R24), so the prod lines stay open.
 - **Throwaway dev students only**, each approved by Maro with its budget (research R0). This means:
   - a new Gmail account on the emulator, for the provider flows;
   - a password throwaway with the same email, for linking.
@@ -278,3 +278,63 @@ Seen on the way:
   `-d applyuni://app/dev` opens it.
 
 No Flutter errors. The app's data was cleared after the check.
+
+### Phase 15 checkpoint, T089 (Android emulator API 37, dev flavor, 2026-12-10)
+
+Maro's budget: up to 10 Google sign-ins, 4 deletions (the kept Google account, #35, #36 and the
+QS4 account), 3 new accounts (#35 "Devcheck Linker", #36 with a 21-letter first name, a 25-letter
+last name and a long email, and the QS4 account created with **the emulator Gmail's address**,
+read from the device into a mode-600 file and never typed visibly or printed), 1 scripted
+`social-link` with a bearer, 1 test push. Each write was announced before it was sent.
+
+| # | Result |
+| --- | --- |
+| QS14 | Pass: the kept Google account (Phase 4) → Delete account → AD.1 → Continue → confirm → "You signed up with Google. Sign in with Google again…" → the chooser → `remove-account` 200 in 0.9 s → Explore as a guest with the AD.8 toast "Your account has been deleted." (seen this time). The next Google sign-in opened A.17 again (below) |
+| QS5 + QS15 on A.17 | Pass in Arabic at text scale 1.3 on 360 × 640 dp: A.17 with the names and the locked Gmail; #35's phone → `Auth/create` 400 → the field error and "Link it instead" → A.23 → #35's email and password → `social-link` (no bearer) 200 → signed in; Connected accounts shows Email and Google both Connected. No Flutter errors |
+| QS8 / ST.7 | Pass: #36 → Connected accounts → Connect → the same Gmail (now #35's) → password → `social-link` **with the bearer** 400 in 0.9 s → ST.7's banner. The sheet closed by itself (P12-13's fix, confirmed on the device) |
+| P12-1 capture | Done: the dev token action (signature checked, `aud` the dev project, 9 s old), a scripted login for #36's session (its reply shredded unread), then `social-link` with the bearer and `{idToken, password, email}` → **400 "This social account is already linked to another user."** Saved, with nothing to redact, as `test/fixtures/api/social/social_link_linked_elsewhere_400.json` |
+| QS13 | Pass with the right password three times (#35, the QS4 account, #36): `remove-account` 200 in about 1 s and the AD.8 toast each time. The wrong password was checked at Phase 7 |
+| QS4 | Pass: the account with the Gmail's address, signed out, then Continue with Google → `social-login` 200 → A.19 "You already have an account" with the email locked → a wrong password → `social-link` 400 → A.20 "That password isn't right. Try again or reset it.", field cleared (one wrong try starts no wait) → the right password → 200 → Explore; Connected accounts shows both. Then deleted |
+| QS8 / ST.6 | Pass: #36 → Connect → the Gmail (free again) → password → `social-link` with the bearer **200** in 1.1 s → "Google is now connected to your account.", the sheet closed, both methods Connected; Profile's row shows the Google chip |
+| QS15 | Pass in Arabic at 1.3 on 360 × 640 dp with #36's long name and email: PR.1, PR.3 (name on two lines), ST.4 and AD.1 ("Keep my account" tapped). `adb logcat` had no overflow or other Flutter error |
+| Push, app open (N.8 banner) | Pass: the test push (dev project, `{"contentType": "3", "value": "31"}`), tapped 1.5 s after it was sent, opened AL.2. Application 31 is #31's, so `GET Application/31` answered 404 and AL.2 showed "We can't find this application" with "Go to Applications" (FR-059's other-account case); Back → the notifications list |
+
+Seen on the way:
+
+- Every `Auth/*` call answered in 0.8–2.1 s this time (no timeout).
+- Scrolling PR.1 at text scale 1.3, one tap landed on the Privacy row and opened Chrome's first-run
+  screen. Nothing was accepted; Back returned to the app.
+- #36 had 4 "Welcome" notifications by the end (dev posts one per sign-in).
+- Creating the QS4 account may have sent a welcome email to the emulator Gmail's inbox.
+
+Budget used: Google sign-ins 7 of 10, deletions 4 of 4, new accounts 3, scripted calls 2 (a login
+and the `social-link`), test pushes 1. Left on dev from this run: nothing, and no account linked
+to Google. The display was reset (text scale 1.0, 1080 × 2400, density 420), the app's data and the
+log cleared, the emulator closed, and every credential, token and push-address file shredded.
+
+Not run at T089: QS16 (iOS, T090). QS1, QS3, QS6, QS9–QS12 and QS2's sign-up part passed at the
+Phase 3, 4 and 8–14 checkpoints above. Not seen on a device, covered by widget tests only: QS2's
+Profile part for a Google-only account (the Google chip, no Change password, no Connect; the kept
+account was deleted from AD.1 without recording PR.1) and QS7 on A.19 and AD.3 (Contact offline
+passed at Phase 10).
+
+### Close-out check (Android emulator API 37, dev flavor, 2026-12-12)
+
+Maro's budget: 1 new Google-only account (A.17), up to 6 Google sign-ins, 1 scripted
+`social-login`, 1 scripted `remove-account` with a second Gmail's token, 1 in-app try with the wrong
+Gmail and 1 in-app deletion. Maro added the second Gmail to the emulator himself, and approved its
+"Allow Google to sign you in to ApplyUni Dev" consent. The APK had the 2026-12-12 strings and the 60 s
+timeout.
+
+| # | Result |
+| --- | --- |
+| QS2 (Profile part) | Pass: Continue with Google → A.17 → a random phone → `Auth/create` 200 in 2 s → Explore. PR.1 shows the Google chip and no Change password row; ST.4 lists Google Connected, no Connect, and the note "…this account doesn't have one. Contact us if you need help."; Privacy policy and Terms read "Opens in a browser" |
+| P7-2 capture | Done: a scripted `social-login` with the account's Google token (`LoggedIn`, reply shredded unread), a Google token of the second Gmail (signature checked, a different Firebase user), then `remove-account {idToken}` with the session → **400 "Please sign in again to confirm the deletion."**, nothing deleted. Saved as `test/fixtures/api/account/remove_account_wrong_account_400.json` |
+| QS7 on AD.3 | Pass: airplane mode on "Confirm it's you" → "You're offline. Connect to delete your account.", Continue with Google not tappable, nothing sent; back online, it clears |
+| Wrong account in the app (US4 5a) | Pass: Continue with Google → the second Gmail → `remove-account` 400 → "That isn't the Google account you use here. Nothing was deleted. Sign in with the right one." |
+| QS14 again | Pass: Continue with Google → the right Gmail → `remove-account` 200 → the AD.8 toast |
+
+Budget used: Google sign-ins 5 of 6, new accounts 1, scripted calls 2, deletions 1. Left on dev:
+nothing from this check. The second Gmail stays signed in on the emulator (Maro's to remove), and
+Firebase's dev project now has a user record for it. The app's data and the log were cleared, the
+emulator closed, and every token and credential file shredded.

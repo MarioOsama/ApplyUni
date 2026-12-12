@@ -27,8 +27,8 @@ How strings are built:
 - Frames PR.5 (loading) and PR.6 (error) are not used (FR-032: the data is on the phone), so they have no keys.
 - Each 009 frame draws its own offline text ("You're offline. Connect to sign in."), so the keys below
   carry those; the shared `offlineBanner` ("You're offline") is not used by these screens.
-- Two keys are the same in both languages on purpose (`profileDetailsPhoneUnknown` is "—",
-  `contactCounter` is "{count}/{max}"): I added them to the allow-list in `test/l10n/arb_parity_test.dart`.
+- One key is the same in both languages on purpose (`profileDetailsPhoneUnknown` is "—"): it is in
+  the allow-list in `test/l10n/arb_parity_test.dart`. (`contactCounter` was removed in T075, unused.)
 
 ## Provider buttons and sign-in messages (A.1, A.3, A.5, A.16, A.21, A.22 and the refusals)
 
@@ -43,7 +43,7 @@ How strings are built:
 | `socialOtherMethod` | This email already signs in with `{method}`. Continue with `{method}` instead. | يسجّل هذا البريد الدخول باستخدام `{method}` بالفعل. تابع باستخدام `{method}` بدلاً من ذلك. | Edge case: same email with Google and Apple; research R8 | Claude |
 | `socialOtherMethodUnknown` | This email already has an account with another sign-in method. Continue with the method you used before. | لهذا البريد حساب بطريقة دخول أخرى. تابع بالطريقة التي استخدمتها سابقاً. | Edge case: same email with Google and Apple | Claude |
 | `socialExpired` | That took too long. Continue with `{provider}` again. What you typed is kept. | استغرق ذلك وقتاً طويلاً. تابع باستخدام `{provider}` مرة أخرى. ما كتبته محفوظ. | Edge case: waiting too long; FR-026 | Claude |
-| `socialLinkedElsewhereApple` | This Apple ID is already used by another ApplyUni account, so it can’t be connected here. | Apple ID هذا مستخدم في حساب ApplyUni آخر، لذا لا يمكن ربطه هنا. | ST.7, FR-023 | frame |
+| `socialLinkedElsewhereApple` | This Apple Account is already used by another ApplyUni account, so it can’t be connected here. | حساب Apple هذا مستخدم في حساب ApplyUni آخر، لذا لا يمكن ربطه هنا. | ST.7, FR-023 | frame |
 | `socialLinkedElsewhereGoogle` | This Google account is already used by another ApplyUni account, so it can’t be connected here. | حساب Google هذا مستخدم في حساب ApplyUni آخر، لذا لا يمكن ربطه هنا. | ST.7 (Google variant), FR-023 | Claude |
 | `signInNewHere` | New to ApplyUni? | جديد على ApplyUni؟ | A.5 (the re-drawn frame replaces the outline "Create an account" button with this line and the link; added by T031, 2026-12-09) | frame |
 
@@ -55,7 +55,7 @@ How strings are built:
 | `completeAccountTitle` | Complete your account | أكمل حسابك | A.17, A.18 | frame |
 | `completeAccountBody` | One more step. Your counsellor uses your phone number to follow up on your applications. | خطوة أخيرة. يستخدم مستشارك رقم هاتفك لمتابعة طلباتك. | A.17, A.18 | frame |
 | `completeAccountEmailNote` | From your `{provider}` account. You can’t change it here. | من حساب `{provider}`. لا يمكنك تغييره هنا. | A.17 | frame |
-| `completeAccountRelayNote` | Apple’s private relay address. Emails we send reach your Apple ID inbox. | عنوان الترحيل الخاص من Apple. تصل رسائلنا إلى بريد Apple ID. | A.18 | frame |
+| `completeAccountRelayNote` | Apple’s private relay address. Emails we send reach your Apple Account inbox. | عنوان الترحيل الخاص من Apple. تصل رسائلنا إلى بريد حساب Apple. | A.18 | frame |
 | `completeAccountContinue` | Continue | متابعة | A.17, A.18 | frame |
 | `completeAccountConsent` | By continuing you agree to our `{terms}` and `{privacy}`. | بالمتابعة، فإنك توافق على `{terms}` و`{privacy}`. | A.17, FR-014 | frame |
 | `completeAccountNotYou` | Not you? | لست أنت؟ | A.17 | frame |
@@ -108,9 +108,10 @@ How strings are built:
 | `settingsNotificationsOn` | On | مفعّلة | PR.1 | frame |
 | `settingsNotificationsOff` | Off | متوقفة | ST.1 | frame |
 | `settingsNotificationsOffHint` | Turn them on in your phone’s Settings | فعّلها من إعدادات هاتفك | ST.1, FR-046 | frame |
-| `settingsLanguageSheetNote` | The app restarts its screens in the new language. Programme and university names stay as the universities write them. | يُعاد عرض الشاشات باللغة الجديدة. تبقى أسماء البرامج والجامعات كما تكتبها الجامعات. | ST.3, and the guest Profile's language sheet (see Unsure 2) | frame |
+| `settingsLanguageSheetNote` | The app switches to the new language at once. Programme and university names stay as the universities write them. | يتحوّل التطبيق إلى اللغة الجديدة فوراً. تبقى أسماء البرامج والجامعات كما تكتبها الجامعات. | ST.3, and the guest Profile's language sheet (see Unsure 2) | frame |
 | `languageArabicEnglishName` | Arabic | Arabic (the same, on purpose) | ST.3, second line of the Arabic card | frame |
-| `settingsExternalLinkLabel` | Opens outside the app | يفتح خارج التطبيق | PR.1 (external-link icon) | Claude |
+| `settingsExternalLinkLabel` | Opens outside the app | يفتح خارج التطبيق | PR.1 (external-link icon: WhatsApp, Call us, Email us, Rate, Notifications) | Claude |
+| `settingsInAppBrowserLinkLabel` | Opens in a browser | يفتح في المتصفح | PR.1 (the same icon on Privacy policy and Terms of use, which open in the in-app browser); added 2026-12-12 | Claude |
 
 ## Connected accounts (ST.4 to ST.8)
 
@@ -121,12 +122,12 @@ How strings are built:
 | `connectedEmailPassword` | Email and password | البريد وكلمة المرور | ST.4 | frame |
 | `connectedStatus` | Connected | مرتبط | ST.4, ST.6 | frame |
 | `connectedConnect` | Connect | ربط | ST.4, ST.5 | frame |
-| `connectedHintApple` | Sign in with your Apple ID | سجّل الدخول بحساب Apple ID | ST.4 | frame |
+| `connectedHintApple` | Sign in with your Apple Account | سجّل الدخول بحساب Apple | ST.4 | frame |
 | `connectedHintGoogle` | Sign in with your Google account | سجّل الدخول بحساب Google | ST.4 (Google variant) | Claude |
 | `connectedRemoveNote` | Connected sign-in methods can’t be removed in the app. Contact us if you need one removed. | لا يمكن إزالة طريقة دخول مرتبطة من التطبيق. تواصل معنا إذا أردت إزالتها. | ST.4 | frame |
-| `connectedProviderOnlyNote` | Connecting another sign-in method needs an ApplyUni password, and this account doesn’t have one. | يحتاج ربط طريقة دخول أخرى إلى كلمة مرور ApplyUni، وهذا الحساب لا يملك واحدة. | FR-042, US9 scenario 7 | Claude |
+| `connectedProviderOnlyNote` | Connecting another sign-in method needs an ApplyUni password, and this account doesn’t have one. Contact us if you need help. | يحتاج ربط طريقة دخول أخرى إلى كلمة مرور ApplyUni، وهذا الحساب لا يملك واحدة. تواصل معنا إذا احتجت إلى مساعدة. | FR-042, US9 scenario 7 | Claude |
 | `connectedSheetTitle` | Connect `{provider}` | ربط `{provider}` | ST.5 | frame |
-| `connectedSheetBodyApple` | Enter your ApplyUni password once to connect this Apple ID. You won’t be asked again. | أدخل كلمة مرور ApplyUni مرة واحدة لربط Apple ID هذا. لن نطلبها مرة أخرى. | ST.5 | frame |
+| `connectedSheetBodyApple` | Enter your ApplyUni password once to connect this Apple Account. You won’t be asked again. | أدخل كلمة مرور ApplyUni مرة واحدة لربط حساب Apple هذا. لن نطلبها مرة أخرى. | ST.5 | frame |
 | `connectedSheetBodyGoogle` | Enter your ApplyUni password once to connect this Google account. You won’t be asked again. | أدخل كلمة مرور ApplyUni مرة واحدة لربط حساب Google هذا. لن نطلبها مرة أخرى. | ST.5 (Google variant) | Claude |
 | `connectedWrongPassword` | That password isn’t right. Try again. | كلمة المرور غير صحيحة. حاول مجدداً. | FR-041 (no frame) | Claude |
 | `connectedDone` | `{provider}` is now connected to your account. | تم ربط `{provider}` بحسابك. | ST.6 | frame |
@@ -145,24 +146,22 @@ How strings are built:
 | `reachUsCallSheetBody` | Pick a number to open your dialler. | اختر رقماً لفتح تطبيق الاتصال. | ST.10 | frame |
 | `reachUsMainOffice` | Main office | المكتب الرئيسي | ST.10, FR-054 | frame |
 | `reachUsEntryLabel` | `{country}`, `{number}` | `{country}`، `{number}` | ST.9, ST.10 | Claude |
-| `reachUsAppPhone` | the phone app | تطبيق الهاتف | CT.8 | Claude |
-| `reachUsAppMail` | your mail app | تطبيق البريد لديك | CT.8 | Claude |
-| `reachUsCouldNotOpen` | Couldn’t open `{app}`. Is it installed? | تعذّر فتح `{app}`. هل هو مثبّت؟ | CT.8, FR-056 | frame |
+| `reachUsCouldNotOpenWhatsApp` | Couldn’t open WhatsApp. Is it installed? | تعذّر فتح واتساب. هل هو مثبّت؟ | CT.8, FR-056 | frame |
+| `reachUsCouldNotOpenPhone` | Couldn’t open the phone app on this device. | تعذّر فتح تطبيق الهاتف على هذا الجهاز. | CT.8, FR-056 | Claude |
+| `reachUsCouldNotOpenMail` | Couldn’t open a mail app. Is one set up on this device? | تعذّر فتح تطبيق البريد. هل يوجد تطبيق بريد مُعدّ على هذا الجهاز؟ | CT.8, FR-056 | Claude |
 | `reachUsStoreCouldNotOpen` | Couldn’t open the store page. Try again. | تعذّر فتح صفحة المتجر. حاول مجدداً. | FR-049 | Claude |
 
 ## Contact us (CT.1 to CT.9)
 
 | Key | English | Arabic (proposed) | Frame / FR | From |
 |---|---|---|---|---|
-| `contactTitle` | Contact us | راسلنا | CT.1, PR.1 | frame |
+| `contactTitle` | Contact us | تواصل معنا | CT.1, PR.1 | frame |
 | `contactIntro` | Leave a message and a counsellor will call you back, usually within one working day. | اترك رسالة وسيتصل بك مستشار، عادةً خلال يوم عمل. | CT.1 | frame |
 | `contactPrefilledNote` | We filled in your name and phone from your profile. | أضفنا اسمك وهاتفك من حسابك. | CT.1 | frame |
 | `contactNameLabel` | Your name | اسمك | CT.1 | frame |
 | `contactMessageLabel` | Message | رسالتك | CT.1 | frame |
 | `contactMessageHint` | How can we help? | كيف يمكننا مساعدتك؟ | CT.2 | frame |
-| `contactCounter` | `{count}`/`{max}` | `{count}`/`{max}` | CT.1 | frame |
 | `contactSend` | Send message | إرسال الرسالة | CT.1 | frame |
-| `contactSending` | Sending your message | جارٍ إرسال رسالتك | CT.4 (spinner; no visible text) | Claude |
 | `contactErrorPhoneInvalid` | Enter a valid phone number | أدخل رقم هاتف صحيحاً | CT.3 | frame |
 | `contactErrorMessageEmpty` | Write a message | اكتب رسالتك | CT.3 | frame |
 | `contactErrorNameTooLong` | Use at most 100 characters. | استخدم 100 حرف على الأكثر. | Research R11 (no frame) | Claude |
@@ -224,8 +223,8 @@ How strings are built:
 | `tabProfile` | Profile / حسابي | PR.1 and ST.2 title |
 | `guestPromptTitle`, `guestProfileCardTitle`, `guestProfileCardBody`, `guestPromptSignIn`, `accountPromptCreateAccount` | You're browsing as a guest; Sign in or create an account; Apply, keep a shortlist…; Sign in; Create an account | ST.2 guest card and its two buttons; CT.9's Sign in / Create account |
 | `documentsTitle` | My documents / مستنداتي | the My documents row |
-| `profileChangePassword`, `profileSignOut` | Change password / تغيير كلمة المرور; Sign out / تسجيل الخروج | the Change password and Sign out rows (`profileComingSoon` and `profileSignedInAs` stay for now; a later task may remove them) |
-| `signOutSheetTitle`, `signOutSheetBody`, `signOutConfirm`, `signOutCancel` | spec 003's sign-out sheet | A.12 (see Unsure) |
+| `profileChangePassword`, `profileSignOut` | Change password / تغيير كلمة المرور; Sign out / تسجيل الخروج | the Change password and Sign out rows (`profileComingSoon` and `profileSignedInAs` were removed in T075, unused) |
+| `signOutSheetTitle`, `signOutSheetBody`, `signOutConfirm`, `signOutCancel` | spec 003's sign-out sheet; the body now reads "You can sign in again any time. Your applications stay safe in your account." / «يمكنك تسجيل الدخول مجدداً في أي وقت. تبقى طلباتك محفوظة في حسابك.» (changed 2026-12-12) | A.12 (Unsure 5, closed) |
 | `languageRowLabel`, `languageEnglish`, `languageArabic` | Language / اللغة; English; العربية | the Language row and ST.3's two options |
 | `notificationsLabel` | Notifications / الإشعارات | the Notifications row |
 | `authEmailLabel`, `authEmailHint`, `authPasswordLabel`, `authShowPassword`, `authHidePassword`, `signInForgotPassword`, `authOrDivider`, `authContinueAsGuest` | Email, Password, Show/Hide password, Forgot password?, or, Continue as guest | A.17–A.23, AD.3; `authPasswordLabel` also names the Password chip |
@@ -247,31 +246,67 @@ No generic Cancel existed (each screen has its own copy, e.g. `signOutCancel`, `
 
 ## Unsure (Maro, please decide)
 
+Maro answered all eleven on 2026-12-12 (decisions P15-15). The Arabic is still to be checked by a
+native reader before release.
+
 1. **Frame text vs spec 003's field messages.** FR-011 says Complete your account uses 003's messages, so
    A.17/A.18 reuse `errorNameEmpty` ("Enter a name.") and `errorPhoneInvalid` ("Enter a valid number for this
    country code."), not A.18's "Enter your first name". The contact form follows its frame instead:
    `contactErrorPhoneInvalid` is CT.3's "Enter a valid phone number". Say if you want one wording everywhere.
+   **Answer (2026-12-12): keep as is.**
 2. **ST.3's note.** The frame says "The app restarts its screens in the new language. Programme and
    university names stay as the universities write them." I added it as `settingsLanguageSheetNote`.
    The existing `languageSheetBody` (G.8, used by the guest sheet) says "…stay in English until the catalogue
    has Arabic". Research R15 shares one sheet, so one of the two must go. "Restarts" is also not exactly
    true (the switch is immediate); "switches" would be more accurate.
+   **Answer (2026-12-12): "switches".** The first sentence is now "The app switches to the new language at
+   once." / «يتحوّل التطبيق إلى اللغة الجديدة فوراً.» G.8's note is no longer shown (P8-3).
 3. **Arabic names for the same thing.** The frames use "راسلنا" for the Contact us row and screen title, but
    "تواصل معنا" for the Reach us section and the Profile details button. Kept as drawn (`contactTitle` vs
    `profileDetailsContactButton`); both say "Contact us" in English.
+   **Answer (2026-12-12): "تواصل معنا" everywhere "Contact us" is meant.** `contactTitle` changed from
+   «راسلنا». «راسلنا بالبريد» (Email us) and «راسلنا على واتساب» (WhatsApp us) stay: they mean "write to us".
 4. **`reachUsCouldNotOpen`.** CT.8 draws "Couldn't open WhatsApp. Is it installed?". For the other targets the
    app name is "the phone app" and "your mail app", which reads a little oddly with "Is it installed?". The
    alternative is one full sentence per target.
+   **Answer (2026-12-12): one sentence per target.** New keys `reachUsCouldNotOpenWhatsApp`,
+   `reachUsCouldNotOpenPhone` and `reachUsCouldNotOpenMail`; `reachUsCouldNotOpen`, `reachUsAppPhone` and
+   `reachUsAppMail` are removed.
 5. **`signOutSheetBody` (spec 003).** It says "You'll need your email and password to sign in again", which is
    wrong for an account created with Google or Apple. Not changed (existing key). Suggested: "You can sign in
    again any time. Your applications stay safe in your account."
+   **Answer (2026-12-12): neutral sign-out text**, as suggested (see the table above).
 6. **`socialStudentsOnly`** has no frame and cannot be captured (no staff account). Wording is mine.
+   **Answer (2026-12-12): approved as written.**
 7. **`deleteAccountDone`** is the frame's "Your account has been deleted." (the brief said "was deleted").
+   **Answer (2026-12-12): approved (the frame's wording).**
 8. **Provider naming.** Texts say "Apple ID" for Apple (ST.5, ST.7) and "Google account" for Google, as the
    frames do. If Apple's current naming guidance prefers "Apple Account", change the Apple keys (`socialLinkedElsewhereApple`, `connectedHintApple`, `connectedSheetBodyApple`, `completeAccountRelayNote`).
+   **Answer (2026-12-12): "Apple Account"** in English (the four keys above) and «حساب Apple» in Arabic.
 9. **`connectedProviderOnlyNote`** gives the reason and no next step (spec: no "Forgot password" detour).
    Add "Contact us if you need help" if you want a way out.
+   **Answer (2026-12-12): added** ("Contact us if you need help." / «تواصل معنا إذا احتجت إلى مساعدة.»).
 10. **AD.5b says "withdraw Apple's access from ApplyUni"** (the frame's wording). Check it matches what the
     backend and Apple's revocation really do (spec Dependencies).
+    **Answer (2026-12-12): approved as drawn.**
 11. **A.23's frame names the provider in the body** ("this Google sign-in"); I made it `{provider}` so the same key
     serves Apple. The A.19 body (`linkAccountBody`) does the same.
+    **Answer (2026-12-12): approved.**
+
+## Changed on 2026-12-12
+
+From Maro's answers above (decisions P15-15). The Arabic below is still to be checked by a native reader
+before release.
+
+- **Text changed:** `signOutSheetBody`, `settingsLanguageSheetNote`, `socialLinkedElsewhereApple`,
+  `connectedHintApple`, `connectedSheetBodyApple`, `completeAccountRelayNote` (Apple Account / حساب Apple),
+  `connectedProviderOnlyNote` (sentence added), `contactTitle` (Arabic only: تواصل معنا).
+- **Added:** `reachUsCouldNotOpenWhatsApp`, `reachUsCouldNotOpenPhone`, `reachUsCouldNotOpenMail`,
+  `settingsInAppBrowserLinkLabel` ("Opens in a browser" / «يفتح في المتصفح»: the screen-reader label of the
+  external-link icon on the Privacy policy and Terms of use rows only; the other leaving rows keep
+  `settingsExternalLinkLabel`).
+- **Removed:** `reachUsCouldNotOpen`, `reachUsAppPhone`, `reachUsAppMail`.
+
+## Removed in Phase 15 (T075, 2026-12-10)
+
+No screen used them: `profileComingSoon`, `profileSignedInAs`, `settingsTitle` (kept in P9-6, now removed), `contactCounter` and `contactSending`. No new strings were added in this phase.

@@ -125,9 +125,11 @@ replies are in `~/Projects/apply_uni/api-captures/2026-12-09/raw/`; masked fixtu
 | — | `social-login` after linking | 200 `LoggedIn` (`hasPassword:true`) | |
 | S2 deleted | `remove-account {password}` | 200 "Account removed successfully" | then `social-login` → `RegistrationRequired` |
 
-Still PROVISIONAL: "linked to another user" (G7's other half), "already registered", "students
+Still PROVISIONAL: "already registered", "students
 only", and every Apple reply. Budget used: provider sign-ins 7/12, creations with a provider 1,
 links 3, deletions 4/4, password throwaways 2/2. Left on dev: nothing from these captures.
+"Linked to another user" (G7's other half) was captured with a bearer on 2026-12-10 (T089): 400
+"This social account is already linked to another user." (`social_link_linked_elsewhere_400.json`).
 
 The first implement task (tasks.md, "capture fixtures") then runs these. Each needs Maro's OK
 before it is sent:
@@ -218,10 +220,12 @@ fingerprint of the user id to the provider ids seen, for example
 
 - **Written** after a provider sign-in, a creation with a provider, a link, and a Connect.
 - **Read** by Profile, Connected accounts and deletion (AD.5b).
-- **Removed for that account** on deletion, after an own-account password reset (004), and when the
-  server answers link-needed for a provider (that provider only).
+- **Removed for that account** on deletion and after an own-account password reset that signs in
+  (004; a reset whose sign-in failed forgets nothing: P5-9). A link-needed reply changes nothing
+  (as built: it names no account, so there is no key; P3-1).
 - **Not removed** by sign-out or expiry. It is excluded from `clearAll()`.
-- Password chips come from `hasPassword` (R3), not from this map.
+- As built (P6-3, P6-5): the chips and the Change password row read the record's `methods.password`
+  (a pre-009 session counts as password), so they cannot disagree; `hasPassword` (R3) feeds it.
 - A provider's email is shown only while the session that saw it lasts: it is kept in memory, never
   in storage.
 
@@ -342,7 +346,7 @@ account.
 accounts that use the same email"** (one Firebase account per email). Dev was switched on
 2026-12-09; prod is Maro's console step (R24). The app keeps mapping
 `account-exists-with-different-credential` to an outcome that names the method used before, when this
-phone knows it (spec edge case).
+phone offers it (spec edge case). As built (P3-2): nobody is signed in, so the per-account record cannot be read; on iPhone the message names the other provider, on Android it is the general text.
 
 **Rationale**: with "Create multiple accounts for each identity provider" (the first decision),
 Firebase leaves `email` out of a Google or Apple user's ID token. The backend reads the email from
@@ -374,15 +378,19 @@ nothing, because nobody is signed in yet.
 2. `remove-account`. The screen locks, and only one request is in flight (FR-028).
 3. On 200, run the same local cleanup as a sign-out, with two differences: **no `Auth/logout`
    request** (the account no longer exists), and the push address is **released** with 008's retry
-   rule.
+   rule. As built (P7-1) the repository does not read the address first: `UserDataCleaner.signedOut()`
+   releases it.
 4. Withdraw Apple's authorization (R7).
 5. Sign out of Firebase and Google.
-6. Remove the account's entry from R4's record.
+6. Remove the account's entry from R4's record (done by the repository as `forgetAll(userId)`).
 7. `AuthBloc` → `Unauthenticated(reason: accountDeleted)` → Welcome with the AD.8 toast.
 
 **On failure**:
 
 - A 400 "Incorrect password." → AD.4, with 003's wait counter (clarify).
+- A token of another account (captured 2026-12-12, P7-2): 400 "Please sign in again to confirm the
+  deletion.", nothing deleted. Any 400 to a token proof → AD.5's "That isn't the {provider} account
+  you use here" (`wrongAccount`).
 - 5xx, timeout or a lost reply → AD.7. Everything is kept, and the student stays signed in.
 - 401 → 003's session-expired flow.
 
@@ -397,7 +405,7 @@ nothing, because nobody is signed in yet.
 - **A guest's send**:
   - It is sent without a token. A 401 with no session maps to `ContactOutcome.needsAccount` and CT.9
     (FR-052a), not to 003's session-expired flow. A guest has no session to expire.
-  - CT.9's Sign in returns to the form, with the typed text held in memory by the route's cubit.
+  - CT.9's Sign in returns to the form, with the typed text held in memory by `ContactDraftStore`, an app singleton (signing in replaces the router's stack, so the route's cubit does not survive; P10-4). It drops it after 10 minutes or when the student comes back without a session.
   - When the backend opens the endpoint to guests, the same code just succeeds.
 - The body is never logged (`logBody: false`, 008's R8).
 
@@ -428,8 +436,8 @@ plain `wa.me` (opens a web page when WhatsApp is missing, contrary to CT.8).
 
 **Decision**: reuse 008's `GetNotificationPermissionUseCase` (On when `granted`, Off otherwise) for the value. The tap always opens the phone's settings (FR-046), as below.
 
-- The row shows On or Off. A tap opens the phone's settings through 008's
-  `AppSettingsOpener.openNotificationSettings()`: Android uses its Kotlin channel, iOS uses
+- The row shows On or Off. A tap opens the phone's settings through a settings use case over 008's
+  `PushRepository.openSettings()` (P13-2), which wraps `AppSettingsOpener.openNotificationSettings()`: Android uses its Kotlin channel, iOS uses
   `app-settings:`.
 - The value is re-read on resume (`AppLifecycleListener`).
 

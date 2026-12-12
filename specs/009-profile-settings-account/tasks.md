@@ -117,7 +117,7 @@ A task is checked off only when all of these hold. They are not repeated per tas
   package_info_plus 9.0.1 (now direct), plus 7 transitives (plan.md, Technical Context). No
   constraint change was needed. `flutter analyze --fatal-infos --fatal-warnings` is clean.
 
-- [ ] T002 [P] Android: add `<intent>` entries for `DIAL tel` and `SENDTO mailto` to the
+- [X] T002 [P] Android: add `<intent>` entries for `DIAL tel` and `SENDTO mailto` to the
   `<queries>` block of `android/app/src/main/AndroidManifest.xml` (R12; `VIEW https` is there since
   003).
   - **After Maro's console step (R24, dev steps 1–2)**: download the new dev
@@ -134,8 +134,10 @@ A task is checked off only when all of these hold. They are not repeated per tas
     `kotlin { compilerOptions }`. This is listed in plan.md's Complexity Tracking for Maro.
   - **Open**: the new dev `google-services.json`. Firebase still lists no Google OAuth client for
     the dev app (checked 2026-12-08), so it waits on T083.
+  - *Closed 2026-12-12 (Maro)*: the dev file has its `client_type` 3 client since T083, and Google
+    sign-in works on dev (T011, T089). Prod's file comes with Maro's prod steps, tracked by T088.
 
-- [ ] T003 [P] iOS (R6, R7):
+- [X] T003 [P] iOS (R6, R7):
   - Add `com.apple.developer.applesignin = [Default]` to `ios/Runner/Runner.entitlements`, in both
     schemes.
   - Add a `CFBundleURLTypes` entry in `ios/Runner/Info.plist` whose scheme is
@@ -153,6 +155,9 @@ A task is checked off only when all of these hold. They are not repeated per tas
     neither flavor's `GoogleService-Info.plist` has a `CLIENT_ID` yet.
   - Python's `plistlib` parses all three files (no `plutil` on Linux).
   - **Open**: the real values and the new dev plist wait on T083; prod's wait on T088.
+  - *Closed 2026-12-12 (Maro)*: dev's `GOOGLE_REVERSED_CLIENT_ID` holds the real value in the three
+    dev xcconfigs. Prod's placeholder (`PROVISIONAL (spec 009 R6)`) is replaced with Maro's prod
+    steps, tracked by T088; the iOS build is checked at T090.
 
 - [X] T004 [P] Draw the five missing frames in Claude Design's format from the design tokens
   (R21):
@@ -1154,33 +1159,49 @@ then.
 
 ## Phase 15: Polish & cross-cutting
 
-- [ ] T075 [P] Remove dead code: the old Profile strings (`profileComingSoon`, …) if unused, the
+- [X] T075 [P] Remove dead code: the old Profile strings (`profileComingSoon`, …) if unused, the
   `TestErrorButton` placement (keep it on prod debug builds in the new profile page if it was
   there), and old routes. Check with `fvm flutter analyze` and a grep.
 
-- [ ] T076 [P] Audits: add the new screens to `test/audit/` (`small_screen_sweep_test.dart`,
+  *Notes* (2026-12-10): Removed the ARB keys `profileComingSoon`, `profileSignedInAs`, `settingsTitle`, `contactCounter` and `contactSending` (both ARB files, gen-l10n rerun; `arb_parity_test` allow-list and the profile page test updated) and `lib/app/router/route_placeholder_page.dart` (no route left; its test reference went too). `TestErrorButton` kept. A scan of files, classes, route constants and public members of the 009 directories found nothing else unused. 007's `documentsKindPdf/Image/Unknown` are unused but belong to 007 and stay. Decisions P15-1, P15-2.
+
+- [X] T076 [P] Audits: add the new screens to `test/audit/` (`small_screen_sweep_test.dart`,
   `tap_target_guideline_test.dart`, `semantics_labels_test.dart`, `rtl_direction_test.dart`,
   `contrast_test.dart`) in a new `test/audit/account_audit_screens.dart`.
 
-- [ ] T077 [P] Privacy pass: `social_privacy_test.dart` covers every request, entity, state and
+  *Notes* (2026-12-10): `test/audit/account_audit_screens.dart` (49 screens) feeds the small-screen sweep (392 tests, green), the semantics audit (provider buttons, avatar, link logos, pills), the RTL audit (non-mirrored marks, logos on the start side) and the contrast audit (provider pairs, Google outline, "Off", success, locked values, avatar initials). No widget defect was found. The tap-target audit (lead, Maro's choice "Tall viewport, then exceptions"): the account screens run with every guideline on; A.21 "Create account, refusal", PR.1, "PR.1 long name and email", PR.7 and "ST.1 Apple only" are opened in a 402 x 2600 view (`_tallAccountScreens`), where nothing is cut by the scroll edge, and all pass, so no screen needed the guideline-off exception. AD.6 "Deleting" joins `_sectionsWithoutControls` (every control is locked while the deletion runs). Decisions P15-3 to P15-5.
+
+- [X] T077 [P] Privacy pass: `social_privacy_test.dart` covers every request, entity, state and
   `toString` of this spec, plus `grep -rn "print(" lib`. The Sentry scrubber test gains `idToken`
   and `message`.
 
-- [ ] T078 [P] Run all goldens (`fvm flutter test --tags golden`) on Linux, and check the PNGs
+  *Notes* (2026-12-10): `social_privacy_test.dart` now also covers the Profile state and cubit, the Connect grant, params and state, the three deletion proofs, the Contact cubit and a status push intent, and scans `lib` (`print(` and `debugPrint(` found nowhere; the ID token is logged only in `lib/app/dev/`). The Sentry scrubber test gained `idToken`, `password`, `deviceToken`, names, phone and `message` in request data, contexts and breadcrumbs. Decision P15-6.
+
+- [X] T078 [P] Run all goldens (`fvm flutter test --tags golden`) on Linux, and check the PNGs
   into `test/goldens/{auth_social,profile,settings,contact,account_deletion}/goldens/`.
 
-- [ ] T079 Coverage: `fvm flutter test --coverage` then `fvm dart run tool/check_coverage.dart`
+  *Notes* (2026-12-10): `fvm flutter test --tags golden -j 6`: 262 golden tests, all pass, none regenerated. Decision P15-8.
+
+- [X] T079 Coverage: `fvm flutter test --coverage` then `fvm dart run tool/check_coverage.dart`
   (domain + data ≥ 80%, blocs ≥ 80%).
 
-- [ ] T080 `grep -rn PROVISIONAL lib test` matches plan.md's PROVISIONAL table. Update the table
+  *Notes* (2026-12-10): `fvm flutter test -j 6 --coverage` (12,384 tests, all pass) then `tool/check_coverage.dart`: domain + data 96.8 % (4,737/4,891), blocs 99.5 % (2,847/2,859): PASS. Added `value_equality_test.dart`. Also fixed the one `check_design_tokens` violation (P15-7). Decision P15-9.
+
+- [X] T080 `grep -rn PROVISIONAL lib test` matches plan.md's PROVISIONAL table. Update the table
   and the PR text.
 
-- [ ] T081 Update plan.md, research.md, data-model.md, the contracts and quickstart.md to what was
+  *Notes* (2026-12-10): plan.md's PROVISIONAL table now matches `grep -rn PROVISIONAL lib test` (the G1-G9 replies were captured on 2026-12-09, so those rows are gone; the wrong-account `remove-account`, Connect with a session, "students only", Apple, FR-059, prod Google and the prod iOS URL scheme are listed with the file that carries each mark). A "Release blockers (PROVISIONAL), for the PR" section follows, with the older specs' marks (008 R2/R3/R4/R11, 007, 006, 003 FR-015). Decision P15-10.
+
+- [X] T081 Update plan.md, research.md, data-model.md, the contracts and quickstart.md to what was
   built. Where the build departs from the plan, add a row to
   `specs/009-profile-settings-account/decisions-for-maro.md`, giving the default built in the
   meantime.
 
-- [ ] T082 Write `specs/009-profile-settings-account/backend-note.md` from R23, for Maro to send.
+  *Notes* (2026-12-10): plan.md gained an "As built" section and its table rows were corrected; research R4, R8, R10, R11 and R13, data-model, `contracts/account-api.md`, quickstart's prerequisites and `strings-for-review.md` follow what was built. Decision P15-11 lists them.
+
+- [X] T082 Write `specs/009-profile-settings-account/backend-note.md` from R23, for Maro to send.
+
+  *Notes* (2026-12-10): `backend-note.md` written (what we found on dev, and what we need: the slow `Auth/create`/login, the two replies still to confirm, the status-notification contract, dev's "Welcome" notification). No personal data, address or token. Decision P15-12.
 
 ### Waiting on Maro or the backend
 
@@ -1190,11 +1211,14 @@ then.
 - [X] T084 **Maro**: approve the CLAUDE.md v1.18 text (R22). Then Claude applies it to `CLAUDE.md`
   and regenerates `.specify/memory/constitution.md` (1.18.0).
   *Notes*: approved 2026-12-08 ("Approve all open items"); applied the same day.
-- [ ] T085 **Maro**: review the five Claude-drawn frames (T004), the strings
+- [X] T085 **Maro**: review the five Claude-drawn frames (T004), the strings
   (`strings-for-review.md`) and `decisions-for-maro.md`.
   *Notes*: the plan's four lead decisions (redacting `message`, 008's settings opener, no logout
   on deletion, shared wait counters) were approved on 2026-12-08. The frames, strings and any
   implement-time decisions don't exist yet, so this stays open until they do.
+  *Closed 2026-12-12*: Maro approved the frames, strings and decisions as built, with his answers to
+  the open items (strings-for-review.md "Unsure" 1–11, P6-10, P12-1, P12-14, P13-7; decisions
+  P15-14 to P15-16). A native Arabic reader still checks the Arabic before release.
 - [X] T086 **Maro**: a new contact-send allowance for QS12 (2 of 2 used on 2026-12-08).
   *Notes*: approved 2026-12-08. Taken as the same size as before: at most 2 sends (one as a
   student, one as a guest), each still announced before it is sent.
@@ -1205,15 +1229,24 @@ then.
 
 ### Device checks
 
-- [ ] T089 Android emulator checks QS1–QS15 on the dev flavor (memory `emulator-lifecycle`).
+- [x] T089 Android emulator checks QS1–QS15 on the dev flavor (memory `emulator-lifecycle`).
   - Use masked UI dumps where an email shows (memory `device-checks-without-exposing-pii`).
   - Each write needs Maro's OK.
   - Close the emulator afterwards.
   - Record the results in quickstart.md.
+  *Notes* (2026-12-10): run in Maro's budget (P15-13); results in quickstart.md's Phase 15
+  checkpoint. QS4, QS5, QS8 (ST.6 and ST.7), QS13, QS14, QS15 and the N.8 banner passed; the earlier
+  QS passed at Phases 3–14. Only on widget tests: QS2's Profile part for a Google-only account and
+  QS7 on A.19 and AD.3 (QS2's Profile part and QS7 on AD.3 passed on 2026-12-12, quickstart's
+  close-out check; QS7 on A.19 stays covered by widget tests). The "linked to another user" reply with a bearer was captured
+  (`social_link_linked_elsewhere_400.json`). Nothing from this run is left on dev; the emulator was
+  closed.
 - [ ] T090 iOS checks (QS16 and the iOS lines of the others): need a Mac, an iPhone and R24's Apple
   setup. They are left open, as with 001–008.
-- [ ] T091 After Maro's approval: CLAUDE.md §15 row 009 → 🟡, with what it waits on (status-only
+- [X] T091 After Maro's approval: CLAUDE.md §15 row 009 → 🟡, with what it waits on (status-only
   edit, changelog line).
+  *Notes* (2026-12-12): approved by Maro; row 009 → 🟡 with its waits-on line, the 009/010 blocker
+  and 009's prod blockers updated, and a status-only changelog line (stays v1.18).
 
 ---
 

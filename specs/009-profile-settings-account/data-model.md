@@ -59,7 +59,7 @@ sign-in.
 | DTO | JSON | Notes |
 | --- | --- | --- |
 | `SocialLoginRequestModel` | `{idToken, deviceToken?}` | |
-| `SocialLinkRequestModel` | `{idToken, password, email?, deviceToken?}` | `email` only from A.23 |
+| `SocialLinkRequestModel` | `{idToken, password, email?, deviceToken?}` | `email` from A.23, and from A.19 when the account's email differs from the provider's or the provider shared none (P5-3) |
 | `CreateAccountRequestModel` (003, extended) | + `idToken?`; `password` optional | password **xor** idToken |
 | `RemoveAccountRequestModel` | `{password}` or `{idToken}` | exactly one key |
 | `ContactRequestModel` | `{name, phone, message}` | |
