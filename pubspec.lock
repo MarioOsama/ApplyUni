@@ -364,10 +364,9 @@ packages:
   firebase_auth:
     dependency: "direct main"
     description:
-      name: firebase_auth
-      sha256: eda4742142eb926b6081d2063b86979aaaa2f9b9ca525fc3dc3e0fc004d8e1ab
-      url: "https://pub.dev"
-    source: hosted
+      path: "third_party/firebase_auth"
+      relative: true
+    source: path
     version: "7.0.1"
   firebase_auth_platform_interface:
     dependency: transitive
