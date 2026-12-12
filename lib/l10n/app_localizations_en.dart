@@ -466,12 +466,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get howItWorksContinue => 'Continue';
 
   @override
-  String get profileComingSoon => 'Full account settings are coming soon.';
-
-  @override
-  String get profileSignedInAs => 'Signed in as';
-
-  @override
   String get profileSignOut => 'Sign out';
 
   @override
@@ -479,7 +473,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signOutSheetBody =>
-      'You’ll need your email and password to sign in again. Your applications stay safe in your account.';
+      'You can sign in again any time. Your applications stay safe in your account.';
 
   @override
   String get signOutConfirm => 'Sign out';
@@ -1074,9 +1068,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get guestProfileCardBody =>
       'Apply, keep a shortlist and track your applications.';
-
-  @override
-  String get settingsTitle => 'Settings';
 
   @override
   String get languageRowLabel => 'Language';
@@ -2258,7 +2249,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get socialLinkedElsewhereApple =>
-      'This Apple ID is already used by another ApplyUni account, so it can’t be connected here.';
+      'This Apple Account is already used by another ApplyUni account, so it can’t be connected here.';
 
   @override
   String get socialLinkedElsewhereGoogle =>
@@ -2283,7 +2274,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get completeAccountRelayNote =>
-      'Apple’s private relay address. Emails we send reach your Apple ID inbox.';
+      'Apple’s private relay address. Emails we send reach your Apple Account inbox.';
 
   @override
   String get completeAccountContinue => 'Continue';
@@ -2417,10 +2408,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLanguageSheetNote =>
-      'The app restarts its screens in the new language. Programme and university names stay as the universities write them.';
+      'The app switches to the new language at once. Programme and university names stay as the universities write them.';
 
   @override
   String get languageArabicEnglishName => 'Arabic';
+
+  @override
+  String get settingsInAppBrowserLinkLabel => 'Opens in a browser';
 
   @override
   String get settingsExternalLinkLabel => 'Opens outside the app';
@@ -2442,7 +2436,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectedConnect => 'Connect';
 
   @override
-  String get connectedHintApple => 'Sign in with your Apple ID';
+  String get connectedHintApple => 'Sign in with your Apple Account';
 
   @override
   String get connectedHintGoogle => 'Sign in with your Google account';
@@ -2453,7 +2447,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get connectedProviderOnlyNote =>
-      'Connecting another sign-in method needs an ApplyUni password, and this account doesn’t have one.';
+      'Connecting another sign-in method needs an ApplyUni password, and this account doesn’t have one. Contact us if you need help.';
 
   @override
   String connectedSheetTitle(String provider) {
@@ -2462,7 +2456,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get connectedSheetBodyApple =>
-      'Enter your ApplyUni password once to connect this Apple ID. You won’t be asked again.';
+      'Enter your ApplyUni password once to connect this Apple Account. You won’t be asked again.';
 
   @override
   String get connectedSheetBodyGoogle =>
@@ -2512,15 +2506,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get reachUsAppPhone => 'the phone app';
+  String get reachUsCouldNotOpenWhatsApp =>
+      'Couldn’t open WhatsApp. Is it installed?';
 
   @override
-  String get reachUsAppMail => 'your mail app';
+  String get reachUsCouldNotOpenPhone =>
+      'Couldn’t open the phone app on this device.';
 
   @override
-  String reachUsCouldNotOpen(String app) {
-    return 'Couldn’t open $app. Is it installed?';
-  }
+  String get reachUsCouldNotOpenMail =>
+      'Couldn’t open a mail app. Is one set up on this device?';
 
   @override
   String get reachUsStoreCouldNotOpen =>
@@ -2547,15 +2542,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contactMessageHint => 'How can we help?';
 
   @override
-  String contactCounter(int count, int max) {
-    return '$count/$max';
-  }
-
-  @override
   String get contactSend => 'Send message';
-
-  @override
-  String get contactSending => 'Sending your message';
 
   @override
   String get contactErrorPhoneInvalid => 'Enter a valid phone number';

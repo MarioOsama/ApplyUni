@@ -6,7 +6,6 @@ import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/auth_guard.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/app/router/profile_routes.dart';
-import 'package:apply_uni_app/app/router/route_placeholder_page.dart';
 import 'package:apply_uni_app/app/router/social_flow_routes.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_state.dart';
@@ -191,7 +190,6 @@ void main() {
 
       expect(uri(), AppRoutes.profileDetailsPath);
       expect(find.byType(ProfileDetailsPage), findsOneWidget);
-      expect(find.byType(RoutePlaceholderPage), findsNothing);
       expect(find.text(_en.profileDetailsTitle), findsOneWidget);
       expect(find.textContaining('student@example.com'), findsOneWidget);
     });
@@ -286,7 +284,7 @@ void main() {
 
       expect(platform.launches, hasLength(1));
       expect(
-        find.text(_en.reachUsCouldNotOpen(_en.reachUsWhatsApp)),
+        find.text(_en.reachUsCouldNotOpenWhatsApp),
         findsOneWidget,
       );
       expect(uri(), AppRoutes.contactPath);

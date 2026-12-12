@@ -462,12 +462,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get howItWorksContinue => 'متابعة';
 
   @override
-  String get profileComingSoon => 'إعدادات الحساب الكاملة قادمة قريباً.';
-
-  @override
-  String get profileSignedInAs => 'مسجّل الدخول باسم';
-
-  @override
   String get profileSignOut => 'تسجيل الخروج';
 
   @override
@@ -475,7 +469,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get signOutSheetBody =>
-      'ستحتاج إلى بريدك الإلكتروني وكلمة المرور للدخول مجدداً. طلباتك تبقى محفوظة في حسابك.';
+      'يمكنك تسجيل الدخول مجدداً في أي وقت. تبقى طلباتك محفوظة في حسابك.';
 
   @override
   String get signOutConfirm => 'تسجيل الخروج';
@@ -1096,9 +1090,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get guestProfileCardBody =>
       'قدّم على البرامج واحفظ قائمتك وتابع طلباتك.';
-
-  @override
-  String get settingsTitle => 'الإعدادات';
 
   @override
   String get languageRowLabel => 'اللغة';
@@ -2339,7 +2330,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get socialLinkedElsewhereApple =>
-      'Apple ID هذا مستخدم في حساب ApplyUni آخر، لذا لا يمكن ربطه هنا.';
+      'حساب Apple هذا مستخدم في حساب ApplyUni آخر، لذا لا يمكن ربطه هنا.';
 
   @override
   String get socialLinkedElsewhereGoogle =>
@@ -2364,7 +2355,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get completeAccountRelayNote =>
-      'عنوان الترحيل الخاص من Apple. تصل رسائلنا إلى بريد Apple ID.';
+      'عنوان الترحيل الخاص من Apple. تصل رسائلنا إلى بريد حساب Apple.';
 
   @override
   String get completeAccountContinue => 'متابعة';
@@ -2495,10 +2486,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsLanguageSheetNote =>
-      'يُعاد عرض الشاشات باللغة الجديدة. تبقى أسماء البرامج والجامعات كما تكتبها الجامعات.';
+      'يتحوّل التطبيق إلى اللغة الجديدة فوراً. تبقى أسماء البرامج والجامعات كما تكتبها الجامعات.';
 
   @override
   String get languageArabicEnglishName => 'Arabic';
+
+  @override
+  String get settingsInAppBrowserLinkLabel => 'يفتح في المتصفح';
 
   @override
   String get settingsExternalLinkLabel => 'يفتح خارج التطبيق';
@@ -2520,7 +2514,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get connectedConnect => 'ربط';
 
   @override
-  String get connectedHintApple => 'سجّل الدخول بحساب Apple ID';
+  String get connectedHintApple => 'سجّل الدخول بحساب Apple';
 
   @override
   String get connectedHintGoogle => 'سجّل الدخول بحساب Google';
@@ -2531,7 +2525,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get connectedProviderOnlyNote =>
-      'يحتاج ربط طريقة دخول أخرى إلى كلمة مرور ApplyUni، وهذا الحساب لا يملك واحدة.';
+      'يحتاج ربط طريقة دخول أخرى إلى كلمة مرور ApplyUni، وهذا الحساب لا يملك واحدة. تواصل معنا إذا احتجت إلى مساعدة.';
 
   @override
   String connectedSheetTitle(String provider) {
@@ -2540,7 +2534,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get connectedSheetBodyApple =>
-      'أدخل كلمة مرور ApplyUni مرة واحدة لربط Apple ID هذا. لن نطلبها مرة أخرى.';
+      'أدخل كلمة مرور ApplyUni مرة واحدة لربط حساب Apple هذا. لن نطلبها مرة أخرى.';
 
   @override
   String get connectedSheetBodyGoogle =>
@@ -2589,21 +2583,21 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get reachUsAppPhone => 'تطبيق الهاتف';
+  String get reachUsCouldNotOpenWhatsApp => 'تعذّر فتح واتساب. هل هو مثبّت؟';
 
   @override
-  String get reachUsAppMail => 'تطبيق البريد لديك';
+  String get reachUsCouldNotOpenPhone =>
+      'تعذّر فتح تطبيق الهاتف على هذا الجهاز.';
 
   @override
-  String reachUsCouldNotOpen(String app) {
-    return 'تعذّر فتح $app. هل هو مثبّت؟';
-  }
+  String get reachUsCouldNotOpenMail =>
+      'تعذّر فتح تطبيق البريد. هل يوجد تطبيق بريد مُعدّ على هذا الجهاز؟';
 
   @override
   String get reachUsStoreCouldNotOpen => 'تعذّر فتح صفحة المتجر. حاول مجدداً.';
 
   @override
-  String get contactTitle => 'راسلنا';
+  String get contactTitle => 'تواصل معنا';
 
   @override
   String get contactIntro => 'اترك رسالة وسيتصل بك مستشار، عادةً خلال يوم عمل.';
@@ -2621,15 +2615,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get contactMessageHint => 'كيف يمكننا مساعدتك؟';
 
   @override
-  String contactCounter(int count, int max) {
-    return '$count/$max';
-  }
-
-  @override
   String get contactSend => 'إرسال الرسالة';
-
-  @override
-  String get contactSending => 'جارٍ إرسال رسالتك';
 
   @override
   String get contactErrorPhoneInvalid => 'أدخل رقم هاتف صحيحاً';

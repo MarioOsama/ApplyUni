@@ -384,6 +384,100 @@ void main() {
     }
   });
 
+  test('spec 009 bodies and replies in an event leave no token, password, '
+      'name, phone or message', () {
+    // T077: the provider and account bodies (`idToken`, which is not a JWT
+    // here, so only its key can hide it), the contact form's `message` and
+    // the server's own `message` text, wherever an event could carry them.
+    const socialLogin = <String, Object?>{
+      'idToken': 'plain-id-token-sentinel',
+      'deviceToken': 'push-address-sentinel',
+    };
+    const socialLink = <String, Object?>{
+      'idToken': 'plain-id-token-sentinel',
+      'password': 'Pa55-link-sentinel',
+      'email': 'layla+009@example.com',
+    };
+    const create = <String, Object?>{
+      'email': 'layla+009@example.com',
+      'userName': 'layla+009@example.com',
+      'firstName': 'Layla',
+      'lastName': 'Al-Sayed',
+      'phoneNumber': '+201012345678',
+      'userType': 2,
+      'idToken': 'plain-id-token-sentinel',
+    };
+    const removeAccount = <String, Object?>{
+      'idToken': 'plain-id-token-sentinel',
+      'password': 'Pa55-remove-sentinel',
+    };
+    const contact = <String, Object?>{
+      'name': 'Layla Al-Sayed',
+      'phone': '+201012345678',
+      'message': 'Contact-message-sentinel: I want to know about a Master',
+    };
+    const reply = <String, Object?>{
+      'success': false,
+      'message': 'Server-text-sentinel: User with this phone exists',
+      'messageId': 7,
+      'messages': ['kept'],
+    };
+    final event = SentryEvent(
+      message: SentryMessage('ContactUs failed: ${jsonEncode(contact)}'),
+      request: SentryRequest(
+        url: 'https://api.example.com/api/ContactUs/PostContactUs',
+        method: 'POST',
+        data: contact,
+      ),
+      contexts: Contexts()
+        ..['login'] = socialLogin
+        ..['link'] = socialLink
+        ..['create'] = create
+        ..['remove'] = removeAccount
+        ..['reply'] = reply,
+      breadcrumbs: [
+        Breadcrumb(message: 'social-link', data: socialLink),
+        Breadcrumb(message: 'contact', data: contact),
+        Breadcrumb(message: 'reply', data: reply),
+      ],
+    );
+    const secrets = [
+      'plain-id-token-sentinel',
+      'push-address-sentinel',
+      'Pa55-link-sentinel',
+      'Pa55-remove-sentinel',
+      'layla+009@example.com',
+      'Layla',
+      'Al-Sayed',
+      '201012345678',
+      'Contact-message-sentinel',
+      'Server-text-sentinel',
+    ];
+    for (final secret in secrets) {
+      expect(encode(event), contains(secret), reason: secret);
+    }
+
+    final json = encode(scrubber.beforeSend(event, Hint())!);
+
+    for (final secret in secrets) {
+      expect(json, isNot(contains(secret)), reason: secret);
+    }
+    // `message` is masked exactly: its neighbours stay readable.
+    expect(json, contains('"messageId":7'));
+    expect(json, contains('kept'));
+    expect(json, contains('"userType":2'));
+  });
+
+  test('the exact key `message` and the key `idToken` are masked on their '
+      'own', () {
+    const redactor = Redactor();
+
+    expect(redactor.redact({'idToken': 'x1'}), {'idToken': redacted});
+    expect(redactor.redact({'message': 'x2'}), {'message': redacted});
+    expect(redactor.redact({'messageId': 'x3'}), {'messageId': 'x3'});
+    expect(redactor.redact({'messages': 'x4'}), {'messages': 'x4'});
+  });
+
   group('SentryScrubber.beforeBreadcrumb', () {
     test('keeps a null breadcrumb null', () {
       expect(scrubber.beforeBreadcrumb(null, Hint()), isNull);

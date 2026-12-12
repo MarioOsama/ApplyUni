@@ -189,7 +189,7 @@ void main() {
     await tester.tap(find.byType(AppListRow).first);
     await tester.pumpAndSettle();
     expect(
-      find.text(l10n.reachUsCouldNotOpen(l10n.reachUsWhatsApp)),
+      find.text(l10n.reachUsCouldNotOpenWhatsApp),
       findsOneWidget,
     );
   });

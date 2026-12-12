@@ -33,12 +33,22 @@ class AuthRemoteDataSource {
   /// Complexity Tracking; research R4).
   static const Duration forgotPasswordReceiveTimeout = Duration(seconds: 90);
 
+  /// How long `Auth/create`, `Auth/login`, `Auth/social-login` and
+  /// `Auth/social-link` wait for their reply.
+  ///
+  /// Dev's create and login twice took over 30 s: the account was made, but
+  /// the app gave up with "taking too long", and a retry is refused as already
+  /// registered. CLAUDE.md §5 lets a named endpoint wait longer when Maro
+  /// approves it (2026-12-12; spec 009 plan, Complexity Tracking).
+  static const Duration authWriteReceiveTimeout = Duration(seconds: 60);
+
   final ApiClient _client;
 
   /// Signs in with [request].
   Future<LoginResponseModel> login(LoginRequestModel request) => _client.post(
     ApiEndpoints.authLogin,
     body: request.toJson(),
+    receiveTimeout: authWriteReceiveTimeout,
     parse: (json) => LoginResponseModel.fromJson(_asMap(json)),
   );
 
@@ -51,6 +61,7 @@ class AuthRemoteDataSource {
   ) => _client.post(
     ApiEndpoints.authCreate,
     body: request.toJson(),
+    receiveTimeout: authWriteReceiveTimeout,
     parse: (json) => CreateAccountResponseModel.fromJson(_asMap(json)),
     // The password variant's body is as redacted as before; the token
     // variant carries a secret no key list may miss (research R19).
@@ -65,6 +76,7 @@ class AuthRemoteDataSource {
   ) => _client.post(
     ApiEndpoints.authCreate,
     body: request.toJson(),
+    receiveTimeout: authWriteReceiveTimeout,
     extra: const {RequestExtras.logBody: false},
     parse: (json) => SocialLoginResponseModel.fromJson(_asMap(json)),
   );
@@ -76,6 +88,7 @@ class AuthRemoteDataSource {
   ) => _client.post(
     ApiEndpoints.authSocialLogin,
     body: request.toJson(),
+    receiveTimeout: authWriteReceiveTimeout,
     extra: const {RequestExtras.logBody: false},
     parse: (json) => SocialLoginResponseModel.fromJson(_asMap(json)),
   );
@@ -92,6 +105,7 @@ class AuthRemoteDataSource {
     ApiEndpoints.authSocialLink,
     body: request.toJson(),
     headers: bearer == null ? null : {'Authorization': 'Bearer $bearer'},
+    receiveTimeout: authWriteReceiveTimeout,
     extra: const {RequestExtras.logBody: false},
     parse: (json) => SocialLoginResponseModel.fromJson(_asMap(json)),
   );

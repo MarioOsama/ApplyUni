@@ -63,8 +63,9 @@ abstract interface class SocialAuthRepository {
   /// one the provider's token carries, when the provider shared one: the
   /// account's email is sent only when it differs (or none was shared).
   ///
-  /// PROVISIONAL (spec 009 R2, Connect with a session): the replies of this
-  /// variant are not captured, so it is mapped as [link] is. A
+  /// Partly PROVISIONAL (spec 009 R2, Connect with a session): "linked to
+  /// another user" is captured and the 200 was checked on the device; "already
+  /// linked to this account" is not captured. It is mapped as [link] is. A
   /// [LinkSignedIn] has replaced the session with the reply's and added
   /// [provider] to the phone's record; so has a [LinkAlreadyLinked]. No push
   /// address is sent. Without a session it answers `Failure.unauthorized`.

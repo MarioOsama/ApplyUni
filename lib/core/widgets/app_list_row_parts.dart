@@ -131,6 +131,11 @@ sealed class AppRowTrailing {
   /// app, a web page; spec 009, PR.1).
   static const AppRowTrailing external = AppRowExternalTrailing();
 
+  /// The same slate external-link glyph for a row that opens a web page in
+  /// the app's in-app browser (Privacy policy, Terms of use): only the
+  /// screen-reader hint differs ("Opens in a browser").
+  static const AppRowTrailing inAppBrowser = AppRowInAppBrowserTrailing();
+
   /// A slate chevron pointing to the end edge: the row opens a page.
   static const AppRowTrailing chevron = AppRowChevronTrailing();
 
@@ -220,6 +225,12 @@ final class AppRowNoTrailing extends AppRowTrailing {
 final class AppRowExternalTrailing extends AppRowTrailing {
   /// See [AppRowTrailing.external].
   const AppRowExternalTrailing();
+}
+
+/// [AppRowTrailing.inAppBrowser].
+final class AppRowInAppBrowserTrailing extends AppRowTrailing {
+  /// See [AppRowTrailing.inAppBrowser].
+  const AppRowInAppBrowserTrailing();
 }
 
 /// [AppRowTrailing.externalValue].

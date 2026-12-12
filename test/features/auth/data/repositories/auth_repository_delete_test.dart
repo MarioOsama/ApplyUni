@@ -304,9 +304,8 @@ void main() {
       expectNothingTouched();
     });
 
-    // PROVISIONAL (spec 009 R10, wrong-account reply): the fixture is
-    // invented; any 400 to a token proof reads as a wrong account.
-    test('PROVISIONAL: a 400 to a token proof is a wrong account', () async {
+    // Captured on 2026-12-12 (spec 009 R10): another Google account's token.
+    test('a 400 to a token proof is a wrong account (captured)', () async {
       api.adapter.enqueue(
         accountFakeResponse('remove_account_wrong_account_400'),
       );

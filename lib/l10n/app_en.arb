@@ -608,14 +608,6 @@
   "@howItWorksContinue": {
     "description": "Button on the How it works screen that opens the Create account screen."
   },
-  "profileComingSoon": "Full account settings are coming soon.",
-  "@profileComingSoon": {
-    "description": "Line under the title of the temporary Profile tab, which for now only shows the student's name, email and Sign out."
-  },
-  "profileSignedInAs": "Signed in as",
-  "@profileSignedInAs": {
-    "description": "Small label on the temporary Profile tab, above the email the student is signed in with."
-  },
   "profileSignOut": "Sign out",
   "@profileSignOut": {
     "description": "Row on the temporary Profile tab that signs the student out after they confirm."
@@ -624,7 +616,7 @@
   "@signOutSheetTitle": {
     "description": "Title of the sheet that asks the student to confirm signing out."
   },
-  "signOutSheetBody": "You’ll need your email and password to sign in again. Your applications stay safe in your account.",
+  "signOutSheetBody": "You can sign in again any time. Your applications stay safe in your account.",
   "@signOutSheetBody": {
     "description": "Text of the sign-out confirmation sheet, under its title."
   },
@@ -1405,10 +1397,6 @@
   "guestProfileCardBody": "Apply, keep a shortlist and track your applications.",
   "@guestProfileCardBody": {
     "description": "Body of the card on the Profile tab for a guest (G.7)."
-  },
-  "settingsTitle": "Settings",
-  "@settingsTitle": {
-    "description": "Heading above the settings rows on the Profile tab (G.7)."
   },
   "languageRowLabel": "Language",
   "@languageRowLabel": {
@@ -2936,9 +2924,9 @@
       }
     }
   },
-  "socialLinkedElsewhereApple": "This Apple ID is already used by another ApplyUni account, so it can’t be connected here.",
+  "socialLinkedElsewhereApple": "This Apple Account is already used by another ApplyUni account, so it can’t be connected here.",
   "@socialLinkedElsewhereApple": {
-    "description": "Message when the Apple account the student chose is already linked to another ApplyUni account. Shown on Link account, Link your existing account and Connected accounts. Nothing is changed. Apple ID is Apple's own name and stays in Latin letters."
+    "description": "Message when the Apple account the student chose is already linked to another ApplyUni account. Shown on Link account, Link your existing account and Connected accounts. Nothing is changed. Apple Account is Apple's own name for the account (formerly Apple ID) and stays in Latin letters."
   },
   "socialLinkedElsewhereGoogle": "This Google account is already used by another ApplyUni account, so it can’t be connected here.",
   "@socialLinkedElsewhereGoogle": {
@@ -2970,9 +2958,9 @@
       }
     }
   },
-  "completeAccountRelayNote": "Apple’s private relay address. Emails we send reach your Apple ID inbox.",
+  "completeAccountRelayNote": "Apple’s private relay address. Emails we send reach your Apple Account inbox.",
   "@completeAccountRelayNote": {
-    "description": "Note under the locked email field when Apple shared a private relay address (an address like x7k2q9@privaterelay.appleid.com). Apple and Apple ID stay in Latin letters."
+    "description": "Note under the locked email field when Apple shared a private relay address (an address like x7k2q9@privaterelay.appleid.com). Apple and Apple Account stay in Latin letters."
   },
   "completeAccountContinue": "Continue",
   "@completeAccountContinue": {
@@ -3158,7 +3146,7 @@
   "@settingsNotificationsOffHint": {
     "description": "Second line of the Notifications row while the notifications are off. Tapping the row opens the phone's settings for the app."
   },
-  "settingsLanguageSheetNote": "The app restarts its screens in the new language. Programme and university names stay as the universities write them.",
+  "settingsLanguageSheetNote": "The app switches to the new language at once. Programme and university names stay as the universities write them.",
   "@settingsLanguageSheetNote": {
     "description": "Note at the bottom of the language sheet opened from the Language row on the Profile tab."
   },
@@ -3166,9 +3154,13 @@
   "@languageArabicEnglishName": {
     "description": "Second line of the Arabic card in the language sheet (ST.3): the English name of the language, shown under its own name whatever the current language is. The English card's second line is languageEnglish."
   },
+  "settingsInAppBrowserLinkLabel": "Opens in a browser",
+  "@settingsInAppBrowserLinkLabel": {
+    "description": "Accessibility hint read by screen readers for the external-link icon on the Privacy policy and Terms of use rows, which open in the app's in-app browser. The other rows that leave the app use settingsExternalLinkLabel."
+  },
   "settingsExternalLinkLabel": "Opens outside the app",
   "@settingsExternalLinkLabel": {
-    "description": "Accessibility hint read by screen readers for the rows that leave the app (WhatsApp, Call us, Email us, Privacy policy, Terms of use, Rate ApplyUni)."
+    "description": "Accessibility hint read by screen readers for the rows that leave the app (WhatsApp, Call us, Email us, Rate ApplyUni, Notifications). Privacy policy and Terms of use use settingsInAppBrowserLinkLabel."
   },
   "connectedTitle": "Connected accounts",
   "@connectedTitle": {
@@ -3190,9 +3182,9 @@
   "@connectedConnect": {
     "description": "Button on a Connected accounts row, and the confirm button of the connect-password sheet."
   },
-  "connectedHintApple": "Sign in with your Apple ID",
+  "connectedHintApple": "Sign in with your Apple Account",
   "@connectedHintApple": {
-    "description": "Second line of the Apple row in Connected accounts while Apple isn't connected. Apple ID stays in Latin letters."
+    "description": "Second line of the Apple row in Connected accounts while Apple isn't connected. Apple Account stays in Latin letters."
   },
   "connectedHintGoogle": "Sign in with your Google account",
   "@connectedHintGoogle": {
@@ -3202,7 +3194,7 @@
   "@connectedRemoveNote": {
     "description": "Note at the bottom of Connected accounts. Disconnecting a method isn't offered in the app."
   },
-  "connectedProviderOnlyNote": "Connecting another sign-in method needs an ApplyUni password, and this account doesn’t have one.",
+  "connectedProviderOnlyNote": "Connecting another sign-in method needs an ApplyUni password, and this account doesn’t have one. Contact us if you need help.",
   "@connectedProviderOnlyNote": {
     "description": "Note under the other provider's row in Connected accounts for an account created with Google or Apple, which has no password, so the Connect button isn't offered."
   },
@@ -3215,7 +3207,7 @@
       }
     }
   },
-  "connectedSheetBodyApple": "Enter your ApplyUni password once to connect this Apple ID. You won’t be asked again.",
+  "connectedSheetBodyApple": "Enter your ApplyUni password once to connect this Apple Account. You won’t be asked again.",
   "@connectedSheetBodyApple": {
     "description": "Text of the connect-password sheet when linking Apple."
   },
@@ -3289,22 +3281,17 @@
       }
     }
   },
-  "reachUsAppPhone": "the phone app",
-  "@reachUsAppPhone": {
-    "description": "Name of the phone (dialler) app, inserted in reachUsCouldNotOpen as {app}."
+  "reachUsCouldNotOpenWhatsApp": "Couldn’t open WhatsApp. Is it installed?",
+  "@reachUsCouldNotOpenWhatsApp": {
+    "description": "Toast when the WhatsApp chat of a Reach us number can't be opened (WhatsApp is probably not installed)."
   },
-  "reachUsAppMail": "your mail app",
-  "@reachUsAppMail": {
-    "description": "Name of the mail app, inserted in reachUsCouldNotOpen as {app}."
+  "reachUsCouldNotOpenPhone": "Couldn’t open the phone app on this device.",
+  "@reachUsCouldNotOpenPhone": {
+    "description": "Toast when the dialler can't be opened for a Call us number (for example on a device with no phone app)."
   },
-  "reachUsCouldNotOpen": "Couldn’t open {app}. Is it installed?",
-  "@reachUsCouldNotOpen": {
-    "description": "Toast when WhatsApp, the dialler or the mail app can't be opened. app is the app's name (reachUsWhatsApp, reachUsAppPhone or reachUsAppMail); keep {app} unchanged.",
-    "placeholders": {
-      "app": {
-        "type": "String"
-      }
-    }
+  "reachUsCouldNotOpenMail": "Couldn’t open a mail app. Is one set up on this device?",
+  "@reachUsCouldNotOpenMail": {
+    "description": "Toast when Email us can't open a mail app (none is installed or set up)."
   },
   "reachUsStoreCouldNotOpen": "Couldn’t open the store page. Try again.",
   "@reachUsStoreCouldNotOpen": {
@@ -3334,25 +3321,9 @@
   "@contactMessageHint": {
     "description": "Placeholder text inside the empty message field."
   },
-  "contactCounter": "{count}/{max}",
-  "@contactCounter": {
-    "description": "Character counter under the message field. count is the characters typed and max the limit (500); keep both unchanged, shown with Western digits (0-9) in every language.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "max": {
-        "type": "int"
-      }
-    }
-  },
   "contactSend": "Send message",
   "@contactSend": {
     "description": "Button that sends the contact form."
-  },
-  "contactSending": "Sending your message",
-  "@contactSending": {
-    "description": "Accessibility label read by screen readers for the spinner in the Send button while the message is sent."
   },
   "contactErrorPhoneInvalid": "Enter a valid phone number",
   "@contactErrorPhoneInvalid": {

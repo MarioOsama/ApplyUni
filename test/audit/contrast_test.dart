@@ -20,6 +20,7 @@ import 'dart:math' as math;
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_colors_extension.dart';
 import 'package:apply_uni_app/core/theme/app_gradients.dart';
+import 'package:apply_uni_app/core/theme/app_provider_brand.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -312,6 +313,102 @@ void main() {
         );
       }
     });
+  });
+
+  group('spec 009 screens (T076)', () {
+    test('provider buttons and pills: label on its brand fill', () {
+      final pairs = <String, double>{
+        // "Continue with Google" and the Google pill on White.
+        'Google label on its fill': _ratio(
+          AppProviderBrand.googleText,
+          AppProviderBrand.googleFill,
+        ),
+        // "Continue with Apple" and the Apple pill on black.
+        'Apple label on its fill': _ratio(
+          AppProviderBrand.appleContent,
+          AppProviderBrand.appleFill,
+        ),
+        // The compact Connect pills of ST.4 use the same two pairs.
+        'Google label on White': _ratio(
+          AppProviderBrand.googleText,
+          AppColors.white,
+        ),
+      };
+      expect(pairs, hasLength(3));
+      for (final MapEntry(:key, :value) in pairs.entries) {
+        expect(value, greaterThanOrEqualTo(_normal), reason: key);
+      }
+    });
+
+    test('the Google button outline is a visible edge (3:1 on White)', () {
+      expect(
+        _ratio(AppProviderBrand.googleOutline, AppColors.white),
+        greaterThanOrEqualTo(_large),
+      );
+    });
+
+    test('text on its own fill', () {
+      const c = AppColorsExtension.light;
+      final pairs = <String, double>{
+        // Notifications "Off" (alert value, bold) and the hint under it.
+        'Off value: Raspberry Deep on White': _ratio(
+          AppColors.raspberryDeep,
+          AppColors.white,
+        ),
+        // AD.x's destructive button: solid Raspberry Deep, white label.
+        'destructive button: White on Raspberry Deep': _ratio(
+          AppColors.white,
+          AppColors.raspberryDeep,
+        ),
+        // ST.4's "Connected" status and ST.6's toast.
+        'Connected: Success on White': _ratio(c.success, AppColors.white),
+        'toast: White on success': _ratio(AppColors.white, c.success),
+        // Section headings on the page (P6-11).
+        'section heading: textSecondaryOnTint on Ghost': _ratio(
+          c.textSecondaryOnTint,
+          AppColors.ghost,
+        ),
+        // The locked email of A.17/A.18 and the details values (PR.3).
+        'locked value: textPrimary on Ghost': _ratio(
+          c.textPrimary,
+          AppColors.ghost,
+        ),
+        'row value: textSecondary on White': _ratio(
+          c.textSecondary,
+          AppColors.white,
+        ),
+        // CT.9's note and AD.7's banner use the error banner tone.
+        'error banner: Navy on errorSurface': _ratio(
+          AppColors.navy,
+          c.errorSurface,
+        ),
+      };
+      expect(pairs, hasLength(8));
+      for (final MapEntry(:key, :value) in pairs.entries) {
+        expect(value, greaterThanOrEqualTo(_normal), reason: key);
+      }
+    });
+
+    for (final locale in ComponentLayout.locales) {
+      // The initials are white on the primary gradient, 4.12:1 at its
+      // lightest stop. It holds only because they are large text (at least
+      // 18 and bold), so the 3:1 bar applies: the same exception as the
+      // buttons' (P6-11).
+      testWidgets('avatar initials are large bold text in '
+          '${locale.languageCode}', (tester) async {
+        late AppTextStyles text;
+        await pumpComponent(tester, (context) {
+          text = context.appText;
+          return const SizedBox.shrink();
+        }, locale: locale);
+        final style = text.avatarInitials;
+        expect(style.fontSize, greaterThanOrEqualTo(18));
+        expect(
+          style.fontWeight?.value,
+          greaterThanOrEqualTo(FontWeight.w700.value),
+        );
+      });
+    }
   });
 
   group('white text on the primary gradient', () {

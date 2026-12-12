@@ -147,6 +147,12 @@ class ListRowSlot extends StatelessWidget {
         color: colors.textSecondary,
         semanticLabel: context.l10n.settingsExternalLinkLabel,
       ),
+      AppRowInAppBrowserTrailing() => Icon(
+        AppIcons.externalLink,
+        size: AppIconSizes.row,
+        color: colors.textSecondary,
+        semanticLabel: context.l10n.settingsInAppBrowserLinkLabel,
+      ),
       // PR.1: Notifications "On ↗", and "Off" in Raspberry Deep, bold.
       AppRowExternalValueTrailing(:final value, :final alert) => Row(
         mainAxisSize: MainAxisSize.min,

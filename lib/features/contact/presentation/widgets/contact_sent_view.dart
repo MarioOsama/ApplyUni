@@ -22,7 +22,7 @@ class ContactSentView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Padding(
-      padding: EdgeInsetsDirectional.only(top: AppSpacing.sectionGap * 2),
+      padding: EdgeInsetsDirectional.only(top: AppSpacing.s48),
       child: AppEmptyState(
         icon: AppIcons.circleCheck,
         tone: AppEmptyTone.success,

@@ -21,7 +21,7 @@ After that, `Auth/login` with S1's credentials answered 400 (`login_after_remove
 S1's credentials were shredded after the run. The raw replies stay outside the repo in
 `~/Projects/apply_uni/api-captures/2026-12-08/`.
 
-Deletion with a provider token (`{idToken}`) is not captured yet (G9), so it is **PROVISIONAL**.
+Deletion with a provider token (`{idToken}`) was captured later (below).
 
 ## With a Google token (2026-12-09, T011, research R1 G9)
 
@@ -29,11 +29,18 @@ Deletion with a provider token (`{idToken}`) is not captured yet (G9), so it is 
 | --- | --- | --- |
 | `remove_account_with_token_200.json` | `remove-account {idToken}` with the account's session and a 60-second-old Google token | 200 "Account removed successfully", `data: true`, the same as with a password. Google sign-in afterwards answers `RegistrationRequired` (`social/social_login_after_remove_200.json`) |
 
-## Provisional (spec 009 R10)
+## With another account's Google token (2026-12-12, research R10, P7-2)
+
+Captured on 2026-12-12 on the dev server by a scripted `remove-account {idToken}` sent with the
+session of a Google-only throwaway (the emulator's Gmail, created in the app through A.17) and a fresh
+Google token of a second Gmail that has no ApplyUni account (checked against Google's keys, a
+different Firebase user). Nothing was deleted. The app's own attempt with the second Gmail then got
+the same 400 and showed AD.5's "That isn't the Google account you use here". The throwaway was
+deleted in the app afterwards with its own Google token (200).
 
 | File | Request | Reply |
 | --- | --- | --- |
-| `remove_account_wrong_account_400.json` | `remove-account {idToken}` with a token of another account than the signed-in student's | **PROVISIONAL.** Not captured: Maro skipped the capture (2026-12-10). The shape and text are invented from the other 400 replies, and the file carries a `_provisional` key. The app reads any 400 to a token proof as "not this account's sign-in" (`_wrongAccountOfTokenProof` in `auth_repository_delete.dart`). **Release blocker until the real reply is captured**, and the mapping and the test checked against it. |
+| `remove_account_wrong_account_400.json` | `remove-account {idToken}` with a token of another account than the signed-in student's | 400 "Please sign in again to confirm the deletion." |
 
 ## Redactions
 

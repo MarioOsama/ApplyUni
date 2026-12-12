@@ -253,6 +253,7 @@ void main() {
     for (final name in [
       'social_link_wrong_password_400',
       'social_link_other_email_400',
+      'social_link_linked_elsewhere_400',
       'social_link_invalid_token_400',
     ]) {
       test('$name → ServerException(400) with its message', () {
@@ -338,6 +339,72 @@ void main() {
     });
   });
 
+  group('receive timeout (P15-14, approved 2026-12-12)', () {
+    const timeout = AuthRemoteDataSource.authWriteReceiveTimeout;
+
+    test('the wait is 60 s', () {
+      expect(timeout, const Duration(seconds: 60));
+    });
+
+    test('socialLogin waits for it', () async {
+      adapter.enqueue(socialFakeResponse('social_login_logged_in_200'));
+
+      await remote.socialLogin(
+        const SocialLoginRequestModel(idToken: _idToken),
+      );
+
+      expect(adapter.requests.single.receiveTimeout, timeout);
+    });
+
+    test('socialLink waits for it, with or without a bearer', () async {
+      const request = SocialLinkRequestModel(
+        idToken: _idToken,
+        password: _password,
+      );
+      adapter
+        ..enqueue(socialFakeResponse('social_link_logged_in_200'))
+        ..enqueue(socialFakeResponse('social_link_logged_in_200'));
+
+      await remote.socialLink(request);
+      await remote.socialLink(request, bearer: _bearer);
+
+      expect(adapter.requests.map((r) => r.receiveTimeout), [timeout, timeout]);
+    });
+
+    test('createWithToken waits for it', () async {
+      adapter.enqueue(socialFakeResponse('create_with_token_logged_in_200'));
+
+      await remote.createWithToken(
+        CreateAccountRequestModel.withIdToken(
+          email: 'student@example.com',
+          firstName: 'Test',
+          lastName: 'Student',
+          phoneNumber: '+201000000000',
+          idToken: _idToken,
+        ),
+      );
+
+      expect(adapter.requests.single.receiveTimeout, timeout);
+    });
+
+    test('removeAccount and logout keep the 30 s default', () async {
+      adapter
+        ..enqueue(accountFakeResponse('remove_account_with_token_200'))
+        ..enqueue(authFakeResponse('logout_success_200'));
+
+      await remote.removeAccount(
+        const RemoveAccountRequestModel.idToken(_idToken),
+        _bearer,
+      );
+      await remote.logout(_bearer, null);
+
+      expect(adapter.requests.map((r) => r.receiveTimeout), [
+        const Duration(seconds: 30),
+        const Duration(seconds: 30),
+      ]);
+    });
+  });
+
   group('removeAccount', () {
     const withToken = RemoveAccountRequestModel.idToken(_idToken);
     const withPassword = RemoveAccountRequestModel.password(_password);
@@ -371,6 +438,18 @@ void main() {
       return expectLater(
         remote.removeAccount(withPassword, _bearer),
         serverError('Incorrect password.'),
+      );
+    });
+
+    test('remove_account_wrong_account_400 → ServerException(400) '
+        '(captured)', () {
+      adapter.enqueue(
+        accountFakeResponse('remove_account_wrong_account_400'),
+      );
+
+      return expectLater(
+        remote.removeAccount(withToken, _bearer),
+        serverError('Please sign in again to confirm the deletion.'),
       );
     });
 

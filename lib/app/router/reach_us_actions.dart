@@ -63,19 +63,21 @@ abstract final class ReachUs {
     );
   }
 
-  /// Opens [target], or shows CT.8's toast naming the app that failed.
+  /// Opens [target], or shows CT.8's toast saying which app couldn't open.
   static Future<void> _open(BuildContext context, ContactTarget target) async {
     final l10n = context.l10n;
     final outcome = await sl<OpenContactPointUseCase>()(target);
     if (outcome is! ContactCouldNotOpen || !context.mounted) return;
-    final app = switch (target.channel) {
-      ContactChannel.whatsApp => l10n.reachUsWhatsApp,
-      ContactChannel.call => l10n.reachUsAppPhone,
-      ContactChannel.email => l10n.reachUsAppMail,
+    // One whole sentence per target: a template would force Arabic to fit
+    // every app name into one grammatical frame.
+    final message = switch (target.channel) {
+      ContactChannel.whatsApp => l10n.reachUsCouldNotOpenWhatsApp,
+      ContactChannel.call => l10n.reachUsCouldNotOpenPhone,
+      ContactChannel.email => l10n.reachUsCouldNotOpenMail,
     };
     showAppSnackbar(
       context,
-      message: l10n.reachUsCouldNotOpen(app),
+      message: message,
       tone: AppSnackbarTone.failed,
     );
   }

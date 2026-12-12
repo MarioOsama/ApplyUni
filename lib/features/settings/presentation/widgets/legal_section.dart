@@ -29,13 +29,13 @@ class LegalSection extends StatelessWidget {
         AppListRow(
           title: l10n.settingsPrivacyPolicy,
           leading: const AppRowLeading.icon(AppIcons.shieldCheck),
-          trailing: AppRowTrailing.external,
+          trailing: AppRowTrailing.inAppBrowser,
           onTap: onPrivacyPolicy,
         ),
         AppListRow(
           title: l10n.settingsTermsOfUse,
           leading: const AppRowLeading.icon(AppIcons.scrollText),
-          trailing: AppRowTrailing.external,
+          trailing: AppRowTrailing.inAppBrowser,
           onTap: onTermsOfUse,
         ),
       ],

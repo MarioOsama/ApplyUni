@@ -102,7 +102,7 @@ void main() {
 
         expect(find.byType(ReachUsSheet), findsNothing);
         expect(
-          find.text(l10n.reachUsCouldNotOpen(l10n.reachUsWhatsApp)),
+          find.text(l10n.reachUsCouldNotOpenWhatsApp),
           findsOneWidget,
         );
         await endToast(tester);
@@ -134,7 +134,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.text(l10n.reachUsCouldNotOpen(l10n.reachUsAppPhone)),
+          find.text(l10n.reachUsCouldNotOpenPhone),
           findsOneWidget,
         );
         await endToast(tester);
@@ -164,7 +164,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.text(l10n.reachUsCouldNotOpen(l10n.reachUsAppMail)),
+          find.text(l10n.reachUsCouldNotOpenMail),
           findsOneWidget,
         );
         await endToast(tester);

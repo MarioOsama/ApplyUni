@@ -914,18 +914,6 @@ abstract class AppLocalizations {
   /// **'Continue'**
   String get howItWorksContinue;
 
-  /// Line under the title of the temporary Profile tab, which for now only shows the student's name, email and Sign out.
-  ///
-  /// In en, this message translates to:
-  /// **'Full account settings are coming soon.'**
-  String get profileComingSoon;
-
-  /// Small label on the temporary Profile tab, above the email the student is signed in with.
-  ///
-  /// In en, this message translates to:
-  /// **'Signed in as'**
-  String get profileSignedInAs;
-
   /// Row on the temporary Profile tab that signs the student out after they confirm.
   ///
   /// In en, this message translates to:
@@ -941,7 +929,7 @@ abstract class AppLocalizations {
   /// Text of the sign-out confirmation sheet, under its title.
   ///
   /// In en, this message translates to:
-  /// **'You’ll need your email and password to sign in again. Your applications stay safe in your account.'**
+  /// **'You can sign in again any time. Your applications stay safe in your account.'**
   String get signOutSheetBody;
 
   /// Main button of the sign-out confirmation sheet that signs the student out.
@@ -1819,12 +1807,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Apply, keep a shortlist and track your applications.'**
   String get guestProfileCardBody;
-
-  /// Heading above the settings rows on the Profile tab (G.7).
-  ///
-  /// In en, this message translates to:
-  /// **'Settings'**
-  String get settingsTitle;
 
   /// Label of the Language row on the Profile tab (G.7), and title of the language sheet it opens (G.8).
   ///
@@ -3512,10 +3494,10 @@ abstract class AppLocalizations {
   /// **'That took too long. Continue with {provider} again. What you typed is kept.'**
   String socialExpired(String provider);
 
-  /// Message when the Apple account the student chose is already linked to another ApplyUni account. Shown on Link account, Link your existing account and Connected accounts. Nothing is changed. Apple ID is Apple's own name and stays in Latin letters.
+  /// Message when the Apple account the student chose is already linked to another ApplyUni account. Shown on Link account, Link your existing account and Connected accounts. Nothing is changed. Apple Account is Apple's own name for the account (formerly Apple ID) and stays in Latin letters.
   ///
   /// In en, this message translates to:
-  /// **'This Apple ID is already used by another ApplyUni account, so it can’t be connected here.'**
+  /// **'This Apple Account is already used by another ApplyUni account, so it can’t be connected here.'**
   String get socialLinkedElsewhereApple;
 
   /// Same message as socialLinkedElsewhereApple, for a Google account. Google is a brand name and stays in Latin letters.
@@ -3548,10 +3530,10 @@ abstract class AppLocalizations {
   /// **'From your {provider} account. You can’t change it here.'**
   String completeAccountEmailNote(String provider);
 
-  /// Note under the locked email field when Apple shared a private relay address (an address like x7k2q9@privaterelay.appleid.com). Apple and Apple ID stay in Latin letters.
+  /// Note under the locked email field when Apple shared a private relay address (an address like x7k2q9@privaterelay.appleid.com). Apple and Apple Account stay in Latin letters.
   ///
   /// In en, this message translates to:
-  /// **'Apple’s private relay address. Emails we send reach your Apple ID inbox.'**
+  /// **'Apple’s private relay address. Emails we send reach your Apple Account inbox.'**
   String get completeAccountRelayNote;
 
   /// Button that creates the account from the provider sign-in on Complete your account.
@@ -3779,7 +3761,7 @@ abstract class AppLocalizations {
   /// Note at the bottom of the language sheet opened from the Language row on the Profile tab.
   ///
   /// In en, this message translates to:
-  /// **'The app restarts its screens in the new language. Programme and university names stay as the universities write them.'**
+  /// **'The app switches to the new language at once. Programme and university names stay as the universities write them.'**
   String get settingsLanguageSheetNote;
 
   /// Second line of the Arabic card in the language sheet (ST.3): the English name of the language, shown under its own name whatever the current language is. The English card's second line is languageEnglish.
@@ -3788,7 +3770,13 @@ abstract class AppLocalizations {
   /// **'Arabic'**
   String get languageArabicEnglishName;
 
-  /// Accessibility hint read by screen readers for the rows that leave the app (WhatsApp, Call us, Email us, Privacy policy, Terms of use, Rate ApplyUni).
+  /// Accessibility hint read by screen readers for the external-link icon on the Privacy policy and Terms of use rows, which open in the app's in-app browser. The other rows that leave the app use settingsExternalLinkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens in a browser'**
+  String get settingsInAppBrowserLinkLabel;
+
+  /// Accessibility hint read by screen readers for the rows that leave the app (WhatsApp, Call us, Email us, Rate ApplyUni, Notifications). Privacy policy and Terms of use use settingsInAppBrowserLinkLabel.
   ///
   /// In en, this message translates to:
   /// **'Opens outside the app'**
@@ -3824,10 +3812,10 @@ abstract class AppLocalizations {
   /// **'Connect'**
   String get connectedConnect;
 
-  /// Second line of the Apple row in Connected accounts while Apple isn't connected. Apple ID stays in Latin letters.
+  /// Second line of the Apple row in Connected accounts while Apple isn't connected. Apple Account stays in Latin letters.
   ///
   /// In en, this message translates to:
-  /// **'Sign in with your Apple ID'**
+  /// **'Sign in with your Apple Account'**
   String get connectedHintApple;
 
   /// Second line of the Google row in Connected accounts while Google isn't connected. Google stays in Latin letters.
@@ -3845,7 +3833,7 @@ abstract class AppLocalizations {
   /// Note under the other provider's row in Connected accounts for an account created with Google or Apple, which has no password, so the Connect button isn't offered.
   ///
   /// In en, this message translates to:
-  /// **'Connecting another sign-in method needs an ApplyUni password, and this account doesn’t have one.'**
+  /// **'Connecting another sign-in method needs an ApplyUni password, and this account doesn’t have one. Contact us if you need help.'**
   String get connectedProviderOnlyNote;
 
   /// Title of the sheet that asks for the ApplyUni password before linking a provider. provider is 'Google' or 'Apple'; keep {provider} unchanged.
@@ -3857,7 +3845,7 @@ abstract class AppLocalizations {
   /// Text of the connect-password sheet when linking Apple.
   ///
   /// In en, this message translates to:
-  /// **'Enter your ApplyUni password once to connect this Apple ID. You won’t be asked again.'**
+  /// **'Enter your ApplyUni password once to connect this Apple Account. You won’t be asked again.'**
   String get connectedSheetBodyApple;
 
   /// Text of the connect-password sheet when linking Google.
@@ -3938,23 +3926,23 @@ abstract class AppLocalizations {
   /// **'{country}, {number}'**
   String reachUsEntryLabel(String country, String number);
 
-  /// Name of the phone (dialler) app, inserted in reachUsCouldNotOpen as {app}.
+  /// Toast when the WhatsApp chat of a Reach us number can't be opened (WhatsApp is probably not installed).
   ///
   /// In en, this message translates to:
-  /// **'the phone app'**
-  String get reachUsAppPhone;
+  /// **'Couldn’t open WhatsApp. Is it installed?'**
+  String get reachUsCouldNotOpenWhatsApp;
 
-  /// Name of the mail app, inserted in reachUsCouldNotOpen as {app}.
+  /// Toast when the dialler can't be opened for a Call us number (for example on a device with no phone app).
   ///
   /// In en, this message translates to:
-  /// **'your mail app'**
-  String get reachUsAppMail;
+  /// **'Couldn’t open the phone app on this device.'**
+  String get reachUsCouldNotOpenPhone;
 
-  /// Toast when WhatsApp, the dialler or the mail app can't be opened. app is the app's name (reachUsWhatsApp, reachUsAppPhone or reachUsAppMail); keep {app} unchanged.
+  /// Toast when Email us can't open a mail app (none is installed or set up).
   ///
   /// In en, this message translates to:
-  /// **'Couldn’t open {app}. Is it installed?'**
-  String reachUsCouldNotOpen(String app);
+  /// **'Couldn’t open a mail app. Is one set up on this device?'**
+  String get reachUsCouldNotOpenMail;
 
   /// Toast when Rate ApplyUni can't open the app's store page.
   ///
@@ -3998,23 +3986,11 @@ abstract class AppLocalizations {
   /// **'How can we help?'**
   String get contactMessageHint;
 
-  /// Character counter under the message field. count is the characters typed and max the limit (500); keep both unchanged, shown with Western digits (0-9) in every language.
-  ///
-  /// In en, this message translates to:
-  /// **'{count}/{max}'**
-  String contactCounter(int count, int max);
-
   /// Button that sends the contact form.
   ///
   /// In en, this message translates to:
   /// **'Send message'**
   String get contactSend;
-
-  /// Accessibility label read by screen readers for the spinner in the Send button while the message is sent.
-  ///
-  /// In en, this message translates to:
-  /// **'Sending your message'**
-  String get contactSending;
 
   /// Message under the phone field of the contact form when the number is too short or invalid for its country.
   ///

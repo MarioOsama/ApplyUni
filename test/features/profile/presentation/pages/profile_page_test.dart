@@ -113,7 +113,10 @@ void main() {
           lessThan(tester.getTopLeft(find.text(isolate('Section 0'))).dy),
         );
         // The old "coming soon" line is gone.
-        expect(find.text(l10n.profileComingSoon), findsNothing);
+        expect(
+          find.text('Full account settings are coming soon.'),
+          findsNothing,
+        );
         expect(find.byType(ProfileOfflineBanner), findsNothing);
       });
 

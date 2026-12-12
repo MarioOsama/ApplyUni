@@ -64,12 +64,12 @@ extension _AccountDeletion on AuthRepositoryImpl {
     DeleteWithProvider() => _wrongAccountOfTokenProof(e),
   };
 
-  /// PROVISIONAL (spec 009 R10, wrong-account reply): the reply to a token
-  /// of another account than the signed-in student's is not captured (Maro
-  /// skipped the capture, 2026-12-10), so any 400 answered to a token proof
-  /// reads as "not this account's sign-in". Network, timeout, 401 and 5xx
-  /// never reach here. Replace it with the captured reply's exact shape; a
-  /// release blocker until then.
+  /// The reply to a token of another account than the signed-in student's,
+  /// captured on dev on 2026-12-12: 400 "Please sign in again to confirm the
+  /// deletion." (spec 009 R10). Its text reads like a stale-token refusal, so
+  /// the repository does not match it: any 400 answered to a token proof is
+  /// "not this account's sign-in", whose AD.5 text also fits a token that
+  /// came too late. Network, timeout, 401 and 5xx never reach here.
   static DeleteAccountOutcome? _wrongAccountOfTokenProof(ServerException e) =>
       e.statusCode == 400 ? DeleteAccountOutcome.wrongAccount : null;
 

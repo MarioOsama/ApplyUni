@@ -694,7 +694,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(platform.launches.single.$1, 'mailto:contact@applyuni.com');
       expect(
-        find.text(_en.reachUsCouldNotOpen(_en.reachUsAppMail)),
+        find.text(_en.reachUsCouldNotOpenMail),
         findsOneWidget,
       );
       await tester.pump(const Duration(seconds: 5));

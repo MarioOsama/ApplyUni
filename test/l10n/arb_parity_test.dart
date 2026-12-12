@@ -78,9 +78,8 @@ void main() {
       'documentsRowMeta',
       'documentsPreviewPage',
       'documentsPreviewFooter',
-      // A dash and "{count}/{max}": no words to translate (PR.3, CT.1).
+      // A dash: no words to translate (PR.3).
       'profileDetailsPhoneUnknown',
-      'contactCounter',
       // The language sheet always names Arabic in English too (ST.3).
       'languageArabicEnglishName',
     };

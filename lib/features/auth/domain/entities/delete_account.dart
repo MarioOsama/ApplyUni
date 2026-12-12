@@ -83,7 +83,8 @@ enum DeleteAccountOutcome {
   /// The provider token was refused: it isn't the account's sign-in (US4
   /// scenario 5a).
   ///
-  /// PROVISIONAL (spec 009 R10, wrong-account reply): the real reply is not
-  /// captured, so the repository reads any 400 to a token proof as this.
+  /// Captured on 2026-12-12: a token of another Google account answers 400
+  /// "Please sign in again to confirm the deletion.", and the repository reads
+  /// any 400 to a token proof as this (spec 009 R10).
   wrongAccount,
 }

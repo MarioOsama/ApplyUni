@@ -229,8 +229,8 @@ class SocialAuthRepositoryImpl implements SocialAuthRepository {
   /// - "Invalid Email or Password" (captured, also when [email] has no
   ///   account): [LinkWrongPassword];
   /// - "Social sign-in failed. Please try again." (captured): [LinkRefused];
-  /// - "… already linked to another user" is PROVISIONAL (spec 009 R2: no
-  ///   third account to capture it with): [LinkLinkedElsewhere].
+  /// - "This social account is already linked to another user." (captured
+  ///   with a bearer on 2026-12-10): [LinkLinkedElsewhere].
   ///
   /// The "client accounts only" refusal has no outcome of its own here: the
   /// student typed the account's own email, so it falls through to a
@@ -273,9 +273,10 @@ class SocialAuthRepositoryImpl implements SocialAuthRepository {
   /// `Auth/social-link` sent WITH the session's bearer token (Connected
   /// accounts, spec 009 US9).
   ///
-  /// PROVISIONAL (spec 009 R2, Connect with a session): the replies of this
-  /// variant are not captured. It is mapped as [link] is, on the same
-  /// helpers, and what differs is a guess to confirm on the device:
+  /// Partly PROVISIONAL (spec 009 R2, Connect with a session): its "linked to
+  /// another user" 400 is captured and its 200 was checked on the device
+  /// (2026-12-10, not saved); "already linked to this account" is not
+  /// captured. It is mapped as [link] is, on the same helpers, and differs in:
   ///
   /// - the body carries the account's own email (the session's) when it
   ///   differs from the provider's [providerEmail], or the provider shared

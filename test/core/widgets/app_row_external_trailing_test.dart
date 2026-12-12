@@ -77,4 +77,31 @@ void main() {
       handle.dispose();
     });
   });
+
+  testWidgets('the in-app browser glyph is the same icon, read as "opens in a '
+      'browser"', (tester) {
+    Widget browserRow(BuildContext context) => const AppListCard(
+      rows: [
+        AppListRow(
+          title: 'Privacy policy',
+          leading: AppRowLeading.icon(AppIcons.star),
+          trailing: AppRowTrailing.inAppBrowser,
+        ),
+      ],
+    );
+    return forEachLayout(tester, browserRow, (layout) {
+      final handle = tester.ensureSemantics();
+      final l10n = lookupAppLocalizations(layout.locale);
+      expect(find.byIcon(AppIcons.externalLink), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp(l10n.settingsInAppBrowserLinkLabel)),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(RegExp(l10n.settingsExternalLinkLabel)),
+        findsNothing,
+      );
+      handle.dispose();
+    });
+  });
 }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:apply_uni_app/core/auth/firebase_social_auth_service.dart';
 import 'package:apply_uni_app/core/auth/social_auth_service.dart';
@@ -20,11 +21,13 @@ import 'package:apply_uni_app/features/auth/data/repositories/auth_repository_im
 import 'package:apply_uni_app/features/auth/data/repositories/session_writer.dart';
 import 'package:apply_uni_app/features/auth/data/repositories/sign_in_push_address.dart';
 import 'package:apply_uni_app/features/auth/data/repositories/social_auth_repository_impl.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/connect_provider.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/delete_account.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/sign_in_attempts.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/sign_in_methods.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/complete_social_account_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/connect_provider_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/delete_account_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/discard_social_sign_in_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_pending_social_sign_in_usecase.dart';
@@ -43,12 +46,17 @@ import 'package:apply_uni_app/features/contact/domain/entities/contact_message.d
 import 'package:apply_uni_app/features/contact/domain/usecases/send_contact_message_usecase.dart';
 import 'package:apply_uni_app/features/contact/presentation/bloc/contact_cubit.dart';
 import 'package:apply_uni_app/features/contact/presentation/bloc/contact_draft_store.dart';
+import 'package:apply_uni_app/features/notifications/domain/entities/push_tap_intent.dart';
+import 'package:apply_uni_app/features/profile/presentation/bloc/connect_password_input.dart';
+import 'package:apply_uni_app/features/profile/presentation/bloc/connected_accounts_cubit.dart';
+import 'package:apply_uni_app/features/profile/presentation/bloc/profile_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:logger/logger.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/fake_http_client_adapter.dart';
+import '../../helpers/fake_profile.dart';
 import '../../helpers/fake_push_address_source.dart';
 import '../../helpers/fake_social_auth_service.dart';
 import '../../helpers/fake_ticker.dart';
@@ -1307,5 +1315,124 @@ void main() {
     );
 
     expectNoSentinel(model.toString());
+  });
+
+  group('US5, US9, US12 and the whole app: states, entities and the code', () {
+    test('the Profile state and cubit print no name, email or phone', () async {
+      const student = Student(
+        firstName: _firstName,
+        lastName: _lastName,
+        email: _mail,
+        phoneNumber: _phone,
+        userId: '00000000-0000-0000-0000-000000000009',
+      );
+      const ready = ProfileState.ready(
+        student: student,
+        methods: SignInMethods(),
+      );
+      expectNoSentinel('$ready', reason: 'ready');
+      final cubit = fakeProfileCubit(student: student);
+      addTearDown(cubit.close);
+      await cubit.load();
+      expect(cubit.state, isA<ProfileReady>());
+      expectNoSentinel('$cubit', reason: 'cubit');
+      expectNoSentinel('${cubit.state}', reason: 'state');
+    });
+
+    test('Connect: the grant, the params and the sheet state print no '
+        'token, email or password', () {
+      const grant = ConnectGrant(
+        provider: SocialProvider.google,
+        idToken: _token,
+        providerEmail: _mail,
+      );
+      expectNoSentinel('$grant', reason: 'grant');
+      expectNoSentinel(
+        '${const ConnectProviderParams(grant: grant, password: _password)}',
+        reason: 'params',
+      );
+      const state = ConnectedAccountsState(
+        methods: SignInMethods(google: true),
+        emails: {SocialProvider.google: _mail},
+        provider: SocialProvider.google,
+        password: ConnectPasswordInput.dirty(_password),
+      );
+      expectNoSentinel('$state', reason: 'state');
+    });
+
+    test('the deletion proofs print no password, token or Apple code', () {
+      expectNoSentinel(
+        '${const DeleteWithPassword(_password)}',
+        reason: 'password',
+      );
+      const provider = DeleteWithProvider(
+        provider: SocialProvider.apple,
+        idToken: _token,
+        appleCode: _code,
+      );
+      const both = DeleteWithPasswordAndApple(
+        password: _password,
+        appleCode: _code,
+      );
+      expectNoSentinel('$provider', reason: 'provider');
+      expectNoSentinel('$both', reason: 'password and Apple');
+    });
+
+    test(
+      'Contact: the cubit and its states print no value',
+      () async {
+        final fake = FakeContact(
+          student: contactStudent.withPhone(_phone),
+        );
+        final cubit = fake.cubit();
+        addTearDown(cubit.close);
+        await cubit.init();
+        cubit
+          ..nameChanged(_firstName)
+          ..messageChanged(_message);
+        expectNoSentinel('$cubit', reason: 'cubit');
+        expectNoSentinel('${cubit.state}', reason: 'state');
+        expect(
+          const ContactSent(firstName: _firstName, phone: _phone).toString(),
+          isNot(contains(_phone)),
+        );
+      },
+    );
+
+    test('a status push or notification target names an application id, '
+        'nothing personal', () {
+      const intent = PushTapIntent(
+        notificationId: 4,
+        contentType: 3,
+        value: '31',
+      );
+      expect('$intent', isNot(contains(_mail)));
+      expect(intent.target.toString(), isNot(contains(_mail)));
+    });
+
+    test('lib holds no print or debugPrint call, and only the dev tool logs '
+        'a Firebase ID token', () {
+      final call = RegExp(r'(^|[^A-Za-z0-9_.$])(print|debugPrint)\s*\(');
+      final offenders = <String>[];
+      final tokenLoggers = <String>[];
+      for (final file in Directory('lib').listSync(recursive: true)) {
+        if (file is! File || !file.path.endsWith('.dart')) continue;
+        final lines = file.readAsLinesSync();
+        for (var i = 0; i < lines.length; i++) {
+          final code = lines[i].split('//').first;
+          if (call.hasMatch(code)) offenders.add('${file.path}:${i + 1}');
+        }
+        if (file.readAsStringSync().contains('DEV_FIREBASE_ID_TOKEN')) {
+          tokenLoggers.add(file.path);
+        }
+      }
+
+      expect(offenders, isEmpty);
+      expect(
+        tokenLoggers,
+        everyElement(startsWith('lib/app/dev/')),
+        reason: 'R20: the ID token is logged only by the dev-only action',
+      );
+    });
   });
 }

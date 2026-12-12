@@ -307,6 +307,28 @@ void main() {
       );
       expect(taps, ['privacy', 'terms', 'privacy', 'terms']);
     });
+
+    testWidgets('both rows say "opens in a browser", not "outside the app" '
+        '(P15-15)', (tester) {
+      return forEachLayout(
+        tester,
+        (_) => LegalSection(onPrivacyPolicy: () {}, onTermsOfUse: () {}),
+        (layout) {
+          final l10n = _l10n(layout.locale);
+          final handle = tester.ensureSemantics();
+          expect(
+            find.bySemanticsLabel(RegExp(l10n.settingsInAppBrowserLinkLabel)),
+            findsNWidgets(2),
+          );
+          expect(
+            find.bySemanticsLabel(RegExp(l10n.settingsExternalLinkLabel)),
+            findsNothing,
+          );
+          expect(find.byIcon(AppIcons.externalLink), findsNWidgets(2));
+          handle.dispose();
+        },
+      );
+    });
   });
 
   group('AboutSection', () {

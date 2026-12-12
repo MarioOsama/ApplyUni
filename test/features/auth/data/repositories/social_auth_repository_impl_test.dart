@@ -815,16 +815,12 @@ void main() {
       verifyNever(() => local.saveSession(any()));
     });
 
-    // PROVISIONAL (spec 009 R2): the text is the backend guide's, with no
-    // capture, since it needs a third account.
+    // Captured on 2026-12-10 with a bearer (Connect); the server words the
+    // sign-in variant's refusal the same way (research R2).
     test(
-      'linked to another user: linkedElsewhere (PROVISIONAL text)',
+      'linked to another user: linkedElsewhere (captured)',
       () async {
-        replyJson({
-          'success': false,
-          'message': 'This social account is already linked to another user.',
-          'data': null,
-        }, statusCode: 400);
+        reply('social_link_linked_elsewhere_400');
 
         final result = await link();
 
@@ -904,9 +900,10 @@ void main() {
     });
   });
 
-  // PROVISIONAL (spec 009 R2, Connect with a session): the bearer variant is
-  // not captured. These tests pin the mapping the app builds on the
-  // captured `social-link` replies; they are checked on the device.
+  // Connect with a session (spec 009 R2): the bearer variant's "linked to
+  // another user" is captured (2026-12-10); its 200 was checked on the
+  // device but not saved, and "already this account's" stays PROVISIONAL.
+  // These tests pin the mapping the app builds on the captured replies.
   group('connect', () {
     const fixtureUserId = '00000000-0000-0000-0000-000000000009';
     const ownToken = 'own.session.token';
@@ -1036,13 +1033,9 @@ void main() {
       );
     });
 
-    // PROVISIONAL (spec 009 R2): the wording is the backend guide's.
-    test('linked to another user: linkedElsewhere, nothing changes', () async {
-      replyJson({
-        'success': false,
-        'message': 'This social account is already linked to another user.',
-        'data': null,
-      }, statusCode: 400);
+    test('linked to another user: linkedElsewhere, nothing changes '
+        '(captured)', () async {
+      reply('social_link_linked_elsewhere_400');
 
       final result = await connect();
 
