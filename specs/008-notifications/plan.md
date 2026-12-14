@@ -328,7 +328,7 @@ No other violations.
 | **Mark-read success reply** | Same | Any 2xx success counts (R3); captured with the item; **blocks release** |
 | **Time format / zone** | `createdAt` has no offset; written in server time that matched +02:00 on 2026-12-05 | Offset honoured; none → read as written, as 007 does (R4); Maro, 2026-12-14: kept as written until the backend confirms the zone or sends an offset (merged backend note, `docs/backend-note-2026-12-14.md`); the app converts then; **blocks release** until the backend answers |
 | **Push payload** (`notificationId`) | The backend sends no push yet (backend note) | R11 shape; gcloud tests use it; captured from a backend push before release; **blocks release** |
-| **Server forgets the address at sign-out** | `Auth/logout` still 302s (R1) | Body sent anyway; the phone's cancel is what stops pushes; backend to confirm; not a blocker for the phone's behaviour, recorded in the PR |
+| **Server forgets the address at sign-out** | `Auth/logout` 302'd until 2026-12-05; on 2026-12-14 it answered 200 `data: true` (R1); whether it forgets the address is unknown | Body sent anyway; the phone's cancel is what stops pushes; backend to confirm; not a blocker for the phone's behaviour, recorded in the PR |
 | **Updating the address while signed in** | No endpoint (FR-027) | Next sign-in; endpoint when the backend adds it (§15 edit then) |
 | **iOS**: APNs key, entitlements on a real iPhone, all QS on iOS | No Mac / iPhone; key with Maro | **Blocks release** (as 001–007) |
 | **Prod** | `GetNotifications` exists on prod (401 without a session); nothing else checked | Capture on prod before release with Maro's approval |

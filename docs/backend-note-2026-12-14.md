@@ -17,7 +17,7 @@ app (yes/no). The API contract: https://system.abeereducation.com/swagger/index.
 | 4 | Test notifications on dev (unread, long text, status) | no |
 | 5 | Real push payload | yes |
 | 6 | Application-status notification (list and push) | yes |
-| 7 | `Auth/logout` answers 302 | no |
+| 7 | `Auth/logout` and the push address | no |
 | 8 | Updating the push address while signed in | no |
 | 9 | One push address per phone; FCM `UNREGISTERED` | no |
 | 10 | FCM tokens or Firebase Installation IDs | no |
@@ -88,15 +88,16 @@ should be on the item in `Notifications/GetNotifications`. Please confirm these 
 the real ones, and a real example on dev.
 Blocks release: yes.
 
-**7. `Auth/logout` answers 302 and the push address.**
-We saw: `POST Auth/logout` with the bearer token answers **302** to the website's login page, with an
-empty body. The app now sends this phone's push address as the body (a JSON string, for example
-`"<push address>"`), but the request never seems to reach the API's session. (Reported first on
-2026-10-26.) During tests we also sent a dummy value in `Auth/login`'s `deviceToken` field; it is
-not a real address, please ignore or delete it.
-We need: `Auth/logout` to accept the app's bearer token (no redirect) and to remove that address for
-the student, or tell us it does not. Until then the app cancels the address on the phone itself,
-which already stops pushes to that phone.
+**7. `Auth/logout` and the push address.**
+We saw: until 2026-12-05, `POST Auth/logout` with the bearer token answered **302** to the website's
+login page, with an empty body (reported first on 2026-10-26). On 2026-12-14 it answered **200**
+`{"success":true,"message":"…","data":true}`, so the redirect looks fixed, thank you. The app sends
+this phone's push address as the body (a JSON string, for example `"<push address>"`). During tests
+we also sent a dummy value in `Auth/login`'s `deviceToken` field; it is not a real address, please
+ignore or delete it.
+We need: confirm that `Auth/logout` now removes that address for the student (and what `data: true`
+means). The app also cancels the address on the phone itself, which already stops pushes to that
+phone.
 Blocks release: no.
 
 **8. Updating the push address while signed in.**

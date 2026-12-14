@@ -139,16 +139,33 @@ The privacy audit (T053) found no leak and one gap, fixed (decision 31).
 
 ### Device checks
 
-**Not run yet.** No Android emulator run, no gcloud test push, and no iOS run has happened for this
-spec; nothing below is a result. T063 (Android) was approved by Maro on 2026-12-14 (account #31, at
-most 10 dev pushes) and has not run yet; it also waits for notifications on #31 (T059). T064 (iOS)
-waits for a Mac, an iPhone and the APNs key. The PROVISIONAL items (plan) are still open. Maro's
-review of the frames, strings and decisions (T062) and the CLAUDE.md §15 edit (T065) are done
-(2026-12-14).
+**Android, 2026-12-14 (T063)**: Medium_Phone_API_37.0 emulator, dev debug build of branch
+`closeout-008-009`, account #31 and a new throwaway #37 as student B, 11 gcloud test pushes to the
+dev project. Requests and replies are logged in research.md R1. Masked UI dumps; screenshots only of
+screens with no personal data. Emulator restored and closed afterwards. iOS (T064) waits for a
+Mac, an iPhone and the APNs key.
 
-| QS | Android | iOS |
+| QS | Android (2026-12-14) | iOS |
 | --- | --- | --- |
-| 1–19 | to run (T063) | open (no Mac / iPhone, T064) |
+| 1 | Pass: no question on launch, onboarding or as a guest; guest bell → G.6, no badge | open (T064) |
+| 2 | Pass: sign-in carried the address (Dev tools "Yes"); N.6 on Explore; "Not now" → no system question; N.7 on the list; after a new sign-in N.6 didn't come back | open |
+| 3 | Pass: "Show N.6 again" + app restart → N.6 → allow → N.7 gone. Fresh install: refused from N.6, refused again from N.7, the third "Turn on" opened the app's notification settings | open |
+| 4 | Not run: no API 32 image (Maro: skip, the permission states are unit-tested, decision 22) | open |
+| 5 | Not run on the device (guest → apply form → sign-in); widget-tested | open |
+| 6 | Pass: unread under "New", read under "Earlier", newest first, "Now"/"3m"/"10 Dec"; pull to refresh. No long English or Arabic text exists on dev to check | open |
+| 7 | Pass: tap → read look and badge −1 at once (200); reopened → still read, under "Earlier" | open |
+| 8 | Pass: offline → N.12; tap on a loaded unread row offline → rollback + "You're offline…" with Retry; back online, Try again loads | open |
+| 9 | Partly: badge counts unread (3, 2, 1, 4). "9+" not reachable (4 items; unit and golden tests cover it). A test push adds no server item, so "after a push" can't change the count | open |
+| 10 | Pass: closed and background → tray; on Explore → N.8 with the label "New notification: {title}", gone in under 7 s; on the list → no banner, the list reloaded at once. TalkBack's speech can't be captured; the label was checked in the dump (decision 14) | open |
+| 11 | Pass: a tap with a listed unread id (cold start and background) → list, row outlined (screenshot) and marked read (200); an unknown id (banner tap) → list, nothing outlined, nothing marked. The "id not in the list yet" case is unit-tested only | open |
+| 12 | Pass: 3 pushes in the tray → list opened from the bell → tray empty, rows still unread. Returning to the app with the list already on top leaves the tray (not an "open" in FR-007a's sense) | open |
+| 13 | Pass: sign-out cleared the tray; a push to the old address → FCM 404, nothing shown (app open). Logout body logged as `<hidden>` | open |
+| 14 | Not run (an accepted gap, FR-028) | open |
+| 15 | Pass: #31's session expired, #37 created and signed in → push to #31's old address: FCM 404, nothing; push to #37's address: arrived | open |
+| 16 | Partly: Dev tools' expiry → sign-in with "Your session has expired…" → back to where it expired (Dev tools; the tool can't fire from the list). Return to the list is widget-tested | open |
+| 17 | Not run: blocking `fcm.googleapis.com` needs a rooted image; the 3 s limit is unit-tested | open |
+| 18 | Pass: Arabic, text scale 1.3, 360 × 640: N.2, N.6, N.7, N.13 and the badge; no overflow in the log. N.8 at 1.3 not seen (no pushes left; golden-tested) | open |
+| 19 | Pass: the debug log of the whole run holds no push address, push title or text, notification title, email or token from the app (the only hits were `adbd` echoing the typing commands) | open |
 
 QS lines that the notes already say need a person's eye: QS 10 and 11 also check what TalkBack
 announces for N.8 (decision 14); QS 3 with "Show N.6 again" only shows the sheet again after the

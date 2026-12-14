@@ -762,6 +762,7 @@ on" asks or opens Settings.
 
 - [ ] T061 Captures and approvals log: every real request of T059/T060/T063 is listed with its count
   in research.md R1 (as 007 did); stop and ask if a count would exceed what Maro approved.
+  *Notes (2026-12-14)*: T063's requests are logged in R1; T059's and T060's are still to come.
 
 - [X] T062 Maro's review (blocked on Maro): N.2–N.13 frames as built, `strings-for-review.md`, the
   "9+" cap, the time abbreviations; record his answer in plan.md's Complexity Tracking.
@@ -769,12 +770,17 @@ on" asks or opens Settings.
   abbreviations, `strings-for-review.md`, and decisions 1–34 one by one (row 33: kept as written until the backend
   answers; rows 10 and 34 go to the merged backend note). Recorded in plan.md's Complexity Tracking.
 
-- [ ] T063 Android device run (Maro approves the account and the push count first): quickstart QS 1–19
+- [X] T063 Android device run (Maro approves the account and the push count first): quickstart QS 1–19
   on the Medium_Phone_API_37.0 AVD (+ an API 32 image for QS 4), gcloud test pushes to the **dev**
   project only (R21); masked UI dumps where the email shows; record results in quickstart.md;
   close the emulator after (memory `emulator-lifecycle`).
   *Notes (2026-12-14)*: approved by Maro: account #31, at most 10 gcloud test pushes, to the dev
   Firebase project only; his OK before each server write. Not run yet.
+  *Notes (2026-12-14, run)*: done within the budget (Maro added student B: a new throwaway #37,
+  because #33's password was shredded): 5 sign-ins as #31, 1 create + sign-in for #37, 2 sign-outs,
+  3 mark-reads, 11 pushes. QS 1–3, 6–8, 10–13, 15, 18 and 19 pass; QS 9 and 16 in part; QS 4
+  (skipped by Maro), 5, 14 and 17 not run on the device. Results in quickstart.md, requests in
+  research.md R1. `Auth/logout` now answers 200. The emulator was restored and closed.
 
 - [ ] T064 iOS (blocked: Mac + iPhone + APNs key): build with the T003 setup, QS 1–19 on a real
   iPhone; until then listed as a release blocker in the PR.
