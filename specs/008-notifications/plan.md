@@ -50,9 +50,10 @@ pushes by Claude with gcloud, dev project only.
 **Updated 2026-12-04 (T058), after T001–T057**: this plan, research.md, data-model.md, the
 contracts and quickstart.md now describe what was built. Where the build departs from the first
 plan, the section says so and points to the row in
-[decisions-for-maro.md](decisions-for-maro.md) (32 rows, each with the default built meanwhile) or
-to Complexity Tracking below. The device runs (T063, T064), the captures (T059, T060), Maro's review
-(T062) and the §15 edit (T065) are not done yet.
+[decisions-for-maro.md](decisions-for-maro.md) (34 rows, each with the default built meanwhile and Maro's answer) or
+to Complexity Tracking below. The device runs (T063, T064) and the captures (T059, T060) are not done
+yet. Maro approved the frames, strings and decisions on 2026-12-14 (T062), and the §15 edit is done
+(T065).
 
 **Noticed on 2026-12-03, for 007**: prod's Swagger now lists `Documents/upload`, `mine`, `{id}` and
 `file/{id}`. Not captured on prod (no approval to); 007's blocker stays until Maro decides.
@@ -149,7 +150,7 @@ new strings (all `notifications…` keys, strings-for-review.md).
 
 **UI & localization**
 
-- [x] Frames linked; N.2–N.13 Claude-drawn, Maro reviews them (Complexity Tracking).
+- [x] Frames linked; N.2–N.13 Claude-drawn, approved by Maro on 2026-12-14 (Complexity Tracking).
 - [x] List: loading, empty, error, offline; badge silent on failure.
 - [x] Tokens and `core/widgets/`; new `AppPushBanner`; `AppNotificationRow` gains `highlighted`.
       N.7 is a feature-private card, not `AppBanner` (Complexity Tracking; decision 24).
@@ -163,7 +164,7 @@ new strings (all `notifications…` keys, strings-for-review.md).
 
 Re-check after Phase 1: **pass**, with the exceptions in Complexity Tracking (each approved).
 Re-check at T058 (after T001–T057): **pass**; the rows added to Complexity Tracking for what the
-build changed wait for Maro's review (T062).
+build changed were approved by Maro on 2026-12-14 (T062).
 
 ## Project Structure
 
@@ -177,8 +178,8 @@ specs/008-notifications/
 ├── data-model.md
 ├── quickstart.md
 ├── backend-note.md              # for the backend team (follows the 2026-12-01 note)
-├── strings-for-review.md        # strings no frame draws, for Maro (T062)
-├── decisions-for-maro.md        # 32 defaults built while waiting on Maro (T062)
+├── strings-for-review.md        # strings no frame draws; approved by Maro 2026-12-14 (T062)
+├── decisions-for-maro.md        # 34 defaults built while waiting on Maro, with his answers (T062)
 ├── api-samples-2026-12-03.json  # redacted capture log (18 requests)
 ├── contracts/
 │   ├── notifications-api.md
@@ -299,23 +300,23 @@ repository is one object under three names (`PushRepositoryImpl`, `PushRepositor
 | **`firebase_core ^5.1.0`, `firebase_messaging ^17.0.1`** | Push addresses, receiving and taps, the permission question; on CLAUDE.md §3's list. firebase.google.com (Google's official FlutterFire plugins), released monthly (5.2.0 / 17.1.0 on 2026-11-16 need Dart 3.12) | Maro, 2026-12-03 (plan): "All three" |
 | **`flutter_local_notifications ^20.1.0`** | Android's named default channel; clearing delivered notifications on both platforms (FR-007a, FR-028); on §3's list. dexterx.dev, 150 pts, ~4.3M dl/30 d, last release 2026-11-23 (actively maintained). Brings core-library desugaring. 21+ needs a newer Dart | Maro, 2026-12-03 (plan): "All three" |
 | **Firebase files and native setup**: per-flavor config files, Google services plugin, iOS `aps-environment` + Background Modes, Android icon/channel | Touches signing and Firebase projects (§14) | Maro, 2026-12-03 (plan): all four items |
-| **`getToken`, `deleteToken` and `onTokenRefresh` kept although `firebase_messaging` 17 deprecates them** (`ignore: deprecated_member_use` in the Firebase data source) | The backend sends to FCM tokens; the replacement (`register`, Installation ID) needs the backend to change first | Decision 10; pending Maro |
+| **`getToken`, `deleteToken` and `onTokenRefresh` kept although `firebase_messaging` 17 deprecates them** (`ignore: deprecated_member_use` in the Firebase data source) | The backend sends to FCM tokens; the replacement (`register`, Installation ID) needs the backend to change first | Decision 10; Approved by Maro, 2026-12-14 (T062) |
 | **Own Kotlin for notification settings** | Android needs `ACTION_APP_NOTIFICATION_SETTINGS` and `shouldShowRequestPermissionRationale`; no permission package | Maro, 2026-12-03 (plan) |
 | **App-lifetime `NotificationsStore`** (shared across routes, not a global bloc) | Badge, list and pushes must agree on any screen (R9) | Maro, 2026-12-03 (plan): "App-lifetime store" |
 | **Accepted offline sign-out gap** | Cancelling the address needs a connection (R7) | Maro, 2026-12-03 (plan): "Retry, accept the gap"; spec FR-028/SC-005 amended |
 | **PROVISIONAL item DTO, mark-read success, time format, payload** | No notification exists on dev; the backend sends no push yet (R1) | §5 rule (build against fakes, release blocker); captures approved for #31 once it has notifications |
 | **Throwaway #31's credentials kept** (mode 600, `~/Projects/apply_uni/test-accounts/`, outside the repo) | To capture the list once notifications are added | Maro, 2026-12-03 (plan) |
 | **Test pushes with gcloud to the dev Firebase project** | Device checks before the backend pushes (R21) | Maro, 2026-12-03 (plan): "gcloud on dev (me)" |
-| **Frames drawn by Claude**: N.2–N.13; departures: one bell icon per row, no "Mark all read"; as built, the departures from the frames listed in decisions 2–6, 9 (no "now" on N.8, no white top border on N.3, `type.label` for the group labels, "Try again" without the glyph, shared offline wording, short Arabic times) | Built 2026-12-03, not Claude Design exports | §8 v1.12: Maro reviews them before release (T062) |
-| **Bell badge cap "9+"** instead of the "99+" Maro set for `AppBarLarge` on 2026-10-26: both bars gain `maxCount` (default 99), Explore passes 9 | N.5 | Frame (N.5); Maro reviews with the frames |
-| **Explore's badge is on the ROOT app bar, not the large one** (plan-time text said `AppBarLarge`): Explore's header is `AppAppBar.root` (logo, "EN · ع", bell). `AppBarRoot` gains `unreadCount` and `maxCount` (a count wins over the `hasUnread` dot, which stays for the gallery); the count/"9+" logic moved to `NavBellButton.counted`, shared with the large bar (behaviour unchanged). Explore got no slots before, so `CatalogueSlotBuilders.wrapExplore` wraps it | N.5 draws the number on the root bar's bell (tasks T033) | Pending: Maro reviews with T062 |
-| **Third shadow `AppShadows.pushBanner`** (0 10 30, ink 22%) and four more tokens (`AppColors.pushBannerSurface`, `AppRadii.pushBanner`, `AppSizes.pushBannerMark`, `AppStrokes.highlightRing`; the skeleton fractions are sizes only) | N.8 and N.3 draw values no existing token has; §8 forbids hardcoding | Decision 1; pending Maro with N.8 |
-| **N.7 is a feature-private card, not `AppBanner`** (the contract said `AppBanner`): `AppBanner` has an inline title, no action, and merges to one screen-reader item, which would swallow "Turn on". The card uses `AppBanner.info`'s tokens and `AppTextLink` | N.7 | Decision 24; pending Maro (he may ask for `AppBanner` to be extended instead) |
-| **Three icons added to `AppIcons`** (`bellOff`, `bellRing`, `fileUp`; same Lucide font, no new asset) and N.6's bell bubble at 72 with a 36 glyph from the existing `successBubble`/`empty` tokens | N.6, N.7 | Decision 25; pending Maro |
-| **R15's "asked before" flag decides nothing**: the status comes from `firebase_messaging` plus Kotlin's `canAskAgain`; the flag is still written. A pre-13 Android phone with notifications switched off gets N.6 and, at "Turn on", Settings. Departs from spec.md's Assumptions (older Android: N.6 skipped) | The plugin already tells "never asked" from "refused for good" on Android 13+; the flag would make a pre-13 phone ask a question that shows nothing | Decisions 22, 23; pending Maro |
-| **A fourth preference flag, `notifications.cancelOwed`** (plan said three) | Keeps R7's retry apart from an expired session's "address in use" (FR-031), even after a restart | Lead's decision during implement (T042); pending Maro with T062 |
-| **`PreferencesService.clearNotificationsPrePromptShown`, `DevServices.push`, and the logging interceptor's text-reply count** | Dev tools' "Show N.6 again" and "Address sent" need them without a `sl` read in a widget; the interceptor never printed `<n items>` on the real client (it asks for plain text) | Decisions 29–32; pending Maro |
-| **Pre-prompt recorded on open, N.6 only on exactly `/explore`, N.7 fixed above the rows/empty state, banner tap closes root sheets** | Edge cases the spec left open; first-draft defaults | Decisions 17, 26, 27, 28; pending Maro |
+| **Frames drawn by Claude**: N.2–N.13; departures: one bell icon per row, no "Mark all read"; as built, the departures from the frames listed in decisions 2–6, 9 (no "now" on N.8, no white top border on N.3, `type.label` for the group labels, "Try again" without the glyph, shared offline wording, short Arabic times) | Built 2026-12-03, not Claude Design exports | §8 v1.12: Approved by Maro, 2026-12-14 (T062) |
+| **Bell badge cap "9+"** instead of the "99+" Maro set for `AppBarLarge` on 2026-10-26: both bars gain `maxCount` (default 99), Explore passes 9 | N.5 | Frame (N.5); Approved by Maro, 2026-12-14 (T062) |
+| **Explore's badge is on the ROOT app bar, not the large one** (plan-time text said `AppBarLarge`): Explore's header is `AppAppBar.root` (logo, "EN · ع", bell). `AppBarRoot` gains `unreadCount` and `maxCount` (a count wins over the `hasUnread` dot, which stays for the gallery); the count/"9+" logic moved to `NavBellButton.counted`, shared with the large bar (behaviour unchanged). Explore got no slots before, so `CatalogueSlotBuilders.wrapExplore` wraps it | N.5 draws the number on the root bar's bell (tasks T033) | Approved by Maro, 2026-12-14 (T062) |
+| **Third shadow `AppShadows.pushBanner`** (0 10 30, ink 22%) and four more tokens (`AppColors.pushBannerSurface`, `AppRadii.pushBanner`, `AppSizes.pushBannerMark`, `AppStrokes.highlightRing`; the skeleton fractions are sizes only) | N.8 and N.3 draw values no existing token has; §8 forbids hardcoding | Decision 1; Approved by Maro, 2026-12-14 (T062) |
+| **N.7 is a feature-private card, not `AppBanner`** (the contract said `AppBanner`): `AppBanner` has an inline title, no action, and merges to one screen-reader item, which would swallow "Turn on". The card uses `AppBanner.info`'s tokens and `AppTextLink` | N.7 | Decision 24; Approved by Maro, 2026-12-14 (T062) |
+| **Three icons added to `AppIcons`** (`bellOff`, `bellRing`, `fileUp`; same Lucide font, no new asset) and N.6's bell bubble at 72 with a 36 glyph from the existing `successBubble`/`empty` tokens | N.6, N.7 | Decision 25; Approved by Maro, 2026-12-14 (T062) |
+| **R15's "asked before" flag decides nothing**: the status comes from `firebase_messaging` plus Kotlin's `canAskAgain`; the flag is still written. A pre-13 Android phone with notifications switched off gets N.6 and, at "Turn on", Settings. Departs from spec.md's Assumptions (older Android: N.6 skipped) | The plugin already tells "never asked" from "refused for good" on Android 13+; the flag would make a pre-13 phone ask a question that shows nothing | Decisions 22, 23; Approved by Maro, 2026-12-14 (T062); spec.md's Assumptions corrected to match, so the departure is accepted |
+| **A fourth preference flag, `notifications.cancelOwed`** (plan said three) | Keeps R7's retry apart from an expired session's "address in use" (FR-031), even after a restart | Lead's decision during implement (T042); Approved by Maro, 2026-12-14 (T062) |
+| **`PreferencesService.clearNotificationsPrePromptShown`, `DevServices.push`, and the logging interceptor's text-reply count** | Dev tools' "Show N.6 again" and "Address sent" need them without a `sl` read in a widget; the interceptor never printed `<n items>` on the real client (it asks for plain text) | Decisions 29–32; Approved by Maro, 2026-12-14 (T062) |
+| **Pre-prompt recorded on open, N.6 only on exactly `/explore`, N.7 fixed above the rows/empty state, banner tap closes root sheets** | Edge cases the spec left open; first-draft defaults | Decisions 17, 26, 27, 28; Approved by Maro, 2026-12-14 (T062) |
 
 No other violations.
 
@@ -325,7 +326,7 @@ No other violations.
 | --- | --- | --- |
 | ~~**Notification item shape**~~ (`NotificationModel`, `list_dev_200`) | Captured 2026-12-05 from Maro's dev account (R1, R2): `content` and `createdAt`, not the guessed `body` and `createdDate` | Fixed; `type`, `contentType` and `value` not read (meanings unknown, decisions row 34); `list_provisional_200` stays as the hand-made edge-case fixture |
 | **Mark-read success reply** | Same | Any 2xx success counts (R3); captured with the item; **blocks release** |
-| **Time format / zone** | `createdAt` has no offset; written in server time that matched +02:00 on 2026-12-05 | Offset honoured; none → read as written, as 007 does (R4); zone still to confirm (decisions row 33); **blocks release** until Maro decides |
+| **Time format / zone** | `createdAt` has no offset; written in server time that matched +02:00 on 2026-12-05 | Offset honoured; none → read as written, as 007 does (R4); Maro, 2026-12-14: kept as written until the backend confirms the zone or sends an offset (merged backend note, `docs/backend-note-2026-12-14.md`); the app converts then; **blocks release** until the backend answers |
 | **Push payload** (`notificationId`) | The backend sends no push yet (backend note) | R11 shape; gcloud tests use it; captured from a backend push before release; **blocks release** |
 | **Server forgets the address at sign-out** | `Auth/logout` still 302s (R1) | Body sent anyway; the phone's cancel is what stops pushes; backend to confirm; not a blocker for the phone's behaviour, recorded in the PR |
 | **Updating the address while signed in** | No endpoint (FR-027) | Next sign-in; endpoint when the backend adds it (§15 edit then) |

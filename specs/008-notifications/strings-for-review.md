@@ -5,6 +5,9 @@ word, in both languages, from the PNGs and from `Notifications Screens.dc.html`.
 are the ones **no frame draws** (or draws differently): they are written in the frames' tone. The
 English is Claude's; the Arabic is proposed by Claude and must be checked by a native reader.
 
+**Approved by Maro on 2026-12-14 (T062).** The Arabic still goes to a native reader, in one combined
+review of 005–009's unchecked Arabic before spec 010.
+
 Written by T005 on 2026-12-03. Added to `lib/l10n/app_en.arb` and `app_ar.arb`: **25 keys**, all
 prefixed `notifications…`; EN and AR hold the same keys (`test/l10n/arb_parity_test.dart` is green).
 Notification titles and texts themselves are server content, shown as sent: they have no keys.

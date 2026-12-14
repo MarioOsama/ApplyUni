@@ -763,20 +763,28 @@ on" asks or opens Settings.
 - [ ] T061 Captures and approvals log: every real request of T059/T060/T063 is listed with its count
   in research.md R1 (as 007 did); stop and ask if a count would exceed what Maro approved.
 
-- [ ] T062 Maro's review (blocked on Maro): N.2–N.13 frames as built, `strings-for-review.md`, the
+- [X] T062 Maro's review (blocked on Maro): N.2–N.13 frames as built, `strings-for-review.md`, the
   "9+" cap, the time abbreviations; record his answer in plan.md's Complexity Tracking.
+  *Notes (2026-12-14)*: approved by Maro as built: frames N.2–N.13, the "9+" cap, the time
+  abbreviations, `strings-for-review.md`, and decisions 1–34 one by one (row 33: kept as written until the backend
+  answers; rows 10 and 34 go to the merged backend note). Recorded in plan.md's Complexity Tracking.
 
 - [ ] T063 Android device run (Maro approves the account and the push count first): quickstart QS 1–19
   on the Medium_Phone_API_37.0 AVD (+ an API 32 image for QS 4), gcloud test pushes to the **dev**
   project only (R21); masked UI dumps where the email shows; record results in quickstart.md;
   close the emulator after (memory `emulator-lifecycle`).
+  *Notes (2026-12-14)*: approved by Maro: account #31, at most 10 gcloud test pushes, to the dev
+  Firebase project only; his OK before each server write. Not run yet.
 
 - [ ] T064 iOS (blocked: Mac + iPhone + APNs key): build with the T003 setup, QS 1–19 on a real
   iPhone; until then listed as a release blocker in the PR.
 
-- [ ] T065 CLAUDE.md §15: row 008 → 🟡 with what it waits on (T059, T060, T062, T064, the backend's
+- [X] T065 CLAUDE.md §15: row 008 → 🟡 with what it waits on (T059, T060, T062, T064, the backend's
   logout fix), status-only, after Maro approves the wording; regenerate
   `.specify/memory/constitution.md`'s version line if CLAUDE.md's changes.
+  *Notes (2026-12-14)*: approved by Maro on 2026-12-14. Row 008 → 🟡 with its waits-on line, and a
+  status-only changelog line (stays v1.18). `.specify/memory/constitution.md` is unchanged: it says
+  status is tracked only in CLAUDE.md §15.
 
 ---
 

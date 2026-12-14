@@ -394,7 +394,7 @@ fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-fr
 | 005 | University & programme discovery                           | `Universities`, `departments`, `degrees`, `programs`                               | 🟡     |
 | 006 | Multi-select apply, favourite programmes & compare         | `Application/apply`, `Application/mine` (read only: duplicate warning), `Wishlist` (list, add, remove), `Dropdowns/Countries`; reuses 005's `programs` (with `q`), `programs/{id}`, `Universities` | 🟡     |
 | 007 | My applications and my documents (upload, list, preview, delete) | `Application/mine`, `Application/{id}`, `Documents/upload`, `Documents/mine`, `DELETE Documents/{id}`, `Documents/file/{id}` (download); reuses 005's `Universities`, `programs/{id}` | 🟡     |
-| 008 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`), `Auth/logout` (body: the push address) | ⬜     |
+| 008 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`), `Auth/logout` (body: the push address) | 🟡     |
 | 009 | Profile, settings, contact us, account deletion & Google/Apple sign-in | `Auth/social-login`, `Auth/social-link`, `Auth/create` (+ `idToken`), `Auth/remove-account`, `ContactUs/PostContactUs`, `Application/{id}` (open a status notification) | 🟡     |
 | 010 | Release readiness (stores)                                 | —                                                                                  | ⬜     |
 
@@ -414,6 +414,9 @@ simulator on Linux) and the release blockers below. The Android checks passed fr
 2026-11-27, and again on 2026-11-30 with up to 10 attachments and the real delete and download
 (T096). Maro reviewed its frames and strings on 2026-11-27 (T072) and those added on 2026-11-29 on
 2026-12-01 (T097).
+008 waits on its Android device run (T063), its iOS run (T064, with the APNs key), captures of
+mark-read and of a real backend push (T059, T060), and the backend's answers on `createdAt`'s time
+zone and `Auth/logout`'s 302. Maro approved its frames, strings and decisions on 2026-12-14 (T062).
 009 waits on its iOS run (T090: QS16's Apple sign-in and the iOS lines; no iOS simulator on Linux),
 Maro's prod Firebase and Apple Developer setup with captures on prod (T088), a real application-status
 notification from the backend (T087), a native reader's check of the Arabic, and the release blockers
@@ -457,6 +460,8 @@ blockers (Maro, 2026-12-12).
 
 ## Changelog
 
+- 2026-12-14 — status only, no rule change (stays v1.18): §15 row 008 → 🟡, with what it waits on.
+  Spec 008, T065, approved by Maro.
 - 2026-12-12 — status only, no rule change (stays v1.18): §15 row 009 → 🟡, with what it waits on;
   the 009/010 blocker notes the dev captures of `Auth/remove-account`, and 009's prod blockers are
   listed. Spec 009, T091, approved by Maro.

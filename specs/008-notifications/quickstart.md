@@ -140,10 +140,11 @@ The privacy audit (T053) found no leak and one gap, fixed (decision 31).
 ### Device checks
 
 **Not run yet.** No Android emulator run, no gcloud test push, and no iOS run has happened for this
-spec; nothing below is a result. T063 (Android) waits for Maro to approve the test account and the
-push count, and for notifications on #31 (T059); T064 (iOS) waits for a Mac, an iPhone and the APNs
-key. The PROVISIONAL items (plan) are still open, and so are Maro's review of the frames, strings
-and decisions (T062) and the CLAUDE.md §15 edit (T065).
+spec; nothing below is a result. T063 (Android) was approved by Maro on 2026-12-14 (account #31, at
+most 10 dev pushes) and has not run yet; it also waits for notifications on #31 (T059). T064 (iOS)
+waits for a Mac, an iPhone and the APNs key. The PROVISIONAL items (plan) are still open. Maro's
+review of the frames, strings and decisions (T062) and the CLAUDE.md §15 edit (T065) are done
+(2026-12-14).
 
 | QS | Android | iOS |
 | --- | --- | --- |

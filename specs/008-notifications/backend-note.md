@@ -1,5 +1,7 @@
 # Note for the backend team: notifications and push (Apply Uni app)
 
+> 2026-12-14: merged with the other spec's note into `docs/backend-note-2026-12-14.md`, which is the one to send. This file stays as the spec's record.
+
 Written on 2026-12-03 while planning the app's notifications. It follows our note of 2026-12-01
 ("push notifications with Firebase"), whose questions are still open. We tested the dev server with
 one throwaway student (specimen files, one application sent).
