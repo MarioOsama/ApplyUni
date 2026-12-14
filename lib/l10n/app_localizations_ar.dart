@@ -248,6 +248,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signInForgotPassword => 'نسيت كلمة المرور؟';
 
   @override
+  String get signInNewHere => 'جديد على ApplyUni؟';
+
+  @override
   String get signInCreateAccountLink => 'إنشاء حساب';
 
   @override
@@ -459,12 +462,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get howItWorksContinue => 'متابعة';
 
   @override
-  String get profileComingSoon => 'إعدادات الحساب الكاملة قادمة قريباً.';
-
-  @override
-  String get profileSignedInAs => 'مسجّل الدخول باسم';
-
-  @override
   String get profileSignOut => 'تسجيل الخروج';
 
   @override
@@ -472,7 +469,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get signOutSheetBody =>
-      'ستحتاج إلى بريدك الإلكتروني وكلمة المرور للدخول مجدداً. طلباتك تبقى محفوظة في حسابك.';
+      'يمكنك تسجيل الدخول مجدداً في أي وقت. تبقى طلباتك محفوظة في حسابك.';
 
   @override
   String get signOutConfirm => 'تسجيل الخروج';
@@ -1093,9 +1090,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get guestProfileCardBody =>
       'قدّم على البرامج واحفظ قائمتك وتابع طلباتك.';
-
-  @override
-  String get settingsTitle => 'الإعدادات';
 
   @override
   String get languageRowLabel => 'اللغة';
@@ -2292,4 +2286,479 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get notificationsChannelName => 'الإشعارات';
+
+  @override
+  String socialContinueWith(String provider) {
+    return 'المتابعة باستخدام $provider';
+  }
+
+  @override
+  String socialSignUpWith(String provider) {
+    return 'التسجيل باستخدام $provider';
+  }
+
+  @override
+  String socialSigningIn(String provider) {
+    return 'جارٍ الدخول باستخدام $provider';
+  }
+
+  @override
+  String socialFailed(String provider) {
+    return 'تعذّر تسجيل دخولك باستخدام $provider. حاول مرة أخرى، أو سجّل الدخول ببريدك الإلكتروني.';
+  }
+
+  @override
+  String get socialOffline => 'أنت غير متصل. اتصل بالإنترنت لتسجيل الدخول.';
+
+  @override
+  String get socialStudentsOnly =>
+      'تسجيل الدخول باستخدام Google أو Apple متاح لحسابات الطلاب فقط. استخدم بريدك الإلكتروني وكلمة المرور بدلاً من ذلك.';
+
+  @override
+  String socialOtherMethod(String method) {
+    return 'يسجّل هذا البريد الدخول باستخدام $method بالفعل. تابع باستخدام $method بدلاً من ذلك.';
+  }
+
+  @override
+  String get socialOtherMethodUnknown =>
+      'لهذا البريد حساب بطريقة دخول أخرى. تابع بالطريقة التي استخدمتها سابقاً.';
+
+  @override
+  String socialExpired(String provider) {
+    return 'استغرق ذلك وقتاً طويلاً. تابع باستخدام $provider مرة أخرى. ما كتبته محفوظ.';
+  }
+
+  @override
+  String get socialLinkedElsewhereApple =>
+      'حساب Apple هذا مستخدم في حساب ApplyUni آخر، لذا لا يمكن ربطه هنا.';
+
+  @override
+  String get socialLinkedElsewhereGoogle =>
+      'حساب Google هذا مستخدم في حساب ApplyUni آخر، لذا لا يمكن ربطه هنا.';
+
+  @override
+  String completeAccountSignedInWith(String provider) {
+    return 'تم الدخول باستخدام $provider';
+  }
+
+  @override
+  String get completeAccountTitle => 'أكمل حسابك';
+
+  @override
+  String get completeAccountBody =>
+      'خطوة أخيرة. يستخدم مستشارك رقم هاتفك لمتابعة طلباتك.';
+
+  @override
+  String completeAccountEmailNote(String provider) {
+    return 'من حساب $provider. لا يمكنك تغييره هنا.';
+  }
+
+  @override
+  String get completeAccountRelayNote =>
+      'عنوان الترحيل الخاص من Apple. تصل رسائلنا إلى بريد حساب Apple.';
+
+  @override
+  String get completeAccountContinue => 'متابعة';
+
+  @override
+  String completeAccountConsent(String terms, String privacy) {
+    return 'بالمتابعة، فإنك توافق على $terms و$privacy.';
+  }
+
+  @override
+  String get completeAccountNotYou => 'لست أنت؟';
+
+  @override
+  String get completeAccountUseAnother => 'استخدم حساباً آخر';
+
+  @override
+  String get completeAccountPhoneTaken =>
+      'هذا الرقم مستخدم في حساب ApplyUni. هل هو حسابك؟';
+
+  @override
+  String get completeAccountLinkInstead => 'اربطه بدلاً من ذلك';
+
+  @override
+  String get completeAccountHaveAccount => 'لديك حساب ApplyUni بالفعل؟';
+
+  @override
+  String get linkAccountTitle => 'لديك حساب بالفعل';
+
+  @override
+  String linkAccountBody(String provider) {
+    return 'يوجد حساب ApplyUni بهذا البريد. أدخل كلمة مروره مرة واحدة لربط $provider به. بعدها ستدخل مباشرةً عبر المتابعة باستخدام $provider.';
+  }
+
+  @override
+  String linkAccountLogosLabel(String provider) {
+    return '$provider وApplyUni';
+  }
+
+  @override
+  String get linkAccountWrongPassword =>
+      'كلمة المرور غير صحيحة. حاول مجدداً أو أعد تعيينها.';
+
+  @override
+  String get linkAccountButton => 'ربط وتسجيل الدخول';
+
+  @override
+  String get linkAccountGeneralError =>
+      'تعذّر ربط حسابك. يُرجى المحاولة مرة أخرى.';
+
+  @override
+  String get linkExistingTitle => 'ربط حسابك الحالي';
+
+  @override
+  String linkExistingBody(String provider) {
+    return 'أدخل البريد الإلكتروني وكلمة المرور لحساب ApplyUni الذي لديك بالفعل. سنربط به تسجيل الدخول عبر $provider، فيفتح أيٌّ منهما الحساب نفسه.';
+  }
+
+  @override
+  String profileCardLabel(String name, String email) {
+    return '$name، $email. يفتح بيانات حسابك.';
+  }
+
+  @override
+  String profileAvatarLabel(String name) {
+    return 'صورة الملف الشخصي لـ $name';
+  }
+
+  @override
+  String get profileOfflineBanner => 'أنت غير متصل. نعرض بياناتك المحفوظة.';
+
+  @override
+  String get profileDetailsTitle => 'بيانات الحساب';
+
+  @override
+  String get profileDetailsName => 'الاسم';
+
+  @override
+  String get profileDetailsMethods => 'طرق تسجيل الدخول';
+
+  @override
+  String get profileDetailsChangeNote =>
+      'لتغيير اسمك أو بريدك أو هاتفك، تواصل معنا وسنحدّثها لك.';
+
+  @override
+  String get profileDetailsContactButton => 'تواصل معنا';
+
+  @override
+  String get profileDetailsPhoneUnknown => '—';
+
+  @override
+  String get settingsSectionAccount => 'الحساب';
+
+  @override
+  String get settingsSectionPreferences => 'التفضيلات';
+
+  @override
+  String get settingsSectionReachUs => 'تواصل معنا';
+
+  @override
+  String get settingsSectionLegal => 'الشروط والسياسات';
+
+  @override
+  String get settingsSectionAbout => 'حول التطبيق';
+
+  @override
+  String get settingsContactSubtitle => 'اترك رسالة وسنتصل بك';
+
+  @override
+  String get settingsPrivacyPolicy => 'سياسة الخصوصية';
+
+  @override
+  String get settingsTermsOfUse => 'شروط الاستخدام';
+
+  @override
+  String get settingsRateApp => 'قيّم ApplyUni';
+
+  @override
+  String get settingsVersion => 'الإصدار';
+
+  @override
+  String get settingsNotificationsOn => 'مفعّلة';
+
+  @override
+  String get settingsNotificationsOff => 'متوقفة';
+
+  @override
+  String get settingsNotificationsOffHint => 'فعّلها من إعدادات هاتفك';
+
+  @override
+  String get settingsLanguageSheetNote =>
+      'يتحوّل التطبيق إلى اللغة الجديدة فوراً. تبقى أسماء البرامج والجامعات كما تكتبها الجامعات.';
+
+  @override
+  String get languageArabicEnglishName => 'Arabic';
+
+  @override
+  String get settingsInAppBrowserLinkLabel => 'يفتح في المتصفح';
+
+  @override
+  String get settingsExternalLinkLabel => 'يفتح خارج التطبيق';
+
+  @override
+  String get connectedTitle => 'الحسابات المرتبطة';
+
+  @override
+  String get connectedIntro =>
+      'سجّل الدخول إلى ApplyUni بأيٍّ منها. كلها تفتح الحساب نفسه.';
+
+  @override
+  String get connectedEmailPassword => 'البريد وكلمة المرور';
+
+  @override
+  String get connectedStatus => 'مرتبط';
+
+  @override
+  String get connectedConnect => 'ربط';
+
+  @override
+  String get connectedHintApple => 'سجّل الدخول بحساب Apple';
+
+  @override
+  String get connectedHintGoogle => 'سجّل الدخول بحساب Google';
+
+  @override
+  String get connectedRemoveNote =>
+      'لا يمكن إزالة طريقة دخول مرتبطة من التطبيق. تواصل معنا إذا أردت إزالتها.';
+
+  @override
+  String get connectedProviderOnlyNote =>
+      'يحتاج ربط طريقة دخول أخرى إلى كلمة مرور ApplyUni، وهذا الحساب لا يملك واحدة. تواصل معنا إذا احتجت إلى مساعدة.';
+
+  @override
+  String connectedSheetTitle(String provider) {
+    return 'ربط $provider';
+  }
+
+  @override
+  String get connectedSheetBodyApple =>
+      'أدخل كلمة مرور ApplyUni مرة واحدة لربط حساب Apple هذا. لن نطلبها مرة أخرى.';
+
+  @override
+  String get connectedSheetBodyGoogle =>
+      'أدخل كلمة مرور ApplyUni مرة واحدة لربط حساب Google هذا. لن نطلبها مرة أخرى.';
+
+  @override
+  String get connectedWrongPassword => 'كلمة المرور غير صحيحة. حاول مجدداً.';
+
+  @override
+  String connectedDone(String provider) {
+    return 'تم ربط $provider بحسابك.';
+  }
+
+  @override
+  String get connectedOffline => 'أنت غير متصل. اتصل بالإنترنت لربط حساب.';
+
+  @override
+  String connectedFailed(String provider) {
+    return 'تعذّر ربط $provider. يُرجى المحاولة مرة أخرى.';
+  }
+
+  @override
+  String get reachUsWhatsApp => 'واتساب';
+
+  @override
+  String get reachUsCallUs => 'اتصل بنا';
+
+  @override
+  String get reachUsEmailUs => 'راسلنا بالبريد';
+
+  @override
+  String get reachUsWhatsAppSheetTitle => 'راسلنا على واتساب';
+
+  @override
+  String get reachUsWhatsAppSheetBody => 'اختر رقماً لفتح محادثة واتساب.';
+
+  @override
+  String get reachUsCallSheetBody => 'اختر رقماً لفتح تطبيق الاتصال.';
+
+  @override
+  String get reachUsMainOffice => 'المكتب الرئيسي';
+
+  @override
+  String reachUsEntryLabel(String country, String number) {
+    return '$country، $number';
+  }
+
+  @override
+  String get reachUsCouldNotOpenWhatsApp => 'تعذّر فتح واتساب. هل هو مثبّت؟';
+
+  @override
+  String get reachUsCouldNotOpenPhone =>
+      'تعذّر فتح تطبيق الهاتف على هذا الجهاز.';
+
+  @override
+  String get reachUsCouldNotOpenMail =>
+      'تعذّر فتح تطبيق البريد. هل يوجد تطبيق بريد مُعدّ على هذا الجهاز؟';
+
+  @override
+  String get reachUsStoreCouldNotOpen => 'تعذّر فتح صفحة المتجر. حاول مجدداً.';
+
+  @override
+  String get contactTitle => 'تواصل معنا';
+
+  @override
+  String get contactIntro => 'اترك رسالة وسيتصل بك مستشار، عادةً خلال يوم عمل.';
+
+  @override
+  String get contactPrefilledNote => 'أضفنا اسمك وهاتفك من حسابك.';
+
+  @override
+  String get contactNameLabel => 'اسمك';
+
+  @override
+  String get contactMessageLabel => 'رسالتك';
+
+  @override
+  String get contactMessageHint => 'كيف يمكننا مساعدتك؟';
+
+  @override
+  String get contactSend => 'إرسال الرسالة';
+
+  @override
+  String get contactErrorPhoneInvalid => 'أدخل رقم هاتف صحيحاً';
+
+  @override
+  String get contactErrorMessageEmpty => 'اكتب رسالتك';
+
+  @override
+  String get contactErrorNameTooLong => 'استخدم 100 حرف على الأكثر.';
+
+  @override
+  String get contactErrorMessageTooLong => 'استخدم 500 حرف على الأكثر.';
+
+  @override
+  String get contactFailed =>
+      'تعذّر إرسال رسالتك. نصّك ما زال هنا. حاول مرة أخرى.';
+
+  @override
+  String get contactOffline =>
+      'أنت غير متصل. رسالتك محفوظة؛ أرسلها عند عودة الاتصال.';
+
+  @override
+  String get contactReachDirectly => 'أو تواصل معنا مباشرة';
+
+  @override
+  String get contactDirectCall => 'اتصال';
+
+  @override
+  String get contactDirectEmail => 'بريد';
+
+  @override
+  String get contactSentTitle => 'تم إرسال رسالتك';
+
+  @override
+  String contactSentBody(String name, String phone) {
+    return 'شكراً يا $name. سيتصل بك مستشار على $phone، عادةً خلال يوم عمل.';
+  }
+
+  @override
+  String get contactDone => 'تم';
+
+  @override
+  String get contactNeedsAccountBanner =>
+      'حالياً، لا يمكن إرسال رسالة إلا من حساب. نصّك محفوظ.';
+
+  @override
+  String get contactNeedsAccountTitle => 'سجّل الدخول لإرسال رسالتك';
+
+  @override
+  String get deleteAccountTitle => 'حذف الحساب';
+
+  @override
+  String get deleteAccountHeading => 'حذف حسابك؟';
+
+  @override
+  String get deleteAccountIntro =>
+      'سيُحذف حساب ApplyUni نهائياً. لا يمكن التراجع عن ذلك.';
+
+  @override
+  String get deleteAccountListTitle => 'ما الذي سيُحذف';
+
+  @override
+  String get deleteAccountItemProfile => 'حسابك وبيانات التواصل';
+
+  @override
+  String get deleteAccountItemApplications => 'طلباتك وسجلّها';
+
+  @override
+  String get deleteAccountItemSaved => 'البرامج المحفوظة';
+
+  @override
+  String get deleteAccountItemDocuments => 'المستندات المرفوعة';
+
+  @override
+  String get deleteAccountItemNotifications => 'الإشعارات';
+
+  @override
+  String get deleteAccountSentNote =>
+      'لا يؤدي حذف الحساب إلى سحب الطلبات المرسلة إلى الجامعات. تواصل معنا أولاً إذا أردت إلغاء طلب.';
+
+  @override
+  String get deleteAccountContinue => 'متابعة';
+
+  @override
+  String get deleteAccountKeep => 'الاحتفاظ بحسابي';
+
+  @override
+  String get deleteAccountSheetTitle => 'حذف حسابك نهائياً؟';
+
+  @override
+  String get deleteAccountSheetBody =>
+      'بعد ذلك أكّد هويتك. بمجرد الحذف تختفي بيانات حسابك وطلباتك ومستنداتك نهائياً.';
+
+  @override
+  String get deleteAccountSheetConfirm => 'نعم، احذف حسابي';
+
+  @override
+  String get deleteAccountConfirmTitle => 'أكّد هويتك';
+
+  @override
+  String get deleteAccountPasswordBody => 'أدخل كلمة المرور لحذف حسابك.';
+
+  @override
+  String get deleteAccountWrongPassword =>
+      'كلمة المرور غير صحيحة. حاول مجدداً.';
+
+  @override
+  String get deleteAccountButton => 'احذف حسابي';
+
+  @override
+  String get deleteAccountDeleting => 'جارٍ الحذف…';
+
+  @override
+  String deleteAccountProviderBody(String provider) {
+    return 'أنشأت حسابك باستخدام $provider. سجّل الدخول باستخدام $provider مجدداً لحذف حسابك.';
+  }
+
+  @override
+  String get deleteAccountAppleStepTitle => 'خطوة أخيرة';
+
+  @override
+  String get deleteAccountAppleStepBody =>
+      'كلمة المرور صحيحة. ولأن هذا الحساب مرتبط أيضاً بحساب Apple، تابع باستخدام Apple مرة أخرى لنسحب إذن Apple من ApplyUni. بعدها يُحذف حسابك.';
+
+  @override
+  String get deleteAccountAppleStepNote =>
+      'لم يُحذف شيء بعد. إذا ألغيت، يبقى حسابك كما هو.';
+
+  @override
+  String deleteAccountWrongProvider(String provider) {
+    return 'هذا ليس حساب $provider الذي تستخدمه هنا. لم يُحذف شيء. سجّل الدخول بالحساب الصحيح.';
+  }
+
+  @override
+  String get deleteAccountFailed =>
+      'تعذّر حذف حسابك. لم يتغيّر شيء. حاول مرة أخرى.';
+
+  @override
+  String get deleteAccountOffline => 'أنت غير متصل. اتصل بالإنترنت لحذف حسابك.';
+
+  @override
+  String get deleteAccountDone => 'تم حذف حسابك.';
+
+  @override
+  String get actionCancel => 'إلغاء';
 }

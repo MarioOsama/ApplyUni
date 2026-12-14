@@ -80,6 +80,7 @@ class _NotificationsPreviewHostState extends State<NotificationsPreviewHost> {
     child: NotificationsPage(
       onBack: _leave,
       onExplore: _leave,
+      onOpenApplication: (_) {},
       now: NotificationsPreviewHost.clock,
     ),
   );

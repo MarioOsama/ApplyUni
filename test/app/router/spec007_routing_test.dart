@@ -40,7 +40,6 @@ import 'package:apply_uni_app/features/apply/domain/usecases/watch_selection_use
 import 'package:apply_uni_app/features/apply/presentation/bloc/review_cubit.dart';
 import 'package:apply_uni_app/features/apply/presentation/pages/review_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_page.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_content.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/documents_status.dart';
@@ -65,6 +64,7 @@ import 'package:apply_uni_app/features/documents/presentation/bloc/upload_flow_c
 import 'package:apply_uni_app/features/documents/presentation/pages/document_preview_page.dart';
 import 'package:apply_uni_app/features/documents/presentation/pages/documents_page.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/documents_entry_row.dart';
+import 'package:apply_uni_app/features/profile/presentation/pages/profile_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -76,6 +76,7 @@ import '../../features/apply/apply_mocks.dart';
 import '../../features/apply/apply_samples.dart';
 import '../../features/auth/auth_samples.dart';
 import '../../helpers/apply_flow_harness.dart';
+import '../../helpers/fake_profile.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/no_applications.dart';
 
@@ -147,6 +148,7 @@ void main() {
   });
 
   setUp(() {
+    registerFakeProfile();
     // The apply flow's cubits, the router's real stack and the fake Explore.
     app = ApplyFlowHarness()..setUp();
     // The Applications tab, which the tab shell builds.
@@ -327,7 +329,7 @@ void main() {
         'with the tab bar back', (tester) async {
       await pumpSignedIn(tester);
       await go(tester, AppRoutes.profilePath);
-      expect(find.byType(ProfileSignOutPage), findsOneWidget);
+      expect(find.byType(ProfilePage), findsOneWidget);
       expect(find.byType(AppTabBar), findsOneWidget);
 
       // Profile's row (D.14) opens D.1 over the tabs.
@@ -366,7 +368,7 @@ void main() {
       expect(top(), AppRoutes.profilePath);
       expect(find.byType(DocumentsPage), findsNothing);
       expect(find.byType(DocumentPreviewPage), findsNothing);
-      expect(find.byType(ProfileSignOutPage), findsOneWidget);
+      expect(find.byType(ProfilePage), findsOneWidget);
       expect(find.byType(AppTabBar), findsOneWidget);
     });
   });

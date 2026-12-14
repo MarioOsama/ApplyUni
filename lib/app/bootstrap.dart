@@ -14,6 +14,7 @@ import 'package:apply_uni_app/app/router/dev_routes.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/app/router/router_location.dart';
 import 'package:apply_uni_app/app/session_at_launch.dart';
+import 'package:apply_uni_app/core/auth/social_auth_service.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
@@ -177,6 +178,9 @@ Future<void> _start(
     dev: dev?.call(
       DevServices(
         simulateSessionExpiry: sl<SessionExpiredNotifier>().notifyExpired,
+        // Only built when the dev flavor passes `dev`, so prod never reads
+        // the token action's services.
+        socialAuth: sl<SocialAuthService>(),
         push: DevPushServices(
           addressSent: () => sl<PreferencesService>().isPushAddressInUse(),
           address: () async {

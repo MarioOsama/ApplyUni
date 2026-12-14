@@ -126,6 +126,71 @@ abstract final class AppRoutes {
   static const String changePasswordResetNewPath =
       '/profile/change-password/reset/new-password';
 
+  /// Name of Complete your account (A.17, A.18; spec 009).
+  static const String completeAccount = 'completeAccount';
+
+  /// Path of Complete your account, on the root navigator. In-flow only: it
+  /// needs a pending social sign-in that asks for an account.
+  static const String completeAccountPath = '/complete-account';
+
+  /// Name of "You already have an account" (A.19, A.20; spec 009).
+  static const String linkAccount = 'linkAccount';
+
+  /// Path of "You already have an account", on the root navigator. In-flow
+  /// only: it needs a pending social sign-in that asks for a link.
+  static const String linkAccountPath = '/link-account';
+
+  /// Name of "Link your existing account" (A.23; spec 009).
+  static const String linkExisting = 'linkExisting';
+
+  /// Path of "Link your existing account", on the root navigator. In-flow
+  /// only: it is the "Link it instead" step after a taken phone number.
+  static const String linkExistingPath = '/link-existing';
+
+  /// The three in-flow social sign-in paths (spec 009 R17).
+  ///
+  /// They are public, so a signed-out student opens them, but no sign-in can
+  /// return to one: each needs the pending sign-in in memory, which a new
+  /// session no longer has. They are not in [authPaths], which tells the
+  /// auth screens a signed-in student leaves.
+  static const Set<String> socialFlowPaths = {
+    completeAccountPath,
+    linkAccountPath,
+    linkExistingPath,
+  };
+
+  /// Name of Profile details (PR.3, spec 009).
+  static const String profileDetails = 'profileDetails';
+
+  /// Path of Profile details, on the root navigator. Account-only.
+  static const String profileDetailsPath = '/profile/details';
+
+  /// Name of Connected accounts (ST.4–ST.10, spec 009).
+  static const String connectedAccounts = 'connectedAccounts';
+
+  /// Path of Connected accounts, on the root navigator. Account-only.
+  static const String connectedAccountsPath = '/profile/connected-accounts';
+
+  /// Name of Delete account (AD.1, AD.2; spec 009).
+  static const String deleteAccount = 'deleteAccount';
+
+  /// Path of Delete account, on the root navigator. Account-only.
+  static const String deleteAccountPath = '/profile/delete-account';
+
+  /// Name of Confirm it's you for a deletion (AD.3–AD.7; spec 009).
+  static const String deleteAccountConfirm = 'deleteAccountConfirm';
+
+  /// Path of Confirm it's you for a deletion, on the root navigator.
+  /// Account-only.
+  static const String deleteAccountConfirmPath =
+      '/profile/delete-account/confirm-identity';
+
+  /// Name of Contact us (CT.1–CT.9, spec 009).
+  static const String contact = 'contact';
+
+  /// Path of Contact us, on the root navigator. Open to guests too.
+  static const String contactPath = '/contact';
+
   /// Name of a field's programmes by university (U.2, spec 005).
   static const String exploreField = 'exploreField';
 
@@ -418,6 +483,13 @@ abstract final class AppRoutes {
 
   /// Path of the dev-only My documents screens, on the root navigator.
   static const String devDocumentsPath = '/dev/documents';
+
+  /// Name of the dev-only "Firebase sign-in token" action (spec 009, T010).
+  static const String devFirebaseToken = 'devFirebaseToken';
+
+  /// Path of the dev-only "Firebase sign-in token" action, on the root
+  /// navigator.
+  static const String devFirebaseTokenPath = '/dev/firebase-token';
 
   /// Name of the dev-only Notifications screens (spec 008, T029).
   static const String devNotifications = 'devNotifications';

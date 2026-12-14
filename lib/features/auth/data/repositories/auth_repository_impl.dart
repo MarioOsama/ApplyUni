@@ -1,6 +1,7 @@
 // Core's TimeoutException is the one this file catches.
 import 'dart:async' hide TimeoutException;
 
+import 'package:apply_uni_app/core/auth/social_auth_service.dart';
 import 'package:apply_uni_app/core/error/exception_to_failure.dart';
 import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/error/failures.dart';
@@ -15,12 +16,16 @@ import 'package:apply_uni_app/features/auth/data/models/change_password_request_
 import 'package:apply_uni_app/features/auth/data/models/create_account_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/forgot_password_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/login_request_model.dart';
+import 'package:apply_uni_app/features/auth/data/models/remove_account_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/reset_password_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/verify_otp_request_model.dart';
 import 'package:apply_uni_app/features/auth/data/repositories/recovery_reply_mapping.dart';
+import 'package:apply_uni_app/features/auth/data/repositories/session_writer.dart';
+import 'package:apply_uni_app/features/auth/data/repositories/sign_in_push_address.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/auth_params.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/change_password_outcome.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/create_account_outcome.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/delete_account.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/launch_state.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/password_recovery_params.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/request_code_outcome.dart';
@@ -30,11 +35,13 @@ import 'package:apply_uni_app/features/auth/domain/entities/sign_in_outcome.dart
 import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/verify_code_outcome.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:apply_uni_app/features/auth/domain/repositories/known_sign_in_methods_repository.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/push_address_source.dart';
 // Only to tell a reply timeout from a connect or send one (research R4).
 import 'package:dio/dio.dart' show DioExceptionType;
 import 'package:fpdart/fpdart.dart';
 
+part 'auth_repository_delete.dart';
 part 'auth_repository_recovery.dart';
 
 /// The [AuthRepository] over the auth API and the device's stores.
@@ -53,7 +60,8 @@ part 'auth_repository_recovery.dart';
 /// - any other create 400 is a server failure.
 ///
 /// Password recovery and change password (spec 004) live in
-/// `auth_repository_recovery.dart`.
+/// `auth_repository_recovery.dart`, and account deletion (spec 009) in
+/// `auth_repository_delete.dart`.
 ///
 /// Nothing here throws, and only exception types are logged (FR-037).
 class AuthRepositoryImpl implements AuthRepository {
@@ -66,13 +74,17 @@ class AuthRepositoryImpl implements AuthRepository {
     required DateTime Function() now,
     UserDataCleaner? userDataCleaner,
     PushAddressSource? pushAddressSource,
+    SocialAuthService? socialAuthService,
+    KnownSignInMethodsRepository? knownMethods,
   }) : _remote = remote,
        _local = local,
        _sessionExpiredNotifier = sessionExpiredNotifier,
        _logger = logger,
        _now = now,
        _userDataCleaner = userDataCleaner,
-       _pushAddressSource = pushAddressSource;
+       _pushAddressSource = pushAddressSource,
+       _socialAuthService = socialAuthService,
+       _knownMethods = knownMethods;
 
   final AuthRemoteDataSource _remote;
   final AuthLocalDataSource _local;
@@ -89,8 +101,25 @@ class AuthRepositoryImpl implements AuthRepository {
   /// without one.
   final PushAddressSource? _pushAddressSource;
 
-  /// The most a sign-in waits for the push address (SC-006).
-  static const Duration pushAddressWait = Duration(seconds: 3);
+  /// Signs the phone out of Firebase and Google at sign-out (spec 009, R18).
+  /// Null where there is no provider sign-in, as in most of auth's tests.
+  final SocialAuthService? _socialAuthService;
+
+  /// The phone's record of each account's sign-in methods, which a password
+  /// reset forgets (spec 009, R4). Null where there is none, as in most of
+  /// auth's tests.
+  final KnownSignInMethodsRepository? _knownMethods;
+
+  // The pieces a password sign-in shares with a provider one. Built on use,
+  // which keeps this constructor const.
+  SessionWriter get _sessionWriter => SessionWriter(
+    local: _local,
+    sessionExpiredNotifier: _sessionExpiredNotifier,
+    logger: _logger,
+  );
+
+  SignInPushAddress get _pushAddress =>
+      SignInPushAddress(source: _pushAddressSource, logger: _logger);
 
   @override
   Future<Either<Failure, SignInOutcome>> signIn(SignInParams params) async {
@@ -166,6 +195,11 @@ class AuthRepositoryImpl implements AuthRepository {
   ) => _changePassword(params);
 
   @override
+  Future<Either<Failure, DeleteAccountOutcome>> deleteAccount(
+    DeleteAccountProof proof,
+  ) => _deleteAccount(proof);
+
+  @override
   Future<Student?> currentStudent() async =>
       (await _local.readSession())?.student;
 
@@ -209,12 +243,32 @@ class AuthRepositoryImpl implements AuthRepository {
     // clears the tray and the list and starts the cancel without waiting for
     // the network (spec 008 T041).
     await _userDataCleaner?.signedOut();
+    // Spec 009, R18: after the device is cleared and before the logout, and
+    // whether or not a token was stored. The known sign-in methods stay.
+    _signOutOfProviders();
     if (token == null || token.isEmpty) return;
     unawaited(
       _remote.logout(token, address).catchError((Object e) {
         _logger.warning('The logout request failed: ${e.runtimeType}');
       }),
     );
+  }
+
+  /// Signs out of Firebase and Google without waiting (spec 009, R18). The
+  /// service never throws; a failure is logged by type only, since a
+  /// provider's message can hold the student's email.
+  void _signOutOfProviders() {
+    final service = _socialAuthService;
+    if (service == null) return;
+    try {
+      unawaited(
+        service.signOut().catchError((Object e) {
+          _logger.warning('Provider sign-out failed: ${e.runtimeType}');
+        }),
+      );
+    } on Object catch (e) {
+      _logger.warning('Provider sign-out failed: ${e.runtimeType}');
+    }
   }
 
   /// The push address held in memory, or null; never throws.
@@ -308,51 +362,20 @@ class AuthRepositoryImpl implements AuthRepository {
   /// expiry is heard. Throws the data layer's exceptions.
   ///
   /// The login carries the push address when one is ready within
-  /// [pushAddressWait] (spec 008 R7); the sign-in after an account is created
-  /// comes through here too. Once the server has answered 200 the address is
-  /// marked as in use, before the session is saved: the server holds it
-  /// whatever happens to the local save. A rejected login marks nothing.
+  /// [SignInPushAddress.wait] (spec 008 R7); the sign-in after an account is
+  /// created comes through here too. Once the server has answered 200 the
+  /// address is marked as in use, before the session is saved: the server
+  /// holds it whatever happens to the local save. A rejected login marks
+  /// nothing.
   Future<Session> _signInAndSave(SignInParams params) async {
-    final address = await _pushAddress();
+    final address = await _pushAddress.forSignIn();
     final reply = await _remote.login(
       LoginRequestModel.fromParams(params, deviceToken: address),
     );
-    if (address != null) await _markAddressInUse();
+    if (address != null) await _pushAddress.markInUse();
     final session = reply.toEntity();
-    try {
-      await _local.saveSession(session);
-    } on Object {
-      // Don't leave half a session behind.
-      await _clearQuietly();
-      rethrow;
-    }
-    _sessionExpiredNotifier.reset();
+    await _sessionWriter.save(session);
     return session;
-  }
-
-  /// The push address for a sign-in, or null for none. The source holds the
-  /// 3 s deadline; this one is a second guard, so a source that misbehaves
-  /// still can't hold a sign-in longer. Never throws.
-  Future<String?> _pushAddress() async {
-    final source = _pushAddressSource;
-    if (source == null) return null;
-    try {
-      final address = await source
-          .addressForSignIn(timeout: pushAddressWait)
-          .timeout(pushAddressWait, onTimeout: () => null);
-      return address == null || address.isEmpty ? null : address;
-    } on Object catch (e) {
-      _logger.warning('Getting the push address failed: ${e.runtimeType}');
-      return null;
-    }
-  }
-
-  Future<void> _markAddressInUse() async {
-    try {
-      await _pushAddressSource?.markAddressInUse();
-    } on Object catch (e) {
-      _logger.warning('Marking the push address failed: ${e.runtimeType}');
-    }
   }
 
   /// The launch with no session: guest mode if it was left on, else signed
@@ -365,13 +388,7 @@ class AuthRepositoryImpl implements AuthRepository {
     );
   }
 
-  Future<void> _clearQuietly() async {
-    try {
-      await _local.clearSession();
-    } on Object catch (e) {
-      _logger.warning('Clearing a partial session failed: ${e.runtimeType}');
-    }
-  }
+  Future<void> _clearQuietly() => _sessionWriter.clearQuietly();
 
   /// Whether a create 400's [message] says the email is taken. The only
   /// captured one is "User with this email already exists."; the check

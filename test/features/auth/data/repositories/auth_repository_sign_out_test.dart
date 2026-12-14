@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:apply_uni_app/core/auth/social_auth_service.dart';
 import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
 import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
@@ -12,6 +13,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../../../helpers/fake_http_client_adapter.dart';
 import '../../../../helpers/fake_push_address_source.dart';
+import '../../../../helpers/fake_social_auth_service.dart';
 import '../../../../helpers/mocks.dart';
 import '../../auth_api_harness.dart';
 import '../../auth_fixtures.dart';
@@ -53,6 +55,7 @@ void main() {
     AuthRemoteDataSource? remote,
     UserDataCleaner? cleaner,
     FakePushAddressSource? pushAddressSource,
+    SocialAuthService? socialAuthService,
   }) => AuthRepositoryImpl(
     remote: remote ?? AuthRemoteDataSource(api.client),
     local: local,
@@ -61,6 +64,7 @@ void main() {
     now: () => DateTime.utc(2026, 10, 27),
     userDataCleaner: cleaner,
     pushAddressSource: pushAddressSource,
+    socialAuthService: socialAuthService,
   );
 
   void expectNoSecretLogged() {
@@ -321,4 +325,153 @@ void main() {
       },
     );
   });
+
+  // Spec 009 T032, R18, FR-037: the provider sign-out goes after the device
+  // is cleared and the cleaner has run, and before the logout request.
+  group('the provider sign-out (spec 009 T032)', () {
+    late List<String> order;
+    late FakeSocialAuthService social;
+    late _MockCleaner cleaner;
+
+    setUp(() {
+      order = [];
+      social = FakeSocialAuthService(callLog: order);
+      cleaner = _MockCleaner();
+      when(local.readSession).thenAnswer((_) async {
+        order.add('readSession');
+        return sampleSession;
+      });
+      when(local.clearEverything).thenAnswer((_) async {
+        order.add('clear');
+      });
+      when(cleaner.signedOut).thenAnswer((_) async {
+        order.add('cleaner');
+      });
+    });
+
+    test('runs read, clear, cleaner, provider sign-out, then the logout '
+        'request', () async {
+      final requestsAtProviderSignOut = <int>[];
+      final tracking = _TrackingSocial(
+        order,
+        () => requestsAtProviderSignOut.add(api.adapter.requests.length),
+      );
+      api.adapter.enqueue(authFakeResponse('logout_with_token_302'));
+
+      await repository(
+        cleaner: cleaner,
+        socialAuthService: tracking,
+      ).signOut();
+      await pumpEventQueue();
+
+      expect(order, ['readSession', 'clear', 'cleaner', 'signOut']);
+      expect(requestsAtProviderSignOut, [0], reason: 'before the logout');
+      expect(api.adapter.requests.single.path, ApiEndpoints.authLogout);
+    });
+
+    test('does not wait for the provider: signOut returns while it is '
+        'still running, and the logout is still sent', () async {
+      final slow = Completer<void>();
+      final hanging = _TrackingSocial(order, () {}, done: slow.future);
+      api.adapter.enqueue(authFakeResponse('logout_with_token_302'));
+
+      await repository(socialAuthService: hanging).signOut().timeout(
+        const Duration(seconds: 1),
+        onTimeout: () => fail('signOut waited for the provider'),
+      );
+      await pumpEventQueue();
+
+      expect(api.adapter.requests, hasLength(1));
+      slow.complete();
+    });
+
+    test('runs with no stored token, and then sends no logout', () async {
+      when(local.readSession).thenAnswer((_) async => null);
+
+      await repository(socialAuthService: social).signOut();
+      await pumpEventQueue();
+
+      expect(social.signOutCalls, 1);
+      expect(api.adapter.requests, isEmpty);
+    });
+
+    test('runs when clearing the device fails', () async {
+      when(local.clearEverything).thenThrow(const CacheException());
+      api.adapter.enqueue(authFakeResponse('logout_with_token_302'));
+
+      await repository(socialAuthService: social).signOut();
+      await pumpEventQueue();
+
+      expect(social.signOutCalls, 1);
+    });
+
+    test(
+      'an error from it is logged by type only, and sign-out goes on',
+      () async {
+        api.adapter.enqueue(authFakeResponse('logout_with_token_302'));
+        final failing = _FailingSocial();
+
+        await expectLater(
+          repository(socialAuthService: failing).signOut(),
+          completes,
+        );
+        await pumpEventQueue();
+
+        expect(logged, contains('Provider sign-out failed: _SecretError'));
+        expect(logged.join(), isNot(contains('student@example.com')));
+        expect(api.adapter.requests, hasLength(1));
+      },
+    );
+
+    test('keeps the known sign-in methods: only the secure store is '
+        'cleared through clearEverything', () async {
+      api.adapter.enqueue(authFakeResponse('logout_with_token_302'));
+
+      await repository(socialAuthService: social).signOut();
+      await pumpEventQueue();
+
+      // The record lives in the secure store's kept keys (spec 009 T016):
+      // sign-out touches it through nothing but `clearEverything`, which the
+      // store's own test shows leaves it alone.
+      verify(local.clearEverything).called(1);
+      verifyNever(() => local.writeKnownSignInMethods(any()));
+    });
+
+    test('without a provider service, sign-out is as before', () async {
+      api.adapter.enqueue(authFakeResponse('logout_with_token_302'));
+
+      await repository().signOut();
+      await pumpEventQueue();
+
+      expect(api.adapter.requests, hasLength(1));
+    });
+  });
+}
+
+/// A provider service that records when its sign-out runs, and can take its
+/// time.
+class _TrackingSocial extends FakeSocialAuthService {
+  _TrackingSocial(List<String> order, this.onSignOut, {this.done})
+    : super(callLog: order);
+
+  final void Function() onSignOut;
+  final Future<void>? done;
+
+  @override
+  Future<void> signOut() async {
+    onSignOut();
+    await super.signOut();
+    await done;
+  }
+}
+
+class _SecretError implements Exception {
+  @override
+  String toString() => 'student@example.com is signed in';
+}
+
+/// A service that breaks its contract and throws.
+class _FailingSocial extends FakeSocialAuthService {
+  @override
+  Future<void> signOut() async => throw _SecretError();
 }

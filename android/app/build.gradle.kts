@@ -7,6 +7,14 @@ plugins {
     id("com.google.gms.google-services")
 }
 
+// Kotlin 2.3 (spec 009: firebase_auth's Android SDK carries Kotlin 2.4 metadata) no longer
+// accepts `kotlinOptions.jvmTarget`; the compilerOptions DSL sets the same JVM 11 target.
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+    }
+}
+
 android {
     namespace = "com.abeereducation.applyuni"
     compileSdk = flutter.compileSdkVersion
@@ -17,10 +25,6 @@ android {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_11.toString()
     }
 
     defaultConfig {

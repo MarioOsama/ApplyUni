@@ -11,11 +11,14 @@ import 'package:apply_uni_app/features/auth/domain/usecases/request_reset_code_u
 import 'package:apply_uni_app/features/auth/domain/usecases/reset_password_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/sign_in_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/sign_out_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/social_sign_in_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/verify_reset_code_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/watch_session_expiry_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/social_sign_in_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/social_sign_in_session.dart';
 
 /// The blocs of one Recovery screens entry (spec 004, T049), built from the
 /// real use cases over the in-memory stubs, never from get_it.
@@ -76,6 +79,17 @@ final class RecoveryPreviewKit {
     getAttempts: GetSignInAttemptsUseCase(_preferences),
     getConnectivity: GetConnectivityStatusUseCase(_connectivity),
     now: now,
+  );
+
+  /// Sign in's provider buttons: none are offered, so nothing is shown.
+  SocialSignInCubit socialSignInCubit() => SocialSignInCubit(
+    signIn: SocialSignInUseCase(
+      PreviewSocialAuthService(),
+      PreviewSocialAuthRepository(),
+      _preferences,
+      SocialSignInSession(),
+    ),
+    getConnectivity: GetConnectivityStatusUseCase(_connectivity),
   );
 
   /// Always online.

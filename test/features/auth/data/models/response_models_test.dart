@@ -171,6 +171,36 @@ void main() {
     });
   });
 
+  group('LoginResponseModel (login_has_password_200, spec 009)', () {
+    test('parses hasPassword beside token, expiration and user', () {
+      final model = parseFixture(
+        'login_has_password_200',
+        LoginResponseModel.fromJson,
+      );
+
+      expect(model.hasPassword, isTrue);
+      expect(model.token, isNotEmpty);
+      expect(model.expiration, isNotNull);
+      expect(model.user.id, '00000000-0000-0000-0000-000000000009');
+      expect(model.toEntity().student.hasPassword, isTrue);
+    });
+
+    test('hasPassword false reaches the student', () {
+      final json = {...loginData(), 'hasPassword': false};
+
+      final session = LoginResponseModel.fromJson(json).toEntity();
+
+      expect(session.student.hasPassword, isFalse);
+    });
+
+    test('a reply with no hasPassword (before spec 009) reads true', () {
+      final model = LoginResponseModel.fromJson(loginData());
+
+      expect(model.hasPassword, isTrue);
+      expect(model.toEntity().student.hasPassword, isTrue);
+    });
+  });
+
   group('CreateAccountResponseModel (create_success_200)', () {
     test('parses every field of the capture', () {
       final model = parseFixture(

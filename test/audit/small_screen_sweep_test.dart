@@ -24,6 +24,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/component_harness.dart';
+import 'account_audit_screens.dart';
 import 'audit_screens.dart';
 import 'auth_audit_screens.dart';
 import 'catalogue_audit_screens.dart';
@@ -164,6 +165,16 @@ void main() {
       setUp(registerCatalogueAuditServices);
       tearDown(unregisterCatalogueAuditServices);
       for (final screen in catalogueScreens) {
+        _sweep(screen.name, screen.open);
+      }
+    });
+
+    // Spec 009's screens, over the fakes and mocked cubits of their page
+    // tests and goldens.
+    group('account (spec 009)', () {
+      setUp(registerAccountAuditServices);
+      tearDown(unregisterAccountAuditServices);
+      for (final screen in accountScreens) {
         _sweep(screen.name, screen.open);
       }
     });

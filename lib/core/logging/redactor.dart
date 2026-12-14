@@ -47,6 +47,9 @@ class Redactor {
     'countrycode',
     'driveid',
     'content-disposition',
+    // A contact message and the server's own reply text (spec 009, R19):
+    // exact, so `messages` and `messageId` stay readable.
+    'message',
   };
 
   // JWTs run first so a token is replaced whole; the digit rule alone would
@@ -103,7 +106,8 @@ class Redactor {
   /// sensitive key's value is replaced by [placeholder] whatever its type.
   /// A key is sensitive when it contains a sensitive fragment (for example
   /// `password` or `token`, case-insensitive) or equals `code`, `userId`,
-  /// `user_id`, `countryCode`, `driveId` or `Content-Disposition`.
+  /// `user_id`, `countryCode`, `driveId`, `Content-Disposition` or
+  /// `message`.
   /// Strings go through [redactText]. [FormData] is summarised and never
   /// serialised, because it carries document contents.
   Object? redact(Object? value) {

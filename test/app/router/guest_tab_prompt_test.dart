@@ -1,6 +1,6 @@
+import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
-import 'package:apply_uni_app/app/router/guest_profile_page.dart';
 import 'package:apply_uni_app/app/router/guest_tab_prompt.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
 import 'package:apply_uni_app/app/router/tab_root_page.dart';
@@ -12,8 +12,9 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/applications/presentation/bloc/applications_cubit.dart';
 import 'package:apply_uni_app/features/applications/presentation/pages/applications_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_page.dart';
 import 'package:apply_uni_app/features/documents/presentation/bloc/documents_summary_cubit.dart';
+import 'package:apply_uni_app/features/profile/presentation/pages/profile_page.dart';
+import 'package:apply_uni_app/features/settings/presentation/pages/guest_settings_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
@@ -23,6 +24,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/auth_samples.dart';
 import '../../features/auth/presentation/pages/auth_page_harness.dart';
+import '../../helpers/fake_profile.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/no_applications.dart';
 import '../../helpers/no_documents.dart';
@@ -54,6 +56,9 @@ void main() {
       const Stream<ConnectivityState>.empty(),
       initialState: ConnectivityState(status: status),
     );
+    // A signed-in Profile makes its own cubit from the locator (spec 009).
+    registerFakeProfile();
+    addTearDown(sl.reset);
     router = GoRouter(
       initialLocation: start.path,
       routes: [
@@ -139,7 +144,7 @@ void main() {
           lessThan(tester.getBottomLeft(find.byType(AppAppBar)).dy + 40),
         );
         // A guest has no account to sign out of (003 FR-042).
-        expect(find.byType(ProfileSignOutPage), findsNothing);
+        expect(find.byType(ProfilePage), findsNothing);
         expect(find.text(l10n.profileSignOut), findsNothing);
       });
 
@@ -198,11 +203,11 @@ void main() {
     });
   }
 
-  testWidgets("a guest's Profile is G.7, not a prompt", (tester) async {
+  testWidgets("a guest's Profile is ST.2, not a prompt", (tester) async {
     await pumpTabs(tester, start: AppTab.profile);
-    expect(find.byType(GuestProfilePage), findsOneWidget);
+    expect(find.byType(GuestSettingsPage), findsOneWidget);
     expect(find.byType(GuestTabPrompt), findsNothing);
-    expect(find.byType(ProfileSignOutPage), findsNothing);
+    expect(find.byType(ProfilePage), findsNothing);
   });
 
   // Explore is the catalogue's page since spec 005 (open to guests, FR-040),
@@ -235,8 +240,8 @@ void main() {
 
       router.go(AppTab.profile.path);
       await tester.pumpAndSettle();
-      expect(find.byType(ProfileSignOutPage), findsOneWidget);
-      expect(find.byType(GuestProfilePage), findsNothing);
+      expect(find.byType(ProfilePage), findsOneWidget);
+      expect(find.byType(GuestSettingsPage), findsNothing);
     },
   );
 

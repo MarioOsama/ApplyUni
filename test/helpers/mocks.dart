@@ -17,15 +17,28 @@ import 'package:apply_uni_app/features/auth/data/datasources/auth_local_data_sou
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_preferences_repository.dart';
 import 'package:apply_uni_app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/change_password_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/connect_provider_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/create_account_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/delete_account_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/discard_social_sign_in_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_change_password_attempts_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/get_sign_in_attempts_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/get_sign_in_methods_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/request_reset_code_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/reset_password_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/sign_in_usecase.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/start_connect_provider_usecase.dart';
 import 'package:apply_uni_app/features/auth/domain/usecases/verify_reset_code_usecase.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/change_password_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/delete_account_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_bloc.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/social_sign_in_cubit.dart';
+import 'package:apply_uni_app/features/notifications/domain/usecases/get_notification_permission_usecase.dart';
+import 'package:apply_uni_app/features/settings/domain/repositories/app_version_reader.dart';
+import 'package:apply_uni_app/features/settings/domain/repositories/link_launcher.dart';
+import 'package:apply_uni_app/features/settings/domain/usecases/get_app_version_usecase.dart';
+import 'package:apply_uni_app/features/settings/domain/usecases/open_notification_settings_usecase.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -147,3 +160,57 @@ class MockGetChangePasswordAttemptsUseCase extends Mock
 /// Give it a state with `whenListen(cubit, stream, initialState: ...)`.
 class MockChangePasswordCubit extends MockCubit<ChangePasswordState>
     implements ChangePasswordCubit {}
+
+/// Mock of [SocialSignInCubit] for the pages that show the Google and Apple
+/// buttons. Stub its state with `whenListen`; `available` is read on build,
+/// so `social_page_stub.dart` stubs it too.
+class MockSocialSignInCubit extends MockCubit<SocialSignInState>
+    implements SocialSignInCubit {}
+
+/// Mock of [DeleteAccountUseCase] for Confirm it's you's cubit. Stub `call`
+/// and `available`.
+class MockDeleteAccountUseCase extends Mock implements DeleteAccountUseCase {}
+
+/// Mock of [GetSignInMethodsUseCase] for the Profile and Delete account
+/// cubits.
+class MockGetSignInMethodsUseCase extends Mock
+    implements GetSignInMethodsUseCase {}
+
+/// Mock of [DeleteAccountCubit] for Confirm it's you's page. Give it a state
+/// with `whenListen`.
+class MockDeleteAccountCubit extends MockCubit<DeleteAccountState>
+    implements DeleteAccountCubit {}
+
+/// Mock of [AuthBloc] for pages that report to the session (Confirm it's you
+/// sends `accountDeleted`).
+class MockAuthBloc extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
+
+/// Mock of [StartConnectProviderUseCase] for Connected accounts' cubit.
+class MockStartConnectProviderUseCase extends Mock
+    implements StartConnectProviderUseCase {}
+
+/// Mock of [ConnectProviderUseCase] for Connected accounts' cubit.
+class MockConnectProviderUseCase extends Mock
+    implements ConnectProviderUseCase {}
+
+/// Mock of [DiscardSocialSignInUseCase] for the cubits that sign the phone
+/// out of a provider when they are left.
+class MockDiscardSocialSignInUseCase extends Mock
+    implements DiscardSocialSignInUseCase {}
+
+/// Mock of [GetNotificationPermissionUseCase] for the Notifications row.
+class MockGetNotificationPermissionUseCase extends Mock
+    implements GetNotificationPermissionUseCase {}
+
+/// Mock of [OpenNotificationSettingsUseCase] for the Notifications row.
+class MockOpenNotificationSettingsUseCase extends Mock
+    implements OpenNotificationSettingsUseCase {}
+
+/// Mock of [GetAppVersionUseCase] for About's Version row.
+class MockGetAppVersionUseCase extends Mock implements GetAppVersionUseCase {}
+
+/// Mock of [AppVersionReader].
+class MockAppVersionReader extends Mock implements AppVersionReader {}
+
+/// Mock of [LinkLauncher].
+class MockLinkLauncher extends Mock implements LinkLauncher {}

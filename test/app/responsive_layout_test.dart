@@ -22,6 +22,7 @@ import '../features/applications/applications_samples.dart';
 import '../features/auth/auth_samples.dart';
 import '../features/saved/saved_samples.dart';
 import '../helpers/fake_explore.dart';
+import '../helpers/fake_profile.dart';
 import '../helpers/mocks.dart';
 import '../helpers/no_applications.dart';
 import '../helpers/no_documents.dart';
@@ -169,7 +170,15 @@ void _expectAllTextContrast(WidgetTester tester) {
     matching: texts,
   );
   expect(tabLabels, findsNWidgets(AppTab.values.length));
+  // The avatar's initials are the design's white on the brand gradient
+  // (4.1:1 at its lightest stop, bold and decorative: the avatar is read by
+  // its own label, and its tokens are asserted in app_initials_avatar_test).
+  final avatarTexts = find
+      .descendant(of: find.byType(AppInitialsAvatar), matching: texts)
+      .evaluate()
+      .toSet();
   for (final element in texts.evaluate()) {
+    if (avatarTexts.contains(element)) continue;
     final text = (element.widget as RichText).text;
     final color =
         text.style?.color ?? fail('"${text.toPlainText()}" has no colour');
@@ -258,6 +267,10 @@ void main() {
     sl.registerFactory<ConnectivityCubit>(() => connectivityCubit);
     registerFakeExplore();
     registerNoDocuments();
+    // Offline like the shell's cubit above, so Profile's own banner shows.
+    registerFakeProfile(
+      connectivity: () => Stream.value(ConnectivityStatus.offline),
+    );
     // The Saved tab shows a list, so its rows and Compare are checked.
     registerNoSaved(null, [
       SavedSamples.row(1),

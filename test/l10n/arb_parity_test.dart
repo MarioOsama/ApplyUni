@@ -78,6 +78,10 @@ void main() {
       'documentsRowMeta',
       'documentsPreviewPage',
       'documentsPreviewFooter',
+      // A dash: no words to translate (PR.3).
+      'profileDetailsPhoneUnknown',
+      // The language sheet always names Arabic in English too (ST.3).
+      'languageArabicEnglishName',
     };
     final copied = messageKeys(en)
         .where((key) => !sameOnPurpose.contains(key) && en[key] == ar[key])

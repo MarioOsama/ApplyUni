@@ -9,6 +9,7 @@ import 'package:apply_uni_app/core/utils/ticker.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/password_recovery_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/social_sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/forgot_password_email_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/password_reset_success_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/reset_password_page.dart';
@@ -53,6 +54,7 @@ class _RecoveryPreviewHostState extends State<RecoveryPreviewHost> {
   late final AuthBloc _auth;
   late final ConnectivityCubit _connectivity;
   late final SignInCubit _signIn;
+  late final SocialSignInCubit _social;
   _Screen? _screen;
 
   @override
@@ -67,6 +69,7 @@ class _RecoveryPreviewHostState extends State<RecoveryPreviewHost> {
     _auth = _kit.authBloc();
     _connectivity = _kit.connectivityCubit();
     _signIn = _kit.signInCubit();
+    _social = _kit.socialSignInCubit();
     unawaited(_prepare());
   }
 
@@ -76,6 +79,7 @@ class _RecoveryPreviewHostState extends State<RecoveryPreviewHost> {
     unawaited(_auth.close());
     unawaited(_connectivity.close());
     unawaited(_signIn.close());
+    unawaited(_social.close());
     super.dispose();
   }
 
@@ -154,6 +158,7 @@ class _RecoveryPreviewHostState extends State<RecoveryPreviewHost> {
         BlocProvider<AuthBloc>.value(value: _auth),
         BlocProvider<ConnectivityCubit>.value(value: _connectivity),
         BlocProvider<SignInCubit>.value(value: _signIn),
+        BlocProvider<SocialSignInCubit>.value(value: _social),
       ],
       // A.9's Continue signs in to the entry's own AuthBloc only.
       child: BlocListener<AuthBloc, AuthState>(
@@ -187,6 +192,7 @@ class _RecoveryPreviewHostState extends State<RecoveryPreviewHost> {
       onForgotPassword: (_) {},
       onCreateAccount: () {},
       onContinueAsGuest: () {},
+      onSocialPending: (_) async {},
     ),
   };
 }

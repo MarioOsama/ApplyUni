@@ -23,6 +23,7 @@ class ConsentLine extends StatelessWidget {
     required this.onTerms,
     required this.onPrivacy,
     this.linkFailed = false,
+    this.whenContinuing = false,
     super.key,
   });
 
@@ -34,6 +35,10 @@ class ConsentLine extends StatelessWidget {
 
   /// Whether the last link failed to open.
   final bool linkFailed;
+
+  /// Whether the sentence says "By continuing …" (Complete your account,
+  /// A.17) instead of "By creating an account …".
+  final bool whenContinuing;
 
   // Stand-ins for the placeholders, from the private-use area, so they
   // can't appear in a translation.
@@ -47,7 +52,9 @@ class ConsentLine extends StatelessWidget {
     final style = context.appText.bodyNote.copyWith(
       color: colors.textSecondary,
     );
-    final sentence = l10n.signUpConsent(_terms, _privacy);
+    final sentence = whenContinuing
+        ? l10n.completeAccountConsent(_terms, _privacy)
+        : l10n.signUpConsent(_terms, _privacy);
 
     InlineSpan link(String label, VoidCallback onTap) => WidgetSpan(
       alignment: PlaceholderAlignment.middle,

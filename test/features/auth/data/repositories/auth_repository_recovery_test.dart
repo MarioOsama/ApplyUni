@@ -21,6 +21,7 @@ import '../../../../helpers/mocks.dart';
 import '../../auth_api_harness.dart';
 import '../../auth_fixtures.dart';
 import '../../auth_samples.dart';
+import 'known_methods_mock.dart';
 
 /// The session the fixture's sign-in reply gives.
 Session fixtureSession() {
@@ -330,6 +331,74 @@ void main() {
         ),
       );
       verify(local.clearSession).called(1);
+    });
+
+    group("the phone's record of the account's sign-in methods (spec 009 "
+        'R4)', () {
+      late MockKnownSignInMethodsRepository known;
+      late AuthRepositoryImpl withRecord;
+
+      setUp(() {
+        known = MockKnownSignInMethodsRepository();
+        when(() => known.forgetAll(any())).thenAnswer((_) async {
+          return const Right(unit);
+        });
+        withRecord = AuthRepositoryImpl(
+          remote: AuthRemoteDataSource(api.client),
+          local: local,
+          sessionExpiredNotifier: api.sessionExpired,
+          logger: logger,
+          now: () => DateTime.utc(2026, 10, 28),
+          knownMethods: known,
+        );
+      });
+
+      test('a reset that signs in forgets every provider of that account, '
+          'after the session is saved', () async {
+        enqueue('reset_success_200');
+        enqueue('login_success_200');
+
+        final result = await withRecord.resetPassword(resetParams);
+
+        final session = fixtureSession();
+        expect(
+          result.getRight().toNullable(),
+          PasswordResetAndSignedIn(session),
+        );
+        verifyInOrder([
+          () => local.saveSession(session),
+          () => known.forgetAll(session.userId),
+        ]);
+      });
+
+      test('a record that cannot be written does not fail the reset', () async {
+        when(() => known.forgetAll(any())).thenAnswer(
+          (_) async => const Left(Failure.cache()),
+        );
+        enqueue('reset_success_200');
+        enqueue('login_success_200');
+
+        final result = await withRecord.resetPassword(resetParams);
+
+        expect(result.getRight().toNullable(), isA<PasswordResetAndSignedIn>());
+      });
+
+      test('a reset whose sign-in failed has no account to forget', () async {
+        enqueue('reset_success_200');
+        enqueue('login_invalid_credentials_400');
+
+        await withRecord.resetPassword(resetParams);
+
+        verifyNever(() => known.forgetAll(any()));
+      });
+
+      test('a rejected code forgets nothing', () async {
+        enqueue('reset_invalid_code_400');
+
+        await withRecord.resetPassword(resetParams);
+
+        verifyNever(() => known.forgetAll(any()));
+      });
     });
 
     final rejections = <String, VerifyCodeOutcome>{

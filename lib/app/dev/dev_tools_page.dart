@@ -38,6 +38,8 @@ import 'package:go_router/go_router.dart';
 /// - the Notifications tools, spec 008's push checks on a dev build: whether
 ///   the last sign-in sent the push address, copying it for a test push
 ///   (never shown or logged), and showing the pre-prompt again;
+/// - "Firebase sign-in token", spec 009's capture action: it signs in with
+///   Google or Apple and logs a fresh ID token at debug level, never shown;
 /// - "Open location", which goes to any app location, as opening a
 ///   university or programme by its identifier would (spec 005, US6);
 /// - "Simulate session expiry", which ends the session as a 401 on the
@@ -190,6 +192,20 @@ class DevToolsPage extends StatelessWidget {
             Text('Notifications', style: headingStyle),
             SizedBox(height: AppSpacing.s12),
             PushAddressTools(services: push),
+            SizedBox(height: AppSpacing.sectionGap),
+            Text('Sign-in', style: headingStyle),
+            SizedBox(height: AppSpacing.s12),
+            AppListCard(
+              rows: [
+                AppListRow(
+                  title: 'Firebase sign-in token',
+                  subtitle: 'Logs a Google or Apple ID token, for captures',
+                  leading: const AppRowLeading.icon(AppIcons.lock),
+                  trailing: AppRowTrailing.chevron,
+                  onTap: () => context.pushNamed(AppRoutes.devFirebaseToken),
+                ),
+              ],
+            ),
             SizedBox(height: AppSpacing.sectionGap),
             Text('Session', style: headingStyle),
             SizedBox(height: AppSpacing.s12),

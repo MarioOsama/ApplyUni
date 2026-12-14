@@ -321,9 +321,13 @@
   "@signInForgotPassword": {
     "description": "Link under the password field on the Sign in screen that opens password recovery."
   },
+  "signInNewHere": "New to ApplyUni?",
+  "@signInNewHere": {
+    "description": "Question at the bottom of the Sign in screen (A.5) before the \"Create an account\" link."
+  },
   "signInCreateAccountLink": "Create an account",
   "@signInCreateAccountLink": {
-    "description": "Button on the Sign in screen, under the \"or\" line, that opens the Create account screen."
+    "description": "Link on the Sign in screen, after \"New to ApplyUni?\", that opens the Create account screen."
   },
   "signInInvalidCredentials": "The email or password is incorrect.",
   "@signInInvalidCredentials": {
@@ -554,7 +558,7 @@
   },
   "welcomeHaveAccount": "I already have an account",
   "@welcomeHaveAccount": {
-    "description": "Second button on the Welcome screen that opens the Sign in screen."
+    "description": "Question at the bottom of the Welcome screen (A.1), before the \"Sign in\" link that opens the Sign in screen."
   },
   "howItWorksTitle": "How it works",
   "@howItWorksTitle": {
@@ -604,14 +608,6 @@
   "@howItWorksContinue": {
     "description": "Button on the How it works screen that opens the Create account screen."
   },
-  "profileComingSoon": "Full account settings are coming soon.",
-  "@profileComingSoon": {
-    "description": "Line under the title of the temporary Profile tab, which for now only shows the student's name, email and Sign out."
-  },
-  "profileSignedInAs": "Signed in as",
-  "@profileSignedInAs": {
-    "description": "Small label on the temporary Profile tab, above the email the student is signed in with."
-  },
   "profileSignOut": "Sign out",
   "@profileSignOut": {
     "description": "Row on the temporary Profile tab that signs the student out after they confirm."
@@ -620,7 +616,7 @@
   "@signOutSheetTitle": {
     "description": "Title of the sheet that asks the student to confirm signing out."
   },
-  "signOutSheetBody": "You’ll need your email and password to sign in again. Your applications stay safe in your account.",
+  "signOutSheetBody": "You can sign in again any time. Your applications stay safe in your account.",
   "@signOutSheetBody": {
     "description": "Text of the sign-out confirmation sheet, under its title."
   },
@@ -1401,10 +1397,6 @@
   "guestProfileCardBody": "Apply, keep a shortlist and track your applications.",
   "@guestProfileCardBody": {
     "description": "Body of the card on the Profile tab for a guest (G.7)."
-  },
-  "settingsTitle": "Settings",
-  "@settingsTitle": {
-    "description": "Heading above the settings rows on the Profile tab (G.7)."
   },
   "languageRowLabel": "Language",
   "@languageRowLabel": {
@@ -2865,5 +2857,662 @@
   "notificationsChannelName": "Notifications",
   "@notificationsChannelName": {
     "description": "Name of the app's notification channel in the Android system settings (Settings, Apps, Notifications). It is created at start, so it is a separate key from the screen's title."
+  },
+  "socialContinueWith": "Continue with {provider}",
+  "@socialContinueWith": {
+    "description": "Label of the Google and Apple sign-in buttons on Welcome, Sign in, the sign-in refused and offline screens, and of the re-verify button when deleting an account. provider is the brand name, 'Google' or 'Apple', always in Latin letters; keep {provider} unchanged. Follows each provider's approved button titles.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "socialSignUpWith": "Sign up with {provider}",
+  "@socialSignUpWith": {
+    "description": "Label of the Google and Apple buttons on Create account (A.3). provider is the brand name, 'Google' or 'Apple', always in Latin letters; keep {provider} unchanged.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "socialSigningIn": "Signing in with {provider}",
+  "@socialSigningIn": {
+    "description": "Accessibility label read by screen readers for the spinner on a provider button while the provider's own sign-in is open (A.16). provider is 'Google' or 'Apple'; keep {provider} unchanged.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "socialFailed": "We couldn’t sign you in with {provider}. Try again, or sign in with your email.",
+  "@socialFailed": {
+    "description": "Banner at the top of Sign in (and Create account) when the provider sign-in worked but the server refused it, or when no reply came. provider is 'Google' or 'Apple'; keep {provider} unchanged.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "socialOffline": "You’re offline. Connect to sign in.",
+  "@socialOffline": {
+    "description": "Banner at the top of Sign in, Welcome and Create account while the phone has no connection; the provider buttons are disabled."
+  },
+  "socialStudentsOnly": "Google and Apple sign-in is only for student accounts. Use your email and password instead.",
+  "@socialStudentsOnly": {
+    "description": "Banner on Sign in when the server says the email belongs to a staff or agent account, which cannot use a provider sign-in. Google and Apple are brand names, always in Latin letters."
+  },
+  "socialOtherMethod": "This email already signs in with {method}. Continue with {method} instead.",
+  "@socialOtherMethod": {
+    "description": "Banner when the provider refuses a second provider because the same email already uses the other one and this phone knows which. method is 'Google' or 'Apple', always in Latin letters; keep {method} unchanged.",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "socialOtherMethodUnknown": "This email already has an account with another sign-in method. Continue with the method you used before.",
+  "@socialOtherMethodUnknown": {
+    "description": "Banner for the same refusal as socialOtherMethod when this phone doesn't know which method was used before."
+  },
+  "socialExpired": "That took too long. Continue with {provider} again. What you typed is kept.",
+  "@socialExpired": {
+    "description": "Message on Complete your account, Link account and the delete-account re-verify screens when the provider's sign-in has expired (about an hour, or 5 minutes for deleting) and the student must ask the provider again. provider is 'Google' or 'Apple'; keep {provider} unchanged.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "socialLinkedElsewhereApple": "This Apple Account is already used by another ApplyUni account, so it can’t be connected here.",
+  "@socialLinkedElsewhereApple": {
+    "description": "Message when the Apple account the student chose is already linked to another ApplyUni account. Shown on Link account, Link your existing account and Connected accounts. Nothing is changed. Apple Account is Apple's own name for the account (formerly Apple ID) and stays in Latin letters."
+  },
+  "socialLinkedElsewhereGoogle": "This Google account is already used by another ApplyUni account, so it can’t be connected here.",
+  "@socialLinkedElsewhereGoogle": {
+    "description": "Same message as socialLinkedElsewhereApple, for a Google account. Google is a brand name and stays in Latin letters."
+  },
+  "completeAccountSignedInWith": "Signed in with {provider}",
+  "@completeAccountSignedInWith": {
+    "description": "Small label above the title of Complete your account. provider is 'Google' or 'Apple'; keep {provider} unchanged.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "completeAccountTitle": "Complete your account",
+  "@completeAccountTitle": {
+    "description": "Title of the screen a new student sees after their first Google or Apple sign-in."
+  },
+  "completeAccountBody": "One more step. Your counsellor uses your phone number to follow up on your applications.",
+  "@completeAccountBody": {
+    "description": "Line under the title of Complete your account, explaining why the phone number is asked."
+  },
+  "completeAccountEmailNote": "From your {provider} account. You can’t change it here.",
+  "@completeAccountEmailNote": {
+    "description": "Note under the locked email field of Complete your account. provider is 'Google' or 'Apple'; keep {provider} unchanged.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "completeAccountRelayNote": "Apple’s private relay address. Emails we send reach your Apple Account inbox.",
+  "@completeAccountRelayNote": {
+    "description": "Note under the locked email field when Apple shared a private relay address (an address like x7k2q9@privaterelay.appleid.com). Apple and Apple Account stay in Latin letters."
+  },
+  "completeAccountContinue": "Continue",
+  "@completeAccountContinue": {
+    "description": "Button that creates the account from the provider sign-in on Complete your account."
+  },
+  "completeAccountConsent": "By continuing you agree to our {terms} and {privacy}.",
+  "@completeAccountConsent": {
+    "description": "Consent line near the Continue button of Complete your account. terms is the tappable signUpConsentTerms link and privacy the tappable signUpConsentPrivacy link; keep {terms} and {privacy} unchanged.",
+    "placeholders": {
+      "terms": {
+        "type": "String"
+      },
+      "privacy": {
+        "type": "String"
+      }
+    }
+  },
+  "completeAccountNotYou": "Not you?",
+  "@completeAccountNotYou": {
+    "description": "First part of the link under Complete your account; followed by completeAccountUseAnother, which is the tappable part."
+  },
+  "completeAccountUseAnother": "Use another account",
+  "@completeAccountUseAnother": {
+    "description": "Tappable part of the link under Complete your account. It signs out of the provider and opens its account chooser again."
+  },
+  "completeAccountPhoneTaken": "This number is already used by an ApplyUni account. Is it yours?",
+  "@completeAccountPhoneTaken": {
+    "description": "Message under the phone field of Complete your account when the server says another account already uses the number. Followed by the completeAccountLinkInstead link."
+  },
+  "completeAccountLinkInstead": "Link it instead",
+  "@completeAccountLinkInstead": {
+    "description": "Tappable link under the phone message, and at the bottom of Complete your account after completeAccountHaveAccount. It opens Link your existing account."
+  },
+  "completeAccountHaveAccount": "Already have an ApplyUni account?",
+  "@completeAccountHaveAccount": {
+    "description": "Question above the completeAccountLinkInstead link at the bottom of Complete your account."
+  },
+  "linkAccountTitle": "You already have an account",
+  "@linkAccountTitle": {
+    "description": "Title of Link account, shown when the provider's email already belongs to a password account."
+  },
+  "linkAccountBody": "An ApplyUni account already uses this email. Enter its password once to link {provider} to it. After that, Continue with {provider} signs you straight in.",
+  "@linkAccountBody": {
+    "description": "Explanation under the title of Link account. provider is 'Google' or 'Apple'; keep {provider} unchanged. 'Continue with Google' is the provider button's title.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "linkAccountLogosLabel": "{provider} and ApplyUni",
+  "@linkAccountLogosLabel": {
+    "description": "Accessibility label read by screen readers for the pair of logos at the top of Link account. provider is 'Google' or 'Apple'; keep {provider} unchanged.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "linkAccountWrongPassword": "That password isn’t right. Try again or reset it.",
+  "@linkAccountWrongPassword": {
+    "description": "Message under the password field of Link account after a wrong password."
+  },
+  "linkAccountButton": "Link and sign in",
+  "@linkAccountButton": {
+    "description": "Main button of Link account and Link your existing account."
+  },
+  "linkAccountGeneralError": "We couldn’t link your account. Please try again.",
+  "@linkAccountGeneralError": {
+    "description": "Banner on Link account and Link your existing account when the link failed for any reason other than a wrong password or an account used elsewhere."
+  },
+  "linkExistingTitle": "Link your existing account",
+  "@linkExistingTitle": {
+    "description": "Title of the screen opened by 'Link it instead' on Complete your account."
+  },
+  "linkExistingBody": "Enter the email and password of the ApplyUni account you already have. We’ll link this {provider} sign-in to it, so either one opens the same account.",
+  "@linkExistingBody": {
+    "description": "Explanation under the title of Link your existing account. provider is 'Google' or 'Apple'; keep {provider} unchanged.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "profileCardLabel": "{name}, {email}. Opens your profile details.",
+  "@profileCardLabel": {
+    "description": "Accessibility label read by screen readers for the profile card at the top of the Profile tab. name and email are the student's own; keep {name} and {email} unchanged.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "profileAvatarLabel": "Profile picture of {name}",
+  "@profileAvatarLabel": {
+    "description": "Accessibility label read by screen readers for the round picture with the student's initials on the Profile tab. name is the student's own; keep {name} unchanged.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "profileOfflineBanner": "You’re offline. Showing your saved details.",
+  "@profileOfflineBanner": {
+    "description": "Banner on the Profile tab and Profile details while the phone has no connection. The details are kept on the phone, so they still show."
+  },
+  "profileDetailsTitle": "Profile details",
+  "@profileDetailsTitle": {
+    "description": "Title of the view-only profile details screen."
+  },
+  "profileDetailsName": "Name",
+  "@profileDetailsName": {
+    "description": "Label of the name row in Profile details."
+  },
+  "profileDetailsMethods": "Sign-in methods",
+  "@profileDetailsMethods": {
+    "description": "Label of the row in Profile details that lists the methods this phone knows open the account (Password, Google, Apple)."
+  },
+  "profileDetailsChangeNote": "To change your name, email or phone, contact us and we’ll update them for you.",
+  "@profileDetailsChangeNote": {
+    "description": "Note under the details in Profile details. Details can't be edited in the app."
+  },
+  "profileDetailsContactButton": "Contact us",
+  "@profileDetailsContactButton": {
+    "description": "Button under the note in Profile details that opens Contact us."
+  },
+  "profileDetailsPhoneUnknown": "—",
+  "@profileDetailsPhoneUnknown": {
+    "description": "Shown in place of the phone number when this phone doesn't have it (a session saved by an older version of the app). It is a dash in every language."
+  },
+  "settingsSectionAccount": "Account",
+  "@settingsSectionAccount": {
+    "description": "Heading of the Account section on the Profile tab (My documents, Connected accounts, Change password)."
+  },
+  "settingsSectionPreferences": "Preferences",
+  "@settingsSectionPreferences": {
+    "description": "Heading of the Preferences section on the Profile tab (Language, Notifications)."
+  },
+  "settingsSectionReachUs": "Reach us",
+  "@settingsSectionReachUs": {
+    "description": "Heading of the section with Contact us, WhatsApp, Call us and Email us on the Profile tab."
+  },
+  "settingsSectionLegal": "Legal",
+  "@settingsSectionLegal": {
+    "description": "Heading of the Legal section (Privacy policy, Terms of use) on the Profile tab."
+  },
+  "settingsSectionAbout": "About",
+  "@settingsSectionAbout": {
+    "description": "Heading of the About section (Rate, Version) on the Profile tab."
+  },
+  "settingsContactSubtitle": "Leave a message and we’ll call you back",
+  "@settingsContactSubtitle": {
+    "description": "Second line of the Contact us row on the Profile tab."
+  },
+  "settingsPrivacyPolicy": "Privacy policy",
+  "@settingsPrivacyPolicy": {
+    "description": "Row on the Profile tab that opens the privacy policy in the in-app browser."
+  },
+  "settingsTermsOfUse": "Terms of use",
+  "@settingsTermsOfUse": {
+    "description": "Row on the Profile tab that opens the terms of use in the in-app browser."
+  },
+  "settingsRateApp": "Rate ApplyUni",
+  "@settingsRateApp": {
+    "description": "Row on the Profile tab that opens the app's store page. Hidden until the store page is set up. ApplyUni is the brand name and stays in Latin letters."
+  },
+  "settingsVersion": "Version",
+  "@settingsVersion": {
+    "description": "Label of the row on the Profile tab that shows the app's version and build, for example '1.0.0 (12)'. The row does nothing when tapped."
+  },
+  "settingsNotificationsOn": "On",
+  "@settingsNotificationsOn": {
+    "description": "Value of the Notifications row on the Profile tab when the phone allows this app's notifications."
+  },
+  "settingsNotificationsOff": "Off",
+  "@settingsNotificationsOff": {
+    "description": "Value of the Notifications row when the phone doesn't allow this app's notifications. Shown in the accent colour."
+  },
+  "settingsNotificationsOffHint": "Turn them on in your phone’s Settings",
+  "@settingsNotificationsOffHint": {
+    "description": "Second line of the Notifications row while the notifications are off. Tapping the row opens the phone's settings for the app."
+  },
+  "settingsLanguageSheetNote": "The app switches to the new language at once. Programme and university names stay as the universities write them.",
+  "@settingsLanguageSheetNote": {
+    "description": "Note at the bottom of the language sheet opened from the Language row on the Profile tab."
+  },
+  "languageArabicEnglishName": "Arabic",
+  "@languageArabicEnglishName": {
+    "description": "Second line of the Arabic card in the language sheet (ST.3): the English name of the language, shown under its own name whatever the current language is. The English card's second line is languageEnglish."
+  },
+  "settingsInAppBrowserLinkLabel": "Opens in a browser",
+  "@settingsInAppBrowserLinkLabel": {
+    "description": "Accessibility hint read by screen readers for the external-link icon on the Privacy policy and Terms of use rows, which open in the app's in-app browser. The other rows that leave the app use settingsExternalLinkLabel."
+  },
+  "settingsExternalLinkLabel": "Opens outside the app",
+  "@settingsExternalLinkLabel": {
+    "description": "Accessibility hint read by screen readers for the rows that leave the app (WhatsApp, Call us, Email us, Rate ApplyUni, Notifications). Privacy policy and Terms of use use settingsInAppBrowserLinkLabel."
+  },
+  "connectedTitle": "Connected accounts",
+  "@connectedTitle": {
+    "description": "Title of the Connected accounts screen, and label of its row in the Account section of the Profile tab."
+  },
+  "connectedIntro": "Sign in to ApplyUni with any of these. Each one opens the same account.",
+  "@connectedIntro": {
+    "description": "Line under the title of Connected accounts."
+  },
+  "connectedEmailPassword": "Email and password",
+  "@connectedEmailPassword": {
+    "description": "Name of the email-and-password row in Connected accounts."
+  },
+  "connectedStatus": "Connected",
+  "@connectedStatus": {
+    "description": "Value shown on a Connected accounts row whose sign-in method opens this account."
+  },
+  "connectedConnect": "Connect",
+  "@connectedConnect": {
+    "description": "Button on a Connected accounts row, and the confirm button of the connect-password sheet."
+  },
+  "connectedHintApple": "Sign in with your Apple Account",
+  "@connectedHintApple": {
+    "description": "Second line of the Apple row in Connected accounts while Apple isn't connected. Apple Account stays in Latin letters."
+  },
+  "connectedHintGoogle": "Sign in with your Google account",
+  "@connectedHintGoogle": {
+    "description": "Second line of the Google row in Connected accounts while Google isn't connected. Google stays in Latin letters."
+  },
+  "connectedRemoveNote": "Connected sign-in methods can’t be removed in the app. Contact us if you need one removed.",
+  "@connectedRemoveNote": {
+    "description": "Note at the bottom of Connected accounts. Disconnecting a method isn't offered in the app."
+  },
+  "connectedProviderOnlyNote": "Connecting another sign-in method needs an ApplyUni password, and this account doesn’t have one. Contact us if you need help.",
+  "@connectedProviderOnlyNote": {
+    "description": "Note under the other provider's row in Connected accounts for an account created with Google or Apple, which has no password, so the Connect button isn't offered."
+  },
+  "connectedSheetTitle": "Connect {provider}",
+  "@connectedSheetTitle": {
+    "description": "Title of the sheet that asks for the ApplyUni password before linking a provider. provider is 'Google' or 'Apple'; keep {provider} unchanged.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "connectedSheetBodyApple": "Enter your ApplyUni password once to connect this Apple Account. You won’t be asked again.",
+  "@connectedSheetBodyApple": {
+    "description": "Text of the connect-password sheet when linking Apple."
+  },
+  "connectedSheetBodyGoogle": "Enter your ApplyUni password once to connect this Google account. You won’t be asked again.",
+  "@connectedSheetBodyGoogle": {
+    "description": "Text of the connect-password sheet when linking Google."
+  },
+  "connectedWrongPassword": "That password isn’t right. Try again.",
+  "@connectedWrongPassword": {
+    "description": "Message under the password field of the connect-password sheet after a wrong password. The sheet stays open."
+  },
+  "connectedDone": "{provider} is now connected to your account.",
+  "@connectedDone": {
+    "description": "Toast after a provider was connected. provider is 'Google' or 'Apple'; keep {provider} unchanged.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "connectedOffline": "You’re offline. Connect to link an account.",
+  "@connectedOffline": {
+    "description": "Banner at the top of Connected accounts while the phone has no connection. The Connect buttons are disabled."
+  },
+  "connectedFailed": "We couldn’t connect {provider}. Please try again.",
+  "@connectedFailed": {
+    "description": "Banner on Connected accounts when linking failed for any reason other than a wrong password or an account used elsewhere. provider is 'Google' or 'Apple'; keep {provider} unchanged.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "reachUsWhatsApp": "WhatsApp",
+  "@reachUsWhatsApp": {
+    "description": "Name of WhatsApp in the Reach us rows, the contact buttons and the 'couldn't open' toast. The Arabic uses WhatsApp's Arabic name."
+  },
+  "reachUsCallUs": "Call us",
+  "@reachUsCallUs": {
+    "description": "Row on the Profile tab and title of the sheet that lists the phone numbers to call."
+  },
+  "reachUsEmailUs": "Email us",
+  "@reachUsEmailUs": {
+    "description": "Row on the Profile tab that opens the mail app with a new message to the support address."
+  },
+  "reachUsWhatsAppSheetTitle": "WhatsApp us",
+  "@reachUsWhatsAppSheetTitle": {
+    "description": "Title of the sheet that lists the WhatsApp contacts by country. 'WhatsApp us' is used as a verb: a request to message the team on WhatsApp."
+  },
+  "reachUsWhatsAppSheetBody": "Pick a number to open a WhatsApp chat.",
+  "@reachUsWhatsAppSheetBody": {
+    "description": "Line under the title of the WhatsApp contacts sheet."
+  },
+  "reachUsCallSheetBody": "Pick a number to open your dialler.",
+  "@reachUsCallSheetBody": {
+    "description": "Line under the title of the call numbers sheet. Nothing is dialled until the student taps call in the phone app."
+  },
+  "reachUsMainOffice": "Main office",
+  "@reachUsMainOffice": {
+    "description": "Label of the first entry in the call numbers sheet, the main number, before the country offices."
+  },
+  "reachUsEntryLabel": "{country}, {number}",
+  "@reachUsEntryLabel": {
+    "description": "Accessibility label read by screen readers for an entry in the WhatsApp and call sheets. country is the country's name in the app's language; number is the phone number, read left to right; keep {country} and {number} unchanged.",
+    "placeholders": {
+      "country": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "reachUsCouldNotOpenWhatsApp": "Couldn’t open WhatsApp. Is it installed?",
+  "@reachUsCouldNotOpenWhatsApp": {
+    "description": "Toast when the WhatsApp chat of a Reach us number can't be opened (WhatsApp is probably not installed)."
+  },
+  "reachUsCouldNotOpenPhone": "Couldn’t open the phone app on this device.",
+  "@reachUsCouldNotOpenPhone": {
+    "description": "Toast when the dialler can't be opened for a Call us number (for example on a device with no phone app)."
+  },
+  "reachUsCouldNotOpenMail": "Couldn’t open a mail app. Is one set up on this device?",
+  "@reachUsCouldNotOpenMail": {
+    "description": "Toast when Email us can't open a mail app (none is installed or set up)."
+  },
+  "reachUsStoreCouldNotOpen": "Couldn’t open the store page. Try again.",
+  "@reachUsStoreCouldNotOpen": {
+    "description": "Toast when Rate ApplyUni can't open the app's store page."
+  },
+  "contactTitle": "Contact us",
+  "@contactTitle": {
+    "description": "Title of the Contact us screen, and label of its row on the Profile tab."
+  },
+  "contactIntro": "Leave a message and a counsellor will call you back, usually within one working day.",
+  "@contactIntro": {
+    "description": "Line under the title of the contact form."
+  },
+  "contactPrefilledNote": "We filled in your name and phone from your profile.",
+  "@contactPrefilledNote": {
+    "description": "Note above the form for a signed-in student, whose name and phone are prefilled and editable."
+  },
+  "contactNameLabel": "Your name",
+  "@contactNameLabel": {
+    "description": "Label of the name field of the contact form."
+  },
+  "contactMessageLabel": "Message",
+  "@contactMessageLabel": {
+    "description": "Label of the message field of the contact form."
+  },
+  "contactMessageHint": "How can we help?",
+  "@contactMessageHint": {
+    "description": "Placeholder text inside the empty message field."
+  },
+  "contactSend": "Send message",
+  "@contactSend": {
+    "description": "Button that sends the contact form."
+  },
+  "contactErrorPhoneInvalid": "Enter a valid phone number",
+  "@contactErrorPhoneInvalid": {
+    "description": "Message under the phone field of the contact form when the number is too short or invalid for its country."
+  },
+  "contactErrorMessageEmpty": "Write a message",
+  "@contactErrorMessageEmpty": {
+    "description": "Message under the message field of the contact form when it is empty or blank."
+  },
+  "contactErrorNameTooLong": "Use at most 100 characters.",
+  "@contactErrorNameTooLong": {
+    "description": "Message under the name field of the contact form when the name is longer than 100 characters."
+  },
+  "contactErrorMessageTooLong": "Use at most 500 characters.",
+  "@contactErrorMessageTooLong": {
+    "description": "Message under the message field of the contact form when a pasted text is longer than 500 characters."
+  },
+  "contactFailed": "We couldn’t send your message. Your text is still here. Try again.",
+  "@contactFailed": {
+    "description": "Banner at the top of the contact form when sending failed. The typed text is kept."
+  },
+  "contactOffline": "You’re offline. Your message is kept; send it when you’re back online.",
+  "@contactOffline": {
+    "description": "Banner at the top of the contact form while the phone has no connection. Send is disabled and the text is kept."
+  },
+  "contactReachDirectly": "Or reach us directly",
+  "@contactReachDirectly": {
+    "description": "Heading above the WhatsApp, Call and Email buttons at the bottom of the contact form."
+  },
+  "contactDirectCall": "Call",
+  "@contactDirectCall": {
+    "description": "Short label of the call button under 'Or reach us directly'."
+  },
+  "contactDirectEmail": "Email",
+  "@contactDirectEmail": {
+    "description": "Short label of the email button under 'Or reach us directly'."
+  },
+  "contactSentTitle": "Message sent",
+  "@contactSentTitle": {
+    "description": "Title of the screen that replaces the form after a message was sent."
+  },
+  "contactSentBody": "Thanks, {name}. A counsellor will call you on {phone}, usually within one working day.",
+  "@contactSentBody": {
+    "description": "Text of the sent screen. name is the first name the student typed; phone is their number with the country code, shown left to right (in bold); keep {name} and {phone} unchanged.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "contactDone": "Done",
+  "@contactDone": {
+    "description": "Button on the sent screen that closes Contact us."
+  },
+  "contactNeedsAccountBanner": "For now, a message can only be sent from an account. Your text is kept here.",
+  "@contactNeedsAccountBanner": {
+    "description": "Banner at the top of the contact form for a guest whose message the server refused because it needs an account. The typed text is kept."
+  },
+  "contactNeedsAccountTitle": "Sign in to send your message",
+  "@contactNeedsAccountTitle": {
+    "description": "Title of the card that replaces the Send button on the contact form after a guest's message was refused. The card holds the Sign in and Create an account buttons."
+  },
+  "deleteAccountTitle": "Delete account",
+  "@deleteAccountTitle": {
+    "description": "Title of the delete-account screens, and label of the Delete account row at the bottom of the Profile tab."
+  },
+  "deleteAccountHeading": "Delete your account?",
+  "@deleteAccountHeading": {
+    "description": "Heading of the first delete-account screen."
+  },
+  "deleteAccountIntro": "This permanently deletes your ApplyUni account. You can’t undo it.",
+  "@deleteAccountIntro": {
+    "description": "Line under the heading of the first delete-account screen."
+  },
+  "deleteAccountListTitle": "What gets deleted",
+  "@deleteAccountListTitle": {
+    "description": "Heading of the list of what deleting the account removes. The list is a placeholder until the backend confirms what is removed."
+  },
+  "deleteAccountItemProfile": "Your profile and contact details",
+  "@deleteAccountItemProfile": {
+    "description": "First item of the list of what gets deleted (PLACEHOLDER until the backend confirms)."
+  },
+  "deleteAccountItemApplications": "Your applications and their history",
+  "@deleteAccountItemApplications": {
+    "description": "Item of the list of what gets deleted (PLACEHOLDER until the backend confirms)."
+  },
+  "deleteAccountItemSaved": "Saved programmes",
+  "@deleteAccountItemSaved": {
+    "description": "Item of the list of what gets deleted (PLACEHOLDER until the backend confirms)."
+  },
+  "deleteAccountItemDocuments": "Uploaded documents",
+  "@deleteAccountItemDocuments": {
+    "description": "Item of the list of what gets deleted (PLACEHOLDER until the backend confirms)."
+  },
+  "deleteAccountItemNotifications": "Notifications",
+  "@deleteAccountItemNotifications": {
+    "description": "Item of the list of what gets deleted (PLACEHOLDER until the backend confirms)."
+  },
+  "deleteAccountSentNote": "Applications already sent to universities can’t be withdrawn by deleting your account. Contact us first if you want to cancel one.",
+  "@deleteAccountSentNote": {
+    "description": "Note under the list of what gets deleted (PLACEHOLDER until the backend confirms what happens to applications already sent)."
+  },
+  "deleteAccountContinue": "Continue",
+  "@deleteAccountContinue": {
+    "description": "Main button of the first delete-account screen; it opens the confirmation sheet."
+  },
+  "deleteAccountKeep": "Keep my account",
+  "@deleteAccountKeep": {
+    "description": "Second button of the first delete-account screen; it goes back and deletes nothing."
+  },
+  "deleteAccountSheetTitle": "Delete your account permanently?",
+  "@deleteAccountSheetTitle": {
+    "description": "Title of the confirmation sheet."
+  },
+  "deleteAccountSheetBody": "Next, confirm it’s you. Once deleted, your account, applications and documents are gone for good.",
+  "@deleteAccountSheetBody": {
+    "description": "Text of the confirmation sheet."
+  },
+  "deleteAccountSheetConfirm": "Yes, delete my account",
+  "@deleteAccountSheetConfirm": {
+    "description": "Main button of the confirmation sheet; it goes on to confirming the student's identity."
+  },
+  "deleteAccountConfirmTitle": "Confirm it’s you",
+  "@deleteAccountConfirmTitle": {
+    "description": "Title of the screens that ask for the password or a provider sign-in before deleting."
+  },
+  "deleteAccountPasswordBody": "Enter your password to delete your account.",
+  "@deleteAccountPasswordBody": {
+    "description": "Line under the title when the account has a password."
+  },
+  "deleteAccountWrongPassword": "That password isn’t right. Try again.",
+  "@deleteAccountWrongPassword": {
+    "description": "Message under the password field after a wrong password. Nothing is deleted."
+  },
+  "deleteAccountButton": "Delete my account",
+  "@deleteAccountButton": {
+    "description": "Button that deletes the account after the password is entered."
+  },
+  "deleteAccountDeleting": "Deleting…",
+  "@deleteAccountDeleting": {
+    "description": "Label of the button while the deletion is running; the screen is locked."
+  },
+  "deleteAccountProviderBody": "You signed up with {provider}. Sign in with {provider} again to delete your account.",
+  "@deleteAccountProviderBody": {
+    "description": "Line under the title for an account that has no password. provider is 'Google' or 'Apple'; keep {provider} unchanged. The button below is socialContinueWith.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteAccountAppleStepTitle": "One more step",
+  "@deleteAccountAppleStepTitle": {
+    "description": "Title shown after the password when this phone knows the account is linked to Apple."
+  },
+  "deleteAccountAppleStepBody": "Your password is right. This account is also linked to Apple, so continue with Apple once more and we’ll withdraw Apple’s access from ApplyUni. Then your account is deleted.",
+  "@deleteAccountAppleStepBody": {
+    "description": "Text under deleteAccountAppleStepTitle. Apple stays in Latin letters. The button below is socialContinueWith."
+  },
+  "deleteAccountAppleStepNote": "Nothing has been deleted yet. If you cancel, your account stays as it is.",
+  "@deleteAccountAppleStepNote": {
+    "description": "Note under the Continue with Apple button on the One more step screen."
+  },
+  "deleteAccountWrongProvider": "That isn’t the {provider} account you use here. Nothing was deleted. Sign in with the right one.",
+  "@deleteAccountWrongProvider": {
+    "description": "Banner when the student signs in with another Google or Apple account than the one this account uses. provider is 'Google' or 'Apple'; keep {provider} unchanged.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteAccountFailed": "We couldn’t delete your account. Nothing has changed. Try again.",
+  "@deleteAccountFailed": {
+    "description": "Banner when the deletion failed (server error or no reply). The student stays signed in."
+  },
+  "deleteAccountOffline": "You’re offline. Connect to delete your account.",
+  "@deleteAccountOffline": {
+    "description": "Banner at the top of the delete-account screens while the phone has no connection. The buttons are disabled."
+  },
+  "deleteAccountDone": "Your account has been deleted.",
+  "@deleteAccountDone": {
+    "description": "Toast on Welcome after the account was deleted."
+  },
+  "actionCancel": "Cancel",
+  "@actionCancel": {
+    "description": "Generic Cancel button, used by the link, connect and delete-account sheets and screens."
   }
 }

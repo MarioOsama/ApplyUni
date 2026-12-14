@@ -17,6 +17,11 @@ import 'package:flutter/painting.dart';
 double get fieldMinHeight =>
     math.max(AppSizes.fieldHeight, AppSizes.minTapTarget);
 
+/// A multi-line field box's minimum height: [AppSizes.textAreaHeight],
+/// floored at [fieldMinHeight] like it.
+double get textAreaMinHeight =>
+    math.max(AppSizes.textAreaHeight, fieldMinHeight);
+
 /// The field box's end padding when it holds a suffix (the password eye).
 ///
 /// A suffix is an [AppSizes.minTapTarget] box around an [AppIconSizes.row]

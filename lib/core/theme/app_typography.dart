@@ -78,6 +78,14 @@ enum AppTextRole {
   /// 16 / 400: field values (T type.input).
   input(16, AppFontWeights.regular),
 
+  /// 16 / 400 / 1.55: the text inside a multi-line field (spec 009, CT.1).
+  inputMultiline(
+    16,
+    AppFontWeights.regular,
+    lineHeight: 1.55,
+    boostedInArabic: true,
+  ),
+
   /// 15 / 700: list row titles (T type.rowTitle).
   rowTitle(15, AppFontWeights.bold),
 
@@ -210,7 +218,10 @@ enum AppTextRole {
   ),
 
   /// 26 / 800: a digit in a code box (A.7). Spec 004; not in the 002 scale.
-  otpDigit(26, AppFontWeights.extraBold);
+  otpDigit(26, AppFontWeights.extraBold),
+
+  /// 21 / 800: the initials in the profile avatar (spec 009, PR.1).
+  avatarInitials(21, AppFontWeights.extraBold);
 
   const AppTextRole(
     this.designSize,

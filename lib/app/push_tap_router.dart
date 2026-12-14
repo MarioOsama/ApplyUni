@@ -4,6 +4,7 @@ import 'package:apply_uni_app/app/push_highlight_channel.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/router_location.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:apply_uni_app/features/notifications/domain/entities/notification_target.dart';
 import 'package:apply_uni_app/features/notifications/domain/entities/push_tap_intent.dart';
 import 'package:apply_uni_app/features/notifications/domain/repositories/push_repository.dart';
 import 'package:flutter/widgets.dart';
@@ -32,6 +33,12 @@ import 'package:go_router/go_router.dart';
 ///   location itself, since the list is open to guests.
 /// - **Guest**: the guest page (G.6) with no highlight; guests receive no
 ///   pushes, so this is a leftover push.
+///
+/// A push that names an application status (spec 009 R16, PROVISIONAL:
+/// `contentType` 3 with the application's id as `value`) goes on to that
+/// application's details, pushed over the list so back leads to the list. A
+/// signed-out student goes through Sign in with the details as the return
+/// location, and lands on them after signing in. Guests get G.6 as before.
 ///
 /// A push with a missing or invalid id (not a positive integer) opens the
 /// list with nothing outlined. Taps that arrive before the first frame are
@@ -112,15 +119,23 @@ class PushTapRouter {
   void _open(PushTapIntent intent, {bool launched = false}) {
     final id = intent.notificationId;
     final highlight = id != null && id > 0 ? id : null;
+    // PROVISIONAL (spec 009 R16): the application a status push names.
+    final target = intent.target;
+    final details = target is ApplicationStatusTarget
+        ? AppRoutes.applicationDetailsPath(target.id)
+        : null;
     switch (_authState()) {
       case Authenticated(:final isNewAccount):
         final location = AppRoutes.notificationsLocation(highlight: highlight);
         if (isNewAccount) {
-          _router.go(location);
+          // The guard keeps the target as Account created's return location;
+          // a status push returns to its application, as signed out does.
+          _router.go(details ?? location);
         } else {
-          _showList(location, highlight, launched: launched);
+          _showList(location, highlight, launched: launched, details: details);
         }
-      // Guests have no notifications and no highlight (FR-032).
+      // Guests have no notifications and no highlight (FR-032), and no
+      // application to open.
       case Guest():
         _showList(AppRoutes.notificationsLocation(), null, launched: launched);
       case Unauthenticated(:final reason):
@@ -131,16 +146,23 @@ class PushTapRouter {
               // As the guard's rule 8 does, so Sign in says why.
               if (reason == UnauthReason.expired)
                 AppRoutes.reasonQuery: AppRoutes.reasonExpired,
-              AppRoutes.fromQuery: AppRoutes.notificationsLocation(
-                highlight: highlight,
-              ),
+              // A status push returns to its application; any other to the
+              // list.
+              AppRoutes.fromQuery:
+                  details ??
+                  AppRoutes.notificationsLocation(highlight: highlight),
             },
           ).toString(),
         );
     }
   }
 
-  void _showList(String location, int? highlight, {required bool launched}) {
+  void _showList(
+    String location,
+    int? highlight, {
+    required bool launched,
+    String? details,
+  }) {
     // A sheet or dialog on the root navigator would stay open under the
     // list; the tap closes it (spec edge case "a push while a sheet is
     // open").
@@ -152,8 +174,19 @@ class PushTapRouter {
     } else if (_router.topLocation.path == AppRoutes.notificationsPath) {
       // The page below is the list (nobody listens when it is G.6).
       _highlights.request(highlight);
+      _showDetails(details);
+      return;
+    } else if (details != null && _router.topLocation.path == details) {
+      // The same application is already open over its list.
       return;
     }
     unawaited(_router.push<void>(location));
+    _showDetails(details);
+  }
+
+  // The list is already below, so back from the details leads to it.
+  void _showDetails(String? details) {
+    if (details == null) return;
+    unawaited(_router.push<void>(details));
   }
 }

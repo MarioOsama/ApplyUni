@@ -268,6 +268,18 @@ const Map<String, (int, bool)> _specIcons = {
   'bell-off': (0xe05e, false),
   'bell-ring': (0xe223, false),
   'file-up': (0xe32a, false),
+  // Spec 009, Link account (A.19).
+  'link-2': (0xe108, false),
+  // Spec 009, the Profile tab (PR.1).
+  'folder-open': (0xe246, false),
+  'message-square-text': (0xe579, false),
+  'phone': (0xe136, false),
+  'external-link': (0xe0bd, false),
+  'shield-check': (0xe1fe, false),
+  'scroll-text': (0xe463, false),
+  'star': (0xe179, false),
+  'user-x': (0xe1a2, false),
+  'user-check': (0xe19f, false),
 };
 
 // The type.button size (data-model §2, T type.button).

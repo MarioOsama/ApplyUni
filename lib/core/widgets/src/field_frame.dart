@@ -13,6 +13,7 @@ import 'package:apply_uni_app/core/theme/app_strokes.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/theme/app_typography.dart';
 import 'package:apply_uni_app/core/widgets/src/field_box_style.dart';
+import 'package:apply_uni_app/core/widgets/src/field_counter.dart';
 import 'package:apply_uni_app/core/widgets/src/field_message.dart';
 import 'package:apply_uni_app/core/widgets/src/forced_interaction_state.dart';
 import 'package:flutter/material.dart';
@@ -40,6 +41,7 @@ class FieldFrame extends StatefulWidget {
     this.errorText,
     this.isValid = false,
     this.enabled = true,
+    this.locked = false,
     this.keyboardType,
     this.textInputAction,
     this.onChanged,
@@ -52,6 +54,9 @@ class FieldFrame extends StatefulWidget {
     this.autocorrect = true,
     this.enableSuggestions = true,
     this.suffix,
+    this.minLines,
+    this.maxLines = 1,
+    this.maxLength,
     super.key,
   });
 
@@ -75,6 +80,10 @@ class FieldFrame extends StatefulWidget {
 
   /// False fades the frame and makes the field unfocusable.
   final bool enabled;
+
+  /// Whether the value is read-only: a Ghost box with secondary text and a
+  /// lock at the end, which takes no focus and no taps. Not faded.
+  final bool locked;
 
   /// The keyboard to show.
   final TextInputType? keyboardType;
@@ -118,6 +127,20 @@ class FieldFrame extends StatefulWidget {
   /// with the field and replaces the valid check.
   final Widget? suffix;
 
+  /// The fewest lines a multi-line field shows, or null for the box's
+  /// minimum height alone.
+  final int? minLines;
+
+  /// The most lines before the field scrolls: 1 is the single-line field,
+  /// and anything else (null grows without limit) draws it as CT.1's text
+  /// area.
+  final int? maxLines;
+
+  /// The most characters the field takes, enforced by the input. A
+  /// multi-line field also shows a "count/max" counter under the box,
+  /// unless an error or helper text takes that line.
+  final int? maxLength;
+
   @override
   State<FieldFrame> createState() => _FieldFrameState();
 }
@@ -125,8 +148,17 @@ class FieldFrame extends StatefulWidget {
 class _FieldFrameState extends State<FieldFrame> {
   FocusNode? _ownedFocusNode;
 
+  // The counter reads the text, so the frame needs a controller even when
+  // the caller passes none.
+  TextEditingController? _ownedController;
+
   FocusNode get _focusNode =>
       widget.focusNode ?? (_ownedFocusNode ??= FocusNode());
+
+  TextEditingController get _controller =>
+      widget.controller ?? (_ownedController ??= TextEditingController());
+
+  bool get _multiline => widget.maxLines != 1;
 
   @override
   void initState() {
@@ -137,6 +169,12 @@ class _FieldFrameState extends State<FieldFrame> {
   @override
   void didUpdateWidget(FieldFrame oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // A caller's controller replaces the one the frame made.
+    final owned = _ownedController;
+    if (widget.controller != null && owned != null) {
+      owned.dispose();
+      _ownedController = null;
+    }
     if (oldWidget.focusNode == widget.focusNode) return;
     (oldWidget.focusNode ?? _ownedFocusNode)?.removeListener(
       _handleFocusChange,
@@ -152,6 +190,7 @@ class _FieldFrameState extends State<FieldFrame> {
   void dispose() {
     _focusNode.removeListener(_handleFocusChange);
     _ownedFocusNode?.dispose();
+    _ownedController?.dispose();
     super.dispose();
   }
 
@@ -177,6 +216,7 @@ class _FieldFrameState extends State<FieldFrame> {
     final hasError = errorText != null;
     final focused =
         enabled &&
+        !widget.locked &&
         (_focusNode.hasFocus ||
             ForcedInteractionState.of(context).contains(WidgetState.focused));
 
@@ -208,11 +248,13 @@ class _FieldFrameState extends State<FieldFrame> {
         ? (AppColors.navy, AppStrokes.focus)
         : (AppColors.lineStrong, AppStrokes.hairline);
     final suffix = widget.suffix;
-    final showValid = widget.isValid && !hasError && suffix == null;
+    final showValid =
+        widget.isValid && !hasError && suffix == null && !widget.locked;
 
     final box = Semantics(
       container: true,
       label: widget.label,
+      readOnly: widget.locked,
       validationResult: hasError
           ? SemanticsValidationResult.invalid
           : showValid
@@ -223,19 +265,32 @@ class _FieldFrameState extends State<FieldFrame> {
         // 52 box, padding included, focus it.
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,
-        onTap: enabled ? _handleBoxTap : null,
+        onTap: enabled && !widget.locked ? _handleBoxTap : null,
         child: Container(
-          constraints: BoxConstraints(minHeight: fieldMinHeight),
+          constraints: BoxConstraints(
+            minHeight: _multiline ? textAreaMinHeight : fieldMinHeight,
+          ),
           padding: EdgeInsetsDirectional.only(
             start: AppSpacing.s16,
             end: suffix == null ? AppSpacing.s16 : fieldSuffixEndInset,
+            // A single line is centred in its box; a text area starts at
+            // the top, with the design's s12 above and below.
+            top: _multiline ? AppSpacing.s12 : 0,
+            bottom: _multiline ? AppSpacing.s12 : 0,
           ),
           decoration: BoxDecoration(
-            color: hasError ? colors.errorSurface : AppColors.white,
+            color: hasError
+                ? colors.errorSurface
+                : widget.locked
+                ? AppColors.ghost
+                : AppColors.white,
             borderRadius: AppRadii.fieldBorder,
             border: Border.all(color: borderColor, width: borderWidth),
           ),
           child: Row(
+            crossAxisAlignment: _multiline
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.center,
             children: [
               Expanded(child: _input(context)),
               if (showValid) ...[
@@ -250,6 +305,16 @@ class _FieldFrameState extends State<FieldFrame> {
                 ),
               ],
               ?suffix,
+              if (widget.locked) ...[
+                SizedBox(width: AppSpacing.s8),
+                ExcludeSemantics(
+                  child: Icon(
+                    AppIcons.lock,
+                    size: AppIconSizes.inline,
+                    color: colors.textSecondaryOnTint,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -271,6 +336,10 @@ class _FieldFrameState extends State<FieldFrame> {
           );
 
     final hasMessage = hasError || widget.helperText != null;
+    final maxLength = widget.maxLength;
+    // CT.1 draws the count where a message would go: an error or helper
+    // text takes that line, and the input still enforces the limit.
+    final showCounter = _multiline && maxLength != null && !hasMessage;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -285,6 +354,18 @@ class _FieldFrameState extends State<FieldFrame> {
             FieldMessage(errorText: errorText, helperText: widget.helperText),
           ),
         ],
+        if (showCounter) ...[
+          SizedBox(height: AppSpacing.s4),
+          fade(
+            ListenableBuilder(
+              listenable: _controller,
+              builder: (context, _) => FieldCounter(
+                length: _controller.text.characters.length,
+                maxLength: maxLength,
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -293,9 +374,13 @@ class _FieldFrameState extends State<FieldFrame> {
     final colors = context.appColors;
     final text = context.appText;
     return TextField(
-      controller: widget.controller,
+      controller: _controller,
       focusNode: _focusNode,
       enabled: widget.enabled,
+      readOnly: widget.locked,
+      // A locked value takes no focus, so no caret or keyboard appears.
+      canRequestFocus: !widget.locked,
+      enableInteractiveSelection: !widget.locked,
       keyboardType: widget.keyboardType,
       textInputAction: widget.textInputAction,
       onChanged: widget.onChanged,
@@ -304,6 +389,19 @@ class _FieldFrameState extends State<FieldFrame> {
       autocorrect: widget.autocorrect,
       enableSuggestions: widget.enableSuggestions,
       autofillHints: widget.autofillHints,
+      minLines: widget.minLines,
+      maxLines: widget.maxLines,
+      maxLength: widget.maxLength,
+      // The frame draws the counter under the box; the input's own would
+      // sit inside it.
+      buildCounter:
+          (
+            context, {
+            required currentLength,
+            required isFocused,
+            required maxLength,
+          }) => null,
+      textAlignVertical: _multiline ? TextAlignVertical.top : null,
       textDirection: widget.textDirection,
       // Forcing LTR makes `start` mean left, so ask for the app's start side.
       textAlign:
@@ -311,13 +409,15 @@ class _FieldFrameState extends State<FieldFrame> {
               Directionality.of(context) == TextDirection.rtl
           ? TextAlign.right
           : TextAlign.start,
-      style: text.input.copyWith(color: colors.textPrimary),
+      style: (_multiline ? text.inputMultiline : text.input).copyWith(
+        color: widget.locked ? colors.textSecondaryOnTint : colors.textPrimary,
+      ),
       // FR-019's raspberry caret, set here so it holds under any theme.
       cursorColor: colors.primary,
       decoration: InputDecoration(
         hintText: widget.hint,
         // Slate Dark on the blush error fill, where Slate misses AA (R6).
-        hintStyle: text.input.copyWith(
+        hintStyle: (_multiline ? text.inputMultiline : text.input).copyWith(
           color: widget.errorText != null
               ? colors.textSecondaryOnTint
               : colors.textSecondary,

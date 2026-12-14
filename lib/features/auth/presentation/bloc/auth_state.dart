@@ -3,7 +3,8 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'auth_state.freezed.dart';
 
-/// Why the student is signed out, for the banner on Sign in.
+/// Why the student is signed out, for the banner on Sign in (or the toast on
+/// Welcome, for [accountDeleted]).
 enum UnauthReason {
   /// No reason to show: a first launch, or a cold start with no session.
   none,
@@ -20,6 +21,10 @@ enum UnauthReason {
   /// The password was reset but the sign-in with it failed (spec 004
   /// FR-019).
   passwordReset,
+
+  /// The student deleted their account (spec 009): Welcome opens and says
+  /// so once, instead of Sign in.
+  accountDeleted,
 }
 
 /// The app's session, held by the global `AuthBloc` (data-model §7).

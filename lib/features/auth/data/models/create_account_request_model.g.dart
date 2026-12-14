@@ -13,7 +13,9 @@ Map<String, dynamic> _$CreateAccountRequestModelToJson(
   'userName': instance.userName,
   'firstName': instance.firstName,
   'lastName': instance.lastName,
-  'password': instance.password,
+  'password': ?instance.password,
+  'idToken': ?instance.idToken,
+  'deviceToken': ?instance.deviceToken,
   'phoneNumber': instance.phoneNumber,
   'userType': instance.userType,
 };

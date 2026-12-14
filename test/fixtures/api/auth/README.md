@@ -114,3 +114,27 @@ sign-out's `location` host is `https://dev.example`. None is provisional.
 |---|---|---|---|
 | `login_device_token_200.json` | `login_device_token` | `POST /api/Auth/login` with `deviceToken` `devcheck-dummy-device-token-008` (a dummy, not a real push address) | 200, the same envelope as without the field: the server accepts `deviceToken` and answers nothing about it |
 | `logout_device_token_body_302.json` | `logout_device_token_body` | `POST /api/Auth/logout` with a session; the body was the JSON string `"devcheck-dummy-device-token-008"` | 302 to the website login, no body: the same as sign-out without a body, so a body does not change the answer |
+
+## Sign-in reply with `hasPassword` (spec 009)
+
+Captured on 2026-12-08 on the dev server with throwaway student S1, a password account (W1, approved
+by Maro; S1 was deleted afterwards in W4). See `specs/009-profile-settings-account/research.md`, R1
+and R3. It is masked like the files above:
+
+- a fake token whose `exp` claim matches the captured `expiration`;
+- user id `00000000-0000-0000-0000-000000000009`;
+- `student@example.com`;
+- `+201000000000`.
+
+| File | Request | Case |
+|---|---|---|
+| `login_has_password_200.json` | `POST /api/Auth/login` with `deviceToken` | 200, the 003 envelope plus `data.hasPassword: true` next to `token`, `expiration` and `user` |
+
+## Sign-out answers 200 now (spec 009, research R1 G10)
+
+Captured on 2026-12-09 at 19:18 UTC on the dev server, with Google throwaway A's session and the
+body `""` (no push address), without following redirects.
+
+| File | Request | Case |
+|---|---|---|
+| `logout_success_200.json` | `POST /api/Auth/logout` with a session, body `""` | **200** `{success:true, message:"Logout successfully", data:true}`, no `location`. Dev no longer answers 302 (the `*_302.json` files above are older replies). |

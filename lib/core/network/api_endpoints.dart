@@ -25,6 +25,22 @@ abstract final class ApiEndpoints {
   /// `POST`: changes the signed-in user's password.
   static const String authChangePassword = '/api/Auth/change-password';
 
+  /// `POST`: signs in with a Google or Apple Firebase ID token (spec 009).
+  ///
+  /// Not in [publicEndpoints] (CLAUDE.md §5 lists five): nobody is signed in
+  /// when it runs, so no token is stored to send.
+  static const String authSocialLogin = '/api/Auth/social-login';
+
+  /// `POST`: links a provider to the password account with the same email
+  /// (spec 009). Sent without a session at sign-in and with the session's
+  /// bearer token from Connected accounts, so it is not in
+  /// [publicEndpoints].
+  static const String authSocialLink = '/api/Auth/social-link';
+
+  /// `POST`: deletes the signed-in student's account, proven with the
+  /// password or a fresh provider ID token (spec 009). Needs a session.
+  static const String authRemoveAccount = '/api/Auth/remove-account';
+
   /// `GET`: lists universities, optionally by `category`.
   static const String universities = '/api/Universities';
 

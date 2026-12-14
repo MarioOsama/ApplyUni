@@ -30,6 +30,10 @@ class SecureStorageServiceImpl implements SecureStorageService {
   /// Key under which the expired student's marker is stored.
   static const String expiredStudentMarkerKey = 'expired_student_marker';
 
+  /// Key under which the known sign-in methods record is stored (spec 009).
+  /// Kept out of [_sessionKeys]: it must survive sign-out and expiry.
+  static const String knownSignInMethodsKey = 'known_sign_in_methods';
+
   // The keys that make up a session. The marker is kept apart: it must
   // survive an expiry (clear) and go only on an explicit sign-out (clearAll).
   static const List<String> _sessionKeys = [
@@ -94,6 +98,13 @@ class SecureStorageServiceImpl implements SecureStorageService {
   @override
   Future<void> deleteExpiredStudentMarker() =>
       _delete(const [expiredStudentMarkerKey]);
+
+  @override
+  Future<String?> readKnownSignInMethods() => _read(knownSignInMethodsKey);
+
+  @override
+  Future<void> writeKnownSignInMethods(String json) =>
+      _write(knownSignInMethodsKey, json);
 
   @override
   Future<void> clear() => _delete(_sessionKeys);

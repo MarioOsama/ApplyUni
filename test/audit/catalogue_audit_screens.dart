@@ -22,7 +22,6 @@ import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
-import 'package:apply_uni_app/app/router/guest_profile_page.dart';
 import 'package:apply_uni_app/app/router/notifications_guest_page.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
@@ -56,6 +55,7 @@ import 'package:apply_uni_app/features/notifications/domain/usecases/mark_notifi
 import 'package:apply_uni_app/features/notifications/domain/usecases/watch_notifications_usecase.dart';
 import 'package:apply_uni_app/features/notifications/presentation/bloc/notifications_list_cubit.dart';
 import 'package:apply_uni_app/features/notifications/presentation/pages/notifications_page.dart';
+import 'package:apply_uni_app/features/settings/presentation/pages/guest_settings_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -657,9 +657,9 @@ final List<AuditScreen> catalogueScreens = [
     shows: _Shows.page,
   ),
   _route(
-    'G.7 Profile, guest',
+    'ST.2 Profile, guest',
     AppTab.profile.path,
-    page: GuestProfilePage,
+    page: GuestSettingsPage,
     shows: _Shows.page,
   ),
   _route(
@@ -672,9 +672,9 @@ final List<AuditScreen> catalogueScreens = [
           (w) => w is AppListRow && w.title == l10n.languageRowLabel,
         ),
       );
-      expect(find.text(l10n.languageSheetBody), findsOneWidget);
+      expect(find.text(l10n.settingsLanguageSheetNote), findsOneWidget);
     },
-    page: GuestProfilePage,
+    page: GuestSettingsPage,
     shows: _Shows.page,
   ),
   _notifications('N.2 Notifications', NotificationsPreviewReply.list),

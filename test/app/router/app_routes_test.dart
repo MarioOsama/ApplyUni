@@ -80,6 +80,38 @@ void main() {
       );
     });
 
+    test(
+      "spec 009's paths, and the in-flow set that stays out of authPaths",
+      () {
+        expect(AppRoutes.completeAccountPath, '/complete-account');
+        expect(AppRoutes.linkAccountPath, '/link-account');
+        expect(AppRoutes.linkExistingPath, '/link-existing');
+        expect(AppRoutes.profileDetailsPath, '/profile/details');
+        expect(
+          AppRoutes.connectedAccountsPath,
+          '/profile/connected-accounts',
+        );
+        expect(AppRoutes.deleteAccountPath, '/profile/delete-account');
+        expect(
+          AppRoutes.deleteAccountConfirmPath,
+          '/profile/delete-account/confirm-identity',
+        );
+        expect(AppRoutes.contactPath, '/contact');
+        expect(AppRoutes.devFirebaseTokenPath, '/dev/firebase-token');
+        expect(AppRoutes.socialFlowPaths, {
+          '/complete-account',
+          '/link-account',
+          '/link-existing',
+        });
+        // authPaths is what a signed-in student leaves; the in-flow screens are
+        // guarded by their own pending sign-in instead.
+        expect(
+          AppRoutes.authPaths.intersection(AppRoutes.socialFlowPaths),
+          isEmpty,
+        );
+      },
+    );
+
     test('names the auth query keys', () {
       expect(AppRoutes.fromQuery, 'from');
       expect(AppRoutes.reasonQuery, 'reason');
@@ -117,6 +149,15 @@ void main() {
         AppRoutes.changePasswordReset,
         AppRoutes.changePasswordResetCode,
         AppRoutes.changePasswordResetNew,
+        AppRoutes.completeAccount,
+        AppRoutes.linkAccount,
+        AppRoutes.linkExisting,
+        AppRoutes.profileDetails,
+        AppRoutes.connectedAccounts,
+        AppRoutes.deleteAccount,
+        AppRoutes.deleteAccountConfirm,
+        AppRoutes.contact,
+        AppRoutes.devFirebaseToken,
         for (final tab in AppTab.values) AppRoutes.devTabSubOf(tab.routeName),
       ];
       expect(names.toSet(), hasLength(names.length));

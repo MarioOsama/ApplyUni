@@ -27,6 +27,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/component_harness.dart';
+import 'account_audit_screens.dart';
 import 'audit_screens.dart';
 import 'auth_audit_screens.dart';
 import 'catalogue_audit_screens.dart';
@@ -41,7 +42,27 @@ const Set<String> _sectionsWithoutControls = {
   'gallery: Icons',
   'gallery: Banners',
   'gallery: Tracker',
+  // AD.6 locks the whole screen, back included, while the deletion runs
+  // (spec 009, T055): its only button is a busy, disabled one.
+  'AD.6 Deleting',
 };
+
+/// Spec 009's screens that are taller than the design frame. At 402 x 874
+/// the size guideline reads a row or field cut by the scroll's edge as a
+/// thin target (360 x 8 and the like), so these are audited in a viewport
+/// tall enough to show them whole, with every guideline on (Maro,
+/// 2026-12-10, T076). The strict scan runs as everywhere.
+const Set<String> _tallAccountScreens = {
+  'A.21 Create account, refusal',
+  'PR.1 Profile',
+  'PR.1 Profile, long name and email',
+  'PR.7 Profile, offline',
+  'ST.1 Profile, Apple only, notifications off',
+};
+
+/// The viewport for [_tallAccountScreens]: the frame's width, tall enough
+/// for the longest of them.
+const Size _tallViewport = Size(402, 2600);
 
 void main() {
   setUp(() {
@@ -57,6 +78,9 @@ void main() {
     flowScreen,
     ...authScreens,
   ];
+  // The forms scroll text fields part out of sight, which the size guideline
+  // misreads; the strict scan measures their size whole at another offset.
+  final formScreens = authScreens.toSet();
 
   test('covers the 21 gallery sections, 4 tabs, a sub-screen, the flow, '
       'the 25 auth screens and the 39 catalogue screens', () {
@@ -66,14 +90,37 @@ void main() {
     expect(catalogueScreens, hasLength(39));
   });
 
-  screens.forEach(_audit);
+  for (final screen in screens) {
+    _audit(screen, sizeGuideline: !formScreens.contains(screen));
+  }
 
   // The catalogue's real stack over captured replies, scoped to its screens
   // so the others keep the fake Explore they were written against.
   group('catalogue', () {
     setUp(registerCatalogueAuditServices);
     tearDown(unregisterCatalogueAuditServices);
-    catalogueScreens.forEach(_audit);
+    for (final screen in catalogueScreens) {
+      // ST.2 (spec 009) is taller than the screen, and its sign-in card's
+      // buttons scroll part out of sight, which the size guideline misreads
+      // as a 328 x 2 target; the strict scan measures them whole at another
+      // offset.
+      _audit(screen, sizeGuideline: screen.name != 'ST.2 Profile, guest');
+    }
+  });
+
+  // Spec 009's screens, over the fakes and mocked cubits of their page tests
+  // and goldens.
+  group('account (spec 009)', () {
+    setUp(registerAccountAuditServices);
+    tearDown(unregisterAccountAuditServices);
+    for (final screen in accountScreens) {
+      _audit(
+        screen,
+        size: _tallAccountScreens.contains(screen.name)
+            ? _tallViewport
+            : ComponentLayout.designSize,
+      );
+    }
   });
 
   // The scan must be able to fail: a 20 x 20 tappable is reported, and
@@ -186,9 +233,14 @@ void main() {
   });
 }
 
-/// Registers one test per language for [screen]: opened at the design size,
-/// both guidelines and the strict scan at every scroll offset.
-void _audit(AuditScreen screen) {
+/// Registers one test per language for [screen]: opened at [size] (the
+/// design size unless a screen needs a taller view), both guidelines and the
+/// strict scan at every scroll offset.
+void _audit(
+  AuditScreen screen, {
+  bool sizeGuideline = true,
+  Size size = ComponentLayout.designSize,
+}) {
   for (final locale in ComponentLayout.locales) {
     testWidgets(
       '${screen.name} (${locale.languageCode}): tap targets and labels, '
@@ -198,7 +250,7 @@ void _audit(AuditScreen screen) {
         // Disposed in finally so a failure isn't joined by a leaked handle.
         try {
           await screen.open(tester, (
-            size: ComponentLayout.designSize,
+            size: size,
             textScale: 1.0,
             locale: locale,
           ));
@@ -213,6 +265,7 @@ void _audit(AuditScreen screen) {
           await auditTapTargets(
             tester,
             expectControls: !_sectionsWithoutControls.contains(screen.name),
+            sizeGuideline: sizeGuideline,
           );
         } finally {
           semantics.dispose();

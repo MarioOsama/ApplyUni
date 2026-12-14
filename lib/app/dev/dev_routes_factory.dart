@@ -4,8 +4,10 @@ import 'package:apply_uni_app/app/dev/catalogue_preview_page.dart';
 import 'package:apply_uni_app/app/dev/compare_preview_page.dart';
 import 'package:apply_uni_app/app/dev/dev_flow_page.dart';
 import 'package:apply_uni_app/app/dev/dev_tab_sub_page.dart';
+import 'package:apply_uni_app/app/dev/dev_token_log.dart';
 import 'package:apply_uni_app/app/dev/dev_tools_page.dart';
 import 'package:apply_uni_app/app/dev/documents_preview_page.dart';
+import 'package:apply_uni_app/app/dev/firebase_token_page.dart';
 import 'package:apply_uni_app/app/dev/gallery/gallery_cubit.dart';
 import 'package:apply_uni_app/app/dev/gallery/gallery_page.dart';
 import 'package:apply_uni_app/app/dev/notifications_preview_page.dart';
@@ -34,8 +36,9 @@ import 'package:go_router/go_router.dart';
 ///   ([ComparePreviewPage]), `/dev/applications`
 ///   ([ApplicationsPreviewPage]) and `/dev/documents`
 ///   ([DocumentsPreviewPage]) and `/dev/notifications`
-///   ([NotificationsPreviewPage]), on the root navigator so they cover the
-///   tab bar.
+///   ([NotificationsPreviewPage]) and `/dev/firebase-token`
+///   ([FirebaseTokenPage], spec 009's token action for captures), on the
+///   root navigator so they cover the tab bar.
 /// - `tabSubRoutes`: one `dev-sub` route per tab ([DevTabSubPage]), named
 ///   with `AppRoutes.devTabSubOf` because go_router rejects duplicate
 ///   names.
@@ -116,6 +119,15 @@ DevRoutes createDevRoutes(DevServices services) => DevRoutes(
       path: AppRoutes.devNotificationsPath,
       parentNavigatorKey: AppRouter.rootNavigatorKey,
       builder: (_, _) => const NotificationsPreviewPage(),
+    ),
+    GoRoute(
+      name: AppRoutes.devFirebaseToken,
+      path: AppRoutes.devFirebaseTokenPath,
+      parentNavigatorKey: AppRouter.rootNavigatorKey,
+      builder: (_, _) => FirebaseTokenPage(
+        service: services.socialAuth,
+        tokenLog: DevTokenLog(),
+      ),
     ),
   ],
   tabSubRoutes: (tab) => [

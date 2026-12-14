@@ -272,6 +272,45 @@ abstract final class AppIcons {
   /// (spec 008).
   static const IconData fileUp = IconData(0xe32a, fontFamily: _family);
 
+  /// Lucide `link-2` (U+E108): between the two logos of Link account (spec
+  /// 009, A.19).
+  static const IconData link2 = IconData(0xe108, fontFamily: _family);
+
+  /// Lucide `folder-open` (U+E246): My documents on the Profile tab (spec
+  /// 009, PR.1).
+  static const IconData folderOpen = IconData(0xe246, fontFamily: _family);
+
+  /// Lucide `message-square-text` (U+E579): Contact us (spec 009, PR.1,
+  /// PR.3).
+  static const IconData messageSquareText = IconData(
+    0xe579,
+    fontFamily: _family,
+  );
+
+  /// Lucide `phone` (U+E136): Call us (spec 009, PR.1).
+  static const IconData phone = IconData(0xe136, fontFamily: _family);
+
+  /// Lucide `external-link` (U+E0BD): a row that leaves the app (spec 009,
+  /// PR.1).
+  static const IconData externalLink = IconData(0xe0bd, fontFamily: _family);
+
+  /// Lucide `shield-check` (U+E1FE): Privacy policy (spec 009, PR.1).
+  static const IconData shieldCheck = IconData(0xe1fe, fontFamily: _family);
+
+  /// Lucide `scroll-text` (U+E463): Terms of use (spec 009, PR.1).
+  static const IconData scrollText = IconData(0xe463, fontFamily: _family);
+
+  /// Lucide `star` (U+E179): Rate ApplyUni (spec 009, PR.1).
+  static const IconData star = IconData(0xe179, fontFamily: _family);
+
+  /// Lucide `user-x` (U+E1A2): "Your profile and contact details" in AD.1
+  /// (spec 009).
+  static const IconData userX = IconData(0xe1a2, fontFamily: _family);
+
+  /// Lucide `user-check` (U+E19F): "We filled in your name and phone from
+  /// your profile" on Contact us (spec 009, CT.1).
+  static const IconData userCheck = IconData(0xe19f, fontFamily: _family);
+
   /// Every icon above, in data-model §6 order, for the gallery's icon grid.
   ///
   /// A `const` list, so the gallery never builds an [IconData] at runtime.
@@ -353,6 +392,16 @@ abstract final class AppIcons {
     bellOff,
     bellRing,
     fileUp,
+    link2,
+    folderOpen,
+    messageSquareText,
+    phone,
+    externalLink,
+    shieldCheck,
+    scrollText,
+    star,
+    userX,
+    userCheck,
   ];
 
   /// The Lucide name of each entry in [all], at the same index.
@@ -434,5 +483,15 @@ abstract final class AppIcons {
     'bell-off',
     'bell-ring',
     'file-up',
+    'link-2',
+    'folder-open',
+    'message-square-text',
+    'phone',
+    'external-link',
+    'shield-check',
+    'scroll-text',
+    'star',
+    'user-x',
+    'user-check',
   ];
 }

@@ -9,23 +9,30 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/email_input.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/social_sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_fill_scroll.dart';
-import 'package:apply_uni_app/features/auth/presentation/widgets/auth_or_divider.dart';
+import 'package:apply_uni_app/features/auth/presentation/widgets/auth_switch_line.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_title.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/auth_top_bar.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/sign_in_banner_view.dart';
 import 'package:apply_uni_app/features/auth/presentation/widgets/sign_in_submit.dart';
+import 'package:apply_uni_app/features/auth/presentation/widgets/social_error_banner.dart';
+import 'package:apply_uni_app/features/auth/presentation/widgets/social_sign_in_host.dart';
+import 'package:apply_uni_app/features/auth/presentation/widgets/social_sign_in_section.dart';
+import 'package:apply_uni_app/features/auth/presentation/widgets/social_sign_in_status.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:formz/formz.dart';
 
-/// Sign in (A.5, A.10): email, password, "Forgot password?", the way to
-/// Create account, and "Continue as guest" at the bottom.
+/// Sign in (A.5, A.10): email, password, "Forgot password?", Continue with
+/// Apple and Google (A.16, A.21, A.22), the way to Create account, and
+/// "Continue as guest" at the bottom.
 ///
-/// It reads [SignInCubit] from its route, and [AuthBloc] and
-/// `LocaleCubit` from above the router. On success it reports the session
-/// to [AuthBloc]; the router's guard then leaves the screen.
+/// It reads [SignInCubit], `SocialSignInCubit` and `ConnectivityCubit` from
+/// its route, and [AuthBloc] and `LocaleCubit` from above the router. On
+/// success it reports the session to [AuthBloc]; the router's guard then
+/// leaves the screen.
 ///
 /// Navigation is passed in by the route, so the page doesn't depend on the
 /// router: [isRoot] picks the language pill (the first screen) or the back
@@ -38,6 +45,8 @@ class SignInPage extends StatefulWidget {
     required this.onForgotPassword,
     required this.onCreateAccount,
     required this.onContinueAsGuest,
+    required this.onSocialPending,
+    this.returnTo,
     this.devEntry,
     super.key,
   });
@@ -57,6 +66,14 @@ class SignInPage extends StatefulWidget {
 
   /// "Continue as guest" (FR-030).
   final VoidCallback onContinueAsGuest;
+
+  /// Opens the screen a Google or Apple sign-in needs next; completes when
+  /// the student is back.
+  final Future<void> Function(SocialPendingStep step) onSocialPending;
+
+  /// The location a guest came from, which a provider sign-in keeps until
+  /// it ends (`from`).
+  final String? returnTo;
 
   /// The dev build's "Dev tools" entry; null in prod. Signed out, the
   /// guard keeps the student here, so the gallery would be out of reach.
@@ -154,103 +171,131 @@ class _SignInPageState extends State<SignInPage> with WidgetsBindingObserver {
     }
   }
 
+  // The controls that leave this screen do nothing while a provider
+  // sign-in runs (A.16): a pending one would be dropped.
+  VoidCallback _unlessLocked(bool locked, VoidCallback action) =>
+      locked ? () {} : action;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final devEntry = widget.devEntry;
-    return BlocConsumer<SignInCubit, SignInState>(
-      listenWhen: (previous, current) =>
-          previous.error != current.error || previous.status != current.status,
-      listener: _onStateChanged,
-      builder: (context, state) => PopScope(
-        // Leaving mid-request would drop a session the server just made.
-        canPop: !state.status.isInProgress,
-        child: AppScaffold(
-          background: AppColors.white,
-          navBar: widget.isRoot
-              ? AuthTopBar.language(
-                  languageLabel: LanguageSwitch.label(context),
-                  onLanguage: () => LanguageSwitch.toggle(context),
-                )
-              : AuthTopBar.back(onBack: widget.onBack),
-          top: const OfflineBanner(),
-          scrollable: false,
-          body: AuthFillScroll(
-            // The auth screens inset 24: the scaffold's 20 plus 4 (A.5).
-            padding: EdgeInsetsDirectional.only(
-              start: AppSpacing.s4,
-              end: AppSpacing.s4,
-              top: AppSpacing.s24 + AppSpacing.s4,
-              bottom: AppSpacing.sectionGap,
-            ),
-            child: AutofillGroup(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: AppSpacing.s14,
-                children: [
-                  AuthTitle(
-                    title: l10n.signInTitle,
-                    subtitle: l10n.signInSubtitle,
-                  ),
-                  if (state.banner case final banner?)
-                    SignInBannerView(banner: banner),
-                  AppTextField(
-                    key: _emailKey,
-                    label: l10n.authEmailLabel,
-                    hint: l10n.authEmailHint,
-                    controller: _email,
-                    focusNode: _emailFocus,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.email],
-                    errorText: _emailMessage(state.emailError, l10n),
-                    onChanged: _cubit.emailChanged,
-                  ),
-                  AppPasswordField(
-                    key: _passwordKey,
-                    label: l10n.authPasswordLabel,
-                    controller: _password,
-                    focusNode: _passwordFocus,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const [AutofillHints.password],
-                    errorText: state.passwordError == null
-                        ? null
-                        : l10n.errorPasswordEmpty,
-                    onChanged: _cubit.passwordChanged,
-                    onSubmitted: (_) => _submit(),
-                  ),
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: AppTextLink(
-                      label: l10n.signInForgotPassword,
-                      onTap: () => widget.onForgotPassword(_email.text),
+    final social = SocialSignInStatus.of(context);
+    final locked = social.locksForm;
+    return SocialSignInHost(
+      onPending: widget.onSocialPending,
+      child: BlocConsumer<SignInCubit, SignInState>(
+        listenWhen: (previous, current) =>
+            previous.error != current.error ||
+            previous.status != current.status,
+        listener: _onStateChanged,
+        builder: (context, state) => PopScope(
+          // Leaving mid-request would drop a session the server just made.
+          canPop: !state.status.isInProgress && !locked,
+          child: AppScaffold(
+            background: AppColors.white,
+            navBar: widget.isRoot
+                ? AuthTopBar.language(
+                    languageLabel: LanguageSwitch.label(context),
+                    onLanguage: _unlessLocked(
+                      locked,
+                      () => LanguageSwitch.toggle(context),
                     ),
+                  )
+                : AuthTopBar.back(
+                    onBack: _unlessLocked(locked, widget.onBack),
                   ),
-                  SignInSubmit(
-                    key: _submitKey,
-                    state: state,
-                    onSubmit: _submit,
-                  ),
-                  const AuthOrDivider(),
-                  AppButton.outline(
-                    label: l10n.signInCreateAccountLink,
-                    onPressed: state.status.isInProgress
-                        ? null
-                        : widget.onCreateAccount,
-                  ),
-                  if (devEntry != null) devEntry(context),
-                  // At the bottom of the screen when the form fits (A.5).
-                  const Spacer(),
-                  Center(
-                    child: AppButton.text(
-                      label: l10n.authContinueAsGuest,
-                      expand: false,
-                      onPressed: state.status.isInProgress
+            // The bar says "Connect to sign in" whether the phone is offline
+            // or a tap just found it so (A.22).
+            top: social.offline ? SocialErrorBanner(status: social) : null,
+            scrollable: false,
+            body: AuthFillScroll(
+              // The auth screens inset 24: the scaffold's 20 plus 4 (A.5).
+              padding: EdgeInsetsDirectional.only(
+                start: AppSpacing.s4,
+                end: AppSpacing.s4,
+                top: AppSpacing.s24 + AppSpacing.s4,
+                bottom: AppSpacing.sectionGap,
+              ),
+              child: AutofillGroup(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.s14,
+                  children: [
+                    AuthTitle(
+                      title: l10n.signInTitle,
+                      subtitle: l10n.signInSubtitle,
+                    ),
+                    if (state.banner case final banner?)
+                      SignInBannerView(banner: banner),
+                    if (social.refusal != null)
+                      SocialErrorBanner(status: social),
+                    AppTextField(
+                      key: _emailKey,
+                      label: l10n.authEmailLabel,
+                      hint: l10n.authEmailHint,
+                      controller: _email,
+                      focusNode: _emailFocus,
+                      enabled: !locked,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.email],
+                      errorText: _emailMessage(state.emailError, l10n),
+                      onChanged: _cubit.emailChanged,
+                    ),
+                    AppPasswordField(
+                      key: _passwordKey,
+                      label: l10n.authPasswordLabel,
+                      controller: _password,
+                      focusNode: _passwordFocus,
+                      enabled: !locked,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: const [AutofillHints.password],
+                      errorText: state.passwordError == null
                           ? null
-                          : widget.onContinueAsGuest,
+                          : l10n.errorPasswordEmpty,
+                      onChanged: _cubit.passwordChanged,
+                      onSubmitted: (_) => _submit(),
                     ),
-                  ),
-                ],
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: AppTextLink(
+                        label: l10n.signInForgotPassword,
+                        onTap: locked
+                            ? null
+                            : () => widget.onForgotPassword(_email.text),
+                      ),
+                    ),
+                    SignInSubmit(
+                      key: _submitKey,
+                      state: state,
+                      onSubmit: locked ? null : _submit,
+                    ),
+                    SocialSignInSection(
+                      returnTo: widget.returnTo,
+                      formBusy: state.status.isInProgress,
+                    ),
+                    if (devEntry != null) devEntry(context),
+                    // At the bottom of the screen when the form fits (A.5).
+                    const Spacer(),
+                    AuthSwitchLine(
+                      prompt: l10n.signInNewHere,
+                      linkLabel: l10n.signInCreateAccountLink,
+                      onTap: state.status.isInProgress || locked
+                          ? null
+                          : widget.onCreateAccount,
+                    ),
+                    Center(
+                      child: AppButton.text(
+                        label: l10n.authContinueAsGuest,
+                        expand: false,
+                        onPressed: state.status.isInProgress || locked
+                            ? null
+                            : widget.onContinueAsGuest,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

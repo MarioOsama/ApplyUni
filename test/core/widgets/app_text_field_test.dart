@@ -12,6 +12,8 @@ import 'package:apply_uni_app/core/theme/app_strokes.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
 import 'package:apply_uni_app/core/theme/app_typography.dart';
 import 'package:apply_uni_app/core/widgets/app_text_field.dart';
+import 'package:apply_uni_app/core/widgets/src/field_box_style.dart';
+import 'package:apply_uni_app/core/widgets/src/field_counter.dart';
 import 'package:apply_uni_app/core/widgets/src/forced_interaction_state.dart';
 import 'package:apply_uni_app/l10n/app_localizations_ar.dart';
 import 'package:apply_uni_app/l10n/app_localizations_en.dart';
@@ -735,6 +737,302 @@ void main() {
       );
       expect(end.dx, greaterThan(at.dx));
       expect(at.dx, greaterThan(0));
+    });
+  });
+
+  group('multi-line (spec 009, CT.1)', () {
+    final counter = find.byType(FieldCounter);
+
+    // A message long enough to wrap on a 360 wide phone at 1.3.
+    const longMessage =
+        'Hi, I would like help choosing between two computer science '
+        'programmes in Kuala Lumpur, and I need to know the fees, the '
+        'intakes and what documents each university asks for.';
+
+    testWidgets('the box is at least the text-area height, starts its text '
+        'at the top and the counter reads count/max, in every layout', (
+      tester,
+    ) async {
+      final controller = TextEditingController(text: 'Hi, I need help.');
+      addTearDown(controller.dispose);
+      await forEachLayout(
+        tester,
+        (context) => AppTextField(
+          label: 'Message',
+          controller: controller,
+          maxLines: 5,
+          maxLength: 500,
+        ),
+        (layout) {
+          expect(
+            tester.getSize(_box).height,
+            greaterThanOrEqualTo(textAreaMinHeight),
+          );
+          final editable = tester.widget<EditableText>(_input);
+          expect(editable.maxLines, 5);
+          expect(editable.style.height, isNotNull);
+          expect(find.text('16/500'), findsOneWidget);
+          expect(counter, findsOneWidget);
+          expectNoOverflow(tester);
+        },
+      );
+    });
+
+    testWidgets('the counter sits on the start side, left to right, with '
+        'Western digits, in en and ar', (tester) async {
+      final controller = TextEditingController(text: 'مرحبا');
+      addTearDown(controller.dispose);
+      await forEachLayout(
+        tester,
+        (context) => AppTextField(
+          label: 'Message',
+          controller: controller,
+          maxLines: 4,
+          maxLength: 500,
+        ),
+        (layout) {
+          final text = tester.widget<Text>(find.text('5/500'));
+          expect(text.data, matches(RegExp(r'^[0-9]+/[0-9]+$')));
+          final directionality = tester.widget<Directionality>(
+            find
+                .ancestor(
+                  of: find.text('5/500'),
+                  matching: find.byType(Directionality),
+                )
+                .first,
+          );
+          expect(directionality.textDirection, TextDirection.ltr);
+
+          final box = tester.getRect(_box);
+          final count = tester.getRect(find.text('5/500'));
+          if (_isRtl(layout)) {
+            expect(count.right, closeTo(box.right, 0.5));
+          } else {
+            expect(count.left, closeTo(box.left, 0.5));
+          }
+        },
+        layouts: [
+          for (final layout in ComponentLayout.all)
+            if (layout.size.width == 360) layout,
+          for (final layout in ComponentLayout.all)
+            if (layout.size.width == 402) layout,
+        ],
+      );
+    });
+
+    testWidgets('the counter follows typing, and maxLength is enforced', (
+      tester,
+    ) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await pumpComponent(
+        tester,
+        (context) => AppTextField(
+          label: 'Message',
+          controller: controller,
+          maxLines: 4,
+          maxLength: 10,
+        ),
+      );
+      expect(find.text('0/10'), findsOneWidget);
+
+      await tester.enterText(_input, 'abcd');
+      await tester.pump();
+      expect(find.text('4/10'), findsOneWidget);
+
+      await tester.enterText(_input, 'abcdefghijklmnop');
+      await tester.pump();
+      expect(controller.text, 'abcdefghij');
+      expect(find.text('10/10'), findsOneWidget);
+    });
+
+    testWidgets('without a controller the counter still counts', (
+      tester,
+    ) async {
+      await pumpComponent(
+        tester,
+        (context) =>
+            const AppTextField(label: 'Message', maxLines: 4, maxLength: 20),
+      );
+
+      await tester.enterText(_input, 'hello');
+      await tester.pump();
+
+      expect(find.text('5/20'), findsOneWidget);
+    });
+
+    testWidgets('a long message wraps inside the box at 1.3 in both '
+        'languages and the box grows', (tester) async {
+      final controller = TextEditingController(text: longMessage * 2);
+      addTearDown(controller.dispose);
+      await forEachLayout(
+        tester,
+        (context) => AppTextField(
+          label: 'Message',
+          controller: controller,
+          maxLines: null,
+          maxLength: 500,
+        ),
+        (layout) {
+          expectNoOverflow(tester);
+          expect(
+            tester.getSize(_box).height,
+            greaterThan(textAreaMinHeight),
+          );
+          expect(
+            tester.getSize(_box).width,
+            lessThanOrEqualTo(layout.size.width),
+          );
+        },
+      );
+    });
+
+    testWidgets('an error takes the counter line; the limit still holds', (
+      tester,
+    ) async {
+      await pumpComponent(
+        tester,
+        (context) => const AppTextField(
+          label: 'Message',
+          maxLines: 4,
+          maxLength: 500,
+          errorText: 'Write a message',
+        ),
+      );
+
+      expect(counter, findsNothing);
+      expect(find.text('Write a message'), findsOneWidget);
+      expect(tester.widget<TextField>(find.byType(TextField)).maxLength, 500);
+    });
+
+    testWidgets('the placeholder shows at the top while empty', (
+      tester,
+    ) async {
+      await pumpComponent(
+        tester,
+        (context) => const AppTextField(
+          label: 'Message',
+          hint: 'How can we help?',
+          maxLines: 4,
+          maxLength: 500,
+        ),
+      );
+
+      final hint = tester.getRect(_textOf('How can we help?'));
+      final box = tester.getRect(_box);
+      expect(hint.top - box.top, lessThan(textAreaMinHeight / 3));
+    });
+
+    testWidgets('the field exposes its label and the whole box is a tap '
+        'target', (tester) async {
+      await pumpComponent(
+        tester,
+        (context) =>
+            const AppTextField(label: 'Message', maxLines: 4, maxLength: 500),
+      );
+
+      expect(_fieldNode(tester).label, contains('Message'));
+      expect(
+        tester.getSize(_box).height,
+        greaterThanOrEqualTo(AppSizes.minTapTarget),
+      );
+    });
+
+    testWidgets('a single-line field never shows a counter, even with '
+        'maxLength', (tester) async {
+      await pumpComponent(
+        tester,
+        (context) => const AppTextField(label: 'Name', maxLength: 100),
+      );
+
+      expect(counter, findsNothing);
+      expect(tester.widget<TextField>(find.byType(TextField)).maxLength, 100);
+    });
+  });
+
+  group('locked (spec 009, A.17)', () {
+    testWidgets('a Ghost box with secondary text and a lock, not faded, in '
+        'en and ar at 360 x 640 @1.3', (tester) async {
+      await forEachLayout(
+        tester,
+        (context) => const AppTextField(
+          label: 'Email',
+          locked: true,
+          helperText: 'From your Google account. You can’t change it here.',
+          keyboardType: TextInputType.emailAddress,
+        ),
+        (layout) {
+          expectNoOverflow(tester);
+          expect(_boxDecoration(tester).color, AppColors.ghost);
+          expect(_icon(AppIcons.lock), findsOneWidget);
+          expect(_opacityOf(tester, _icon(AppIcons.lock)), 1);
+          final editable = tester.widget<EditableText>(_input);
+          expect(editable.readOnly, isTrue);
+          expect(editable.focusNode.canRequestFocus, isFalse);
+          expect(editable.style.color, isNot(AppColors.navy));
+        },
+        layouts: [
+          for (final layout in ComponentLayout.all)
+            if (layout.size.width == 360) layout,
+        ],
+      );
+    });
+
+    testWidgets('it shows its value, is read only for screen readers and a '
+        'tap does not focus it', (tester) async {
+      final controller = TextEditingController(text: 'layla@gmail.com');
+      addTearDown(controller.dispose);
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      await pumpComponent(
+        tester,
+        (context) => AppTextField(
+          label: 'Email',
+          controller: controller,
+          focusNode: focus,
+          locked: true,
+        ),
+      );
+
+      await tester.tap(_box);
+      await tester.pump();
+
+      expect(find.text('layla@gmail.com'), findsOneWidget);
+      expect(focus.hasFocus, isFalse);
+      final handle = tester.ensureSemantics();
+      expect(find.bySemanticsLabel(RegExp('Email')), findsWidgets);
+      expect(_fieldNode(tester).flagsCollection.isReadOnly, isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('an ordinary field is not locked: white, no lock', (
+      tester,
+    ) async {
+      await pumpComponent(
+        tester,
+        (context) => const AppTextField(label: 'Email'),
+      );
+
+      expect(_boxDecoration(tester).color, AppColors.white);
+      expect(_icon(AppIcons.lock), findsNothing);
+      expect(tester.widget<EditableText>(_input).readOnly, isFalse);
+    });
+
+    testWidgets('typed text does not change it', (tester) async {
+      final controller = TextEditingController(text: 'layla@gmail.com');
+      addTearDown(controller.dispose);
+      await pumpComponent(
+        tester,
+        (context) => AppTextField(
+          label: 'Email',
+          controller: controller,
+          locked: true,
+        ),
+      );
+
+      await tester.enterText(_input, 'other@example.com');
+
+      expect(controller.text, 'layla@gmail.com');
     });
   });
 }

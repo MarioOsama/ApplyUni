@@ -8,6 +8,7 @@ import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_strokes.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
+import 'package:apply_uni_app/core/theme/app_typography.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/widgets/app_list_row_parts.dart';
 import 'package:apply_uni_app/core/widgets/src/badge_ellipsis_floor.dart';
@@ -139,6 +140,46 @@ class ListRowSlot extends StatelessWidget {
             color: colors.textSecondary,
           ),
         ],
+      ),
+      AppRowExternalTrailing() => Icon(
+        AppIcons.externalLink,
+        size: AppIconSizes.row,
+        color: colors.textSecondary,
+        semanticLabel: context.l10n.settingsExternalLinkLabel,
+      ),
+      AppRowInAppBrowserTrailing() => Icon(
+        AppIcons.externalLink,
+        size: AppIconSizes.row,
+        color: colors.textSecondary,
+        semanticLabel: context.l10n.settingsInAppBrowserLinkLabel,
+      ),
+      // PR.1: Notifications "On ↗", and "Off" in Raspberry Deep, bold.
+      AppRowExternalValueTrailing(:final value, :final alert) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              value,
+              style: alert
+                  ? text.bodyNote.copyWith(
+                      color: AppColors.raspberryDeep,
+                      fontWeight: AppFontWeights.bold,
+                    )
+                  : text.bodyNote.copyWith(color: colors.textSecondary),
+            ),
+          ),
+          SizedBox(width: AppSpacing.s14),
+          Icon(
+            AppIcons.externalLink,
+            size: AppIconSizes.row,
+            color: colors.textSecondary,
+            semanticLabel: context.l10n.settingsExternalLinkLabel,
+          ),
+        ],
+      ),
+      AppRowNoteTrailing(:final value) => Text(
+        value,
+        style: text.bodyNote.copyWith(color: colors.textSecondary),
       ),
       AppRowCheckTrailing() => IconBubble(
         icon: AppIcons.check,

@@ -59,6 +59,7 @@ class AppListRow extends StatelessWidget implements AppListCardRow {
     this.subtitleName,
     this.divider = false,
     this.accent = false,
+    this.semanticLabel,
     this.onTap,
     super.key,
   });
@@ -85,6 +86,12 @@ class AppListRow extends StatelessWidget implements AppListCardRow {
   /// action row.
   final bool accent;
 
+  /// What a screen reader says for the whole row, in place of its texts, or
+  /// null to read the title, subtitle and trailing as they are. For a row
+  /// whose title alone is ambiguous, such as a phone number under a country
+  /// heading (spec 009, ST.9).
+  final String? semanticLabel;
+
   /// Called when the row is tapped, or null for a row that is plain
   /// content.
   final VoidCallback? onTap;
@@ -101,6 +108,7 @@ class AppListRow extends StatelessWidget implements AppListCardRow {
     trailing: trailing,
     divider: divider ?? this.divider,
     accent: accent,
+    semanticLabel: semanticLabel,
     onTap: onTap,
   );
 
@@ -140,12 +148,19 @@ class AppListRow extends StatelessWidget implements AppListCardRow {
 
     final selected = trailing is AppRowCheckTrailing ? true : null;
     final onTap = this.onTap;
+    final label = semanticLabel;
     if (onTap == null) {
       // Still one item for screen readers: the container keeps the texts of
       // stacked plain rows from merging into one node.
-      return Semantics(container: true, selected: selected, child: content);
+      return Semantics(
+        container: true,
+        selected: selected,
+        label: label,
+        child: label == null ? content : ExcludeSemantics(child: content),
+      );
     }
     return InteractiveSurface(
+      semanticLabel: label,
       shape: _shape(position),
       onTap: onTap,
       // A row opens or picks something; it is not announced as a button.
@@ -154,7 +169,7 @@ class AppListRow extends StatelessWidget implements AppListCardRow {
       // Full width: an outside ring would leave the screen at the sides
       // and fall under the next row.
       insetFocusRing: true,
-      child: content,
+      child: label == null ? content : ExcludeSemantics(child: content),
     );
   }
 

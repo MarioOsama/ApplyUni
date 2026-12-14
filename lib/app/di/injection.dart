@@ -3,9 +3,13 @@ import 'package:apply_uni_app/app/di/apply_dependencies.dart';
 import 'package:apply_uni_app/app/di/auth_dependencies.dart';
 import 'package:apply_uni_app/app/di/catalogue_dependencies.dart';
 import 'package:apply_uni_app/app/di/compare_dependencies.dart';
+import 'package:apply_uni_app/app/di/contact_dependencies.dart';
 import 'package:apply_uni_app/app/di/documents_dependencies.dart';
 import 'package:apply_uni_app/app/di/notifications_dependencies.dart';
+import 'package:apply_uni_app/app/di/profile_dependencies.dart';
 import 'package:apply_uni_app/app/di/saved_dependencies.dart';
+import 'package:apply_uni_app/app/di/settings_dependencies.dart';
+import 'package:apply_uni_app/core/config/app_contacts.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
@@ -80,6 +84,11 @@ Future<void> configureDependencies(
   registerCompareDependencies(sl);
   // Spec 008, last: it needs the network and auth, and no one reads it yet.
   registerNotificationsDependencies(sl, pushDataSource: pushDataSource);
+  // Spec 009, after Notifications: profile, settings and contact build on
+  // auth. Empty for now; the stories fill them in.
+  registerProfileDependencies(sl);
+  registerSettingsDependencies(sl);
+  registerContactDependencies(sl);
 }
 
 /// Registers the `core/` services in [sl].
@@ -93,6 +102,11 @@ void registerCoreDependencies(
   Env env,
   SharedPreferences prefs,
 ) {
+  // Public numbers and store ids that Settings (Rate, country list) and
+  // Contact us both read (spec 009), unless a test registered another set.
+  if (!sl.isRegistered<AppContacts>()) {
+    sl.registerLazySingleton<AppContacts>(() => AppContacts.standard);
+  }
   sl
     ..registerLazySingleton<Env>(() => env)
     ..registerLazySingleton<Redactor>(() => const Redactor())

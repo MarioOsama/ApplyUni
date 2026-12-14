@@ -7,7 +7,8 @@ import 'package:apply_uni_app/core/widgets/app_button.dart';
 import 'package:apply_uni_app/core/widgets/src/icon_bubble.dart';
 import 'package:flutter/material.dart';
 
-/// The two bubble tones of C:EmptyState.
+/// The bubble tones of C:EmptyState, and the success one of spec 009's
+/// CT.5.
 enum AppEmptyTone {
   /// A Blush bubble with a Raspberry Deep icon: an empty list or a
   /// placeholder, where nothing went wrong.
@@ -16,6 +17,10 @@ enum AppEmptyTone {
   /// A white bubble with a Line border and a navy icon: errors and
   /// offline, where the brand colour would read as a warning.
   neutral,
+
+  /// A Success Tint bubble with a Success icon: a done state, such as
+  /// "Message sent" (spec 009, CT.5).
+  success,
 }
 
 /// A centred message for a screen with nothing to show (C:EmptyState,
@@ -82,7 +87,6 @@ class AppEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = context.appText;
-    final isBlush = tone == AppEmptyTone.blush;
     final primaryLabel = this.primaryLabel;
     final secondaryLabel = this.secondaryLabel;
 
@@ -93,9 +97,17 @@ class AppEmptyState extends StatelessWidget {
           icon: icon,
           size: AppSizes.emptyBubble,
           iconSize: AppIconSizes.empty,
-          background: isBlush ? AppColors.blush : AppColors.white,
-          iconColor: isBlush ? AppColors.raspberryDeep : AppColors.navy,
-          borderColor: isBlush ? null : AppColors.line,
+          background: switch (tone) {
+            AppEmptyTone.blush => AppColors.blush,
+            AppEmptyTone.neutral => AppColors.white,
+            AppEmptyTone.success => AppColors.successTint,
+          },
+          iconColor: switch (tone) {
+            AppEmptyTone.blush => AppColors.raspberryDeep,
+            AppEmptyTone.neutral => AppColors.navy,
+            AppEmptyTone.success => AppColors.success,
+          },
+          borderColor: tone == AppEmptyTone.neutral ? AppColors.line : null,
         ),
         SizedBox(height: AppSpacing.s14),
         // Its own node, so the header role marks the title and not the

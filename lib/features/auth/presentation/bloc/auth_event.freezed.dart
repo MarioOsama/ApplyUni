@@ -51,7 +51,7 @@ extension AuthEventPatterns on AuthEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( AuthSignedIn value)?  signedIn,TResult Function( AuthAccountCreated value)?  accountCreated,TResult Function( AuthCreatedButSignInFailed value)?  createdButSignInFailed,TResult Function( AuthPasswordResetButSignInFailed value)?  passwordResetButSignInFailed,TResult Function( AuthWelcomeAcknowledged value)?  welcomeAcknowledged,TResult Function( AuthSignInNoticeShown value)?  signInNoticeShown,TResult Function( AuthGuestRequested value)?  guestRequested,TResult Function( AuthSignOutRequested value)?  signOutRequested,TResult Function( AuthSessionExpired value)?  sessionExpired,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( AuthSignedIn value)?  signedIn,TResult Function( AuthAccountCreated value)?  accountCreated,TResult Function( AuthCreatedButSignInFailed value)?  createdButSignInFailed,TResult Function( AuthPasswordResetButSignInFailed value)?  passwordResetButSignInFailed,TResult Function( AuthWelcomeAcknowledged value)?  welcomeAcknowledged,TResult Function( AuthSignInNoticeShown value)?  signInNoticeShown,TResult Function( AuthGuestRequested value)?  guestRequested,TResult Function( AuthSignOutRequested value)?  signOutRequested,TResult Function( AuthAccountDeleted value)?  accountDeleted,TResult Function( AuthSessionExpired value)?  sessionExpired,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case AuthSignedIn() when signedIn != null:
@@ -62,7 +62,8 @@ return passwordResetButSignInFailed(_that);case AuthWelcomeAcknowledged() when w
 return welcomeAcknowledged(_that);case AuthSignInNoticeShown() when signInNoticeShown != null:
 return signInNoticeShown(_that);case AuthGuestRequested() when guestRequested != null:
 return guestRequested(_that);case AuthSignOutRequested() when signOutRequested != null:
-return signOutRequested(_that);case AuthSessionExpired() when sessionExpired != null:
+return signOutRequested(_that);case AuthAccountDeleted() when accountDeleted != null:
+return accountDeleted(_that);case AuthSessionExpired() when sessionExpired != null:
 return sessionExpired(_that);case _:
   return orElse();
 
@@ -81,7 +82,7 @@ return sessionExpired(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( AuthSignedIn value)  signedIn,required TResult Function( AuthAccountCreated value)  accountCreated,required TResult Function( AuthCreatedButSignInFailed value)  createdButSignInFailed,required TResult Function( AuthPasswordResetButSignInFailed value)  passwordResetButSignInFailed,required TResult Function( AuthWelcomeAcknowledged value)  welcomeAcknowledged,required TResult Function( AuthSignInNoticeShown value)  signInNoticeShown,required TResult Function( AuthGuestRequested value)  guestRequested,required TResult Function( AuthSignOutRequested value)  signOutRequested,required TResult Function( AuthSessionExpired value)  sessionExpired,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( AuthSignedIn value)  signedIn,required TResult Function( AuthAccountCreated value)  accountCreated,required TResult Function( AuthCreatedButSignInFailed value)  createdButSignInFailed,required TResult Function( AuthPasswordResetButSignInFailed value)  passwordResetButSignInFailed,required TResult Function( AuthWelcomeAcknowledged value)  welcomeAcknowledged,required TResult Function( AuthSignInNoticeShown value)  signInNoticeShown,required TResult Function( AuthGuestRequested value)  guestRequested,required TResult Function( AuthSignOutRequested value)  signOutRequested,required TResult Function( AuthAccountDeleted value)  accountDeleted,required TResult Function( AuthSessionExpired value)  sessionExpired,}){
 final _that = this;
 switch (_that) {
 case AuthSignedIn():
@@ -92,7 +93,8 @@ return passwordResetButSignInFailed(_that);case AuthWelcomeAcknowledged():
 return welcomeAcknowledged(_that);case AuthSignInNoticeShown():
 return signInNoticeShown(_that);case AuthGuestRequested():
 return guestRequested(_that);case AuthSignOutRequested():
-return signOutRequested(_that);case AuthSessionExpired():
+return signOutRequested(_that);case AuthAccountDeleted():
+return accountDeleted(_that);case AuthSessionExpired():
 return sessionExpired(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
@@ -107,7 +109,7 @@ return sessionExpired(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( AuthSignedIn value)?  signedIn,TResult? Function( AuthAccountCreated value)?  accountCreated,TResult? Function( AuthCreatedButSignInFailed value)?  createdButSignInFailed,TResult? Function( AuthPasswordResetButSignInFailed value)?  passwordResetButSignInFailed,TResult? Function( AuthWelcomeAcknowledged value)?  welcomeAcknowledged,TResult? Function( AuthSignInNoticeShown value)?  signInNoticeShown,TResult? Function( AuthGuestRequested value)?  guestRequested,TResult? Function( AuthSignOutRequested value)?  signOutRequested,TResult? Function( AuthSessionExpired value)?  sessionExpired,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( AuthSignedIn value)?  signedIn,TResult? Function( AuthAccountCreated value)?  accountCreated,TResult? Function( AuthCreatedButSignInFailed value)?  createdButSignInFailed,TResult? Function( AuthPasswordResetButSignInFailed value)?  passwordResetButSignInFailed,TResult? Function( AuthWelcomeAcknowledged value)?  welcomeAcknowledged,TResult? Function( AuthSignInNoticeShown value)?  signInNoticeShown,TResult? Function( AuthGuestRequested value)?  guestRequested,TResult? Function( AuthSignOutRequested value)?  signOutRequested,TResult? Function( AuthAccountDeleted value)?  accountDeleted,TResult? Function( AuthSessionExpired value)?  sessionExpired,}){
 final _that = this;
 switch (_that) {
 case AuthSignedIn() when signedIn != null:
@@ -118,7 +120,8 @@ return passwordResetButSignInFailed(_that);case AuthWelcomeAcknowledged() when w
 return welcomeAcknowledged(_that);case AuthSignInNoticeShown() when signInNoticeShown != null:
 return signInNoticeShown(_that);case AuthGuestRequested() when guestRequested != null:
 return guestRequested(_that);case AuthSignOutRequested() when signOutRequested != null:
-return signOutRequested(_that);case AuthSessionExpired() when sessionExpired != null:
+return signOutRequested(_that);case AuthAccountDeleted() when accountDeleted != null:
+return accountDeleted(_that);case AuthSessionExpired() when sessionExpired != null:
 return sessionExpired(_that);case _:
   return null;
 
@@ -136,7 +139,7 @@ return sessionExpired(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( Session session)?  signedIn,TResult Function( Session session)?  accountCreated,TResult Function( String email)?  createdButSignInFailed,TResult Function( String email)?  passwordResetButSignInFailed,TResult Function()?  welcomeAcknowledged,TResult Function()?  signInNoticeShown,TResult Function()?  guestRequested,TResult Function()?  signOutRequested,TResult Function()?  sessionExpired,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( Session session)?  signedIn,TResult Function( Session session)?  accountCreated,TResult Function( String email)?  createdButSignInFailed,TResult Function( String email)?  passwordResetButSignInFailed,TResult Function()?  welcomeAcknowledged,TResult Function()?  signInNoticeShown,TResult Function()?  guestRequested,TResult Function()?  signOutRequested,TResult Function()?  accountDeleted,TResult Function()?  sessionExpired,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case AuthSignedIn() when signedIn != null:
 return signedIn(_that.session);case AuthAccountCreated() when accountCreated != null:
@@ -146,7 +149,8 @@ return passwordResetButSignInFailed(_that.email);case AuthWelcomeAcknowledged() 
 return welcomeAcknowledged();case AuthSignInNoticeShown() when signInNoticeShown != null:
 return signInNoticeShown();case AuthGuestRequested() when guestRequested != null:
 return guestRequested();case AuthSignOutRequested() when signOutRequested != null:
-return signOutRequested();case AuthSessionExpired() when sessionExpired != null:
+return signOutRequested();case AuthAccountDeleted() when accountDeleted != null:
+return accountDeleted();case AuthSessionExpired() when sessionExpired != null:
 return sessionExpired();case _:
   return orElse();
 
@@ -165,7 +169,7 @@ return sessionExpired();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( Session session)  signedIn,required TResult Function( Session session)  accountCreated,required TResult Function( String email)  createdButSignInFailed,required TResult Function( String email)  passwordResetButSignInFailed,required TResult Function()  welcomeAcknowledged,required TResult Function()  signInNoticeShown,required TResult Function()  guestRequested,required TResult Function()  signOutRequested,required TResult Function()  sessionExpired,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( Session session)  signedIn,required TResult Function( Session session)  accountCreated,required TResult Function( String email)  createdButSignInFailed,required TResult Function( String email)  passwordResetButSignInFailed,required TResult Function()  welcomeAcknowledged,required TResult Function()  signInNoticeShown,required TResult Function()  guestRequested,required TResult Function()  signOutRequested,required TResult Function()  accountDeleted,required TResult Function()  sessionExpired,}) {final _that = this;
 switch (_that) {
 case AuthSignedIn():
 return signedIn(_that.session);case AuthAccountCreated():
@@ -175,7 +179,8 @@ return passwordResetButSignInFailed(_that.email);case AuthWelcomeAcknowledged():
 return welcomeAcknowledged();case AuthSignInNoticeShown():
 return signInNoticeShown();case AuthGuestRequested():
 return guestRequested();case AuthSignOutRequested():
-return signOutRequested();case AuthSessionExpired():
+return signOutRequested();case AuthAccountDeleted():
+return accountDeleted();case AuthSessionExpired():
 return sessionExpired();}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -190,7 +195,7 @@ return sessionExpired();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( Session session)?  signedIn,TResult? Function( Session session)?  accountCreated,TResult? Function( String email)?  createdButSignInFailed,TResult? Function( String email)?  passwordResetButSignInFailed,TResult? Function()?  welcomeAcknowledged,TResult? Function()?  signInNoticeShown,TResult? Function()?  guestRequested,TResult? Function()?  signOutRequested,TResult? Function()?  sessionExpired,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( Session session)?  signedIn,TResult? Function( Session session)?  accountCreated,TResult? Function( String email)?  createdButSignInFailed,TResult? Function( String email)?  passwordResetButSignInFailed,TResult? Function()?  welcomeAcknowledged,TResult? Function()?  signInNoticeShown,TResult? Function()?  guestRequested,TResult? Function()?  signOutRequested,TResult? Function()?  accountDeleted,TResult? Function()?  sessionExpired,}) {final _that = this;
 switch (_that) {
 case AuthSignedIn() when signedIn != null:
 return signedIn(_that.session);case AuthAccountCreated() when accountCreated != null:
@@ -200,7 +205,8 @@ return passwordResetButSignInFailed(_that.email);case AuthWelcomeAcknowledged() 
 return welcomeAcknowledged();case AuthSignInNoticeShown() when signInNoticeShown != null:
 return signInNoticeShown();case AuthGuestRequested() when guestRequested != null:
 return guestRequested();case AuthSignOutRequested() when signOutRequested != null:
-return signOutRequested();case AuthSessionExpired() when sessionExpired != null:
+return signOutRequested();case AuthAccountDeleted() when accountDeleted != null:
+return accountDeleted();case AuthSessionExpired() when sessionExpired != null:
 return sessionExpired();case _:
   return null;
 
@@ -556,6 +562,34 @@ class AuthSignOutRequested extends AuthEvent {
 @override
 bool operator ==(Object other) {
   return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthSignOutRequested);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class AuthAccountDeleted extends AuthEvent {
+  const AuthAccountDeleted(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthAccountDeleted);
 }
 
 

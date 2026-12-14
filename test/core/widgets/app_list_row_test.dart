@@ -1296,6 +1296,45 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets(
+    'semanticLabel replaces the texts of the row for a screen reader, '
+    'tappable or plain (spec 009, ST.9)',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final onTap in <VoidCallback?>[() {}, null]) {
+        await pumpComponent(
+          tester,
+          (_) => AppListRow(
+            title: '+966 53 523 3261',
+            subtitle: 'second line',
+            semanticLabel: 'Saudi Arabia, +966 53 523 3261',
+            leading: AppRowLeading.none,
+            trailing: AppRowTrailing.external,
+            onTap: onTap,
+          ),
+        );
+        expect(
+          find.bySemanticsLabel('Saudi Arabia, +966 53 523 3261'),
+          findsOneWidget,
+        );
+        // The title and subtitle are no longer read separately.
+        expect(find.bySemanticsLabel(RegExp('second line')), findsNothing);
+        expect(find.bySemanticsLabel('+966 53 523 3261'), findsNothing);
+      }
+      handle.dispose();
+    },
+  );
+
+  test('copyWith keeps the semantic label', () {
+    const row = AppListRow(
+      title: 'T',
+      semanticLabel: 'Label',
+      leading: AppRowLeading.none,
+      trailing: AppRowTrailing.none,
+    );
+    expect(row.copyWith(divider: true).semanticLabel, 'Label');
+  });
+
   test('copyWith replaces only the divider', () {
     void onTap() {}
     const key = Key('row');

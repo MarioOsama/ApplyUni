@@ -42,8 +42,10 @@ not own.
   `flutter_local_notifications`; monitoring `sentry_flutter`, `logger`; connectivity
   `connectivity_plus`; dev/test `bloc_test`, `mocktail`, `very_good_analysis`.
 - UI/UX source: Claude Design, frames at **402 × 874 pt** (exports in `docs/design/`).
-- `firebase_auth` is deferred to V2 (social login). `postgrest`, `dartz` and `pdf` are removed and
-  MUST NOT be used.
+- `firebase_auth` and `google_sign_in` come with spec 009 (pre-approved by Maro, 2026-12-07; Apple
+  sign-in goes through `firebase_auth`, so `sign_in_with_apple` MUST NOT be added), and
+  `package_info_plus` is a direct dependency for the app version (spec 009). `postgrest`, `dartz` and
+  `pdf` are removed and MUST NOT be used.
 - Packages MUST be added to `pubspec.yaml` by the spec that first uses them, not up front.
 
 Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
@@ -64,7 +66,7 @@ Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
 - Folder structure MUST follow `CLAUDE.md` §4: `lib/main_dev.dart`, `lib/main_prod.dart` →
   `app/bootstrap.dart`; `lib/app/` (`app.dart`, `bootstrap.dart`, `di/injection.dart`,
   `router/` (routes, guards, route names, tab shell and its placeholder pages), `dev/`
-  (dev-flavor-only tools, imported only by `main_dev.dart` and never compiled into prod)); `lib/core/` (`config/`, `network/`, `error/`, `storage/`, `theme/`, `widgets/`,
+  (dev-flavor-only tools, imported only by `main_dev.dart` and never compiled into prod)); `lib/core/` (`auth/` (Google/Apple sign-in contract + Firebase implementation), `config/`, `network/`, `error/`, `storage/`, `theme/`, `widgets/`,
   `usecase/`, `l10n/`, `logging/`, `connectivity/`, `utils/`, `extensions/`);
   `lib/features/<feature>/{data/{datasources,models,repositories},
   domain/{entities,repositories,usecases},presentation/{bloc,pages,widgets}}`; `lib/l10n/`;
@@ -123,6 +125,10 @@ Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
 - There is **no refresh-token endpoint**. On `401`: clear the session and route to login with a
   "session expired" message. No silent retry loops.
 - `POST /api/Auth/login` accepts `deviceToken`: the FCM token MUST be sent when one is available.
+- Google/Apple sign-in sends a Firebase ID token to `Auth/social-login`, `Auth/social-link`,
+  `Auth/create` (`idToken`) or `Auth/remove-account`. A fresh token MUST be requested from the
+  provider right before each request (deletion: under 5 minutes). The token MUST NOT be stored,
+  and MUST NOT be logged except by the dev-only Dev tools action at debug level.
 - **Real fixtures only.** Swagger documents request bodies but not response bodies or error
   shapes. Therefore:
   - Every DTO MUST be written from a real captured response saved in
@@ -160,13 +166,19 @@ Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
   FCM tokens, file names and file contents.
 - Documents are read from the picker, uploaded, and not kept: any temp copy (compression,
   conversion) MUST be deleted after upload or cancel. No document caching in V1.
-- Logout MUST clear secure storage, in-memory session, and per-user caches.
+- Logout MUST clear secure storage, in-memory session, and per-user caches, except the record of
+  each account's known sign-in methods (a hashed user id → provider ids; no name, email or token;
+  spec 009), which sign-out keeps and account deletion removes.
 - No secrets in the repo. `env/*.json` with real values is gitignored; `env/example.json` is
   committed.
 - The app MUST request only the permissions a spec needs (V1: notifications, camera, photo
   library), at the moment of use, not on launch. Permission prompts and `Info.plist` strings MUST explain
   _why_.
 - Firebase config files (`google-services.json`, `GoogleService-Info.plist`) are per flavor.
+- Firebase Auth MUST be used only to obtain provider ID tokens: the app signs out of Firebase and
+  Google after each flow, at sign-out and at deletion, and withdraws Apple's authorization when an
+  Apple-linked account is deleted. Provider names and emails MUST NOT be stored. Each flavor uses
+  its own Firebase project.
 
 ### IX. UI from Claude Design Tokens
 
@@ -272,8 +284,9 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   V1), uploading the student's own documents (`Documents/upload` with a type, Passport or
   Attachment; list with `Documents/mine`; delete with the endpoint the backend is adding),
   notifications (in-app list + push via FCM), profile/settings, contact us, account deletion,
-  EN/AR localization.
-- **Out (V2+):** Google & Apple sign-in via Firebase, agent user type and its features
+  Google sign-in (Android and iPhone) and Apple sign-in (iPhone) through Firebase, linking them
+  to a password account, and seeing an account's sign-in methods (spec 009), EN/AR localization.
+- **Out (V2+):** Facebook sign-in, Apple sign-in on Android, agent user type and its features
   (referrals, points, withdrawals), dark mode, anything that uses back-office/admin endpoints.
 - **Endpoints never used by the V1 app:**
   - Back-office: `/api/User/*`, `Data/create`, `Data/get-all`, `Data/set-status`,
@@ -294,7 +307,7 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   | 006 | Multi-select apply, favourite programmes & compare         | `Application/apply`, `Application/mine` (read only: duplicate warning), `Wishlist` (list, add, remove), `Dropdowns/Countries`; reuses 005's `programs` (with `q`), `programs/{id}`, `Universities` |
   | 007 | My applications and my documents (upload, list, preview, delete) | `Application/mine`, `Application/{id}`, `Documents/upload`, `Documents/mine`, `DELETE Documents/{id}`, `Documents/file/{id}` (download); reuses 005's `Universities`, `programs/{id}` |
   | 008 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`), `Auth/logout` (body: the push address) |
-  | 009 | Profile, settings, contact us & account deletion           | `ContactUs/PostContactUs`, account-deletion endpoint (being built by backend)      |
+  | 009 | Profile, settings, contact us, account deletion & Google/Apple sign-in | `Auth/social-login`, `Auth/social-link`, `Auth/create` (+ `idToken`), `Auth/remove-account`, `ContactUs/PostContactUs`, `Application/{id}` (open a status notification) |
   | 010 | Release readiness (stores)                                 | —                                                                                  |
 
 - 003's guest-mode blocker is cleared: prod answers `GET Universities` without a session since at
@@ -318,7 +331,8 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   uploaded; 007's documents step (US10) handles it, and 006's apply check passed with it on
   Android on 2026-11-27. 007 also ships on top of 006, so 006's blocker applies to it.
 - Blocker for 009/010: Apple requires in-app account deletion for any app that allows sign-up.
-  The backend team is building the endpoint; 010 MUST NOT ship without it.
+  `Auth/remove-account` (password or a fresh Google/Apple token) is on dev and prod (Swagger,
+  2026-12-07); 009 captures it. 010 MUST NOT ship without it.
 
 ## Constitution Check
 
@@ -415,4 +429,4 @@ other violation requires amending `CLAUDE.md` first.*
 5. **Compliance review.** Every `plan.md` MUST pass the Constitution Check before Phase 0 and after
    Phase 1. Every PR MUST be reviewed against the Definition of Done (Principle XIV).
 
-**Version**: 1.16.5 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-12-03
+**Version**: 1.18.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-12-08

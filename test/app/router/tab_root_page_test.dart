@@ -11,9 +11,10 @@ import 'package:apply_uni_app/app/di/injection.dart';
 import 'package:apply_uni_app/app/di/saved_dependencies.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/app_tab.dart';
-import 'package:apply_uni_app/app/router/guest_profile_page.dart';
 import 'package:apply_uni_app/app/router/guest_tab_prompt.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
+import 'package:apply_uni_app/core/auth/social_auth_service.dart';
+import 'package:apply_uni_app/core/config/app_links.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/connectivity/get_connectivity_status_usecase.dart';
@@ -21,6 +22,7 @@ import 'package:apply_uni_app/core/logging/app_logger.dart';
 import 'package:apply_uni_app/core/network/api_client.dart';
 import 'package:apply_uni_app/core/network/api_endpoints.dart';
 import 'package:apply_uni_app/core/storage/user_data_cleaner.dart';
+import 'package:apply_uni_app/core/theme/app_icons.dart';
 import 'package:apply_uni_app/core/usecase/usecase.dart';
 import 'package:apply_uni_app/core/utils/applications_changed_notifier.dart';
 import 'package:apply_uni_app/core/utils/bidi.dart';
@@ -28,15 +30,25 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/applications/presentation/bloc/applications_cubit.dart';
 import 'package:apply_uni_app/features/applications/presentation/pages/applications_page.dart';
 import 'package:apply_uni_app/features/applications/presentation/widgets/application_card.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/sign_in_methods.dart';
+import 'package:apply_uni_app/features/auth/domain/entities/student.dart';
+import 'package:apply_uni_app/features/auth/domain/usecases/get_signed_in_student_usecase.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_page.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/bloc/explore_cubit.dart';
 import 'package:apply_uni_app/features/catalogue/presentation/pages/programme_details_page.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/documents_entry_row.dart';
+import 'package:apply_uni_app/features/notifications/domain/entities/notification_permission.dart';
+import 'package:apply_uni_app/features/profile/presentation/bloc/profile_cubit.dart';
+import 'package:apply_uni_app/features/profile/presentation/pages/connected_accounts_page.dart';
+import 'package:apply_uni_app/features/profile/presentation/pages/profile_page.dart';
+import 'package:apply_uni_app/features/profile/presentation/widgets/profile_card.dart';
 import 'package:apply_uni_app/features/saved/data/saved_store.dart';
 import 'package:apply_uni_app/features/saved/domain/entities/saved_state.dart';
 import 'package:apply_uni_app/features/saved/presentation/pages/saved_page.dart';
 import 'package:apply_uni_app/features/saved/presentation/widgets/saved_row.dart';
+import 'package:apply_uni_app/features/settings/presentation/pages/guest_settings_page.dart';
+import 'package:apply_uni_app/features/settings/presentation/widgets/guest_account_card.dart';
+import 'package:apply_uni_app/features/settings/presentation/widgets/reach_us_sheet.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -49,11 +61,16 @@ import '../../features/applications/applications_fixtures.dart';
 import '../../features/auth/auth_api_harness.dart';
 import '../../features/auth/auth_samples.dart';
 import '../../features/catalogue/catalogue_fixtures.dart';
+import '../../features/contact/contact_test_setup.dart';
 import '../../features/documents/documents_fixtures.dart';
+import '../../features/profile/connected_accounts_test_setup.dart';
 import '../../features/saved/saved_fixtures.dart';
 import '../../helpers/apply_flow_harness.dart';
 import '../../helpers/fake_explore.dart';
 import '../../helpers/fake_http_client_adapter.dart';
+import '../../helpers/fake_profile.dart';
+import '../../helpers/fake_reach_us.dart';
+import '../../helpers/fake_settings.dart';
 import '../../helpers/mocks.dart';
 
 final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
@@ -70,9 +87,12 @@ const MethodChannel _filePickerChannel = MethodChannel(
 TestDefaultBinaryMessenger get _messenger =>
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
+class _MockGetStudent extends Mock implements GetSignedInStudentUseCase {}
+
 void main() {
   late ApplyFlowHarness app;
   late AuthApiHarness api;
+  late FakeSettings settings;
 
   setUpAll(() => registerFallbackValue(const NoParams()));
 
@@ -131,6 +151,10 @@ void main() {
     // cache; the plugin has no host here, and a call to it would never end.
     _messenger.setMockMethodCallHandler(_filePickerChannel, (_) async => true);
     registerDocumentsDependencies(sl);
+    registerFakeProfile();
+    registerFakeContact();
+    // The Profile tab's settings rows: notification status, version, links.
+    settings = registerFakeSettings(sl);
     // Sign-out clears the saved store too, as the real repository does.
     when(
       app.authRepository.signOut,
@@ -380,7 +404,7 @@ void main() {
       );
       await openTab(tester, AppTab.profile);
 
-      expect(find.byType(ProfileSignOutPage), findsOneWidget);
+      expect(find.byType(ProfilePage), findsOneWidget);
       expect(find.byType(DocumentsEntryRow), findsOneWidget);
       expect(find.text(_en.documentsSummaryNoAttachment), findsOneWidget);
       expect(documentsCalls(), ['GET /api/Documents/mine']);
@@ -408,15 +432,351 @@ void main() {
     });
   });
 
+  group('Profile, the hub (spec 009 US5)', () {
+    flowTest('a password account: the card, every section in order, '
+        'Change password and the session actions', (tester) async {
+      api.adapter.onPath(
+        ApiEndpoints.documentsMine,
+        documentsResponse('mine_passport_only_200'),
+      );
+      await openTab(tester, AppTab.profile);
+
+      expect(find.byType(ProfilePage), findsOneWidget);
+      expect(find.byType(ProfileCard), findsOneWidget);
+      final labels = [
+        _en.settingsSectionAccount,
+        _en.settingsSectionPreferences,
+        _en.settingsSectionReachUs,
+        _en.settingsSectionLegal,
+        _en.settingsSectionAbout,
+      ];
+      final tops = <double>[];
+      for (final label in labels) {
+        final heading = find.text(label);
+        await tester.ensureVisible(heading);
+        await tester.pumpAndSettle();
+        expect(heading, findsOneWidget);
+        tops.add(tester.getTopLeft(heading).dy);
+      }
+      expect(find.text(isolate(_en.profileChangePassword)), findsOneWidget);
+      expect(find.text(isolate(_en.profileSignOut)), findsOneWidget);
+      expect(find.text(isolate(_en.deleteAccountTitle)), findsOneWidget);
+      // My documents is a row of the Account card, not a card of its own.
+      expect(find.byType(DocumentsEntryRow), findsOneWidget);
+      expect(find.byType(AppListCard), findsNWidgets(7));
+    });
+
+    flowTest('a provider-only account never sees Change password '
+        '(FR-036)', (tester) async {
+      await sl.unregister<ProfileCubit>();
+      registerFakeProfile(
+        student: const Student(
+          firstName: 'Layla',
+          lastName: 'Al-Sayed',
+          email: 'layla@example.com',
+          userId: 'u9',
+          hasPassword: false,
+        ),
+        methods: const SignInMethods(password: false, google: true),
+      );
+      await openTab(
+        tester,
+        AppTab.profile,
+        initial: const AuthState.authenticated(
+          student: Student(
+            firstName: 'Layla',
+            lastName: 'Al-Sayed',
+            email: 'layla@example.com',
+            userId: 'u9',
+            hasPassword: false,
+          ),
+        ),
+      );
+
+      expect(find.byType(ProfilePage), findsOneWidget);
+      expect(find.text(isolate(_en.profileChangePassword)), findsNothing);
+      expect(find.text(isolate(_en.connectedTitle)), findsOneWidget);
+      expect(find.text('Google'), findsWidgets);
+    });
+
+    flowTest('the card opens Profile details, and Delete account and '
+        'Connected accounts open their routes', (tester) async {
+      await openTab(tester, AppTab.profile);
+
+      await tester.tap(find.byType(ProfileCard));
+      await tester.pumpAndSettle();
+      expect(app.location, AppRoutes.profileDetailsPath);
+      app.router.pop();
+      await tester.pumpAndSettle();
+
+      registerFakeConnectedAccounts(sl);
+      await tester.tap(find.text(isolate(_en.connectedTitle)));
+      await tester.pumpAndSettle();
+      expect(app.location, AppRoutes.connectedAccountsPath);
+      expect(find.byType(ConnectedAccountsPage), findsOneWidget);
+      app.router.pop();
+      await tester.pumpAndSettle();
+
+      final delete = find.text(isolate(_en.deleteAccountTitle));
+      await tester.ensureVisible(delete);
+      await tester.pumpAndSettle();
+      await tester.tap(delete);
+      await tester.pumpAndSettle();
+      expect(app.location, AppRoutes.deleteAccountPath);
+    });
+
+    flowTest('a Connect on Connected accounts shows in the Profile chips when '
+        'the page returns (US9)', (tester) async {
+      var methods = const SignInMethods();
+      registerFallbackValue(const NoParams());
+      final getStudent = _MockGetStudent();
+      when(
+        () => getStudent(any()),
+      ).thenAnswer((_) async => const Right(sampleStudent));
+      final getMethods = MockGetSignInMethodsUseCase();
+      when(() => getMethods(any())).thenAnswer((_) async => Right(methods));
+      final watch = MockWatchConnectivityUseCase();
+      when(() => watch(any())).thenAnswer((_) => const Stream.empty());
+      await sl.unregister<ProfileCubit>();
+      sl.registerFactory<ProfileCubit>(
+        () => ProfileCubit(
+          getStudent: getStudent,
+          getMethods: getMethods,
+          watchConnectivity: watch,
+        ),
+      );
+      final connected = registerFakeConnectedAccounts(
+        sl,
+        available: const [SocialProvider.google],
+      );
+      await openTab(tester, AppTab.profile);
+      expect(find.byType(AppProviderPill), findsNothing);
+
+      await tester.tap(find.text(isolate(_en.connectedTitle)));
+      await tester.pumpAndSettle();
+      // The row's spinner turns while the sheet is open: no pumpAndSettle.
+      Future<void> frames() async {
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      await tester.tap(
+        find.byWidgetPredicate((w) => w is AppProviderButton && w.compact),
+      );
+      await frames();
+      await tester.enterText(find.byType(EditableText), 'pw');
+      methods = const SignInMethods(google: true);
+      connected.answerMethods(methods);
+      await tester.tap(find.widgetWithText(AppButton, _en.connectedConnect));
+      await frames();
+      expect(find.text(_en.connectedStatus), findsNWidgets(2));
+
+      app.router.pop();
+      await tester.pumpAndSettle();
+
+      expect(app.location, AppRoutes.profilePath);
+      expect(find.byType(AppProviderPill), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    /// Scrolls to [label]'s row, as a student would.
+    Future<void> reveal(WidgetTester tester, String label) async {
+      final row = find.text(isolate(label));
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+    }
+
+    /// The app goes to the background and comes back.
+    Future<void> leaveAndReturn(WidgetTester tester) async {
+      [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ].forEach(tester.binding.handleAppLifecycleStateChanged);
+      await tester.pumpAndSettle();
+    }
+
+    flowTest('Notifications shows On, and a tap opens the phone settings '
+        '(US10, FR-046)', (tester) async {
+      await openTab(tester, AppTab.profile);
+      await reveal(tester, _en.notificationsLabel);
+
+      expect(find.text(_en.settingsNotificationsOn), findsOneWidget);
+      expect(find.text(_en.settingsNotificationsOffHint), findsNothing);
+
+      await tester.tap(find.text(isolate(_en.notificationsLabel)));
+      await tester.pumpAndSettle();
+
+      verify(() => settings.openSettings(any())).called(1);
+    });
+
+    flowTest('Notifications shows Off with its hint when the phone refuses, '
+        'and On after the student allows it and comes back (US10, R13)', (
+      tester,
+    ) async {
+      when(() => settings.permission(any())).thenAnswer(
+        (_) async => const Right(NotificationPermission.deniedSettingsOnly),
+      );
+      await openTab(tester, AppTab.profile);
+      await reveal(tester, _en.notificationsLabel);
+      expect(find.text(_en.settingsNotificationsOff), findsOneWidget);
+      expect(find.text(_en.settingsNotificationsOffHint), findsOneWidget);
+
+      when(
+        () => settings.permission(any()),
+      ).thenAnswer((_) async => const Right(NotificationPermission.granted));
+      await leaveAndReturn(tester);
+
+      expect(find.text(_en.settingsNotificationsOn), findsOneWidget);
+      expect(find.text(_en.settingsNotificationsOffHint), findsNothing);
+    });
+
+    flowTest('Privacy policy and Terms open in the in-app browser; a page '
+        'that cannot open shows the toast (US10, FR-047)', (tester) async {
+      await openTab(tester, AppTab.profile);
+      await reveal(tester, _en.settingsPrivacyPolicy);
+
+      await tester.tap(find.text(isolate(_en.settingsPrivacyPolicy)));
+      await tester.pumpAndSettle();
+      expect(
+        settings.platform.launches.single.$1,
+        AppLinks.privacyPolicy.toString(),
+      );
+
+      settings.platform.result = false;
+      await tester.tap(find.text(isolate(_en.settingsTermsOfUse)));
+      await tester.pumpAndSettle();
+      expect(settings.platform.launches.last.$1, AppLinks.terms.toString());
+      expect(find.text(_en.linkOpenFailed), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    flowTest('About shows the version and no Rate while there is no store '
+        'id (US10, FR-049)', (tester) async {
+      await openTab(tester, AppTab.profile);
+      await reveal(tester, _en.settingsVersion);
+
+      expect(find.text(ltr('1.0.0 (12)')), findsOneWidget);
+      expect(find.text(isolate(_en.settingsRateApp)), findsNothing);
+      verify(() => settings.version(any())).called(1);
+    });
+
+    flowTest('Reach us: WhatsApp and Call open their sheets, Email the mail '
+        'app, and a refusal shows CT.8 (US8)', (tester) async {
+      final platform = registerFakeReachUs(sl);
+      await openTab(tester, AppTab.profile);
+
+      final whatsApp = find.text(isolate(_en.reachUsWhatsApp));
+      await tester.ensureVisible(whatsApp);
+      await tester.pumpAndSettle();
+      await tester.tap(whatsApp);
+      await tester.pumpAndSettle();
+      expect(find.byType(ReachUsSheet), findsOneWidget);
+      await tester.tap(find.byIcon(AppIcons.x));
+      await tester.pumpAndSettle();
+      expect(platform.launches, isEmpty);
+
+      final call = find.text(isolate(_en.reachUsCallUs));
+      await tester.tap(call);
+      await tester.pumpAndSettle();
+      expect(find.text(_en.reachUsMainOffice), findsOneWidget);
+      await tester.tap(find.byIcon(AppIcons.x));
+      await tester.pumpAndSettle();
+
+      platform.result = false;
+      final email = find.text(isolate(_en.reachUsEmailUs));
+      await tester.tap(email);
+      await tester.pumpAndSettle();
+      expect(platform.launches.single.$1, 'mailto:contact@applyuni.com');
+      expect(
+        find.text(_en.reachUsCouldNotOpenMail),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+  });
+
   group('Profile, as a guest', () {
-    flowTest('G.7 has no My documents row, and nothing asks for the '
+    flowTest('ST.2 has no My documents row, and nothing asks for the '
         'documents', (tester) async {
       await openTab(tester, AppTab.profile, initial: const AuthState.guest());
 
-      expect(find.byType(GuestProfilePage), findsOneWidget);
+      expect(find.byType(GuestSettingsPage), findsOneWidget);
       expect(find.byType(DocumentsEntryRow), findsNothing);
-      expect(find.byType(ProfileSignOutPage), findsNothing);
+      expect(find.byType(ProfilePage), findsNothing);
       expect(documentsCalls(), isEmpty);
+    });
+
+    flowTest('ST.2 has the sign-in card, Language, Reach us, Legal and About, '
+        'and none of the signed-in rows (FR-058)', (tester) async {
+      await openTab(tester, AppTab.profile, initial: const AuthState.guest());
+
+      expect(find.byType(GuestAccountCard), findsOneWidget);
+      expect(find.byType(ProfileCard), findsNothing);
+      expect(find.text(isolate(_en.languageRowLabel)), findsOneWidget);
+      expect(find.text(isolate(_en.contactTitle)), findsOneWidget);
+      for (final hidden in [
+        _en.connectedTitle,
+        _en.notificationsLabel,
+        _en.profileSignOut,
+        _en.deleteAccountTitle,
+      ]) {
+        final row = find.text(isolate(hidden));
+        expect(row, findsNothing, reason: hidden);
+      }
+      await tester.tap(find.text(isolate(_en.contactTitle)));
+      await tester.pumpAndSettle();
+      expect(app.location, AppRoutes.contactPath);
+    });
+
+    flowTest('ST.2: Privacy policy opens in the in-app browser, About shows '
+        'the version and no Rate, and the permission is never read (US10, '
+        'US11)', (tester) async {
+      await openTab(tester, AppTab.profile, initial: const AuthState.guest());
+      final privacy = find.text(isolate(_en.settingsPrivacyPolicy));
+      await tester.ensureVisible(privacy);
+      await tester.pumpAndSettle();
+
+      await tester.tap(privacy);
+      await tester.pumpAndSettle();
+
+      expect(
+        settings.platform.launches.single.$1,
+        AppLinks.privacyPolicy.toString(),
+      );
+      expect(find.text(ltr('1.0.0 (12)')), findsOneWidget);
+      expect(find.text(isolate(_en.settingsRateApp)), findsNothing);
+      verifyNever(() => settings.permission(any()));
+    });
+
+    flowTest('ST.2: WhatsApp opens its sheet and the pick opens the chat '
+        '(US8)', (tester) async {
+      final platform = registerFakeReachUs(sl);
+      await openTab(tester, AppTab.profile, initial: const AuthState.guest());
+
+      final whatsApp = find.text(isolate(_en.reachUsWhatsApp));
+      await tester.ensureVisible(whatsApp);
+      await tester.pumpAndSettle();
+      await tester.tap(whatsApp);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(ReachUsSheet),
+              matching: find.byType(AppListRow),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+
+      expect(platform.launches.single.$1, 'https://wa.me/966535233261');
+      expect(app.location, AppTab.profile.path);
     });
   });
 

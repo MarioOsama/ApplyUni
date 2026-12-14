@@ -11,9 +11,12 @@ import 'package:apply_uni_app/app/router/catalogue_routes.dart';
 import 'package:apply_uni_app/app/router/dev_routes.dart';
 import 'package:apply_uni_app/app/router/documents_routes.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
+import 'package:apply_uni_app/app/router/profile_routes.dart';
+import 'package:apply_uni_app/app/router/recovery_email_handoff.dart';
 import 'package:apply_uni_app/app/router/route_guard.dart';
 import 'package:apply_uni_app/app/router/saved_pick_bottom.dart';
 import 'package:apply_uni_app/app/router/shell_page.dart';
+import 'package:apply_uni_app/app/router/social_flow_routes.dart';
 import 'package:apply_uni_app/app/router/tab_root_page.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
@@ -75,6 +78,9 @@ abstract final class AppRouter {
       dev == null || flavor == Flavor.dev,
       'Dev routes are only for the dev flavor (FR-049).',
     );
+    // One per router: Sign in and the link screens fill it, the reset flow
+    // empties it (spec 004 contracts/recovery-routing.md §2).
+    final recoveryEmail = RecoveryEmailHandoff();
     return GoRouter(
       navigatorKey: rootNavigatorKey,
       // A route pushed by the platform (a deep link, `flutter run --route`)
@@ -191,7 +197,14 @@ abstract final class AppRouter {
         ),
         // The auth screens: top level, on the root navigator, outside the
         // shell (contracts/auth-routing.md).
-        ...AuthRoutes.routes(dev, onboarding: onboarding),
+        ...AuthRoutes.routes(
+          dev,
+          onboarding: onboarding,
+          recoveryEmail: recoveryEmail,
+        ),
+        // Google and Apple sign-in's in-flow screens (spec 009): public, and
+        // never a return path. They hand an email to the same password reset.
+        ...SocialFlowRoutes.rootRoutes(recoveryEmail: recoveryEmail),
         // The account screens (spec 004): top level too, so they cover the
         // tab bar; account-only by default.
         ...AccountRoutes.routes(),
@@ -203,6 +216,10 @@ abstract final class AppRouter {
         // My documents (spec 007): top level, on the root navigator,
         // account-only by default.
         ...DocumentsRoutes.rootRoutes(),
+        // Profile details, Connected accounts, Delete account and Contact us
+        // (spec 009): top level; `/contact` is guest-allowed, the rest
+        // account-only.
+        ...ProfileRoutes.rootRoutes(),
         // Top level, on the root navigator, so they cover the tab bar.
         ...?dev?.routes,
       ],

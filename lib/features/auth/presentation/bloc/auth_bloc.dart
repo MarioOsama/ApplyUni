@@ -50,6 +50,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthSignInNoticeShown>(_onSignInNoticeShown);
     on<AuthGuestRequested>(_onGuestRequested, transformer: sequential());
     on<AuthSignOutRequested>(_onSignOutRequested, transformer: sequential());
+    on<AuthAccountDeleted>(_onAccountDeleted, transformer: sequential());
     on<AuthSessionExpired>(_onSessionExpired, transformer: sequential());
     _expiry = watchSessionExpiry(
       const NoParams(),
@@ -141,7 +142,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 
   // Each notice shows once (spec edge cases): the reason, and the prefill
-  // that goes with it, are dropped once a Sign in has them.
+  // that goes with it, are dropped once a Sign in (or, for a deleted
+  // account, Welcome) has them.
   void _onSignInNoticeShown(
     AuthSignInNoticeShown event,
     Emitter<AuthState> emit,
@@ -149,7 +151,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     if (state case Unauthenticated(
       reason: UnauthReason.expired ||
           UnauthReason.accountCreated ||
-          UnauthReason.passwordReset,
+          UnauthReason.passwordReset ||
+          UnauthReason.accountDeleted,
     )) {
       emit(const AuthState.unauthenticated());
     }
@@ -177,6 +180,18 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit,
     () => _signOut(const NoParams()),
     const AuthState.unauthenticated(reason: UnauthReason.signedOut),
+  );
+
+  // The repository already cleared the device and left the provider, and the
+  // account is gone, so there is nothing to clear and no logout to send
+  // (spec 009 R10).
+  Future<void> _onAccountDeleted(
+    AuthAccountDeleted event,
+    Emitter<AuthState> emit,
+  ) => _endSession(
+    emit,
+    () async => null,
+    const AuthState.unauthenticated(reason: UnauthReason.accountDeleted),
   );
 
   // The session is cleared before the state changes, so nothing is sent on

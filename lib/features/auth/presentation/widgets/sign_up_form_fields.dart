@@ -57,6 +57,7 @@ class SignUpFormFields extends StatelessWidget {
     required this.onCountryCode,
     required this.onSignIn,
     required this.onSubmit,
+    this.enabled = true,
     super.key,
   });
 
@@ -74,6 +75,10 @@ class SignUpFormFields extends StatelessWidget {
 
   /// Sends the form.
   final VoidCallback onSubmit;
+
+  /// Whether the fields take input; false while a provider sign-in runs
+  /// (A.16).
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -100,6 +105,7 @@ class SignUpFormFields extends StatelessWidget {
                 label: l10n.signUpFirstNameLabel,
                 controller: controls.text[SignUpField.firstName],
                 focusNode: focus[SignUpField.firstName],
+                enabled: enabled,
                 keyboardType: TextInputType.name,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.givenName],
@@ -115,6 +121,7 @@ class SignUpFormFields extends StatelessWidget {
                 label: l10n.signUpLastNameLabel,
                 controller: controls.text[SignUpField.lastName],
                 focusNode: focus[SignUpField.lastName],
+                enabled: enabled,
                 keyboardType: TextInputType.name,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.familyName],
@@ -135,6 +142,7 @@ class SignUpFormFields extends StatelessWidget {
               hint: l10n.authEmailHint,
               controller: controls.text[SignUpField.email],
               focusNode: focus[SignUpField.email],
+              enabled: enabled,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.email],
@@ -159,6 +167,7 @@ class SignUpFormFields extends StatelessWidget {
           onCountryCodeTap: onCountryCode,
           controller: controls.text[SignUpField.phone],
           focusNode: focus[SignUpField.phone],
+          enabled: enabled,
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.telephoneNumberNational],
           errorText:
@@ -175,6 +184,7 @@ class SignUpFormFields extends StatelessWidget {
               label: l10n.authPasswordLabel,
               controller: controls.text[SignUpField.password],
               focusNode: passwordFocus,
+              enabled: enabled,
               textInputAction: TextInputAction.done,
               autofillHints: const [AutofillHints.newPassword],
               errorText:

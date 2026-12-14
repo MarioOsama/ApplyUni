@@ -47,11 +47,15 @@ void main() {
       authState: () => session,
       onboarding: OnboardingStatus(seen: true, save: () async {}),
       isDevFlavor: false,
-      matcher: (path) => const {
-        AppRoutes.explorePath,
-        AppRoutes.notificationsPath,
-        AppRoutes.savedPath,
-      }.contains(Uri.parse(path).path),
+      matcher: (path) =>
+          const {
+            AppRoutes.explorePath,
+            AppRoutes.notificationsPath,
+            AppRoutes.savedPath,
+            // Spec 009 R16: an application's details (a valid return location).
+            // The stand-in route below has no `:id` pattern in the matcher.
+          }.contains(Uri.parse(path).path) ||
+          Uri.parse(path).path.startsWith('/applications/'),
     ).redirect(context, state),
     routes: [
       GoRoute(path: '/', builder: (_, _) => const SizedBox.shrink()),
@@ -68,6 +72,12 @@ void main() {
         parentNavigatorKey: rootKey,
         builder: (_, state) =>
             Scaffold(body: Text('List ${state.uri.queryParameters}')),
+      ),
+      GoRoute(
+        path: AppRoutes.applicationDetailsPattern,
+        parentNavigatorKey: rootKey,
+        builder: (_, state) =>
+            Scaffold(body: Text('Application ${state.pathParameters['id']}')),
       ),
       GoRoute(
         path: AppRoutes.signInPath,
@@ -441,6 +451,26 @@ void main() {
     expect(router.canPop(), isFalse);
   });
 
+  testWidgets('a new account still on Account created: a status push '
+      'returns to its application, with one Account created', (tester) async {
+    session = const AuthState.authenticated(
+      student: sampleStudent,
+      isNewAccount: true,
+    );
+    await pumpApp(tester, location: AppRoutes.accountCreatedPath);
+
+    taps.add(
+      const PushTapIntent(notificationId: 7, contentType: 3, value: '25'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Account created {from: /applications/25}'),
+      findsOneWidget,
+    );
+    expect(router.canPop(), isFalse);
+  });
+
   testWidgets('after dispose a tap does nothing', (tester) async {
     await pumpApp(tester);
     unawaited(tapRouter.dispose());
@@ -450,5 +480,215 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Explore'), findsOneWidget);
+  });
+
+  // PROVISIONAL (spec 009 R16): the push is built from the backend guide's
+  // description (`contentType` 3, the application's id as `value`).
+  group('an application-status push (spec 009 FR-059, PROVISIONAL)', () {
+    const status = PushTapIntent(
+      notificationId: 7,
+      contentType: 3,
+      value: '25',
+    );
+
+    testWidgets('signed in, app running: the details open over the list, '
+        'and back leads to the list, then to where the student was', (
+      tester,
+    ) async {
+      await pumpApp(tester, location: AppRoutes.savedPath);
+
+      taps.add(status);
+      await tester.pumpAndSettle();
+      expect(find.text('Application 25'), findsOneWidget);
+
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('List {highlight: 7}'), findsOneWidget);
+
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Saved'), findsOneWidget);
+    });
+
+    testWidgets("the banner's tap goes the same way", (tester) async {
+      await pumpApp(tester);
+
+      tapRouter.handle(status);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Application 25'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('List {highlight: 7}'), findsOneWidget);
+    });
+
+    testWidgets('the list is already open: it is not stacked again, the '
+        'highlight flow runs and the details open over it', (tester) async {
+      await pumpApp(tester);
+      await tap(tester, 3);
+
+      taps.add(status);
+      await tester.pumpAndSettle();
+
+      expect(requests, [7]);
+      expect(find.text('Application 25'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('List {highlight: 3}'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Explore'), findsOneWidget);
+    });
+
+    testWidgets('the same application already open is not stacked again', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      taps.add(status);
+      await tester.pumpAndSettle();
+
+      taps.add(status);
+      await tester.pumpAndSettle();
+
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('List {highlight: 7}'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Explore'), findsOneWidget);
+    });
+
+    testWidgets('launched by the tap (app was closed): Explore, the list, '
+        'then the details', (tester) async {
+      when(push.launchTap).thenAnswer((_) async => status);
+
+      await pumpApp(tester, location: '/');
+
+      expect(find.text('Application 25'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('List {highlight: 7}'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Explore'), findsOneWidget);
+    });
+
+    testWidgets('a tap held before the first frame opens the details too', (
+      tester,
+    ) async {
+      tapRouter = PushTapRouter(
+        router: router,
+        authState: () => session,
+        push: push,
+        highlights: channel,
+        rootNavigator: rootKey,
+      )..start();
+      router.go(AppRoutes.explorePath);
+      taps.add(status);
+
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Application 25'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('List {highlight: 7}'), findsOneWidget);
+    });
+
+    testWidgets('signed out: Sign in with the details as the return '
+        'location, and the student lands on them after signing in', (
+      tester,
+    ) async {
+      session = const AuthState.unauthenticated();
+      await pumpApp(tester, location: AppRoutes.signInPath);
+
+      await tap(tester, 7); // plain tap: the list is the return location
+      expect(
+        find.text('Sign in {from: /notifications?highlight=7}'),
+        findsOneWidget,
+      );
+
+      taps.add(status);
+      await tester.pumpAndSettle();
+      expect(find.text('Sign in {from: /applications/25}'), findsOneWidget);
+
+      session = _signedIn;
+      refresh.ping();
+      await tester.pumpAndSettle();
+      expect(find.text('Application 25'), findsOneWidget);
+    });
+
+    testWidgets('an expired session says so on Sign in, and keeps the '
+        'return location', (tester) async {
+      session = const AuthState.unauthenticated(reason: UnauthReason.expired);
+      await pumpApp(tester, location: AppRoutes.signInPath);
+
+      taps.add(status);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Sign in {reason: expired, from: /applications/25}'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('launched signed out: Sign in with the details as the '
+        'return location', (tester) async {
+      session = const AuthState.unauthenticated();
+      when(push.launchTap).thenAnswer((_) async => status);
+
+      await pumpApp(tester, location: '/');
+
+      expect(find.text('Sign in {from: /applications/25}'), findsOneWidget);
+    });
+
+    testWidgets('a guest gets the list page and no application', (
+      tester,
+    ) async {
+      session = const AuthState.guest();
+      await pumpApp(tester);
+
+      taps.add(status);
+      await tester.pumpAndSettle();
+
+      expect(find.text('List {}'), findsOneWidget);
+      expect(find.textContaining('Application'), findsNothing);
+    });
+
+    testWidgets('another kind, a GUID or a bad value opens the list only', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+
+      for (final intent in const [
+        PushTapIntent(notificationId: 7, contentType: 6, value: '25'),
+        PushTapIntent(notificationId: 7, contentType: 3, value: 'f47ac10b'),
+        PushTapIntent(notificationId: 7, contentType: 3, value: '0'),
+        PushTapIntent(notificationId: 7, contentType: 3),
+      ]) {
+        taps.add(intent);
+        await tester.pumpAndSettle();
+        expect(find.text('List {highlight: 7}'), findsOneWidget);
+        expect(find.textContaining('Application'), findsNothing);
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(find.text('Explore'), findsOneWidget);
+      }
+    });
+
+    testWidgets('a status push with no notification id still opens the '
+        'application over a plain list', (tester) async {
+      await pumpApp(tester);
+
+      tapRouter.handle(
+        const PushTapIntent(contentType: 3, value: '25'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Application 25'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('List {}'), findsOneWidget);
+    });
   });
 }

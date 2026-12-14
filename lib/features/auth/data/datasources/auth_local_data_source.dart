@@ -23,7 +23,8 @@ class AuthLocalDataSource {
   /// on its own; the student gets it back from there when read.
   ///
   /// `phoneNumber` joined the details in spec 006; details stored before
-  /// then have no such key and read back with no phone.
+  /// then have no such key and read back with no phone. `hasPassword` joined
+  /// them in spec 009; details stored before then read back as `true`.
   Future<void> saveSession(Session session) async {
     await _secure.writeToken(session.token);
     await _secure.writeUserId(session.userId);
@@ -33,6 +34,7 @@ class AuthLocalDataSource {
         'lastName': session.student.lastName,
         'email': session.student.email,
         'phoneNumber': session.student.phoneNumber,
+        'hasPassword': session.student.hasPassword,
         'expiresAt': session.expiresAt?.toUtc().toIso8601String(),
       }),
     );
@@ -63,12 +65,21 @@ class AuthLocalDataSource {
           email: student.email,
           phoneNumber: student.phoneNumber,
           userId: userId,
+          hasPassword: student.hasPassword,
         ),
       );
     } on Object {
       return null;
     }
   }
+
+  /// The known sign-in methods record as stored (JSON), or `null`.
+  Future<String?> readKnownSignInMethods() => _secure.readKnownSignInMethods();
+
+  /// Stores the known sign-in methods record. Throws `CacheException` when
+  /// the platform store rejects it.
+  Future<void> writeKnownSignInMethods(String json) =>
+      _secure.writeKnownSignInMethods(json);
 
   /// Removes the session and keeps the expired-student marker.
   Future<void> clearSession() => _secure.clear();
@@ -168,11 +179,16 @@ class _SessionDetails {
     }) {
       // Optional: missing in details stored before spec 006.
       final phone = decoded['phoneNumber'];
+      // Optional: missing in details stored before spec 009 (research R3).
+      final hasPassword = decoded['hasPassword'];
       final student = Student(
         firstName: firstName,
         lastName: lastName,
         email: email,
         phoneNumber: phone is String && phone.isNotEmpty ? phone : null,
+        // Only an explicit false counts; anything else reads as a password
+        // account.
+        hasPassword: hasPassword != false,
       );
       if (expiresAt == null) return _SessionDetails(student, null);
       final parsed = DateTime.tryParse(expiresAt);

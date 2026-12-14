@@ -11,7 +11,6 @@ import 'package:apply_uni_app/app/router/app_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/auth_guard.dart';
 import 'package:apply_uni_app/app/router/auth_refresh.dart';
-import 'package:apply_uni_app/app/router/guest_profile_page.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/app/router/route_access.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
@@ -27,7 +26,6 @@ import 'package:apply_uni_app/core/utils/bidi.dart';
 import 'package:apply_uni_app/core/utils/screen_privacy.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_content.dart';
 import 'package:apply_uni_app/features/documents/domain/entities/document_type.dart';
@@ -54,6 +52,8 @@ import 'package:apply_uni_app/features/documents/presentation/bloc/upload_flow_c
 import 'package:apply_uni_app/features/documents/presentation/pages/document_preview_page.dart';
 import 'package:apply_uni_app/features/documents/presentation/pages/documents_page.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/documents_entry_row.dart';
+import 'package:apply_uni_app/features/profile/presentation/pages/profile_page.dart';
+import 'package:apply_uni_app/features/settings/presentation/pages/guest_settings_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart' show SnackBar;
@@ -68,6 +68,7 @@ import '../../features/auth/auth_bloc_setup.dart';
 import '../../features/auth/auth_samples.dart';
 import '../../features/auth/sign_in_test_setup.dart';
 import '../../helpers/fake_explore.dart';
+import '../../helpers/fake_profile.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/no_applications.dart';
 import '../../helpers/pump_app.dart';
@@ -212,6 +213,7 @@ void main() {
   });
 
   setUp(() {
+    registerFakeProfile();
     final connectivityCubit = MockConnectivityCubit();
     whenListen(
       connectivityCubit,
@@ -385,7 +387,7 @@ void main() {
       'the tab bar', (tester) async {
     await pumpRouter(tester);
     await go(tester, AppRoutes.profilePath);
-    expect(find.byType(ProfileSignOutPage), findsOneWidget);
+    expect(find.byType(ProfilePage), findsOneWidget);
     expect(find.byType(DocumentsEntryRow), findsOneWidget);
 
     await tester.tap(row());
@@ -398,7 +400,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(top(), AppRoutes.profilePath);
     expect(find.byType(DocumentsPage), findsNothing);
-    expect(find.byType(ProfileSignOutPage), findsOneWidget);
+    expect(find.byType(ProfilePage), findsOneWidget);
     expect(find.byType(AppTabBar), findsOneWidget);
   });
 
@@ -476,7 +478,7 @@ void main() {
     await pumpRouter(tester, initial: const AuthState.guest());
     await go(tester, AppRoutes.profilePath);
 
-    expect(find.byType(GuestProfilePage), findsOneWidget);
+    expect(find.byType(GuestSettingsPage), findsOneWidget);
     expect(find.byType(DocumentsEntryRow), findsNothing);
     expect(find.text(_en.documentsTitle), findsNothing);
     expect(summaryCubitsMade, 0);

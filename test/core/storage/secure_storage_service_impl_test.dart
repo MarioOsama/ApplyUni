@@ -14,6 +14,7 @@ void main() {
   const userIdKey = SecureStorageServiceImpl.userIdKey;
   const detailsKey = SecureStorageServiceImpl.sessionDetailsKey;
   const markerKey = SecureStorageServiceImpl.expiredStudentMarkerKey;
+  const knownKey = SecureStorageServiceImpl.knownSignInMethodsKey;
   final platformError = PlatformException(code: 'keystore');
 
   setUp(() {
@@ -32,6 +33,52 @@ void main() {
     expect(userIdKey, 'user_id');
     expect(detailsKey, 'session_details');
     expect(markerKey, 'expired_student_marker');
+    expect(knownKey, 'known_sign_in_methods');
+  });
+
+  group('known sign-in methods (spec 009)', () {
+    test('reads and writes under known_sign_in_methods', () async {
+      when(() => storage.read(key: knownKey)).thenAnswer((_) async => '{}');
+      when(
+        () => storage.write(key: knownKey, value: '{"a":["google.com"]}'),
+      ).thenAnswer((_) async {});
+
+      expect(await service.readKnownSignInMethods(), '{}');
+      await service.writeKnownSignInMethods('{"a":["google.com"]}');
+
+      verify(
+        () => storage.write(key: knownKey, value: '{"a":["google.com"]}'),
+      ).called(1);
+    });
+
+    test('an unreadable store reads as null', () async {
+      when(() => storage.read(key: knownKey)).thenThrow(platformError);
+
+      expect(await service.readKnownSignInMethods(), isNull);
+    });
+
+    test('a rejected write throws CacheException', () async {
+      when(
+        () => storage.write(
+          key: knownKey,
+          value: any(named: 'value'),
+        ),
+      ).thenThrow(platformError);
+
+      await expectLater(
+        service.writeKnownSignInMethods('{}'),
+        throwsA(isA<CacheException>()),
+      );
+    });
+
+    test('neither clear nor clearAll deletes it', () async {
+      stubAllDeletes();
+
+      await service.clear();
+      await service.clearAll();
+
+      verifyNever(() => storage.delete(key: knownKey));
+    });
   });
 
   group('token', () {

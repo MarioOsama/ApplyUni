@@ -10,9 +10,12 @@ import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// Profile's "My documents" row (D.14, spec 007 US4, research R12): its
-/// own card with a folder, the title, a line saying what is uploaded, and a
-/// chevron.
+/// Profile's "My documents" row (D.14, spec 007 US4, research R12): a
+/// folder, the title, a line saying what is uploaded, and a chevron.
+///
+/// On its own it is a card of its own (D.14). With [inCard] it is the first
+/// row of the Account card on the Profile tab (spec 009, PR.1), so it takes
+/// the card's divider like an `AppListRow`.
 ///
 /// It reads the [DocumentsSummaryCubit] above it and asks it to `load` once,
 /// when the row first builds, so the shell can provide the cubit lazily. The
@@ -21,12 +24,34 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 ///
 /// The design draws a highlight border round this row: that marks the new
 /// element for review and is not part of the component.
-class DocumentsEntryRow extends StatefulWidget {
+class DocumentsEntryRow extends StatefulWidget implements AppListCardRow {
   /// Creates the row. [onOpen] opens My documents.
-  const DocumentsEntryRow({required this.onOpen, super.key});
+  ///
+  /// [inCard] says it is placed in an `AppListCard` (which then draws the
+  /// card); [divider] is set by that card.
+  const DocumentsEntryRow({
+    required this.onOpen,
+    this.inCard = false,
+    this.divider = false,
+    super.key,
+  });
 
   /// Called when the row is tapped.
   final VoidCallback onOpen;
+
+  /// Whether the row is a row of an `AppListCard` instead of a card itself.
+  final bool inCard;
+
+  /// Whether a hairline runs across the top of the row (set by the card).
+  final bool divider;
+
+  @override
+  DocumentsEntryRow copyWith({bool? divider}) => DocumentsEntryRow(
+    onOpen: onOpen,
+    inCard: inCard,
+    divider: divider ?? this.divider,
+    key: key,
+  );
 
   @override
   State<DocumentsEntryRow> createState() => _DocumentsEntryRowState();
@@ -53,20 +78,20 @@ class _DocumentsEntryRowState extends State<DocumentsEntryRow> {
     // A screen reader reads the card as one button: the title, then the
     // summary. The row itself is announced as a plain item (list rows
     // are), so the button flag comes from here.
+    final row = AppListRow(
+      title: l10n.documentsTitle,
+      subtitle: summary,
+      leading: AppRowLeading.icon(
+        widget.inCard ? AppIcons.folderOpen : AppIcons.folder,
+      ),
+      trailing: AppRowTrailing.chevron,
+      divider: widget.divider,
+      onTap: widget.onOpen,
+    );
     return MergeSemantics(
       child: Semantics(
         button: true,
-        child: AppListCard(
-          rows: [
-            AppListRow(
-              title: l10n.documentsTitle,
-              subtitle: summary,
-              leading: const AppRowLeading.icon(AppIcons.folder),
-              trailing: AppRowTrailing.chevron,
-              onTap: widget.onOpen,
-            ),
-          ],
-        ),
+        child: widget.inCard ? row : AppListCard(rows: [row]),
       ),
     );
   }

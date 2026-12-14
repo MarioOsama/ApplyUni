@@ -10,6 +10,7 @@ import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/domain/entities/sign_in_outcome.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/sign_in_cubit.dart';
+import 'package:apply_uni_app/features/auth/presentation/bloc/social_sign_in_cubit.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:apply_uni_app/l10n/app_localizations_ar.dart';
@@ -27,6 +28,7 @@ import '../../auth_bloc_setup.dart';
 import '../../auth_samples.dart';
 import '../../sign_in_test_setup.dart';
 import 'auth_page_harness.dart';
+import 'social_page_stub.dart';
 
 AppLocalizations _l10n(Locale locale) =>
     locale.languageCode == 'ar' ? AppLocalizationsAr() : AppLocalizationsEn();
@@ -63,6 +65,7 @@ void main() {
         BlocProvider<AuthBloc>.value(value: auth),
         BlocProvider<LocaleCubit>.value(value: locale),
         BlocProvider<ConnectivityCubit>.value(value: connectivity),
+        BlocProvider<SocialSignInCubit>.value(value: stubSocialCubit()),
         BlocProvider<SignInCubit>(
           create: (_) {
             final cubit = fake.cubit();
@@ -77,6 +80,7 @@ void main() {
         onForgotPassword: (_) {},
         onCreateAccount: () {},
         onContinueAsGuest: () => guests++,
+        onSocialPending: (_) async {},
       ),
     );
   }
@@ -88,7 +92,7 @@ void main() {
     final l10n = _l10n(lang);
 
     testWidgets('${lang.languageCode}: at the bottom of the screen, under '
-        'Create an account, as a navy text button', (tester) async {
+        'the way to Create an account, as a navy text button', (tester) async {
       await tester.pumpApp(page(), locale: lang);
 
       expect(
@@ -96,9 +100,7 @@ void main() {
         AppColors.navy,
         reason: 'a quiet action, not a link',
       );
-      final create = tester.getRect(
-        find.widgetWithText(AppButton, l10n.signInCreateAccountLink),
-      );
+      final create = tester.getRect(find.text(l10n.signInCreateAccountLink));
       final guest = tester.getRect(guestButton(l10n));
       expect(guest.top, greaterThan(create.bottom));
       // The Spacer takes the room left: the button sits near the bottom of

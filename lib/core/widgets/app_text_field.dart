@@ -18,6 +18,18 @@ import 'package:flutter/material.dart';
 /// under the field until an error replaces it, and `enabled: false` fades
 /// the field to `AppStateTokens.disabledOpacity` and makes it unfocusable.
 ///
+/// **Multi-line** ([maxLines] other than 1): CT.1's text area. The box is at
+/// least `AppSizes.textAreaHeight` tall, starts its text at the top and
+/// grows with it. With [maxLength] the input stops at the limit and a
+/// "count/max" counter shows under the box, on the start side, in Western
+/// digits. An error or helper text takes that line instead.
+///
+/// **Locked** ([locked]): a value the student can read but not change, such as
+/// the email a Google account shared (spec 009, A.17). The box is Ghost with
+/// secondary text and a lock at its end; the field can't be focused or
+/// edited, and screen readers hear it as read-only. Use [helperText] to say
+/// where the value comes from.
+///
 /// Email, URL and password keyboards ([TextInputType.emailAddress],
 /// [TextInputType.url], [TextInputType.visiblePassword]) type left to right
 /// in Arabic too, so `maro@` never shows as `@maro`. This is automatic. Only
@@ -36,12 +48,16 @@ class AppTextField extends StatelessWidget {
     this.errorText,
     this.isValid = false,
     this.enabled = true,
+    this.locked = false,
     this.keyboardType,
     this.textInputAction,
     this.onChanged,
     this.onSubmitted,
     this.focusNode,
     this.autofillHints,
+    this.minLines,
+    this.maxLines = 1,
+    this.maxLength,
     super.key,
   });
 
@@ -66,6 +82,11 @@ class AppTextField extends StatelessWidget {
   /// False fades the field and makes it unfocusable.
   final bool enabled;
 
+  /// Whether the value is shown read-only, with a lock (see the class
+  /// comment). Unlike [enabled] it isn't faded: the value must stay
+  /// readable.
+  final bool locked;
+
   /// The keyboard to show.
   final TextInputType? keyboardType;
 
@@ -86,6 +107,18 @@ class AppTextField extends StatelessWidget {
   /// `AutofillHints`.
   final Iterable<String>? autofillHints;
 
+  /// The fewest lines a multi-line field shows, or null for the box's
+  /// minimum height alone.
+  final int? minLines;
+
+  /// The most lines before the field scrolls. 1 (the default) is a
+  /// single-line field; null or more than 1 makes it a text area.
+  final int? maxLines;
+
+  /// The most characters the field takes. A text area counts them under the
+  /// box.
+  final int? maxLength;
+
   /// Whether [keyboardType] holds latin-script data that must read left to
   /// right. Compared by index: TextInputType has no usable `==` for these.
   bool get _typesLeftToRight {
@@ -105,12 +138,16 @@ class AppTextField extends StatelessWidget {
       errorText: errorText,
       isValid: isValid,
       enabled: enabled,
+      locked: locked,
       keyboardType: keyboardType,
       textInputAction: textInputAction,
       onChanged: onChanged,
       onSubmitted: onSubmitted,
       focusNode: focusNode,
       autofillHints: autofillHints,
+      minLines: minLines,
+      maxLines: maxLines,
+      maxLength: maxLength,
       textDirection: _typesLeftToRight ? TextDirection.ltr : null,
     );
   }

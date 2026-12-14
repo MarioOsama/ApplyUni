@@ -13,6 +13,7 @@ class Student extends Equatable {
     required this.email,
     this.phoneNumber,
     this.userId = '',
+    this.hasPassword = true,
   });
 
   /// A student whose stored details could not be read: the screens then show
@@ -39,8 +40,22 @@ class Student extends Equatable {
   /// (data-model §2.3); an empty id never matches another.
   final String userId;
 
+  /// Whether the account has a password it can sign in with. An account
+  /// made only through Google or Apple has none (spec 009, research R3).
+  ///
+  /// Defaults to `true`: a reply or a stored session without the field
+  /// (everything before spec 009) is an account with a password.
+  final bool hasPassword;
+
   @override
-  List<Object?> get props => [firstName, lastName, email, phoneNumber, userId];
+  List<Object?> get props => [
+    firstName,
+    lastName,
+    email,
+    phoneNumber,
+    userId,
+    hasPassword,
+  ];
 
   // Names, the email and the phone are personal data: never in logs
   // (FR-037).

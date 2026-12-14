@@ -33,15 +33,20 @@ enum AppConfirmChoice {
 /// dismiss the sheet from it. [emphasis] and [details] are as on
 /// [AppConfirmSheet]. For a sheet with a third action, use
 /// [showAppConfirmChoiceSheet].
+///
+/// A null [icon] leaves the bubble out. With [destructive] the primary
+/// button is the solid Raspberry Deep one and Cancel is a text button, as
+/// AD.2 draws it (spec 009).
 Future<bool?> showAppConfirmSheet(
   BuildContext context, {
-  required IconData icon,
   required String title,
   required String body,
   required String confirmLabel,
   required String cancelLabel,
+  IconData? icon,
   String? emphasis,
   Widget? details,
+  bool destructive = false,
 }) async {
   final choice = await _show(
     context,
@@ -52,6 +57,7 @@ Future<bool?> showAppConfirmSheet(
     cancelLabel: cancelLabel,
     emphasis: emphasis,
     details: details,
+    destructive: destructive,
   );
   return switch (choice) {
     AppConfirmChoice.confirm => true,
@@ -70,11 +76,11 @@ Future<bool?> showAppConfirmSheet(
 /// Settings"). The other parameters are as on [showAppConfirmSheet].
 Future<AppConfirmChoice?> showAppConfirmChoiceSheet(
   BuildContext context, {
-  required IconData icon,
   required String title,
   required String body,
   required String cancelLabel,
   required String secondaryLabel,
+  IconData? icon,
   String? confirmLabel,
   String? emphasis,
   Widget? details,
@@ -92,7 +98,7 @@ Future<AppConfirmChoice?> showAppConfirmChoiceSheet(
 
 Future<AppConfirmChoice?> _show(
   BuildContext context, {
-  required IconData icon,
+  required IconData? icon,
   required String title,
   required String body,
   required String? confirmLabel,
@@ -100,6 +106,7 @@ Future<AppConfirmChoice?> _show(
   String? secondaryLabel,
   String? emphasis,
   Widget? details,
+  bool destructive = false,
 }) => showModalBottomSheet<AppConfirmChoice>(
   context: context,
   // Over the whole screen, tab bar included, as A.12 draws it. From a tab
@@ -124,6 +131,7 @@ Future<AppConfirmChoice?> _show(
     secondaryLabel: secondaryLabel,
     emphasis: emphasis,
     details: details,
+    destructive: destructive,
   ),
 );
 
@@ -147,19 +155,25 @@ Future<AppConfirmChoice?> _show(
 class AppConfirmSheet extends StatelessWidget {
   /// Creates the sheet's content.
   const AppConfirmSheet({
-    required this.icon,
     required this.title,
     required this.body,
     required this.cancelLabel,
+    this.icon,
     this.confirmLabel,
     this.secondaryLabel,
     this.emphasis,
     this.details,
+    this.destructive = false,
     super.key,
   });
 
-  /// The glyph in the bubble, usually an `AppIcons` constant.
-  final IconData icon;
+  /// The glyph in the bubble, usually an `AppIcons` constant, or null for a
+  /// sheet without a bubble (AD.2).
+  final IconData? icon;
+
+  /// Whether confirming can't be undone: the primary button is the solid
+  /// Raspberry Deep one and Cancel is a text button (spec 009, AD.2).
+  final bool destructive;
 
   /// The question, such as "Sign out?".
   final String title;
@@ -213,14 +227,16 @@ class AppConfirmSheet extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  IconBubble(
-                    icon: icon,
-                    size: AppSizes.iconBubble,
-                    iconSize: AppIconSizes.rowLarge,
-                    background: AppColors.blush,
-                    iconColor: AppColors.raspberryDeep,
-                  ),
-                  SizedBox(height: AppSpacing.s10),
+                  if (icon case final icon?) ...[
+                    IconBubble(
+                      icon: icon,
+                      size: AppSizes.iconBubble,
+                      iconSize: AppIconSizes.rowLarge,
+                      background: AppColors.blush,
+                      iconColor: AppColors.raspberryDeep,
+                    ),
+                    SizedBox(height: AppSpacing.s10),
+                  ],
                   // Its own node, so the header role marks the title alone.
                   Semantics(
                     container: true,
@@ -251,18 +267,32 @@ class AppConfirmSheet extends StatelessWidget {
             ),
             SizedBox(height: AppSpacing.s24),
             if (confirmLabel case final label?) ...[
-              AppButton.primary(
-                label: label,
-                onPressed: () =>
-                    Navigator.of(context).pop(AppConfirmChoice.confirm),
-              ),
+              if (destructive)
+                AppButton.destructive(
+                  label: label,
+                  onPressed: () =>
+                      Navigator.of(context).pop(AppConfirmChoice.confirm),
+                )
+              else
+                AppButton.primary(
+                  label: label,
+                  onPressed: () =>
+                      Navigator.of(context).pop(AppConfirmChoice.confirm),
+                ),
               SizedBox(height: AppSpacing.s10),
             ],
-            AppButton.outline(
-              label: cancelLabel,
-              onPressed: () =>
-                  Navigator.of(context).pop(AppConfirmChoice.cancel),
-            ),
+            if (destructive)
+              AppButton.text(
+                label: cancelLabel,
+                onPressed: () =>
+                    Navigator.of(context).pop(AppConfirmChoice.cancel),
+              )
+            else
+              AppButton.outline(
+                label: cancelLabel,
+                onPressed: () =>
+                    Navigator.of(context).pop(AppConfirmChoice.cancel),
+              ),
             if (secondaryLabel case final label?)
               AppButton.text(
                 label: label,

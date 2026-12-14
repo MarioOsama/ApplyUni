@@ -45,4 +45,24 @@ abstract final class AppIconSizes {
   /// Empty-state icon: 36 at the design size. C:EmptyState, and the check
   /// in Account created's success bubble (A.4).
   static double get empty => 36.w;
+
+  /// The Google and Apple logos on the sign-in buttons: 19 at the design
+  /// size (spec 009, A.1/A.3/A.5).
+  static double get providerLogo => 19.w;
+
+  /// 14 at the design size: the provider logo inside the "Signed in with
+  /// Google" pill of Complete your account (spec 009, A.17).
+  static double get providerPillLogo => 14.w;
+
+  /// 24 at the design size: the provider's logo in its circle on Link
+  /// account (spec 009, A.19).
+  static double get providerLinkLogo => 24.w;
+
+  /// 22 at the design size: the link icon between the two logos on Link
+  /// account (spec 009, A.19).
+  static double get providerLinkIcon => 22.w;
+
+  /// The glyph in the large bubble of the account-deletion screens: 28 at
+  /// the design size (spec 009, AD.1).
+  static double get heroBubble => 28.w;
 }

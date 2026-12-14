@@ -15,10 +15,10 @@ import 'package:apply_uni_app/features/auth/domain/repositories/auth_preferences
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/change_password_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/forgot_password_email_page.dart';
-import 'package:apply_uni_app/features/auth/presentation/pages/profile_sign_out_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/reset_password_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/verify_otp_page.dart';
+import 'package:apply_uni_app/features/profile/presentation/pages/profile_page.dart';
 import 'package:apply_uni_app/l10n/app_localizations_en.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -103,7 +103,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(ProfileSignOutPage), findsOneWidget);
+    expect(find.byType(ProfilePage), findsOneWidget);
     return router;
   }
 
@@ -145,7 +145,7 @@ void main() {
     await submitChange(tester);
 
     expect(routerLocation(router), AppRoutes.profilePath);
-    expect(find.byType(ProfileSignOutPage), findsOneWidget);
+    expect(find.byType(ProfilePage), findsOneWidget);
     expect(find.text(en.passwordUpdatedSnackbar), findsOneWidget);
     expect(authState(tester).isSignedIn, isTrue);
 
@@ -203,6 +203,7 @@ void main() {
     // Sign-out clears the count with the session.
     await tester.tap(find.bySemanticsLabel(en.actionBack));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text(isolate(en.profileSignOut)));
     await tapText(tester, isolate(en.profileSignOut));
     await tester.tap(find.widgetWithText(AppButton, en.signOutConfirm));
     await tester.pumpAndSettle();
@@ -316,7 +317,7 @@ void main() {
       await resetOwnPassword(tester);
 
       expect(routerLocation(router), AppRoutes.profilePath);
-      expect(find.byType(ProfileSignOutPage), findsOneWidget);
+      expect(find.byType(ProfilePage), findsOneWidget);
       expect(find.text(en.passwordUpdatedSnackbar), findsOneWidget);
       expect(authState(tester).isSignedIn, isTrue);
       final token = await sl<SecureStorageService>().readToken();
@@ -400,7 +401,12 @@ void main() {
       expect(signInEmail.controller.text, sampleStudent.email);
       expect(authState(tester).isSignedIn, isFalse);
       // The reset's session isn't kept: logged out, and the device cleared.
-      expect(await const FlutterSecureStorage().readAll(), isEmpty);
+      // Only the account's record of known sign-in methods stays (emptied by
+      // the reset: spec 009 T043); sign-out keeps it by design.
+      expect(
+        (await const FlutterSecureStorage().readAll()).keys,
+        everyElement('known_sign_in_methods'),
+      );
       final logout = api.adapter.requests.singleWhere(
         (r) => r.path == ApiEndpoints.authLogout,
       );

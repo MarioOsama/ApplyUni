@@ -7,7 +7,9 @@
 /// also run in `en` as the negative control, so none can pass vacuously.
 library;
 
+import 'package:apply_uni_app/core/auth/social_auth_service.dart';
 import 'package:apply_uni_app/core/theme/app_icons.dart';
+import 'package:apply_uni_app/core/widgets/src/provider_logo.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -179,6 +181,31 @@ void main() {
           ),
           AppIcons.bell,
         ),
+        // Spec 009 (T076): the mark of a row that leaves the app, and the
+        // link between the two logos of Link account, point nowhere.
+        'external row mark': (
+          () => const AppListRow(
+            title: 'T',
+            leading: AppRowLeading.none,
+            trailing: AppRowTrailing.external,
+          ),
+          AppIcons.externalLink,
+        ),
+        'external value row mark': (
+          () => const AppListRow(
+            title: 'T',
+            leading: AppRowLeading.none,
+            trailing: AppRowTrailing.externalValue('On'),
+          ),
+          AppIcons.externalLink,
+        ),
+        'link logos link icon': (
+          () => const AppProviderLinkLogos(
+            provider: SocialProvider.google,
+            label: 'Google and ApplyUni',
+          ),
+          AppIcons.link2,
+        ),
         'phone field chevron down': (
           () => AppPhoneField(
             label: 'P',
@@ -204,6 +231,60 @@ void main() {
             reason: '$key in ${locale.languageCode}',
           );
         }
+      }
+    });
+  });
+
+  // Spec 009 (T076): the provider's logo leads the label of a button, and
+  // the provider's tile leads the pair of Link account, on the start side.
+  group('provider logos sit on the start side', () {
+    testWidgets('the logo leads the label of a provider button', (
+      tester,
+    ) async {
+      for (final provider in SocialProvider.values) {
+        for (final locale in [_ar, _en]) {
+          await pumpComponent(
+            tester,
+            (_) => AppProviderButton(
+              provider: provider,
+              label: 'Continue with ${provider.name}',
+              onPressed: () {},
+            ),
+            locale: locale,
+            gutter: false,
+          );
+          final logo = tester.getCenter(find.byType(ProviderLogo)).dx;
+          final label = tester.getCenter(find.textContaining('Continue')).dx;
+          expect(
+            locale == _ar ? logo > label : logo < label,
+            isTrue,
+            reason: '${provider.name} in ${locale.languageCode}',
+          );
+        }
+      }
+    });
+
+    testWidgets('the provider tile comes first in the link logos, the mark '
+        'last', (tester) async {
+      for (final locale in [_ar, _en]) {
+        await pumpComponent(
+          tester,
+          (_) => const AppProviderLinkLogos(
+            provider: SocialProvider.google,
+            label: 'Google and ApplyUni',
+          ),
+          locale: locale,
+          gutter: false,
+        );
+        final provider = tester.getCenter(find.byType(ProviderLogo)).dx;
+        final mark = tester
+            .getCenter(find.byWidgetPredicate((w) => w is Image))
+            .dx;
+        expect(
+          locale == _ar ? provider > mark : provider < mark,
+          isTrue,
+          reason: locale.languageCode,
+        );
       }
     });
   });

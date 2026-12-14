@@ -26,8 +26,8 @@ sealed class AuthEvent with _$AuthEvent {
   /// The student moved on from Account created.
   const factory AuthEvent.welcomeAcknowledged() = AuthWelcomeAcknowledged;
 
-  /// Sign in took the session-expired or account-created notice, so the
-  /// next Sign in opens without it.
+  /// Sign in took the session-expired or account-created notice (or Welcome
+  /// took the account-deleted one), so the next screen opens without it.
   const factory AuthEvent.signInNoticeShown() = AuthSignInNoticeShown;
 
   /// The student tapped "Continue as guest" (FR-030).
@@ -35,6 +35,11 @@ sealed class AuthEvent with _$AuthEvent {
 
   /// The student confirmed signing out (A.12).
   const factory AuthEvent.signOutRequested() = AuthSignOutRequested;
+
+  /// The account was deleted on the server and the device is already
+  /// cleaned up (spec 009, US4): the session ends with no logout request,
+  /// and Welcome shows the confirmation.
+  const factory AuthEvent.accountDeleted() = AuthAccountDeleted;
 
   /// The server rejected the current session. Internal: `AuthBloc` adds it
   /// from the expiry stream; pages never send it.
@@ -55,6 +60,7 @@ sealed class AuthEvent with _$AuthEvent {
     AuthSignInNoticeShown() => 'AuthEvent.signInNoticeShown()',
     AuthGuestRequested() => 'AuthEvent.guestRequested()',
     AuthSignOutRequested() => 'AuthEvent.signOutRequested()',
+    AuthAccountDeleted() => 'AuthEvent.accountDeleted()',
     AuthSessionExpired() => 'AuthEvent.sessionExpired()',
   };
 }

@@ -2,6 +2,7 @@ import 'package:apply_uni_app/app/app.dart';
 import 'package:apply_uni_app/app/bootstrap.dart';
 import 'package:apply_uni_app/app/di/auth_dependencies.dart';
 import 'package:apply_uni_app/app/di/injection.dart';
+import 'package:apply_uni_app/app/di/profile_dependencies.dart';
 import 'package:apply_uni_app/app/router/onboarding_status.dart';
 import 'package:apply_uni_app/core/config/env.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
@@ -29,6 +30,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_explore.dart';
+import '../../helpers/fake_settings.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/no_documents.dart';
 import '../../helpers/no_saved.dart';
@@ -78,8 +80,12 @@ Future<void> registerAuthApp(
   }
   registerConnectivityDependencies(sl);
   registerAuthDependencies(sl);
+  // The signed-in Profile tab reads it (spec 009 US5).
+  registerProfileDependencies(sl);
   // Explore is tested on its own; the flows only need it on screen.
   registerFakeExplore();
+  // The Profile tab's settings rows (spec 009 US10).
+  registerFakeSettings(sl);
   registerNoSaved();
   registerNoDocuments();
 

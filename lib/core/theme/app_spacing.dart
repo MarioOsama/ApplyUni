@@ -49,6 +49,10 @@ abstract final class AppSpacing {
   /// horizontal padding (C:Button).
   static double get s24 => 24.w;
 
+  /// 48 at the design size: the air above a result screen's bubble (CT.5),
+  /// twice the section gap.
+  static double get s48 => 48.w;
+
   // The aliases below name the roles tokens.json gives. Where it gives a
   // range (cardPadding 14–16, rowPadding 12–14 x 14–16, sectionGap 18–24),
   // the alias is the common value and a component whose export differs

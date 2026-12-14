@@ -116,6 +116,37 @@ void main() {
       expect(accessOf('/applications'), RouteAccess.guestAllowed);
     });
 
+    test("spec 009's in-flow social sign-in screens are public", () {
+      for (final path in [
+        AppRoutes.completeAccountPath,
+        AppRoutes.linkAccountPath,
+        AppRoutes.linkExistingPath,
+        '${AppRoutes.completeAccountPath}?from=%2Fsaved',
+      ]) {
+        expect(accessOf(path), RouteAccess.public, reason: path);
+      }
+    });
+
+    test('Contact us is guest-allowed (spec 009 FR-052a)', () {
+      expect(accessOf(AppRoutes.contactPath), RouteAccess.guestAllowed);
+      expect(accessOf('/contact?x=1'), RouteAccess.guestAllowed);
+      // Only the exact path: nothing below it is.
+      expect(accessOf('/contact/other'), RouteAccess.accountOnly);
+    });
+
+    test("spec 009's /profile/... screens are account-only, while the Profile "
+        'tab root stays guest-allowed', () {
+      for (final path in [
+        AppRoutes.profileDetailsPath,
+        AppRoutes.connectedAccountsPath,
+        AppRoutes.deleteAccountPath,
+        AppRoutes.deleteAccountConfirmPath,
+      ]) {
+        expect(accessOf(path), RouteAccess.accountOnly, reason: path);
+      }
+      expect(accessOf(AppRoutes.profilePath), RouteAccess.guestAllowed);
+    });
+
     test('a path merely starting with /explore is not the catalogue', () {
       expect(accessOf('/explorer/apply'), RouteAccess.accountOnly);
       expect(accessOf('/explorex'), RouteAccess.accountOnly);
@@ -150,6 +181,14 @@ void main() {
       '/profile/change-password/reset/code',
       '/profile/change-password/reset/new-password',
       '/forgot-password/code',
+      '/complete-account',
+      '/link-account',
+      '/link-existing',
+      '/profile/details',
+      '/profile/connected-accounts',
+      '/profile/delete-account',
+      '/profile/delete-account/confirm-identity',
+      '/contact',
     };
     bool matches(String path) => known.contains(Uri.parse(path).path);
 
@@ -233,6 +272,33 @@ void main() {
         expect(isValidReturnPath(from, matches), isFalse, reason: from);
       }
     });
+
+    test('the in-flow social sign-in screens are dropped: a new session has '
+        'no pending sign-in (spec 009 R17)', () {
+      for (final from in [
+        '/complete-account',
+        '/complete-account?from=%2Fsaved',
+        '/link-account',
+        '/link-existing',
+      ]) {
+        expect(isValidReturnPath(from, matches), isFalse, reason: from);
+      }
+    });
+
+    test(
+      "spec 009's profile screens and Contact us are valid return paths",
+      () {
+        for (final from in [
+          '/profile/details',
+          '/profile/connected-accounts',
+          '/profile/delete-account',
+          '/profile/delete-account/confirm-identity',
+          '/contact',
+        ]) {
+          expect(isValidReturnPath(from, matches), isTrue, reason: from);
+        }
+      },
+    );
 
     test('the own-account reset and everything under it is dropped '
         '(spec 004 recovery-routing §1)', () {

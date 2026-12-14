@@ -1,14 +1,18 @@
 import 'package:apply_uni_app/core/utils/written_day.dart';
 import 'package:apply_uni_app/features/notifications/domain/entities/app_notification.dart';
+import 'package:apply_uni_app/features/notifications/domain/entities/notification_target.dart';
 
 /// One item of `GET Notifications/GetNotifications`, read leniently.
 ///
 /// The item's shape is from a real reply captured on 2026-12-05 (spec 008
 /// R2, `test/fixtures/api/notifications/list_dev_200.json`): `id`, `title`,
 /// `content` (the text), `isRead` and `createdAt` (the time) are read.
-/// `type`, `contentType` and `value` are not read: their meanings are
-/// unknown, and an undocumented enum is not mapped until it is confirmed
-/// (CLAUDE.md section 5).
+/// `type` is not read: its meaning is unknown, and an undocumented enum is not
+/// mapped until it is confirmed (CLAUDE.md section 5). `contentType` and
+/// `value` are read only to find an application-status target (PROVISIONAL,
+/// spec 009 R16: `contentType` 3 with the application's id as `value`, from
+/// the backend guide; no real one captured, and dev's `contentType` 6 with a
+/// GUID leads nowhere).
 ///
 /// PROVISIONAL (R4): `createdAt` has no offset, and whether the server always
 /// writes it in Cairo time is unconfirmed.
@@ -25,6 +29,8 @@ class NotificationModel {
     required this.body,
     required this.sentAt,
     required this.isRead,
+    required this.contentType,
+    required this.value,
   });
 
   /// The server's id; always positive.
@@ -42,6 +48,14 @@ class NotificationModel {
   /// The read flag; `false` when it is missing or not a bool, so the student
   /// sees the item rather than miss it.
   final bool isRead;
+
+  /// The server's kind of content; null when missing or not an integer.
+  /// PROVISIONAL (spec 009 R16).
+  final int? contentType;
+
+  /// What the notification points at, as text (an application id for kind
+  /// 3); null when missing. PROVISIONAL (spec 009 R16).
+  final String? value;
 
   /// Reads one list item; null when it must be skipped.
   ///
@@ -61,6 +75,11 @@ class NotificationModel {
       body: body,
       sentAt: _time(item['createdAt']),
       isRead: isRead is bool && isRead,
+      contentType: switch (item['contentType']) {
+        final int kind => kind,
+        _ => null,
+      },
+      value: _value(item['value']),
     );
   }
 
@@ -96,11 +115,23 @@ class NotificationModel {
     body: body,
     sentAt: sentAt,
     isRead: isRead,
+    target: NotificationTarget.fromServer(
+      contentType: contentType,
+      value: value,
+    ),
   );
 
   // Title and text are personal content: never printed (FR-033).
   @override
   String toString() => 'NotificationModel(id: $id, isRead: $isRead)';
+
+  // A number is accepted as its digits; anything but text or a number is "no
+  // value". PROVISIONAL (spec 009 R16).
+  static String? _value(Object? value) => switch (value) {
+    final String s when s.trim().isNotEmpty => s,
+    final int i => i.toString(),
+    _ => null,
+  };
 
   static String _text(Object? value) =>
       value is String && value.trim().isNotEmpty ? value : '';

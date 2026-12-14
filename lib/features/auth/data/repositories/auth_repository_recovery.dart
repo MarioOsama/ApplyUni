@@ -70,6 +70,10 @@ extension _PasswordRecovery on AuthRepositoryImpl {
       final session = await _signInAndSave(
         SignInParams(email: params.email, password: params.newPassword),
       );
+      // A reset disconnects every linked provider on the server (spec 009
+      // R4), so the phone forgets the ones it knew for this account. A write
+      // the record can't make is its own to log.
+      await _knownMethods?.forgetAll(session.userId);
       return Right(PasswordResetAndSignedIn(session));
     } on Object catch (e) {
       _logger.warning('Sign-in after reset failed: ${e.runtimeType}');

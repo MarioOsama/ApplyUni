@@ -169,6 +169,34 @@ void main() {
     });
   });
 
+  group('receive timeout (P15-14, approved 2026-12-12)', () {
+    test('login waits 60 s for the reply', () async {
+      adapter.enqueue(authFakeResponse('login_success_200'));
+
+      await remote.login(login);
+
+      expect(
+        adapter.requests.single.receiveTimeout,
+        AuthRemoteDataSource.authWriteReceiveTimeout,
+      );
+      expect(
+        AuthRemoteDataSource.authWriteReceiveTimeout,
+        const Duration(seconds: 60),
+      );
+    });
+
+    test('create waits 60 s for the reply', () async {
+      adapter.enqueue(authFakeResponse('create_success_200'));
+
+      await remote.create(create);
+
+      expect(
+        adapter.requests.single.receiveTimeout,
+        AuthRemoteDataSource.authWriteReceiveTimeout,
+      );
+    });
+  });
+
   group('logout', () {
     for (final name in ['logout_with_token_302', 'logout_no_token_302']) {
       test('$name → UnknownException', () {

@@ -128,7 +128,11 @@ class App extends StatelessWidget {
         signedIn: signedIn,
         isListOpen: _isListOpen,
         onTap: (message) => pushTapRouter?.handle(
-          PushTapIntent(notificationId: message.notificationId),
+          PushTapIntent(
+            notificationId: message.notificationId,
+            contentType: message.contentType,
+            value: message.value,
+          ),
         ),
         child: content,
       ),

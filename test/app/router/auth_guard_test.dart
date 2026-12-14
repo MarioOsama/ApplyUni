@@ -30,6 +30,9 @@ class _Row {
 
 const _signedOut = AuthState.unauthenticated();
 const _expired = AuthState.unauthenticated(reason: UnauthReason.expired);
+const _deleted = AuthState.unauthenticated(
+  reason: UnauthReason.accountDeleted,
+);
 const _signedIn = AuthState.authenticated(student: sampleStudent);
 const _guest = AuthState.guest();
 const _newAccount = AuthState.authenticated(
@@ -256,6 +259,20 @@ void main() {
       onboardingSeen: false,
     ),
 
+    // Rule 12: a deleted account lands on Welcome, seen or not, from any
+    // route that isn't public (spec 009); the public ones stay.
+    _Row('12', _deleted, '/', '/welcome'),
+    _Row('12', _deleted, '/explore', '/welcome'),
+    _Row('12', _deleted, '/profile', '/welcome'),
+    _Row('12', _deleted, '/profile/change-password', '/welcome'),
+    _Row('12', _deleted, '/applications/42', '/welcome'),
+    _Row('12 unseen', _deleted, '/profile', '/welcome', onboardingSeen: false),
+    _Row('12 dev', _deleted, '/dev', null, dev: true),
+    _Row('12 public', _deleted, '/welcome', null),
+    _Row('12 public', _deleted, '/welcome/how-it-works', null),
+    _Row('12 public', _deleted, '/sign-in', null),
+    _Row('12 public', _deleted, '/sign-up', null),
+
     // Rule 10: signed out, guest-allowed routes → Sign in.
     _Row('10', _signedOut, '/', '/sign-in'),
     _Row('10', _signedOut, '/explore', '/sign-in'),
@@ -377,6 +394,35 @@ void main() {
       guard.redirectFor(Uri.parse(signIn ?? ''), _matches),
       '/applications/42',
     );
+  });
+
+  test('a guest who signs in with Google or Apple from the apply form goes '
+      'back to the form, its selection kept (spec 009 FR-006)', () {
+    // The provider sign-in ends with the same session as a password one:
+    // the guard sees a signed-in student on an auth route, and the `from`
+    // the guest prompt carried holds the form's own location.
+    const form = '/explore/programme/42/apply?university=7&university=9';
+    final signIn = '/sign-in?from=${Uri.encodeComponent(form)}';
+    final signUp = '/sign-up?from=${Uri.encodeComponent(form)}';
+    bool matches(String path) =>
+        _matches(path) || Uri.parse(path).path.startsWith('/explore/');
+    var state = _guest;
+    final guard = AuthGuard(
+      authState: () => state,
+      onboarding: OnboardingStatus(seen: true),
+      isDevFlavor: false,
+    );
+
+    // The guest stays on the auth screens (rule 5) while the sheet is open.
+    expect(guard.redirectFor(Uri.parse(signIn), matches), isNull);
+    expect(guard.redirectFor(Uri.parse(signUp), matches), isNull);
+
+    state = _signedIn;
+
+    expect(guard.redirectFor(Uri.parse(signIn), matches), form);
+    expect(guard.redirectFor(Uri.parse(signUp), matches), form);
+    // Welcome has no return location: Explore.
+    expect(guard.redirectFor(Uri.parse('/welcome'), matches), '/explore');
   });
 
   test('rule 8 returns to the screen on top when the location is the one '

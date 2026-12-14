@@ -35,8 +35,37 @@ abstract final class AppSizes {
   /// is still [minTapTarget]. C:Button (floating).
   static double get floatingButton => 44.w;
 
+  /// The Google and Apple sign-in buttons' min height: 52 at the design
+  /// size, above Apple's 44 minimum (spec 009, A.1/A.3/A.5). Like the other
+  /// heights it is a minimum.
+  static double get providerButtonHeight => 52.w;
+
+  /// The "Signed in with Google" pill's min height: 26 at the design size
+  /// (spec 009, A.17). A minimum: the label wraps taller at a large text
+  /// scale. Not a tap target.
+  static double get providerPillHeight => 26.w;
+
+  /// The round tile behind each logo on Link account: 52 at the design size
+  /// (spec 009, A.19). Not a tap target.
+  static double get providerLinkTile => 52.w;
+
+  /// The ApplyUni mark inside its tile on Link account: 36 at the design
+  /// size (spec 009, A.19).
+  static double get providerLinkMark => 36.w;
+
   /// Text field min height: 52 at the design size. T size.field.
   static double get fieldHeight => 52.w;
+
+  /// Multi-line text field min height: 120 at the design size (spec 009,
+  /// CT.1). Like [fieldHeight] it is a minimum: the box grows with its text.
+  static double get textAreaHeight => 120.w;
+
+  /// The profile avatar circle: 56 at the design size (spec 009, PR.1).
+  static double get avatar => 56.w;
+
+  /// The larger initials avatar at the top of Profile details (spec 009,
+  /// PR.3): 80.
+  static double get avatarLarge => 80.w;
 
   /// Phone field country-code box width: 96 at the design size.
   /// C:TextField.
@@ -91,6 +120,14 @@ abstract final class AppSizes {
 
   /// Icon bubble: 44 at the design size. T size.iconBubble.
   static double get iconBubble => 44.w;
+
+  /// The large round bubble at the top of the account-deletion screens: 64
+  /// at the design size (spec 009, AD.1).
+  static double get heroBubble => 64.w;
+
+  /// The round bubble of a list item inside a card: 36 at the design size
+  /// (spec 009, AD.1's "What gets deleted").
+  static double get listItemBubble => 36.w;
 
   /// Field tile icon bubble: 40 at the design size. C:FieldTile.
   static double get fieldTileBubble => 40.w;
