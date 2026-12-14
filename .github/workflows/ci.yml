@@ -110,6 +110,8 @@ jobs:
   ios-build:
     name: ios-build
     runs-on: macos-latest
+    # A hung simulator boot or launch must not burn runner minutes.
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -135,3 +137,120 @@ jobs:
       # Simulator build needs no signing.
       - name: Build iOS (dev, debug, simulator)
         run: flutter build ios --simulator --debug --flavor dev -t lib/main_dev.dart --dart-define-from-file=env/example.json
+
+      # Compiling is not enough: a missing plugin registration or a crash in
+      # main() only shows when the app starts. Pick the simulator at run time
+      # because the runner image's models and iOS versions change.
+      - name: Boot an iPhone simulator
+        run: |
+          set -euo pipefail
+          udid="$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          data = json.load(sys.stdin)
+          def version(runtime):
+              m = re.search(r"iOS-(\d+(?:-\d+)*)$", runtime)
+              return tuple(int(n) for n in m.group(1).split("-")) if m else None
+          best = None
+          for runtime, devices in data["devices"].items():
+              v = version(runtime)
+              if v is None:
+                  continue
+              for d in devices:
+                  if not d.get("isAvailable", True) or not d["name"].startswith("iPhone"):
+                      continue
+                  # Newest runtime first; a full-size model over an SE/mini.
+                  key = (v, "SE" not in d["name"], d["name"])
+                  if best is None or key > best[0]:
+                      best = (key, d["udid"], d["name"], runtime)
+          if best is None:
+              sys.exit("No available iPhone simulator on this runner image")
+          print(best[1], file=sys.stdout)
+          print("Using %s (%s)" % (best[2], best[3]), file=sys.stderr)
+          ')"
+          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
+          # Boots the device when needed and waits until it has finished booting.
+          xcrun simctl bootstatus "$udid" -b
+
+      - name: Install the app on the simulator
+        run: |
+          set -euo pipefail
+          # Search every build mode folder: a flavored build may not use the
+          # plain build/ios/iphonesimulator path.
+          app=""
+          for candidate in build/ios/iphonesimulator/Runner.app build/ios/*/Runner.app; do
+            if [ -d "$candidate" ]; then
+              app="$candidate"
+              break
+            fi
+          done
+          if [ -z "$app" ]; then
+            echo "::error::Runner.app not found under build/ios/"
+            find build/ios -maxdepth 2 -name '*.app' || true
+            exit 1
+          fi
+          plist="$app/Info.plist"
+          # Read the ids from the built app so a flavor or bundle id change
+          # cannot silently break this check.
+          bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")"
+          executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")"
+          echo "App: $app, bundle id: $bundle_id"
+          echo "BUNDLE_ID=$bundle_id" >> "$GITHUB_ENV"
+          echo "APP_EXECUTABLE=$executable" >> "$GITHUB_ENV"
+          xcrun simctl install "$SIM_UDID" "$app"
+
+      # A debug build also starts without `flutter run` on the simulator (JIT).
+      # 30 s lets main(), Firebase and the first frame run; a startup crash
+      # kills the process well before that.
+      - name: Launch the app and check it stays running
+        run: |
+          set -euo pipefail
+          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
+          sleep 30
+          # launchctl prints "PID Status Label"; the PID is "-" when the app is not running.
+          entry="$(xcrun simctl spawn "$SIM_UDID" launchctl list | grep -F "UIKitApplication:$BUNDLE_ID" || true)"
+          echo "launchctl: ${entry:-<no entry>}"
+          pid="$(echo "$entry" | awk 'NR==1 {print $1}')"
+          if [ -z "$pid" ] || [ "$pid" = "-" ]; then
+            echo "::error::The app is not running 30 s after launch (it crashed or exited)."
+            exit 1
+          fi
+          echo "App is running with pid $pid"
+
+      - name: Take a screenshot
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ -z "${SIM_UDID:-}" ]; then
+            echo "No simulator was booted; skipping the screenshot."
+            exit 0
+          fi
+          xcrun simctl io "$SIM_UDID" screenshot ios-launch.png
+
+      # The app runs with env/example.json and no account, so the screen and
+      # the log hold no personal data. Capped so the artifact stays small.
+      - name: Collect the simulator log
+        if: failure()
+        run: |
+          set -euo pipefail
+          if [ -z "${SIM_UDID:-}" ] || [ -z "${APP_EXECUTABLE:-}" ]; then
+            echo "No installed app; skipping the log."
+            exit 0
+          fi
+          xcrun simctl spawn "$SIM_UDID" log show --last 3m --style compact \
+            --predicate "process == \"$APP_EXECUTABLE\"" | tail -n 2000 > ios-launch.log
+
+      - name: Upload the launch screenshot
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-launch-screenshot
+          path: ios-launch.png
+          if-no-files-found: ignore
+
+      - name: Upload the simulator log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-launch-log
+          path: ios-launch.log
+          if-no-files-found: ignore
