@@ -1,0 +1,555 @@
+---
+
+description: "Task list for spec 010: release readiness (Apply Uni 1.0 on the App Store and Google Play)"
+---
+
+# Tasks: Release readiness (Apply Uni 1.0 on the App Store and Google Play)
+
+**Input**: Design documents from `specs/010-release-readiness/`
+
+**Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md),
+[data-model.md](data-model.md), [contracts/release-workflow.md](contracts/release-workflow.md),
+[contracts/store-metadata.md](contracts/store-metadata.md),
+[contracts/release-audit-format.md](contracts/release-audit-format.md), [quickstart.md](quickstart.md)
+
+**Tests**: required for every code or tool change (CLAUDE.md §10). Each such task names its test
+file; the test is part of the task. Documents, store work and device runs are proven by the evidence
+named in the task (a CI run, a fixture, a store screen, a line in `quality-results.md`).
+
+**Organization**: grouped by user story, in the order the work can actually flow:
+
+- US1 (P1) release audit — the MVP: the list of everything open, with owners.
+- US2 (P1) production identity and a safe store build.
+- US6 (P2) the one-action release — placed before US3/US5/US4 because its dry run produces the signed
+  builds they need (first Play upload, screenshots builds, the release candidate).
+- US3 (P1) store compliance.
+- US5 (P2) store listings and screenshots.
+- US4 (P1) final quality pass — last, on the release candidate.
+
+Many tasks wait on people outside the code (Maro, Abeer, the backend, Apple, Google). They are marked
+**Waits on:** and tracked in `outside-requests.md`; independent tasks go ahead meanwhile.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel with the other [P] tasks of its phase (different files, no unfinished
+  dependency).
+- **[Story]**: US1–US6 as numbered in spec.md.
+- Paths are relative to the repo root; tests mirror `lib/` and `tool/` under `test/`.
+- References: `R<n>` → research.md · `DM` → data-model.md · `RW` → contracts/release-workflow.md ·
+  `SM` → contracts/store-metadata.md · `AF` → contracts/release-audit-format.md · `QS<n>` →
+  quickstart.md section n · `FR-`/`SC-` → spec.md.
+
+## Rules every task must meet (definition of a finished task)
+
+1. `fvm flutter analyze --fatal-infos --fatal-warnings` clean; `fvm dart format --output=none
+   --set-exit-if-changed lib test tool` passes; `fvm dart run tool/check_design_tokens.dart` reports
+   `0 violations`; `fvm flutter test --exclude-tags golden` green (goldens on Linux where a screen
+   changes).
+2. **No secret in the repo or a log**: keystores, `.p12`, profiles, API keys, service-account JSON,
+   demo passwords, `env/prod.json`. Secrets go to GitHub repo secrets by Maro; Claude never prints
+   them. Credentials used locally live in mode-600 files outside the repo and are shredded after.
+3. **No personal data** in commits, screenshots, fixtures or logs (FR-015, FR-035). Screens with a real
+   email or phone are read through masked UI dumps (memory `device-checks-without-exposing-pii`).
+4. **Real requests** happen only in the tasks that say so, after **Maro's OK for that budget**; prod
+   writes only on the flagged demo accounts (FR-045a); dev writes only on new throwaways.
+5. **No app package** added, removed or swapped. Release tooling only as approved (fastlane,
+   sentry_dart_plugin).
+6. Workflows: actions pinned by full commit SHA with a `# vX.Y.Z` comment; `ci.yml` never references
+   a release secret (FR-042).
+7. PROVISIONAL code keeps its `PROVISIONAL (spec NNN R<n>)` mark until its audit item is resolved; the
+   mark and the audit item change in the same task.
+8. **Implementation is delegated** to Sonnet 5.5 sub-agents (high effort), as the memory note
+   `delegate-implementation-to-subagents` says; parallel agents run only their own tests with `-j 1`,
+   no Gradle builds, never `git stash`/`checkout`/`reset`. The lead reviews and corrects, runs the full
+   checks and builds between waves, and ticks the task. Nothing is committed unless Maro asks.
+
+---
+
+## Phase 1: Setup
+
+**Purpose**: rules, outside requests and tooling skeletons that every story needs.
+
+- [ ] T001 Apply CLAUDE.md v1.19 exactly as approved in research R21 (§3 release tooling, §6 crash
+  reports without install id/location and sessions off, §13 release command + the note that local
+  prod `build appbundle`/`build ipa` need the signing keys, §15 row 010 "re-checks on prod the
+  endpoints of 003–009 (no new ones)", changelog entry dated the day applied) in `CLAUDE.md`, then
+  regenerate `.specify/memory/constitution.md` as 1.19.0 from it. Must be done before any prod capture.
+- [ ] T002 Write `specs/010-release-readiness/outside-requests.md` from research R20 and R25: one row
+  per request with owner, the exact ask (e.g. "App ID com.abeereducation.applyuni: enable Push
+  Notifications and Sign in with Apple"), why, lead time, status, date asked/answered. Include: Apple
+  org access and API key (App Manager), App Store Connect app record (bundle id, SKU, primary language
+  English), Distribution certificate from our CSR + App Store profile "ApplyUni AppStore", Team ID, EU
+  trader declaration, push key in both Firebase projects, Play account type and record, Play service
+  account (this app only), prod Firebase steps in R25's order, the privacy and deletion pages (with
+  `privacy-facts.md` attached once T009 is done), the backend items (flag demo accounts; what deletion
+  removes; document access by storage id; merged note items 1, 2, 5, 6, 11, 12; 007's prod
+  `Documents/*`), testers (iOS + Android) and their dates, third-party content rights, encryption
+  confirmation, demo-account mailbox. Maro sends it.
+- [ ] T003 [P] Add to `.gitignore`: `fastlane/metadata/review_information/demo_user.txt`,
+  `fastlane/metadata/review_information/demo_password.txt`, `fastlane/report.xml`,
+  `fastlane/README.md`, `*.p12`, `*.mobileprovision`, `*.jks`, `*.keystore`, `*.p8`,
+  `play-service-account*.json`, `vendor/bundle/`.
+- [ ] T004 [P] Create `Gemfile` (`source "https://rubygems.org"`, `gem "fastlane", "2.243.0"`) and
+  `fastlane/Appfile` (`app_identifier "com.abeereducation.applyuni"`, `package_name
+  "com.abeereducation.applyuni"`; no Apple ID, no team secrets). `Gemfile.lock` comes from the first
+  dry run (T036), because Ruby isn't installed on this machine.
+- [ ] T005 **Maro**: check Settings → Billing → Actions (remaining macOS minutes) and record the figure
+  in `specs/010-release-readiness/outside-requests.md` (R19).
+
+**Checkpoint**: v1.19 in force; requests sent; skeleton files exist.
+
+---
+
+## Phase 2: Foundational
+
+**Purpose**: the audit's backbone, the privacy facts every store answer comes from, and the R8 check
+that could change code everyone builds on.
+
+- [ ] T006 Create `specs/010-release-readiness/release-audit.md` per AF: header with empty sign-off
+  lines, summary, one table per area with columns `id | source | description | owner | status |
+  evidence | signoff`, "Known limitations in 1.0", "Store rule re-check". Seed it with every line of
+  spec.md's "Release audit seed", every PROVISIONAL mark (grouped one item per reading, each naming
+  its files), the code audit of 2026-12-15 (debug signing, empty-DSN not refused, biometric
+  permissions, native Sentry ids, sessions, prod Google client missing, navy launch screen, icons
+  without monochrome/dark/tinted, no `PrivacyInfo.xcprivacy`, no encryption key), stale documents
+  (004–006 blockers cleared by §15; 008's two R2 marks), the free-plan residual risk (FR-042), the
+  ITMS-90111 check, 16 KB, R8 shrinking, Xcode 26.6, the year-end encryption report (Abeer), third-party
+  content rights, the EU trader declaration, Maro's open reviews (002 T102, 003 T077, 005 T075, 004
+  SC-006, the artwork). Rules from DM: "`accepted` without `signoff` is invalid"; statuses only
+  `resolved` · `accepted` · `open-blocks` · `open-no-block`. Pre-accepted items (FR-002a: push message,
+  status notification, mark-read reply, "students only" text) start as `accepted`, signoff "Maro,
+  2026-12-15", each with its limitation sentence.
+- [ ] T007 Write `tool/check_provisional_audit.dart` with `test/tool/check_provisional_audit_test.dart`:
+  collect every case-insensitive `PROVISIONAL` in `lib/`, `ios/`, `android/`, `test/fixtures/`
+  (excluding `*.g.dart`, `*.freezed.dart`, generated l10n) and fail unless each file path appears in
+  `specs/010-release-readiness/release-audit.md`; also fail on an `accepted` row with an empty signoff
+  (AF "Checks"). Output names file and line. Add a step running it to the `checks` job in
+  `.github/workflows/ci.yml` (no secrets).
+- [ ] T008 Remove the two stale 008 R2 marks (list shape captured 2026-12-05) in
+  `lib/features/notifications/domain/entities/app_notification.dart` and
+  `lib/features/notifications/data/repositories/notifications_repository_impl.dart`; mark the item
+  `resolved` in `release-audit.md` with the capture as evidence. Note the stale 004–006 statements in
+  the audit (FR-008) without rewriting those specs.
+- [ ] T009 [P] Write `specs/010-release-readiness/privacy-facts.md` from research R15 (DM fields `data`,
+  `purpose`, `destination`, `linked`, `retention`, `deletion`, `store_mapping`), plus a section "What
+  Abeer's pages must say" for the privacy policy (FR-019: account details, documents, applications,
+  push address, crash data without ids or location, Google/Apple sign-in, contact messages, where
+  stored incl. the file storage, retention, deletion, audience 16+, no tracking/ads) and for the
+  deletion-request page (FR-020 + Play: names "ApplyUni" / Abeer Education as on the listing, an easy
+  request path, what is deleted and what is kept and for how long). Retention cells that wait on the
+  backend say so.
+- [ ] T010 R22 release-mode shrinking check. **Waits on:** Maro's OK for the dev budget (Google sign-ins,
+  ≤ 3 dev test pushes, 1 upload, 1 deletion, one new throwaway). Build a **dev-flavor release** APK, run
+  QS2's list on the emulator (Google sign-in, sign out/in, push background + cold start + foreground
+  banner, photo and PDF upload, PDF preview, account deletion). Any stripped class → keep rules in
+  `android/app/proguard-rules.pro` (referenced from `android/app/build.gradle.kts`), rebuild, repeat.
+  Record results in `specs/010-release-readiness/release-audit.md` (R8 item). Close the emulator after
+  (memory `emulator-lifecycle`).
+- [ ] T011 Write `specs/010-release-readiness/prod-capture-plan.md` from QS6 and R17: every prod request
+  (read-only first, then each writing flow once), account used, expected writes, total budget (≈ 3
+  uploads, 1 delete, 1 send, 1 account created and deleted, Wishlist add/remove, 1 mark-read, Google
+  sign-in/link on Android), fixture name per reply (`test/fixtures/api/<feature>/prod_*.json`). **Maro
+  approves the plan and budget** before T013.
+
+**Checkpoint**: audit seeded and enforced by a check; privacy facts ready for Abeer and the stores;
+release-mode builds proven on the emulator.
+
+---
+
+## Phase 3: User Story 1 — Nothing open goes to the stores unseen (Priority: P1) 🎯 MVP
+
+**Goal**: every open item has a status, owner and evidence or Maro's sign-off; prod is proven to serve
+what the app always shows.
+
+**Independent Test**: open `release-audit.md` — every seed item and every PROVISIONAL mark appears with a
+status and owner (`tool/check_provisional_audit.dart` passes); zero `open-blocks` at submission.
+
+- [ ] T012 [US1] FR-008a document-access check on dev. **Waits on:** Maro's OK (one new dev throwaway,
+  1 upload, a few GETs on that throwaway's own file only, and with a second throwaway's session).
+  Request the uploaded file by its storage id/URL without a session and with the other session;
+  record status codes (no ids or URLs in the repo) in `specs/010-release-readiness/release-audit.md`;
+  add the result to the backend note (T016); **Maro decides** blocking or not, dated.
+- [ ] T013 [US1] Prod captures, read-only part of `prod-capture-plan.md`. **Waits on:** T001, T011
+  approval, demo accounts flagged and created (T046). Save each reply under
+  `test/fixtures/api/<feature>/prod_*.json` (masked, no personal data) with a parsing test next to the
+  existing ones (e.g. `test/features/catalogue/data/models/*_test.dart`); count programmes and
+  universities for the Welcome figures (T030). Any difference from dev → its own audit item.
+- [ ] T014 [US1] Prod captures, writing flows once each, within the approved budget: Wishlist add/remove,
+  document upload/download/delete, one application, one mark-read on the demo account's own
+  notification, account creation and deletion with the disposable account, Google sign-in/link on a
+  Play-installed Android build (after T028). Fixtures + parsing tests as T013. Credentials in mode-600
+  files outside the repo, shredded after.
+- [ ] T015 [US1] For each capture that answers a PROVISIONAL reading (mark-read reply, push payload,
+  status notification, `createdAt` zone, "students only", documents `mine_empty_200`/`mine_prod_404`,
+  saved `program: null`, FR-015's envelope shapes, Connect with a session): update the DTO/mapper and
+  its tests in the feature's `data/` folder, remove the `PROVISIONAL` mark and fixture suffix, and set
+  the audit item `resolved` with the fixture as evidence. Items with no capture stay `accepted`
+  (FR-002a) or `open-blocks` (time zone, prod captures).
+- [ ] T016 [US1] Write `docs/backend-note-2026-12-NN.md` (date of writing): what 010 still needs —
+  flagging the demo accounts, what deletion removes (blocks the deletion page), document access result
+  (T012), merged note items 1, 2, 5, 6, 11, 12, 007's prod `Documents/*` and whether prod refuses an
+  application without documents, the notification time zone. No personal data, tokens or addresses.
+  Maro sends it; link it from `outside-requests.md`.
+- [ ] T017 [US1] **Maro**: decide each of his open reviews in `release-audit.md` — 002 T102 gallery,
+  003 T077 auth screens/strings, 005 T075 frames/strings/decisions, 004 SC-006 stopwatch, the release
+  artwork — either done (date) or accepted as is (date).
+- [ ] T018 [US1] Fill "Known limitations in 1.0" in `release-audit.md` (FR-007): at least no application
+  status, no profile editing, a signed-out phone may still get pushes, uploads stop when the app
+  closes, push address refreshes only at sign-in, Apple sign-in on iPhone only, phones only (iPads run
+  the iPhone layout), Android native frames unreadable in Sentry, no crash-free-session figures, long
+  waits on sign-in/creation (up to 60 s), guests can't send the contact form, server data shown as
+  sent, and the pre-accepted backend items if still uncaptured. One plain sentence each.
+
+**Checkpoint**: the audit is complete and enforced; prod is captured; only outside items remain open.
+
+---
+
+## Phase 4: User Story 2 — The store build is the real Apply Uni (Priority: P1)
+
+**Goal**: name, artwork, version, prod config, signing, permissions, privacy settings and crash reporting
+are store-ready.
+
+**Independent Test**: QS1 and QS3 — a prod release build refuses the debug key and an empty DSN; the
+merged manifest has only the approved permissions; the installed prod build shows the new icon and
+white launch screen with no flash; no dev route opens.
+
+- [ ] T019 [P] [US2] Write `tool/place_release_art.py` (Python 3 + Pillow, run locally; inputs from
+  `docs/design/release/` per its README) and run it to write: Android `mipmap-*/ic_launcher.png`,
+  `ic_launcher_foreground.png`, new `ic_launcher_monochrome.png` per density, the `<monochrome
+  android:drawable="@mipmap/ic_launcher_monochrome"/>` line in
+  `android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`, `splash_logo.png` and `splash_icon.png`
+  per density; set `splash_background` to white in `android/app/src/main/res/values/colors.xml` and keep
+  `values-v31/styles.xml` / `values-night-v31/styles.xml` / `drawable*/launch_background.xml` in step
+  (Android 12+ shows the feather on white). Commit the generated PNGs.
+- [ ] T020 [P] [US2] With the same script, write iOS `ios/Runner/Assets.xcassets/AppIcon.appiconset/`
+  (1024 any without alpha, dark, tinted, with `Contents.json` appearance entries copied from an
+  Xcode-made catalog) and `LaunchImage.imageset/` (200/400/600 px); set
+  `ios/Runner/Base.lproj/LaunchScreen.storyboard` background to white.
+- [ ] T021 [P] [US2] Re-export the Welcome logo at 1×/2×/3× from `docs/design/brand/` (the 560 px mark /
+  lockups) into `assets/images/brand/` (same file names, so no code change); update affected goldens
+  under `test/goldens/` (Linux) and check the Welcome screen still matches A.1.
+- [ ] T022 [US2] Release signing for Android in `android/app/build.gradle.kts` (R4): a `release` signing
+  config from env `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+  `ANDROID_KEY_PASSWORD`; the **prod** release variant fails the build with a clear message when the
+  keystore env is missing; dev keeps debug signing. Prove QS1.4 (prod refused) and QS1.5 (dev builds);
+  record in the audit.
+- [ ] T023 [US2] Permissions (R9): confirm which dependency brings `androidx.biometric`
+  (`./gradlew :app:dependencies`), add `<uses-permission android:name="android.permission.USE_BIOMETRIC"
+  tools:node="remove"/>` and the same for `USE_FINGERPRINT` in `android/app/src/main/AndroidManifest.xml`;
+  write `tool/check_android_permissions.sh` (merged manifest vs `tool/android_permissions_allowed.txt`:
+  INTERNET, ACCESS_NETWORK_STATE, WAKE_LOCK, POST_NOTIFICATIONS, VIBRATE, c2dm RECEIVE,
+  READ_GSERVICES, the androidx dynamic-receiver permission) with a test fixture run in
+  `test/tool/check_android_permissions_test.sh` or documented manual proof (QS1.6). Check flutter_secure_storage
+  still works (T010's flows).
+- [ ] T024 [P] [US2] iOS settings (R10) in `ios/Runner/Info.plist`: `ITSAppUsesNonExemptEncryption` =
+  `NO`, `CFBundleLocalizations` = `en`, `ar`; create `ios/Runner/PrivacyInfo.xcprivacy`
+  (`NSPrivacyTracking` false, no tracking domains, collected data types matching `privacy-facts.md`,
+  accessed APIs UserDefaults `CA92.1`, FileTimestamp `C617.1` (+ `3B52.1` if picker files' dates/sizes
+  are read)) and add it to the Runner target's resources in `ios/Runner.xcodeproj/project.pbxproj`.
+  Proven by the iOS dry run (T040) and Apple's mail after the first upload (T042).
+- [ ] T025 [US2] Sentry without install id, location or sessions (R7, FR-016) in `lib/app/bootstrap.dart`
+  and `lib/core/logging/sentry_scrubber.dart`: `enableAutoSessionTracking = false`; scrubber drops
+  `contexts.device.id` and any `geo`; set the native SDKs' before-send/option where sentry_flutter
+  9.30.x exposes it (document what it can't reach in the audit). Tests in
+  `test/core/logging/sentry_scrubber_test.dart` and `test/app/bootstrap_test.dart` (or the existing
+  bootstrap test file). **Maro**: turn off geo enrichment / keep "Prevent storing IP addresses" in the
+  Sentry project settings; record in the audit.
+- [ ] T026 [US2] Refuse an empty crash key (FR-013): in `lib/core/config/env.dart` a prod **release**
+  build with an empty `SENTRY_DSN` fails validation with a clear message (dev and prod debug/profile
+  unchanged); tests in `test/core/config/env_test.dart`. The release workflow also asserts it (T035).
+- [ ] T027 [US2] Crash-test switch (plan approval, SC-007): `const bool.fromEnvironment('APPLYUNI_CRASH_TEST')`
+  in `lib/core/config/` that, only when true, shows the existing test-error button and a native-crash
+  action in the prod Profile (`lib/features/profile/presentation/pages/profile_page.dart` and
+  `lib/core/widgets/test_error_button.dart`); default false compiles it out. Tests for both values; check
+  after a store build that the button's strings are absent from `libapp.so` (record in the audit).
+- [ ] T028 [US2] Prod Firebase values, R25 steps 1–2. **Waits on:** Maro (Google enabled on
+  `abeer-applyuni`, linking as on dev, the upload key's SHA from T038, Apple setup when access exists).
+  Replace `android/app/src/prod/google-services.json` and `ios/config/prod/GoogleService-Info.plist`
+  with Maro's downloads; set the real `GOOGLE_REVERSED_CLIENT_ID` in `ios/Flutter/Release-prod.xcconfig`,
+  `Debug-prod.xcconfig`, `Profile-prod.xcconfig` and remove the PROVISIONAL comment lines from those and
+  from `ios/Flutter/Debug.xcconfig` and `Release.xcconfig`; resolve `firebase_social_auth_service.dart:295`'s
+  R6 mark if the default client works on prod. Audit items updated.
+- [ ] T029 [US2] R25 step 4 after the first Play upload (T039): Maro adds the **app signing key's**
+  SHA-1/SHA-256 to the prod Android app; replace `android/app/src/prod/google-services.json` again with
+  the new download; Google sign-in checked on the Play-installed internal build (part of T014).
+- [ ] T030 [US2] Welcome figures (R24): from T013's counts, set rounded figures in `welcomeTitle` /
+  `welcomeBody` (and `welcomeLocation` if the catalogue isn't Malaysia-only) in `lib/l10n/app_en.arb` and
+  `lib/l10n/app_ar.arb` (Western digits, `intl` formatting where the text is built); regenerate l10n;
+  update goldens; **Maro approves** the EN/AR copy. Resolve 003's "synced across your devices" item as
+  true since 006.
+- [ ] T031 [US2] Store ids (R12) in `lib/core/config/app_contacts.dart`: `playPackage =
+  'com.abeereducation.applyuni'` now; `appStoreId` = the numeric id once the App Store Connect record
+  exists (**waits on:** Abeer/Maro). Extend `test/core/config/app_contacts_test.dart` (or the Settings
+  Rate tests) for the real values.
+- [ ] T032 [US2] iOS manual signing settings (R3). **Waits on:** the Team ID and profile name from Abeer.
+  In `ios/Flutter/Release-prod.xcconfig`: `DEVELOPMENT_TEAM`, `CODE_SIGN_STYLE = Manual`,
+  `CODE_SIGN_IDENTITY = Apple Distribution`, `PROVISIONING_PROFILE_SPECIFIER = ApplyUni AppStore`; create
+  `ios/ExportOptions.plist` (`method` `app-store-connect`, `teamID`, `signingStyle` `manual`,
+  `signingCertificate` `Apple Distribution`, `provisioningProfiles` {`com.abeereducation.applyuni`:
+  `ApplyUni AppStore`}, `destination` `export`, `uploadSymbols` true). Dev and Debug/Profile configs
+  unchanged.
+
+**Checkpoint**: QS1 and QS3 pass on Android; iOS proven by the dry runs in US6.
+
+---
+
+## Phase 5: User Story 6 — One action ships a release (Priority: P2)
+
+**Goal**: a version tag builds, signs, symbolicates and uploads both apps; dry runs prove it before any
+upload.
+
+**Independent Test**: QS4 — dry runs on the branch, the first Play upload from a dry-run AAB, a refused
+`v0.0.1`, then `v1.0.0` lands in TestFlight and as a Play draft with symbols in Sentry.
+
+- [ ] T033 [P] [US6] Write `fastlane/Fastfile` per RW: lane `ios release` (`setup_ci`,
+  `app_store_connect_api_key` from env with `is_key_content_base64`, `upload_to_testflight` with
+  `skip_waiting_for_build_processing`, then `upload_to_app_store` with `metadata_path`,
+  `screenshots_path`, `overwrite_screenshots`, `precheck_include_in_app_purchases: false`,
+  `submit_for_review` = review flag, `automatic_release: false`, `force: true`); lane `android release`
+  (`upload_to_play_store` with `json_key_data`, `aab`, `metadata_path: fastlane/metadata/android`,
+  track `internal` + `release_status: draft` by default, `production` + `completed` when review; refuses
+  review on a personal account before its closed test ends, via an env flag `PLAY_PRODUCTION_ALLOWED`);
+  lanes read only env vars, never files with secrets.
+- [ ] T034 [P] [US6] Write `tool/check_store_metadata.dart` with `test/tool/check_store_metadata_test.dart`
+  per SM: App Store name 2–30, subtitle ≤ 30, keywords "≤ **100 bytes** UTF-8", promotional text ≤ 170,
+  description ≤ 4000, release notes ≤ 4000, URLs `https://`; Play title ≤ 30, short description ≤ 80,
+  full description ≤ 4000, changelog ≤ 500; required files per locale (`en-US`, `ar-SA`; `en-US`, `ar`);
+  images: App Store screenshots 1320 × 2868 or 1206 × 2622, Play phone screenshots exactly 9:16 with each
+  side 320–3840 px, 2–8 per locale, feature graphic 1024 × 500, icon 512 × 512, **no alpha** where SM
+  says so. Messages name store, locale, field, length. Add a step to `ci.yml`'s `checks` job.
+- [ ] T035 [US6] Write `.github/workflows/release.yml` per RW: triggers (tags `v[0-9]+.[0-9]+.[0-9]+`
+  and `-review`, `workflow_dispatch` `dry_run`, and the **temporary** `push: branches:
+  [010-release-readiness]` that forces dry run, R26); `permissions: contents: read, actions: read`;
+  `concurrency: release` without cancel; jobs `prepare` (version = pubspec, green CI run on the commit
+  with polling up to 90 min, `provisional` refusal for uploads / warning for dry runs, T007 and T034
+  checks, `has_play`), `android` (env from `PROD_ENV_JSON` with asserts, keystore decode, build number
+  = minutes since 2026-12-01 UTC computed right before the build, `flutter build appbundle … --obfuscate
+  --split-debug-info … --save-obfuscation-map …`, signer SHA-256 = `vars.UPLOAD_CERT_SHA256`, 16 KB
+  alignment check over every `.so`, T023's permission check, `sentry_dart_plugin` 3.7.0 upload with
+  `SENTRY_RELEASE=com.abeereducation.applyuni@<version>+<build>` and `SENTRY_DIST=<build>`, build-number
+  guard vs Play, `bundle exec fastlane android release` unless dry run or no Play), `ios` (`macos-26`,
+  `xcode-select` Xcode 26.6, `timeout-minutes: 90`, keychain import, pre-flight expiry > 14 days and
+  entitlements check, `flutter build ipa … --export-options-plist=ios/ExportOptions.plist`, symbols +
+  dSYMs upload, guard vs TestFlight, demo files from secrets, `bundle exec fastlane ios release` unless
+  dry run; with no iOS secrets it builds an **unsigned** Release-prod archive and says so), `report`
+  (job summary, skipped reasons). Every refusal message as RW's table. All actions SHA-pinned; symbols
+  and (dry run) AAB/IPA as private artifacts. Gemfile.lock: if absent, the job runs `bundle lock` and
+  uploads it as an artifact.
+- [ ] T036 [US6] First branch dry run (QS4.1), before any signing secret: push the branch; the run builds
+  an AAB (refused: no keystore, as designed) and an unsigned iOS archive; download the `Gemfile.lock`
+  artifact and commit it; record the run's macOS and Linux minutes in
+  `specs/010-release-readiness/outside-requests.md`.
+- [ ] T037 [P] [US6] Write `.github/workflows/submit-review.yml` (`workflow_dispatch` input
+  `build_number`; App Store `upload_to_app_store` with `skip_binary_upload`, `build_number`,
+  `submit_for_review: true`; Play: promote the draft release of that version code) and
+  `.github/workflows/README.md` (FR-045): every secret and variable (DM list) with owner, expiry and how
+  to rotate (yearly iOS certificate and profile), how to re-run a failed release, how to add a store
+  language, how to make a crash-test build, the first-upload and R25 order.
+- [ ] T038 [US6] **Maro**: create the upload keystore (R4: RSA 2048, validity 10 000 days, backed up
+  outside the repo), add secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+  `ANDROID_KEY_PASSWORD`, `PROD_ENV_JSON`, `SENTRY_AUTH_TOKEN` and variables `UPLOAD_CERT_SHA256`,
+  `SENTRY_ORG`, `SENTRY_PROJECT`; then a dry run (QS4.2): signed AAB, fingerprint, 16 KB and permission
+  checks pass, symbols in Sentry under the right release. Record in the audit.
+- [ ] T039 [US6] **Maro**: the manual first Play upload (QS4.3, R25 step 3). **Waits on:** the Play
+  account and app record. Upload T038's dry-run AAB (never a local or debug-signed one) to Internal
+  testing; then T029.
+- [ ] T040 [US6] iOS signing secrets (R3). **Waits on:** Abeer Admin. Claude makes the CSR with OpenSSL
+  (key kept in a mode-600 file outside the repo, handed to Maro, then shredded); Abeer creates the
+  certificate and profile; Maro adds `IOS_DIST_CERT_P12`, `IOS_DIST_CERT_PASSWORD`, `IOS_PROFILE`,
+  `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `REVIEW_DEMO_USER`, `REVIEW_DEMO_PASSWORD`; dry run
+  (QS4.4): signed IPA, expiry dates shown, privacy report clean or gaps listed in the audit.
+- [ ] T041 [US6] Refusal checks on the branch dry run and after merge: QS4.5 (`v0.0.1` refused, tag
+  deleted), a listing field over its limit refused, a `provisional` value refused for an upload, a
+  re-run getting a higher build number (QS4.8). Record each in the audit.
+- [ ] T042 [US6] After the PR merges and CI on `main` is green: tag `v1.0.0` (QS4.6) → TestFlight build
+  and Play internal draft; **attach the build to version 1.0 in App Store Connect** without review (QS4.7,
+  ITMS-90111) and check Apple's mail for ITMS-91053; record minutes used and both results in the audit.
+- [ ] T043 [US6] SC-007 and SC-004 proof (QS5): a crash-test build (`--dart-define=APPLYUNI_CRASH_TEST=true`
+  from a dry run, internal testers only, never submitted, build number recorded); trigger a Dart error
+  and a native crash on Android and iOS; check readable frames within 10 minutes and the raw events
+  for no `device.id`, `user`, `geo`, IP, personal fields, and no session envelopes. Record in the audit.
+
+**Checkpoint**: the pipeline is proven end to end; the release candidate exists.
+
+---
+
+## Phase 6: User Story 3 — Apple and Google approve it on the first try (Priority: P1)
+
+**Goal**: every store requirement is met, answered truthfully and recorded.
+
+**Independent Test**: `store-answers.md` traces every answer to `privacy-facts.md` or a decision; the
+review notes' demo account works on prod; all links open (SC-008).
+
+- [ ] T044 [P] [US3] Write `specs/010-release-readiness/store-answers.md` (DM "Store answers"): App
+  Privacy label (categories from R15, crash data not linked, no tracking), Play Data safety (types,
+  purposes, collection vs sharing, encrypted in transit, deletion + web link), Apple age rating incl.
+  Shared Location and Dating = none and the contact form per Apple's definitions, Play target audience
+  16–17 and 18+, IARC content rating answers, ads / government / financial / health = no, encryption
+  (exempt, `ITSAppUsesNonExemptEncryption` NO), EU trader (Abeer's details by reference, not copied),
+  App access instructions (English), review notes text, availability (all territories), price (free),
+  category Education.
+- [ ] T045 [P] [US3] Write `fastlane/metadata/review_information/{first_name,last_name,phone_number,email_address,notes}.txt`
+  (phone in international format, from Abeer; notes in English per R23: sign in, Explore → programme →
+  Apply, My documents, Saved/Compare, notifications, account deletion with the disposable account);
+  `demo_user.txt`/`demo_password.txt` stay gitignored and are written by the workflow from secrets.
+- [ ] T046 [US3] Demo accounts (R23). **Waits on:** the backend's flag and Maro's budget. Create the main
+  and disposable prod accounts (`userType: 2`, names "ApplyUni Review" / "ApplyUni Review Two", emails on
+  a domain Abeer controls), seed the main one (specimen passport, one attachment, one application, two
+  saved programmes); passwords to GitHub secrets and Maro's password manager only. Record state in the
+  audit (no credentials).
+- [ ] T047 [US3] In-app policy links (FR-019a, R27). **Waits on:** Abeer's published pages. Update
+  `lib/core/config/app_links.dart` (privacy policy and terms per language where both exist) and its
+  tests `test/core/config/app_links_test.dart`; set `privacy_url.txt` in `fastlane/metadata/en-US/` and
+  `ar-SA/`.
+- [ ] T048 [US3] **Abeer**: confirm the encryption answer, third-party content rights (university names,
+  logos, photos), the EU trader declaration, and publish the privacy and deletion pages from
+  `privacy-facts.md`. Record each confirmation and URL in `release-audit.md`.
+- [ ] T049 [US3] **Maro**: enter `store-answers.md` in App Store Connect and Play Console (privacy label,
+  Data safety, age rating, target audience, content rating, declarations, App access, deletion URL,
+  availability, price); record date and who in `store-answers.md`.
+
+**Checkpoint**: compliance complete and traceable.
+
+---
+
+## Phase 7: User Story 5 — A student understands the app from its store page (Priority: P2)
+
+**Goal**: complete EN/AR listings with real screenshots, within limits, approved by Maro.
+
+**Independent Test**: `tool/check_store_metadata.dart` passes; both consoles' previews show complete EN
+and AR (RTL) listings with real screenshots and no personal data.
+
+- [ ] T050 [P] [US5] Draft the English listings (R13, SM, FR-031): `fastlane/metadata/en-US/{name,subtitle,keywords,promotional_text,description,release_notes,support_url,marketing_url}.txt`,
+  `fastlane/metadata/{copyright,primary_category}.txt` ("2026 Abeer Education", `EDUCATION`) and
+  `fastlane/metadata/android/en-US/{title,short_description,full_description}.txt` +
+  `changelogs/default.txt`; only 1.0 features, in the app's own words; limits pass.
+- [ ] T051 [P] [US5] Draft the Arabic listings: `fastlane/metadata/ar-SA/…` and
+  `fastlane/metadata/android/ar/…`, same content, the app's Arabic terms, keywords within **100 bytes**;
+  limits pass.
+- [ ] T052 [US5] **Maro** approves the EN and AR listings (FR-033); record the date in
+  `specs/010-release-readiness/store-answers.md`.
+- [ ] T053 [P] [US5] Play images: copy `docs/design/release/app-icon/play/play-icon-512.png` to
+  `fastlane/metadata/android/{en-US,ar}/images/icon.png` and the EN/AR feature graphics to
+  `fastlane/metadata/android/{en-US,ar}/images/featureGraphic.png`.
+- [ ] T054 [US5] Android screenshots (R14). **Waits on:** T038's signed prod build and T046's demo account.
+  On a 1080 × 1920 AVD with demo-mode status bar, prod flavor, demo account: the shot list (Explore, a
+  programme, apply selection or review, Saved or Compare, My applications, My documents, notifications),
+  EN and AR, into `fastlane/metadata/android/{en-US,ar}/images/phoneScreenshots/NN_<name>.png`; no alpha;
+  checked for personal data before commit.
+- [ ] T055 [US5] Write `specs/010-release-readiness/screenshot-shot-list.md` for the iOS tester (simulators
+  iPhone 17 Pro Max → 1320 × 2868 and iPhone 17 → 1206 × 2622, `simctl status_bar` override, prod-flavor
+  simulator build, demo account, same shots, EN and AR, file names); the tester delivers them; commit
+  into `fastlane/screenshots/{en-US,ar-SA}/` after the personal-data and limits checks.
+- [ ] T056 [US5] Upload the approved listings and screenshots (a `v1.0.0` re-run or a metadata-only lane
+  run) and check both consoles' previews in EN and AR; record in the audit.
+
+**Checkpoint**: listings ready for submission.
+
+---
+
+## Phase 8: User Story 4 — Every feature works on real phones, in both languages (Priority: P1)
+
+**Goal**: the release candidate passes the full checklist on real Android and iPhone devices.
+
+**Independent Test**: `quality-results.md` has a result for every line on both platforms, with device,
+OS, build, server, language, tester and date; every fail is fixed and re-run or accepted.
+
+- [ ] T057 [US4] Write `specs/010-release-readiness/quality-checklist.md` (DM "Quality checklist run"):
+  lines `Q-<AREA>-NN` from every quickstart of 003–009, the seed's open iOS lines (001 T075, 002 T103,
+  003 T076 incl. reinstall clears the session, 004 T051, 005 T076, 006 T084/T113, 007 permissions and
+  screen privacy, 008 T064, 009 T090) and Android lines (002 T103 real phone + TalkBack, 003 real
+  device, 008 QS 4/5/14/17, 006 T113), plus FR-047's conditions (slow/off/returning network, text scale
+  1.3, smallest and large phone, fresh install and over an earlier build, push foreground/background/
+  closed, camera and photo permission refused/allowed). Each line says which server (prod once for
+  writing flows, dev for repeats, FR-045a) and how to describe personal-data screens.
+- [ ] T058 [P] [US4] Claude's emulator sweep on the release candidate: 360 × 640 and a large AVD, EN/AR,
+  text scale 1.3, offline and slow network (dev server for writes); results in
+  `specs/010-release-readiness/quality-results.md`.
+- [ ] T059 [US4] **Android tester** runs `quality-checklist.md` on their phone with the release candidate
+  (Play internal track); results in `quality-results.md`.
+- [ ] T060 [US4] **iOS tester** runs `quality-checklist.md` on their iPhone with the TestFlight build;
+  results in `quality-results.md`.
+- [ ] T061 [US4] Every fail → an audit item → fix (with its test) → new candidate → re-run the affected
+  lines on both platforms, both runs kept in `quality-results.md`; or Maro accepts it as a known
+  limitation (dated).
+
+**Checkpoint**: the candidate is proven on real devices.
+
+---
+
+## Phase 9: Polish & submission
+
+- [ ] T062 Remove the temporary `push: branches: [010-release-readiness]` trigger from
+  `.github/workflows/release.yml` before the PR merges (R26); check it's gone in the PR diff.
+- [ ] T063 Store-rule re-check on the submission date (FR-029, research R1 incl. every **unverified**
+  item) in `release-audit.md` "Store rule re-check", with URLs and results; fix anything changed.
+- [ ] T064 Links check (SC-008): privacy, deletion, support and marketing URLs open and match
+  `privacy-facts.md`; record in the audit.
+- [ ] T065 README: release section in `README.md` (how to release, where the audit and checklist live),
+  pointing to `.github/workflows/README.md`.
+- [ ] T066 PR into `dev` (Maro's OK to push and open it): spec link, what changed, EN + AR screenshots of
+  the launch screen and icons, test notes, the audit's open items. After merge and green CI on `main`:
+  T042.
+- [ ] T067 **Maro** signs the audit (FR-009, both platform lines dated) once it shows zero `open-blocks`;
+  then submits through `.github/workflows/submit-review.yml` with the tested build number (or a
+  `v1.0.0-review` tag).
+- [ ] T068 After Maro's approval: CLAUDE.md §15 row 010 → 🟡 (✅ after both stores approve and the audit is
+  signed), and the 001–009 rows' waits-on lines updated as their items closed (status-only edit,
+  changelog line); constitution synced.
+
+---
+
+## Dependencies & execution order
+
+### Phases
+
+- **Phase 1** first (T001 before any prod request; T002 on day one).
+- **Phase 2** after T001; T010 and T011 need Maro's OK.
+- **US1** (Phase 3): T012 any time after Maro's OK; T013/T014 wait on T011's approval and T046's demo
+  accounts; T015 follows captures; T016–T018 any time.
+- **US2** (Phase 4): T019–T027 need nothing outside and can start right after Phase 1; T028/T029/T031/T032
+  wait on outside steps.
+- **US6** (Phase 5): T033–T037 right after Phase 1; T036 needs T035; T038 needs T022; T039 needs the Play
+  account and T038; T040 needs Abeer and T032; T042 needs the merge (T066) and T040; T043 needs T027 and
+  T038/T040.
+- **US3** (Phase 6): T044/T045 any time after T009; T046 waits on the backend; T047/T048 wait on Abeer;
+  T049 after T044 and the store records.
+- **US5** (Phase 7): T050/T051/T053 any time; T054 needs T038 + T046; T055's capture needs the tester;
+  T056 after T052, T054, T055 and T042.
+- **US4** (Phase 8): after T042 (candidate on both stores' test channels) and the US2 changes; T061 loops.
+- **Phase 9**: T062 before T066; T063/T064 on the submission date; T067 last.
+
+### Task-level ordering worth knowing
+
+- R25's prod Firebase order: T038 (keystore, its SHA, a signed dry run) → T028 (prod configs with the
+  upload key's SHA) → T039 (first Play upload of a dry-run AAB) → T029 (app signing key's SHA, configs
+  again).
+- The `provisional` refusal: dry runs only warn, so T038's AAB can be built before T028 lands.
+- T015 removes a PROVISIONAL mark only together with its audit row (rule 7); T007 keeps them in step.
+
+## Parallel opportunities
+
+- After Phase 1: T019, T020, T021, T024 (different files) with T033, T034, T037 (pipeline files), and
+  T009, T044, T045, T050, T051, T053 (documents and metadata).
+- T022, T023, T025, T026, T027 touch separate files but each needs the lead's full test run; run them in
+  one wave with `-j 1` per agent.
+
+### Parallel example (Phase 4 + 5 wave)
+
+```text
+Agent A: T019 + T020 (artwork script and assets)
+Agent B: T024 (Info.plist, privacy manifest, pbxproj)
+Agent C: T033 (Fastfile)
+Agent D: T034 (metadata check tool + test)
+Lead: reviews each, then T035 (release.yml) and a branch dry run (T036)
+```
+
+## Implementation strategy
+
+1. **MVP = Phase 1 + Phase 2 + US1's documents (T006–T009, T016–T018)**: Maro sees everything open, with
+   owners, on day one or two, and the outside requests are already running.
+2. **Then everything that needs nobody else**: US2's T019–T027, US6's T033–T037 and a branch dry run, the
+   listings drafts (T050–T053), store answers (T044–T045), the quality checklist (T057).
+3. **Then as access arrives**: signing secrets → signed dry runs → first Play upload → prod Firebase →
+   demo accounts → prod captures → screenshots → merge → `v1.0.0` → quality pass.
+4. **Submit** only when the audit shows zero `open-blocks` and Maro has signed it.
