@@ -88,8 +88,9 @@ real-API-data rule, acceptance criteria and out-of-scope list, captured in the r
 - **The pre-prompt (N.6) follows the design**: once per phone, after the first successful sign-in
   **or account creation** (the brief says "after logging in"; account creation signs the student
   in, spec 003). A student who is already signed in when this version is installed sees it the
-  next time Explore opens. Where the phone shows notifications without asking (for example older
-  Android versions), N.6 is skipped.
+  next time Explore opens. On Android below 13 the phone has no question to ask: a phone with
+  notifications on skips N.6, but one whose notifications are switched off in Settings gets N.6,
+  and its "Turn on" opens the app's page in Settings (decision 22, Maro, 2026-12-14).
 - **The system asks only once on some phones** (iOS, and Android after a second refusal). N.7's
   "Turn on" then opens the app's page in the phone's Settings, as 007's D.7 does for the camera.
 - **Mark as read offline** isn't queued (007 queues nothing offline either). The row rolls back to

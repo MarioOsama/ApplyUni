@@ -597,3 +597,9 @@ v1.12). The account-deletion README is corrected (re-verification goes with the 
 - Authentication → Apple → Enable, with the Services ID, Team ID, Key ID and the `.p8` private key
   (needed for withdrawal)
 - the Xcode capability on both schemes (Claude adds the entitlement in code)
+- the APNs authentication key (`.p8`) uploaded in both Firebase projects (Project settings → Cloud
+  Messaging → Apple app configuration), which spec 008's iOS push needs (008 T064)
+
+**Order (Maro started it on 2026-12-14)**: prod Firebase steps 1–2 and the Android fingerprints;
+then the Apple items; then tell Claude, who downloads the prod config files with the Firebase CLI,
+adds the Apple entitlement, and captures on prod with Maro's OK before each write (T088).

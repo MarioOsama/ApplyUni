@@ -1,5 +1,7 @@
 # Note for the backend team: sign-in, account and status notifications (Apply Uni app)
 
+> 2026-12-14: merged with the other spec's note into `docs/backend-note-2026-12-14.md`, which is the one to send. This file stays as the spec's record.
+
 Written on 2026-12-10 after building the app's profile, settings, Google/Apple sign-in and account
 deletion (spec 009). It follows our notes on notifications (`specs/008-notifications/backend-note.md`).
 All checks were made on the dev server with throwaway students.

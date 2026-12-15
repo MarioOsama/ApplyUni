@@ -63,6 +63,25 @@ list and mark-read.
 - 1 `GET GetNotifications` as #31 returned 200 with `data: []`, so #31 still has none. Raw file:
   `~/Projects/apply_uni/api-captures/2026-12-05/dev-notif/raw/list_31.json`.
 
+**2026-12-14** (T063, approved by Maro: #31, at most 11 dev pushes with student B, a new throwaway
+#37 as B):
+
+- Requests: 5 sign-ins as #31 (4 in the app, 1 by a script with no `deviceToken` that also read the
+  list once to learn the ids), 1 `Auth/create` for #37 (the app then signed it in), 2 sign-outs
+  (#37, #31), 3 `ReadNotification` on own unread ids, and 11 FCM test pushes to `abeer-applyuni-dev`
+  only. Within every approved count.
+- `GET GetNotifications` as #31: 4 items (ids 1033, 1032, 21, 20), all "Welcome …" notifications
+  from sign-ins, `type` 1 and `contentType` 6, `createdAt` without an offset. With the emulator on
+  Africa/Cairo the rows read "Now" and "3m" right after a sign-in, so the server still writes Cairo
+  wall-clock time (R4, decision 33).
+- `ReadNotification` on an own unread id: **200** three times. The app's logger hides the body, so
+  the reply's shape is still not captured (`read_provisional_200.json` stays PROVISIONAL, T059).
+- `Auth/logout` with the push address as the body: **200** with `{"success":true,"message":…,
+  "data":true}` twice (message hidden by the logger). It answered 302 before (R1, 2026-12-03), so
+  the backend seems to have fixed the redirect. Whether it forgets the address is still unknown.
+- FCM v1 answered **404** for an address the app had cancelled (after B's sign-in, and after the
+  sign-out), and 200 for every live one.
+
 ## R2. The notification DTO (shape captured 2026-12-05)
 
 **Decision**: `NotificationModel` parses one list item defensively and maps to
