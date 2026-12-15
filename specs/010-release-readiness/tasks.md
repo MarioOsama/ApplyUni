@@ -69,12 +69,15 @@ Many tasks wait on people outside the code (Maro, Abeer, the backend, Apple, Goo
 
 **Purpose**: rules, outside requests and tooling skeletons that every story needs.
 
-- [ ] T001 Apply CLAUDE.md v1.19 exactly as approved in research R21 (§3 release tooling, §6 crash
+- [X] T001 Apply CLAUDE.md v1.19 exactly as approved in research R21 (§3 release tooling, §6 crash
   reports without install id/location and sessions off, §13 release command + the note that local
   prod `build appbundle`/`build ipa` need the signing keys, §15 row 010 "re-checks on prod the
   endpoints of 003–009 (no new ones)", changelog entry dated the day applied) in `CLAUDE.md`, then
   regenerate `.specify/memory/constitution.md` as 1.19.0 from it. Must be done before any prod capture.
-- [ ] T002 Write `specs/010-release-readiness/outside-requests.md` from research R20 and R25: one row
+  *Notes* (2026-12-15): applied as approved (R21): CLAUDE.md §3, §6, §13, §15 row 010 and a v1.19
+  changelog entry; constitution 1.19.0 (release tooling in Principle II, Sentry in VI, the release
+  command in XIII, roadmap row 010).
+- [X] T002 Write `specs/010-release-readiness/outside-requests.md` from research R20 and R25: one row
   per request with owner, the exact ask (e.g. "App ID com.abeereducation.applyuni: enable Push
   Notifications and Sign in with Apple"), why, lead time, status, date asked/answered. Include: Apple
   org access and API key (App Manager), App Store Connect app record (bundle id, SKU, primary language
@@ -85,16 +88,25 @@ Many tasks wait on people outside the code (Maro, Abeer, the backend, Apple, Goo
   removes; document access by storage id; merged note items 1, 2, 5, 6, 11, 12; 007's prod
   `Documents/*`), testers (iOS + Android) and their dates, third-party content rights, encryption
   confirmation, demo-account mailbox. Maro sends it.
-- [ ] T003 [P] Add to `.gitignore`: `fastlane/metadata/review_information/demo_user.txt`,
+  *Notes* (2026-12-15): 53 requests (OR-01–OR-53) in seven sections, with "Never send" and "Order
+  that matters" (R25). The review contact is role-based (OR-07). Tester dates and the minutes figure
+  are left to fill. Maro sends it.
+- [X] T003 [P] Add to `.gitignore`: `fastlane/metadata/review_information/demo_user.txt`,
   `fastlane/metadata/review_information/demo_password.txt`, `fastlane/report.xml`,
   `fastlane/README.md`, `*.p12`, `*.mobileprovision`, `*.jks`, `*.keystore`, `*.p8`,
   `play-service-account*.json`, `vendor/bundle/`.
-- [ ] T004 [P] Create `Gemfile` (`source "https://rubygems.org"`, `gem "fastlane", "2.243.0"`) and
+  *Notes* (2026-12-15): appended in three commented groups; no tracked file is hidden; `Gemfile`,
+  `Gemfile.lock` and `fastlane/` files stay committable (`git check-ignore` checked).
+- [X] T004 [P] Create `Gemfile` (`source "https://rubygems.org"`, `gem "fastlane", "2.243.0"`) and
   `fastlane/Appfile` (`app_identifier "com.abeereducation.applyuni"`, `package_name
   "com.abeereducation.applyuni"`; no Apple ID, no team secrets). `Gemfile.lock` comes from the first
   dry run (T036), because Ruby isn't installed on this machine.
+  *Notes* (2026-12-15): `Gemfile` pins fastlane 2.243.0; `fastlane/Appfile` holds the two identifiers
+  only. No `Gemfile.lock` yet (no Ruby here; T036).
 - [ ] T005 **Maro**: check Settings → Billing → Actions (remaining macOS minutes) and record the figure
   in `specs/010-release-readiness/outside-requests.md` (R19).
+  *Notes* (2026-12-15): Maro chose "skip for now". Left open; OR-44 has the figure as "to fill", and
+  T036 records the first dry run's real minutes.
 
 **Checkpoint**: v1.19 in force; requests sent; skeleton files exist.
 
@@ -389,7 +401,9 @@ review notes' demo account works on prod; all links open (SC-008).
   App access instructions (English), review notes text, availability (all territories), price (free),
   category Education.
 - [ ] T045 [P] [US3] Write `fastlane/metadata/review_information/{first_name,last_name,phone_number,email_address,notes}.txt`
-  (phone in international format, from Abeer; notes in English per R23: sign in, Explore → programme →
+  (a **role-based** contact from Abeer, OR-07: team name, company phone in international format, a role
+  mailbox — never a named employee's details in the repo; if Abeer can only give a person's, those files
+  are written from secrets at run time like the demo files; notes in English per R23: sign in, Explore → programme →
   Apply, My documents, Saved/Compare, notifications, account deletion with the disposable account);
   `demo_user.txt`/`demo_password.txt` stay gitignored and are written by the workflow from secrets.
 - [ ] T046 [US3] Demo accounts (R23). **Waits on:** the backend's flag and Maro's budget. Create the main
