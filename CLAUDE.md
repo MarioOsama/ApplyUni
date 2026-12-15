@@ -414,9 +414,10 @@ simulator on Linux) and the release blockers below. The Android checks passed fr
 2026-11-27, and again on 2026-11-30 with up to 10 attachments and the real delete and download
 (T096). Maro reviewed its frames and strings on 2026-11-27 (T072) and those added on 2026-11-29 on
 2026-12-01 (T097).
-008 waits on its Android device run (T063), its iOS run (T064, with the APNs key), captures of
-mark-read and of a real backend push (T059, T060), and the backend's answers on `createdAt`'s time
-zone and `Auth/logout`'s 302. Maro approved its frames, strings and decisions on 2026-12-14 (T062).
+008 waits on its iOS run (T064, with the APNs key), captures of mark-read and of a real backend push
+(T059, T060), and the backend's answers on `createdAt`'s time zone and whether `Auth/logout` forgets
+the push address. The Android checks passed on dev on 2026-12-14 (T063); Maro approved its frames,
+strings and decisions on 2026-12-14 (T062).
 009 waits on its iOS run (T090: QS16's Apple sign-in and the iOS lines; no iOS simulator on Linux),
 Maro's prod Firebase and Apple Developer setup with captures on prod (T088), a real application-status
 notification from the backend (T087), a native reader's check of the Arabic, and the release blockers
@@ -460,6 +461,9 @@ blockers (Maro, 2026-12-12).
 
 ## Changelog
 
+- 2026-12-15 — status only, no rule change (stays v1.18): §15's 008 line asks whether `Auth/logout`
+  forgets the push address, instead of naming its 302 (it answers 200 since 2026-12-14), and records
+  that the Android checks passed on 2026-12-14 (T063). Approved by Maro.
 - 2026-12-14 — status only, no rule change (stays v1.18): §15 row 008 → 🟡, with what it waits on.
   Spec 008, T065, approved by Maro.
 - 2026-12-12 — status only, no rule change (stays v1.18): §15 row 009 → 🟡, with what it waits on;
