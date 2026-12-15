@@ -53,3 +53,20 @@ env/*.json
 
 # Claude Code per-user settings (never committed)
 .claude/settings.local.json
+
+# Release signing and store credentials (spec 010): never committed
+*.p12
+*.mobileprovision
+*.jks
+*.keystore
+*.p8
+play-service-account*.json
+
+# fastlane outputs and review credentials written at run time (spec 010)
+fastlane/metadata/review_information/demo_user.txt
+fastlane/metadata/review_information/demo_password.txt
+fastlane/report.xml
+fastlane/README.md
+
+# Bundler (spec 010)
+vendor/bundle/
