@@ -390,10 +390,11 @@ upload.
   and (dry run) AAB/IPA as private artifacts. Gemfile.lock: if absent, the job runs `bundle lock` and
   uploads it as an artifact.
   *Notes* (2026-12-16): `release.yml` per RW (actionlint clean). Lead decisions: the iOS job runs on a branch push only with `[release-ios]` in the commit message (macOS minutes); a dry run without secrets signs Android with a throwaway key (artifact marked NOT-UPLOADABLE) and builds an unsigned iOS archive; dispatch input `crash_test` (T043); dispatch with `dry_run=false` refused (uploads only from tags); CI also runs on the temporary branch push so the green-CI gate holds for dry runs (both temporary triggers removed in T062).
-- [ ] T036 [US6] First branch dry run (QS4.1), before any signing secret: push the branch; the run builds
+- [X] T036 [US6] First branch dry run (QS4.1), before any signing secret: push the branch; the run builds
   an AAB (refused: no keystore, as designed) and an unsigned iOS archive; download the `Gemfile.lock`
   artifact and commit it; record the run's macOS and Linux minutes in
   `specs/010-release-readiness/outside-requests.md`.
+  *Notes* (2026-12-16): dry run 1 on `36dc389` ([release-ios]), all jobs green: CI gate passed, prod AAB signed with a throwaway key (artifact NOT-UPLOADABLE, per the Phase 5 design instead of a refusal), signer, 16 KB and permission checks passed; unsigned iOS prod archive built, privacy manifest and entitlements checked; symbols kept; uploads skipped. `Gemfile.lock` (fastlane 2.243.0, Linux and macOS platforms) committed; minutes in OR-44.
 - [X] T037 [P] [US6] Write `.github/workflows/submit-review.yml` (`workflow_dispatch` input
   `build_number`; App Store `upload_to_app_store` with `skip_binary_upload`, `build_number`,
   `submit_for_review: true`; Play: promote the draft release of that version code) and
