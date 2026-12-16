@@ -436,7 +436,7 @@ upload.
 **Independent Test**: `store-answers.md` traces every answer to `privacy-facts.md` or a decision; the
 review notes' demo account works on prod; all links open (SC-008).
 
-- [ ] T044 [P] [US3] Write `specs/010-release-readiness/store-answers.md` (DM "Store answers"): App
+- [X] T044 [P] [US3] Write `specs/010-release-readiness/store-answers.md` (DM "Store answers"): App
   Privacy label (categories from R15, crash data not linked, no tracking), Play Data safety (types,
   purposes, collection vs sharing, encrypted in transit, deletion + web link), Apple age rating incl.
   Shared Location and Dating = none and the contact form per Apple's definitions, Play target audience
@@ -444,12 +444,14 @@ review notes' demo account works on prod; all links open (SC-008).
   (exempt, `ITSAppUsesNonExemptEncryption` NO), EU trader (Abeer's details by reference, not copied),
   App access instructions (English), review notes text, availability (all territories), price (free),
   category Education.
+  *Notes* (2026-12-16): 12 sections, every answer sourced. Drafts for Maro: Data safety "not shared" for applications/documents under Play's user-initiated-transfer exemption, conditional on Abeer (A-151); Apple age rating 4+ calculated with an override to 16+ (FR-026); crash data "not linked" depends on A-055/A-057.
 - [ ] T045 [P] [US3] Write `fastlane/metadata/review_information/{first_name,last_name,phone_number,email_address,notes}.txt`
   (a **role-based** contact from Abeer, OR-07: team name, company phone in international format, a role
   mailbox — never a named employee's details in the repo; if Abeer can only give a person's, those files
   are written from secrets at run time like the demo files; notes in English per R23: sign in, Explore → programme →
   Apply, My documents, Saved/Compare, notifications, account deletion with the disposable account);
   `demo_user.txt`/`demo_password.txt` stay gitignored and are written by the workflow from secrets.
+  *Notes* (2026-12-16): **partial** — `notes.txt` (English, no credentials; reviewers create their own account to try deletion — lead decision; "ApplyUni Review Two" goes only into Play's App access, entered by Maro). The four contact files wait on Abeer's role contact (OR-07).
 - [ ] T046 [US3] Demo accounts (R23). **Waits on:** the backend's flag and Maro's budget. Create the main
   and disposable prod accounts (`userType: 2`, names "ApplyUni Review" / "ApplyUni Review Two", emails on
   a domain Abeer controls), seed the main one (specimen passport, one attachment, one application, two
@@ -477,18 +479,21 @@ review notes' demo account works on prod; all links open (SC-008).
 **Independent Test**: `tool/check_store_metadata.dart` passes; both consoles' previews show complete EN
 and AR (RTL) listings with real screenshots and no personal data.
 
-- [ ] T050 [P] [US5] Draft the English listings (R13, SM, FR-031): `fastlane/metadata/en-US/{name,subtitle,keywords,promotional_text,description,release_notes,support_url,marketing_url}.txt`,
+- [X] T050 [P] [US5] Draft the English listings (R13, SM, FR-031): `fastlane/metadata/en-US/{name,subtitle,keywords,promotional_text,description,release_notes,support_url,marketing_url}.txt`,
   `fastlane/metadata/{copyright,primary_category}.txt` ("2026 Abeer Education", `EDUCATION`) and
   `fastlane/metadata/android/en-US/{title,short_description,full_description}.txt` +
   `changelogs/default.txt`; only 1.0 features, in the app's own words; limits pass.
-- [ ] T051 [P] [US5] Draft the Arabic listings: `fastlane/metadata/ar-SA/…` and
+  *Notes* (2026-12-16): EN App Store and Play texts, `copyright.txt`, `primary_category.txt`; support `https://applyuni.com/contact`, marketing `https://applyuni.com`; no status or data-deletion promises (A-153, A-150). `privacy_url.txt` waits on T047 (strict-only in the check).
+- [X] T051 [P] [US5] Draft the Arabic listings: `fastlane/metadata/ar-SA/…` and
   `fastlane/metadata/android/ar/…`, same content, the app's Arabic terms, keywords within **100 bytes**;
   limits pass.
+  *Notes* (2026-12-16): AR texts in the app's Arabic terms; keywords 97 bytes. "عبير للتعليم" as the Arabic company name is for Maro to confirm (T052).
 - [ ] T052 [US5] **Maro** approves the EN and AR listings (FR-033); record the date in
   `specs/010-release-readiness/store-answers.md`.
-- [ ] T053 [P] [US5] Play images: copy `docs/design/release/app-icon/play/play-icon-512.png` to
+- [X] T053 [P] [US5] Play images: copy `docs/design/release/app-icon/play/play-icon-512.png` to
   `fastlane/metadata/android/{en-US,ar}/images/icon.png` and the EN/AR feature graphics to
   `fastlane/metadata/android/{en-US,ar}/images/featureGraphic.png`.
+  *Notes* (2026-12-16): icon 512 and EN/AR feature graphics (1024×500, no alpha) copied.
 - [ ] T054 [US5] Android screenshots (R14). **Waits on:** T038's signed prod build and T046's demo account.
   On a 1080 × 1920 AVD with demo-mode status bar, prod flavor, demo account: the shot list (Explore, a
   programme, apply selection or review, Saved or Compare, My applications, My documents, notifications),
@@ -498,6 +503,7 @@ and AR (RTL) listings with real screenshots and no personal data.
   iPhone 17 Pro Max → 1320 × 2868 and iPhone 17 → 1206 × 2622, `simctl status_bar` override, prod-flavor
   simulator build, demo account, same shots, EN and AR, file names); the tester delivers them; commit
   into `fastlane/screenshots/{en-US,ar-SA}/` after the personal-data and limits checks.
+  *Notes* (2026-12-16): **partial** — `screenshot-shot-list.md` written (two simulators, status-bar override, 7 shots × EN/AR, names, checks, hand-over). Capture waits on the iOS tester, the demo account and prod Firebase.
 - [ ] T056 [US5] Upload the approved listings and screenshots (a `v1.0.0` re-run or a metadata-only lane
   run) and check both consoles' previews in EN and AR; record in the audit.
 
@@ -512,7 +518,7 @@ and AR (RTL) listings with real screenshots and no personal data.
 **Independent Test**: `quality-results.md` has a result for every line on both platforms, with device,
 OS, build, server, language, tester and date; every fail is fixed and re-run or accepted.
 
-- [ ] T057 [US4] Write `specs/010-release-readiness/quality-checklist.md` (DM "Quality checklist run"):
+- [X] T057 [US4] Write `specs/010-release-readiness/quality-checklist.md` (DM "Quality checklist run"):
   lines `Q-<AREA>-NN` from every quickstart of 003–009, the seed's open iOS lines (001 T075, 002 T103,
   003 T076 incl. reinstall clears the session, 004 T051, 005 T076, 006 T084/T113, 007 permissions and
   screen privacy, 008 T064, 009 T090) and Android lines (002 T103 real phone + TalkBack, 003 real
@@ -520,6 +526,7 @@ OS, build, server, language, tester and date; every fail is fixed and re-run or 
   1.3, smallest and large phone, fresh install and over an earlier build, push foreground/background/
   closed, camera and photo permission refused/allowed). Each line says which server (prod once for
   writing flows, dev for repeats, FR-045a) and how to describe personal-data screens.
+  *Notes* (2026-12-16): 135 lines in 19 areas (127 Android, 128 iPhone; 113 coverable on the emulator), server per line, results format. Open for Maro: dev builds for the testers (iOS dev build?), prod write budget per platform, a prod Google test account, who sends prod pushes, a small iPhone.
 - [ ] T058 [P] [US4] Claude's emulator sweep on the release candidate: 360 × 640 and a large AVD, EN/AR,
   text scale 1.3, offline and slow network (dev server for writes); results in
   `specs/010-release-readiness/quality-results.md`.
