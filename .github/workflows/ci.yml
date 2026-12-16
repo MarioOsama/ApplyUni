@@ -3,7 +3,8 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [dev, main]
+    # TEMPORARY (spec 010 R26): the branch's release dry runs need a green CI run on their commit; remove with release.yml's branch trigger before the PR merges (T062).
+    branches: [dev, main, 010-release-readiness]
 
 permissions:
   contents: read
@@ -84,6 +85,9 @@ jobs:
       # carries Maro's sign-off. Reads no secret.
       - name: PROVISIONAL marks are listed in the release audit (spec 010)
         run: dart run tool/check_provisional_audit.dart
+
+      - name: Store listing limits (spec 010)
+        run: dart run tool/check_store_metadata.dart
 
       # Two test isolates at a time: with the default, the runner once failed
       # to start a thread for a test file (PR #7, 2026-11-23).

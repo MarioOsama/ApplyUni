@@ -332,13 +332,14 @@ white launch screen with no flash; no dev route opens.
   exists (**waits on:** Abeer/Maro). Extend `test/core/config/app_contacts_test.dart` (or the Settings
   Rate tests) for the real values.
   *Notes* (2026-12-16): **partial** — `playPackage` = `com.abeereducation.applyuni` (Rate shows on Android; tests updated); `appStoreId` waits on the App Store Connect record.
-- [ ] T032 [US2] iOS manual signing settings (R3). **Waits on:** the Team ID and profile name from Abeer.
+- [X] T032 [US2] iOS manual signing settings (R3). **Waits on:** the Team ID and profile name from Abeer.
   In `ios/Flutter/Release-prod.xcconfig`: `DEVELOPMENT_TEAM`, `CODE_SIGN_STYLE = Manual`,
   `CODE_SIGN_IDENTITY = Apple Distribution`, `PROVISIONING_PROFILE_SPECIFIER = ApplyUni AppStore`; create
   `ios/ExportOptions.plist` (`method` `app-store-connect`, `teamID`, `signingStyle` `manual`,
   `signingCertificate` `Apple Distribution`, `provisioningProfiles` {`com.abeereducation.applyuni`:
   `ApplyUni AppStore`}, `destination` `export`, `uploadSymbols` true). Dev and Debug/Profile configs
   unchanged.
+  *Notes* (2026-12-16): done without waiting for the Team ID: `ios/ExportOptions.plist` carries `__APPLE_TEAM_ID__` and `Release-prod.xcconfig` the manual-signing lines; the release job fills the team from the repo variable `APPLE_TEAM_ID` in the runner only (lead decision; the id never needs a commit). Proven by the first signed dry run (T040).
 
 **Checkpoint**: QS1 and QS3 pass on Android; iOS proven by the dry runs in US6.
 
@@ -352,7 +353,7 @@ upload.
 **Independent Test**: QS4 — dry runs on the branch, the first Play upload from a dry-run AAB, a refused
 `v0.0.1`, then `v1.0.0` lands in TestFlight and as a Play draft with symbols in Sentry.
 
-- [ ] T033 [P] [US6] Write `fastlane/Fastfile` per RW: lane `ios release` (`setup_ci`,
+- [X] T033 [P] [US6] Write `fastlane/Fastfile` per RW: lane `ios release` (`setup_ci`,
   `app_store_connect_api_key` from env with `is_key_content_base64`, `upload_to_testflight` with
   `skip_waiting_for_build_processing`, then `upload_to_app_store` with `metadata_path`,
   `screenshots_path`, `overwrite_screenshots`, `precheck_include_in_app_purchases: false`,
@@ -361,14 +362,16 @@ upload.
   track `internal` + `release_status: draft` by default, `production` + `completed` when review; refuses
   review on a personal account before its closed test ends, via an env flag `PLAY_PRODUCTION_ALLOWED`);
   lanes read only env vars, never files with secrets.
-- [ ] T034 [P] [US6] Write `tool/check_store_metadata.dart` with `test/tool/check_store_metadata_test.dart`
+  *Notes* (2026-12-16): lanes `ios release/submit/metadata`, `android release/promote/metadata`, env vars only; a plain tag doesn't wait for Apple processing (attach the build by hand, QS4.7), a review waits; Play production refused until `PLAY_PRODUCTION_ALLOWED`. First parsed by the dry run (`fastlane lanes`).
+- [X] T034 [P] [US6] Write `tool/check_store_metadata.dart` with `test/tool/check_store_metadata_test.dart`
   per SM: App Store name 2–30, subtitle ≤ 30, keywords "≤ **100 bytes** UTF-8", promotional text ≤ 170,
   description ≤ 4000, release notes ≤ 4000, URLs `https://`; Play title ≤ 30, short description ≤ 80,
   full description ≤ 4000, changelog ≤ 500; required files per locale (`en-US`, `ar-SA`; `en-US`, `ar`);
   images: App Store screenshots 1320 × 2868 or 1206 × 2622, Play phone screenshots exactly 9:16 with each
   side 320–3840 px, 2–8 per locale, feature graphic 1024 × 500, icon 512 × 512, **no alpha** where SM
   says so. Messages name store, locale, field, length. Add a step to `ci.yml`'s `checks` job.
-- [ ] T035 [US6] Write `.github/workflows/release.yml` per RW: triggers (tags `v[0-9]+.[0-9]+.[0-9]+`
+  *Notes* (2026-12-16): `tool/check_store_metadata.dart` (default for CI, `--strict` for uploads; limits in code points, keywords in bytes; PNG sizes and alpha read from the file) + 54 tests; CI step added.
+- [X] T035 [US6] Write `.github/workflows/release.yml` per RW: triggers (tags `v[0-9]+.[0-9]+.[0-9]+`
   and `-review`, `workflow_dispatch` `dry_run`, and the **temporary** `push: branches:
   [010-release-readiness]` that forces dry run, R26); `permissions: contents: read, actions: read`;
   `concurrency: release` without cancel; jobs `prepare` (version = pubspec, green CI run on the commit
@@ -386,16 +389,18 @@ upload.
   (job summary, skipped reasons). Every refusal message as RW's table. All actions SHA-pinned; symbols
   and (dry run) AAB/IPA as private artifacts. Gemfile.lock: if absent, the job runs `bundle lock` and
   uploads it as an artifact.
+  *Notes* (2026-12-16): `release.yml` per RW (actionlint clean). Lead decisions: the iOS job runs on a branch push only with `[release-ios]` in the commit message (macOS minutes); a dry run without secrets signs Android with a throwaway key (artifact marked NOT-UPLOADABLE) and builds an unsigned iOS archive; dispatch input `crash_test` (T043); dispatch with `dry_run=false` refused (uploads only from tags); CI also runs on the temporary branch push so the green-CI gate holds for dry runs (both temporary triggers removed in T062).
 - [ ] T036 [US6] First branch dry run (QS4.1), before any signing secret: push the branch; the run builds
   an AAB (refused: no keystore, as designed) and an unsigned iOS archive; download the `Gemfile.lock`
   artifact and commit it; record the run's macOS and Linux minutes in
   `specs/010-release-readiness/outside-requests.md`.
-- [ ] T037 [P] [US6] Write `.github/workflows/submit-review.yml` (`workflow_dispatch` input
+- [X] T037 [P] [US6] Write `.github/workflows/submit-review.yml` (`workflow_dispatch` input
   `build_number`; App Store `upload_to_app_store` with `skip_binary_upload`, `build_number`,
   `submit_for_review: true`; Play: promote the draft release of that version code) and
   `.github/workflows/README.md` (FR-045): every secret and variable (DM list) with owner, expiry and how
   to rotate (yearly iOS certificate and profile), how to re-run a failed release, how to add a store
   language, how to make a crash-test build, the first-upload and R25 order.
+  *Notes* (2026-12-16): `submit-review.yml` (inputs validated, passed through env) and `.github/workflows/README.md` (secrets/variables incl. `APPLE_TEAM_ID`, `PLAY_PRODUCTION_ALLOWED`, rotation, first Play upload, R25 order, crash-test builds).
 - [ ] T038 [US6] **Maro**: create the upload keystore (R4: RSA 2048, validity 10 000 days, backed up
   outside the repo), add secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
   `ANDROID_KEY_PASSWORD`, `PROD_ENV_JSON`, `SENTRY_AUTH_TOKEN` and variables `UPLOAD_CERT_SHA256`,
@@ -533,7 +538,7 @@ OS, build, server, language, tester and date; every fail is fixed and re-run or 
 ## Phase 9: Polish & submission
 
 - [ ] T062 Remove the temporary `push: branches: [010-release-readiness]` trigger from
-  `.github/workflows/release.yml` before the PR merges (R26); check it's gone in the PR diff.
+  `.github/workflows/release.yml` (and the same branch in `ci.yml`'s push branches, added 2026-12-16) before the PR merges (R26); check it's gone in the PR diff.
 - [ ] T063 Store-rule re-check on the submission date (FR-029, research R1 incl. every **unverified**
   item) in `release-audit.md` "Store rule re-check", with URLs and results; fix anything changed.
 - [ ] T064 Links check (SC-008): privacy, deletion, support and marketing URLs open and match

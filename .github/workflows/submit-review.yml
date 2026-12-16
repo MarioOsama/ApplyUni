@@ -1,0 +1,139 @@
+name: Submit for review
+
+# Sends an already uploaded, already tested build to store review without building again
+# (spec 010, research R19). Run it by hand from the Actions tab once the workflow is on `dev`.
+#   App Store: `fastlane ios submit`    selects the processed TestFlight build and submits version
+#                                       `version` for review; the release is manual after approval.
+#   Google Play: `fastlane android promote` promotes the internal-track release with that version
+#                                       code to production (completed).
+# Only this file and release.yml read the store secrets; ci.yml never does.
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: Build number of the tested build (the number shown in TestFlight and Play)
+        required: true
+        type: string
+      version:
+        description: Version name of that build, for example 1.0.0
+        required: true
+        type: string
+      platforms:
+        description: Which store to submit to
+        required: true
+        type: choice
+        default: both
+        options:
+          - both
+          - ios
+          - android
+
+permissions:
+  contents: read
+
+# Its own group: a submission must not be cancelled by a release that queues after it.
+concurrency:
+  group: submit-review
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    name: App Store
+    if: inputs.platforms != 'android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check the inputs
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+          VERSION_NAME: ${{ inputs.version }}
+        run: |
+          if ! [[ "$BUILD_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "::error::build_number must be a whole number, got '$BUILD_NUMBER'."
+            exit 1
+          fi
+          if ! [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::version must look like 1.0.0, got '$VERSION_NAME'."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Gemfile.lock is committed after the first branch dry run (spec 010, T036); until then the
+      # gems are installed without the cache and the exact fastlane version in Gemfile still holds.
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: '3.3'
+          bundler-cache: ${{ hashFiles('Gemfile.lock') != '' }}
+
+      - name: Install gems (no lockfile yet)
+        if: hashFiles('Gemfile.lock') == ''
+        run: bundle install
+
+      - name: Submit the build for App Store review
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+          VERSION_NAME: ${{ inputs.version }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: bundle exec fastlane ios submit
+
+      - name: Summary
+        if: always()
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+          VERSION_NAME: ${{ inputs.version }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          echo "App Store: version $VERSION_NAME, build $BUILD_NUMBER, submit for review: $JOB_STATUS" >> "$GITHUB_STEP_SUMMARY"
+
+  android:
+    name: Google Play
+    if: inputs.platforms != 'ios'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check the inputs
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          if ! [[ "$BUILD_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "::error::build_number must be a whole number, got '$BUILD_NUMBER'."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: '3.3'
+          bundler-cache: ${{ hashFiles('Gemfile.lock') != '' }}
+
+      - name: Install gems (no lockfile yet)
+        if: hashFiles('Gemfile.lock') == ''
+        run: bundle install
+
+      - name: Promote the internal release to production
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+          PLAY_JSON_KEY: ${{ secrets.PLAY_JSON_KEY }}
+          PLAY_PRODUCTION_ALLOWED: ${{ vars.PLAY_PRODUCTION_ALLOWED }}
+        run: bundle exec fastlane android promote
+
+      - name: Summary
+        if: always()
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          echo "Google Play: version code $BUILD_NUMBER, promote to production: $JOB_STATUS" >> "$GITHUB_STEP_SUMMARY"
