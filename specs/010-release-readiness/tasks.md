@@ -527,9 +527,10 @@ OS, build, server, language, tester and date; every fail is fixed and re-run or 
   closed, camera and photo permission refused/allowed). Each line says which server (prod once for
   writing flows, dev for repeats, FR-045a) and how to describe personal-data screens.
   *Notes* (2026-12-16): 135 lines in 19 areas (127 Android, 128 iPhone; 113 coverable on the emulator), server per line, results format. Open for Maro: dev builds for the testers (iOS dev build?), prod write budget per platform, a prod Google test account, who sends prod pushes, a small iPhone.
-- [ ] T058 [P] [US4] Claude's emulator sweep on the release candidate: 360 × 640 and a large AVD, EN/AR,
+- [X] T058 [P] [US4] Claude's emulator sweep on the release candidate: 360 × 640 and a large AVD, EN/AR,
   text scale 1.3, offline and slow network (dev server for writes); results in
   `specs/010-release-readiness/quality-results.md`.
+  *Notes* (2026-12-16): Run 1 in `quality-results.md`, 29 lines pass on the dev release build (fresh install, white launch screen, icon, Google sign-up after the biometric removal, save, upload, delete, apply, contact, deletion with Google; 360 × 640 at text 1.3 in AR, 480 × 1040 in EN, airplane mode, GPRS). No fails. Throwaway #41 created and deleted; no test pushes used. Everything else stays with T059/T060.
 - [ ] T059 [US4] **Android tester** runs `quality-checklist.md` on their phone with the release candidate
   (Play internal track); results in `quality-results.md`.
 - [ ] T060 [US4] **iOS tester** runs `quality-checklist.md` on their iPhone with the TestFlight build;
