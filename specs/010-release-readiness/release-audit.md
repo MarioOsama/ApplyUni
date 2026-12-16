@@ -23,10 +23,10 @@ Every file with a PROVISIONAL mark (content or file name, any case) is named in 
 
 | Status | Count |
 |---|---|
-| open-blocks | 115 |
+| open-blocks | 110 |
 | open-no-block | 8 |
 | accepted | 19 |
-| resolved | 21 |
+| resolved | 26 |
 | **total** | **163** |
 
 By area:
@@ -42,10 +42,10 @@ By area:
 | Backend answers | 0 | 0 | 3 | 3 | 6 |
 | Store compliance, listings and store build | 2 | 0 | 18 | 0 | 20 |
 | Abeer | 0 | 0 | 17 | 0 | 17 |
-| Release pipeline and tooling | 0 | 1 | 17 | 0 | 18 |
+| Release pipeline and tooling | 5 | 1 | 12 | 0 | 18 |
 | Known limitations | 0 | 13 | 0 | 0 | 13 |
 
-### Items that block submission (`open-blocks`): 115
+### Items that block submission (`open-blocks`): 110
 
 - A-001 (Maro): Envelope edge replies
 - A-004 (Claude): Documents list of a new account, and prod's documents replies
@@ -149,11 +149,7 @@ By area:
 - A-118 (Abeer): Testers named with dates
 - A-151 (Abeer): Applications passed on to universities
 - A-160 (Abeer): IARC correspondence email
-- A-119 (Claude): PROVISIONAL gate
 - A-120 (Claude): Fastfile
-- A-121 (Claude): Store metadata check
-- A-122 (Claude): `release.yml`
-- A-123 (Claude): First branch dry run
 - A-124 (Claude): `submit-review.yml` and `.github/workflows/README.md`
 - A-125 (Maro): GitHub Actions minutes
 - A-126 (Maro): Upload keystore and Android secrets
@@ -161,7 +157,6 @@ By area:
 - A-128 (Maro): Prod Firebase in R25's order
 - A-129 (Maro): iOS signing secrets
 - A-130 (Claude): 16 KB page alignment
-- A-131 (Claude): Xcode 26.6 on `macos-26`
 - A-132 (Claude): Refusal checks
 - A-133 (Maro): First tag `v1.0.0`
 - A-134 (Claude): Temporary `push: branches: [010-release-readiness]` trigger removed from...
@@ -277,7 +272,7 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-065 | 009; 010 FR-019a, T047 | In-app Privacy and Terms links and the listings' privacy URL — move to the pages Abeer publishes for the app, per language, once A-111 is published. | Claude | open-blocks | — | — |
 | A-066 | 009; 010 FR-029 | Public contact points re-check — support email, phones, WhatsApp numbers, support and marketing URLs confirmed before release (OR-08). | Abeer | open-blocks | — | — |
 | A-067 | 009 plan (patched `firebase_auth`) | Patched `firebase_auth` 7.0.1 kept until the Flutter pin reaches 3.38 — the copy in `third_party/firebase_auth/` drops one iOS line that needs Flutter 3.38. | Claude | accepted | 009 plan, Complexity Tracking ("Patched copy") | Maro, 2026-12-12 |
-| A-068 | 002; 010 T036, T040 | Build-only failures the pull request checks cannot catch — prod flavor compile, release signing and the iOS archive have never run in CI; the dry runs prove them. | Claude | open-blocks | — | — |
+| A-068 | 002; 010 T036, T040 | Build-only failures the pull request checks cannot catch — prod flavor compile, release signing and the iOS archive have never run in CI; the dry runs prove them. Partly proven (2026-12-16): the prod flavor compiled and the iOS archive built (unsigned) in dry run 1, and the AAB was signed with a throwaway key; real signing waits on T038 and T040. | Claude | open-blocks | release run 49751688826 | — |
 | A-069 | 010 T001 | CLAUDE.md v1.19 (release tooling, release command, row 010) applied with constitution 1.19.0, before any prod capture. | Claude | resolved | commit b73dbf4 | — |
 | A-070 | 010 T002–T004 | Outside-requests note, ignore rules and the fastlane skeleton (Gemfile, Appfile) written. | Claude | resolved | commits 4ceec9c and 950e65c; `specs/010-release-readiness/outside-requests.md` | — |
 | A-071 | 010 T002, OR-52 | Outside requests not sent yet — Maro sends each section to its owner and records the "Asked" dates. | Maro | open-blocks | — | — |
@@ -354,20 +349,20 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 
 | id | source | description | owner | status | evidence | signoff |
 |---|---|---|---|---|---|---|
-| A-119 | 010 T007 | PROVISIONAL gate — `tool/check_provisional_audit.dart` with its test, run in `ci.yml` and the release `prepare` job. | Claude | open-blocks | — | — |
+| A-119 | 010 T007 | PROVISIONAL gate — `tool/check_provisional_audit.dart` with its test, run in `ci.yml` and the release `prepare` job. Ran in both dry runs: `prepare` listed the `provisional` marks and, on a dry run, warned instead of refusing. | Claude | resolved | `test/tool/check_provisional_audit_test.dart`; `ci.yml` green on the branch; release run 49751688826 on `36dc389` (dry run 1) and 49764805707 on `75bf2bc` (dry run 2), 2026-12-16 | — |
 | A-120 | 010 T033 | Fastfile — `ios release` and `android release` lanes that read env vars only. | Claude | open-blocks | — | — |
-| A-121 | 010 T034 | Store metadata check — `tool/check_store_metadata.dart` for limits (keywords in bytes), required files and image sizes, in `ci.yml`. | Claude | open-blocks | — | — |
-| A-122 | 010 T035 | `release.yml` — tag trigger, `dry_run`, green-CI check, Android and iOS jobs, symbols, the temporary branch trigger. | Claude | open-blocks | — | — |
-| A-123 | 010 T036 | First branch dry run — AAB refused for no keystore as designed, unsigned iOS archive, `Gemfile.lock` committed, minutes recorded. | Claude | open-blocks | — | — |
+| A-121 | 010 T034 | Store metadata check — `tool/check_store_metadata.dart` for limits (keywords in bytes), required files and image sizes, in `ci.yml`. Runs in `ci.yml`; the release `prepare` job adds `--strict` (warning on a dry run, refusal for an upload). | Claude | resolved | `test/tool/check_store_metadata_test.dart` (55 tests, over-limit fields refused); `ci.yml` green on the branch; release run 49751688826 on `36dc389` (dry run 1) and 49764805707 on `75bf2bc` (dry run 2), 2026-12-16 | — |
+| A-122 | 010 T035 | `release.yml` — tag trigger, `dry_run`, green-CI check, Android and iOS jobs, symbols, the temporary branch trigger. Done (T035): both dry runs green. Uploads are proven by the first tag (A-133); the temporary branch trigger goes in T062 (A-134). | Claude | resolved | release run 49751688826 on `36dc389` (dry run 1) and 49764805707 on `75bf2bc` (dry run 2), 2026-12-16; actionlint clean | — |
+| A-123 | 010 T036 | First branch dry run — AAB refused for no keystore as designed, unsigned iOS archive, `Gemfile.lock` committed, minutes recorded. Done (T036), with one change from the plan: the AAB is signed with a throwaway key (artifact `android-aab-THROWAWAY-KEY-NOT-UPLOADABLE`) instead of being refused, so the signer, 16 KB and permission checks run before the real keystore exists. | Claude | resolved | release run 49751688826 on `36dc389`, 2026-12-16 (all jobs green; unsigned iOS prod archive, privacy manifest and entitlements checked); `Gemfile.lock` committed in `ffb2b00`; minutes in OR-44 | — |
 | A-124 | 010 T037, FR-045 | `submit-review.yml` and `.github/workflows/README.md` — secrets, rotation, re-runs, adding a language, crash-test build. | Claude | open-blocks | — | — |
-| A-125 | 010 T005, OR-44 | GitHub Actions minutes — Maro chose "skip for now" on the macOS minutes check; the first dry run records the real figure. | Maro | open-blocks | — | — |
+| A-125 | 010 T005, OR-44 | GitHub Actions minutes — Maro chose "skip for now" on the macOS minutes check; the first dry run records the real figure. | Maro | open-blocks | OR-44: dry run 1 used about 12 macOS and 128 Linux minutes (2026-12-16); the minutes left this month are still to fill | — |
 | A-126 | 010 T038, OR-45, OR-46 | Upload keystore and Android secrets — Maro creates the keystore, adds the secrets and variables, and a signed dry run passes. | Maro | open-blocks | — | — |
 | A-127 | 010 T039, OR-27 | First Play upload by hand from a dry-run AAB to Internal testing. | Maro | open-blocks | — | — |
 | A-128 | 010 T028, T029, OR-25 to OR-29 | Prod Firebase in R25's order — Google enabled and the upload key's SHA, config files, app signing key's SHA after the first upload, Google sign-in checked on a Play build. | Maro | open-blocks | — | — |
 | A-129 | 010 T040, OR-47 | iOS signing secrets — certificate, profile, API key and review demo secrets added; a signed iOS dry run passes. | Maro | open-blocks | — | — |
-| A-130 | 010 T035, T038 | 16 KB page alignment — check every `.so` in the AAB, plugins included, and `PAGE_ALIGNMENT_16K`; verify Google's enforcement date on the submission date. | Claude | open-blocks | — | — |
-| A-131 | 010 R8, T036 | Xcode 26.6 on `macos-26` — the release job selects it explicitly; a toolchain bug means asking Maro about Flutter 3.35.7. | Claude | open-blocks | — | — |
-| A-132 | 010 T041 | Refusal checks — `v0.0.1`, a listing over its limit, a `provisional` value for an upload, and a re-run with a higher build number. | Claude | open-blocks | — | — |
+| A-130 | 010 T035, T038 | 16 KB page alignment — check every `.so` in the AAB, plugins included, and `PAGE_ALIGNMENT_16K`; verify Google's enforcement date on the submission date. Dry runs: the 16 KB check passed on the AAB (throwaway key). | Claude | open-blocks | dry runs 1 and 2, job android (2026-12-16); Google's enforcement date is checked on the submission date | — |
+| A-131 | 010 R8, T036 | Xcode 26.6 on `macos-26` — the release job selects it explicitly; a toolchain bug means asking Maro about Flutter 3.35.7. Done: dry run 1 selected `/Applications/Xcode_26.6.app` and archived the prod iOS app; no toolchain bug. | Claude | resolved | release run 49751688826, job ios, 2026-12-16 | — |
+| A-132 | 010 T041 | Refusal checks — `v0.0.1`, a listing over its limit, a `provisional` value for an upload, and a re-run with a higher build number. Proven on the branch (2026-12-16): a re-run of the Android job alone got build number 22172 after 22171 (QS4.8; `prepare` computes one base per run, each job adds `run_attempt - 1`); dry run 1's `prepare` found the `provisional` marks in the five `ios/Flutter/*.xcconfig` files (prod iOS URL scheme, T028) and the listings failing `--strict`, and warned that an upload would be refused (the refusal path runs only for a tag); over-limit listing fields are refused by the check's tests and by `ci.yml`. Left: QS4.5 (`v0.0.1` refused, tag deleted), a fourth run that waits for Maro's go-ahead. | Claude | open-blocks | release run 49751688826 (dry run 1, warnings) and 49764805707 attempts 1 and 2 (dry run 2, build numbers 22171 and 22172); `test/tool/check_store_metadata_test.dart` | — |
 | A-133 | 010 T042 | First tag `v1.0.0` — TestFlight build and Play draft, minutes and both results recorded. | Maro | open-blocks | — | — |
 | A-134 | 010 T062, R26 | Temporary `push: branches: [010-release-readiness]` trigger removed from `release.yml` before the PR merges. | Claude | open-blocks | — | — |
 | A-135 | 010 OR-51 | Repository setting "require actions pinned to a full-length SHA" turned on, Maro the only writer. | Maro | open-blocks | — | — |

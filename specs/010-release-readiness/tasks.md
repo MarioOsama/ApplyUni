@@ -418,6 +418,7 @@ upload.
 - [ ] T041 [US6] Refusal checks on the branch dry run and after merge: QS4.5 (`v0.0.1` refused, tag
   deleted), a listing field over its limit refused, a `provisional` value refused for an upload, a
   re-run getting a higher build number (QS4.8). Record each in the audit.
+  *Notes* (2026-12-16, partial): QS4.8 passed: dry run 2 (`75bf2bc`) built 22171, and re-running only the Android job built 22172. Dry run 1 warned that the `provisional` xcconfig marks (T028) and the listings failing `--strict` would refuse an upload. Over-limit fields are refused by the metadata check's tests and `ci.yml`. QS4.5 (`v0.0.1`) is not run yet: it would be a fourth release run (Maro allowed three) and a tag push in upload mode, so it waits for Maro's go-ahead. See audit A-132.
 - [ ] T042 [US6] After the PR merges and CI on `main` is green: tag `v1.0.0` (QS4.6) → TestFlight build
   and Play internal draft; **attach the build to version 1.0 in App Store Connect** without review (QS4.7,
   ITMS-90111) and check Apple's mail for ITMS-91053; record minutes used and both results in the audit.
