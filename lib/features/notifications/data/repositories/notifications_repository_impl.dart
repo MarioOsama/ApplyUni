@@ -29,8 +29,8 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
     try {
       final list = await _remote.list();
       if (list.skipped > 0) {
-        // PROVISIONAL (spec 008 R2): a count of skipped items is the first
-        // sign that the real item shape differs from the guess.
+        // The list shape was captured on dev on 2026-12-05 (spec 008 R2); a
+        // count of skipped items is the first sign that it has changed.
         _logger.warning('Notifications: skipped ${list.skipped} items');
       }
       return Right(list.toEntities());
