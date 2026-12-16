@@ -412,7 +412,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get welcomeTitle =>
-      '2,565 برنامجاً في ماليزيا. سنساعدك على اختيار واحد.';
+      'أكثر من 2,500 برنامج في ماليزيا. سنساعدك على اختيار واحد.';
 
   @override
   String get welcomeBody => '28 جامعة، ونموذج طلب واحد، ومستشار يتابع عنك.';

@@ -364,6 +364,12 @@ void main() {
         'id, and a guest never reads the notification permission', (
       tester,
     ) async {
+      // The real set now has the Play package (spec 010), so hide Rate with
+      // an empty one.
+      await sl.unregister<AppContacts>();
+      sl.registerLazySingleton<AppContacts>(
+        () => const AppContacts(playPackage: ''),
+      );
       await pumpPage(tester);
       await reveal(tester, _en.settingsVersion);
 

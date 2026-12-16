@@ -544,9 +544,9 @@
   "@welcomeLocation": {
     "description": "Small label with a map pin on the picture of the Welcome screen, the first screen of the app."
   },
-  "welcomeTitle": "2,565 programmes in Malaysia. We’ll help you pick one.",
+  "welcomeTitle": "2,500+ programmes in Malaysia. We’ll help you pick one.",
   "@welcomeTitle": {
-    "description": "Large title of the Welcome screen, the first screen of the app. Keep the number 2,565 with Western digits (0-9) in every language."
+    "description": "Large title of the Welcome screen, the first screen of the app. Keep the number 2,500 with Western digits (0-9) in every language. It is a rounded figure, so the text stays true as the catalogue grows."
   },
   "welcomeBody": "28 universities, one application form, and a counsellor who follows up for you.",
   "@welcomeBody": {

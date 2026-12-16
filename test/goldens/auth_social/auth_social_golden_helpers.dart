@@ -23,6 +23,7 @@ import 'package:apply_uni_app/features/auth/presentation/bloc/social_sign_in_cub
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_up_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/welcome_page.dart';
+import 'package:apply_uni_app/features/auth/presentation/widgets/welcome_picture.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -181,5 +182,14 @@ Future<void> pumpSocialGolden(
     textScale: layout.$2,
     settle: settle,
   );
+  if (page == GoldenPage.welcome) {
+    // The bundled logo and mark otherwise paint nothing in the first frame.
+    for (final image in [WelcomePage.logo, WelcomePicture.mark]) {
+      await tester.runAsync(
+        () => precacheImage(image, tester.element(find.byType(WelcomePage))),
+      );
+    }
+    await tester.pump();
+  }
   if (!settle) await tester.pump(const Duration(milliseconds: 300));
 }

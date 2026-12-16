@@ -256,6 +256,57 @@ void main() {
         expect(env.sentryDsn, 'https://key@example.com/sentry/7');
       });
 
+      group('in a prod release build (spec 010 FR-013)', () {
+        test('empty is refused, naming SENTRY_DSN', () {
+          expect(
+            () => Env.fromMap(
+              _map(flavor: 'prod'),
+              expected: Flavor.prod,
+              isRelease: true,
+            ),
+            throwsA(_stateErrorFor('SENTRY_DSN', Flavor.prod)),
+          );
+        });
+
+        test('missing is refused, naming SENTRY_DSN', () {
+          expect(
+            () => Env.fromMap(
+              _map(flavor: 'prod', omit: {'SENTRY_DSN'}),
+              expected: Flavor.prod,
+              isRelease: true,
+            ),
+            throwsA(_stateErrorFor('SENTRY_DSN', Flavor.prod)),
+          );
+        });
+
+        test('a valid DSN is accepted', () {
+          final env = Env.fromMap(
+            _map(flavor: 'prod', sentryDsn: 'https://key@sentry.io/1'),
+            expected: Flavor.prod,
+            isRelease: true,
+          );
+
+          expect(env.crashReportingEnabled, isTrue);
+        });
+
+        test('an empty DSN is fine in dev', () {
+          final env = Env.fromMap(
+            _map(),
+            expected: Flavor.dev,
+            isRelease: true,
+          );
+
+          expect(env.crashReportingEnabled, isFalse);
+        });
+      });
+
+      // `flutter test` runs in debug, so the default is a non-release build.
+      test('empty in a prod non-release build is accepted, as before', () {
+        final env = Env.fromMap(_map(flavor: 'prod'), expected: Flavor.prod);
+
+        expect(env.sentryDsn, isNull);
+      });
+
       test('non-empty in dev keeps crash reporting off', () {
         final env = Env.fromMap(
           _map(sentryDsn: 'https://key@sentry.io/1'),

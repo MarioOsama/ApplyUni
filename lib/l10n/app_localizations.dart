@@ -818,10 +818,10 @@ abstract class AppLocalizations {
   /// **'Kuala Lumpur · Malaysia'**
   String get welcomeLocation;
 
-  /// Large title of the Welcome screen, the first screen of the app. Keep the number 2,565 with Western digits (0-9) in every language.
+  /// Large title of the Welcome screen, the first screen of the app. Keep the number 2,500 with Western digits (0-9) in every language. It is a rounded figure, so the text stays true as the catalogue grows.
   ///
   /// In en, this message translates to:
-  /// **'2,565 programmes in Malaysia. We’ll help you pick one.'**
+  /// **'2,500+ programmes in Malaysia. We’ll help you pick one.'**
   String get welcomeTitle;
 
   /// Text under the title of the Welcome screen. Keep the number 28 with Western digits (0-9) in every language.

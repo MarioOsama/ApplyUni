@@ -264,7 +264,7 @@ sentry). A failure blocks the Play upload and goes to the audit.
 POST_NOTIFICATIONS, VIBRATE, Play services' C2DM/READ_GSERVICES, androidx's signature-level dynamic
 receiver permission, and **USE_BIOMETRIC + USE_FINGERPRINT** from `androidx.biometric` (most likely
 through `flutter_secure_storage` 10's biometric option; confirmed in implement with Gradle's
-dependency tree). No CAMERA, READ_MEDIA_*, storage, AD_ID, exact alarm, boot or foreground-service
+dependency tree) (corrected 2026-12-16: the source is `androidx.credentials:credentials:1.6.0`, pulled in by `google_sign_in_android` 7.2.11 and `firebase-auth` 25.0.0, not `flutter_secure_storage`). No CAMERA, READ_MEDIA_*, storage, AD_ID, exact alarm, boot or foreground-service
 permission. Camera and photos go through the system pickers.
 
 **Decision**: remove USE_BIOMETRIC and USE_FINGERPRINT with `tools:node="remove"` in the app

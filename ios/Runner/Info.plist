@@ -12,6 +12,12 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<!-- English and Arabic, so iOS and the App Store list both (spec 010, research R10). -->
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>ar</string>
+	</array>
 	<key>CFBundleName</key>
 	<string>apply_uni_app</string>
 	<key>CFBundlePackageType</key>
@@ -39,6 +45,10 @@
 	<string>Apply Uni uses the camera to photograph your passport or a document to upload.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Apply Uni uses your photos to let you choose a photo of a document to upload.</string>
+	<!-- The app uses only the operating system's encryption (HTTPS), which is exempt
+	     (spec 010, research R10). -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

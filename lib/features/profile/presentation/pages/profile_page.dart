@@ -1,3 +1,4 @@
+import 'package:apply_uni_app/core/config/crash_test_build.dart';
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:apply_uni_app/core/error/error_reporter.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
@@ -32,18 +33,21 @@ typedef ProfileSectionsBuilder =
 /// there is no loading skeleton or error state (PR.5 and PR.6 are not used,
 /// FR-033): until the cubit has read them the page shows only its title.
 /// Offline it shows PR.7's banner. Spec 001's [TestErrorButton] ends the
-/// page on prod debug builds only, so it stays reachable (FR-038).
+/// page on prod debug builds, and on internal crash-test builds of any mode,
+/// where a native-crash button joins it (FR-038; spec 010 SC-007).
 class ProfilePage extends StatelessWidget {
   /// Creates the page.
   ///
-  /// [isRelease] defaults to [kReleaseMode]; tests pass it to cover both
-  /// build modes, since `flutter test` always runs in debug.
+  /// [isRelease] defaults to [kReleaseMode] and [crashTestBuild] to
+  /// [kCrashTestBuild]; tests pass them to cover both values, since
+  /// `flutter test` always runs in debug with no define.
   const ProfilePage({
     required this.flavor,
     required this.errorReporter,
     required this.onOpenDetails,
     required this.sectionsBuilder,
     this.isRelease = kReleaseMode,
+    this.crashTestBuild = kCrashTestBuild,
     super.key,
   });
 
@@ -62,9 +66,16 @@ class ProfilePage extends StatelessWidget {
   /// Whether this is a release build.
   final bool isRelease;
 
-  // Only prod sends to Sentry, so only there is the button useful; release
-  // builds never show it, so it never reaches the stores.
-  bool get _showsTestErrorButton => flavor == Flavor.prod && !isRelease;
+  /// Whether this is an internal crash-test build.
+  final bool crashTestBuild;
+
+  // Only prod sends to Sentry, so only there is the button useful; a release
+  // build shows it only when it is a crash-test build (never submitted), so
+  // it never reaches the stores.
+  bool get _showsTestErrorButton =>
+      flavor == Flavor.prod && (!isRelease || crashTestBuild);
+
+  bool get _showsNativeCrashButton => flavor == Flavor.prod && crashTestBuild;
 
   @override
   Widget build(BuildContext context) {
@@ -89,6 +100,8 @@ class ProfilePage extends StatelessWidget {
               ...sectionsBuilder(context, student, methods),
               if (_showsTestErrorButton)
                 Center(child: TestErrorButton(reporter: errorReporter)),
+              if (_showsNativeCrashButton)
+                const Center(child: NativeCrashButton()),
             ],
           ),
         ),

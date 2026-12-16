@@ -14,6 +14,7 @@ import 'package:apply_uni_app/app/router/app_tab.dart';
 import 'package:apply_uni_app/app/router/guest_tab_prompt.dart';
 import 'package:apply_uni_app/app/router/tab_placeholder_page.dart';
 import 'package:apply_uni_app/core/auth/social_auth_service.dart';
+import 'package:apply_uni_app/core/config/app_contacts.dart';
 import 'package:apply_uni_app/core/config/app_links.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_service.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
@@ -658,6 +659,12 @@ void main() {
 
     flowTest('About shows the version and no Rate while there is no store '
         'id (US10, FR-049)', (tester) async {
+      // The real set has the Play package since spec 010; the "no store id"
+      // case needs an empty one.
+      await sl.unregister<AppContacts>();
+      sl.registerLazySingleton<AppContacts>(
+        () => const AppContacts(playPackage: ''),
+      );
       await openTab(tester, AppTab.profile);
       await reveal(tester, _en.settingsVersion);
 
@@ -738,6 +745,12 @@ void main() {
     flowTest('ST.2: Privacy policy opens in the in-app browser, About shows '
         'the version and no Rate, and the permission is never read (US10, '
         'US11)', (tester) async {
+      // The real set has the Play package since spec 010; the "no store id"
+      // case needs an empty one.
+      await sl.unregister<AppContacts>();
+      sl.registerLazySingleton<AppContacts>(
+        () => const AppContacts(playPackage: ''),
+      );
       await openTab(tester, AppTab.profile, initial: const AuthState.guest());
       final privacy = find.text(isolate(_en.settingsPrivacyPolicy));
       await tester.ensureVisible(privacy);

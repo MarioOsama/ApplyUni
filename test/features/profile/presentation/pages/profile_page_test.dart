@@ -52,6 +52,7 @@ void main() {
     ProfileState state, {
     Flavor flavor = Flavor.dev,
     bool isRelease = false,
+    bool crashTestBuild = false,
   }) {
     final cubit = _MockProfileCubit();
     whenListen(cubit, const Stream<ProfileState>.empty(), initialState: state);
@@ -61,6 +62,7 @@ void main() {
         flavor: flavor,
         errorReporter: MockErrorReporter(),
         isRelease: isRelease,
+        crashTestBuild: crashTestBuild,
         onOpenDetails: () => details++,
         sectionsBuilder: (context, student, methods) {
           builtFor = student;
@@ -241,6 +243,67 @@ void main() {
       );
 
       expect(find.byType(TestErrorButton), findsNothing);
+    });
+
+    testWidgets('has no native-crash button without the crash-test switch', (
+      tester,
+    ) async {
+      await pumpAuthPage(
+        tester,
+        page(ready(sampleStudent, const SignInMethods()), flavor: Flavor.prod),
+      );
+
+      expect(find.byType(NativeCrashButton), findsNothing);
+    });
+  });
+
+  group('crash-test build (spec 010 SC-007)', () {
+    testWidgets('a prod release build with the switch on shows both buttons', (
+      tester,
+    ) async {
+      await pumpAuthPage(
+        tester,
+        page(
+          ready(sampleStudent, const SignInMethods()),
+          flavor: Flavor.prod,
+          isRelease: true,
+          crashTestBuild: true,
+        ),
+      );
+
+      expect(find.byType(TestErrorButton), findsOneWidget);
+      expect(find.byType(NativeCrashButton), findsOneWidget);
+    });
+
+    testWidgets('a prod release build with the switch off shows neither', (
+      tester,
+    ) async {
+      await pumpAuthPage(
+        tester,
+        page(
+          ready(sampleStudent, const SignInMethods()),
+          flavor: Flavor.prod,
+          isRelease: true,
+        ),
+      );
+
+      expect(find.byType(TestErrorButton), findsNothing);
+      expect(find.byType(NativeCrashButton), findsNothing);
+    });
+
+    testWidgets('the dev flavor shows neither, even with the switch on', (
+      tester,
+    ) async {
+      await pumpAuthPage(
+        tester,
+        page(
+          ready(sampleStudent, const SignInMethods()),
+          crashTestBuild: true,
+        ),
+      );
+
+      expect(find.byType(TestErrorButton), findsNothing);
+      expect(find.byType(NativeCrashButton), findsNothing);
     });
   });
 }

@@ -78,7 +78,7 @@ Future<void> bootstrap(
   //    then registers the no-op ErrorReporter.
   if (env.crashReportingEnabled) {
     await SentryFlutter.init(
-      (options) => _configureSentry(options, env),
+      (options) => configureSentryOptions(options, env),
       appRunner: () => _start(env, logger, dev),
     );
   } else {
@@ -98,11 +98,18 @@ const _sentryScrubber = SentryScrubber(Redactor());
 /// Only the options whose default could send personal data, or would skip
 /// [_sentryScrubber], are changed. Tracing (`tracesSampleRate`) and session
 /// replay (its sample rates) stay off by leaving them unset.
-void _configureSentry(SentryFlutterOptions options, Env env) {
+///
+/// Public only so a test can check the options (T025).
+@visibleForTesting
+void configureSentryOptions(SentryFlutterOptions options, Env env) {
   options
     ..dsn = env.sentryDsn
     ..environment = env.flavor.name
     ..sendDefaultPii = false
+    // Sessions carry the install id and the crash-free figure isn't worth
+    // it: Maro dropped them (spec 010 R7, FR-016). Forwarded to Android and
+    // iOS too.
+    ..enableAutoSessionTracking = false
     // Both capture what is on screen: names, documents, form input.
     ..attachScreenshot = false
     ..attachViewHierarchy = false

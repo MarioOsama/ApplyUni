@@ -23,6 +23,10 @@ class SentryScrubber {
     'content-disposition',
   };
 
+  // JSON keys of `contexts.device` that identify an install or a device.
+  static const String _deviceInstallIdKey = 'id';
+  static const String _deviceUniqueIdentifierKey = 'device_unique_identifier';
+
   // Mirrors `Contexts.defaultFields`, which is internal to the SDK.
   static const Set<String> _sdkContextKeys = {
     SentryApp.type,
@@ -45,8 +49,10 @@ class SentryScrubber {
   ///   query and query string are redacted.
   /// - The message, exception values, `extra`, tags, custom contexts and
   ///   breadcrumbs are redacted.
-  /// - The user is removed, and so are the device name and the response
-  ///   context's headers, cookies and body.
+  /// - The user is removed (with its id, IP address and `geo`), and so are
+  ///   the device name, the device's install id (`id`) and unique identifier,
+  ///   the app's device hash, and the response context's headers, cookies and
+  ///   body (FR-016).
   /// - The trace context is kept so the event stays linked to its trace.
   ///
   /// By this point the SDK has already turned the throwable into
@@ -160,7 +166,18 @@ class SentryScrubber {
       contexts[key] = _redactRawMap({key: contexts[key]})[key];
     }
 
-    contexts.device?.name = null;
+    final device = contexts.device;
+    if (device != null) {
+      device.name = null;
+      // The install id arrives as the unknown key `id` (SentryDevice has no
+      // field for it) and its setter is internal, so the device is rebuilt
+      // from its JSON without the identifiers.
+      final json = device.toJson()
+        ..remove(_deviceInstallIdKey)
+        ..remove(_deviceUniqueIdentifierKey);
+      contexts.device = SentryDevice.fromJson(json);
+    }
+    contexts.app?.deviceAppHash = null;
 
     final response = contexts.response;
     if (response != null) {

@@ -253,7 +253,7 @@ merged manifest has only the approved permissions; the installed prod build show
 white launch screen with no flash; no dev route opens.
   *Notes* (2026-12-16): the section already held every listed limitation with its row; A-157 added as "pending Maro's decision".
 
-- [ ] T019 [P] [US2] Write `tool/place_release_art.py` (Python 3 + Pillow, run locally; inputs from
+- [X] T019 [P] [US2] Write `tool/place_release_art.py` (Python 3 + Pillow, run locally; inputs from
   `docs/design/release/` per its README) and run it to write: Android `mipmap-*/ic_launcher.png`,
   `ic_launcher_foreground.png`, new `ic_launcher_monochrome.png` per density, the `<monochrome
   android:drawable="@mipmap/ic_launcher_monochrome"/>` line in
@@ -261,19 +261,23 @@ white launch screen with no flash; no dev route opens.
   per density; set `splash_background` to white in `android/app/src/main/res/values/colors.xml` and keep
   `values-v31/styles.xml` / `values-night-v31/styles.xml` / `drawable*/launch_background.xml` in step
   (Android 12+ shows the feather on white). Commit the generated PNGs.
-- [ ] T020 [P] [US2] With the same script, write iOS `ios/Runner/Assets.xcassets/AppIcon.appiconset/`
+  *Notes* (2026-12-16): `tool/place_release_art.py` (Pillow, idempotent, self-checking sizes); legacy, foreground and new monochrome mipmaps; `splash_background` white; `values-night/styles.xml` parents moved to light (a black night window broke light-only). No flavor icons. On-device look checked in T058.
+- [X] T020 [P] [US2] With the same script, write iOS `ios/Runner/Assets.xcassets/AppIcon.appiconset/`
   (1024 any without alpha, dark, tinted, with `Contents.json` appearance entries copied from an
   Xcode-made catalog) and `LaunchImage.imageset/` (200/400/600 px); set
   `ios/Runner/Base.lproj/LaunchScreen.storyboard` background to white.
-- [ ] T021 [P] [US2] Re-export the Welcome logo at 1×/2×/3× from `docs/design/brand/` (the 560 px mark /
+  *Notes* (2026-12-16): AppIcon 1024 any (RGB, no alpha) + dark + tinted in single-size `Contents.json`; the 15 old per-size icons removed; LaunchImage 200/400/600; storyboard background white. Proven in the iOS archive (T040) and by the iOS tester.
+- [X] T021 [P] [US2] Re-export the Welcome logo at 1×/2×/3× from `docs/design/brand/` (the 560 px mark /
   lockups) into `assets/images/brand/` (same file names, so no code change); update affected goldens
   under `test/goldens/` (Linux) and check the Welcome screen still matches A.1.
-- [ ] T022 [US2] Release signing for Android in `android/app/build.gradle.kts` (R4): a `release` signing
+  *Notes* (2026-12-16): lockup re-exported at 140/280/420 px and the mark at 160/320/480 (new 2x/3x) from `docs/design/brand/` (LANCZOS, no upscaling); 27 goldens regenerated; the first Welcome golden now precaches its images (it was blank at HEAD).
+- [X] T022 [US2] Release signing for Android in `android/app/build.gradle.kts` (R4): a `release` signing
   config from env `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
   `ANDROID_KEY_PASSWORD`; the **prod** release variant fails the build with a clear message when the
   keystore env is missing; dev keeps debug signing. Prove QS1.4 (prod refused) and QS1.5 (dev builds);
   record in the audit.
-- [ ] T023 [US2] Permissions (R9): confirm which dependency brings `androidx.biometric`
+  *Notes* (2026-12-16): `release` signing config from the four env vars, assigned per variant; a prod release task graph without them fails naming the missing ones (QS1.4 proven); with a key the prod AAB is signed by it (throwaway key); dev release keeps the debug cert (QS1.5, apksigner).
+- [X] T023 [US2] Permissions (R9): confirm which dependency brings `androidx.biometric`
   (`./gradlew :app:dependencies`), add `<uses-permission android:name="android.permission.USE_BIOMETRIC"
   tools:node="remove"/>` and the same for `USE_FINGERPRINT` in `android/app/src/main/AndroidManifest.xml`;
   write `tool/check_android_permissions.sh` (merged manifest vs `tool/android_permissions_allowed.txt`:
@@ -281,27 +285,32 @@ white launch screen with no flash; no dev route opens.
   READ_GSERVICES, the androidx dynamic-receiver permission) with a test fixture run in
   `test/tool/check_android_permissions_test.sh` or documented manual proof (QS1.6). Check flutter_secure_storage
   still works (T010's flows).
-- [ ] T024 [P] [US2] iOS settings (R10) in `ios/Runner/Info.plist`: `ITSAppUsesNonExemptEncryption` =
+  *Notes* (2026-12-16): biometric comes from `androidx.credentials` (google_sign_in_android 7.2.11, firebase-auth 25), not flutter_secure_storage; both permissions removed; `tool/check_android_permissions.sh` + allowed list + shell test; merged prod and dev release manifests: 8 permissions, all allowed (QS1.6). Google sign-in re-checked in T058.
+- [X] T024 [P] [US2] iOS settings (R10) in `ios/Runner/Info.plist`: `ITSAppUsesNonExemptEncryption` =
   `NO`, `CFBundleLocalizations` = `en`, `ar`; create `ios/Runner/PrivacyInfo.xcprivacy`
   (`NSPrivacyTracking` false, no tracking domains, collected data types matching `privacy-facts.md`,
   accessed APIs UserDefaults `CA92.1`, FileTimestamp `C617.1` (+ `3B52.1` if picker files' dates/sizes
   are read)) and add it to the Runner target's resources in `ios/Runner.xcodeproj/project.pbxproj`.
   Proven by the iOS dry run (T040) and Apple's mail after the first upload (T042).
-- [ ] T025 [US2] Sentry without install id, location or sessions (R7, FR-016) in `lib/app/bootstrap.dart`
+  *Notes* (2026-12-16): Info.plist keys, `PrivacyInfo.xcprivacy` (linked: name, email, phone, photos, other content, support, user id, device id; not linked: crash and performance data; APIs CA92.1, C617.1, 3B52.1 for picker file size) added to the Runner target in the pbxproj. Proof waits on the iOS archive (T040) and Apple's mail (T042).
+- [X] T025 [US2] Sentry without install id, location or sessions (R7, FR-016) in `lib/app/bootstrap.dart`
   and `lib/core/logging/sentry_scrubber.dart`: `enableAutoSessionTracking = false`; scrubber drops
   `contexts.device.id` and any `geo`; set the native SDKs' before-send/option where sentry_flutter
   9.30.x exposes it (document what it can't reach in the audit). Tests in
   `test/core/logging/sentry_scrubber_test.dart` and `test/app/bootstrap_test.dart` (or the existing
   bootstrap test file). **Maro**: turn off geo enrichment / keep "Prevent storing IP addresses" in the
   Sentry project settings; record in the audit.
-- [ ] T026 [US2] Refuse an empty crash key (FR-013): in `lib/core/config/env.dart` a prod **release**
+  *Notes* (2026-12-16): sessions off (forwarded to both native SDKs); scrubber drops device id, `device_unique_identifier`, app hash, user. Native crash events can't be reached from Dart in 9.30.1: **Maro** adds Sentry server-side scrubbing (`$user.id`, `$device.id`, `$user.geo.*`), keeps IP storage off and geo enrichment off; proven in T043.
+- [X] T026 [US2] Refuse an empty crash key (FR-013): in `lib/core/config/env.dart` a prod **release**
   build with an empty `SENTRY_DSN` fails validation with a clear message (dev and prod debug/profile
   unchanged); tests in `test/core/config/env_test.dart`. The release workflow also asserts it (T035).
-- [ ] T027 [US2] Crash-test switch (plan approval, SC-007): `const bool.fromEnvironment('APPLYUNI_CRASH_TEST')`
+  *Notes* (2026-12-16): `Env.fromMap(isRelease:)` refuses an empty or missing `SENTRY_DSN` for prod release; tests for every mode. The workflow assert comes with T035.
+- [X] T027 [US2] Crash-test switch (plan approval, SC-007): `const bool.fromEnvironment('APPLYUNI_CRASH_TEST')`
   in `lib/core/config/` that, only when true, shows the existing test-error button and a native-crash
   action in the prod Profile (`lib/features/profile/presentation/pages/profile_page.dart` and
   `lib/core/widgets/test_error_button.dart`); default false compiles it out. Tests for both values; check
   after a store build that the button's strings are absent from `libapp.so` (record in the audit).
+  *Notes* (2026-12-16): `kCrashTestBuild` (`APPLYUNI_CRASH_TEST`), `NativeCrashButton` (`SentryFlutter.nativeCrash`), both shown on prod only when the flag is true; in the prod release AAB's arm64 `libapp.so` "Crash natively" and "Send test error" occur 0 times.
 - [ ] T028 [US2] Prod Firebase values, R25 steps 1–2. **Waits on:** Maro (Google enabled on
   `abeer-applyuni`, linking as on dev, the upload key's SHA from T038, Apple setup when access exists).
   Replace `android/app/src/prod/google-services.json` and `ios/config/prod/GoogleService-Info.plist`
@@ -317,10 +326,12 @@ white launch screen with no flash; no dev route opens.
   `lib/l10n/app_ar.arb` (Western digits, `intl` formatting where the text is built); regenerate l10n;
   update goldens; **Maro approves** the EN/AR copy. Resolve 003's "synced across your devices" item as
   true since 006.
+  *Notes* (2026-12-16): **partial** — counts 2,565 / 28 (Malaysia only); EN "2,500+ programmes in Malaysia…", AR "أكثر من 2,500 برنامج…", body and location unchanged; goldens updated. **Maro's approval of the EN/AR copy is deferred to the end.**
 - [ ] T031 [US2] Store ids (R12) in `lib/core/config/app_contacts.dart`: `playPackage =
   'com.abeereducation.applyuni'` now; `appStoreId` = the numeric id once the App Store Connect record
   exists (**waits on:** Abeer/Maro). Extend `test/core/config/app_contacts_test.dart` (or the Settings
   Rate tests) for the real values.
+  *Notes* (2026-12-16): **partial** — `playPackage` = `com.abeereducation.applyuni` (Rate shows on Android; tests updated); `appStoreId` waits on the App Store Connect record.
 - [ ] T032 [US2] iOS manual signing settings (R3). **Waits on:** the Team ID and profile name from Abeer.
   In `ios/Flutter/Release-prod.xcconfig`: `DEVELOPMENT_TEAM`, `CODE_SIGN_STYLE = Manual`,
   `CODE_SIGN_IDENTITY = Apple Distribution`, `PROVISIONING_PROFILE_SPECIFIER = ApplyUni AppStore`; create

@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Brand navy (AppColors.navy). Splash background below Android 12 and on 12+. -->
-    <color name="splash_background">#182841</color>
-    <!-- Background layer of the adaptive launcher icon. -->
+    <!-- White launch screen below Android 12 and on 12+ (spec 010 R11: the navy wordmark needs a
+         light background, and the Welcome screen that follows is white). -->
+    <color name="splash_background">#FFFFFF</color>
+    <!-- Background layer of the adaptive launcher icon (brand navy, AppColors.navy). -->
     <color name="ic_launcher_background">#182841</color>
     <!-- Accent of push notifications (spec 008, R16). Mirrors the Raspberry token
          AppColors.raspberry in lib/core/theme/app_colors.dart. -->

@@ -414,7 +414,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomeTitle =>
-      '2,565 programmes in Malaysia. We’ll help you pick one.';
+      '2,500+ programmes in Malaysia. We’ll help you pick one.';
 
   @override
   String get welcomeBody =>

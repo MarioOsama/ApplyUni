@@ -91,11 +91,15 @@ void main() {
       );
     });
 
-    test('support email and empty store ids (spec 010 fills them)', () {
-      expect(contacts.supportEmail, 'contact@applyuni.com');
-      expect(contacts.appStoreId, isEmpty);
-      expect(contacts.playPackage, isEmpty);
-    });
+    test(
+      'support email, the Play package and the still-empty App Store id',
+      () {
+        expect(contacts.supportEmail, 'contact@applyuni.com');
+        // The App Store id waits on the App Store Connect record (spec 010).
+        expect(contacts.appStoreId, isEmpty);
+        expect(contacts.playPackage, 'com.abeereducation.applyuni');
+      },
+    );
   });
 
   group('injectable', () {

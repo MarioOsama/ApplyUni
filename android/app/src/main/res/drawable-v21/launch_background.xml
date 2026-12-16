@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Launch splash below Android 12: brand navy with the reverse lockup centred
-     (brand book 10). Android 12+ uses values-v31/styles.xml instead. -->
+<!-- Launch splash below Android 12: white with the full-colour logo centred (spec 010 R11;
+     docs/design/release/README.md). Android 12+ uses values-v31/styles.xml instead. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/splash_background" />
     <item>

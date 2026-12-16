@@ -23,10 +23,10 @@ Every file with a PROVISIONAL mark (content or file name, any case) is named in 
 
 | Status | Count |
 |---|---|
-| open-blocks | 116 |
+| open-blocks | 110 |
 | open-no-block | 8 |
 | accepted | 19 |
-| resolved | 15 |
+| resolved | 21 |
 | **total** | **158** |
 
 By area:
@@ -38,14 +38,14 @@ By area:
 | iOS lines never run | 0 | 0 | 10 | 0 | 10 |
 | Android lines never run | 0 | 0 | 6 | 1 | 7 |
 | Reviews by Maro | 1 | 0 | 11 | 0 | 12 |
-| Hand-offs to release and release work | 7 | 1 | 21 | 0 | 29 |
+| Hand-offs to release and release work | 12 | 1 | 16 | 0 | 29 |
 | Backend answers | 0 | 0 | 3 | 3 | 6 |
-| Store compliance, listings and store build | 1 | 0 | 19 | 0 | 20 |
+| Store compliance, listings and store build | 2 | 0 | 18 | 0 | 20 |
 | Abeer | 0 | 0 | 16 | 0 | 16 |
 | Release pipeline and tooling | 0 | 1 | 17 | 0 | 18 |
 | Known limitations | 0 | 13 | 0 | 0 | 13 |
 
-### Items that block submission (`open-blocks`): 116
+### Items that block submission (`open-blocks`): 110
 
 - A-001 (Maro): Envelope edge replies
 - A-004 (Claude): Documents list of a new account, and prod's documents replies
@@ -91,17 +91,12 @@ By area:
 - A-152 (Maro): Second prod budget for the testers
 - A-153 (Maro): Launch-screen copy promises status
 - A-157 (Maro): Force-stopped app gets no pushes
-- A-053 (Claude): Release signing
-- A-054 (Claude): Empty crash key accepted
-- A-055 (Claude): Install id and location in crash reports
-- A-056 (Claude): Session tracking
+- A-055 (Maro): Install id and location in crash reports
 - A-057 (Maro): Sentry project settings
 - A-058 (Claude): Readable crash reports
-- A-059 (Claude): Crash-test switch
 - A-060 (Claude): No development code in the store build
-- A-061 (Claude): Store ids for "Rate ApplyUni"
-- A-062 (Claude): Welcome figures
-- A-064 (Claude): Welcome logo resolution
+- A-061 (Maro): Store ids for "Rate ApplyUni"
+- A-062 (Maro): Welcome figures
 - A-065 (Claude): In-app Privacy and Terms links and the listings' privacy URL
 - A-066 (Abeer): Public contact points re-check
 - A-068 (Claude): Build-only failures the pull request checks cannot catch
@@ -114,8 +109,7 @@ By area:
 - A-156 (Claude): Release log scan for personal data
 - A-078 (backend): Demo accounts flagged as test accounts
 - A-079 (backend): What account deletion removes or keeps
-- A-080 (Claude): Document access by storage id
-- A-084 (Claude): Biometric permissions
+- A-080 (Maro): Document access by storage id
 - A-085 (Claude): Launch screen
 - A-086 (Claude): App icons
 - A-087 (Claude): iOS privacy manifest
@@ -259,18 +253,18 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 
 | id | source | description | owner | status | evidence | signoff |
 |---|---|---|---|---|---|---|
-| A-053 | 001 FR-018; 010 T022 | Release signing — the release build is signed with the debug key; needs a `release` signing config from env and a prod build that refuses the debug key. | Claude | open-blocks | — | — |
-| A-054 | 001; 010 FR-013, T026 | Empty crash key accepted — a prod build with no `SENTRY_DSN` builds and runs with crash reporting off; prod release must refuse it. | Claude | open-blocks | — | — |
-| A-055 | 001; 010 FR-016, T025 | Install id and location in crash reports — the Dart scrubber drops the user but native events skip it; drop `contexts.device.id` and any `geo`, and set the native hooks where `sentry_flutter` 9.30.x allows. | Claude | open-blocks | — | — |
-| A-056 | 010 FR-016, T025 | Session tracking — `enableAutoSessionTracking` is on by default and carries an install id; turn it off. | Claude | open-blocks | — | — |
-| A-057 | 010 FR-016, T025, OR-46 | Sentry project settings — turn off geo enrichment and keep "Prevent storing IP addresses" on; record in this audit. | Maro | open-blocks | — | — |
+| A-053 | 001 FR-018; 010 T022 | Release signing — the release build is signed with the debug key; needs a `release` signing config from env and a prod build that refuses the debug key. Done (T022): a prod release build refuses to build without `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. | Claude | resolved | 010 Phase 4, 2026-12-16; QS1.4: `flutter build appbundle --flavor prod --release` failed with the message naming all four; with a throwaway test key (keytool) the prod AAB is signed by that key; the dev release is still signed by the Android Debug certificate (apksigner) | — |
+| A-054 | 001; 010 FR-013, T026 | Empty crash key accepted — a prod build with no `SENTRY_DSN` builds and runs with crash reporting off; prod release must refuse it. Done (T026): `Env` refuses an empty or missing `SENTRY_DSN` for a prod release build; the release workflow's own assert comes with T035 (A-122). | Claude | resolved | 010 Phase 4, 2026-12-16; `test/core/config/env_test.dart` | — |
+| A-055 | 001; 010 FR-016, T025 | Install id and location in crash reports — the Dart scrubber drops the user but native events skip it; drop `contexts.device.id` and any `geo`, and set the native hooks where `sentry_flutter` 9.30.x allows. Dart side done (T025): the scrubber drops `contexts.device.id`, `device_unique_identifier`, `app.deviceAppHash` and the user (including geo, ip and id). Not reachable from Dart in `sentry_flutter` 9.30.1: native crash events (Android Java and NDK, iOS) skip Dart `beforeSend`, the plugin's native hooks take no Dart input, and the native SDKs add their installation id (`user.id`, device context) to native events. Maro must add server-side Advanced Data Scrubbing rules in Sentry removing `$user.id`, `$device.id` and `$user.geo.*` (with A-057); proved on raw events in T043 (A-058). | Maro | open-blocks | Dart side: 010 Phase 4, 2026-12-16; server rules and the T043 proof pending | — |
+| A-056 | 010 FR-016, T025 | Session tracking — `enableAutoSessionTracking` is on by default and carries an install id; turn it off. Done (T025): automatic session tracking is off, forwarded to both native SDKs (no crash-free-sessions figure, A-146). | Claude | resolved | 010 Phase 4, 2026-12-16; `lib/app/bootstrap.dart` and the Sentry options tests | — |
+| A-057 | 010 FR-016, T025, OR-46 | Sentry project settings — turn off geo enrichment and keep "Prevent storing IP addresses" on; record in this audit. Also: Advanced Data Scrubbing rules removing `$user.id`, `$device.id` and `$user.geo.*` (A-055); proved on raw events in T043. | Maro | open-blocks | — | — |
 | A-058 | 001; 010 FR-017, T043 | Readable crash reports — prove SC-007 with a forced Dart error and a forced native crash from a crash-test build, and that raw events hold no personal field. | Claude | open-blocks | — | — |
-| A-059 | 010 SC-007, T027 | Crash-test switch — a build-time flag that shows the test-error and native-crash actions only in a crash-test build; the strings must be absent from the store build. | Claude | open-blocks | — | — |
+| A-059 | 010 SC-007, T027 | Crash-test switch — a build-time flag that shows the test-error and native-crash actions only in a crash-test build; the strings must be absent from the store build. Done (T027): the `APPLYUNI_CRASH_TEST` const define (`lib/core/config/crash_test_build.dart`) shows the test-error and native-crash buttons on prod only when true. The SC-007 proof itself is T043 (A-058). | Claude | resolved | 010 Phase 4, 2026-12-16; in the prod release AAB's arm64 `libapp.so`, "Crash natively" and "Send test error" both occur 0 times while "Start exploring" occurs | — |
 | A-060 | 001 FR-015; 010 QS3 | No development code in the store build — the 2026-12-15 prod APK held no dev strings and the import-graph test passes; to be re-proved on the signed store build. | Claude | open-blocks | — | — |
-| A-061 | 009; 010 FR-018, T031 | Store ids for "Rate ApplyUni" — `playPackage` is known now; `appStoreId` waits for the App Store Connect record (A-106). | Claude | open-blocks | — | — |
-| A-062 | 003; 010 R24, T013, T030 | Welcome figures — "2,565 programmes" and "28 universities" are fixed text; count on prod read-only, write rounded figures in EN and AR ARB, update goldens. Counted on 2026-12-16 as a guest (A-2 rows): 28 universities and 2,565 programmes, which are the figures the Welcome text already carries; the ARB and goldens are not touched yet, and Maro approves the copy in A-050. | Claude | open-blocks | — | — |
+| A-061 | 009; 010 FR-018, T031 | Store ids for "Rate ApplyUni" — `playPackage` is known now; `appStoreId` waits for the App Store Connect record (A-106). Done in code (T031): `playPackage` is `com.abeereducation.applyuni`, so Rate now shows on Android (010 Phase 4, 2026-12-16); `appStoreId` still waits for the App Store Connect record (A-106, Abeer or Maro). | Maro | open-blocks | — | — |
+| A-062 | 003; 010 R24, T013, T030 | Welcome figures — "2,565 programmes" and "28 universities" are fixed text; count on prod read-only, write rounded figures in EN and AR ARB, update goldens. Counted on 2026-12-16 as a guest (A-2 rows): 28 universities and 2,565 programmes, which are the figures the Welcome text already carries; the ARB and goldens are not touched yet, and Maro approves the copy in A-050. Copy written (T030, 2026-12-16): EN "2,500+ programmes in Malaysia…", AR "أكثر من 2,500 برنامج…", "28 universities" unchanged; Maro's approval of the copy is still open (A-050). | Maro | open-blocks | — | — |
 | A-063 | 003; 010 R24 | "Synced across your devices" line — true since 006 (Saved is stored on the account); no change. | Claude | resolved | research R24; 006 Wishlist endpoints | — |
-| A-064 | 003; 010 T021 | Welcome logo resolution — the 160 px mark is soft on 3x screens; re-export at 1x/2x/3x from `docs/design/brand/` and refresh goldens. | Claude | open-blocks | — | — |
+| A-064 | 003; 010 T021 | Welcome logo resolution — the 160 px mark is soft on 3x screens; re-export at 1x/2x/3x from `docs/design/brand/` and refresh goldens. Done (T021): the Welcome logo and mark are re-exported at 1x, 2x and 3x from `docs/design/brand/`. | Claude | resolved | 010 Phase 4, 2026-12-16 | — |
 | A-065 | 009; 010 FR-019a, T047 | In-app Privacy and Terms links and the listings' privacy URL — move to the pages Abeer publishes for the app, per language, once A-111 is published. | Claude | open-blocks | — | — |
 | A-066 | 009; 010 FR-029 | Public contact points re-check — support email, phones, WhatsApp numbers, support and marketing URLs confirmed before release (OR-08). | Abeer | open-blocks | — | — |
 | A-067 | 009 plan (patched `firebase_auth`) | Patched `firebase_auth` 7.0.1 kept until the Flutter pin reaches 3.38 — the copy in `third_party/firebase_auth/` drops one iOS line that needs Flutter 3.38. | Claude | accepted | 009 plan, Complexity Tracking ("Patched copy") | Maro, 2026-12-12 |
@@ -304,12 +298,12 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 
 | id | source | description | owner | status | evidence | signoff |
 |---|---|---|---|---|---|---|
-| A-084 | 010 FR-014, T023 | Biometric permissions — the merged manifest carries `USE_BIOMETRIC` and `USE_FINGERPRINT` from `androidx.biometric`; remove with `tools:node="remove"` and add a merged-manifest check against an approved list. | Claude | open-blocks | — | — |
-| A-085 | 010 FR-011, T019, T020 | Launch screen — still navy on both platforms; replace with the white launch screen and full-colour logo, no colour flash into Welcome. | Claude | open-blocks | — | — |
-| A-086 | 010 FR-011, T019, T020 | App icons — the Android adaptive icon has no monochrome layer and the iOS icon set has no dark or tinted variants; place the release artwork (A-048). | Claude | open-blocks | — | — |
-| A-087 | 010 FR-024, T024 | iOS privacy manifest — the app has no `PrivacyInfo.xcprivacy`; add one matching the privacy facts, then read the archive's privacy report. | Claude | open-blocks | — | — |
-| A-088 | 010 FR-025, T024 | Encryption key — `ITSAppUsesNonExemptEncryption` is absent from `Info.plist`; set it to `NO` (Abeer confirms, A-113). | Claude | open-blocks | — | — |
-| A-089 | 010 R10, T024 | Declared languages — `CFBundleLocalizations` is absent; add `en` and `ar` so iOS and the App Store list Arabic. | Claude | open-blocks | — | — |
+| A-084 | 010 FR-014, T023 | Biometric permissions — the merged manifest carries `USE_BIOMETRIC` and `USE_FINGERPRINT` from `androidx.biometric`; remove with `tools:node="remove"` and add a merged-manifest check against an approved list. Done (T023): `USE_BIOMETRIC` and `USE_FINGERPRINT` removed with `tools:node="remove"`. Their source is `androidx.credentials:credentials:1.6.0`, pulled in by `google_sign_in_android` 7.2.11 and `firebase-auth` 25.0.0 (research R9 corrected). Google sign-in on a device after the change is re-checked in T058 (A-043). | Claude | resolved | 010 Phase 4, 2026-12-16; the merged prod release manifest has 8 permissions, all on `tool/android_permissions_allowed.txt` (`tool/check_android_permissions.sh` ok, `test/tool/check_android_permissions_test.sh` passes); the CI check joins `release.yml` with T035 (A-122) | — |
+| A-085 | 010 FR-011, T019, T020 | Launch screen — still navy on both platforms; replace with the white launch screen and full-colour logo, no colour flash into Welcome. File work done (T019, T020): white splash on all API levels (`values-night` now has light parents), `LaunchImage` 1x/2x/3x and a white `LaunchScreen.storyboard`. Stays open until the look is seen on an installed build (T058, iOS tester A-036). | Claude | open-blocks | — | — |
+| A-086 | 010 FR-011, T019, T020 | App icons — the Android adaptive icon has no monochrome layer and the iOS icon set has no dark or tinted variants; place the release artwork (A-048). File work done (T019, T020, `tool/place_release_art.py`): Android legacy icons, adaptive foreground and a new monochrome layer; iOS AppIcon 1024 any (no alpha) plus dark and tinted. Stays open until the icons are seen on an installed build (T058, iOS tester A-036). | Claude | open-blocks | — | — |
+| A-087 | 010 FR-024, T024 | iOS privacy manifest — the app has no `PrivacyInfo.xcprivacy`; add one matching the privacy facts, then read the archive's privacy report. Added (T024): `ios/Runner/PrivacyInfo.xcprivacy` in the Runner target — no tracking; linked: Name, EmailAddress, PhoneNumber, PhotosorVideos, OtherUserContent, CustomerSupport, UserID, DeviceID; not linked: CrashData and PerformanceData (app-hang reports); APIs UserDefaults CA92.1 and FileTimestamp C617.1 + 3B52.1 (the app reads picker files' size). Stays open until the iOS archive's privacy report (T040) and Apple's mail (T042, A-090) prove it. | Claude | open-blocks | — | — |
+| A-088 | 010 FR-025, T024 | Encryption key — `ITSAppUsesNonExemptEncryption` is absent from `Info.plist`; set it to `NO` (Abeer confirms, A-113). Set (T024): `ITSAppUsesNonExemptEncryption` is `NO` in `Info.plist`; stays open until the iOS archive (T040) and Abeer's confirmation (A-113). | Claude | open-blocks | — | — |
+| A-089 | 010 R10, T024 | Declared languages — `CFBundleLocalizations` is absent; add `en` and `ar` so iOS and the App Store list Arabic. Set (T024): `CFBundleLocalizations` lists `en` and `ar`; stays open until the iOS archive (T040) and the iOS run show Arabic is listed (A-033). | Claude | open-blocks | — | — |
 | A-090 | 010 R8, R10, T042 | Apple build checks — ITMS-90111 (attach the first TestFlight build to version 1.0 in App Store Connect, no review) and Apple's ITMS-91053 privacy mail after the first upload. | Maro | open-blocks | — | — |
 | A-091 | 010 R22, T010 | R8 shrinking — release-mode shrinking has never run with push, Google sign-in, upload and deletion; run a dev-flavor release build on the emulator and add keep rules if anything is stripped. | Claude | resolved | 010 T010, 2026-12-15: dev release APK on emulator — Google sign-in + Complete your account (Auth/create with token), notifications permission, Explore, passport upload via system photo picker (compressed), PDF attachment via Files, PDF preview (2 pages, FLAG_SECURE set), dev pushes: background + tap → list, foreground banner shown, cold start (process killed) + tap → list; account deletion with a Google proof → Welcome + toast. No keep rules needed. Dev throwaway #38 created and deleted; 5 dev pushes; 2 Google sign-ins; 2 uploads; nothing left on dev. | — |
 | A-092 | 010 T009 | Privacy facts sheet — `privacy-facts.md` from research R15, the source for Abeer's pages and both stores' privacy answers. | Claude | open-blocks | — | — |

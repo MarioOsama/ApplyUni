@@ -478,6 +478,72 @@ void main() {
     expect(redactor.redact({'messages': 'x4'}), {'messages': 'x4'});
   });
 
+  group('install id, device id and location (spec 010 FR-016)', () {
+    const installId = 'install-id-sentinel';
+    const uniqueId = 'device-unique-sentinel';
+    const appHash = 'app-hash-sentinel';
+
+    SentryEvent eventWith({SentryUser? user}) => SentryEvent(
+      contexts: Contexts(
+        // The install id comes from the native SDKs as the unknown key `id`.
+        device: SentryDevice.fromJson(const {
+          'id': installId,
+          'device_unique_identifier': uniqueId,
+          'model': 'Pixel 8',
+          'arch': 'arm64',
+        }),
+        app: SentryApp(name: 'Apply Uni', deviceAppHash: appHash),
+      ),
+      user: user,
+    );
+
+    test('drops contexts.device.id, keeps the other device fields', () {
+      final event = scrubber.beforeSend(eventWith(), Hint())!;
+      final device = event.contexts.device!;
+
+      expect(device.model, 'Pixel 8');
+      expect(device.arch, 'arm64');
+      expect(device.toJson().containsKey('id'), isFalse);
+      expect(device.deviceUniqueIdentifier, isNull);
+      expect(encode(event), isNot(contains(installId)));
+      expect(encode(event), isNot(contains(uniqueId)));
+    });
+
+    test('drops the app device hash and keeps the app fields', () {
+      final event = scrubber.beforeSend(eventWith(), Hint())!;
+
+      expect(event.contexts.app!.name, 'Apply Uni');
+      expect(event.contexts.app!.deviceAppHash, isNull);
+      expect(encode(event), isNot(contains(appHash)));
+    });
+
+    test('drops the user with its id, IP address and geo', () {
+      final event = scrubber.beforeSend(
+        eventWith(
+          user: SentryUser(
+            id: installId,
+            ipAddress: '203.0.113.9',
+            geo: SentryGeo(city: 'Cairo', countryCode: 'EG', region: 'C'),
+          ),
+        ),
+        Hint(),
+      )!;
+      final json = encode(event);
+
+      expect(event.user, isNull);
+      expect(json, isNot(contains('geo')));
+      expect(json, isNot(contains('Cairo')));
+      expect(json, isNot(contains('203.0.113.9')));
+      expect(json, isNot(contains(installId)));
+    });
+
+    test('an event with no device or app context still passes', () {
+      final event = scrubber.beforeSend(SentryEvent(), Hint());
+
+      expect(event, isNotNull);
+    });
+  });
+
   group('SentryScrubber.beforeBreadcrumb', () {
     test('keeps a null breadcrumb null', () {
       expect(scrubber.beforeBreadcrumb(null, Hint()), isNull);
