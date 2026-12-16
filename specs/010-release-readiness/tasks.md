@@ -551,8 +551,9 @@ OS, build, server, language, tester and date; every fail is fixed and re-run or 
   item) in `release-audit.md` "Store rule re-check", with URLs and results; fix anything changed.
 - [ ] T064 Links check (SC-008): privacy, deletion, support and marketing URLs open and match
   `privacy-facts.md`; record in the audit.
-- [ ] T065 README: release section in `README.md` (how to release, where the audit and checklist live),
+- [X] T065 README: release section in `README.md` (how to release, where the audit and checklist live),
   pointing to `.github/workflows/README.md`.
+  *Notes* (2026-12-16): "Releases" section (tag → TestFlight + Play draft, dry runs upload nothing, where the audit, checklist, results, store answers and listings live); CI section lists the provisional-audit and listing checks.
 - [ ] T066 PR into `dev` (Maro's OK to push and open it): spec link, what changed, EN + AR screenshots of
   the launch screen and icons, test notes, the audit's open items. After merge and green CI on `main`:
   T042.
