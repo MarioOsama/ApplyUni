@@ -377,7 +377,7 @@ upload.
   `concurrency: release` without cancel; jobs `prepare` (version = pubspec, green CI run on the commit
   with polling up to 90 min, `provisional` refusal for uploads / warning for dry runs, T007 and T034
   checks, `has_play`), `android` (env from `PROD_ENV_JSON` with asserts, keystore decode, build number
-  = minutes since 2026-12-01 UTC computed right before the build, `flutter build appbundle … --obfuscate
+  = `prepare`'s minutes since 2026-12-01 UTC plus run attempt minus one (one number per run), `flutter build appbundle … --obfuscate
   --split-debug-info … --save-obfuscation-map …`, signer SHA-256 = `vars.UPLOAD_CERT_SHA256`, 16 KB
   alignment check over every `.so`, T023's permission check, `sentry_dart_plugin` 3.7.0 upload with
   `SENTRY_RELEASE=com.abeereducation.applyuni@<version>+<build>` and `SENTRY_DIST=<build>`, build-number

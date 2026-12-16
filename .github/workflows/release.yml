@@ -67,6 +67,7 @@ jobs:
       review: ${{ steps.mode.outputs.review }}
       build_ios: ${{ steps.mode.outputs.build_ios }}
       crash_test: ${{ steps.mode.outputs.crash_test }}
+      build_base: ${{ steps.mode.outputs.build_base }}
       has_play: ${{ steps.secrets.outputs.has_play }}
       has_prod_env: ${{ steps.secrets.outputs.has_prod_env }}
       has_android_signing: ${{ steps.secrets.outputs.has_android_signing }}
@@ -132,6 +133,12 @@ jobs:
               ;;
           esac
 
+          # One build number per run, made here so Android and iOS always share it (Submit for
+          # review takes a single number for both). This is only the base: each platform job adds
+          # the run attempt minus one, so "Re-run failed jobs" (which reuses this output) still
+          # gets a higher number (R5, QS4.8).
+          build_base=$(( ( $(date -u +%s) - $(date -u -d 2026-12-01T00:00:00Z +%s) ) / 60 ))
+
           if [ -n "$tag_version" ] && [ "$tag_version" != "$pubspec_version" ]; then
             echo "::error::Refused: tag $GITHUB_REF_NAME says version $tag_version, but pubspec.yaml says $pubspec_version. Bump pubspec.yaml by a normal PR, or fix the tag."
             exit 1
@@ -143,6 +150,7 @@ jobs:
             echo "review=$review"
             echo "build_ios=$build_ios"
             echo "crash_test=$crash_test"
+            echo "build_base=$build_base"
           } >> "$GITHUB_OUTPUT"
           echo "Mode: dry_run=$dry_run, crash_test=$crash_test, version=$pubspec_version, review=$review, build_ios=$build_ios (event $GITHUB_EVENT_NAME, $GITHUB_REF_TYPE $GITHUB_REF_NAME)"
 
@@ -350,6 +358,7 @@ jobs:
       DRY_RUN: ${{ needs.prepare.outputs.dry_run }}
       REVIEW: ${{ needs.prepare.outputs.review }}
       CRASH_TEST: ${{ needs.prepare.outputs.crash_test }}
+      BUILD_BASE: ${{ needs.prepare.outputs.build_base }}
       HAS_PLAY: ${{ needs.prepare.outputs.has_play }}
     outputs:
       build_number: ${{ steps.build.outputs.build_number }}
@@ -507,11 +516,13 @@ jobs:
           echo "SIGNING_MODE=$mode" >> "$GITHUB_ENV"
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
 
-      # The build number is the minutes since 2026-12-01 00:00 UTC, taken right before the
-      # build, so re-running a failed job gets a new, higher number (R5).
+      # One build number per run: prepare's minutes since 2026-12-01 00:00 UTC plus the run
+      # attempt minus one, so a re-run gets a higher number (R5, QS4.8) and iOS gets the same
+      # number as Android in a normal run.
       - name: Build the prod release bundle
         id: build
         env:
+          RUN_ATTEMPT: ${{ github.run_attempt }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -524,7 +535,7 @@ jobs:
           fi
           export ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD
 
-          build_number=$(( ( $(date -u +%s) - $(date -u -d 2026-12-01T00:00:00Z +%s) ) / 60 ))
+          build_number=$(( BUILD_BASE + RUN_ATTEMPT - 1 ))
           echo "BUILD_NUMBER=$build_number" >> "$GITHUB_ENV"
           echo "build_number=$build_number" >> "$GITHUB_OUTPUT"
           echo "Version $VERSION, build number $build_number"
@@ -789,6 +800,7 @@ jobs:
       DRY_RUN: ${{ needs.prepare.outputs.dry_run }}
       REVIEW: ${{ needs.prepare.outputs.review }}
       CRASH_TEST: ${{ needs.prepare.outputs.crash_test }}
+      BUILD_BASE: ${{ needs.prepare.outputs.build_base }}
       HAS_IOS_SIGNING: ${{ needs.prepare.outputs.has_ios_signing }}
     outputs:
       build_number: ${{ steps.build.outputs.build_number }}
@@ -1006,13 +1018,14 @@ jobs:
           plutil -lint ios/ExportOptions.plist
           printf '\nDEVELOPMENT_TEAM = %s\n' "$APPLE_TEAM_ID" >> ios/Flutter/Release-prod.xcconfig
 
-      # Same number rule as Android (R5): minutes since 2026-12-01 00:00 UTC, taken here.
+      # Same number as Android (R5): prepare's base plus the run attempt minus one.
       - name: Build the prod release archive
         id: build
+        env:
+          RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
           set -euo pipefail
-          start="$(date -j -u -f '%Y-%m-%dT%H:%M:%SZ' 2026-12-01T00:00:00Z +%s)"
-          build_number=$(( ( $(date -u +%s) - start ) / 60 ))
+          build_number=$(( BUILD_BASE + RUN_ATTEMPT - 1 ))
           echo "BUILD_NUMBER=$build_number" >> "$GITHUB_ENV"
           echo "build_number=$build_number" >> "$GITHUB_OUTPUT"
           echo "Version $VERSION, build number $build_number"
@@ -1263,10 +1276,16 @@ jobs:
             if [ "$CRASH_TEST" = true ]; then
               echo "- **Crash-test build: internal testers only, never submitted; record build number N (Android ${ANDROID_BUILD:-n/a}, iOS ${IOS_BUILD:-n/a}).**"
             fi
+            # One number per run (made in prepare). It differs only when "Re-run failed jobs"
+            # re-ran one platform: then Submit for review must be run per platform.
+            if [ -n "$ANDROID_BUILD" ] && [ -n "$IOS_BUILD" ] && [ "$ANDROID_BUILD" != "$IOS_BUILD" ]; then
+              echo "- **Build numbers differ (Android $ANDROID_BUILD, iOS $IOS_BUILD): one platform was re-run alone. Submit for review per platform.**"
+            else
+              echo "- Build number: ${ANDROID_BUILD:-${IOS_BUILD:-not computed}}"
+            fi
             echo
             echo "### Android"
             echo "- Result: $ANDROID_RESULT"
-            echo "- Build number: ${ANDROID_BUILD:-not computed}"
             echo "- Signing: ${ANDROID_SIGNING:-n/a}"
             echo "- Destination: ${ANDROID_DESTINATION:-n/a}"
             if [ "$DRY_RUN" = false ] && [ "$HAS_PLAY" != true ]; then
@@ -1278,7 +1297,6 @@ jobs:
               echo "- Not requested: a push to the temporary branch builds iOS only when the head commit message contains \`[release-ios]\` (macOS minutes cost ten times as much)."
             else
               echo "- Result: $IOS_RESULT"
-              echo "- Build number: ${IOS_BUILD:-not computed}"
               echo "- Signing: ${IOS_SIGNING:-n/a}"
               echo "- Destination: ${IOS_DESTINATION:-n/a}"
             fi

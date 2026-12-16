@@ -28,7 +28,10 @@ All actions pinned by full commit SHA.
    - any committed config contains `provisional` (xcconfigs, Info.plist, google-services.json,
      GoogleService-Info.plist) — refused for an upload, a warning on a dry run (R25);
    - `tool/check_provisional_audit.dart` or `tool/check_store_metadata.dart` fails.
-   Outputs: `version`, `review`, `has_play` (from a step that maps `PLAY_JSON_KEY` to a boolean).
+   Outputs: `version`, `review`, `build_base` (the minutes since 2026-12-01 00:00 UTC at prepare time),
+   `has_play` (from a step that maps `PLAY_JSON_KEY` to a boolean). The run's one build number is
+   `build_base` plus `github.run_attempt` minus one, worked out in each platform job, so both platforms
+   share it and a re-run gets a higher one (QS4.8).
 2. **android** (ubuntu, JDK 17, needs prepare): write `env/prod.json` from `PROD_ENV_JSON` and assert
    `FLAVOR=prod`, `https` base URL, non-empty `SENTRY_DSN`; decode the keystore; compute the build
    number; `flutter build appbundle --release --flavor prod -t lib/main_prod.dart --obfuscate
@@ -39,12 +42,14 @@ All actions pinned by full commit SHA.
 3. **ios** (`macos-26`, Xcode 26.6 selected, needs prepare, `timeout-minutes: 90`): write env; import
    certificate and profile into a temporary keychain; **pre-flight**: certificate and profile expire in
    more than 14 days, profile has `aps-environment` and `com.apple.developer.applesignin`; compute
-   the build number; `flutter build ipa … --export-options-plist=ios/ExportOptions.plist`; privacy
+   the build number (the same one as Android: `prepare`'s minutes plus run attempt minus one);
+   `flutter build ipa … --export-options-plist=ios/ExportOptions.plist`; privacy
    report check where available; sentry_dart_plugin upload (Dart symbols, map, dSYMs); guard build
    number > TestFlight's latest; write `review_information/demo_*.txt` from secrets;
    `bundle exec fastlane ios release` unless `dry_run`. Keychain and demo files deleted in `always()`.
-4. **report** (ubuntu, `if: always()`): job summary per platform: version, build number, destination,
-   status, or the reason it was skipped ("Play skipped: no account yet", FR-043).
+4. **report** (ubuntu, `if: always()`): job summary: version, one build number for the run (both
+   numbers, with a warning, if a re-run of one platform made them differ), then per platform
+   destination, status, or the reason it was skipped ("Play skipped: no account yet", FR-043).
 
 Android and iOS are independent: one failing doesn't stop the other.
 

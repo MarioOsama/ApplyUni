@@ -179,8 +179,10 @@ signing (spec 001's TODO; refused by FR-018).
 - **Version name** from the tag: `v1.0.0` → `1.0.0`; `v1.0.0-review` → `1.0.0` + submit. The tag's
   version must equal `pubspec.yaml`'s version name (checked by the workflow; pubspec stays the source
   of truth and is bumped by a normal PR).
-- **Build number**: minutes since 2026-12-01 00:00 UTC, computed **inside each platform job just
-  before its build step**, so "re-run failed jobs" also gets a new, higher number. A guard compares it
+- **Build number**: one per run. `prepare` takes the minutes since 2026-12-01 00:00 UTC (`build_base`);
+  each platform job uses `build_base + github.run_attempt - 1`, so both platforms share it (Submit for
+  review takes one number) and "re-run failed jobs" (which reuses `prepare`'s output) gets a higher
+  number. If only one platform is re-run, its number is higher than the other's. A guard compares it
   with the stores' latest (`latest_testflight_build_number`, `google_play_track_version_codes`) and
   fails if not higher. `concurrency: release` (no cancel) prevents two runs within one minute.
 

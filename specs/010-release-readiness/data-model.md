@@ -66,7 +66,7 @@ decision), date entered, by whom.
 |---|---|
 | `commit` | the tagged commit; must have a successful `CI` run |
 | `version` | `X.Y.Z` from the tag = pubspec version name |
-| `build_number` | minutes since 2026-12-01 UTC, per platform job; higher than the store's latest |
+| `build_number` | one per run: `prepare`'s minutes since 2026-12-01 UTC plus run attempt minus one, shared by both platforms; higher than the store's latest |
 | `ios_ipa`, `android_aab` | signed (distribution profile / upload key, fingerprint checked) |
 | `symbols` | uploaded to Sentry with `release = com.abeereducation.applyuni@X.Y.Z+N`, `dist = N`; kept as a private run artifact 90 days |
 | `destinations` | TestFlight + App Store version; Play track + status (`draft` / `completed`) |

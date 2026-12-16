@@ -72,9 +72,11 @@ covers the five iOS xcconfig files that carry the Google URL scheme (`Debug`, `R
 `Profile-prod`, `Release-prod`), `Info.plist`, the per-flavor `google-services.json` files and the
 `GoogleService-Info.plist` files. Task T028 must clear **all five** xcconfigs, not just `Release-prod`.
 
-**Build numbers.** The build number is the minutes since 2026-12-01 00:00 UTC, computed inside each
-platform job just before its build. It only ever goes up, and the job refuses to upload a number that is
-not higher than the store's latest (both numbers are named in the message).
+**Build numbers.** One number per run: the `prepare` job takes the minutes since 2026-12-01 00:00 UTC,
+and each platform job adds the run attempt minus one. Android and iOS therefore always share it (Submit
+for review takes a single number), and a re-run gets a higher one. It only ever goes up, and the job
+refuses to upload a number that is not higher than the store's latest (both numbers are named in the
+message).
 
 ## How to release
 
@@ -98,9 +100,10 @@ missing secret). Fix the named thing and tag again, or re-run (below).
 
 ### Re-run a failed release
 
-Open the failed run and choose "Re-run failed jobs". The build number is computed again inside the job,
-so the new attempt always has a higher number than the failed one and than anything the store has.
-If a store accepted a build before the job failed, the next attempt simply uploads a newer one. If the
+Open the failed run and choose "Re-run failed jobs". The build number is the minutes taken in `prepare`
+plus the run attempt minus one, so the new attempt always has a higher number than the failed one.
+If only one platform is re-run, it gets a higher number than the other (the report says so): run
+**Submit for review** once per platform, each with its own number. If a store accepted a build before the job failed, the next attempt simply uploads a newer one. If the
 run fails before the build is made (a refusal), fix the cause and push a new tag instead (delete the old
 tag first if it pointed at a wrong commit).
 
