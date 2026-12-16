@@ -23,11 +23,11 @@ Every file with a PROVISIONAL mark (content or file name, any case) is named in 
 
 | Status | Count |
 |---|---|
-| open-blocks | 110 |
+| open-blocks | 115 |
 | open-no-block | 8 |
 | accepted | 19 |
 | resolved | 21 |
-| **total** | **158** |
+| **total** | **163** |
 
 By area:
 
@@ -37,15 +37,15 @@ By area:
 | Prod captures | 4 | 0 | 7 | 0 | 11 |
 | iOS lines never run | 0 | 0 | 10 | 0 | 10 |
 | Android lines never run | 0 | 0 | 6 | 1 | 7 |
-| Reviews by Maro | 1 | 0 | 11 | 0 | 12 |
+| Reviews by Maro | 1 | 0 | 15 | 0 | 16 |
 | Hand-offs to release and release work | 12 | 1 | 16 | 0 | 29 |
 | Backend answers | 0 | 0 | 3 | 3 | 6 |
 | Store compliance, listings and store build | 2 | 0 | 18 | 0 | 20 |
-| Abeer | 0 | 0 | 16 | 0 | 16 |
+| Abeer | 0 | 0 | 17 | 0 | 17 |
 | Release pipeline and tooling | 0 | 1 | 17 | 0 | 18 |
 | Known limitations | 0 | 13 | 0 | 0 | 13 |
 
-### Items that block submission (`open-blocks`): 110
+### Items that block submission (`open-blocks`): 115
 
 - A-001 (Maro): Envelope edge replies
 - A-004 (Claude): Documents list of a new account, and prod's documents replies
@@ -91,6 +91,10 @@ By area:
 - A-152 (Maro): Second prod budget for the testers
 - A-153 (Maro): Launch-screen copy promises status
 - A-157 (Maro): Force-stopped app gets no pushes
+- A-159 (Maro): Apple age rating override to 16+
+- A-161 (Maro): Second demo account for Play's App access
+- A-162 (Maro): Device-run setup for T059 and T060
+- A-163 (Maro): Privacy category choices
 - A-055 (Maro): Install id and location in crash reports
 - A-057 (Maro): Sentry project settings
 - A-058 (Claude): Readable crash reports
@@ -144,6 +148,7 @@ By area:
 - A-117 (Abeer): Role-based review contact (team name, company phone, role mailbox) for the...
 - A-118 (Abeer): Testers named with dates
 - A-151 (Abeer): Applications passed on to universities
+- A-160 (Abeer): IARC correspondence email
 - A-119 (Claude): PROVISIONAL gate
 - A-120 (Claude): Fastfile
 - A-121 (Claude): Store metadata check
@@ -246,8 +251,12 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-051 | 005–009 | Native-reader check of the Arabic left by 005 to 009 — closed: Maro approved all of it. | Maro | resolved | spec 010 Clarifications (specify and plan, 2026-12-15) | Maro, 2026-12-15 |
 | A-052 | 010 FR-009, T067 | Audit sign-off — Maro dates the iOS line and the Android line once the summary shows zero open-blocks. | Maro | open-blocks | — | — |
 | A-152 | 010 T011 D4 | Second prod budget for the testers — a second budget for the testers' in-app run of each writing flow, approved before the quality pass (FR-045a, D4). | Maro | open-blocks | — | — |
-| A-153 | 010 T010 (seen on device) | Launch-screen copy promises status — A.4 "You're in" says "Track every application — We'll tell you when anything changes", but 1.0 has no application status (FR-031); Maro decides the copy. | Maro | open-blocks | — | — |
+| A-153 | 010 T010 (seen on device) | Launch-screen copy promises status — A.4 "You're in" says "Track every application — We'll tell you when anything changes", but 1.0 has no application status (FR-031); Maro decides the copy. T058 saw it on device (2026-12-16): the "You're in" screen after sign-up says "Track every application / We'll tell you when anything changes", and the notifications sheet promises news "when a university replies". | Maro | open-blocks | `quality-results.md` Run 1 (seen in passing, 2026-12-16) | — |
 | A-157 | 010 T010 | Force-stopped app gets no pushes — an app force-stopped by the student receives no pushes until it is opened again (an Android rule); support can tell students to open the app once after a force stop, and Maro decides whether it becomes a known limitation. | Maro | open-blocks | — | — |
+| A-159 | 010 FR-026, T044 (store-answers section 3) | Apple age rating override to 16+ — Apple calculates 4+ from the questionnaire; the app's audience is 16 and over (FR-026), so the draft uses "Override to Higher Age Rating" with 16+. Maro confirms that the override is wanted and that the 16+ statement goes on both listings and in Abeer's privacy policy (store-answers section 9). | Maro | open-blocks | `store-answers.md` section 3 (draft, 2026-12-16) | — |
+| A-161 | 010 FR-027, T044, T045 (store-answers section 7) | Second demo account for Play's App access — lead decision of 2026-12-16 (Maro may override): the App Store notes ask reviewers to create their own account to try deletion; "ApplyUni Review Two" goes only into Play's App access, entered by Maro by hand, with its credentials in his password manager only. No new secrets are needed. Maro confirms or overrides. | Maro | open-blocks | `store-answers.md` section 7; `fastlane/metadata/review_information/notes.txt` (T045, 2026-12-16) | — |
+| A-162 | 010 T057, T059, T060 (quality-checklist section 1) | Device-run setup for T059 and T060 — Maro answers: (1) how the testers get dev builds (an iOS dev build may not exist; then the iPhone `dev` lines are recorded `blocked: no dev build`); (2) the prod write budget per platform, one journey account each (password on Android, Apple on iPhone); (3) a prod Google test account for Q-SOC-01; (4) who sends a push to a store build (Claude may send test pushes to dev only); (5) a small iPhone for Q-DEVICE-01. The device runs cannot start without these answers. | Maro | open-blocks | `quality-checklist.md` section 1; tasks.md T057 notes | — |
+| A-163 | 010 T009 (privacy-facts open question 9), T044 | Privacy category choices — Apple has no government-ID type: Maro confirms the passport goes under Photos or Videos (images) and Other User Content (PDFs), and the push token under Device ID (Apple's own category for it is unverified, R1); Play's matching choices (Photos, Files and docs, Device or other IDs) too. Confirmed again on the submission date (A-103). He decides whether this blocks. | Maro | open-blocks | `store-answers.md` sections 1 and 11 (drafts, 2026-12-16) | — |
 
 ### Hand-offs to release and release work
 
@@ -255,9 +264,9 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 |---|---|---|---|---|---|---|
 | A-053 | 001 FR-018; 010 T022 | Release signing — the release build is signed with the debug key; needs a `release` signing config from env and a prod build that refuses the debug key. Done (T022): a prod release build refuses to build without `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. | Claude | resolved | 010 Phase 4, 2026-12-16; QS1.4: `flutter build appbundle --flavor prod --release` failed with the message naming all four; with a throwaway test key (keytool) the prod AAB is signed by that key; the dev release is still signed by the Android Debug certificate (apksigner) | — |
 | A-054 | 001; 010 FR-013, T026 | Empty crash key accepted — a prod build with no `SENTRY_DSN` builds and runs with crash reporting off; prod release must refuse it. Done (T026): `Env` refuses an empty or missing `SENTRY_DSN` for a prod release build; the release workflow's own assert comes with T035 (A-122). | Claude | resolved | 010 Phase 4, 2026-12-16; `test/core/config/env_test.dart` | — |
-| A-055 | 001; 010 FR-016, T025 | Install id and location in crash reports — the Dart scrubber drops the user but native events skip it; drop `contexts.device.id` and any `geo`, and set the native hooks where `sentry_flutter` 9.30.x allows. Dart side done (T025): the scrubber drops `contexts.device.id`, `device_unique_identifier`, `app.deviceAppHash` and the user (including geo, ip and id). Not reachable from Dart in `sentry_flutter` 9.30.1: native crash events (Android Java and NDK, iOS) skip Dart `beforeSend`, the plugin's native hooks take no Dart input, and the native SDKs add their installation id (`user.id`, device context) to native events. Maro must add server-side Advanced Data Scrubbing rules in Sentry removing `$user.id`, `$device.id` and `$user.geo.*` (with A-057); proved on raw events in T043 (A-058). | Maro | open-blocks | Dart side: 010 Phase 4, 2026-12-16; server rules and the T043 proof pending | — |
+| A-055 | 001; 010 FR-016, T025 | Install id and location in crash reports — the Dart scrubber drops the user but native events skip it; drop `contexts.device.id` and any `geo`, and set the native hooks where `sentry_flutter` 9.30.x allows. Dart side done (T025): the scrubber drops `contexts.device.id`, `device_unique_identifier`, `app.deviceAppHash` and the user (including geo, ip and id). Not reachable from Dart in `sentry_flutter` 9.30.1: native crash events (Android Java and NDK, iOS) skip Dart `beforeSend`, the plugin's native hooks take no Dart input, and the native SDKs add their installation id (`user.id`, device context) to native events. Maro must add server-side Advanced Data Scrubbing rules in Sentry removing `$user.id`, `$device.id` and `$user.geo.*` (with A-057); proved on raw events in T043 (A-058). Both stores' crash and diagnostics answers in `store-answers.md` (Apple's Crash Data and Performance Data "not linked", Play's crash logs and diagnostics "no ids") are entered as "not linked" only after T043 proves it. | Maro | open-blocks | Dart side: 010 Phase 4, 2026-12-16; server rules and the T043 proof pending | — |
 | A-056 | 010 FR-016, T025 | Session tracking — `enableAutoSessionTracking` is on by default and carries an install id; turn it off. Done (T025): automatic session tracking is off, forwarded to both native SDKs (no crash-free-sessions figure, A-146). | Claude | resolved | 010 Phase 4, 2026-12-16; `lib/app/bootstrap.dart` and the Sentry options tests | — |
-| A-057 | 010 FR-016, T025, OR-46 | Sentry project settings — turn off geo enrichment and keep "Prevent storing IP addresses" on; record in this audit. Also: Advanced Data Scrubbing rules removing `$user.id`, `$device.id` and `$user.geo.*` (A-055); proved on raw events in T043. | Maro | open-blocks | — | — |
+| A-057 | 010 FR-016, T025, OR-46 | Sentry project settings — turn off geo enrichment and keep "Prevent storing IP addresses" on; record in this audit. Also: Advanced Data Scrubbing rules removing `$user.id`, `$device.id` and `$user.geo.*` (A-055); proved on raw events in T043. Both stores' crash and diagnostics answers in `store-answers.md` depend on these settings: "not linked" is entered only after T043 proves it (A-055, A-058). | Maro | open-blocks | — | — |
 | A-058 | 001; 010 FR-017, T043 | Readable crash reports — prove SC-007 with a forced Dart error and a forced native crash from a crash-test build, and that raw events hold no personal field. | Claude | open-blocks | — | — |
 | A-059 | 010 SC-007, T027 | Crash-test switch — a build-time flag that shows the test-error and native-crash actions only in a crash-test build; the strings must be absent from the store build. Done (T027): the `APPLYUNI_CRASH_TEST` const define (`lib/core/config/crash_test_build.dart`) shows the test-error and native-crash buttons on prod only when true. The SC-007 proof itself is T043 (A-058). | Claude | resolved | 010 Phase 4, 2026-12-16; in the prod release AAB's arm64 `libapp.so`, "Crash natively" and "Send test error" both occur 0 times while "Start exploring" occurs | — |
 | A-060 | 001 FR-015; 010 QS3 | No development code in the store build — the 2026-12-15 prod APK held no dev strings and the import-graph test passes; to be re-proved on the signed store build. | Claude | open-blocks | — | — |
@@ -278,7 +287,7 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-075 | 010 FR-008 | Spec numbering — "spec 011" in 001 to 003 means today's 010, and "spec 010" in 004 and 005 means 008 or 009; noted, not rewritten. | Claude | resolved | spec 010 Clarifications, "Resolved from the brief" | — |
 | A-076 | 010 T057 | Quality checklist — `quality-checklist.md` with lines from every quickstart of 003 to 009, the open iOS and Android lines and FR-047's conditions. | Claude | open-blocks | — | — |
 | A-077 | 010 T061, FR-051 | Fails from the quality pass — each fail becomes an item here, is fixed and re-run on a new candidate, or Maro accepts it. | Claude | open-blocks | — | — |
-| A-150 | 010 T009 (privacy-facts open question 3) | Firebase user record left after deletion — Google and Apple sign-in create a user record (provider id, email, name) in the Firebase Authentication project, and nothing deletes it when the student deletes their account; needs a decision (delete the Firebase user in the app at account deletion, or a backend or console clean-up) and must be declared in the privacy answers meanwhile. | Claude | open-blocks | — | — |
+| A-150 | 010 T009 (privacy-facts open question 3) | Firebase user record left after deletion — Google and Apple sign-in create a user record (provider id, email, name) in the Firebase Authentication project, and nothing deletes it when the student deletes their account; needs a decision (delete the Firebase user in the app at account deletion, or a backend or console clean-up) and must be declared in the privacy answers meanwhile. The deletion page must list the Firebase record as kept until this is decided (`store-answers.md` sections 2, 8 and 11); it adds no data type to either label. | Claude | open-blocks | — | — |
 | A-154 | 010 T010 | Secure-storage log line — the release build logs `FlutterSecureStorage: Could not decrypt key` at each start after a data clear while the session still restores; confirm it is a stale entry and not a release-mode fault. | Claude | open-blocks | — | — |
 | A-155 | 010 T010 | Image decoding errors — the release log shows `unimplemented` and `Invalid image data`, likely a university image format the decoder cannot read; check which image it is and that a fallback shows. | Claude | open-blocks | — | — |
 | A-156 | 010 T010 | Release log scan for personal data — T010 counted 13 app log lines containing an at sign but the buffer was cleared before they were read; re-run a log scan on a release build in the quality pass. | Claude | open-blocks | — | — |
@@ -298,7 +307,7 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 
 | id | source | description | owner | status | evidence | signoff |
 |---|---|---|---|---|---|---|
-| A-084 | 010 FR-014, T023 | Biometric permissions — the merged manifest carries `USE_BIOMETRIC` and `USE_FINGERPRINT` from `androidx.biometric`; remove with `tools:node="remove"` and add a merged-manifest check against an approved list. Done (T023): `USE_BIOMETRIC` and `USE_FINGERPRINT` removed with `tools:node="remove"`. Their source is `androidx.credentials:credentials:1.6.0`, pulled in by `google_sign_in_android` 7.2.11 and `firebase-auth` 25.0.0 (research R9 corrected). Google sign-in on a device after the change is re-checked in T058 (A-043). | Claude | resolved | 010 Phase 4, 2026-12-16; the merged prod release manifest has 8 permissions, all on `tool/android_permissions_allowed.txt` (`tool/check_android_permissions.sh` ok, `test/tool/check_android_permissions_test.sh` passes); the CI check joins `release.yml` with T035 (A-122) | — |
+| A-084 | 010 FR-014, T023 | Biometric permissions — the merged manifest carries `USE_BIOMETRIC` and `USE_FINGERPRINT` from `androidx.biometric`; remove with `tools:node="remove"` and add a merged-manifest check against an approved list. Done (T023): `USE_BIOMETRIC` and `USE_FINGERPRINT` removed with `tools:node="remove"`. Their source is `androidx.credentials:credentials:1.6.0`, pulled in by `google_sign_in_android` 7.2.11 and `firebase-auth` 25.0.0 (research R9 corrected). Google sign-in on a device after the change is re-checked in T058 (A-043). Re-checked (T058, 2026-12-16): Google sign-up passed on the emulator on the dev release build (`quality-results.md` Run 1, Q-SOC-01); the check on a real phone is Q-SOC-01 in T059 (A-042). | Claude | resolved | 010 Phase 4, 2026-12-16; T058 Run 1, Q-SOC-01 (emulator, API 37, dev release build, 2026-12-16); the merged prod release manifest has 8 permissions, all on `tool/android_permissions_allowed.txt` (`tool/check_android_permissions.sh` ok, `test/tool/check_android_permissions_test.sh` passes); the CI check joins `release.yml` with T035 (A-122) | — |
 | A-085 | 010 FR-011, T019, T020 | Launch screen — still navy on both platforms; replace with the white launch screen and full-colour logo, no colour flash into Welcome. File work done (T019, T020): white splash on all API levels (`values-night` now has light parents), `LaunchImage` 1x/2x/3x and a white `LaunchScreen.storyboard`. Stays open until the look is seen on an installed build (T058, iOS tester A-036). | Claude | open-blocks | — | — |
 | A-086 | 010 FR-011, T019, T020 | App icons — the Android adaptive icon has no monochrome layer and the iOS icon set has no dark or tinted variants; place the release artwork (A-048). File work done (T019, T020, `tool/place_release_art.py`): Android legacy icons, adaptive foreground and a new monochrome layer; iOS AppIcon 1024 any (no alpha) plus dark and tinted. Stays open until the icons are seen on an installed build (T058, iOS tester A-036). | Claude | open-blocks | — | — |
 | A-087 | 010 FR-024, T024 | iOS privacy manifest — the app has no `PrivacyInfo.xcprivacy`; add one matching the privacy facts, then read the archive's privacy report. Added (T024): `ios/Runner/PrivacyInfo.xcprivacy` in the Runner target — no tracking; linked: Name, EmailAddress, PhoneNumber, PhotosorVideos, OtherUserContent, CustomerSupport, UserID, DeviceID; not linked: CrashData and PerformanceData (app-hang reports); APIs UserDefaults CA92.1 and FileTimestamp C617.1 + 3B52.1 (the app reads picker files' size). Stays open until the iOS archive's privacy report (T040) and Apple's mail (T042, A-090) prove it. | Claude | open-blocks | — | — |
@@ -307,7 +316,7 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-090 | 010 R8, R10, T042 | Apple build checks — ITMS-90111 (attach the first TestFlight build to version 1.0 in App Store Connect, no review) and Apple's ITMS-91053 privacy mail after the first upload. | Maro | open-blocks | — | — |
 | A-091 | 010 R22, T010 | R8 shrinking — release-mode shrinking has never run with push, Google sign-in, upload and deletion; run a dev-flavor release build on the emulator and add keep rules if anything is stripped. | Claude | resolved | 010 T010, 2026-12-15: dev release APK on emulator — Google sign-in + Complete your account (Auth/create with token), notifications permission, Explore, passport upload via system photo picker (compressed), PDF attachment via Files, PDF preview (2 pages, FLAG_SECURE set), dev pushes: background + tap → list, foreground banner shown, cold start (process killed) + tap → list; account deletion with a Google proof → Welcome + toast. No keep rules needed. Dev throwaway #38 created and deleted; 5 dev pushes; 2 Google sign-ins; 2 uploads; nothing left on dev. | — |
 | A-092 | 010 T009 | Privacy facts sheet — `privacy-facts.md` from research R15, the source for Abeer's pages and both stores' privacy answers. | Claude | open-blocks | — | — |
-| A-093 | 010 T044 | Store answers — `store-answers.md`: App Privacy label, Data safety, age rating, target audience 16 and over, IARC, declarations, App access, review notes. | Claude | open-blocks | — | — |
+| A-093 | 010 T044 | Store answers — `store-answers.md`: App Privacy label, Data safety, age rating, target audience 16 and over, IARC, declarations, App access, review notes. Written (T044, 2026-12-16): `store-answers.md`, 12 sections, every answer traced to `privacy-facts.md` or a decision, with the drafts for Maro marked; stays open until Maro enters the answers in both consoles (T049, A-094). | Claude | open-blocks | `store-answers.md` (T044, 2026-12-16); entry record (section 12) still empty | — |
 | A-094 | 010 T049 | Store answers entered in App Store Connect and Play Console by hand, with date and who recorded. | Maro | open-blocks | — | — |
 | A-095 | 010 FR-027, T045 | Review information — role-based contact and English review notes in `fastlane/metadata/review_information/`; demo credentials only from secrets. | Claude | open-blocks | — | — |
 | A-096 | 010 FR-027, T046 | Prod demo accounts — create and seed the main and the disposable account (specimen passport, one attachment, one application, two saved programmes); passwords only in secrets. | Maro | open-blocks | — | — |
@@ -338,7 +347,8 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-116 | 010 OR-06 | Two mailboxes on an Abeer domain for the demo accounts. | Abeer | open-blocks | — | — |
 | A-117 | 010 OR-07 | Role-based review contact (team name, company phone, role mailbox) for the store reviewers. | Abeer | open-blocks | — | — |
 | A-118 | 010 OR-19, OR-42, OR-43 | Testers named with dates — an iOS tester (Mac and iPhone, added to App Store Connect) and an Android tester (phone, on the Play internal list). | Abeer | open-blocks | — | — |
-| A-151 | 010 T009 (privacy-facts open question 7) | Applications passed on to universities — applications may be passed on to universities, and if so both stores count it as sharing with third parties. | Abeer | open-blocks | — | — |
+| A-151 | 010 T009 (privacy-facts open question 7) | Applications passed on to universities — applications may be passed on to universities, and if so both stores count it as sharing with third parties. Draft answer in `store-answers.md` (T044, 2026-12-16): Play Data safety "not shared", under Google's exemption for a transfer based on a specific user-initiated action the student reasonably expects. It holds only if Abeer forwards an application only to the universities the student chose in it, only to process that application, and its privacy policy says so. If any of the three fails, Name, Phone number, Photos, Files and docs, and Other user-generated content (applications and saved programmes) become "shared". The Data safety form is not submitted until Abeer answers. Apple's label does not change either way, but the policy must say who receives applications. | Abeer | open-blocks | `store-answers.md` section 2 (draft, 2026-12-16); Abeer's written answer pending | — |
+| A-160 | 010 T044 (store-answers sections 5 and 11), OR-07 | IARC correspondence email — the Play content rating questionnaire asks for an email; it needs a role mailbox on an Abeer domain (not a person's address). Linked to A-117 (OR-07, OR-08). | Abeer | open-blocks | — | — |
 
 ### Release pipeline and tooling
 
