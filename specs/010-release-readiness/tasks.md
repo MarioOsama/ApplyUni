@@ -117,7 +117,7 @@ Many tasks wait on people outside the code (Maro, Abeer, the backend, Apple, Goo
 **Purpose**: the audit's backbone, the privacy facts every store answer comes from, and the R8 check
 that could change code everyone builds on.
 
-- [ ] T006 Create `specs/010-release-readiness/release-audit.md` per AF: header with empty sign-off
+- [X] T006 Create `specs/010-release-readiness/release-audit.md` per AF: header with empty sign-off
   lines, summary, one table per area with columns `id | source | description | owner | status |
   evidence | signoff`, "Known limitations in 1.0", "Store rule re-check". Seed it with every line of
   spec.md's "Release audit seed", every PROVISIONAL mark (grouped one item per reading, each naming
@@ -131,18 +131,26 @@ that could change code everyone builds on.
   `resolved` · `accepted` · `open-blocks` · `open-no-block`. Pre-accepted items (FR-002a: push message,
   status notification, mark-read reply, "students only" text) start as `accepted`, signoff "Maro,
   2026-12-15", each with its limitation sentence.
-- [ ] T007 Write `tool/check_provisional_audit.dart` with `test/tool/check_provisional_audit_test.dart`:
+  *Notes* (2026-12-15): 149 rows seeded (A-001–A-149), 11 tables, Known limitations and Store
+  rule re-check sections; ids frozen and edited by hand since. Later rows A-150 onward added in this
+  phase (Firebase user record, sharing with universities, D4 budget, T010 findings).
+- [X] T007 Write `tool/check_provisional_audit.dart` with `test/tool/check_provisional_audit_test.dart`:
   collect every case-insensitive `PROVISIONAL` in `lib/`, `ios/`, `android/`, `test/fixtures/`
   (excluding `*.g.dart`, `*.freezed.dart`, generated l10n) and fail unless each file path appears in
   `specs/010-release-readiness/release-audit.md`; also fail on an `accepted` row with an empty signoff
   (AF "Checks"). Output names file and line. Add a step running it to the `checks` job in
   `.github/workflows/ci.yml` (no secrets).
-- [ ] T008 Remove the two stale 008 R2 marks (list shape captured 2026-12-05) in
+  *Notes* (2026-12-15): `tool/check_provisional_audit.dart` + 20 tests; a file counts as listed only
+  in a row of an audit table (id/status/signoff header); unsigned `accepted`/`open-no-block` rows fail.
+  CI step added to `checks`. On the real repo: 44 files, all listed.
+- [X] T008 Remove the two stale 008 R2 marks (list shape captured 2026-12-05) in
   `lib/features/notifications/domain/entities/app_notification.dart` and
   `lib/features/notifications/data/repositories/notifications_repository_impl.dart`; mark the item
   `resolved` in `release-audit.md` with the capture as evidence. Note the stale 004–006 statements in
   the audit (FR-008) without rewriting those specs.
-- [ ] T009 [P] Write `specs/010-release-readiness/privacy-facts.md` from research R15 (DM fields `data`,
+  *Notes* (2026-12-15): the two 008 R2 marks reworded to the captured fact (2026-12-05); A-014
+  resolved. 562 notifications tests green.
+- [X] T009 [P] Write `specs/010-release-readiness/privacy-facts.md` from research R15 (DM fields `data`,
   `purpose`, `destination`, `linked`, `retention`, `deletion`, `store_mapping`), plus a section "What
   Abeer's pages must say" for the privacy policy (FR-019: account details, documents, applications,
   push address, crash data without ids or location, Google/Apple sign-in, contact messages, where
@@ -150,18 +158,31 @@ that could change code everyone builds on.
   deletion-request page (FR-020 + Play: names "ApplyUni" / Abeer Education as on the listing, an easy
   request path, what is deleted and what is kept and for how long). Retention cells that wait on the
   backend say so.
-- [ ] T010 R22 release-mode shrinking check. **Waits on:** Maro's OK for the dev budget (Google sign-ins,
+  *Notes* (2026-12-15): 14 rows checked against the code; found the Firebase Auth user record (never
+  deleted; A-150), country code and file names sent, session details on the phone, Play "Messages"
+  and "App activity" types, and that documents and applications go to universities (A-151).
+  Ten open questions in section 7.
+- [X] T010 R22 release-mode shrinking check. **Waits on:** Maro's OK for the dev budget (Google sign-ins,
   ≤ 3 dev test pushes, 1 upload, 1 deletion, one new throwaway). Build a **dev-flavor release** APK, run
   QS2's list on the emulator (Google sign-in, sign out/in, push background + cold start + foreground
   banner, photo and PDF upload, PDF preview, account deletion). Any stripped class → keep rules in
   `android/app/proguard-rules.pro` (referenced from `android/app/build.gradle.kts`), rebuild, repeat.
   Record results in `specs/010-release-readiness/release-audit.md` (R8 item). Close the emulator after
   (memory `emulator-lifecycle`).
-- [ ] T011 Write `specs/010-release-readiness/prod-capture-plan.md` from QS6 and R17: every prod request
+  *Notes* (2026-12-15): passed on the emulator with a dev release APK (x64): Google sign-in and
+  account creation, notifications permission, photo-picker passport and Files PDF uploads, PDF
+  preview (secure flag), pushes in background, foreground banner and cold start (5 dev pushes;
+  Maro raised the budget from 3), deletion with a Google proof. No keep rules needed. Findings
+  added to the audit (A.4 status copy, secure-storage log line, image decode errors, a log re-scan,
+  force-stopped apps get no push). Throwaway #38 created and deleted; emulator closed.
+- [X] T011 Write `specs/010-release-readiness/prod-capture-plan.md` from QS6 and R17: every prod request
   (read-only first, then each writing flow once), account used, expected writes, total budget (≈ 3
   uploads, 1 delete, 1 send, 1 account created and deleted, Wishlist add/remove, 1 mark-read, Google
   sign-in/link on Android), fixture name per reply (`test/fixtures/api/<feature>/prod_*.json`). **Maro
   approves the plan and budget** before T013.
+  *Notes* (2026-12-15): `prod-capture-plan.md` approved by Maro with D1 (third throwaway), D2
+  (observation as evidence), D3 (two universities), D4 (second budget for testers later), D5 (one
+  contact message): 16 record-changing writes, 25 reads.
 
 **Checkpoint**: audit seeded and enforced by a check; privacy facts ready for Abeer and the stores;
 release-mode builds proven on the emulator.
