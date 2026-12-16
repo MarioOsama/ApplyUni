@@ -79,6 +79,12 @@ jobs:
       - name: Check design tokens
         run: dart run tool/check_design_tokens.dart
 
+      # Spec 010, T007: every PROVISIONAL mark in lib/, ios/, android/ and
+      # test/fixtures/ is named in the release audit, and an accepted row
+      # carries Maro's sign-off. Reads no secret.
+      - name: PROVISIONAL marks are listed in the release audit (spec 010)
+        run: dart run tool/check_provisional_audit.dart
+
       # Two test isolates at a time: with the default, the runner once failed
       # to start a thread for a test file (PR #7, 2026-11-23).
       - name: Run tests with coverage
