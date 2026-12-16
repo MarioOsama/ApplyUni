@@ -494,11 +494,25 @@ void main() {
     test('default mode needs the full text set of an existing locale', () {
       write('$metadata/en-US/name.txt', 'ApplyUni\n');
       final found = problems();
-      expect(found, hasLength(8));
+      expect(found, hasLength(7));
+      expect(found.join('\n'), isNot(contains('privacy_url')));
       expect(
         found,
         contains(startsWith('App Store en-US subtitle: file missing')),
       );
+    });
+
+    test('the privacy URL is required only in strict mode', () {
+      writeAppStoreLocale('en-US');
+      File('${root.path}/$metadata/en-US/privacy_url.txt').deleteSync();
+      expect(problems(), isEmpty);
+      expect(
+        problems(strict: true),
+        contains(startsWith('App Store en-US privacy_url: file missing')),
+      );
+      // Present, it is checked in both modes.
+      write('$metadata/en-US/privacy_url.txt', 'http://example.com\n');
+      expect(problems().single, contains('en-US privacy_url: must be a full'));
     });
 
     test('default mode ignores a locale folder that does not exist', () {

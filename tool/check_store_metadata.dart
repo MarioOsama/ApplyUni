@@ -387,7 +387,9 @@ class _Checker {
         '$dir/${rule.file}',
         '$_appStore $locale ${rule.label}',
         rule,
-        required: true,
+        // The privacy URL waits on Abeer's published app policy (T047), so
+        // only a release upload needs it; if the file exists it is checked.
+        required: strict || rule.file != 'privacy_url.txt',
       );
     }
   }
