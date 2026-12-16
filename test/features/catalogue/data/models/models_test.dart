@@ -254,6 +254,114 @@ void main() {
     });
   });
 
+  group(
+    'prod captures of 2026-12-16 (no session) parse with the same models',
+    () {
+      final files = catalogueProdFixtureNames
+          .where((name) => name != 'prod_program_not_found_400')
+          .toList();
+
+      test('six replies parse; the 400 is the not-found case', () {
+        expect(files, hasLength(6));
+      });
+
+      test('every prod reply is the success wrapper, with the dev headers', () {
+        for (final name in files) {
+          final fixture = catalogueFixture(name);
+          expect(fixture['status'], 200, reason: name);
+          expect(fixture['headers'], {
+            'content-type': 'application/json; charset=utf-8',
+          }, reason: name);
+          final body = fixture['body']! as Map<String, Object?>;
+          expect(body.keys, unorderedEquals(['success', 'message', 'data']));
+          expect(body['success'], isTrue, reason: name);
+          expect(body['message'], isEmpty, reason: name);
+        }
+      });
+
+      test('prod_universities_all_200: 28 universities, all Malaysia', () {
+        final universities = _list(
+          'prod_universities_all_200',
+        ).map(UniversityModel.fromJson).map((m) => m.toEntity()).toList();
+        expect(universities, hasLength(28));
+        expect(universities.map((u) => u.country).toSet(), {'Malaysia'});
+        expect(universities.first.name, 'IMU UNIVERSITY');
+        expect(universities.first.logoUrl?.hasScheme, isTrue);
+        expect({for (final u in universities) u.id}, hasLength(28));
+      });
+
+      test('prod_departments_list_200: 40 entries, one per name', () {
+        final departments = _list(
+          'prod_departments_list_200',
+        ).map(DepartmentModel.fromJson).map((m) => m.toEntity()).toList();
+        expect(departments, hasLength(40));
+        expect({for (final d in departments) d.name}, hasLength(40));
+        expect(departments.first, (
+          id: 1,
+          name: 'ACCOUNTING, BANKING, FINANCE',
+        ));
+      });
+
+      test('prod_degrees_list_200: 8 levels with Arabic names', () {
+        final levels = _list(
+          'prod_degrees_list_200',
+        ).map(DegreeModel.fromJson).map((m) => m.toEntity()).toList();
+        expect(levels, hasLength(8));
+        expect(levels.first.nameEn, 'Certificate');
+        expect(levels.first.nameAr, 'شهادة');
+        expect(levels.every((level) => level.nameAr != null), isTrue);
+      });
+
+      test('prod_programs_page1_200: page 1 of 171, total 2565', () {
+        final page = ProgrammePageModel.fromJson(
+          _object('prod_programs_page1_200'),
+        ).toEntity();
+        expect(page.items, hasLength(15));
+        expect(page.page, 1);
+        expect(page.total, 2565);
+        expect(page.lastPage, 171);
+        expect(page.hasMore, isTrue);
+        expect(page.items.first.id, 23);
+      });
+
+      test('prod_programs_q_200: the q search, 318 hits over 22 pages', () {
+        final page = ProgrammePageModel.fromJson(
+          _object('prod_programs_q_200'),
+        ).toEntity();
+        expect(page.items, hasLength(15));
+        expect(page.page, 1);
+        expect(page.total, 318);
+        expect(page.lastPage, 22);
+        expect(page.hasMore, isTrue);
+        for (final programme in page.items) {
+          expect(programme.name.toLowerCase(), contains('business'));
+        }
+      });
+
+      test('prod_program_by_id_200: programme 23, as on dev', () {
+        final programme = _programme('prod_program_by_id_200').toEntity();
+        expect(programme.id, 23);
+        expect(programme.duration, const DurationText('2 Years'));
+        expect(programme.fee, r'5800$');
+        expect(programme.university.id, 1);
+        expect(programme.level.id, 6);
+        expect(programme.departmentId, 19);
+        expect(programme.scholarship, isNull);
+        expect(programme.imageUrl, isNull);
+      });
+
+      test('prod_program_not_found_400 is the same wrapper as dev', () {
+        final prod = catalogueFixture('prod_program_not_found_400');
+        expect(prod, catalogueFixture('program_not_found_400'));
+        expect(prod['body'], {
+          'success': false,
+          'message': 'Program not found.',
+          'data': null,
+        });
+      });
+    },
+  );
+
   group('model values', () {
     test('trimmedOrNull', () {
       expect(trimmedOrNull(null), isNull);

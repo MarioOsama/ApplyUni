@@ -1,0 +1,172 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": [
+      {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+      },
+      {
+        "id": 44,
+        "name": "Agriculture"
+      },
+      {
+        "id": 2,
+        "name": "ARCHITECTURE & BUILT ENVIRONMENT"
+      },
+      {
+        "id": 4,
+        "name": "ART, DESIGN, MULTIMEDIA"
+      },
+      {
+        "id": 29,
+        "name": "Artificial Intelligence"
+      },
+      {
+        "id": 35,
+        "name": "Biomedical"
+      },
+      {
+        "id": 46,
+        "name": "Biotechnology"
+      },
+      {
+        "id": 20,
+        "name": "Buissness Administration"
+      },
+      {
+        "id": 5,
+        "name": "BUSINESS, MANAGEMENT, MARKETING"
+      },
+      {
+        "id": 33,
+        "name": "Childhood Education"
+      },
+      {
+        "id": 40,
+        "name": "Cinematography"
+      },
+      {
+        "id": 6,
+        "name": "Computing, Technology & Games Development Programmes"
+      },
+      {
+        "id": 49,
+        "name": "Culinary Management"
+      },
+      {
+        "id": 41,
+        "name": "Dentistry"
+      },
+      {
+        "id": 38,
+        "name": "Economics"
+      },
+      {
+        "id": 7,
+        "name": "EDUCATION, PSYCHOLOGY"
+      },
+      {
+        "id": 8,
+        "name": "ENGINEERING"
+      },
+      {
+        "id": 32,
+        "name": "Fashion Design"
+      },
+      {
+        "id": 34,
+        "name": "Health"
+      },
+      {
+        "id": 27,
+        "name": "Human Resource"
+      },
+      {
+        "id": 19,
+        "name": "Information & Communication Technology"
+      },
+      {
+        "id": 31,
+        "name": "Interior Design"
+      },
+      {
+        "id": 23,
+        "name": "International Relations"
+      },
+      {
+        "id": 11,
+        "name": "LAW"
+      },
+      {
+        "id": 43,
+        "name": "Logistics Management"
+      },
+      {
+        "id": 28,
+        "name": "Marketing Management"
+      },
+      {
+        "id": 22,
+        "name": "Media and Communication"
+      },
+      {
+        "id": 12,
+        "name": "MEDICINE"
+      },
+      {
+        "id": 47,
+        "name": "Microbiology"
+      },
+      {
+        "id": 21,
+        "name": "Non-Engineering"
+      },
+      {
+        "id": 42,
+        "name": "Nursing"
+      },
+      {
+        "id": 26,
+        "name": "Open & Distance Learning"
+      },
+      {
+        "id": 13,
+        "name": "PHARMACY"
+      },
+      {
+        "id": 39,
+        "name": "Philosophy"
+      },
+      {
+        "id": 45,
+        "name": "Physiotherapy"
+      },
+      {
+        "id": 25,
+        "name": "Psychology"
+      },
+      {
+        "id": 30,
+        "name": "Science"
+      },
+      {
+        "id": 37,
+        "name": "Sport Studies"
+      },
+      {
+        "id": 36,
+        "name": "Teaching"
+      },
+      {
+        "id": 9,
+        "name": "TOURISM"
+      }
+    ]
+  }
+}

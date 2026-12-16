@@ -26,6 +26,7 @@ No personal data: trace ids were masked at capture time.
 | `validation_problem_upload.json` | `api-samples-2026-10-22.json` | `POST /api/Data/upload`, empty multipart | 400 problem details, keys `File`, `Name`, `SheetId` |
 | `unauthorized_401_no_token.json` | `api-samples-2026-10-22b.json` | `GET /api/Notifications/GetNotifications`, no token | 401, no body, `WWW-Authenticate: Bearer` |
 | `unauthorized_401_invalid_token.json` | `api-samples-2026-10-22b.json` | `GET /api/Notifications/GetNotifications`, junk token | 401, no body, `WWW-Authenticate: Bearer error="invalid_token"` |
+| `prod_unauthorized_401_invalid_token.json` | prod capture plan A18, 2026-12-16 | `GET /api/Wishlist` on prod, made-up bearer token | captured on prod 2026-12-16, no session: 401, no body, `WWW-Authenticate: Bearer error="invalid_token", error_description="The signature key was not found"` (dev's has no `error_description`) |
 | `not_found_404_empty.json` | `api-samples-2026-10-22b.json` | `GET /api/DoesNotExist` | 404 unknown route, no body |
 | `not_found_rejected_400_a.json` | `api-samples-2026-10-22b.json` | agent endpoint, unknown id | "not found" returned as a 400 wrapper |
 | `not_found_rejected_400_b.json` | `api-samples-2026-10-22b.json` | agent endpoint, unknown id | "not found" returned as a 400 wrapper |

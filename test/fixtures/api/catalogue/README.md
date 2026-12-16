@@ -73,3 +73,21 @@ search tests (`contracts/apply-saved-api.md` §3). None is provisional.
 The search captures are listed in `test/features/catalogue/catalogue_fixtures.dart` and used by
 `test/features/apply/domain/usecases/find_offerings_usecase_test.dart` (finding the universities
 that offer a programme).
+
+## Prod captures (spec 010)
+
+Added for spec 010 (prod capture plan, rows A6 to A12). Source: the raw replies in
+`~/Projects/apply_uni/api-captures/2026-12-16/prod/raw/` (outside the repo), `GET` requests to the
+prod server with **no session**; nothing was created or changed. Parsed by the same models as dev's
+(`test/features/catalogue/data/models/models_test.dart`, "prod captures"). Catalogue data is
+public, so nothing was masked. None is provisional.
+
+| File | Request | Case |
+|---|---|---|
+| `prod_universities_all_200.json` | `GET /api/Universities` | captured on prod 2026-12-16, no session: 28 universities, all Malaysia; the same body as dev's `universities_all_200.json` |
+| `prod_departments_list_200.json` | `GET /api/departments` | captured on prod 2026-12-16, no session: **40 entries, one per name** (dev lists 158, with each name repeated under several ids) |
+| `prod_degrees_list_200.json` | `GET /api/degrees` | captured on prod 2026-12-16, no session: 8 levels with `nameAr`; the same body as dev's |
+| `prod_programs_page1_200.json` | `GET /api/programs?page=1` | captured on prod 2026-12-16, no session: first page, `perPage` 15, `total` 2565, `lastPage` 171; the same body as dev's |
+| `prod_programs_q_200.json` | `GET /api/programs?q=business&page=1` | captured on prod 2026-12-16, no session: the `q` search, `total` 318, `lastPage` 22 |
+| `prod_program_by_id_200.json` | `GET /api/programs/23` | captured on prod 2026-12-16, no session: the same body as dev's `program_by_id_200.json` |
+| `prod_program_not_found_400.json` | `GET /api/programs/9999999` | captured on prod 2026-12-16, no session: 400 wrapper "Program not found."; the same as dev's |

@@ -56,7 +56,7 @@ void main() {
 
   Object? identity(Object? json) => json;
 
-  test('the core fixture folder holds exactly the 13 captured samples', () {
+  test('the core fixture folder holds exactly the 14 captured samples', () {
     final names = Directory('$fixturesRoot/core')
         .listSync()
         .whereType<File>()
@@ -71,6 +71,7 @@ void main() {
       'validation_problem_upload.json',
       'unauthorized_401_no_token.json',
       'unauthorized_401_invalid_token.json',
+      'prod_unauthorized_401_invalid_token.json',
       'not_found_404_empty.json',
       'not_found_rejected_400_a.json',
       'not_found_rejected_400_b.json',
@@ -218,6 +219,23 @@ void main() {
         parser.exceptionFromResponse(
           responseFromFixture('unauthorized_401_invalid_token'),
         ),
+        isA<UnauthorizedException>(),
+      );
+    });
+
+    test('prod_unauthorized_401_invalid_token -> UnauthorizedException', () {
+      final response = responseFromFixture(
+        'prod_unauthorized_401_invalid_token',
+      );
+      // Prod names the reason too (error_description); the mapping is the
+      // same as dev's bare invalid_token.
+      expect(
+        response.headers.value('www-authenticate'),
+        'Bearer error="invalid_token", '
+        'error_description="The signature key was not found"',
+      );
+      expect(
+        parser.exceptionFromResponse(response),
         isA<UnauthorizedException>(),
       );
     });

@@ -26,15 +26,15 @@ Every file with a PROVISIONAL mark (content or file name, any case) is named in 
 | open-blocks | 116 |
 | open-no-block | 8 |
 | accepted | 19 |
-| resolved | 14 |
-| **total** | **157** |
+| resolved | 15 |
+| **total** | **158** |
 
 By area:
 
 | Area | resolved | accepted | open-blocks | open-no-block | total |
 |---|---|---|---|---|---|
 | Provisional server replies | 2 | 4 | 6 | 4 | 16 |
-| Prod captures | 3 | 0 | 7 | 0 | 10 |
+| Prod captures | 4 | 0 | 7 | 0 | 11 |
 | iOS lines never run | 0 | 0 | 10 | 0 | 10 |
 | Android lines never run | 0 | 0 | 6 | 1 | 7 |
 | Reviews by Maro | 1 | 0 | 11 | 0 | 12 |
@@ -177,7 +177,7 @@ By area:
 | A-001 | 001 FR-015 | Envelope edge replies — a 2xx reply that says it failed, and the 403 and 5xx error bodies, were never seen from the server; the parser reads them as server rejections (`lib/core/network/api_response_parser.dart`), so it needs a capture or Maro's acceptance. | Maro | open-blocks | — | — |
 | A-002 | 006 FR-034 | Saved programme that left the catalogue — a wishlist item with `program: null` was never captured; the app drops it with a notice (`lib/features/saved/data/models/wishlist_item_model.dart`, `lib/features/saved/data/repositories/saved_repository_impl.dart`, `lib/features/saved/domain/entities/saved_fetch.dart`, `lib/features/saved/presentation/bloc/saved_effect.dart`, `test/fixtures/api/saved/README.md`, `test/fixtures/api/saved/wishlist_item_null_program_PROVISIONAL.json`); the README says it blocks nothing, but that is not a dated decision by Maro, so it stays open until he accepts it or a capture arrives. | Maro | open-no-block | Maro's decision of 2026-12-15 (does not block 1.0) | Maro, 2026-12-15 |
 | A-003 | 006, 007 | Application list with missing names — a hand-made application item with null names and an application with no items was never captured (`test/fixtures/api/applications/README.md`, `test/fixtures/api/applications/mine_item_nulls_PROVISIONAL.json`); the README says it blocks nothing, but Maro has not recorded that, so it stays open until he accepts it or a capture arrives. | Maro | open-no-block | Maro's decision of 2026-12-15 (does not block 1.0) | Maro, 2026-12-15 |
-| A-004 | 007 | Documents list of a new account, and prod's documents replies — `mine_empty_200.json` is hand-derived and `mine_prod_404.json` is hand-made; only dev was captured (`test/fixtures/api/documents/README.md`, `test/fixtures/api/documents/mine_empty_200.json`, `test/fixtures/api/documents/mine_prod_404.json`), to be replaced by the prod captures in A-022 (010 T015). | Claude | open-blocks | — | — |
+| A-004 | 007 | Documents list of a new account, and prod's documents replies — `mine_empty_200.json` is hand-derived and `mine_prod_404.json` is hand-made; only dev was captured (`test/fixtures/api/documents/README.md`, `test/fixtures/api/documents/mine_empty_200.json`, `test/fixtures/api/documents/mine_prod_404.json`), to be replaced by the prod captures in A-022 (010 T015). Prod's no-session probe of `Documents/mine` answered 401, not 404, on 2026-12-16 (A-1 rows), so the hand-made 404 fixture is outdated; the reads with an account still wait on the demo accounts (T046). | Claude | open-blocks | — | — |
 | A-005 | 008 R3 | Mark-read success reply — no successful reply of `ReadNotification` was ever captured; the app treats any 2xx as success (`lib/features/notifications/data/datasources/notifications_remote_data_source.dart`, `test/fixtures/api/notifications/read_provisional_200.json`, `test/fixtures/api/notifications/README.md`). | backend | accepted | spec 010 FR-002a (clarify, 2026-12-15); merged backend note item 1 | Maro, 2026-12-15 |
 | A-006 | 008 R4 | Time zone of notification dates — `createdAt` has no offset or `Z`; the app shows it as written, so a phone outside Egypt can show a wrong "3h ago" (`lib/features/notifications/data/models/notification_model.dart`, `test/fixtures/api/notifications/README.md`), and the backend must answer because it is never accepted early (FR-002a). | backend | open-blocks | — | — |
 | A-007 | 008 R11 | Real push message — no push was ever received from the backend; the app reads `notification: {title, body}` and `data.notificationId` (`lib/features/notifications/data/models/push_message_mapper.dart`, `lib/features/notifications/data/datasources/push_messaging_data_source.dart`, `lib/features/notifications/domain/entities/push_message.dart`, `test/fixtures/push/push_provisional.json`, `test/fixtures/push/README.md`). | backend | accepted | spec 010 FR-002a (clarify, 2026-12-15); merged backend note item 5 | Maro, 2026-12-15 |
@@ -193,18 +193,23 @@ By area:
 
 ### Prod captures
 
+Progress of 2026-12-16 (T013, read-only, no session, 13 requests): the A-1 route probes and the A-2 guest
+catalogue are done and summed up in A-004, A-019, A-020, A-022, A-023 and A-062. The rows that need an
+account wait on the flagged prod demo accounts (T046, A-078, A-096).
+
 | id | source | description | owner | status | evidence | signoff |
 |---|---|---|---|---|---|---|
 | A-017 | 010 FR-005, R17 | Prod capture plan and budget — every prod request, its account and its writes (about 3 uploads, 1 delete, 1 application send, 1 account created and deleted) need Maro's written approval before T013 (T011, OR-50); the dev budget for T010 and T012 too. | Maro | resolved | prod-capture-plan.md approved by Maro 2026-12-15 (D1 third throwaway, D2 observation, D3 two universities, D4 second budget for the testers later, D5 one contact message) | — |
 | A-018 | 003 | Guest browsing on prod — prod answers `GET Universities` without a session (read-only check 2026-11-13). | Claude | resolved | CLAUDE.md §15 (003's guest-mode blocker cleared); changelog 2026-11-13 | — |
-| A-019 | 005 | Prod catalogue — prod serves `departments`, `degrees` and `programs` (read-only check 2026-11-13). | Claude | resolved | CLAUDE.md §15 (005's prod catalogue blocker cleared); changelog 2026-11-13 | — |
-| A-020 | 006 | Application contract and country list on prod — one application per send, a department and one programme per university, `countryCode`, `Application/apply`, `Application/mine` and `Dropdowns/Countries` captured with an account (inherited by 007). | backend | open-blocks | — | — |
+| A-019 | 005 | Prod catalogue — prod serves `departments`, `degrees` and `programs` (read-only check 2026-11-13). | Claude | resolved | CLAUDE.md §15 (005's prod catalogue blocker cleared); changelog 2026-11-13; counted again as a guest on 2026-12-16 (A-2 rows done): 28 universities, all in Malaysia, 2,565 programmes, 40 departments, 8 degrees; `programs/{id}` with a made-up id answers 400 "Program not found.", as on dev | — |
+| A-020 | 006 | Application contract and country list on prod — one application per send, a department and one programme per university, `countryCode`, `Application/apply`, `Application/mine` and `Dropdowns/Countries` captured with an account (inherited by 007). A-1 rows done 2026-12-16 (no session): `Application/mine` and `Application/{id}` each answer 401 on prod, so the routes exist; `Dropdowns/Countries` also answers 401 without a session (not public), so it is read with the main demo account (row A17) once T046 is done. | backend | open-blocks | — | — |
 | A-021 | 006 | Saved programmes on prod — `Wishlist` list, add and remove with an account (prod answers 401 without a session, never tried with one). | Claude | open-blocks | — | — |
-| A-022 | 007 | Documents endpoints on prod — `Documents/upload`, `Documents/mine`, `DELETE Documents/{id}`, `Documents/file/{id}` (dev only since 2026-11-29), and whether prod refuses an application until both documents are uploaded. | backend | open-blocks | — | — |
-| A-023 | 008 | Notifications on prod — `GetNotifications`, `ReadNotification`, `Auth/login` with `deviceToken` and `Auth/logout` with the push address captured with a prod account (prod answers 401 without a session); merged backend note item 12. | Claude | open-blocks | — | — |
+| A-022 | 007 | Documents endpoints on prod — `Documents/upload`, `Documents/mine`, `DELETE Documents/{id}`, `Documents/file/{id}` (dev only since 2026-11-29), and whether prod refuses an application until both documents are uploaded. Route existence answered on 2026-12-16 (A-1 rows done, no session): `Documents/mine` and `Documents/file/{id}` each answer 401 without a session on prod, not 404, so prod has the documents routes (the upload and delete routes stay unprobed); how they behave with an account, and the application refusal, still wait on the flagged demo accounts (T046) and the backend's answer (OR-37). | backend | open-blocks | — | — |
+| A-023 | 008 | Notifications on prod — `GetNotifications`, `ReadNotification`, `Auth/login` with `deviceToken` and `Auth/logout` with the push address captured with a prod account (prod answers 401 without a session); merged backend note item 12. Prod's no-session probes on 2026-12-16 matched dev: a made-up bearer token answers 401 `invalid_token` (prod's `www-authenticate` adds `error_description="The signature key was not found"`, dev has none; body and mapping identical); nothing with an account yet. | Claude | open-blocks | — | — |
 | A-024 | 009 | Google sign-in, linking and account creation on prod — `Auth/social-login`, `Auth/social-link`, `Auth/create` with `idToken`, using the prod Firebase project on a Play-installed Android build (R25 step 5). | Claude | open-blocks | — | — |
 | A-025 | 009 | Apple sign-in on prod — the same endpoints with an Apple token from an iPhone, and whether the backend needs anything for it (merged backend note item 12). | iOS tester | open-blocks | — | — |
 | A-026 | 009 | Account deletion and contact form on prod — `Auth/remove-account` (password and a fresh provider token) and `ContactUs/PostContactUs` captured on a disposable account and a demo account; the approved plan (2026-12-15) includes one contact message and the deletion on a third throwaway. | Claude | open-blocks | — | — |
+| A-158 | 010 T013 | Departments on prod — prod's `GET departments` lists 40 entries, one per name (ids 1, 44, 2, 4, 29, …); dev's fixture lists 158 entries with the same 40 names repeated under several ids. The app reads departments from the server it talks to, so it only ever sends prod's own ids. | Claude | resolved | prod 2026-12-16, no session: `test/fixtures/api/catalogue/prod_departments_list_200.json` parses (40 entries); `programs?department=1&page=1` on prod → 200, 134 programmes (one spare public read) | — |
 
 ### iOS lines never run
 
@@ -263,7 +268,7 @@ By area:
 | A-059 | 010 SC-007, T027 | Crash-test switch — a build-time flag that shows the test-error and native-crash actions only in a crash-test build; the strings must be absent from the store build. | Claude | open-blocks | — | — |
 | A-060 | 001 FR-015; 010 QS3 | No development code in the store build — the 2026-12-15 prod APK held no dev strings and the import-graph test passes; to be re-proved on the signed store build. | Claude | open-blocks | — | — |
 | A-061 | 009; 010 FR-018, T031 | Store ids for "Rate ApplyUni" — `playPackage` is known now; `appStoreId` waits for the App Store Connect record (A-106). | Claude | open-blocks | — | — |
-| A-062 | 003; 010 R24, T013, T030 | Welcome figures — "2,565 programmes" and "28 universities" are fixed text; count on prod read-only, write rounded figures in EN and AR ARB, update goldens. | Claude | open-blocks | — | — |
+| A-062 | 003; 010 R24, T013, T030 | Welcome figures — "2,565 programmes" and "28 universities" are fixed text; count on prod read-only, write rounded figures in EN and AR ARB, update goldens. Counted on 2026-12-16 as a guest (A-2 rows): 28 universities and 2,565 programmes, which are the figures the Welcome text already carries; the ARB and goldens are not touched yet, and Maro approves the copy in A-050. | Claude | open-blocks | — | — |
 | A-063 | 003; 010 R24 | "Synced across your devices" line — true since 006 (Saved is stored on the account); no change. | Claude | resolved | research R24; 006 Wishlist endpoints | — |
 | A-064 | 003; 010 T021 | Welcome logo resolution — the 160 px mark is soft on 3x screens; re-export at 1x/2x/3x from `docs/design/brand/` and refresh goldens. | Claude | open-blocks | — | — |
 | A-065 | 009; 010 FR-019a, T047 | In-app Privacy and Terms links and the listings' privacy URL — move to the pages Abeer publishes for the app, per language, once A-111 is published. | Claude | open-blocks | — | — |
@@ -290,7 +295,7 @@ By area:
 |---|---|---|---|---|---|---|
 | A-078 | 010 FR-027, OR-32 | Demo accounts flagged as test accounts — the backend flags the two prod demo students (names given privately) so reviewers never touch real data. | backend | open-blocks | — | — |
 | A-079 | 009 note item 14 | What account deletion removes or keeps — applications, documents, saved items, notifications, push addresses, and for how long; the deletion page and the privacy facts cannot be written without it. | backend | open-blocks | — | — |
-| A-080 | 007 requests 5-7; 010 FR-008a, T012 | Document access by storage id — Claude checks on dev, with one throwaway's own file only, whether a stored document opens by its id without a session; the result goes to the backend and Maro then decides whether it blocks. | Claude | open-blocks | — | — |
+| A-080 | 007 requests 5-7; 010 FR-008a, T012 | Document access by storage id — checked on dev on 2026-12-16 with two throwaway students (A uploaded one specimen passport image; B is the second). Through the app's own endpoint the file is private: `GET Documents/file/{id}` answers 401 without a session, 200 with the image's bytes for A, and 404 "Document not found." for B, and B's `Documents/mine` does not list it. **But the file is also stored in Google Drive and is shared "anyone with the link"**: `Documents/mine` sends the phone the file's Drive id (`driveId`, 33 characters), and with that id alone, with no session and no Google sign-in, Drive's public download link answered 200 with exactly the uploaded bytes, Drive's thumbnail link answered 200 with a picture, and Drive's view page answered 200 and showed the stored file name. So an uploaded passport can be read by anyone who has its Drive id; the id is long and random (not guessable), but it travels to the phone in `Documents/mine` and is held by the back office. The result goes to the backend (docs/backend-note-2026-12-16.md, item 3, OR-34) with the question whether the files can be restricted. Whether prod's storage is shared the same way is unknown (not checked, no prod writes yet). Maro decides whether this blocks release; the decision is deferred to the end of the spec run. | Maro | open-blocks | dev, 2026-12-16, throwaways #39 and #40; raw replies kept outside the repo (no ids, links with ids, emails or tokens here); Maro's decision pending | — |
 | A-081 | 009 note items 3, 4, 8, 9, 10, 15, 18 | Non-blocking backend questions — notification field meanings, test notifications, a push-address update endpoint, one address per phone, FCM tokens versus installation ids, refused-token replies, the Welcome notification on each sign-in; the note marks them "no" but Maro has not recorded that, so he decides whether to list them as open-no-block. | Maro | open-no-block | Maro's decision of 2026-12-15 (does not block 1.0) | Maro, 2026-12-15 |
 | A-082 | 007 requests 5, 7-12 | Non-blocking documents requests — file types checked by content, old passport deleted from storage, size, date offsets, details per application, upload timing, a stable error code; Maro decides whether to list them as open-no-block. | Maro | open-no-block | Maro's decision of 2026-12-15 (does not block 1.0) | Maro, 2026-12-15 |
 | A-083 | 008 note item 7 | `Auth/logout` and the push address — the backend confirms the address is removed (it answers 200 since 2026-12-14); not a release blocker, the question stays open. | backend | open-no-block | docs/backend-note-2026-12-14.md item 7; 010 FR-006 | Maro, 2026-12-15 |
@@ -427,6 +432,10 @@ written.
   to sign in to send a message.
 - A-149: University, programme, fee and duration details appear exactly as the server sends them,
   including any typo or unusual format.
+
+Pending Maro's decision (not accepted yet, so not signed off): A-157, if he accepts it, reads: "If a
+student force-stops the app on an Android phone, notifications do not arrive until the student opens
+the app again; this is how Android works, and opening the app once fixes it."
 
 Not a limitation but still open: the backend's own answer on signing out and the push address
 (A-083) stays open as a question; the four pre-accepted backend items (A-005, A-007, A-008, A-009)

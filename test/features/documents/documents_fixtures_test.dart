@@ -11,6 +11,7 @@ const _captured = [
   'mine_ten_attachments_200',
   'mine_ten_attachments_no_passport_200',
   'mine_no_token_401',
+  'prod_mine_no_token_401',
   'upload_passport_200',
   'upload_passport_replace_200',
   'upload_attachment_200',
@@ -362,6 +363,15 @@ void main() {
       expect(_file(name)['headers'], {'www-authenticate': 'Bearer'});
     }
   });
+
+  test(
+    'prod_mine_no_token_401: the same bare 401 as dev (prod, 2026-12-16)',
+    () {
+      // Prod serves Documents/mine: a guest gets 401, not the 404 that the
+      // hand-made mine_prod_404 supposed.
+      expect(_file('prod_mine_no_token_401'), _file('mine_no_token_401'));
+    },
+  );
 
   test('mine_prod_404: a bare 404, no headers and no body', () {
     final file = _file('mine_prod_404');

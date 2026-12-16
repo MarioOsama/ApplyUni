@@ -197,16 +197,20 @@ what the app always shows.
 **Independent Test**: open `release-audit.md` — every seed item and every PROVISIONAL mark appears with a
 status and owner (`tool/check_provisional_audit.dart` passes); zero `open-blocks` at submission.
 
-- [ ] T012 [US1] FR-008a document-access check on dev. **Waits on:** Maro's OK (one new dev throwaway,
+- [X] T012 [US1] FR-008a document-access check on dev. **Waits on:** Maro's OK (one new dev throwaway,
   1 upload, a few GETs on that throwaway's own file only, and with a second throwaway's session).
   Request the uploaded file by its storage id/URL without a session and with the other session;
   record status codes (no ids or URLs in the repo) in `specs/010-release-readiness/release-audit.md`;
   add the result to the backend note (T016); **Maro decides** blocking or not, dated.
+  *Notes* (2026-12-16): run on dev with throwaways #39/#40 (1 upload, GETs). The app route is private (401 without a session, 404 for another student), but the file opens from Google Drive by its `driveId` with no session at all. Recorded in A-080 (`open-blocks`) and the backend note item 3; **Maro's decision is deferred to the end of the run**.
+
 - [ ] T013 [US1] Prod captures, read-only part of `prod-capture-plan.md`. **Waits on:** T001, T011
   approval, demo accounts flagged and created (T046). Save each reply under
   `test/fixtures/api/<feature>/prod_*.json` (masked, no personal data) with a parsing test next to the
   existing ones (e.g. `test/features/catalogue/data/models/*_test.dart`); count programmes and
   universities for the Welcome figures (T030). Any difference from dev → its own audit item.
+  *Notes* (2026-12-16): **partial** — no-session rows A1–A12 and A18 done (13 GETs + 1 spare `programs?department=1`), 9 prod fixtures with parsing tests; documents and application routes exist on prod (401), Countries needs a session, departments 40 on prod vs 158 on dev (A-158). Rows A13–A17 wait on the flagged demo accounts (T046).
+
 - [ ] T014 [US1] Prod captures, writing flows once each, within the approved budget: Wishlist add/remove,
   document upload/download/delete, one application, one mark-read on the demo account's own
   notification, account creation and deletion with the disposable account, Google sign-in/link on a
@@ -218,15 +222,17 @@ status and owner (`tool/check_provisional_audit.dart` passes); zero `open-blocks
   its tests in the feature's `data/` folder, remove the `PROVISIONAL` mark and fixture suffix, and set
   the audit item `resolved` with the fixture as evidence. Items with no capture stay `accepted`
   (FR-002a) or `open-blocks` (time zone, prod captures).
-- [ ] T016 [US1] Write `docs/backend-note-2026-12-NN.md` (date of writing): what 010 still needs —
+- [X] T016 [US1] Write `docs/backend-note-2026-12-NN.md` (date of writing): what 010 still needs —
   flagging the demo accounts, what deletion removes (blocks the deletion page), document access result
   (T012), merged note items 1, 2, 5, 6, 11, 12, 007's prod `Documents/*` and whether prod refuses an
   application without documents, the notification time zone. No personal data, tokens or addresses.
   Maro sends it; link it from `outside-requests.md`.
+  *Notes* (2026-12-16): `docs/backend-note-2026-12-16.md`, seven items (demo-account flags, what deletion removes, Drive access, merged items 1/2/5/6/11/12, prod `Documents/*`, `createdAt` zone, the Firebase user record); linked from OR-32–OR-41 and new OR-54. Maro sends it.
+
 - [ ] T017 [US1] **Maro**: decide each of his open reviews in `release-audit.md` — 002 T102 gallery,
   003 T077 auth screens/strings, 005 T075 frames/strings/decisions, 004 SC-006 stopwatch, the release
   artwork — either done (date) or accepted as is (date).
-- [ ] T018 [US1] Fill "Known limitations in 1.0" in `release-audit.md` (FR-007): at least no application
+- [X] T018 [US1] Fill "Known limitations in 1.0" in `release-audit.md` (FR-007): at least no application
   status, no profile editing, a signed-out phone may still get pushes, uploads stop when the app
   closes, push address refreshes only at sign-in, Apple sign-in on iPhone only, phones only (iPads run
   the iPhone layout), Android native frames unreadable in Sentry, no crash-free-session figures, long
@@ -245,6 +251,7 @@ are store-ready.
 **Independent Test**: QS1 and QS3 — a prod release build refuses the debug key and an empty DSN; the
 merged manifest has only the approved permissions; the installed prod build shows the new icon and
 white launch screen with no flash; no dev route opens.
+  *Notes* (2026-12-16): the section already held every listed limitation with its row; A-157 added as "pending Maro's decision".
 
 - [ ] T019 [P] [US2] Write `tool/place_release_art.py` (Python 3 + Pillow, run locally; inputs from
   `docs/design/release/` per its README) and run it to write: Android `mipmap-*/ic_launcher.png`,
