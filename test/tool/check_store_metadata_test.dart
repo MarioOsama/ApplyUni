@@ -180,7 +180,7 @@ void main() {
     test('a missing tree fails in strict mode', () {
       final out = StringBuffer();
       expect(run(['--strict', root.path], out: out), exitProblems);
-      expect(out.toString(), contains('App Store en-US: folder missing'));
+      expect(out.toString(), contains('App Store en-GB: folder missing'));
       expect(out.toString(), contains('Google Play ar: folder missing'));
       expect(out.toString(), contains('copyright'));
     });
@@ -235,29 +235,29 @@ void main() {
 
     test('name is 2 to 30', () {
       writeEverything();
-      write('$metadata/en-US/name.txt', '${chars(30)}\n');
+      write('$metadata/en-GB/name.txt', '${chars(30)}\n');
       expect(problems(), isEmpty);
-      write('$metadata/en-US/name.txt', '${chars(31)}\n');
+      write('$metadata/en-GB/name.txt', '${chars(31)}\n');
       expect(
         problems(),
-        ['App Store en-US name: 31 characters, limit 2 to 30'],
+        ['App Store en-GB name: 31 characters, limit 2 to 30'],
       );
-      write('$metadata/en-US/name.txt', 'a\n');
+      write('$metadata/en-GB/name.txt', 'a\n');
       expect(
         problems(),
-        ['App Store en-US name: 1 character, limit 2 to 30'],
+        ['App Store en-GB name: 1 character, limit 2 to 30'],
       );
-      write('$metadata/en-US/name.txt', 'ab\n');
+      write('$metadata/en-GB/name.txt', 'ab\n');
       expect(problems(), isEmpty);
     });
 
     test(
       'subtitle is at most 30',
-      () => expectLimit('en-US', 'subtitle.txt', 30, 31),
+      () => expectLimit('en-GB', 'subtitle.txt', 30, 31),
     );
 
     test('promotional text is at most 170', () {
-      expectLimit('en-US', 'promotional_text.txt', 170, 171);
+      expectLimit('en-GB', 'promotional_text.txt', 170, 171);
     });
 
     test('description is at most 4000', () {
@@ -273,32 +273,32 @@ void main() {
       // 30 Arabic letters are 60 bytes; 30 emoji are 120 bytes.
       write('$metadata/ar-SA/subtitle.txt', '${chars(30, 'ك')}\n');
       expect(problems(), isEmpty);
-      write('$metadata/en-US/subtitle.txt', chars(30, '\u{1F393}'));
+      write('$metadata/en-GB/subtitle.txt', chars(30, '\u{1F393}'));
       expect(problems(), isEmpty);
-      write('$metadata/en-US/subtitle.txt', chars(31, '\u{1F393}'));
+      write('$metadata/en-GB/subtitle.txt', chars(31, '\u{1F393}'));
       expect(problems(), hasLength(1));
     });
 
     test('only one trailing newline is not counted', () {
       writeEverything();
-      write('$metadata/en-US/subtitle.txt', '${chars(30)}\n');
+      write('$metadata/en-GB/subtitle.txt', '${chars(30)}\n');
       expect(problems(), isEmpty);
-      write('$metadata/en-US/subtitle.txt', '${chars(30)}\r\n');
+      write('$metadata/en-GB/subtitle.txt', '${chars(30)}\r\n');
       expect(problems(), isEmpty);
-      write('$metadata/en-US/subtitle.txt', '${chars(31)}\n');
+      write('$metadata/en-GB/subtitle.txt', '${chars(31)}\n');
       expect(problems(), hasLength(1));
       // The second newline is a character, and a line break too.
-      write('$metadata/en-US/subtitle.txt', '${chars(10)}\n\n');
+      write('$metadata/en-GB/subtitle.txt', '${chars(10)}\n\n');
       expect(problems().single, contains('must be a single line'));
     });
 
     test('an empty file, a byte order mark and bad UTF-8 are reported', () {
       writeEverything();
-      write('$metadata/en-US/subtitle.txt', '\n');
-      expect(problems().single, contains('en-US subtitle: file is empty'));
-      write('$metadata/en-US/subtitle.txt', '\u{FEFF}Hello');
+      write('$metadata/en-GB/subtitle.txt', '\n');
+      expect(problems().single, contains('en-GB subtitle: file is empty'));
+      write('$metadata/en-GB/subtitle.txt', '\u{FEFF}Hello');
       expect(problems().single, contains('byte order mark'));
-      writeBytes('$metadata/en-US/subtitle.txt', [0xC3, 0x28]);
+      writeBytes('$metadata/en-GB/subtitle.txt', [0xC3, 0x28]);
       expect(problems().single, contains('not UTF-8'));
     });
   });
@@ -306,12 +306,12 @@ void main() {
   group('App Store keywords', () {
     test('100 bytes of ASCII pass, 101 fail', () {
       writeEverything();
-      write('$metadata/en-US/keywords.txt', '${chars(100)}\n');
+      write('$metadata/en-GB/keywords.txt', '${chars(100)}\n');
       expect(problems(), isEmpty);
-      write('$metadata/en-US/keywords.txt', '${chars(101)}\n');
+      write('$metadata/en-GB/keywords.txt', '${chars(101)}\n');
       expect(
         problems(),
-        ['App Store en-US keywords: 101 bytes, limit 100'],
+        ['App Store en-GB keywords: 101 bytes, limit 100'],
       );
     });
 
@@ -331,36 +331,36 @@ void main() {
 
     test('a space after a comma is refused', () {
       writeEverything();
-      write('$metadata/en-US/keywords.txt', 'study, abroad\n');
+      write('$metadata/en-GB/keywords.txt', 'study, abroad\n');
       expect(problems().single, contains('space next to a comma'));
-      write('$metadata/en-US/keywords.txt', 'study ,abroad\n');
+      write('$metadata/en-GB/keywords.txt', 'study ,abroad\n');
       expect(problems().single, contains('space next to a comma'));
-      write('$metadata/en-US/keywords.txt', 'study abroad,apply\n');
+      write('$metadata/en-GB/keywords.txt', 'study abroad,apply\n');
       expect(problems(), isEmpty);
     });
 
     test('empty keywords and the Arabic comma are refused', () {
       writeEverything();
-      write('$metadata/en-US/keywords.txt', 'study,,abroad\n');
+      write('$metadata/en-GB/keywords.txt', 'study,,abroad\n');
       expect(problems().single, contains('empty keyword'));
-      write('$metadata/en-US/keywords.txt', 'study,abroad,\n');
+      write('$metadata/en-GB/keywords.txt', 'study,abroad,\n');
       expect(problems().single, contains('empty keyword'));
-      writeAppStoreLocale('en-US');
+      writeAppStoreLocale('en-GB');
       write('$metadata/ar-SA/keywords.txt', 'دراسة،جامعة\n');
       expect(problems().single, contains('Arabic comma'));
     });
 
     test('the app name is not repeated, in any case', () {
       writeEverything();
-      write('$metadata/en-US/keywords.txt', 'study,applyuni\n');
+      write('$metadata/en-GB/keywords.txt', 'study,applyuni\n');
       expect(problems().single, contains('repeats the app name'));
-      write('$metadata/en-US/keywords.txt', 'ApplyUni app\n');
+      write('$metadata/en-GB/keywords.txt', 'ApplyUni app\n');
       expect(problems().single, contains('repeats the app name'));
     });
 
     test('keywords must be one line', () {
       writeEverything();
-      write('$metadata/en-US/keywords.txt', 'study,\nabroad\n');
+      write('$metadata/en-GB/keywords.txt', 'study,\nabroad\n');
       expect(problems().single, contains('single line'));
     });
   });
@@ -371,7 +371,7 @@ void main() {
     test('https URLs pass', () {
       writeEverything();
       for (final file in files) {
-        write('$metadata/en-US/$file.txt', 'https://example.com/a?b=c\n');
+        write('$metadata/en-GB/$file.txt', 'https://example.com/a?b=c\n');
       }
       expect(problems(), isEmpty);
     });
@@ -492,31 +492,31 @@ void main() {
 
   group('locale folders and strict mode', () {
     test('default mode needs the full text set of an existing locale', () {
-      write('$metadata/en-US/name.txt', 'ApplyUni\n');
+      write('$metadata/en-GB/name.txt', 'ApplyUni\n');
       final found = problems();
       expect(found, hasLength(7));
       expect(found.join('\n'), isNot(contains('privacy_url')));
       expect(
         found,
-        contains(startsWith('App Store en-US subtitle: file missing')),
+        contains(startsWith('App Store en-GB subtitle: file missing')),
       );
     });
 
     test('the privacy URL is required only in strict mode', () {
-      writeAppStoreLocale('en-US');
-      File('${root.path}/$metadata/en-US/privacy_url.txt').deleteSync();
+      writeAppStoreLocale('en-GB');
+      File('${root.path}/$metadata/en-GB/privacy_url.txt').deleteSync();
       expect(problems(), isEmpty);
       expect(
         problems(strict: true),
-        contains(startsWith('App Store en-US privacy_url: file missing')),
+        contains(startsWith('App Store en-GB privacy_url: file missing')),
       );
       // Present, it is checked in both modes.
-      write('$metadata/en-US/privacy_url.txt', 'http://example.com\n');
-      expect(problems().single, contains('en-US privacy_url: must be a full'));
+      write('$metadata/en-GB/privacy_url.txt', 'http://example.com\n');
+      expect(problems().single, contains('en-GB privacy_url: must be a full'));
     });
 
     test('default mode ignores a locale folder that does not exist', () {
-      writeAppStoreLocale('en-US');
+      writeAppStoreLocale('en-GB');
       expect(problems(), isEmpty);
       final strict = problems(strict: true);
       expect(
@@ -546,48 +546,48 @@ void main() {
 
   group('App Store screenshots', () {
     test('both sizes without alpha pass', () {
-      writeAppStoreShots('en-US');
+      writeAppStoreShots('en-GB');
       expect(problems(), isEmpty);
     });
 
     test('another size is refused', () {
-      writeBytes('$shots/en-US/01.png', png(1242, 2688));
+      writeBytes('$shots/en-GB/01.png', png(1242, 2688));
       expect(problems().single, contains('1242x2688, allowed 1320x2868'));
     });
 
     test('alpha is refused: RGBA, grey with alpha and a tRNS chunk', () {
-      writeBytes('$shots/en-US/01.png', png(1206, 2622, colorType: 6));
-      writeBytes('$shots/en-US/02.png', png(1206, 2622, colorType: 4));
-      writeBytes('$shots/en-US/03.png', png(1206, 2622, trns: true));
+      writeBytes('$shots/en-GB/01.png', png(1206, 2622, colorType: 6));
+      writeBytes('$shots/en-GB/02.png', png(1206, 2622, colorType: 4));
+      writeBytes('$shots/en-GB/03.png', png(1206, 2622, trns: true));
       final found = problems();
       expect(found, hasLength(3));
       expect(
         found,
         everyElement(contains('has an alpha channel')),
       );
-      expect(found.first, startsWith('App Store en-US screenshot 01.png'));
+      expect(found.first, startsWith('App Store en-GB screenshot 01.png'));
     });
 
     test('ten per size pass, eleven fail', () {
       for (var i = 0; i < 10; i++) {
         writeBytes(
-          '$shots/en-US/${i.toString().padLeft(2, '0')}.png',
+          '$shots/en-GB/${i.toString().padLeft(2, '0')}.png',
           png(1320, 2868),
         );
       }
       expect(problems(), isEmpty);
-      writeBytes('$shots/en-US/10.png', png(1320, 2868));
+      writeBytes('$shots/en-GB/10.png', png(1320, 2868));
       expect(
         problems().single,
         endsWith('1320x2868: 11 screenshots, limit 1 to 10'),
       );
-      expect(problems().single, startsWith('App Store en-US screenshots'));
+      expect(problems().single, startsWith('App Store en-GB screenshots'));
     });
 
     test('files that are not PNG are refused', () {
-      writeBytes('$shots/en-US/01.jpg', [0xFF, 0xD8, 0xFF]);
-      writeBytes('$shots/en-US/02.png', [0xFF, 0xD8, 0xFF, 0xE0]);
-      writeBytes('$shots/en-US/.DS_Store', [1, 2, 3]);
+      writeBytes('$shots/en-GB/01.jpg', [0xFF, 0xD8, 0xFF]);
+      writeBytes('$shots/en-GB/02.png', [0xFF, 0xD8, 0xFF, 0xE0]);
+      writeBytes('$shots/en-GB/.DS_Store', [1, 2, 3]);
       final found = problems();
       expect(found, hasLength(2));
       expect(found.join('\n'), contains('01.jpg: not a PNG file'));
@@ -596,7 +596,7 @@ void main() {
 
     test('a truncated PNG is refused', () {
       final bytes = png(1206, 2622);
-      writeBytes('$shots/en-US/01.png', bytes.sublist(0, bytes.length - 20));
+      writeBytes('$shots/en-GB/01.png', bytes.sublist(0, bytes.length - 20));
       expect(problems().single, contains('not a complete PNG'));
     });
 
@@ -608,10 +608,10 @@ void main() {
         problems(strict: true),
         ['App Store ar-SA screenshots 1206x2622: 0 screenshots, limit 1 to 10'],
       );
-      Directory('${root.path}/$shots/en-US').deleteSync(recursive: true);
+      Directory('${root.path}/$shots/en-GB').deleteSync(recursive: true);
       expect(
         problems(strict: true).join('\n'),
-        contains('App Store en-US screenshots: folder missing'),
+        contains('App Store en-GB screenshots: folder missing'),
       );
     });
   });

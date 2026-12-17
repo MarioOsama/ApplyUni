@@ -41,7 +41,7 @@ const int exitProblems = 1;
 const int exitInputError = 2;
 
 /// The App Store locales, as fastlane names them.
-const List<String> appStoreLocales = ['en-US', 'ar-SA'];
+const List<String> appStoreLocales = ['en-GB', 'ar-SA'];
 
 /// The Google Play locales, as fastlane names them.
 const List<String> playLocales = ['en-US', 'ar'];

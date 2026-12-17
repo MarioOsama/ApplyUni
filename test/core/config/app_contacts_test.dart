@@ -92,11 +92,11 @@ void main() {
     });
 
     test(
-      'support email, the Play package and the still-empty App Store id',
+      'support email, the Play package and the App Store id',
       () {
         expect(contacts.supportEmail, 'contact@applyuni.com');
-        // The App Store id waits on the App Store Connect record (spec 010).
-        expect(contacts.appStoreId, isEmpty);
+        // Abeer's live "Applyuni" record, which the iOS app updates (A-164).
+        expect(contacts.appStoreId, '6757854719');
         expect(contacts.playPackage, 'com.abeereducation.applyuni');
       },
     );

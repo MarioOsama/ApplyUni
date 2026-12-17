@@ -39,10 +39,11 @@
               "client_type": 3
             },
             {
-              "client_id": "1072376812063-qd6h4b4pkrssjhh62jp66jtcjismltfa.apps.googleusercontent.com",
+              "client_id": "1072376812063-7ki7933dtd107i28lsj9n3s20707h2q3.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
-                "bundle_id": "com.abeereducation.applyuni"
+                "bundle_id": "com.abeerEducation",
+                "app_store_id": "6757854719"
               }
             }
           ]

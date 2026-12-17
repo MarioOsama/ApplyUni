@@ -16,7 +16,7 @@ Get Apply Uni 1.0 into both stores without surprises. Five tracks, ordered by le
    isn't in the audit. Prod captures (one approved plan, R17) replace the dev-based readings, and the
    push items pre-accepted in clarify ship on their current reading if the backend is late.
 3. **Production identity and a safe store build** (US2): the release artwork (white launch screen,
-   monochrome/dark/tinted icons), version 1.0.0, prod Firebase and Google values, release signing
+   monochrome/dark/tinted icons), version 2.0.0, prod Firebase and Google values, release signing
    (prod refuses the debug key), a refused empty Sentry key, the two biometric permissions removed,
    a permissions check in CI, an iOS privacy manifest, the encryption key, `CFBundleLocalizations`,
    Sentry without install id, sessions or location, store ids for Rate, and the Welcome figures
@@ -179,9 +179,9 @@ specs/010-release-readiness/
 Gemfile, Gemfile.lock          # NEW: fastlane 2.243.0
 fastlane/
 ├── Fastfile, Appfile          # NEW: ios release / android release lanes
-├── metadata/{en-US,ar-SA}/…   # NEW: App Store texts; review_information/ (demo_*.txt gitignored)
+├── metadata/{en-GB,ar-SA}/…   # NEW: App Store texts; review_information/ (demo_*.txt gitignored)
 ├── metadata/android/{en-US,ar}/… # NEW: Play texts, changelogs, images (icon, featureGraphic, phoneScreenshots)
-└── screenshots/{en-US,ar-SA}/ # NEW: App Store screenshots
+└── screenshots/{en-GB,ar-SA}/ # NEW: App Store screenshots
 tool/
 ├── place_release_art.py       # NEW: artwork → mipmaps, splash, AppIcon (run locally, output committed)
 ├── check_store_metadata.dart  # NEW: field limits (keywords in bytes), required files, no alpha
@@ -230,13 +230,13 @@ GitHub and fastlane expect it. Store texts live in the repo so the pipeline uplo
    fixtures; store ids → Rate; Abeer's pages → in-app policy links (R27).
    Until merge, dry runs come from the branch's temporary push trigger (R26), removed before the PR
    merges.
-4. **First tag** (`v1.0.0`, draft): TestFlight + Play draft; attach the build to 1.0 in App Store
+4. **First tag** (`v2.0.0`, draft): TestFlight + Play draft; attach the build to 2.0.0 in App Store
    Connect (ITMS-90111 check); Sentry SC-007 proof; screenshots captured and committed; listings
    approved and uploaded by a second tag or `deliver`-only run.
 5. **Quality pass** on the testers' phones (FR-049) → fixes → new candidate → re-run lines.
 6. **Store answers** entered by hand (privacy label, Data safety, rating, declarations, App access,
    trader) and recorded; submission-date rule re-check (FR-029); audit sign-off (FR-009);
-   `v1.0.0-review` or "submit existing build".
+   `v2.0.0-review` or "submit existing build".
 
 ## Complexity Tracking
 
