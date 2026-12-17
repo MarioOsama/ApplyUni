@@ -12,7 +12,20 @@
           "package_name": "com.abeereducation.applyuni"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1072376812063-vaqm2juoa0nsfigfa9fgkle9erv205aq.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.abeereducation.applyuni",
+            "certificate_hash": "5378d63d0882233fdfd2463cebeed0c6871124c6"
+          }
+        },
+        {
+          "client_id": "1072376812063-2eifh6nn3rmphe1eb0evnt2144gqqs7k.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyALE98KTpGmAqLLhJ9W_Rx0f4eWXK0KTtQ"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1072376812063-2eifh6nn3rmphe1eb0evnt2144gqqs7k.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1072376812063-qd6h4b4pkrssjhh62jp66jtcjismltfa.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.abeereducation.applyuni"
+              }
+            }
+          ]
         }
       }
     }

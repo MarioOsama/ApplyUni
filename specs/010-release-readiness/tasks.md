@@ -312,7 +312,7 @@ white launch screen with no flash; no dev route opens.
   `lib/core/widgets/test_error_button.dart`); default false compiles it out. Tests for both values; check
   after a store build that the button's strings are absent from `libapp.so` (record in the audit).
   *Notes* (2026-12-16): `kCrashTestBuild` (`APPLYUNI_CRASH_TEST`), `NativeCrashButton` (`SentryFlutter.nativeCrash`), both shown on prod only when the flag is true; in the prod release AAB's arm64 `libapp.so` "Crash natively" and "Send test error" occur 0 times.
-- [ ] T028 [US2] Prod Firebase values, R25 steps 1–2. **Waits on:** Maro (Google enabled on
+- [X] T028 [US2] Prod Firebase values, R25 steps 1–2. **Waits on:** Maro (Google enabled on
   `abeer-applyuni`, linking as on dev, the upload key's SHA from T038, Apple setup when access exists).
   Replace `android/app/src/prod/google-services.json` and `ios/config/prod/GoogleService-Info.plist`
   with Maro's downloads; set the real `GOOGLE_REVERSED_CLIENT_ID` in `ios/Flutter/Release-prod.xcconfig`,
@@ -320,6 +320,7 @@ white launch screen with no flash; no dev route opens.
   from `ios/Flutter/Debug.xcconfig` and `Release.xcconfig`; resolve `firebase_social_auth_service.dart:295`'s
   R6 mark if the default client works on prod. Audit items updated.
   *Notes* (2026-12-17): **partial** — Maro chose "Claude via gcloud": the upload key's SHAs are on the prod Android app; prod has no Firebase Authentication yet, and enabling Google sign-in needs one Firebase console click by Maro (Authentication, Get started, Google, Enable); then Claude fetches the config files (A-128).
+  *Notes* (2026-12-17, later): done except what belongs to T029 — Maro enabled Google on `abeer-applyuni`; the fresh prod configs (downloaded 2026-12-17) replace `android/app/src/prod/google-services.json` (now an Android OAuth client with the upload key's hash and a web client, type 3, so `default_web_client_id` is generated as on dev) and `ios/config/prod/GoogleService-Info.plist` (adds `CLIENT_ID`, `REVERSED_CLIENT_ID`, `ANDROID_CLIENT_ID`; nothing else changed). The real `GOOGLE_REVERSED_CLIENT_ID` is in the five prod xcconfigs (placeholder and PROVISIONAL lines removed); the R6 mark in `firebase_social_auth_service.dart` is replaced by a plain comment. A-012 and A-013 resolved. Still open: the Play app-signing key's SHA and a device check of Google sign-in on a Play-installed build (T029); the iPhone check (A-025, A-035).
 - [ ] T029 [US2] R25 step 4 after the first Play upload (T039): Maro adds the **app signing key's**
   SHA-1/SHA-256 to the prod Android app; replace `android/app/src/prod/google-services.json` again with
   the new download; Google sign-in checked on the Play-installed internal build (part of T014).

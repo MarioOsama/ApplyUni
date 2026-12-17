@@ -292,13 +292,14 @@ class PluginGoogleSignInAdapter implements GoogleSignInAdapter {
 
   @override
   Future<void> initialize() {
-    // PROVISIONAL (spec 009 R6): no `serverClientId` is passed, on purpose.
-    // google_sign_in_android 7.2.11 reads the `default_web_client_id` string
-    // that the Google services Gradle plugin generates from the flavor's
-    // google-services.json (GoogleSignInPlugin.java, getGoogleServicesJson-
-    // ServerClientId; google_sign_in_android.dart, init). iOS reads CLIENT_ID
-    // from the flavor's GoogleService-Info.plist. Confirm on a device once
-    // the dev console step (R24) is done.
+    // No `serverClientId` is passed, on purpose (spec 009 R6). The
+    // google_sign_in_android 7.2.11 plugin reads the `default_web_client_id`
+    // string that the Google services Gradle plugin generates from the
+    // flavor's google-services.json (its web client, type 3;
+    // GoogleSignInPlugin.java, getGoogleServicesJsonServerClientId;
+    // google_sign_in_android.dart, init). iOS reads CLIENT_ID from the
+    // flavor's GoogleService-Info.plist. Works on dev (checked on a device,
+    // 009 T089); prod's files carry both since 2026-12-17.
     return _guard(GoogleSignIn.instance.initialize);
   }
 
