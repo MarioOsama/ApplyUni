@@ -162,7 +162,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placeholderApplicationsBody =>
-      'Your applications and their status will appear here.';
+      'Your applications will appear here.';
 
   @override
   String get placeholderProfileBody =>
@@ -401,10 +401,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountCreatedApplyBody => 'One form for all of them';
 
   @override
-  String get accountCreatedTrackTitle => 'Track every application';
+  String get accountCreatedTrackTitle => 'See every application you sent';
 
   @override
-  String get accountCreatedTrackBody => 'We’ll tell you when anything changes';
+  String get accountCreatedTrackBody =>
+      'We’ll notify you when Abeer has news for you';
 
   @override
   String get accountCreatedStart => 'Start exploring';
@@ -414,7 +415,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomeTitle =>
-      '2,565 programmes in Malaysia. We’ll help you pick one.';
+      '2,500+ programmes in Malaysia. We’ll help you pick one.';
 
   @override
   String get welcomeBody =>
@@ -460,7 +461,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get howItWorksFootnote =>
-      'After you submit, follow each university in Applications. A counsellor confirms what’s needed.';
+      'After you submit, see each university in Applications. A counsellor confirms what’s needed.';
 
   @override
   String get howItWorksContinue => 'Continue';
@@ -1053,21 +1054,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guestApplicationsBody =>
-      'Track every application from sent to enrolled, and get a note when a university replies.';
+      'See every application you sent, and get a note when Abeer has news for you.';
 
   @override
   String get guestNotificationsTitle => 'Sign in to get updates';
 
   @override
   String get guestNotificationsBody =>
-      'We’ll tell you when a university replies or when we need a document from you.';
+      'We’ll tell you when Abeer has news for you or when we need a document from you.';
 
   @override
   String get guestProfileCardTitle => 'Sign in or create an account';
 
   @override
   String get guestProfileCardBody =>
-      'Apply, keep a shortlist and track your applications.';
+      'Apply, keep a shortlist and see your applications.';
 
   @override
   String get languageRowLabel => 'Language';
@@ -2142,7 +2143,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationsEmptyBody =>
-      'When a university replies, a document is needed, or there’s news about your applications, you’ll see it here.';
+      'When there’s news about your applications or a document is needed, you’ll see it here.';
 
   @override
   String get notificationsLoadErrorBody =>
@@ -2181,10 +2182,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationsPromptBody =>
-      'Applications take weeks. We’ll notify you when a university replies, a document is needed, or your counsellor has news, so you don’t have to keep checking.';
+      'Applications take weeks. We’ll notify you about your applications, documents we need, or news from your counsellor, so you don’t have to keep checking.';
 
   @override
-  String get notificationsPromptReplies => 'University replies';
+  String get notificationsPromptReplies => 'News about your applications';
 
   @override
   String get notificationsPromptDocuments => 'Documents you need to send';

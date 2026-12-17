@@ -52,7 +52,7 @@ class AppContacts extends Equatable {
     this.phones = defaultPhones,
     this.supportEmail = defaultSupportEmail,
     this.appStoreId = '',
-    this.playPackage = '',
+    this.playPackage = defaultPlayPackage,
   });
 
   /// The real contact set, for the app.
@@ -96,6 +96,10 @@ class AppContacts extends Equatable {
     ContactPoint(countryCode: 'SD', e164: '+249967222335'),
   ];
 
+  /// The Google Play package of the app (spec 010, research R12). Only the
+  /// prod build is published, so the dev flavor's own id is not used here.
+  static const String defaultPlayPackage = 'com.abeereducation.applyuni';
+
   /// The support address the Email button opens.
   static const String defaultSupportEmail = 'contact@applyuni.com';
 
@@ -112,8 +116,8 @@ class AppContacts extends Equatable {
   /// is empty on iPhone, Rate ApplyUni is hidden (FR-049).
   final String appStoreId;
 
-  /// The Google Play package of the app, or empty until spec 010 fills it.
-  /// While it is empty on Android, Rate ApplyUni is hidden (FR-049).
+  /// The Google Play package of the app. While it is empty on Android, Rate
+  /// ApplyUni is hidden (FR-049).
   final String playPackage;
 
   @override

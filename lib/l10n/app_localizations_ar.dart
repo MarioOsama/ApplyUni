@@ -162,7 +162,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get placeholderSavedBody => 'ستظهر هنا الجامعات والبرامج التي تحفظها.';
 
   @override
-  String get placeholderApplicationsBody => 'ستظهر هنا طلباتك وحالتها.';
+  String get placeholderApplicationsBody => 'ستظهر هنا طلباتك.';
 
   @override
   String get placeholderProfileBody => 'سيظهر هنا ملفك الشخصي وإعداداتك.';
@@ -399,10 +399,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get accountCreatedApplyBody => 'نموذج واحد لجميعها';
 
   @override
-  String get accountCreatedTrackTitle => 'تابع كل طلب';
+  String get accountCreatedTrackTitle => 'اطّلع على كل طلب أرسلته';
 
   @override
-  String get accountCreatedTrackBody => 'نُعلمك عند أي تحديث';
+  String get accountCreatedTrackBody => 'سنخبرك عندما يكون لدى عبير جديد لك';
 
   @override
   String get accountCreatedStart => 'ابدأ الاستكشاف';
@@ -412,7 +412,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get welcomeTitle =>
-      '2,565 برنامجاً في ماليزيا. سنساعدك على اختيار واحد.';
+      'أكثر من 2,500 برنامج في ماليزيا. سنساعدك على اختيار واحد.';
 
   @override
   String get welcomeBody => '28 جامعة، ونموذج طلب واحد، ومستشار يتابع عنك.';
@@ -456,7 +456,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get howItWorksFootnote =>
-      'بعد الإرسال، تابع كل جامعة في «طلباتي». يؤكد لك المستشار ما هو مطلوب.';
+      'بعد الإرسال، اطّلع على كل جامعة في «طلباتي». يؤكد لك المستشار ما هو مطلوب.';
 
   @override
   String get howItWorksContinue => 'متابعة';
@@ -1075,21 +1075,21 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get guestApplicationsBody =>
-      'تابع كل طلب من الإرسال حتى التسجيل، وتصلك رسالة عندما تردّ الجامعة.';
+      'اطّلع على كل طلب أرسلته، وتصلك رسالة عندما يكون لدى عبير جديد لك.';
 
   @override
   String get guestNotificationsTitle => 'سجّل الدخول لتصلك التحديثات';
 
   @override
   String get guestNotificationsBody =>
-      'سنخبرك عندما تردّ جامعة أو عندما نحتاج إلى مستند منك.';
+      'سنخبرك عندما يكون لدى عبير جديد لك أو عندما نحتاج إلى مستند منك.';
 
   @override
   String get guestProfileCardTitle => 'سجّل الدخول أو أنشئ حساباً';
 
   @override
   String get guestProfileCardBody =>
-      'قدّم على البرامج واحفظ قائمتك وتابع طلباتك.';
+      'قدّم على البرامج واحفظ قائمتك واطّلع على طلباتك.';
 
   @override
   String get languageRowLabel => 'اللغة';
@@ -2225,7 +2225,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get notificationsEmptyBody =>
-      'عندما تردّ جامعة أو نحتاج إلى مستند أو يكون هناك جديد بخصوص طلباتك، ستجده هنا.';
+      'عندما يكون هناك جديد بخصوص طلباتك أو نحتاج إلى مستند، ستجده هنا.';
 
   @override
   String get notificationsLoadErrorBody =>
@@ -2262,10 +2262,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get notificationsPromptBody =>
-      'تستغرق الطلبات أسابيع. سنخبرك عندما تردّ جامعة أو نحتاج إلى مستند أو يكون لدى مستشارك جديد، فلا تحتاج إلى المتابعة باستمرار.';
+      'تستغرق الطلبات أسابيع. سنخبرك بجديد طلباتك وبالمستندات المطلوبة وبأخبار مستشارك، فلا تحتاج إلى المتابعة باستمرار.';
 
   @override
-  String get notificationsPromptReplies => 'ردود الجامعات';
+  String get notificationsPromptReplies => 'أخبار عن طلباتك';
 
   @override
   String get notificationsPromptDocuments => 'المستندات المطلوبة منك';

@@ -247,6 +247,14 @@ void main() {
       );
     });
 
+    test('prod_mine_no_token_401 → UnauthorizedFailure', () async {
+      api.adapter.enqueue(documentsResponse('prod_mine_no_token_401'));
+      expect(
+        await real.getStatus(),
+        const Left<Failure, DocumentsStatus>(Failure.unauthorized()),
+      );
+    });
+
     test('mine_prod_404 → ServerFailure(404)', () async {
       api.adapter.enqueue(documentsResponse('mine_prod_404'));
       final result = await real.getStatus();

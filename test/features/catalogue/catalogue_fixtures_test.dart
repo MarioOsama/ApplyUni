@@ -8,8 +8,10 @@ import 'catalogue_fixtures.dart';
 void main() {
   const folder = '$fixturesRoot/catalogue';
 
+  const everyName = [...catalogueFixtureNames, ...catalogueProdFixtureNames];
+
   test('every catalogue fixture loads as {status, headers, body}', () {
-    for (final name in catalogueFixtureNames) {
+    for (final name in everyName) {
       final data = catalogueFixture(name);
       expect(
         data.keys,
@@ -23,7 +25,9 @@ void main() {
 
   test('the names are unique and the status matches the name', () {
     expect(catalogueFixtureNames.toSet(), hasLength(25));
-    for (final name in catalogueFixtureNames) {
+    expect(catalogueProdFixtureNames.toSet(), hasLength(7));
+    expect(everyName.toSet(), hasLength(32));
+    for (final name in everyName) {
       final status = int.parse(name.split('_').last);
       expect(catalogueFixture(name)['status'], status, reason: name);
     }
@@ -38,13 +42,13 @@ void main() {
         .toSet();
     expect(
       files,
-      catalogueFixtureNames.map((name) => '$name.json').toSet(),
+      everyName.map((name) => '$name.json').toSet(),
     );
   });
 
   test('every listed file has a row in the README', () {
     final readme = File('$folder/README.md').readAsStringSync();
-    for (final name in catalogueFixtureNames) {
+    for (final name in everyName) {
       expect(readme, contains('| `$name.json` |'), reason: name);
     }
   });

@@ -57,6 +57,7 @@ look the same in any shape).
 | `mine_ten_attachments_200.json` | `GET /api/Documents/mine` (`mine2_ten_attachments`, 2026-11-29) | the passport (id 18) and ten attachments (ids 19 to 28, oldest first, three names repeated): the limit |
 | `mine_ten_attachments_no_passport_200.json` | `GET /api/Documents/mine` (`mine5_no_passport`, 2026-11-29) | ten attachments (ids 20 to 29), the passport deleted: `complete` false |
 | `mine_no_token_401.json` | `GET /api/Documents/mine` (no token, 2026-11-25) | no session: 401, `www-authenticate: Bearer`, no body |
+| `prod_mine_no_token_401.json` | `GET /api/Documents/mine` (prod, no token, 2026-12-16) | captured on prod 2026-12-16, no session: **prod serves the documents route**; 401, `www-authenticate: Bearer`, no body (the same as dev's `mine_no_token_401.json`); replaces `mine_prod_404.json`'s reading that prod had no documents service |
 | `upload_passport_200.json` | `POST /api/Documents/upload` (`u01_passport_jpg`, 2026-11-29) | `Type` Passport, a JPG: "Passport uploaded successfully", `data` has `type`, `files: [{id, fileName, driveId, createdDate}]` (a `+02:00` offset) and `failed: []` |
 | `upload_passport_replace_200.json` | `POST /api/Documents/upload` (`u02_passport_png_second`, 2026-11-29) | a second passport upload: **the same `id` (18)**, a new name and date: the passport is replaced in place |
 | `upload_attachment_200.json` | `POST /api/Documents/upload` (`u1_attachment_pdf`, 2026-11-29) | `Type` Attachment, a PDF: "Attachment uploaded successfully", a new id |

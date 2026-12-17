@@ -134,6 +134,19 @@ void main() {
     },
   );
 
+  test(
+    '3b. prod 401 for an invalid token (with error_description) → '
+    'UnauthorizedException and one emission',
+    () async {
+      adapter.enqueue(fakeFromFixture('prod_unauthorized_401_invalid_token'));
+
+      await expectLater(getMine(), throwsA(isA<UnauthorizedException>()));
+      await pumpEventQueue();
+
+      expect(emissions, hasLength(1));
+    },
+  );
+
   test('4. three concurrent 401s → exactly one emission', () async {
     adapter.onPath(
       ApiEndpoints.applicationMine,

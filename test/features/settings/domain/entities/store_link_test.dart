@@ -6,10 +6,16 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const both = AppContacts(appStoreId: '1234567890', playPackage: 'com.x.app');
 
-  test('is null on both platforms while the ids are empty (the real set '
-      'today)', () {
+  test('the real set has the Play page and no App Store page yet (spec 010 '
+      'waits on the App Store Connect record)', () {
     expect(StoreLink.ratePage(AppContacts.standard, isIos: true), isNull);
-    expect(StoreLink.ratePage(AppContacts.standard, isIos: false), isNull);
+    expect(
+      StoreLink.ratePage(AppContacts.standard, isIos: false),
+      Uri.parse(
+        'https://play.google.com/store/apps/details'
+        '?id=com.abeereducation.applyuni',
+      ),
+    );
   });
 
   test('a blank id counts as empty', () {
@@ -33,7 +39,7 @@ void main() {
   });
 
   test('each platform reads only its own id', () {
-    const iosOnly = AppContacts(appStoreId: '42');
+    const iosOnly = AppContacts(appStoreId: '42', playPackage: '');
     const androidOnly = AppContacts(playPackage: 'com.x.app');
     expect(StoreLink.ratePage(iosOnly, isIos: true), isNotNull);
     expect(StoreLink.ratePage(iosOnly, isIos: false), isNull);

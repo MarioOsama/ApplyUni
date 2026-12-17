@@ -120,6 +120,14 @@ void main() {
       await expired;
     });
 
+    test('prod_mine_no_token_401 → UnauthorizedException (prod serves it)', () {
+      api.adapter.enqueue(documentsResponse('prod_mine_no_token_401'));
+      return expectLater(
+        remote.getMine(),
+        throwsA(isA<UnauthorizedException>()),
+      );
+    });
+
     test('mine_prod_404 (PROVISIONAL) → ServerException(404)', () async {
       api.adapter.enqueue(documentsResponse('mine_prod_404'));
       await expectLater(

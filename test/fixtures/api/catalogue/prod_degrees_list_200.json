@@ -1,0 +1,52 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": [
+      {
+        "id": 1,
+        "name": "Certificate",
+        "nameAr": "شهادة"
+      },
+      {
+        "id": 2,
+        "name": "Foundation",
+        "nameAr": "تأسيسي"
+      },
+      {
+        "id": 4,
+        "name": "International Schools",
+        "nameAr": "مدارس دولية"
+      },
+      {
+        "id": 5,
+        "name": "Bachelor",
+        "nameAr": "بكالوريوس"
+      },
+      {
+        "id": 6,
+        "name": "Diploma",
+        "nameAr": "دبلومه"
+      },
+      {
+        "id": 7,
+        "name": "Masters",
+        "nameAr": "ماجستير"
+      },
+      {
+        "id": 8,
+        "name": "Phd",
+        "nameAr": "دكتوراه"
+      },
+      {
+        "id": 10,
+        "name": "Doctor",
+        "nameAr": "دكتور"
+      }
+    ]
+  }
+}

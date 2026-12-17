@@ -47,6 +47,9 @@ not own.
   `package_info_plus` is a direct dependency for the app version (spec 009). `postgrest`, `dartz` and
   `pdf` are removed and MUST NOT be used.
 - Packages MUST be added to `pubspec.yaml` by the spec that first uses them, not up front.
+- **Release tooling** (not app packages, approved for spec 010): fastlane (pinned by
+  `Gemfile.lock`, Ruby via CI) and `sentry_dart_plugin` (activated in the release workflow only).
+  Changing them follows Principle III.
 
 Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
 
@@ -111,6 +114,8 @@ Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
 - Sentry is initialized in `bootstrap.dart`, DSN from `Env`, enabled for prod only (V1 has no
   staging environment), with
   `sendDefaultPii = false` and the scrubbing required by Principle VIII.
+- Crash reports MUST carry no install id and no location; automatic session tracking MUST be off
+  (spec 010).
 - Uncaught errors: `FlutterError.onError` + `PlatformDispatcher.instance.onError` → Sentry.
 
 ### VII. API Contract & Networking
@@ -246,6 +251,10 @@ Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
 - Small commits that each build and pass tests.
 - PR description: spec link, what changed, screenshots (EN + AR) for UI, test notes, and any
   `PROVISIONAL` DTOs listed as release blockers.
+- Releases: pushing a `vX.Y.Z` tag on a commit with a green CI run produces signed builds to
+  TestFlight and a Play draft; `vX.Y.Z-review` also submits both for review. Local prod store
+  builds (`build appbundle` / `build ipa --flavor prod`) need the release signing keys (prod
+  refuses the debug key).
 
 ### XIV. Definition of Done
 
@@ -308,7 +317,7 @@ Stores: Google Play and Apple App Store. Repo: https://github.com/MarioOsama/App
   | 007 | My applications and my documents (upload, list, preview, delete) | `Application/mine`, `Application/{id}`, `Documents/upload`, `Documents/mine`, `DELETE Documents/{id}`, `Documents/file/{id}` (download); reuses 005's `Universities`, `programs/{id}` |
   | 008 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`), `Auth/logout` (body: the push address) |
   | 009 | Profile, settings, contact us, account deletion & Google/Apple sign-in | `Auth/social-login`, `Auth/social-link`, `Auth/create` (+ `idToken`), `Auth/remove-account`, `ContactUs/PostContactUs`, `Application/{id}` (open a status notification) |
-  | 010 | Release readiness (stores)                                 | —                                                                                  |
+  | 010 | Release readiness (stores)                                 | re-checks on prod the endpoints of 003–009 (no new ones)                           |
 
 - 003's guest-mode blocker is cleared: prod answers `GET Universities` without a session since at
   least 2026-11-13 (read-only check; it answered `401` on 2026-11-05).
@@ -429,4 +438,4 @@ other violation requires amending `CLAUDE.md` first.*
 5. **Compliance review.** Every `plan.md` MUST pass the Constitution Check before Phase 0 and after
    Phase 1. Every PR MUST be reviewed against the Definition of Done (Principle XIV).
 
-**Version**: 1.18.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-12-08
+**Version**: 1.19.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-12-15

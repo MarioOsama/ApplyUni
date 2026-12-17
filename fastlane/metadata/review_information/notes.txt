@@ -1,0 +1,19 @@
+ApplyUni is the student app of Abeer Education. Students discover universities and programmes, apply to several universities for one programme, upload their own documents, keep a Saved list and compare programmes. The app is for people aged 16 and over. It is free and has no purchases and no ads.
+
+SIGN IN
+Use the demo account given in the Sign-in information fields (email and password). Tap "Sign in" on the first screen. A student can also browse without an account with "Continue as guest"; Saved, Applications, Profile and applying then ask to sign in. "Continue with Google" and "Continue with Apple" are on the sign-in screen on iPhone. They create a new account, so the demo data is only on the demo account.
+
+The demo account is a test account flagged in Abeer Education's back office. Applications sent with it are recognised as tests, so please send one freely.
+
+WALK-THROUGH
+1. Explore: browse by field, open a university or a programme.
+2. Apply: on a programme, tap Apply, choose one or more universities, check the details and country, and send. The demo account already holds a specimen passport and a specimen attachment, which an application needs. The application then appears in the Applications tab.
+3. Saved and Compare: tap the heart on a programme to save it. In the Saved tab, tap Compare, pick 2 or 3 programmes and open the side-by-side view.
+4. Notifications: the bell on the Explore screen opens the list. Push notifications are optional; the app asks for permission only when it is useful, and works if it is refused.
+5. Profile tab: My documents (upload a passport or an attachment: JPG, PNG or PDF, from the camera, photo picker or files; preview and delete a file), Contact us (a form that sends a message to Abeer Education), Privacy policy and Terms, language (English or Arabic), Change password and Sign out.
+
+DELETE ACCOUNT
+Profile tab, Delete account. It asks for the account password (or the Google or Apple sign-in) to confirm, then deletes the account inside the app. To try account deletion, please create a new account in the app (Create account, any email address you control, or Sign in with Apple) and delete that one from Profile → Delete account. Please don't delete the demo account.
+
+PERMISSIONS AND DATA
+Camera and photo library: only when the student chooses to take or pick a document photo; only that one file is read and sent. Notifications: when the student agrees. No location, contacts, tracking or advertising identifier. The app uses Firebase (sign-in and push) and Sentry (crash reports without personal data). Data is sent over HTTPS to Abeer Education's server.

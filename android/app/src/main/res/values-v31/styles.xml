@@ -2,7 +2,7 @@
 <resources>
     <!-- Android 12+ launch theme. A qualified style replaces the base one
          entirely, so windowBackground is repeated from values/styles.xml.
-         The system splash allows an icon only, so the feather mark is used. -->
+         The system splash allows an icon only, so the feather mark is used on white. -->
     <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">@drawable/launch_background</item>
         <item name="android:windowSplashScreenBackground">@color/splash_background</item>

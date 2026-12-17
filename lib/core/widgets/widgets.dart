@@ -65,6 +65,7 @@ export 'package:apply_uni_app/core/widgets/app_tracker_step.dart';
 export 'package:apply_uni_app/core/widgets/app_tracker_timeline.dart';
 export 'package:apply_uni_app/core/widgets/app_university_card.dart';
 export 'package:apply_uni_app/core/widgets/app_university_header.dart';
+export 'package:apply_uni_app/core/widgets/native_crash_button.dart';
 export 'package:apply_uni_app/core/widgets/offline_banner.dart';
 export 'package:apply_uni_app/core/widgets/pick_country_code.dart';
 export 'package:apply_uni_app/core/widgets/success_bubble.dart';

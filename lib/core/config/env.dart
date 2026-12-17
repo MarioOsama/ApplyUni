@@ -1,5 +1,6 @@
 import 'package:apply_uni_app/core/config/flavor.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 
 /// Build-time configuration, read from `--dart-define-from-file`.
 ///
@@ -21,11 +22,17 @@ class Env extends Equatable {
   /// counts as missing, because `String.fromEnvironment` returns `''` for
   /// an undefined key.
   ///
+  /// A prod **release** build ([isRelease], default [kReleaseMode]) also
+  /// refuses an empty or missing `SENTRY_DSN`, so a store build can never ship
+  /// without crash reporting (spec 010 FR-013). Dev, and prod debug or
+  /// profile builds, may leave it empty.
+  ///
   /// Throws a [StateError] that names the offending key and says how to run
   /// the app correctly.
   factory Env.fromMap(
     Map<String, Object?> values, {
     required Flavor expected,
+    bool isRelease = kReleaseMode,
   }) {
     Never fail(String key, String problem) {
       throw StateError(
@@ -83,6 +90,12 @@ class Env extends Equatable {
     // error hook is installed, which would crash every prod launch with no
     // clear message. Shape: `https://<public key>@<host>[/<path>]/<project>`.
     final dsnValue = readString(_sentryDsnKey);
+    if (dsnValue == null && flavor == Flavor.prod && isRelease) {
+      fail(
+        _sentryDsnKey,
+        'is missing; a prod release build needs crash reporting',
+      );
+    }
     if (dsnValue != null) {
       final dsn = Uri.tryParse(dsnValue);
       final isValid =

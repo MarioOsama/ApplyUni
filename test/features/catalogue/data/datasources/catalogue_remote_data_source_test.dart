@@ -199,6 +199,32 @@ void main() {
     );
   });
 
+  test('prod_program_not_found_400 → ServerException(400) like dev', () {
+    adapter.enqueue(catalogueResponse('prod_program_not_found_400'));
+
+    return expectLater(
+      remote.getProgramme(9999999),
+      throwsA(
+        isA<ServerException>()
+            .having((e) => e.statusCode, 'statusCode', 400)
+            .having((e) => e.message, 'message', 'Program not found.'),
+      ),
+    );
+  });
+
+  test('prod replies parse through the data source', () async {
+    adapter
+      ..enqueue(catalogueResponse('prod_universities_all_200'))
+      ..enqueue(catalogueResponse('prod_programs_page1_200'))
+      ..enqueue(catalogueResponse('prod_programs_q_200'))
+      ..enqueue(catalogueResponse('prod_program_by_id_200'));
+
+    expect(await remote.getUniversities(), hasLength(28));
+    expect((await remote.getProgrammes()).total, 2565);
+    expect((await remote.getProgrammes(query: 'business')).total, 318);
+    expect((await remote.getProgramme(23)).id, 23);
+  });
+
   test('a body of the wrong shape → ParseException', () {
     adapter.enqueue(
       FakeResponse.json(const {'success': true, 'message': '', 'data': 3}),

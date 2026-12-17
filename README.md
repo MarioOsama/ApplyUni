@@ -28,6 +28,7 @@ as a spec in [`specs/`](specs/) (GitHub spec-kit). Read CLAUDE.md §2 before you
 - [University and programme discovery](#university-and-programme-discovery)
 - [Country list](#country-list)
 - [CI](#ci)
+- [Releases](#releases)
 - [Folder structure](#folder-structure)
 - [Where to plug in](#where-to-plug-in)
 - [Troubleshooting](#troubleshooting)
@@ -418,11 +419,40 @@ The workflow is `.github/workflows/ci.yml`. It runs on every pull request and on
   3. format check
   4. analyze
   5. design tokens check (`tool/check_design_tokens.dart`)
-  6. tests with coverage (goldens included, on Linux), then the coverage gate
+  6. every `PROVISIONAL` mark is listed in the release audit (`tool/check_provisional_audit.dart`),
+     and the store listing texts fit each store's limits (`tool/check_store_metadata.dart`)
+  7. tests with coverage (goldens included, on Linux), then the coverage gate
      (`tool/check_coverage.dart`)
-  7. Android dev debug APK, built with `env/example.json`
+  8. Android dev debug APK, built with `env/example.json`
 - **`ios-build`** (macOS): iOS simulator debug build of the dev flavor, with `env/example.json`.
   No signing.
+
+## Releases
+
+Store releases are built and uploaded by `.github/workflows/release.yml` (spec 010). The short
+version:
+
+1. Merge `dev` into `main` and wait for a green `CI` run on `main`; `pubspec.yaml`'s version name
+   must match the tag.
+2. Push a `vX.Y.Z` tag on that commit. The run builds the signed prod apps and uploads them to
+   TestFlight and to Play's internal track as a draft. A `vX.Y.Z-review` tag also submits both for
+   review; the **Submit for review** workflow submits an already-tested build instead (preferred).
+3. Releases go out only from a tag. A branch push or a manual run is a dry run: it builds, checks
+   and keeps the artifacts, and uploads nothing.
+
+Everything else lives in [`.github/workflows/README.md`](.github/workflows/README.md): the secrets
+and variables, yearly certificate renewal, the first Play upload, adding a store language, re-running
+a failed release and making a crash-test build. Prod store builds need the release signing keys,
+so a local `flutter build appbundle --flavor prod` without them stops and names the missing
+variables.
+
+Where the release records live (in `specs/010-release-readiness/`):
+
+- `release-audit.md`: every open item from specs 001–009 with its status; a release needs zero
+  `open-blocks` and Maro's signoff.
+- `quality-checklist.md` and `quality-results.md`: the device checklist and every run's results.
+- `store-answers.md`: the App Privacy, Data safety, age rating and declaration answers.
+- `fastlane/metadata/`: the EN and AR store listings, uploaded by the release run.
 
 ## Folder structure
 

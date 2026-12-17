@@ -101,6 +101,10 @@ dependency for the app version (spec 009). `postgrest`, `dartz` and `pdf` were r
 
 Packages are added to `pubspec.yaml` by the spec that first uses them, not up front.
 
+**Release tooling** (not app packages, approved for spec 010): fastlane (pinned by `Gemfile.lock`,
+Ruby via CI) and `sentry_dart_plugin` (activated in the release workflow only). Changing them
+follows the dependency policy.
+
 ### Dependency policy
 
 - The approved list is what is in `pubspec.yaml`. **Adding, removing, or swapping any package
@@ -243,6 +247,7 @@ test/                               # mirrors lib/
   staging environment).
   `sendDefaultPii = false`. Scrub `Authorization` headers, passwords, OTPs, emails, phone
   numbers, FCM tokens, file names and file contents in `beforeSend`.
+- Crash reports carry no install id and no location; automatic session tracking is off (spec 010).
 - Uncaught errors: `FlutterError.onError` + `PlatformDispatcher.instance.onError` → Sentry.
 
 ---
@@ -357,9 +362,13 @@ fvm flutter gen-l10n
 fvm flutter analyze
 fvm flutter test --coverage
 fvm flutter run --flavor dev -t lib/main_dev.dart --dart-define-from-file=env/dev.json
+# The two prod store builds below need the release signing keys (prod refuses the debug key).
 fvm flutter build appbundle --flavor prod -t lib/main_prod.dart --dart-define-from-file=env/prod.json
 fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-from-file=env/prod.json
 ```
+
+Releases: push a `vX.Y.Z` tag on a commit with a green CI run → signed builds to TestFlight and a
+Play draft; `vX.Y.Z-review` also submits both for review.
 
 ---
 
@@ -396,7 +405,7 @@ fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-fr
 | 007 | My applications and my documents (upload, list, preview, delete) | `Application/mine`, `Application/{id}`, `Documents/upload`, `Documents/mine`, `DELETE Documents/{id}`, `Documents/file/{id}` (download); reuses 005's `Universities`, `programs/{id}` | 🟡     |
 | 008 | Notifications (in-app list + FCM push)                     | `Notifications/GetNotifications`, `ReadNotification`, `Auth/login` (`deviceToken`), `Auth/logout` (body: the push address) | 🟡     |
 | 009 | Profile, settings, contact us, account deletion & Google/Apple sign-in | `Auth/social-login`, `Auth/social-link`, `Auth/create` (+ `idToken`), `Auth/remove-account`, `ContactUs/PostContactUs`, `Application/{id}` (open a status notification) | 🟡     |
-| 010 | Release readiness (stores)                                 | —                                                                                  | ⬜     |
+| 010 | Release readiness (stores)                                 | re-checks on prod the endpoints of 003–009 (no new ones)                           | ⬜     |
 
 Status: ⬜ not started · 🟡 implemented, in review or waiting on an open check · ✅ done (Definition of
 done met). 001 waits on its iOS simulator run (T075). 002 waits on Maro's gallery sign-off and
@@ -414,9 +423,10 @@ simulator on Linux) and the release blockers below. The Android checks passed fr
 2026-11-27, and again on 2026-11-30 with up to 10 attachments and the real delete and download
 (T096). Maro reviewed its frames and strings on 2026-11-27 (T072) and those added on 2026-11-29 on
 2026-12-01 (T097).
-008 waits on its Android device run (T063), its iOS run (T064, with the APNs key), captures of
-mark-read and of a real backend push (T059, T060), and the backend's answers on `createdAt`'s time
-zone and `Auth/logout`'s 302. Maro approved its frames, strings and decisions on 2026-12-14 (T062).
+008 waits on its iOS run (T064, with the APNs key), captures of mark-read and of a real backend push
+(T059, T060), and the backend's answers on `createdAt`'s time zone and whether `Auth/logout` forgets
+the push address. The Android checks passed on dev on 2026-12-14 (T063); Maro approved its frames,
+strings and decisions on 2026-12-14 (T062).
 009 waits on its iOS run (T090: QS16's Apple sign-in and the iOS lines; no iOS simulator on Linux),
 Maro's prod Firebase and Apple Developer setup with captures on prod (T088), a real application-status
 notification from the backend (T087), a native reader's check of the Arabic, and the release blockers
@@ -460,6 +470,14 @@ blockers (Maro, 2026-12-12).
 
 ## Changelog
 
+- 2026-12-15 — v1.19: §3 release tooling (fastlane, `sentry_dart_plugin`; not app packages); §6
+  crash reports carry no install id or location and automatic session tracking is off; §13 the
+  release command (`vX.Y.Z` tag → TestFlight + Play draft; `-review` submits) and the note that
+  local prod store builds need the signing keys; §15 row 010 re-checks on prod the endpoints of
+  003–009 (no new ones). Approved by Maro during spec 010's plan.
+- 2026-12-15 — status only, no rule change (stays v1.18): §15's 008 line asks whether `Auth/logout`
+  forgets the push address, instead of naming its 302 (it answers 200 since 2026-12-14), and records
+  that the Android checks passed on 2026-12-14 (T063). Approved by Maro.
 - 2026-12-14 — status only, no rule change (stays v1.18): §15 row 008 → 🟡, with what it waits on.
   Spec 008, T065, approved by Maro.
 - 2026-12-12 — status only, no rule change (stays v1.18): §15 row 009 → 🟡, with what it waits on;

@@ -3,8 +3,8 @@ import 'package:equatable/equatable.dart';
 
 /// One notification in the student's list (spec 008, data-model §1).
 ///
-/// Its fields are PROVISIONAL (spec 008 R2) until a real list reply is
-/// captured.
+/// Its fields follow the list reply captured on dev on 2026-12-05 (spec 008
+/// R2).
 class AppNotification extends Equatable {
   /// Creates an [AppNotification].
   const AppNotification({

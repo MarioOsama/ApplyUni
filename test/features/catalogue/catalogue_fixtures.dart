@@ -38,6 +38,19 @@ const List<String> catalogueFixtureNames = [
   'programs_q_spaces_200',
 ];
 
+/// The prod captures of 2026-12-16 (spec 010, prod capture plan A6 to A12),
+/// made with no session. They are replies of the same endpoints as above, so
+/// they parse with the same models (README "Prod captures").
+const List<String> catalogueProdFixtureNames = [
+  'prod_universities_all_200',
+  'prod_departments_list_200',
+  'prod_degrees_list_200',
+  'prod_programs_page1_200',
+  'prod_programs_q_200',
+  'prod_program_by_id_200',
+  'prod_program_not_found_400',
+];
+
 /// The captured `{status, headers, body}` of `catalogue/<name>.json`.
 Map<String, Object?> catalogueFixture(String name) =>
     fixture('catalogue/$name.json');
