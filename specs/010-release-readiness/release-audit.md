@@ -23,10 +23,10 @@ Every file with a PROVISIONAL mark (content or file name, any case) is named in 
 
 | Status | Count |
 |---|---|
-| open-blocks | 95 |
+| open-blocks | 94 |
 | open-no-block | 8 |
 | accepted | 22 |
-| resolved | 38 |
+| resolved | 39 |
 | **total** | **163** |
 
 By area:
@@ -39,13 +39,13 @@ By area:
 | Android lines never run | 0 | 0 | 6 | 1 | 7 |
 | Reviews by Maro | 11 | 1 | 4 | 0 | 16 |
 | Hand-offs to release and release work | 13 | 1 | 15 | 0 | 29 |
-| Backend answers | 0 | 1 | 2 | 3 | 6 |
+| Backend answers | 1 | 1 | 1 | 3 | 6 |
 | Store compliance, listings and store build | 2 | 0 | 18 | 0 | 20 |
 | Abeer | 0 | 0 | 17 | 0 | 17 |
 | Release pipeline and tooling | 6 | 1 | 11 | 0 | 18 |
 | Known limitations | 0 | 13 | 0 | 0 | 13 |
 
-### Items that block submission (`open-blocks`): 95
+### Items that block submission (`open-blocks`): 94
 
 - A-004 (Claude): Documents list of a new account, and prod's documents replies
 - A-006 (backend): Time zone of notification dates
@@ -98,7 +98,6 @@ By area:
 - A-154 (Claude): Secure-storage log line
 - A-155 (Claude): Image decoding errors
 - A-156 (Claude): Release log scan for personal data
-- A-078 (backend): Demo accounts flagged as test accounts
 - A-079 (backend): What account deletion removes or keeps
 - A-085 (Claude): Launch screen
 - A-086 (Claude): App icons
@@ -276,7 +275,7 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 
 | id | source | description | owner | status | evidence | signoff |
 |---|---|---|---|---|---|---|
-| A-078 | 010 FR-027, OR-32 | Demo accounts flagged as test accounts — the backend flags the two prod demo students (names given privately) so reviewers never touch real data. | backend | open-blocks | — | — |
+| A-078 | 010 FR-027, OR-32 | Demo accounts flagged as test accounts — the backend flags the two prod demo students (names given privately) so reviewers never touch real data. Superseded (Maro, 2026-12-17): the backend has no flag; every prod test account has the first name "ApplyUni" and Abeer staff ignore and never forward their applications. Getting staff to confirm that in writing is a precondition of A-096. | backend | resolved | close-out answers, Maro, 2026-12-17; `outside-messages.md` message 2, item 11 | — |
 | A-079 | 009 note item 14 | What account deletion removes or keeps — applications, documents, saved items, notifications, push addresses, and for how long; the deletion page and the privacy facts cannot be written without it. | backend | open-blocks | — | — |
 | A-080 | 007 requests 5-7; 010 FR-008a, T012 | Document access by storage id — checked on dev on 2026-12-16 with two throwaway students (A uploaded one specimen passport image; B is the second). Through the app's own endpoint the file is private: `GET Documents/file/{id}` answers 401 without a session, 200 with the image's bytes for A, and 404 "Document not found." for B, and B's `Documents/mine` does not list it. **But the file is also stored in Google Drive and is shared "anyone with the link"**: `Documents/mine` sends the phone the file's Drive id (`driveId`, 33 characters), and with that id alone, with no session and no Google sign-in, Drive's public download link answered 200 with exactly the uploaded bytes, Drive's thumbnail link answered 200 with a picture, and Drive's view page answered 200 and showed the stored file name. So an uploaded passport can be read by anyone who has its Drive id; the id is long and random (not guessable), but it travels to the phone in `Documents/mine` and is held by the back office. The result goes to the backend (docs/backend-note-2026-12-16.md, item 3, OR-34) with the question whether the files can be restricted. Whether prod's storage is shared the same way is unknown (not checked, no prod writes yet). Maro decides whether this blocks release; the decision is deferred to the end of the spec run. Accepted for 1.0 by Maro (2026-12-17); the backend is asked to make the files private after 1.0 (`outside-messages.md`). Checked the same day: neither store's form asks whether a stored file can be opened by link (Play asks about encryption in transit, which stays true over HTTPS, and about deletion requests), so `store-answers.md` stays accurate; the review notes and listings make no "only you can see" claim; Abeer's privacy policy must not claim documents are visible only to staff. | Maro | accepted | close-out answers, Maro, 2026-12-17; dev check 2026-12-16 (T012) | Maro, 2026-12-17 |
 | A-081 | 009 note items 3, 4, 8, 9, 10, 15, 18 | Non-blocking backend questions — notification field meanings, test notifications, a push-address update endpoint, one address per phone, FCM tokens versus installation ids, refused-token replies, the Welcome notification on each sign-in; the note marks them "no" but Maro has not recorded that, so he decides whether to list them as open-no-block. | Maro | open-no-block | Maro's decision of 2026-12-15 (does not block 1.0) | Maro, 2026-12-15 |
