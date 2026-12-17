@@ -319,6 +319,7 @@ white launch screen with no flash; no dev route opens.
   `Debug-prod.xcconfig`, `Profile-prod.xcconfig` and remove the PROVISIONAL comment lines from those and
   from `ios/Flutter/Debug.xcconfig` and `Release.xcconfig`; resolve `firebase_social_auth_service.dart:295`'s
   R6 mark if the default client works on prod. Audit items updated.
+  *Notes* (2026-12-17): **partial** — Maro chose "Claude via gcloud": the upload key's SHAs are on the prod Android app; prod has no Firebase Authentication yet, and enabling Google sign-in needs one Firebase console click by Maro (Authentication, Get started, Google, Enable); then Claude fetches the config files (A-128).
 - [ ] T029 [US2] R25 step 4 after the first Play upload (T039): Maro adds the **app signing key's**
   SHA-1/SHA-256 to the prod Android app; replace `android/app/src/prod/google-services.json` again with
   the new download; Google sign-in checked on the Play-installed internal build (part of T014).
@@ -409,6 +410,7 @@ upload.
   `ANDROID_KEY_PASSWORD`, `PROD_ENV_JSON`, `SENTRY_AUTH_TOKEN` and variables `UPLOAD_CERT_SHA256`,
   `SENTRY_ORG`, `SENTRY_PROJECT`; then a dry run (QS4.2): signed AAB, fingerprint, 16 KB and permission
   checks pass, symbols in Sentry under the right release. Record in the audit.
+  *Notes* (2026-12-17): **partial** — Maro chose "Claude makes it": the upload keystore is in `~/Projects/apply_uni/release-keys/` (mode 700, outside the repo) with a README of `gh secret set` commands; its SHA-1/SHA-256 are registered on prod Firebase. Maro backs it up, adds the secrets, then a signed dry run (Run workflow on `dev`).
 - [ ] T039 [US6] **Maro**: the manual first Play upload (QS4.3, R25 step 3). **Waits on:** the Play
   account and app record. Upload T038's dry-run AAB (never a local or debug-signed one) to Internal
   testing; then T029.
@@ -417,6 +419,7 @@ upload.
   certificate and profile; Maro adds `IOS_DIST_CERT_P12`, `IOS_DIST_CERT_PASSWORD`, `IOS_PROFILE`,
   `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `REVIEW_DEMO_USER`, `REVIEW_DEMO_PASSWORD`; dry run
   (QS4.4): signed IPA, expiry dates shown, privacy report clean or gaps listed in the audit.
+  *Notes* (2026-12-17): **partial** — CSR made (`ios-dist.csr`, key kept mode 600 in the same folder); Abeer's Apple admin creates the certificate, profile and API key for CI (Maro, 2026-12-17). Messages in `outside-messages.md`.
 - [ ] T041 [US6] Refusal checks on the branch dry run and after merge: QS4.5 (`v0.0.1` refused, tag
   deleted), a listing field over its limit refused, a `provisional` value refused for an upload, a
   re-run getting a higher build number (QS4.8). Record each in the audit.
@@ -559,9 +562,10 @@ OS, build, server, language, tester and date; every fail is fixed and re-run or 
 - [X] T065 README: release section in `README.md` (how to release, where the audit and checklist live),
   pointing to `.github/workflows/README.md`.
   *Notes* (2026-12-16): "Releases" section (tag → TestFlight + Play draft, dry runs upload nothing, where the audit, checklist, results, store answers and listings live); CI section lists the provisional-audit and listing checks.
-- [ ] T066 PR into `dev` (Maro's OK to push and open it): spec link, what changed, EN + AR screenshots of
+- [X] T066 PR into `dev` (Maro's OK to push and open it): spec link, what changed, EN + AR screenshots of
   the launch screen and icons, test notes, the audit's open items. After merge and green CI on `main`:
   T042.
+  *Notes* (2026-12-17): PR #12 into `dev` opened with Maro's OK ("PR now"); the remaining tasks continue on `dev`/`main` in follow-up PRs.
 - [ ] T067 **Maro** signs the audit (FR-009, both platform lines dated) once it shows zero `open-blocks`;
   then submits through `.github/workflows/submit-review.yml` with the tested build number (or a
   `v1.0.0-review` tag).
