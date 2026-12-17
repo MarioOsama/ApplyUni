@@ -212,7 +212,7 @@ abstract class AppLocalizations {
   /// **'Saved'**
   String get tabSaved;
 
-  /// Label of the Applications tab in the bottom tab bar, which lists the student's university applications and their status. Keep it short so it fits under the tab icon.
+  /// Label of the Applications tab in the bottom tab bar, which lists the student's university applications. Keep it short so it fits under the tab icon.
   ///
   /// In en, this message translates to:
   /// **'Applications'**
@@ -353,7 +353,7 @@ abstract class AppLocalizations {
   /// Body text on the temporary screen of the Applications tab, below the 'Coming soon' title, saying what the tab will hold. Replaced by real content in later releases.
   ///
   /// In en, this message translates to:
-  /// **'Your applications and their status will appear here.'**
+  /// **'Your applications will appear here.'**
   String get placeholderApplicationsBody;
 
   /// Body text on the temporary screen of the Profile tab, below the 'Coming soon' title, saying what the tab will hold. Replaced by real content in later releases.
@@ -797,13 +797,13 @@ abstract class AppLocalizations {
   /// Title of the third benefit on the Account created screen.
   ///
   /// In en, this message translates to:
-  /// **'Track every application'**
+  /// **'See every application you sent'**
   String get accountCreatedTrackTitle;
 
-  /// Line under "Track every application" on the Account created screen.
+  /// Line under "See every application you sent" on the Account created screen.
   ///
   /// In en, this message translates to:
-  /// **'We’ll tell you when anything changes'**
+  /// **'We’ll notify you when Abeer has news for you'**
   String get accountCreatedTrackBody;
 
   /// Button on the Account created screen that opens the app's main screens.
@@ -905,7 +905,7 @@ abstract class AppLocalizations {
   /// Note under the four steps on the How it works screen. "Applications" is the name of the app's Applications tab.
   ///
   /// In en, this message translates to:
-  /// **'After you submit, follow each university in Applications. A counsellor confirms what’s needed.'**
+  /// **'After you submit, see each university in Applications. A counsellor confirms what’s needed.'**
   String get howItWorksFootnote;
 
   /// Button on the How it works screen that opens the Create account screen.
@@ -1781,7 +1781,7 @@ abstract class AppLocalizations {
   /// Body of the Applications tab for a guest (G.5).
   ///
   /// In en, this message translates to:
-  /// **'Track every application from sent to enrolled, and get a note when a university replies.'**
+  /// **'See every application you sent, and get a note when Abeer has news for you.'**
   String get guestApplicationsBody;
 
   /// Title of the Notifications screen for a guest (G.6). The frame says 'Log in'.
@@ -1793,7 +1793,7 @@ abstract class AppLocalizations {
   /// Body of the Notifications screen for a guest (G.6).
   ///
   /// In en, this message translates to:
-  /// **'We’ll tell you when a university replies or when we need a document from you.'**
+  /// **'We’ll tell you when Abeer has news for you or when we need a document from you.'**
   String get guestNotificationsBody;
 
   /// Title of the card on the Profile tab for a guest (G.7). The frame says 'Log in'.
@@ -1805,7 +1805,7 @@ abstract class AppLocalizations {
   /// Body of the card on the Profile tab for a guest (G.7).
   ///
   /// In en, this message translates to:
-  /// **'Apply, keep a shortlist and track your applications.'**
+  /// **'Apply, keep a shortlist and see your applications.'**
   String get guestProfileCardBody;
 
   /// Label of the Language row on the Profile tab (G.7), and title of the language sheet it opens (G.8).
@@ -3329,7 +3329,7 @@ abstract class AppLocalizations {
   /// Body of the Notifications empty state (N.4), under the title. The button under it is 'Back to Explore'.
   ///
   /// In en, this message translates to:
-  /// **'When a university replies, a document is needed, or there’s news about your applications, you’ll see it here.'**
+  /// **'When there’s news about your applications or a document is needed, you’ll see it here.'**
   String get notificationsEmptyBody;
 
   /// Body of the Notifications error state (N.11), under the title 'Something went wrong' and above the Try again button.
@@ -3395,13 +3395,13 @@ abstract class AppLocalizations {
   /// Body of N.6's sheet, under its title; the three short lines below it say what the student will be told about.
   ///
   /// In en, this message translates to:
-  /// **'Applications take weeks. We’ll notify you when a university replies, a document is needed, or your counsellor has news, so you don’t have to keep checking.'**
+  /// **'Applications take weeks. We’ll notify you about your applications, documents we need, or news from your counsellor, so you don’t have to keep checking.'**
   String get notificationsPromptBody;
 
   /// First short line of N.6's sheet, next to a university icon: what the student will be told about.
   ///
   /// In en, this message translates to:
-  /// **'University replies'**
+  /// **'News about your applications'**
   String get notificationsPromptReplies;
 
   /// Second short line of N.6's sheet, next to a document icon.

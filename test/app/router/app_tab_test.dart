@@ -88,8 +88,7 @@ void main() {
           AppTab.explore: 'Find universities and programmes here.',
           AppTab.saved:
               'Universities and programmes you save will appear here.',
-          AppTab.applications:
-              'Your applications and their status will appear here.',
+          AppTab.applications: 'Your applications will appear here.',
           AppTab.profile: 'Your profile and settings will appear here.',
         },
       );
@@ -101,7 +100,7 @@ void main() {
         {
           AppTab.explore: 'ستجد الجامعات والبرامج هنا.',
           AppTab.saved: 'ستظهر هنا الجامعات والبرامج التي تحفظها.',
-          AppTab.applications: 'ستظهر هنا طلباتك وحالتها.',
+          AppTab.applications: 'ستظهر هنا طلباتك.',
           AppTab.profile: 'سيظهر هنا ملفك الشخصي وإعداداتك.',
         },
       );

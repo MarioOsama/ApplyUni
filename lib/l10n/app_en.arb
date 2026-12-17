@@ -78,7 +78,7 @@
   },
   "tabApplications": "Applications",
   "@tabApplications": {
-    "description": "Label of the Applications tab in the bottom tab bar, which lists the student's university applications and their status. Keep it short so it fits under the tab icon."
+    "description": "Label of the Applications tab in the bottom tab bar, which lists the student's university applications. Keep it short so it fits under the tab icon."
   },
   "tabProfile": "Profile",
   "@tabProfile": {
@@ -201,7 +201,7 @@
   "@placeholderSavedBody": {
     "description": "Body text on the temporary screen of the Saved tab, below the 'Coming soon' title, saying what the tab will hold. Replaced by real content in later releases."
   },
-  "placeholderApplicationsBody": "Your applications and their status will appear here.",
+  "placeholderApplicationsBody": "Your applications will appear here.",
   "@placeholderApplicationsBody": {
     "description": "Body text on the temporary screen of the Applications tab, below the 'Coming soon' title, saying what the tab will hold. Replaced by real content in later releases."
   },
@@ -528,13 +528,13 @@
   "@accountCreatedApplyBody": {
     "description": "Line under \"Apply to several universities\" on the Account created screen."
   },
-  "accountCreatedTrackTitle": "Track every application",
+  "accountCreatedTrackTitle": "See every application you sent",
   "@accountCreatedTrackTitle": {
     "description": "Title of the third benefit on the Account created screen."
   },
-  "accountCreatedTrackBody": "We’ll tell you when anything changes",
+  "accountCreatedTrackBody": "We’ll notify you when Abeer has news for you",
   "@accountCreatedTrackBody": {
-    "description": "Line under \"Track every application\" on the Account created screen."
+    "description": "Line under \"See every application you sent\" on the Account created screen."
   },
   "accountCreatedStart": "Start exploring",
   "@accountCreatedStart": {
@@ -600,7 +600,7 @@
   "@howItWorksStep4Body": {
     "description": "Line under the title of step 4 on the How it works screen."
   },
-  "howItWorksFootnote": "After you submit, follow each university in Applications. A counsellor confirms what’s needed.",
+  "howItWorksFootnote": "After you submit, see each university in Applications. A counsellor confirms what’s needed.",
   "@howItWorksFootnote": {
     "description": "Note under the four steps on the How it works screen. \"Applications\" is the name of the app's Applications tab."
   },
@@ -1378,7 +1378,7 @@
   "@guestApplicationsTitle": {
     "description": "Title of the Applications tab for a guest (G.5). The frame says 'Log in'."
   },
-  "guestApplicationsBody": "Track every application from sent to enrolled, and get a note when a university replies.",
+  "guestApplicationsBody": "See every application you sent, and get a note when Abeer has news for you.",
   "@guestApplicationsBody": {
     "description": "Body of the Applications tab for a guest (G.5)."
   },
@@ -1386,7 +1386,7 @@
   "@guestNotificationsTitle": {
     "description": "Title of the Notifications screen for a guest (G.6). The frame says 'Log in'."
   },
-  "guestNotificationsBody": "We’ll tell you when a university replies or when we need a document from you.",
+  "guestNotificationsBody": "We’ll tell you when Abeer has news for you or when we need a document from you.",
   "@guestNotificationsBody": {
     "description": "Body of the Notifications screen for a guest (G.6)."
   },
@@ -1394,7 +1394,7 @@
   "@guestProfileCardTitle": {
     "description": "Title of the card on the Profile tab for a guest (G.7). The frame says 'Log in'."
   },
-  "guestProfileCardBody": "Apply, keep a shortlist and track your applications.",
+  "guestProfileCardBody": "Apply, keep a shortlist and see your applications.",
   "@guestProfileCardBody": {
     "description": "Body of the card on the Profile tab for a guest (G.7)."
   },
@@ -2777,7 +2777,7 @@
   "@notificationsEmptyTitle": {
     "description": "Title of the Notifications screen when the student has no notifications (N.4)."
   },
-  "notificationsEmptyBody": "When a university replies, a document is needed, or there’s news about your applications, you’ll see it here.",
+  "notificationsEmptyBody": "When there’s news about your applications or a document is needed, you’ll see it here.",
   "@notificationsEmptyBody": {
     "description": "Body of the Notifications empty state (N.4), under the title. The button under it is 'Back to Explore'."
   },
@@ -2821,11 +2821,11 @@
   "@notificationsPromptTitle": {
     "description": "Title of the sheet that asks the student, once after the first sign-in, whether to allow notifications (N.6). It comes before the system's own question."
   },
-  "notificationsPromptBody": "Applications take weeks. We’ll notify you when a university replies, a document is needed, or your counsellor has news, so you don’t have to keep checking.",
+  "notificationsPromptBody": "Applications take weeks. We’ll notify you about your applications, documents we need, or news from your counsellor, so you don’t have to keep checking.",
   "@notificationsPromptBody": {
     "description": "Body of N.6's sheet, under its title; the three short lines below it say what the student will be told about."
   },
-  "notificationsPromptReplies": "University replies",
+  "notificationsPromptReplies": "News about your applications",
   "@notificationsPromptReplies": {
     "description": "First short line of N.6's sheet, next to a university icon: what the student will be told about."
   },
