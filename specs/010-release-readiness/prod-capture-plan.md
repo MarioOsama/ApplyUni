@@ -13,6 +13,13 @@ that differs is the point of the capture, not a failure: it becomes its own audi
 
 ---
 
+> **Changed 2026-12-17 (Maro):** the backend has no test-account flag. Wherever this plan says
+> "flagged", read: every prod test account has the first name "ApplyUni" ("ApplyUni Review",
+> "ApplyUni Review Two", and "ApplyUni Test Capture" for B18), and Abeer staff have confirmed in
+> writing that they ignore and never forward applications from such students (outside-messages.md,
+> message 2, item 11). Precondition 2 is that confirmation plus the two mailboxes. Budget approved
+> by Maro on 2026-12-17 (A-096).
+
 ## 1. Purpose and rules
 
 **Purpose.** FR-004: prove with replies captured on prod that prod serves what the app always shows

@@ -23,31 +23,30 @@ Every file with a PROVISIONAL mark (content or file name, any case) is named in 
 
 | Status | Count |
 |---|---|
-| open-blocks | 110 |
+| open-blocks | 95 |
 | open-no-block | 8 |
-| accepted | 19 |
-| resolved | 26 |
+| accepted | 22 |
+| resolved | 38 |
 | **total** | **163** |
 
 By area:
 
 | Area | resolved | accepted | open-blocks | open-no-block | total |
 |---|---|---|---|---|---|
-| Provisional server replies | 2 | 4 | 6 | 4 | 16 |
+| Provisional server replies | 2 | 5 | 5 | 4 | 16 |
 | Prod captures | 4 | 0 | 7 | 0 | 11 |
 | iOS lines never run | 0 | 0 | 10 | 0 | 10 |
 | Android lines never run | 0 | 0 | 6 | 1 | 7 |
-| Reviews by Maro | 1 | 0 | 15 | 0 | 16 |
-| Hand-offs to release and release work | 12 | 1 | 16 | 0 | 29 |
-| Backend answers | 0 | 0 | 3 | 3 | 6 |
+| Reviews by Maro | 11 | 1 | 4 | 0 | 16 |
+| Hand-offs to release and release work | 13 | 1 | 15 | 0 | 29 |
+| Backend answers | 0 | 1 | 2 | 3 | 6 |
 | Store compliance, listings and store build | 2 | 0 | 18 | 0 | 20 |
 | Abeer | 0 | 0 | 17 | 0 | 17 |
-| Release pipeline and tooling | 5 | 1 | 12 | 0 | 18 |
+| Release pipeline and tooling | 6 | 1 | 11 | 0 | 18 |
 | Known limitations | 0 | 13 | 0 | 0 | 13 |
 
-### Items that block submission (`open-blocks`): 110
+### Items that block submission (`open-blocks`): 95
 
-- A-001 (Maro): Envelope edge replies
 - A-004 (Claude): Documents list of a new account, and prod's documents replies
 - A-006 (backend): Time zone of notification dates
 - A-011 (iOS tester): Everything Apple
@@ -80,27 +79,15 @@ By area:
 - A-041 (Android tester): Apply form open cases
 - A-042 (Android tester): Full quality checklist on the Play internal build on a real phone
 - A-043 (Claude): Emulator sweep on the release candidate
-- A-044 (Maro): Gallery sign-off
-- A-045 (Maro): Auth screens and strings review
-- A-046 (Maro): Discovery frames, strings and plan-time decisions
-- A-047 (Maro): Stopwatch of a real password change
-- A-048 (Maro): Release artwork
 - A-049 (Maro): EN and AR store listings
-- A-050 (Maro): Welcome screen copy
 - A-052 (Maro): Audit sign-off
-- A-152 (Maro): Second prod budget for the testers
 - A-153 (Maro): Launch-screen copy promises status
-- A-157 (Maro): Force-stopped app gets no pushes
-- A-159 (Maro): Apple age rating override to 16+
-- A-161 (Maro): Second demo account for Play's App access
 - A-162 (Maro): Device-run setup for T059 and T060
-- A-163 (Maro): Privacy category choices
 - A-055 (Maro): Install id and location in crash reports
 - A-057 (Maro): Sentry project settings
 - A-058 (Claude): Readable crash reports
 - A-060 (Claude): No development code in the store build
 - A-061 (Maro): Store ids for "Rate ApplyUni"
-- A-062 (Maro): Welcome figures
 - A-065 (Claude): In-app Privacy and Terms links and the listings' privacy URL
 - A-066 (Abeer): Public contact points re-check
 - A-068 (Claude): Build-only failures the pull request checks cannot catch
@@ -113,7 +100,6 @@ By area:
 - A-156 (Claude): Release log scan for personal data
 - A-078 (backend): Demo accounts flagged as test accounts
 - A-079 (backend): What account deletion removes or keeps
-- A-080 (Maro): Document access by storage id
 - A-085 (Claude): Launch screen
 - A-086 (Claude): App icons
 - A-087 (Claude): iOS privacy manifest
@@ -154,12 +140,11 @@ By area:
 - A-125 (Maro): GitHub Actions minutes
 - A-126 (Maro): Upload keystore and Android secrets
 - A-127 (Maro): First Play upload by hand from a dry-run AAB to Internal testing
-- A-128 (Maro): Prod Firebase in R25's order
+- A-128 (Claude): Prod Firebase in R25's order
 - A-129 (Maro): iOS signing secrets
 - A-130 (Claude): 16 KB page alignment
 - A-132 (Claude): Refusal checks
 - A-133 (Maro): First tag `v1.0.0`
-- A-134 (Claude): Temporary `push: branches: [010-release-readiness]` trigger removed from...
 - A-135 (Maro): Repository setting "require actions pinned to a full-length SHA" turned on,...
 
 ## Items
@@ -168,7 +153,7 @@ By area:
 
 | id | source | description | owner | status | evidence | signoff |
 |---|---|---|---|---|---|---|
-| A-001 | 001 FR-015 | Envelope edge replies — a 2xx reply that says it failed, and the 403 and 5xx error bodies, were never seen from the server; the parser reads them as server rejections (`lib/core/network/api_response_parser.dart`), so it needs a capture or Maro's acceptance. | Maro | open-blocks | — | — |
+| A-001 | 001 FR-015 | Envelope edge replies — a 2xx reply that says it failed, and the 403 and 5xx error bodies, were never seen from the server; the parser reads them as server rejections (`lib/core/network/api_response_parser.dart`), so it needs a capture or Maro's acceptance. Accepted (2026-12-17): ships on the current reading. | Maro | accepted | close-out answers, Maro, 2026-12-17 | Maro, 2026-12-17 |
 | A-002 | 006 FR-034 | Saved programme that left the catalogue — a wishlist item with `program: null` was never captured; the app drops it with a notice (`lib/features/saved/data/models/wishlist_item_model.dart`, `lib/features/saved/data/repositories/saved_repository_impl.dart`, `lib/features/saved/domain/entities/saved_fetch.dart`, `lib/features/saved/presentation/bloc/saved_effect.dart`, `test/fixtures/api/saved/README.md`, `test/fixtures/api/saved/wishlist_item_null_program_PROVISIONAL.json`); the README says it blocks nothing, but that is not a dated decision by Maro, so it stays open until he accepts it or a capture arrives. | Maro | open-no-block | Maro's decision of 2026-12-15 (does not block 1.0) | Maro, 2026-12-15 |
 | A-003 | 006, 007 | Application list with missing names — a hand-made application item with null names and an application with no items was never captured (`test/fixtures/api/applications/README.md`, `test/fixtures/api/applications/mine_item_nulls_PROVISIONAL.json`); the README says it blocks nothing, but Maro has not recorded that, so it stays open until he accepts it or a capture arrives. | Maro | open-no-block | Maro's decision of 2026-12-15 (does not block 1.0) | Maro, 2026-12-15 |
 | A-004 | 007 | Documents list of a new account, and prod's documents replies — `mine_empty_200.json` is hand-derived and `mine_prod_404.json` is hand-made; only dev was captured (`test/fixtures/api/documents/README.md`, `test/fixtures/api/documents/mine_empty_200.json`, `test/fixtures/api/documents/mine_prod_404.json`), to be replaced by the prod captures in A-022 (010 T015). Prod's no-session probe of `Documents/mine` answered 401, not 404, on 2026-12-16 (A-1 rows), so the hand-made 404 fixture is outdated; the reads with an account still wait on the demo accounts (T046). | Claude | open-blocks | — | — |
@@ -236,22 +221,22 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 
 | id | source | description | owner | status | evidence | signoff |
 |---|---|---|---|---|---|---|
-| A-044 | 002 T102 | Gallery sign-off — Maro signs the gallery against Claude Design and approves every derived state and theme value. | Maro | open-blocks | — | — |
-| A-045 | 003 T077 | Auth screens and strings review — Maro reported "All passed" on A.10 to A.13 on 2026-10-28 but never ticked the task; he decides: done (date) or accepted. | Maro | open-blocks | — | — |
-| A-046 | 005 T075 | Discovery frames, strings and plan-time decisions — U.17 was approved on 2026-11-09; the other drawn frames, the level sheet, the strings and the decisions are still to review. | Maro | open-blocks | — | — |
-| A-047 | 004 SC-006 | Stopwatch of a real password change — Maro times one real change to close SC-006. | Maro | open-blocks | — | — |
-| A-048 | 010 R11 | Release artwork — icon, Android themed and adaptive layers, iOS dark and tinted icons, Play icon, white launch screen, EN and AR feature graphic (`docs/design/release/`) wait for his review. | Maro | open-blocks | — | — |
+| A-044 | 002 T102 | Gallery sign-off — Maro signs the gallery against Claude Design and approves every derived state and theme value. Approved by Maro on 2026-12-17. | Maro | resolved | close-out answers, Maro, 2026-12-17 | — |
+| A-045 | 003 T077 | Auth screens and strings review — Maro reported "All passed" on A.10 to A.13 on 2026-10-28 but never ticked the task; he decides: done (date) or accepted. Approved by Maro on 2026-12-17. | Maro | resolved | close-out answers, Maro, 2026-12-17 | — |
+| A-046 | 005 T075 | Discovery frames, strings and plan-time decisions — U.17 was approved on 2026-11-09; the other drawn frames, the level sheet, the strings and the decisions are still to review. Approved by Maro on 2026-12-17. | Maro | resolved | close-out answers, Maro, 2026-12-17 | — |
+| A-047 | 004 SC-006 | Stopwatch of a real password change — Maro times one real change to close SC-006. Approved by Maro on 2026-12-17. | Maro | resolved | close-out answers, Maro, 2026-12-17 | — |
+| A-048 | 010 R11 | Release artwork — icon, Android themed and adaptive layers, iOS dark and tinted icons, Play icon, white launch screen, EN and AR feature graphic (`docs/design/release/`) wait for his review. Approved by Maro on 2026-12-17. | Maro | resolved | close-out answers, Maro, 2026-12-17 | — |
 | A-049 | 010 FR-033, T052 | EN and AR store listings — Maro approves the texts before any upload. | Maro | open-blocks | — | — |
-| A-050 | 010 T030 | Welcome screen copy — Maro approves the EN and AR figures once counted on prod (A-062). | Maro | open-blocks | — | — |
+| A-050 | 010 T030 | Welcome screen copy — Maro approves the EN and AR figures once counted on prod (A-062). Approved (2026-12-17): "2,500+ programmes in Malaysia" in EN and AR. | Maro | resolved | close-out answers, Maro, 2026-12-17; T030 | — |
 | A-051 | 005–009 | Native-reader check of the Arabic left by 005 to 009 — closed: Maro approved all of it. | Maro | resolved | spec 010 Clarifications (specify and plan, 2026-12-15) | Maro, 2026-12-15 |
 | A-052 | 010 FR-009, T067 | Audit sign-off — Maro dates the iOS line and the Android line once the summary shows zero open-blocks. | Maro | open-blocks | — | — |
-| A-152 | 010 T011 D4 | Second prod budget for the testers — a second budget for the testers' in-app run of each writing flow, approved before the quality pass (FR-045a, D4). | Maro | open-blocks | — | — |
-| A-153 | 010 T010 (seen on device) | Launch-screen copy promises status — A.4 "You're in" says "Track every application — We'll tell you when anything changes", but 1.0 has no application status (FR-031); Maro decides the copy. T058 saw it on device (2026-12-16): the "You're in" screen after sign-up says "Track every application / We'll tell you when anything changes", and the notifications sheet promises news "when a university replies". | Maro | open-blocks | `quality-results.md` Run 1 (seen in passing, 2026-12-16) | — |
-| A-157 | 010 T010 | Force-stopped app gets no pushes — an app force-stopped by the student receives no pushes until it is opened again (an Android rule); support can tell students to open the app once after a force stop, and Maro decides whether it becomes a known limitation. | Maro | open-blocks | — | — |
-| A-159 | 010 FR-026, T044 (store-answers section 3) | Apple age rating override to 16+ — Apple calculates 4+ from the questionnaire; the app's audience is 16 and over (FR-026), so the draft uses "Override to Higher Age Rating" with 16+. Maro confirms that the override is wanted and that the 16+ statement goes on both listings and in Abeer's privacy policy (store-answers section 9). | Maro | open-blocks | `store-answers.md` section 3 (draft, 2026-12-16) | — |
-| A-161 | 010 FR-027, T044, T045 (store-answers section 7) | Second demo account for Play's App access — lead decision of 2026-12-16 (Maro may override): the App Store notes ask reviewers to create their own account to try deletion; "ApplyUni Review Two" goes only into Play's App access, entered by Maro by hand, with its credentials in his password manager only. No new secrets are needed. Maro confirms or overrides. | Maro | open-blocks | `store-answers.md` section 7; `fastlane/metadata/review_information/notes.txt` (T045, 2026-12-16) | — |
-| A-162 | 010 T057, T059, T060 (quality-checklist section 1) | Device-run setup for T059 and T060 — Maro answers: (1) how the testers get dev builds (an iOS dev build may not exist; then the iPhone `dev` lines are recorded `blocked: no dev build`); (2) the prod write budget per platform, one journey account each (password on Android, Apple on iPhone); (3) a prod Google test account for Q-SOC-01; (4) who sends a push to a store build (Claude may send test pushes to dev only); (5) a small iPhone for Q-DEVICE-01. The device runs cannot start without these answers. | Maro | open-blocks | `quality-checklist.md` section 1; tasks.md T057 notes | — |
-| A-163 | 010 T009 (privacy-facts open question 9), T044 | Privacy category choices — Apple has no government-ID type: Maro confirms the passport goes under Photos or Videos (images) and Other User Content (PDFs), and the push token under Device ID (Apple's own category for it is unverified, R1); Play's matching choices (Photos, Files and docs, Device or other IDs) too. Confirmed again on the submission date (A-103). He decides whether this blocks. | Maro | open-blocks | `store-answers.md` sections 1 and 11 (drafts, 2026-12-16) | — |
+| A-152 | 010 T011 D4 | Second prod budget for the testers — a second budget for the testers' in-app run of each writing flow, approved before the quality pass (FR-045a, D4). Approved (2026-12-17): the testers use TestFlight and Play internal testing, with one prod account per platform for the writing flows (about 2 uploads, 1 delete, 1 application, Saved add and remove, then the account is deleted); lines that need a dev build are recorded blocked. | Maro | resolved | close-out answers, Maro, 2026-12-17 | — |
+| A-153 | 010 T010 (seen on device) | Launch-screen copy promises status — A.4 "You're in" says "Track every application — We'll tell you when anything changes", but 1.0 has no application status (FR-031); Maro decides the copy. T058 saw it on device (2026-12-16): the "You're in" screen after sign-up says "Track every application / We'll tell you when anything changes", and the notifications sheet promises news "when a university replies". Reworded on 2026-12-17 per Maro's choice (status and "university replies" promises removed in EN and AR); stays open until Maro checks the Arabic. | Maro | open-blocks | close-out answers, Maro, 2026-12-17 | — |
+| A-157 | 010 T010 | Force-stopped app gets no pushes — an app force-stopped by the student receives no pushes until it is opened again (an Android rule); support can tell students to open the app once after a force stop, and Maro decides whether it becomes a known limitation. Accepted as a known limitation (2026-12-17). | Maro | accepted | close-out answers, Maro, 2026-12-17 | Maro, 2026-12-17 |
+| A-159 | 010 FR-026, T044 (store-answers section 3) | Apple age rating override to 16+ — Apple calculates 4+ from the questionnaire; the app's audience is 16 and over (FR-026), so the draft uses "Override to Higher Age Rating" with 16+. Maro confirms that the override is wanted and that the 16+ statement goes on both listings and in Abeer's privacy policy (store-answers section 9). Confirmed (2026-12-17): override to 16+, and 16+ stated in both listings and Abeer's privacy policy. | Maro | resolved | close-out answers, Maro, 2026-12-17; store-answers.md section 3 | — |
+| A-161 | 010 FR-027, T044, T045 (store-answers section 7) | Second demo account for Play's App access — lead decision of 2026-12-16 (Maro may override): the App Store notes ask reviewers to create their own account to try deletion; "ApplyUni Review Two" goes only into Play's App access, entered by Maro by hand, with its credentials in his password manager only. No new secrets are needed. Maro confirms or overrides. Confirmed by Maro (2026-12-17). | Maro | resolved | close-out answers, Maro, 2026-12-17; store-answers.md section 7 | — |
+| A-162 | 010 T057, T059, T060 (quality-checklist section 1) | Device-run setup for T059 and T060 — Maro answers: (1) how the testers get dev builds (an iOS dev build may not exist; then the iPhone `dev` lines are recorded `blocked: no dev build`); (2) the prod write budget per platform, one journey account each (password on Android, Apple on iPhone); (3) a prod Google test account for Q-SOC-01; (4) who sends a push to a store build (Claude may send test pushes to dev only); (5) a small iPhone for Q-DEVICE-01. The device runs cannot start without these answers. Partly answered (2026-12-17): Abeer staff run both platforms from TestFlight and Play internal testing, one prod account each (A-152); dev-build lines are recorded blocked. Still open: a prod Google test account for Q-SOC-01, who sends a push to a store build, and a small iPhone for Q-DEVICE-01 (asked in Abeer's message). | Maro | open-blocks | close-out answers, Maro, 2026-12-17 | — |
+| A-163 | 010 T009 (privacy-facts open question 9), T044 | Privacy category choices — Apple has no government-ID type: Maro confirms the passport goes under Photos or Videos (images) and Other User Content (PDFs), and the push token under Device ID (Apple's own category for it is unverified, R1); Play's matching choices (Photos, Files and docs, Device or other IDs) too. Confirmed again on the submission date (A-103). He decides whether this blocks. Confirmed (2026-12-17): the drafted categories in both stores; re-checked on the submission date (A-103). | Maro | resolved | close-out answers, Maro, 2026-12-17; store-answers.md sections 1 and 11 | — |
 
 ### Hand-offs to release and release work
 
@@ -266,7 +251,7 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-059 | 010 SC-007, T027 | Crash-test switch — a build-time flag that shows the test-error and native-crash actions only in a crash-test build; the strings must be absent from the store build. Done (T027): the `APPLYUNI_CRASH_TEST` const define (`lib/core/config/crash_test_build.dart`) shows the test-error and native-crash buttons on prod only when true. The SC-007 proof itself is T043 (A-058). | Claude | resolved | 010 Phase 4, 2026-12-16; in the prod release AAB's arm64 `libapp.so`, "Crash natively" and "Send test error" both occur 0 times while "Start exploring" occurs | — |
 | A-060 | 001 FR-015; 010 QS3 | No development code in the store build — the 2026-12-15 prod APK held no dev strings and the import-graph test passes; to be re-proved on the signed store build. | Claude | open-blocks | — | — |
 | A-061 | 009; 010 FR-018, T031 | Store ids for "Rate ApplyUni" — `playPackage` is known now; `appStoreId` waits for the App Store Connect record (A-106). Done in code (T031): `playPackage` is `com.abeereducation.applyuni`, so Rate now shows on Android (010 Phase 4, 2026-12-16); `appStoreId` still waits for the App Store Connect record (A-106, Abeer or Maro). | Maro | open-blocks | — | — |
-| A-062 | 003; 010 R24, T013, T030 | Welcome figures — "2,565 programmes" and "28 universities" are fixed text; count on prod read-only, write rounded figures in EN and AR ARB, update goldens. Counted on 2026-12-16 as a guest (A-2 rows): 28 universities and 2,565 programmes, which are the figures the Welcome text already carries; the ARB and goldens are not touched yet, and Maro approves the copy in A-050. Copy written (T030, 2026-12-16): EN "2,500+ programmes in Malaysia…", AR "أكثر من 2,500 برنامج…", "28 universities" unchanged; Maro's approval of the copy is still open (A-050). | Maro | open-blocks | — | — |
+| A-062 | 003; 010 R24, T013, T030 | Welcome figures — "2,565 programmes" and "28 universities" are fixed text; count on prod read-only, write rounded figures in EN and AR ARB, update goldens. Counted on 2026-12-16 as a guest (A-2 rows): 28 universities and 2,565 programmes, which are the figures the Welcome text already carries; the ARB and goldens are not touched yet, and Maro approves the copy in A-050. Copy written (T030, 2026-12-16): EN "2,500+ programmes in Malaysia…", AR "أكثر من 2,500 برنامج…", "28 universities" unchanged; Maro's approval of the copy is still open (A-050). Figures approved with A-050 (2026-12-17). | Maro | resolved | prod count 2026-12-16 (2,565 / 28); close-out answers, Maro, 2026-12-17 | — |
 | A-063 | 003; 010 R24 | "Synced across your devices" line — true since 006 (Saved is stored on the account); no change. | Claude | resolved | research R24; 006 Wishlist endpoints | — |
 | A-064 | 003; 010 T021 | Welcome logo resolution — the 160 px mark is soft on 3x screens; re-export at 1x/2x/3x from `docs/design/brand/` and refresh goldens. Done (T021): the Welcome logo and mark are re-exported at 1x, 2x and 3x from `docs/design/brand/`. | Claude | resolved | 010 Phase 4, 2026-12-16 | — |
 | A-065 | 009; 010 FR-019a, T047 | In-app Privacy and Terms links and the listings' privacy URL — move to the pages Abeer publishes for the app, per language, once A-111 is published. | Claude | open-blocks | — | — |
@@ -293,7 +278,7 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 |---|---|---|---|---|---|---|
 | A-078 | 010 FR-027, OR-32 | Demo accounts flagged as test accounts — the backend flags the two prod demo students (names given privately) so reviewers never touch real data. | backend | open-blocks | — | — |
 | A-079 | 009 note item 14 | What account deletion removes or keeps — applications, documents, saved items, notifications, push addresses, and for how long; the deletion page and the privacy facts cannot be written without it. | backend | open-blocks | — | — |
-| A-080 | 007 requests 5-7; 010 FR-008a, T012 | Document access by storage id — checked on dev on 2026-12-16 with two throwaway students (A uploaded one specimen passport image; B is the second). Through the app's own endpoint the file is private: `GET Documents/file/{id}` answers 401 without a session, 200 with the image's bytes for A, and 404 "Document not found." for B, and B's `Documents/mine` does not list it. **But the file is also stored in Google Drive and is shared "anyone with the link"**: `Documents/mine` sends the phone the file's Drive id (`driveId`, 33 characters), and with that id alone, with no session and no Google sign-in, Drive's public download link answered 200 with exactly the uploaded bytes, Drive's thumbnail link answered 200 with a picture, and Drive's view page answered 200 and showed the stored file name. So an uploaded passport can be read by anyone who has its Drive id; the id is long and random (not guessable), but it travels to the phone in `Documents/mine` and is held by the back office. The result goes to the backend (docs/backend-note-2026-12-16.md, item 3, OR-34) with the question whether the files can be restricted. Whether prod's storage is shared the same way is unknown (not checked, no prod writes yet). Maro decides whether this blocks release; the decision is deferred to the end of the spec run. | Maro | open-blocks | dev, 2026-12-16, throwaways #39 and #40; raw replies kept outside the repo (no ids, links with ids, emails or tokens here); Maro's decision pending | — |
+| A-080 | 007 requests 5-7; 010 FR-008a, T012 | Document access by storage id — checked on dev on 2026-12-16 with two throwaway students (A uploaded one specimen passport image; B is the second). Through the app's own endpoint the file is private: `GET Documents/file/{id}` answers 401 without a session, 200 with the image's bytes for A, and 404 "Document not found." for B, and B's `Documents/mine` does not list it. **But the file is also stored in Google Drive and is shared "anyone with the link"**: `Documents/mine` sends the phone the file's Drive id (`driveId`, 33 characters), and with that id alone, with no session and no Google sign-in, Drive's public download link answered 200 with exactly the uploaded bytes, Drive's thumbnail link answered 200 with a picture, and Drive's view page answered 200 and showed the stored file name. So an uploaded passport can be read by anyone who has its Drive id; the id is long and random (not guessable), but it travels to the phone in `Documents/mine` and is held by the back office. The result goes to the backend (docs/backend-note-2026-12-16.md, item 3, OR-34) with the question whether the files can be restricted. Whether prod's storage is shared the same way is unknown (not checked, no prod writes yet). Maro decides whether this blocks release; the decision is deferred to the end of the spec run. Accepted for 1.0 by Maro (2026-12-17); the backend is asked to make the files private after 1.0 (`outside-messages.md`). Checked the same day: neither store's form asks whether a stored file can be opened by link (Play asks about encryption in transit, which stays true over HTTPS, and about deletion requests), so `store-answers.md` stays accurate; the review notes and listings make no "only you can see" claim; Abeer's privacy policy must not claim documents are visible only to staff. | Maro | accepted | close-out answers, Maro, 2026-12-17; dev check 2026-12-16 (T012) | Maro, 2026-12-17 |
 | A-081 | 009 note items 3, 4, 8, 9, 10, 15, 18 | Non-blocking backend questions — notification field meanings, test notifications, a push-address update endpoint, one address per phone, FCM tokens versus installation ids, refused-token replies, the Welcome notification on each sign-in; the note marks them "no" but Maro has not recorded that, so he decides whether to list them as open-no-block. | Maro | open-no-block | Maro's decision of 2026-12-15 (does not block 1.0) | Maro, 2026-12-15 |
 | A-082 | 007 requests 5, 7-12 | Non-blocking documents requests — file types checked by content, old passport deleted from storage, size, date offsets, details per application, upload timing, a stable error code; Maro decides whether to list them as open-no-block. | Maro | open-no-block | Maro's decision of 2026-12-15 (does not block 1.0) | Maro, 2026-12-15 |
 | A-083 | 008 note item 7 | `Auth/logout` and the push address — the backend confirms the address is removed (it answers 200 since 2026-12-14); not a release blocker, the question stays open. | backend | open-no-block | docs/backend-note-2026-12-14.md item 7; 010 FR-006 | Maro, 2026-12-15 |
@@ -312,9 +297,9 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-091 | 010 R22, T010 | R8 shrinking — release-mode shrinking has never run with push, Google sign-in, upload and deletion; run a dev-flavor release build on the emulator and add keep rules if anything is stripped. | Claude | resolved | 010 T010, 2026-12-15: dev release APK on emulator — Google sign-in + Complete your account (Auth/create with token), notifications permission, Explore, passport upload via system photo picker (compressed), PDF attachment via Files, PDF preview (2 pages, FLAG_SECURE set), dev pushes: background + tap → list, foreground banner shown, cold start (process killed) + tap → list; account deletion with a Google proof → Welcome + toast. No keep rules needed. Dev throwaway #38 created and deleted; 5 dev pushes; 2 Google sign-ins; 2 uploads; nothing left on dev. | — |
 | A-092 | 010 T009 | Privacy facts sheet — `privacy-facts.md` from research R15, the source for Abeer's pages and both stores' privacy answers. | Claude | open-blocks | — | — |
 | A-093 | 010 T044 | Store answers — `store-answers.md`: App Privacy label, Data safety, age rating, target audience 16 and over, IARC, declarations, App access, review notes. Written (T044, 2026-12-16): `store-answers.md`, 12 sections, every answer traced to `privacy-facts.md` or a decision, with the drafts for Maro marked; stays open until Maro enters the answers in both consoles (T049, A-094). | Claude | open-blocks | `store-answers.md` (T044, 2026-12-16); entry record (section 12) still empty | — |
-| A-094 | 010 T049 | Store answers entered in App Store Connect and Play Console by hand, with date and who recorded. | Maro | open-blocks | — | — |
+| A-094 | 010 T049 | Store answers entered in App Store Connect and Play Console by hand, with date and who recorded. Maro enters them himself with App Manager access in App Store Connect (2026-12-17). | Maro | open-blocks | — | — |
 | A-095 | 010 FR-027, T045 | Review information — role-based contact and English review notes in `fastlane/metadata/review_information/`; demo credentials only from secrets. | Claude | open-blocks | — | — |
-| A-096 | 010 FR-027, T046 | Prod demo accounts — create and seed the main and the disposable account (specimen passport, one attachment, one application, two saved programmes); passwords only in secrets. | Maro | open-blocks | — | — |
+| A-096 | 010 FR-027, T046 | Prod demo accounts — create and seed the main and the disposable account (specimen passport, one attachment, one application, two saved programmes); passwords only in secrets. Budget approved (2026-12-17): 2 demo accounts and seeding (2 uploads, 1 application, 2 saved programmes), captures (1 upload, 1 delete, Wishlist add and remove, 1 contact message) and 1 disposable account created then deleted. No backend flag: Abeer staff ignore applications from the demo names. Waits on the two role mailboxes Abeer staff create. | Maro | open-blocks | close-out answers, Maro, 2026-12-17 | — |
 | A-097 | 010 FR-030, T050, T051 | EN and AR listings drafted in fastlane's metadata tree, within each field's limit, about 1.0 only. | Claude | open-blocks | — | — |
 | A-098 | 010 FR-036, T053 | Play icon and EN and AR feature graphics copied into the Play metadata tree. | Claude | open-blocks | — | — |
 | A-099 | 010 FR-034, T054 | Android screenshots on a 1080 x 1920 emulator with the demo account, EN and AR, no personal data. | Claude | open-blocks | — | — |
@@ -342,7 +327,7 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-116 | 010 OR-06 | Two mailboxes on an Abeer domain for the demo accounts. | Abeer | open-blocks | — | — |
 | A-117 | 010 OR-07 | Role-based review contact (team name, company phone, role mailbox) for the store reviewers. | Abeer | open-blocks | — | — |
 | A-118 | 010 OR-19, OR-42, OR-43 | Testers named with dates — an iOS tester (Mac and iPhone, added to App Store Connect) and an Android tester (phone, on the Play internal list). | Abeer | open-blocks | — | — |
-| A-151 | 010 T009 (privacy-facts open question 7) | Applications passed on to universities — applications may be passed on to universities, and if so both stores count it as sharing with third parties. Draft answer in `store-answers.md` (T044, 2026-12-16): Play Data safety "not shared", under Google's exemption for a transfer based on a specific user-initiated action the student reasonably expects. It holds only if Abeer forwards an application only to the universities the student chose in it, only to process that application, and its privacy policy says so. If any of the three fails, Name, Phone number, Photos, Files and docs, and Other user-generated content (applications and saved programmes) become "shared". The Data safety form is not submitted until Abeer answers. Apple's label does not change either way, but the policy must say who receives applications. | Abeer | open-blocks | `store-answers.md` section 2 (draft, 2026-12-16); Abeer's written answer pending | — |
+| A-151 | 010 T009 (privacy-facts open question 7) | Applications passed on to universities — applications may be passed on to universities, and if so both stores count it as sharing with third parties. Draft answer in `store-answers.md` (T044, 2026-12-16): Play Data safety "not shared", under Google's exemption for a transfer based on a specific user-initiated action the student reasonably expects. It holds only if Abeer forwards an application only to the universities the student chose in it, only to process that application, and its privacy policy says so. If any of the three fails, Name, Phone number, Photos, Files and docs, and Other user-generated content (applications and saved programmes) become "shared". The Data safety form is not submitted until Abeer answers. Apple's label does not change either way, but the policy must say who receives applications. Answered (2026-12-17): Abeer does not forward applications automatically, but when staff contact a university for a student they send the student's details and documents to the universities the student applied to. Play Data safety stays "not shared" under the exemption for a transfer the student initiates, on the condition that Abeer's privacy policy says those universities receive them for that application only (tracked with the policy, A-111); the condition is in Abeer's message. | Abeer | open-blocks | close-out answers, Maro, 2026-12-17 | — |
 | A-160 | 010 T044 (store-answers sections 5 and 11), OR-07 | IARC correspondence email — the Play content rating questionnaire asks for an email; it needs a role mailbox on an Abeer domain (not a person's address). Linked to A-117 (OR-07, OR-08). | Abeer | open-blocks | — | — |
 
 ### Release pipeline and tooling
@@ -356,16 +341,16 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-123 | 010 T036 | First branch dry run — AAB refused for no keystore as designed, unsigned iOS archive, `Gemfile.lock` committed, minutes recorded. Done (T036), with one change from the plan: the AAB is signed with a throwaway key (artifact `android-aab-THROWAWAY-KEY-NOT-UPLOADABLE`) instead of being refused, so the signer, 16 KB and permission checks run before the real keystore exists. | Claude | resolved | release run 49751688826 on `36dc389`, 2026-12-16 (all jobs green; unsigned iOS prod archive, privacy manifest and entitlements checked); `Gemfile.lock` committed in `ffb2b00`; minutes in OR-44 | — |
 | A-124 | 010 T037, FR-045 | `submit-review.yml` and `.github/workflows/README.md` — secrets, rotation, re-runs, adding a language, crash-test build. | Claude | open-blocks | — | — |
 | A-125 | 010 T005, OR-44 | GitHub Actions minutes — Maro chose "skip for now" on the macOS minutes check; the first dry run records the real figure. | Maro | open-blocks | OR-44: dry run 1 used about 12 macOS and 128 Linux minutes (2026-12-16); the minutes left this month are still to fill | — |
-| A-126 | 010 T038, OR-45, OR-46 | Upload keystore and Android secrets — Maro creates the keystore, adds the secrets and variables, and a signed dry run passes. | Maro | open-blocks | — | — |
+| A-126 | 010 T038, OR-45, OR-46 | Upload keystore and Android secrets — Maro creates the keystore, adds the secrets and variables, and a signed dry run passes. Keystore made by Claude on 2026-12-17 (RSA 2048, 10 000 days, PKCS12, alias `upload`) in a mode-700 folder outside the repo; upload certificate SHA-256 `23:86:E5:3B:35:74:4E:4A:88:52:D0:57:C5:73:B3:B5:44:7A:B0:23:00:9A:3B:FD:57:B2:27:43:AA:EB:4C:7F`. Maro backs it up and adds the secrets; then a signed dry run. | Maro | open-blocks | — | — |
 | A-127 | 010 T039, OR-27 | First Play upload by hand from a dry-run AAB to Internal testing. | Maro | open-blocks | — | — |
-| A-128 | 010 T028, T029, OR-25 to OR-29 | Prod Firebase in R25's order — Google enabled and the upload key's SHA, config files, app signing key's SHA after the first upload, Google sign-in checked on a Play build. | Maro | open-blocks | — | — |
-| A-129 | 010 T040, OR-47 | iOS signing secrets — certificate, profile, API key and review demo secrets added; a signed iOS dry run passes. | Maro | open-blocks | — | — |
+| A-128 | 010 T028, T029, OR-25 to OR-29 | Prod Firebase in R25's order — Google enabled and the upload key's SHA, config files, app signing key's SHA after the first upload, Google sign-in checked on a Play build. Maro (2026-12-17): Claude does these steps with the gcloud and Firebase command-line tools on the prod project, only these steps. | Claude | open-blocks | — | — |
+| A-129 | 010 T040, OR-47 | iOS signing secrets — certificate, profile, API key and review demo secrets added; a signed iOS dry run passes. Maro (2026-12-17): Abeer's Apple account admin creates the API key, certificate and profile for CI and gives Maro App Manager access in App Store Connect. | Maro | open-blocks | — | — |
 | A-130 | 010 T035, T038 | 16 KB page alignment — check every `.so` in the AAB, plugins included, and `PAGE_ALIGNMENT_16K`; verify Google's enforcement date on the submission date. Dry runs: the 16 KB check passed on the AAB (throwaway key). | Claude | open-blocks | dry runs 1 and 2, job android (2026-12-16); Google's enforcement date is checked on the submission date | — |
 | A-131 | 010 R8, T036 | Xcode 26.6 on `macos-26` — the release job selects it explicitly; a toolchain bug means asking Maro about Flutter 3.35.7. Done: dry run 1 selected `/Applications/Xcode_26.6.app` and archived the prod iOS app; no toolchain bug. | Claude | resolved | release run 49751688826, job ios, 2026-12-16 | — |
 | A-132 | 010 T041 | Refusal checks — `v0.0.1`, a listing over its limit, a `provisional` value for an upload, and a re-run with a higher build number. Proven on the branch (2026-12-16): a re-run of the Android job alone got build number 22172 after 22171 (QS4.8; `prepare` computes one base per run, each job adds `run_attempt - 1`); dry run 1's `prepare` found the `provisional` marks in the five `ios/Flutter/*.xcconfig` files (prod iOS URL scheme, T028) and the listings failing `--strict`, and warned that an upload would be refused (the refusal path runs only for a tag); over-limit listing fields are refused by the check's tests and by `ci.yml`. Left: QS4.5 (`v0.0.1` refused, tag deleted), a fourth run that waits for Maro's go-ahead. | Claude | open-blocks | release run 49751688826 (dry run 1, warnings) and 49764805707 attempts 1 and 2 (dry run 2, build numbers 22171 and 22172); `test/tool/check_store_metadata_test.dart` | — |
 | A-133 | 010 T042 | First tag `v1.0.0` — TestFlight build and Play draft, minutes and both results recorded. | Maro | open-blocks | — | — |
-| A-134 | 010 T062, R26 | Temporary `push: branches: [010-release-readiness]` trigger removed from `release.yml` before the PR merges. | Claude | open-blocks | — | — |
-| A-135 | 010 OR-51 | Repository setting "require actions pinned to a full-length SHA" turned on, Maro the only writer. | Maro | open-blocks | — | — |
+| A-134 | 010 T062, R26 | Temporary `push: branches: [010-release-readiness]` trigger removed from `release.yml` before the PR merges. Done (T062, 2026-12-17): both branch triggers removed from `release.yml` and `ci.yml`; a branch push is refused by `prepare`; docs updated. | Claude | resolved | T062 commit; actionlint clean | — |
+| A-135 | 010 OR-51 | Repository setting "require actions pinned to a full-length SHA" turned on, Maro the only writer. Not switched on yet (2026-12-17): `subosito/flutter-action` (a composite action) calls `actions/cache@v5` by tag, and GitHub's rule is reported to apply to actions nested in composite actions, so CI and releases would fail. Fix first: replace that action with a pinned Flutter install step, then switch the setting on. | Maro | open-blocks | — | — |
 | A-136 | 010 FR-042 | Free-plan residual risk — repo secrets without environment protection; a workflow on a branch could read them in principle, mitigated by Maro as the only writer, SHA-pinned actions, least-privilege keys, and no secret in `ci.yml`. | Maro | accepted | spec 010 FR-042; research R19; plan Complexity Tracking (P3) | Maro, 2026-12-15 |
 
 ### Known limitations
@@ -407,6 +392,9 @@ written.
 - A-136: The release secrets sit on GitHub's free plan, where a workflow on a branch could in
   principle read them; only Maro can push, and each store key has only the rights it needs and can
   be revoked.
+- A-001: If the server ever answers with an error shape the app has not seen, the student sees a general error message.
+- A-080: Uploaded documents are stored by the server in Google Drive with link sharing, so anyone who obtains a document's storage id could open it; the backend will make these files private after 1.0.
+- A-157: On Android, a student who force-stops the app gets no notifications until they open it again; support can tell them to open the app once.
 - A-137: Applications show no status in 1.0, so students ask their counsellor how an application is
   going.
 - A-138: Students cannot change their name, email or phone in the app in 1.0.

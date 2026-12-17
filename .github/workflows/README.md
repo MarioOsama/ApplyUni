@@ -7,8 +7,8 @@ Spec 010 (`specs/010-release-readiness/`) explains the why; this file is the how
 
 | File | Runs when | What it does |
 |---|---|---|
-| `ci.yml` | every pull request; pushes to `dev` and `main` (and, temporarily, to `010-release-readiness`) | generated-code, format and analyze checks, design-token check, PROVISIONAL and store-metadata checks, tests with coverage, a dev debug Android build, and an iOS simulator build that is launched to check it stays running. Never reads a release secret. |
-| `release.yml` | a tag `vX.Y.Z` or `vX.Y.Z-review`; "Run workflow" (a dry run only); (temporary) a push to branch `010-release-readiness` | builds, signs and checks the app, then uploads it. See below. |
+| `ci.yml` | every pull request; pushes to `dev` and `main` | generated-code, format and analyze checks, design-token check, PROVISIONAL and store-metadata checks, tests with coverage, a dev debug Android build, and an iOS simulator build that is launched to check it stays running. Never reads a release secret. |
+| `release.yml` | a tag `vX.Y.Z` or `vX.Y.Z-review`; "Run workflow" (a dry run only) | builds, signs and checks the app, then uploads it. See below. |
 | `submit-review.yml` | "Run workflow" by hand | sends an already uploaded, already tested build to store review without building again. |
 
 ### release.yml in short
@@ -55,12 +55,9 @@ secrets they still run:
 - Signed files are kept as private artifacts for 30 days; symbols are uploaded to Sentry and kept as
   artifacts too.
 
-**Temporary branch trigger.** GitHub only offers "Run workflow" for a workflow that is on the default
-branch (`dev`). Until spec 010 is merged, a push to `010-release-readiness` therefore runs `release.yml`
-as a forced dry run (no upload step can run), and `ci.yml` also runs on that push so the dry run has a
-green CI run to find. To save macOS minutes (they cost ten times more) the iOS job runs on those pushes
-only when the commit message contains `[release-ios]`. Both branch triggers are removed before the pull
-request merges (task T062); after that, dry runs use "Run workflow".
+**Dry runs.** "Run workflow" (on `dev`, the default branch) is the only way to start a dry run; it
+builds both platforms. While spec 010 was on its branch, a temporary branch push trigger did this job;
+it was removed before the merge (T062).
 
 **How it builds.** Both builds use `--obfuscate --split-debug-info`, and the obfuscation map is written
 with `--extra-gen-snapshot-options=--save-obfuscation-map=...`. Symbols go to Sentry with

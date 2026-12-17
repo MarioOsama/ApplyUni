@@ -10,7 +10,7 @@ its triggers and never references a release secret (FR-042).
 | push tag `vX.Y.Z` | build, sign, upload: iOS → TestFlight + App Store listing (metadata, screenshots); Android → Play `internal` track, `status: draft`, + listing |
 | push tag `vX.Y.Z-review` | same, then submit both for review (App Store `submit_for_review`, `automatic_release: false`; Play `production`, `completed`). A personal Play account before its closed test ends: the Android half targets the closed-test track instead, or refuses with a message |
 | `workflow_dispatch` `dry_run: true` (any branch) | build, sign (if secrets exist), all checks, **no upload**; artifacts kept (the first Play AAB comes from here, R4) |
-| temporary push to branch `010-release-readiness` (until merge, R26) | forced `dry_run`; no upload step can run; removed before the PR merges |
+| ~~temporary push to branch `010-release-readiness`~~ | removed in T062 before the merge; a branch push is refused by `prepare` |
 | `submit-review.yml` `workflow_dispatch` `build_number` | App Store: submit an already uploaded build (`skip_binary_upload`); Play: promote the draft release |
 
 Tag patterns: `v[0-9]+.[0-9]+.[0-9]+` and `v[0-9]+.[0-9]+.[0-9]+-review` (tested with a throwaway tag

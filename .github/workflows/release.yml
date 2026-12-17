@@ -6,7 +6,6 @@ name: Release
 #   tag vX.Y.Z          iOS -> TestFlight + App Store listing; Android -> Play internal draft + listing
 #   tag vX.Y.Z-review   the same, then both are submitted for review
 #   workflow_dispatch   dry run only (works once this file is on `dev`, research R26)
-#   push to the branch  dry run only, TEMPORARY (see below)
 #
 # Release secrets are read only by the steps that need them (their `env:`), never echoed.
 # ci.yml never references one (FR-042).
@@ -16,12 +15,6 @@ on:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
       - 'v[0-9]+.[0-9]+.[0-9]+-review'
-    # TEMPORARY (spec 010 R26): remove before the PR merges, T062.
-    # GitHub fires workflow_dispatch only for a workflow on the default branch, so until
-    # this file reaches `dev` the pipeline is exercised by a push to this branch. That
-    # run is always a dry run: no upload step can run from it.
-    branches:
-      - 010-release-readiness
   workflow_dispatch:
     inputs:
       dry_run:
@@ -85,7 +78,6 @@ jobs:
         env:
           DRY_RUN_INPUT: ${{ inputs.dry_run }}
           CRASH_TEST_INPUT: ${{ inputs.crash_test }}
-          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           set -euo pipefail
           pubspec_version="$(sed -n 's/^version:[[:space:]]*\([0-9][0-9.]*\).*/\1/p' pubspec.yaml | head -n1)"
@@ -112,11 +104,9 @@ jobs:
                   exit 1
                 fi
               else
-                # The temporary branch push (R26): a dry run, with the iOS half only when
-                # the head commit asks for it, because macOS minutes cost ten times more.
-                if ! grep -qF '[release-ios]' <<<"$COMMIT_MESSAGE"; then
-                  build_ios=false
-                fi
+                # Only tags trigger a push run (the temporary branch trigger went in T062).
+                echo "::error::Refused: a branch push does not run a release. Push a tag, or use Run workflow for a dry run."
+                exit 1
               fi
               ;;
             workflow_dispatch)
@@ -1294,7 +1284,7 @@ jobs:
             echo
             echo "### iOS"
             if [ "$BUILD_IOS" != true ]; then
-              echo "- Not requested: a push to the temporary branch builds iOS only when the head commit message contains \`[release-ios]\` (macOS minutes cost ten times as much)."
+              echo "- Not built in this run."
             else
               echo "- Result: $IOS_RESULT"
               echo "- Signing: ${IOS_SIGNING:-n/a}"

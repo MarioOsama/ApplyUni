@@ -229,9 +229,10 @@ status and owner (`tool/check_provisional_audit.dart` passes); zero `open-blocks
   Maro sends it; link it from `outside-requests.md`.
   *Notes* (2026-12-16): `docs/backend-note-2026-12-16.md`, seven items (demo-account flags, what deletion removes, Drive access, merged items 1/2/5/6/11/12, prod `Documents/*`, `createdAt` zone, the Firebase user record); linked from OR-32–OR-41 and new OR-54. Maro sends it.
 
-- [ ] T017 [US1] **Maro**: decide each of his open reviews in `release-audit.md` — 002 T102 gallery,
+- [X] T017 [US1] **Maro**: decide each of his open reviews in `release-audit.md` — 002 T102 gallery,
   003 T077 auth screens/strings, 005 T075 frames/strings/decisions, 004 SC-006 stopwatch, the release
   artwork — either done (date) or accepted as is (date).
+  *Notes* (2026-12-17): Maro approved all of them on 2026-12-17 (gallery, auth screens, discovery frames, SC-006, release artwork; A-044 to A-048 resolved) and accepted the unseen error shapes (A-001).
 - [X] T018 [US1] Fill "Known limitations in 1.0" in `release-audit.md` (FR-007): at least no application
   status, no profile editing, a signed-out phone may still get pushes, uploads stop when the app
   closes, push address refreshes only at sign-in, Apple sign-in on iPhone only, phones only (iPads run
@@ -321,12 +322,13 @@ white launch screen with no flash; no dev route opens.
 - [ ] T029 [US2] R25 step 4 after the first Play upload (T039): Maro adds the **app signing key's**
   SHA-1/SHA-256 to the prod Android app; replace `android/app/src/prod/google-services.json` again with
   the new download; Google sign-in checked on the Play-installed internal build (part of T014).
-- [ ] T030 [US2] Welcome figures (R24): from T013's counts, set rounded figures in `welcomeTitle` /
+- [X] T030 [US2] Welcome figures (R24): from T013's counts, set rounded figures in `welcomeTitle` /
   `welcomeBody` (and `welcomeLocation` if the catalogue isn't Malaysia-only) in `lib/l10n/app_en.arb` and
   `lib/l10n/app_ar.arb` (Western digits, `intl` formatting where the text is built); regenerate l10n;
   update goldens; **Maro approves** the EN/AR copy. Resolve 003's "synced across your devices" item as
   true since 006.
   *Notes* (2026-12-16): **partial** — counts 2,565 / 28 (Malaysia only); EN "2,500+ programmes in Malaysia…", AR "أكثر من 2,500 برنامج…", body and location unchanged; goldens updated. **Maro's approval of the EN/AR copy is deferred to the end.**
+  *Notes* (2026-12-17): Maro approved the EN and AR copy (A-050, A-062 resolved).
 - [ ] T031 [US2] Store ids (R12) in `lib/core/config/app_contacts.dart`: `playPackage =
   'com.abeereducation.applyuni'` now; `appStoreId` = the numeric id once the App Store Connect record
   exists (**waits on:** Abeer/Maro). Extend `test/core/config/app_contacts_test.dart` (or the Settings
@@ -547,8 +549,9 @@ OS, build, server, language, tester and date; every fail is fixed and re-run or 
 
 ## Phase 9: Polish & submission
 
-- [ ] T062 Remove the temporary `push: branches: [010-release-readiness]` trigger from
+- [X] T062 Remove the temporary `push: branches: [010-release-readiness]` trigger from
   `.github/workflows/release.yml` (and the same branch in `ci.yml`'s push branches, added 2026-12-16) before the PR merges (R26); check it's gone in the PR diff.
+  *Notes* (2026-12-17): both branch triggers removed; `prepare` now refuses a branch push; `.github/workflows/README.md` and `contracts/release-workflow.md` updated; actionlint clean (A-134 resolved).
 - [ ] T063 Store-rule re-check on the submission date (FR-029, research R1 incl. every **unverified**
   item) in `release-audit.md` "Store rule re-check", with URLs and results; fix anything changed.
 - [ ] T064 Links check (SC-008): privacy, deletion, support and marketing URLs open and match
