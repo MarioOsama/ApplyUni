@@ -23,17 +23,17 @@ Every file with a PROVISIONAL mark (content or file name, any case) is named in 
 
 | Status | Count |
 |---|---|
-| open-blocks | 94 |
+| open-blocks | 92 |
 | open-no-block | 8 |
 | accepted | 22 |
-| resolved | 39 |
+| resolved | 41 |
 | **total** | **163** |
 
 By area:
 
 | Area | resolved | accepted | open-blocks | open-no-block | total |
 |---|---|---|---|---|---|
-| Provisional server replies | 2 | 5 | 5 | 4 | 16 |
+| Provisional server replies | 4 | 5 | 3 | 4 | 16 |
 | Prod captures | 4 | 0 | 7 | 0 | 11 |
 | iOS lines never run | 0 | 0 | 10 | 0 | 10 |
 | Android lines never run | 0 | 0 | 6 | 1 | 7 |
@@ -45,13 +45,11 @@ By area:
 | Release pipeline and tooling | 6 | 1 | 11 | 0 | 18 |
 | Known limitations | 0 | 13 | 0 | 0 | 13 |
 
-### Items that block submission (`open-blocks`): 94
+### Items that block submission (`open-blocks`): 92
 
 - A-004 (Claude): Documents list of a new account, and prod's documents replies
 - A-006 (backend): Time zone of notification dates
 - A-011 (iOS tester): Everything Apple
-- A-012 (Maro): Google client on Android
-- A-013 (Maro): Prod iOS URL scheme
 - A-020 (backend): Application contract and country list on prod
 - A-021 (Claude): Saved programmes on prod
 - A-022 (backend): Documents endpoints on prod
@@ -163,8 +161,8 @@ By area:
 | A-009 | 009 R1 | "Students only" refusal text — the reply for a staff (non-student) account on login, social login and create was never seen; no mark in the code today (`lib/features/auth/data/repositories/social_auth_repository_impl.dart`). | backend | accepted | spec 010 FR-002a (plan, 2026-12-15); merged backend note item 11 | Maro, 2026-12-15 |
 | A-010 | 009 R2 | Connect with a session — the 200 body and the "already linked to this account" reply of `social-link` with a bearer were never saved (`lib/features/auth/data/repositories/social_auth_repository_impl.dart`, `lib/features/auth/domain/repositories/social_auth_repository.dart`, `test/fixtures/api/social/README.md`); Maro ruled it not a blocker, so the code mapping stays PROVISIONAL (backend note item 16). | backend | open-no-block | CLAUDE.md §15 (009 blockers); 009 plan, PROVISIONAL table | Maro, 2026-12-12 |
 | A-011 | 009 R7, R24 | Everything Apple — Sign in with Apple, hints, Hide My Email, authorization withdrawal on deletion and AD.5b were built against fakes, with no Apple setup or iPhone run (`lib/core/auth/firebase_social_auth_service.dart`, `lib/features/auth/domain/entities/delete_account.dart`), closed by the iOS run A-035 and the Apple setup A-107. | iOS tester | open-blocks | — | — |
-| A-012 | 009 R6 | Google client on Android — no `serverClientId` is passed on purpose and prod's `google-services.json` has no OAuth client yet (`lib/core/auth/firebase_social_auth_service.dart`, `android/app/src/prod/google-services.json`). resolved by Maro's prod console steps and 010 T028 and T029. | Maro | open-blocks | — | — |
-| A-013 | 009 R6 | Prod iOS URL scheme — `GOOGLE_REVERSED_CLIENT_ID` holds the placeholder `provisional-spec009` until the prod Google client exists (`ios/Flutter/Debug-prod.xcconfig`, `ios/Flutter/Profile-prod.xcconfig`, `ios/Flutter/Release-prod.xcconfig`, `ios/Flutter/Debug.xcconfig`, `ios/Flutter/Release.xcconfig`), resolved by 010 T028 with Maro's prod plist. | Maro | open-blocks | — | — |
+| A-012 | 009 R6 | Google client on Android — no `serverClientId` is passed on purpose; the app relies on the `default_web_client_id` that the Google services Gradle plugin generates from the web client (type 3) of the flavor's `google-services.json`, as dev does (`lib/core/auth/firebase_social_auth_service.dart`, `android/app/src/prod/google-services.json`). Prod's file had no OAuth client; it now has the upload key's Android client (type 1) and the web client (type 3). Still to do on a Play-signed build: add the Play app-signing key's SHA after the first Play upload (T029) and check Google sign-in on a device. | Maro | resolved | prod Firebase configs downloaded 2026-12-17 (Google enabled, upload key SHA registered); real REVERSED_CLIENT_ID in the prod xcconfigs | — |
+| A-013 | 009 R6 | Prod iOS URL scheme — `GOOGLE_REVERSED_CLIENT_ID` held the placeholder `provisional-spec009`; it is now the prod plist's `REVERSED_CLIENT_ID` (`ios/Flutter/Debug-prod.xcconfig`, `ios/Flutter/Profile-prod.xcconfig`, `ios/Flutter/Release-prod.xcconfig`, `ios/Flutter/Debug.xcconfig`, `ios/Flutter/Release.xcconfig`). The iPhone check of Google sign-in is the iOS tester's (A-025, A-035). | Maro | resolved | prod Firebase configs downloaded 2026-12-17 (Google enabled, upload key SHA registered); real REVERSED_CLIENT_ID in the prod xcconfigs | — |
 | A-014 | 008 R2; 010 T008 | Stale notification-item marks — the list shape was captured on 2026-12-05 (`list_dev_200.json`), so the two R2 marks were stale and are removed (`lib/features/notifications/domain/entities/app_notification.dart`, `lib/features/notifications/data/repositories/notifications_repository_impl.dart`). | Claude | resolved | 008 plan R2 row (captured 2026-12-05); marks removed in 010 T008 | — |
 | A-015 | 008 R2 | Hand-made edge-case notification list — `list_provisional_200.json` invents five items for parser edge cases (the field names are real) and four dev-only preview files copy it (`test/fixtures/api/notifications/list_provisional_200.json`, `lib/app/dev/notifications_preview_page.dart`, `lib/app/dev/notifications/notifications_preview_fixture.dart`, `lib/app/dev/notifications/notifications_preview_kinds.dart`, `lib/app/dev/notifications/notifications_preview_repository.dart`), so Maro decides whether to keep them as test data or accept them. | Maro | open-no-block | Maro's decision of 2026-12-15 (does not block 1.0) | Maro, 2026-12-15 |
 | A-016 | 010 T006 | Files that only use the word "provisional" — iOS's provisional notification permission (`lib/features/notifications/data/datasources/push_permission_status.dart`, `lib/features/notifications/data/datasources/firebase_push_messaging_data_source.dart`, `lib/features/notifications/data/repositories/push_repository_impl.dart`) and two fixture READMEs saying "None is provisional" (`test/fixtures/api/auth/README.md`, `test/fixtures/api/catalogue/README.md`); no server reading is involved. | Claude | resolved | Read in each file on 2026-12-15: the word names an Apple permission state or says every fixture is a capture | — |

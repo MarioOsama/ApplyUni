@@ -6,7 +6,5 @@ APP_DISPLAY_NAME = ApplyUni
 FLAVOR = prod
 
 // Google sign-in URL scheme (spec 009, research R6): the REVERSED_CLIENT_ID of
-// this flavor's GoogleService-Info.plist. PROVISIONAL (spec 009 R6): the
-// Firebase project has no Google OAuth client yet (research R24); replace with
-// the real value when the new config file is downloaded.
-GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.provisional-spec009
+// this flavor's GoogleService-Info.plist (prod project, downloaded 2026-12-17).
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.1072376812063-qd6h4b4pkrssjhh62jp66jtcjismltfa
