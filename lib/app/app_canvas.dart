@@ -1,7 +1,7 @@
 import 'package:apply_uni_app/core/theme/app_colors.dart';
+import 'package:apply_uni_app/core/theme/app_scale.dart';
 import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Decides how much of the screen the app uses.
 ///
@@ -47,7 +47,7 @@ class AppCanvas extends StatelessWidget {
       viewInsets: _withoutSides(screen.viewInsets),
       systemGestureInsets: _withoutSides(screen.systemGestureInsets),
     );
-    ScreenUtil.configure(data: column);
+    AppScale.measureFrom(column);
 
     return ColoredBox(
       color: AppColors.ghost,
