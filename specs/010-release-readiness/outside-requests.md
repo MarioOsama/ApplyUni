@@ -38,7 +38,7 @@ holds (the bundle id, the package name) are fine.
 | OR-06 | Create two mailboxes on a domain Abeer controls (the applyuni.com domain if Abeer agrees), for the two prod review demo accounts. Maro only needs to be able to read mail sent to them. | The accounts need a real mailbox so password recovery works for the store reviewers (R23, FR-027). | 1 day. | T046 | not asked | | |
 | OR-07 | Give Maro a role-based review contact for the store reviewers: first name "App", last name "Review" (or the team name), Abeer's company phone in international format, and a role mailbox (for example a support or app-review address, not a person's). Role details like these may be committed in `fastlane/metadata/review_information/`. If Abeer can only give a person's details, they go to GitHub secrets instead and the workflow writes those files at run time, as it does for `demo_user` and `demo_password`. | Review information fields for App Store Connect (T045). Not stored in the repo except as the review files T045 describes. | 1 day. | T045 | not asked | | |
 | OR-08 | Re-check the public contact points shown by the stores and the app: legal name, address, support contact, support URL, marketing URL. Confirm they are still right. | The stores show Abeer's legal name and address (spec Assumptions). Spec 009 left a re-check before release. | 1 day. | T049, T056, T064 | not asked | | |
-| OR-09 | EU trader declaration (Digital Services Act). Provide a verified business phone, a verified business email and a business document. The Apple Account Holder enters them in App Store Connect. | Apple shows them on the EU product page; without trader status the app cannot be offered in the EU (R1, P7). | Days (Apple verifies the phone and email with 2FA). | T048, T049, submission | not asked | | |
+| OR-09 | EU trader declaration (Digital Services Act). Provide a verified business phone, a verified business email and a business document. An Admin or the Account Holder enters them in App Store Connect (Business, the company, Complete Compliance Requirements); Maro's Admin role can (checked 2026-12-18). The Free Apps Agreement is active until 2027-12-16. **Done 2026-12-18:** the Account Holder filed it; App Store Connect shows the Digital Services Act status Active for 27 countries or regions (last updated 2026-12-18). | Apple shows them on the EU product page; without trader status the app cannot be offered in the EU (R1, P7). | Days (Apple verifies the phone and email with 2FA). | T048, T049, submission | done | 2026-12-18 | 2026-12-18 |
 
 ## 2. Abeer's Apple Account Holder or Admin
 
@@ -77,7 +77,7 @@ downloads the files. See "Order that matters" below for the sequence.
 | OR-27 | R25 step 3: take the signed AAB from the pipeline's dry run (never a local or debug-signed build) and upload it by hand to Internal testing in Play Console. | The first upload fixes which key is the upload key (R4). It also creates the app signing key whose fingerprint step 4 needs. | 1 day. Needs OR-21 and T038. | T039, OR-28 | not asked | | |
 | OR-28 | R25 step 4: copy the app signing key's SHA-1 and SHA-256 from Play Console (App integrity) into the prod Android app in Firebase. Download `google-services.json` again and hand it to Claude (its `oauth_client` list changes). | Google sign-in on a Play-installed build only works with the app signing key registered (R25, FR-018). | 1 day, after OR-27. | T029, T014 | not asked | | |
 | OR-29 | R25 step 5: with a Play-installed internal build, check Google sign-in on prod (during the prod captures, with Maro's OK before each write). | Proves the prod Google setup end to end (R25 step 5). | 1 day, after OR-28 and the demo accounts. | T014 | not asked | | |
-| OR-30 | Upload the APNs key from OR-17 to both Firebase projects (Project settings, Cloud Messaging, Apple app configuration). **Left (2026-12-17):** the new prod iOS app `com.abeerEducation` is registered in prod Firebase; Maro uploads APNs key CF9NCV2Q82 there (Project settings, Cloud Messaging). Dev Firebase is not done. | iOS push for dev and prod (008 T064, 009 R24). | 1 day, after OR-17. | 008 T064, T060 | in progress | 2026-12-17 | |
+| OR-30 | Upload the APNs key from OR-17 to both Firebase projects (Project settings, Cloud Messaging, Apple app configuration). **Prod done (Maro, 2026-12-18):** APNs key CF9NCV2Q82 is uploaded to the prod Firebase iOS app `com.abeerEducation` as both the development and the production key (checked in the console). Dev Firebase is not done: the dev iOS app `com.abeereducation.applyuni.dev` has no Apple App ID yet. | iOS push for dev and prod (008 T064, 009 R24). | 1 day, after OR-17. | 008 T064, T060 | in progress (prod done 2026-12-18) | 2026-12-17 | |
 | OR-31 | Enable Apple as a sign-in provider (Services ID, Team ID, Key ID and `.p8` from OR-18). Do it on prod; on dev as well if the iOS run uses the dev flavor. Then tell Claude so the Apple entitlement and prod captures can follow. **Prod done (done by Claude with Maro's admin access, 2026-12-17):** Apple provider enabled in prod Firebase Auth (Services ID `com.abeerEducation.signin`, bundle id `com.abeerEducation`, code flow, key 2G9JV8W5JT). Dev is not done; prod captures (T088) can follow. | Apple sign-in must work next to Google on iPhone (FR-021, spec 009 T088, T090). | 1 day, after OR-18. | T028, 009 T090, T060 | in progress | 2026-12-17 | |
 
 ## 5. Backend team
@@ -131,7 +131,7 @@ variables, Actions). Nothing here is written into a file in the repo.
 ## Order that matters
 
 **Start first (longest or least predictable):** OR-10 (Apple access), OR-01 (Play account type),
-OR-32 and OR-35 to OR-37 (backend), OR-02 and OR-03 (Abeer's pages), OR-09 (EU trader).
+OR-32 and OR-35 to OR-37 (backend), OR-02 and OR-03 (Abeer's pages); OR-09 (EU trader) is done (2026-12-18).
 
 **Prod Firebase and the first Play upload (R25).** The Android Google client needs fingerprints, and
 the app signing key's fingerprint exists only after the first manual upload. So:
@@ -157,4 +157,4 @@ the closed test as soon as the first AAB is in (OR-27).
 
 **Other dependencies.** OR-33 (what deletion removes) gates the deletion page (OR-03), the privacy
 policy (OR-02) and the store answers (OR-53). OR-06 and OR-32 gate the demo accounts (OR-49), which
-gate the prod captures and the store screenshots. OR-09 (EU trader) must be done before submission.
+gate the prod captures and the store screenshots. OR-09 (EU trader) is done (2026-12-18).

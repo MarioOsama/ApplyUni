@@ -23,10 +23,10 @@ Every file with a PROVISIONAL mark (content or file name, any case) is named in 
 
 | Status | Count |
 |---|---|
-| open-blocks | 89 |
+| open-blocks | 88 |
 | open-no-block | 8 |
 | accepted | 22 |
-| resolved | 45 |
+| resolved | 46 |
 | **total** | **164** |
 
 By area:
@@ -41,11 +41,11 @@ By area:
 | Hand-offs to release and release work | 14 | 1 | 14 | 0 | 29 |
 | Backend answers | 1 | 1 | 1 | 3 | 6 |
 | Store compliance, listings and store build | 2 | 0 | 18 | 0 | 20 |
-| Abeer | 2 | 0 | 15 | 0 | 17 |
+| Abeer | 3 | 0 | 14 | 0 | 17 |
 | Release pipeline and tooling | 7 | 1 | 11 | 0 | 19 |
 | Known limitations | 0 | 13 | 0 | 0 | 13 |
 
-### Items that block submission (`open-blocks`): 89
+### Items that block submission (`open-blocks`): 88
 
 - A-004 (Claude): Documents list of a new account, and prod's documents replies
 - A-006 (backend): Time zone of notification dates
@@ -123,7 +123,6 @@ By area:
 - A-112 (Abeer): Account-deletion request page in EN and AR, naming what is deleted and kept...
 - A-113 (Abeer): Encryption answer confirmed in writing, and whether a year-end...
 - A-114 (Abeer): Third-party content rights
-- A-115 (Abeer): EU trader declaration
 - A-116 (Abeer): Two mailboxes on an Abeer domain for the demo accounts
 - A-117 (Abeer): Role-based review contact (team name, company phone, role mailbox) for the...
 - A-118 (Abeer): Testers named with dates
@@ -317,7 +316,7 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-112 | 010 OR-03, FR-020 | Account-deletion request page in EN and AR, naming what is deleted and kept (waits for A-079). | Abeer | open-blocks | — | — |
 | A-113 | 010 OR-04, FR-025 | Encryption answer confirmed in writing, and whether a year-end self-classification report applies to Abeer. | Abeer | open-blocks | — | — |
 | A-114 | 010 OR-05 | Third-party content rights — Abeer may show the universities' names, logos and photos in the app and screenshots. | Abeer | open-blocks | — | — |
-| A-115 | 010 OR-09 | EU trader declaration — verified business phone, email and a business document, entered by the Apple Account Holder. | Abeer | open-blocks | — | — |
+| A-115 | 010 OR-09 | EU trader declaration — verified business phone, email and a business document, entered in App Store Connect (an Admin or the Account Holder can). Filed by the Account Holder on 2026-12-18. | Abeer | resolved | OR-09 done: App Store Connect, Business, ABEER AL GHADA SDN. BHD., Compliance: Digital Services Act, 27 countries or regions, Active, last updated 2026-12-18 | — |
 | A-116 | 010 OR-06 | Two mailboxes on an Abeer domain for the demo accounts. | Abeer | open-blocks | — | — |
 | A-117 | 010 OR-07 | Role-based review contact (team name, company phone, role mailbox) for the store reviewers. | Abeer | open-blocks | — | — |
 | A-118 | 010 OR-19, OR-42, OR-43 | Testers named with dates — an iOS tester (Mac and iPhone, added to App Store Connect) and an Android tester (phone, on the Play internal list). | Abeer | open-blocks | — | — |

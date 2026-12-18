@@ -211,9 +211,9 @@ cannot go wrong either way.
 | **Content Rights**: "Does your app contain, show, or access third-party content?" (wording as shown at entry) | **Yes.** University names, logos and photos from Abeer's catalogue. Answer "I have the necessary rights" **only after Abeer confirms them**. | A-114, OR-05, T048. **Pending on Abeer.** |
 | **Advertising Identifier** question (if shown) | **No.** No ad SDK; no `NSUserTrackingUsageDescription`. | PF §2. |
 | **Sign-in required** (App Review Information) | Yes, with the demo account (section 9). Google and Sign in with Apple both exist on iPhone. | FR-021, FR-027, R23. |
-| **EU Digital Services Act: trader status** | **Trader.** Abeer's verified phone, email and business document are entered by the Apple Account Holder. **Not copied here.** | R0 P7; OR-09; **A-115 pending on Abeer**. |
+| **EU Digital Services Act: trader status** | **Trader.** Abeer's verified phone, email and business document were entered by the Apple Account Holder (2026-12-18; Digital Services Act status Active, 27 countries or regions). **Not copied here.** | R0 P7; OR-09; A-115 resolved. |
 | **Price** | Free; no in-app purchases. | FR-028. |
-| **Availability** | All countries and regions (and the EU only once the trader declaration is done). iPhone only. | FR-028. |
+| **Availability** | All countries and regions, including the EU (trader declaration done 2026-12-18). iPhone only. | FR-028. |
 | **Category** | Primary: **Education**. Secondary: none. | FR-028, `primary_category.txt`. |
 | **Copyright** | `2026 Abeer Education` (in `fastlane/metadata/copyright.txt`) | SM contract. |
 | **Privacy policy URL** (App Information) | Abeer's page (per language), **pending**. | A-111, OR-02, T047. |

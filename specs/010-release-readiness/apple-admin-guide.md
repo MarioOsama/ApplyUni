@@ -25,12 +25,12 @@ app**, not as a new app. The live record is "Applyuni", Apple ID **6757854719**,
 | GitHub | `IOS_DIST_CERT_P12`, `IOS_DIST_CERT_PASSWORD`, `IOS_PROFILE`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` and the variable `APPLE_TEAM_ID` are set. |
 | Firebase (prod) | New iOS app `1:1072376812063:ios:12e0ceee0c02c59dd9fb2a` ("ApplyUni iOS (App Store)", bundle id `com.abeerEducation`); its `GoogleService-Info.plist` is in `ios/config/prod/`. The Apple provider is enabled in prod Firebase Auth (Services ID above, code flow, key 2G9JV8W5JT). |
 
+APNs key CF9NCV2Q82 is uploaded to the prod Firebase iOS app `com.abeerEducation` (development and production rows; Maro, 2026-12-18, OR-30).
+
 **Still left:**
 
 | Who | What |
 |---|---|
-| Maro | Upload APNs key CF9NCV2Q82 to the new prod Firebase iOS app: Firebase console, Project settings, Cloud Messaging, the `com.abeerEducation` app (OR-30). The same on dev Firebase if the iOS run uses dev. |
-| Account Holder | EU trader declaration (step 10, OR-09). |
 | Abeer admin, with the backend team | Sign in with Apple private email relay (step 9): register the sending domain or address; it needs the backend's sending domain. |
 | Abeer admin | Add the iPhone tester in App Store Connect (OR-19). |
 | Whoever fixes billing | GitHub Actions billing, so a hosted run can start. |
@@ -44,7 +44,7 @@ Everything below happens in two places:
 - **Apple Developer** website: https://developer.apple.com/account
 - **App Store Connect**: https://appstoreconnect.apple.com
 
-You need the **Account Holder** or **Admin** role. Steps 7 and 10 need the **Account Holder**.
+You need the **Account Holder** or **Admin** role. Step 7 (API access, if not yet on) needs the **Account Holder**; an Admin can do step 10 (checked 2026-12-18).
 Follow the order, because later steps use earlier ones. Apple renames menus now and then; if a
 label differs slightly, pick the closest match.
 
@@ -129,12 +129,15 @@ Apple for Email Communication** → register the domain or the email address tha
 sends from (password-reset and verification-code emails). Without this, students who choose
 "Hide my email" never receive those emails.
 
-## 10. EU trader declaration (Account Holder)
+## 10. EU trader declaration (Admin or Account Holder)
 
-App Store Connect → **Business** → the **Digital Services Act** (trader status) section →
-declare **trader** → enter Abeer Education's business address, phone and email. Apple shows
+App Store Connect → **Business** → **ABEER AL GHADA SDN. BHD.** → the red banner's **Complete
+Compliance Requirements** → **I'm a trader under the DSA** → **Next** → declare **trader** → enter Abeer Education's business address, phone and email. Apple shows
 these on the App Store page in the EU, so use company contacts, not a person's. Without the
 declaration the app cannot be offered in EU countries.
+
+**Done 2026-12-18** by the Account Holder: the company's Compliance section shows the Digital
+Services Act as Active for 27 countries or regions.
 
 ## How to send everything to the release owner
 
@@ -166,7 +169,7 @@ chat:**
 | 7 | API key `.p8` (secure), Key ID and Issuer ID sent | done 2026-12-17 |
 | 8 | APNs key `.p8` (secure) and Key ID sent | done 2026-12-17 |
 | 9 | Services ID, Sign in with Apple key `.p8` (secure) and Key ID sent; email relay registered | Services ID and key done 2026-12-17; email relay open |
-| 10 | EU trader declaration submitted | |
+| 10 | EU trader declaration submitted | done 2026-12-18 (Account Holder; Digital Services Act status Active) |
 
 ## What the release owner does with them (for reference)
 
