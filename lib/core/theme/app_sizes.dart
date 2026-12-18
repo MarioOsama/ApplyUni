@@ -21,6 +21,17 @@ abstract final class AppSizes {
   /// deliberate deviation (R4).
   static const double minTapTarget = 48;
 
+  /// The widest the app's content gets: 600 logical pixels.
+  ///
+  /// On a screen wider than this (an iPad or Android tablet) the whole app
+  /// sits in a centred column of this width, and ScreenUtil scales from the
+  /// column, not the screen, so the phone layout stops growing at about a
+  /// large phone's size instead of stretching edge to edge. A phone is at
+  /// most about 480 wide in portrait, so phones never reach it. Unscaled on
+  /// purpose: it is a bound on the real screen, not a design size. Decided
+  /// by Maro, 2026-12-18; applied by `AppCanvas`.
+  static const double maxContentWidth = 600;
+
   /// Primary button min height: 56 at the design size. T size.button.
   static double get buttonHeight => 56.w;
 
