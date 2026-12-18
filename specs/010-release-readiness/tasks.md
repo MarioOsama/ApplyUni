@@ -517,6 +517,7 @@ and AR (RTL) listings with real screenshots and no personal data.
   iPhone 17 Pro Max → 1320 × 2868 and iPhone 17 → 1206 × 2622, `simctl status_bar` override, prod-flavor
   simulator build, demo account, same shots, EN and AR, file names); the tester delivers them; commit
   into `fastlane/screenshots/{en-GB,ar-SA}/` after the personal-data and limits checks.
+  *Update 2026-12-18 (Maro)*: the iOS screenshots are now taken by the manual GitHub workflow (T072, T073), not by the iOS tester; `screenshot-shot-list.md` is rewritten as the shot list for that workflow (iPhone 6.9-inch and iPad 13-inch, EN and AR; the 6.3-inch size is dropped).
   *Notes* (2026-12-16): **partial** — `screenshot-shot-list.md` written (two simulators, status-bar override, 7 shots × EN/AR, names, checks, hand-over). Capture waits on the iOS tester, the demo account and prod Firebase.
 - [ ] T056 [US5] Upload the approved listings and screenshots (a `v2.0.0` re-run or a metadata-only lane
   run) and check both consoles' previews in EN and AR; record in the audit.
@@ -549,6 +550,7 @@ OS, build, server, language, tester and date; every fail is fixed and re-run or 
   (Play internal track); results in `quality-results.md`.
 - [ ] T060 [US4] **iOS tester** runs `quality-checklist.md` on their iPhone with the TestFlight build;
   results in `quality-results.md`.
+  *Update 2026-12-18 (Maro)*: the iOS tester is an Abeer colleague (OR-19); the first run uses the TestFlight-mode build (T077, T078) and also covers the iPad (T071).
 - [ ] T061 [US4] Every fail → an audit item → fix (with its test) → new candidate → re-run the affected
   lines on both platforms, both runs kept in `quality-results.md`; or Maro accepts it as a known
   limitation (dated).
@@ -576,9 +578,58 @@ OS, build, server, language, tester and date; every fail is fixed and re-run or 
 - [ ] T067 **Maro** signs the audit (FR-009, both platform lines dated) once it shows zero `open-blocks`;
   then submits through `.github/workflows/submit-review.yml` with the tested build number (or a
   `v2.0.0-review` tag).
+  *Update 2026-12-18 (Maro, Apple first)*: the sign-off is per platform; the iOS line is dated when no row with platform `ios` or `both` is open-blocks (T079), the Android line later, at the Android launch.
 - [ ] T068 After Maro's approval: CLAUDE.md §15 row 010 → 🟡 (✅ after both stores approve and the audit is
   signed), and the 001–009 rows' waits-on lines updated as their items closed (status-only edit,
   changelog line); constitution synced.
+
+---
+
+## Phase 10: Apple first (2026-12-18)
+
+Maro's decisions of 2026-12-18 (spec.md "Session 2026-12-18", research R28 and R29): the iPhone app goes out
+before Android, the audit is signed per platform, the app runs on iPad with the phone layout, and
+screenshots come from a workflow. New audit rows: A-165 to A-169.
+
+- [X] T069 [US1] Per-platform audit (FR-009): a `platform` column (`ios`, `android`, `both`) on every
+  audit row, a summary with counts per platform and the open-blocks that block each line ("Blocks iOS",
+  "Android only"), the sign-off text, new rows A-165 to A-169, `data-model.md` and
+  `contracts/release-audit-format.md`. `tool/check_provisional_audit.dart` and its test still pass.
+  *Notes* (2026-12-18): 169 rows; open-blocks 90, of which 74 block iOS and 16 are Android only.
+- [ ] T070 [P] [US6] TestFlight mode (R29, A-169): tag `vX.Y.Z-testflight` in `.github/workflows/release.yml`,
+  `fastlane/Fastfile` (`RELEASE_TESTFLIGHT`) and `tool/check_store_metadata.dart --testflight`, with
+  `test/tool/check_store_metadata_test.dart` and the workflow README; actionlint clean; a dry run.
+  *Notes* (2026-12-18): in progress.
+- [ ] T071 [US2] iPad support (R28, A-165): build for iPhone and iPad (device family 1 and 2), portrait only,
+  phone layout full screen, no tablet layout; no iPad-only screen and no new package. Test: the Info.plist
+  check in the release workflow and a test of the orientation rule. Check on an iPad Pro 13-inch
+  simulator, EN and AR, and on a real iPad if the tester has one; record in `quality-results.md`.
+- [ ] T072 [P] [US5] Screenshot workflow (R29, A-169, A-100): add `integration_test` as a dev dependency
+  (approved by Maro, 2026-12-18; recorded in the plan's Complexity Tracking) and
+  `.github/workflows/store-screenshots.yml` (manual; iPhone 17 Pro Max and iPad Pro 13-inch simulators;
+  EN and AR; dev flavor against the dev server; signs in with the throwaway account
+  "ApplyUni Review" from GitHub secrets; seven shots from `screenshot-shot-list.md`; 9:41 status bar; no
+  alpha). The run's artifact holds the PNGs; nothing is committed or uploaded by the workflow.
+- [ ] T073 [US5] First run of the screenshot workflow, then **Maro** reviews the screenshots (no personal data,
+  right language, exact sizes 1320 x 2868 and 2064 x 2752); Claude commits them into
+  `fastlane/screenshots/{en-GB,ar-SA}/` after `tool/check_store_metadata.dart` passes. **Waits on:** T072.
+- [ ] T074 [US5] After Maro approves the screenshots: delete the dev account "ApplyUni Review" (through the
+  app's account deletion), the GitHub secrets that held its credentials, and the local credential file
+  (shredded). Record the date in A-169. **Waits on:** T073.
+- [ ] T075 [US3] China mainland removed from availability (A-166): in App Store Connect, Pricing and
+  Availability, with Maro's OK at the time; Maro does it. Record it in `store-answers.md` section 12.
+- [ ] T076 [US1] Apple-only messages sent: Maro sends the two messages in `outside-messages.md`
+  ("Apple-first messages (2026-12-18)") to Abeer and to the backend team, and fills "Asked" in
+  `outside-requests.md` for the requests they cover.
+- [ ] T077 [US6] First TestFlight upload: after **Maro's OK** for the `dev` to `main` merge and for the upload,
+  tag `v2.0.0-testflight` on a commit with a green CI run; record the run, the build number and Apple's
+  processing mail in the audit (A-133, A-169, A-090). Never submitted. **Waits on:** T070, T071, T073.
+- [ ] T078 [US4] The Abeer colleague runs the iPhone lines of `quality-checklist.md` on the TestFlight build,
+  in EN and AR, and the iPad lines (simulator at least); results in `quality-results.md`; fails become
+  audit rows (T061). **Waits on:** T077, OR-19.
+- [ ] T079 [US3] When no audit row that blocks iOS is `open-blocks` except A-052: **Maro** dates the iOS line,
+  then submits the iPhone and iPad app through a `v2.0.0-review` tag or `submit-review.yml`, and releases
+  it by hand after Apple's approval. Android-only rows stay open for the Android launch.
 
 ---
 
@@ -601,6 +652,9 @@ OS, build, server, language, tester and date; every fail is fixed and re-run or 
   T056 after T052, T054, T055 and T042.
 - **US4** (Phase 8): after T042 (candidate on both stores' test channels) and the US2 changes; T061 loops.
 - **Phase 9**: T062 before T066; T063/T064 on the submission date; T067 last.
+- **Phase 10** (Apple first): T069 done; T070 and T072 can run in parallel; T071 before T077; T073 after T072,
+  T074 after T073; T077 needs Maro's OK and T070, T071, T073; T078 after T077; T079 is T067's iOS half
+  (T067's Android half waits for the Android launch).
 
 ### Task-level ordering worth knowing
 

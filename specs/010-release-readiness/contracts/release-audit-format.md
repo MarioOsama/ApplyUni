@@ -4,9 +4,12 @@
 
 1. **Header**: version, date, the release candidate (commit, build numbers), sign-off lines (FR-009):
    `iOS: Maro, YYYY-MM-DD` and `Android: Maro, YYYY-MM-DD` (empty until signed).
-2. **Summary**: counts by status; the list of `open-blocks` items (must be empty to submit).
+2. **Summary**: counts by status; counts by platform with the `open-blocks` that block each line; the
+   lists "Blocks iOS" (`ios` + `both`) and "Android only" (`android`); a platform's list must be empty
+   to sign and submit that platform (Maro, 2026-12-18).
 3. **Items**: one table per area, columns as in [data-model.md](../data-model.md#release-audit-item-release-auditmd-one-table-row):
-   `id | source | description | owner | status | evidence | signoff`.
+   `id | source | description | owner | platform | status | evidence | signoff`, with `platform` one of `ios`,
+   `android`, `both`.
 4. **Known limitations in 1.0**: every `accepted` item's one sentence (FR-007).
 5. **Store rule re-check** (FR-029): each rule from research R1, checked on the submission date,
    with the source URL and the result.
@@ -17,8 +20,8 @@
   `lib/`, `ios/`, `android/`, `test/fixtures/` (excluding generated files) and fails unless each file
   is named in an item. Run locally, in `ci.yml` (no secrets) and in the release workflow's `prepare`.
 - A row with `status = accepted` and an empty `signoff` fails the same tool.
-- Submission happens only when the summary shows zero `open-blocks` and both sign-off lines are
-  dated.
+- Submission of a platform happens only when the summary shows zero `open-blocks` for that platform
+  (`ios` + `both`, or `android` + `both`) and its sign-off line is dated.
 
 ## Seed
 

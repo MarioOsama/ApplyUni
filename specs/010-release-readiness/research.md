@@ -355,6 +355,9 @@ applyuni.com; privacy URL: Abeer's app policy page (R15). Copyright "2026 Abeer 
   → 1206 × 2622) with the prod-flavor simulator build, following a written shot list, with
   `simctl status_bar` overrides. A CI simulator job was considered (no Mac needed) but would need
   scripted sign-in and navigation; it is the fallback if the tester can't.
+- **Update 2026-12-18 (Maro)**: the iOS screenshots are taken by a manual GitHub workflow on macOS runners
+  (iPhone 17 Pro Max 1320 x 2868 and iPad Pro 13-inch 2064 x 2752, EN and AR) against the dev server,
+  not by the iOS tester; the 6.3-inch size is no longer needed (R28, R29).
 - Shot list (FR-034): Explore, a programme, the apply flow (selection or review), Saved or Compare,
   My applications, My documents, notifications; 6–8 per language. No captions/frames for 1.0 (plain
   screens), so they match the real app.
@@ -535,3 +538,55 @@ release; write rounded figures ("2,500+ programmes", "28 universities") in EN an
 Maro; "Kuala Lumpur · Malaysia" stays if the catalogue is Malaysia-only. "Synced across your devices"
 is true since 006 (Saved on the account) → resolved, no change. Re-checked each release (release
 checklist line).
+
+---
+
+## R28. iPad: the app runs on iPad with the phone layout (Maro, 2026-12-18)
+
+**Decision**: version 2.0.0 is built for **iPhone and iPad**. The phone layout runs on the iPad, **portrait
+only, full screen**. **No tablet layout** is built (tablet layouts stay out of scope). The App Store
+listing carries iPhone 6.9-inch (1320 x 2868) and iPad 13-inch (2064 x 2752) screenshots, EN and AR; the
+6.1 or 6.3-inch iPhone set is optional because Apple scales the 6.9-inch set down. The iPad is checked on
+a simulator at least, and on a real iPad if the iPhone tester has one (audit A-165).
+
+**Rationale**: the live App Store app 1.0.0 (`com.abeerEducation`) supports iPad (its page has iPad
+13-inch screenshots), and Apple does not let an update support fewer devices than the version it
+replaces (Apple QA1623: https://developer.apple.com/library/archive/qa/qa1623/_index.html). An
+iPhone-only 2.0.0 would be refused at upload or at review, or would cut off the iPad users the app
+already has.
+
+**Alternatives**: iPhone only, as spec 002 decided (refused by the rule above). A real tablet layout
+(more work, and tablet layouts are out of scope).
+
+## R29. TestFlight mode and the screenshot workflow (Maro, 2026-12-18)
+
+**Decision**:
+
+- **TestFlight mode.** A tag `vX.Y.Z-testflight` runs `release.yml` for iOS only: the signed build goes
+  to TestFlight together with the App Store texts (`en-GB`, `ar-SA`) and screenshots. Left out: the
+  privacy policy URL, the App Review information (review contact and demo account), and all of Android
+  and Play. It never submits for review. `tool/check_store_metadata.dart --strict --testflight` checks
+  the rest as strictly as a full release. `vX.Y.Z` and `vX.Y.Z-review` are unchanged and fully strict.
+  Maro is asked before the `dev` to `main` merge and before the first TestFlight upload (audit A-169).
+- **Screenshots by workflow.** A manual workflow `.github/workflows/store-screenshots.yml` runs on GitHub's
+  macOS runners with the iPhone 17 Pro Max and iPad Pro 13-inch simulators, in EN and AR, using Flutter's
+  `integration_test` package (a dev dependency, approved by Maro on 2026-12-18). The app is signed in to
+  the **dev server** with a throwaway dev account "ApplyUni Review", whose credentials live only in
+  GitHub secrets. Dev write budget approved: 1 account, 1 application, 2 specimen uploads and 2 to 3
+  saved programmes (used 2026-12-18: 1 account, 2 uploads, 3 saved, 1 application). Maro reviews the
+  screenshots; the account, its secrets and its local credential file are then deleted. This replaces
+  the iOS tester's Mac and simulators in `screenshot-shot-list.md` (R14's iOS paragraph).
+- The repository was made public on 2026-12-18 (history scanned: no secrets or personal data), so
+  Actions minutes are free (R19's free-plan note).
+
+**Rationale**: Abeer's privacy policy, review contact and demo mailboxes are the longest waits, and the
+iOS build, listing texts and screenshots do not depend on them. TestFlight mode gets a real build to
+the iPhone and iPad testers now, and leaves the strict path untouched for review. The screenshot
+workflow needs no Mac and no tester, and shows the same screens in both languages and both sizes every
+time; R14 had named a CI simulator job as its fallback.
+
+**Alternatives**: wait for every outside item before any upload (idle time for the testers). Make the
+strict tags skip the privacy URL (rejected: it would hide a real blocker). Screenshots by the iOS tester
+on a Mac (R14's first plan; needs a person and a Mac, and the tester is a colleague with an iPhone only).
+Screenshots from prod (writes on prod and personal-data risk; the dev account is throwaway).
+Third-party screenshot services (new tools, not approved).

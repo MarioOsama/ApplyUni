@@ -99,6 +99,53 @@ acceptance criteria and out-of-scope list, captured in the requirements below.)
 - Q: Does "Approve all of them now" close the native-reader check of 005–009's Arabic? → A: **Yes**;
   it doesn't cover 002 T102, 003 T077 or 005 T075 (FR-033).
 
+### Session 2026-12-18 (Maro, Apple first)
+
+- Q: Which store goes first? → A: **Apple first** (Maro, 2026-12-18). The iPhone app is published before
+  Android. The release audit is signed **per platform**: the iOS line is signed when every item that
+  blocks iOS (platform `ios` or `both`) is closed; Android-only items stay open for the Android launch
+  (FR-009).
+- Q: Can an iOS build go to testers before Abeer has delivered the privacy policy URL and the review
+  contact? → A: **Yes, in TestFlight mode.** A tag `vX.Y.Z-testflight` uploads the signed iOS build to
+  TestFlight together with the App Store texts (`en-GB`, `ar-SA`) and screenshots, leaving out only the
+  privacy policy URL and the App Review information (contact and demo account) until Abeer provides
+  them. It never submits for review and is iOS only. `vX.Y.Z` and `vX.Y.Z-review` stay fully strict
+  (FR-037, FR-038). Maro is asked before the `dev` to `main` merge and before the first TestFlight
+  upload.
+- Q: iPhone only, or iPhone and iPad? → A: **iPhone and iPad.** The live App Store app 1.0.0
+  (`com.abeerEducation`) supports iPad (its page has iPad 13-inch screenshots), and Apple refuses an
+  update that supports fewer devices (Apple QA1623, research R28). Version 2.0.0 is built for both: the
+  phone layout runs on the iPad, portrait only, full screen. **No tablet layout** is built (Out of
+  Scope). The iPad is checked on a simulator at least, and on a real iPad if the tester has one.
+  Screenshots: iPhone 6.9-inch (1320 x 2868) and iPad 13-inch (2064 x 2752), EN and AR.
+- Q: Who takes the iOS screenshots? → A: **A manual GitHub workflow**, `store-screenshots.yml`, on GitHub's
+  macOS runners (iPhone 17 Pro Max and iPad Pro 13-inch simulators, EN and AR) with Flutter's
+  `integration_test` package (approved by Maro, 2026-12-18, as a dev dependency), signed in to the dev
+  server with a throwaway dev account "ApplyUni Review" whose credentials live only in GitHub secrets.
+  This replaces the iOS tester's Mac. Dev write budget approved: 1 account, 1 application, 2 specimen
+  uploads and 2 to 3 saved programmes (used 2026-12-18: 1 account, 2 uploads, 3 saved, 1 application).
+  The account, its secrets and its local credential file are deleted after Maro approves the
+  screenshots (R29).
+- Q: Who writes the privacy policy? → A: **Abeer**, from our `privacy-facts.md`. The live 1.0.0 already
+  lists a privacy policy URL, a generic TermsFeed page from 2025-09-03 that does not mention crash
+  reports, Google or Apple sign-in, documents or universities. Abeer's policy must replace it before
+  review (FR-019).
+- Q: Who is the iPhone tester? → A: **An Abeer colleague** (OR-19).
+- Q: How is the release published after Apple approves? → A: **Manually** (Maro releases the approved
+  version himself).
+- Q: Sign in with Apple's private email relay? → A: **After launch.** A known limitation of 2.0.0: students
+  who hide their email may not get the backend's emails until the backend's sending domain is
+  registered with Apple (audit A-168, FR-007).
+- Q: Availability? → A: **All countries and regions except China mainland.** Apple asks apps already
+  live in China mainland for a security assessment and an AI-content declaration by 2027-01-31, so it
+  is removed in App Store Connect (Pricing and Availability) with Maro's OK at the time (FR-028).
+- Found on the live 1.0.0 record: content rights already "Yes"; age rating 4+ (Apple will ask the new
+  Location Sharing and Dating questions); an App Privacy label (Name, Email, Phone, Contacts, Photos or
+  Videos) that must be updated to `store-answers.md`; only English (U.K.) exists, so Arabic (`ar-SA`) is
+  added by 2.0.0.
+- The repository was made **public** on 2026-12-18, so GitHub Actions minutes are free (history scanned:
+  no secrets or personal data).
+
 ### Resolved from the brief, CLAUDE.md and specs 001–009 (2026-12-15)
 
 - In specs 001–003, "spec 011" means today's 010 (the roadmap was renumbered in v1.14 and v1.15).
@@ -111,7 +158,8 @@ acceptance criteria and out-of-scope list, captured in the requirements below.)
   Play icon, a white launch screen with the full-colour logo, and the EN/AR Play feature graphic)
   was made from the brand masters on 2026-12-15 with Maro's choices, and waits for his review
   (Design Sources).
-- Phones only, portrait only, iPhone family only (spec 002). Android 7.0+ and iOS 15+ (spec 001).
+- Phone layout only, portrait only (spec 002); the iPhone family only until 2026-12-18, when the app also
+  runs on iPad with the phone layout (Session 2026-12-18). Android 7.0+ and iOS 15+ (spec 001).
   Two flavors, dev and prod; only prod goes to the stores.
 
 ## Design Sources
@@ -362,7 +410,7 @@ current texts and screenshots, and the matching crash-report symbols arrive.
   plain sentence. At least: no application status, no profile editing, a signed-out phone may
   still be known to the server for pushes, uploads stop when the app is closed, the push address
   refreshes only at the next sign-in, Apple sign-in on iPhone only, phones only (iPads run the
-  iPhone layout).
+  iPhone layout, portrait, full screen), and the Sign in with Apple email relay after launch.
 - **FR-008**: Stale provisional marks (marks on parts whose real reply has since been captured)
   MUST be removed, and doc statements that contradict CLAUDE.md §15 corrected or noted.
 - **FR-008a**: Before Maro decides whether it blocks release, the audit MUST record a check, on the
@@ -371,6 +419,10 @@ current texts and screenshots, and the matching crash-report symbols arrive.
   another student's. The result goes to the backend team, and Maro's decision is recorded.
 - **FR-009**: The audit MUST end with a sign-off line per platform, dated by Maro, before
   submission.
+  Every audit row carries a `platform` (`ios`, `android` or `both`). The iOS line is dated when no
+  row with platform `ios` or `both` is `open-blocks`; the Android line when no row with platform
+  `android` or `both` is. A platform is submitted when its own line is dated, so Android-only rows
+  stay open while the iPhone app is submitted (Maro, 2026-12-18, Apple first; data-model.md).
 
 **Production app identity**
 
@@ -442,8 +494,9 @@ current texts and screenshots, and the matching crash-report symbols arrive.
   a test account, holding specimen documents and one application, with steps to reach each feature
   and to delete an account (using a second disposable demo account). The credentials MUST NOT be in
   the repository.
-- **FR-028**: Availability MUST be worldwide, free, with no in-app purchases, phone only. The
-  category MUST be Education on both stores.
+- **FR-028**: Availability MUST be worldwide, free, with no in-app purchases, phone layout only. The
+  category MUST be Education on both stores. On the App Store the app is available on iPhone and iPad,
+  in all countries and regions except China mainland (Maro, 2026-12-18).
 - **FR-029**: Every compliance item MUST be re-checked against each store's published rules on the
   submission date, with the result recorded.
 
@@ -476,6 +529,9 @@ current texts and screenshots, and the matching crash-report symbols arrive.
   run a second time).
 - **FR-038**: The run MUST upload the iOS build to App Store Connect and the Android build to Google
   Play, with the listing texts and screenshots for both languages.
+  A tag ending in `-testflight` (Maro, 2026-12-18) uploads only the iOS build, with the App Store texts
+  and screenshots but without the privacy policy URL and the App Review information, and never
+  submits it.
 - **FR-039**: The run MUST upload the crash-report symbols for each build, so FR-017 holds.
 - **FR-040**: By default, uploads MUST stay unsubmitted: iOS available to testers in Apple's test
   channel with the listing updated, Android as a draft release. A release marked for review MUST
@@ -662,7 +718,9 @@ reply and the "students only" text on the app's current reading (FR-002a).
 ## Out of Scope
 
 - Force update or a minimum version check, analytics, in-app review prompts.
-- iPad and tablet layouts (phone only; iPads run the iPhone app in compatibility mode).
+- Tablet layouts, iPad included (phone layout only). The app runs on iPad with the phone layout, portrait
+  and full screen, because the live App Store app supports iPad and Apple refuses an update that
+  supports fewer devices (Session 2026-12-18, research R28).
 - Store ads, ASO campaigns, a marketing website.
 - Writing or hosting the privacy policy and deletion pages (Abeer does; this spec supplies the
   facts and checks the links).

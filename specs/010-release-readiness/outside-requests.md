@@ -31,7 +31,7 @@ holds (the bundle id, the package name) are fine.
 | ID | Ask | Why | Lead time | Blocks | Status | Asked | Answered |
 |---|---|---|---|---|---|---|---|
 | OR-01 | Decide the Google Play account type: organization or personal. Reply with the type and who creates it. | A personal account needs a closed test with 12 testers for 14 days before production, then about 7 days of review (R1, FR-044). The Play half of the pipeline stays off until the account exists (FR-043). | Decision: days. Personal adds 14 + 7 days to the critical path. | OR-20 to OR-24, T039, T029 | not asked | | |
-| OR-02 | Publish the privacy policy for the app, in English and Arabic, at a public URL. Cover what the app collects and why, where it is stored, for how long and how to delete it. Maro attaches `privacy-facts.md` (after T009) as the source of facts. | Both listings must link it (FR-019); Apple 5.1.1(i) also wants it in the app (FR-019a). Four documents must agree: policy, deletion page, App Privacy label and Data safety (FR-022). | Depends on Abeer. Needs T009 first. | T047, T048, T049, T064, submission | not asked | | |
+| OR-02 | Publish the privacy policy for the app, in English and Arabic, at a public URL. Cover what the app collects and why, where it is stored, for how long and how to delete it. Maro attaches `privacy-facts.md` (after T009) as the source of facts. **Update 2026-12-18 (Maro):** Abeer writes its own policy from the facts sheet. The live 1.0.0 already lists a generic TermsFeed page (2025-09-03) that does not mention crash reports, Google or Apple sign-in, documents or universities: Abeer's policy must replace that URL in App Store Connect before review (A-167). | Both listings must link it (FR-019); Apple 5.1.1(i) also wants it in the app (FR-019a). Four documents must agree: policy, deletion page, App Privacy label and Data safety (FR-022). | Depends on Abeer. Needs T009 first. | T047, T048, T049, T064, submission | not asked | | |
 | OR-03 | Publish a web page where anyone can ask for their account and data to be deleted without the app. Name what is deleted and what is kept, and for how long. English and Arabic. Name the app or developer as on the Play listing. | Google Play requires a web deletion link besides in-app deletion (R1, FR-020). It cannot be written until the backend answers OR-33. | Depends on Abeer, and on OR-33. | T048, T049, T064, submission | not asked | | |
 | OR-04 | Confirm in writing: the app uses only HTTPS and encryption provided by the operating system, so we set `ITSAppUsesNonExemptEncryption = NO`. Also say whether a year-end self-classification report applies to Abeer. | Export compliance answer (FR-025, P6). The report is Abeer's legal call, not a code item. | Days. | T048, T049 | not asked | | |
 | OR-05 | Confirm Abeer has the rights to show the universities' names, logos and photos in the app and in store screenshots. | Apple asks about third-party content. Seed list "hand-offs to release". | Days. | T048, T049, T054, T055 | not asked | | |
@@ -53,7 +53,7 @@ holds (the bundle id, the package name) are fine.
 | OR-16 | Create an App Store Connect API key with the App Manager role (no higher). Hand Maro the Key ID, the Issuer ID and the `.p8` file through a secure channel. The `.p8` can be downloaded only once. **Done:** key "ApplyUni CI" (App Manager), id UM7RY75V62 (done by Claude with Maro's admin access, 2026-12-17). | Fastlane uploads builds, listings and screenshots with it (R2, R19). Least privilege: a key that cannot create certificates. | 1 day once enrolled. | T040, T042 | done | 2026-12-17 | 2026-12-17 |
 | OR-17 | Create an APNs authentication key (`.p8`) for push notifications. Give Maro the Key ID and the file; the Team ID is OR-11. **Done:** APNs key id CF9NCV2Q82, Sandbox & Production (done by Claude with Maro's admin access, 2026-12-17). The upload to Firebase is OR-30. | Maro uploads it to both Firebase projects (OR-30); iOS push (spec 008 T064) needs it. | 1 day. | 008 T064, T060 | done | 2026-12-17 | 2026-12-17 |
 | OR-18 | For Sign in with Apple in Firebase: create a Services ID and a key with Sign in with Apple enabled. Give Maro the Services ID, Key ID and the `.p8` file. **Done:** Services ID `com.abeerEducation.signin` (domain abeer-applyuni.firebaseapp.com), Sign in with Apple key id 2G9JV8W5JT (done by Claude with Maro's admin access, 2026-12-17). | Firebase's Apple provider needs them; the `.p8` is also needed to withdraw Apple's authorization on account deletion (009 R24, R7, FR-021). | 1 day. | OR-31, T028, 009 T090, T060 | done | 2026-12-17 | 2026-12-17 |
-| OR-19 | Add the iOS tester to App Store Connect (Users and Access) so they can receive the build through TestFlight internal testing. Maro sends the tester's Apple ID privately. | Quality pass on a real iPhone (FR-049). Whether internal testers must be team members is not in our sources: confirm in App Store Connect. | 1 day. | T060 | not asked | | |
+| OR-19 | **The iPhone tester is an Abeer colleague (Maro, 2026-12-18).** Add the iOS tester to App Store Connect (Users and Access) so they can receive the build through TestFlight internal testing. Maro sends the tester's Apple ID privately. | Quality pass on a real iPhone (FR-049). Whether internal testers must be team members is not in our sources: confirm in App Store Connect. The colleague also checks the iPad (simulator at least, a real iPad if they have one). | 1 day. | T060 | not asked | | |
 
 ## 3. Google Play (Abeer decides, Maro or Abeer creates)
 
@@ -105,7 +105,7 @@ on its current reading if late (FR-002a) are marked "pre-accepted". The rest mus
 
 | ID | Ask | Why | Lead time | Blocks | Status | Asked | Answered |
 |---|---|---|---|---|---|---|---|
-| OR-42 | iOS tester: a colleague with a Mac and an iPhone runs `quality-checklist.md` on the TestFlight build, in English and Arabic, from written steps. Agree two dates: one for the first run and one for the re-run after fixes. Dates: to fill. | No spec has run on an iPhone; every iOS line from specs 001 to 009 is open (US4, FR-048, FR-049). | 1 to 2 days per run. Needs OR-10 to OR-19 first. | T060, T061 | not asked | | |
+| OR-42 | iOS tester: an Abeer colleague with an iPhone (a Mac is not needed; Maro, 2026-12-18) runs `quality-checklist.md` on the TestFlight build, in English and Arabic, from written steps. Agree two dates: one for the first run and one for the re-run after fixes. Dates: to fill. | No spec has run on an iPhone; every iOS line from specs 001 to 009 is open (US4, FR-048, FR-049). | 1 to 2 days per run. Needs OR-10 to OR-19 first. | T060, T061 | not asked | | |
 | OR-43 | Android tester: a colleague with an Android phone runs the same checklist on the Play internal build, in English and Arabic. Maro sends their Google account email privately for the Internal testing list. Agree two dates as above. Dates: to fill. | Real-phone and TalkBack lines never run (seed list, FR-049). | 1 to 2 days per run. Needs OR-21 and OR-27. | T059, T061 | not asked | | |
 
 ## 7. Maro (this repo)
@@ -150,6 +150,14 @@ the app signing key's fingerprint exists only after the first manual upload. So:
 profile, API key) unlock the signed iOS dry run (T040) and then TestFlight through the first tag
 (T042). OR-17, OR-18, OR-30 and OR-31 (push key and Apple sign-in in Firebase) unlock iOS push and
 Apple sign-in checks. The iOS tester (OR-42) can start only after TestFlight has a build.
+
+**Apple first (Maro, 2026-12-18).** The iPhone and iPad app is published before Android. Two messages
+cover it: one to Abeer (OR-02 the policy, OR-06, OR-07, OR-19, OR-04, OR-05) and one to the backend team
+(OR-33, OR-35 and the prod checks); see `outside-messages.md`, "Apple-first messages (2026-12-18)". The
+Play items (OR-01, OR-20 to OR-24, OR-27 to OR-29, OR-43) wait for the Android launch; OR-25 and OR-26 (prod
+Firebase with Google sign-in) stay, because the iPhone app uses Google too.
+A `-testflight` tag needs none of OR-02, OR-06, OR-07; Apple's review does. The Sign in with Apple private
+email relay is after launch.
 
 **A personal Play account adds time.** Production access needs a closed test with 12 testers for 14
 days, then about 7 days of review (OR-23). That is about 21 extra days on the critical path. Start
