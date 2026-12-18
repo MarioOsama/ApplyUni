@@ -38,7 +38,7 @@ holds (the bundle id, the package name) are fine.
 | OR-06 | Create two mailboxes on a domain Abeer controls (the applyuni.com domain if Abeer agrees), for the two prod review demo accounts. Maro only needs to be able to read mail sent to them. | The accounts need a real mailbox so password recovery works for the store reviewers (R23, FR-027). | 1 day. | T046 | not asked | | |
 | OR-07 | Give Maro a role-based review contact for the store reviewers: first name "App", last name "Review" (or the team name), Abeer's company phone in international format, and a role mailbox (for example a support or app-review address, not a person's). Role details like these may be committed in `fastlane/metadata/review_information/`. If Abeer can only give a person's details, they go to GitHub secrets instead and the workflow writes those files at run time, as it does for `demo_user` and `demo_password`. | Review information fields for App Store Connect (T045). Not stored in the repo except as the review files T045 describes. | 1 day. | T045 | not asked | | |
 | OR-08 | Re-check the public contact points shown by the stores and the app: legal name, address, support contact, support URL, marketing URL. Confirm they are still right. | The stores show Abeer's legal name and address (spec Assumptions). Spec 009 left a re-check before release. | 1 day. | T049, T056, T064 | not asked | | |
-| OR-09 | EU trader declaration (Digital Services Act). Provide a verified business phone, a verified business email and a business document. An Admin or the Account Holder enters them in App Store Connect (Business, the company, Complete Compliance Requirements); Maro's Admin role can (checked 2026-12-18). The Free Apps Agreement is active until 2027-12-16. | Apple shows them on the EU product page; without trader status the app cannot be offered in the EU (R1, P7). | Days (Apple verifies the phone and email with 2FA). | T048, T049, submission | not asked | | |
+| OR-09 | EU trader declaration (Digital Services Act). Provide a verified business phone, a verified business email and a business document. An Admin or the Account Holder enters them in App Store Connect (Business, the company, Complete Compliance Requirements); Maro's Admin role can (checked 2026-12-18). The Free Apps Agreement is active until 2027-12-16. **Done 2026-12-18:** the Account Holder filed it; App Store Connect shows the Digital Services Act status Active for 27 countries or regions (last updated 2026-12-18). | Apple shows them on the EU product page; without trader status the app cannot be offered in the EU (R1, P7). | Days (Apple verifies the phone and email with 2FA). | T048, T049, submission | done | 2026-12-18 | 2026-12-18 |
 
 ## 2. Abeer's Apple Account Holder or Admin
 
@@ -131,7 +131,7 @@ variables, Actions). Nothing here is written into a file in the repo.
 ## Order that matters
 
 **Start first (longest or least predictable):** OR-10 (Apple access), OR-01 (Play account type),
-OR-32 and OR-35 to OR-37 (backend), OR-02 and OR-03 (Abeer's pages), OR-09 (EU trader).
+OR-32 and OR-35 to OR-37 (backend), OR-02 and OR-03 (Abeer's pages); OR-09 (EU trader) is done (2026-12-18).
 
 **Prod Firebase and the first Play upload (R25).** The Android Google client needs fingerprints, and
 the app signing key's fingerprint exists only after the first manual upload. So:
@@ -157,4 +157,4 @@ the closed test as soon as the first AAB is in (OR-27).
 
 **Other dependencies.** OR-33 (what deletion removes) gates the deletion page (OR-03), the privacy
 policy (OR-02) and the store answers (OR-53). OR-06 and OR-32 gate the demo accounts (OR-49), which
-gate the prod captures and the store screenshots. OR-09 (EU trader) must be done before submission.
+gate the prod captures and the store screenshots. OR-09 (EU trader) is done (2026-12-18).

@@ -25,9 +25,9 @@ Maro's notes before sending:
 > **Status 2026-12-17: items 1 to 9 are done by Claude with Maro's admin access (this message was not
 > sent).** Abeer already has a live App Store app "Applyuni" (Apple ID 6757854719, bundle id
 > `com.abeerEducation`); the new app ships as its version 2.0.0, so items 3 and 4 below were done on that
-> App ID and record. Still open for people: the EU trader declaration (item 11, Account Holder), the iPhone
+> App ID and record. Still open for people (the EU trader declaration, item 11, was filed on 2026-12-18): the iPhone
 > tester (item 10), the Sign in with Apple private email relay registration (item 9, needs the backend's
-> sending domain or address), and OR-30 (Maro uploads the APNs key to the new prod Firebase iOS app).
+> sending domain or address), and OR-30's dev half (the prod APNs upload was done by Maro on 2026-12-18).
 > Details: [apple-admin-guide.md](apple-admin-guide.md), "Status".
 
 **Send to:** `<Abeer Apple Developer account admin>` (the Admin or Account Holder of Abeer Education's
@@ -106,7 +106,7 @@ secret" are fine in email.
     *Why:* an internal TestFlight tester must be a member of the team.
     *Reply:* "added". If the lowest role does not work, tell me which role you used.
 
-11. **EU trader declaration (Account Holder only).** To offer the app in the European Union, Apple
+11. **EU trader declaration. Done 2026-12-18 by the Account Holder (Digital Services Act status Active).** To offer the app in the European Union, Apple
     asks the Account Holder to declare Abeer as a trader in App Store Connect. It needs a verified
     business phone number, a verified business email and a business document. Apple checks the phone
     and email with a code. Please ask your management for these, or forward this item to the Account
@@ -404,7 +404,7 @@ After each reply:
 - [x] OR-17, OR-18 done 2026-12-17; OR-31 (Apple provider) is done on prod only; OR-30 (APNs key in the
   Firebase iOS app) is done on prod (Maro, 2026-12-18); dev is still open.
 - [ ] OR-19: iPhone tester added (role used).
-- [ ] OR-09: EU trader declaration entered, or "not offering in the EU".
+- [x] OR-09: EU trader declaration entered (Account Holder, 2026-12-18; Digital Services Act status Active).
 
 **Message 2 (Abeer management)**
 

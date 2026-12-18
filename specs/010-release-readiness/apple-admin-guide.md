@@ -31,7 +31,6 @@ APNs key CF9NCV2Q82 is uploaded to the prod Firebase iOS app `com.abeerEducation
 
 | Who | What |
 |---|---|
-| Maro (Admin) | EU trader declaration (step 10, OR-09). Checked 2026-12-18: an Admin can open it in App Store Connect, so the Account Holder is not needed. Have the business address, a business phone and email that can receive Apple's codes, and the registration certificate ready. |
 | Abeer admin, with the backend team | Sign in with Apple private email relay (step 9): register the sending domain or address; it needs the backend's sending domain. |
 | Abeer admin | Add the iPhone tester in App Store Connect (OR-19). |
 | Whoever fixes billing | GitHub Actions billing, so a hosted run can start. |
@@ -137,6 +136,9 @@ Compliance Requirements** → **I'm a trader under the DSA** → **Next** → de
 these on the App Store page in the EU, so use company contacts, not a person's. Without the
 declaration the app cannot be offered in EU countries.
 
+**Done 2026-12-18** by the Account Holder: the company's Compliance section shows the Digital
+Services Act as Active for 27 countries or regions.
+
 ## How to send everything to the release owner
 
 **Secrets: only through a password-manager share or an encrypted file, never by plain email or
@@ -167,7 +169,7 @@ chat:**
 | 7 | API key `.p8` (secure), Key ID and Issuer ID sent | done 2026-12-17 |
 | 8 | APNs key `.p8` (secure) and Key ID sent | done 2026-12-17 |
 | 9 | Services ID, Sign in with Apple key `.p8` (secure) and Key ID sent; email relay registered | Services ID and key done 2026-12-17; email relay open |
-| 10 | EU trader declaration submitted | |
+| 10 | EU trader declaration submitted | done 2026-12-18 (Account Holder; Digital Services Act status Active) |
 
 ## What the release owner does with them (for reference)
 
