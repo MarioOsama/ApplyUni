@@ -1,0 +1,286 @@
+name: Store screenshots
+
+# Spec 010: the App Store screenshots, taken by the dev flavor of the app on two iOS
+# simulators of a GitHub Mac (iPhone 17 Pro Max, 6.9-inch; iPad Pro 13-inch), signed in to the
+# dev server as a throwaway student, in English and in Arabic. Run by hand; it never commits,
+# never uploads to Apple and never sends an application. The result is one artifact of PNG
+# files, laid out as fastlane/screenshots/<locale>/<device>_<NN>_<shot>.png (unzip the artifact
+# in the repository root).
+#
+# The repository is public, so this run's log is public: no step prints a secret, the dev
+# server's address or host, or anything the app shows. Do not add `set -x` or a verbose flag.
+#
+# Secrets (Settings > Secrets and variables > Actions):
+#   SHOTS_DEV_API_BASE_URL  the dev server's base URL (plain http)
+#   SHOTS_DEV_USER          the throwaway dev student's email
+#   SHOTS_DEV_PASSWORD      its password
+# The account must already hold what the pictures show: two or more saved programmes, an
+# application, specimen documents and a notification. The run writes nothing to it.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run at a time; a second one waits instead of fighting for the simulators.
+concurrency:
+  group: store-screenshots
+  cancel-in-progress: false
+
+jobs:
+  screenshots:
+    name: screenshots
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read Flutter version from .fvmrc
+        id: fvm
+        uses: kuhnroyal/flutter-fvm-config-action/config@c378498f1d1962d33039c3989411093ef8a17b2c # v3.3
+        with:
+          path: .fvmrc
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ steps.fvm.outputs.FLUTTER_VERSION }}
+          channel: ${{ steps.fvm.outputs.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # The dev flavor, with the dev server and the student from the secrets. The file stays on
+      # the runner (env/*.json is gitignored and never uploaded). Logging is off: the dev
+      # build's request log would put the server's address and replies into this public log.
+      # Sentry is prod only, so its DSN stays empty. The host is masked before anything can
+      # print it.
+      - name: Write the build environment
+        env:
+          SHOTS_DEV_API_BASE_URL: ${{ secrets.SHOTS_DEV_API_BASE_URL }}
+          SHOTS_DEV_USER: ${{ secrets.SHOTS_DEV_USER }}
+          SHOTS_DEV_PASSWORD: ${{ secrets.SHOTS_DEV_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in SHOTS_DEV_API_BASE_URL SHOTS_DEV_USER SHOTS_DEV_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The repository secret $name is not set."
+              exit 1
+            fi
+          done
+          host="$(python3 -c 'import os, urllib.parse; print(urllib.parse.urlparse(os.environ["SHOTS_DEV_API_BASE_URL"]).hostname or "")')"
+          if [ -z "$host" ]; then
+            echo "::error::SHOTS_DEV_API_BASE_URL is not an absolute URL."
+            exit 1
+          fi
+          echo "::add-mask::$host"
+          echo "SHOTS_HOST=$host" >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          import json, os
+          values = json.load(open("env/example.json"))
+          values.update(
+              FLAVOR="dev",
+              API_BASE_URL=os.environ["SHOTS_DEV_API_BASE_URL"],
+              ENABLE_LOGGING=False,
+              SHOTS_USER=os.environ["SHOTS_DEV_USER"],
+              SHOTS_PASSWORD=os.environ["SHOTS_DEV_PASSWORD"],
+          )
+          with open("env/dev.json", "w") as handle:
+              json.dump(values, handle)
+          PY
+          echo "env/dev.json written"
+
+      # iOS blocks plain http (App Transport Security) and the dev server is http only. The
+      # exception is added to the Info.plist of this runner's checkout only, for the dev host,
+      # just before the build: it is never committed and the prod app never gets it. Nothing
+      # here prints the host.
+      - name: Allow plain http to the dev server (this run's build only)
+        run: |
+          set -euo pipefail
+          plist=ios/Runner/Info.plist
+          domain=":NSAppTransportSecurity:NSExceptionDomains:${SHOTS_HOST}"
+          if ! /usr/libexec/PlistBuddy \
+            -c "Add :NSAppTransportSecurity dict" \
+            -c "Add :NSAppTransportSecurity:NSExceptionDomains dict" \
+            -c "Add ${domain} dict" \
+            -c "Add ${domain}:NSExceptionAllowsInsecureHTTPLoads bool true" \
+            -c "Add ${domain}:NSIncludesSubdomains bool false" \
+            "$plist" > /dev/null 2>&1; then
+            echo "::error::Could not add the App Transport Security exception to the Info.plist."
+            exit 1
+          fi
+          /usr/libexec/PlistBuddy -c "Print :NSAppTransportSecurity:NSExceptionDomains" "$plist" \
+            | grep -q NSExceptionAllowsInsecureHTTPLoads
+          echo "App Transport Security exception added for the dev host (not printed)."
+
+      # Picks the two simulators on the runner image, newest iOS runtime first, and creates one
+      # when the image lacks it. Fails with the names that do exist.
+      - name: Choose the simulators
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, subprocess, sys
+
+          def simctl(*args):
+              return subprocess.run(
+                  ["xcrun", "simctl", *args], check=True, capture_output=True, text=True
+              ).stdout
+
+          runtimes = [
+              r
+              for r in json.loads(simctl("list", "runtimes", "-j"))["runtimes"]
+              if r.get("platform") == "iOS" and r.get("isAvailable", True)
+          ]
+          runtimes.sort(key=lambda r: tuple(int(n) for n in re.findall(r"\d+", r["version"])), reverse=True)
+          devices = json.loads(simctl("list", "devices", "available", "-j"))["devices"]
+          types = json.loads(simctl("list", "devicetypes", "-j"))["devicetypes"]
+
+          def choose(label, wanted):
+              for runtime in runtimes:
+                  supported = {d["identifier"] for d in runtime.get("supportedDeviceTypes", [])}
+                  names = sorted(
+                      t["name"] for t in types if t["identifier"] in supported and wanted(t["name"])
+                  )
+                  if not names:
+                      continue
+                  name = names[-1]
+                  for device in devices.get(runtime["identifier"], []):
+                      if device["name"] == name and device.get("isAvailable", True):
+                          print("%s: %s on %s (existing)" % (label, name, runtime["name"]))
+                          return device["udid"]
+                  type_id = next(t["identifier"] for t in types if t["name"] == name)
+                  udid = simctl("create", "Shots " + name, type_id, runtime["identifier"]).strip()
+                  print("%s: %s on %s (created)" % (label, name, runtime["name"]))
+                  return udid
+              known = sorted(t["name"] for t in types if t["name"].startswith(("iPhone", "iPad")))
+              print("::error::No simulator for %s on this runner image. Device types: %s"
+                    % (label, "; ".join(known)))
+              sys.exit(1)
+
+          iphone = choose("iPhone 6.9-inch", lambda n: n == "iPhone 17 Pro Max")
+          ipad = choose("iPad 13-inch", lambda n: n.startswith("iPad Pro 13-inch"))
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              env.write("SIM_IPHONE=%s\nSIM_IPAD=%s\n" % (iphone, ipad))
+          PY
+
+      # `flutter drive` builds the dev flavor with the integration test as its entry point,
+      # installs it and runs the test; test_driver/integration_test.dart on this machine takes
+      # the simulator's own screenshots when the test asks and writes PNGs without alpha.
+      # The status bar override (9:41, full battery) stays until the simulator shuts down.
+      - name: Take the screenshots
+        run: |
+          set -euo pipefail
+          bundle_id="$(sed -n 's/^PRODUCT_BUNDLE_IDENTIFIER *= *//p' ios/Flutter/Debug-dev.xcconfig | tr -d '[:space:]')"
+          if [ -z "$bundle_id" ]; then
+            echo "::error::The dev bundle id was not found in ios/Flutter/Debug-dev.xcconfig."
+            exit 1
+          fi
+          export SHOTS_BUNDLE_ID="$bundle_id"
+          export SHOTS_OUT="$PWD/build/store_screenshots"
+          mkdir -p "$SHOTS_OUT"
+          failed=0
+          for entry in "iPhone69:$SIM_IPHONE" "iPad13:$SIM_IPAD"; do
+            export SHOTS_DEVICE="${entry%%:*}"
+            export SHOTS_UDID="${entry##*:}"
+            echo "== $SHOTS_DEVICE =="
+            # One device failing must not skip the other; the check below reports what is missing.
+            if ! (
+              xcrun simctl bootstatus "$SHOTS_UDID" -b
+              xcrun simctl status_bar "$SHOTS_UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+              flutter drive \
+                --flavor dev \
+                --target integration_test/store_screenshots_test.dart \
+                --driver test_driver/integration_test.dart \
+                --dart-define-from-file=env/dev.json \
+                -d "$SHOTS_UDID" \
+                --no-pub
+            ); then
+              echo "::error::The run on $SHOTS_DEVICE failed."
+              failed=1
+            fi
+            xcrun simctl status_bar "$SHOTS_UDID" clear || true
+            xcrun simctl shutdown "$SHOTS_UDID" || true
+          done
+          exit "$failed"
+
+      # Prefers the simulator's pictures (they have the status bar); falls back to the app
+      # window's pictures with a warning. Names: <device>_<NN>_<shot>.png, both devices in each
+      # locale folder. fastlane deliver tells the display size from the pixels (1320 x 2868 is
+      # iPhone 6.9-inch, 2064 x 2752 is iPad 13-inch), so the prefix is for people. Fails unless
+      # every file has the exact size and no alpha channel.
+      - name: Collect and check the PNG files
+        if: always()
+        run: |
+          set -euo pipefail
+          rm -rf store-screenshots
+          python3 - <<'PY'
+          import os, shutil, struct, sys
+
+          shots = ["01_explore", "02_programme", "03_apply", "04_saved", "05_applications", "06_documents", "07_notifications"]
+          devices = {"iPhone69": (1320, 2868), "iPad13": (2064, 2752)}
+          root = "build/store_screenshots"
+          errors = []
+          for locale in ("en-GB", "ar-SA"):
+              for device, (width, height) in devices.items():
+                  for shot in shots:
+                      name = "%s_%s.png" % (device, shot)
+                      source = None
+                      for kind in ("simulator", "native"):
+                          candidate = os.path.join(root, kind, locale, name)
+                          if os.path.isfile(candidate):
+                              source = candidate
+                              if kind == "native":
+                                  print("::warning::%s/%s: the app window's picture, without the status bar" % (locale, name))
+                              break
+                      if source is None:
+                          errors.append("%s/%s is missing" % (locale, name))
+                          continue
+                      with open(source, "rb") as handle:
+                          head = handle.read(33)
+                      if head[:8] != b"\x89PNG\r\n\x1a\n":
+                          errors.append("%s/%s is not a PNG" % (locale, name))
+                          continue
+                      w, h = struct.unpack(">II", head[16:24])
+                      color_type = head[25]
+                      if (w, h) != (width, height):
+                          errors.append("%s/%s is %dx%d, expected %dx%d" % (locale, name, w, h, width, height))
+                      if color_type in (4, 6):
+                          errors.append("%s/%s still has an alpha channel" % (locale, name))
+                      target = os.path.join("store-screenshots", "fastlane", "screenshots", locale)
+                      os.makedirs(target, exist_ok=True)
+                      shutil.copyfile(source, os.path.join(target, name))
+          if errors:
+              for error in errors:
+                  print("::error::" + error)
+              sys.exit(1)
+          print("28 PNG files, exact sizes, no alpha.")
+          PY
+          for file in store-screenshots/fastlane/screenshots/*/*.png; do
+            sips -g pixelWidth -g pixelHeight -g hasAlpha "$file" | tr '\n' ' '
+            echo
+          done
+
+      # Only the PNG files: no log, env file or build product is in this folder.
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: store-screenshots
+          path: store-screenshots
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Shut the simulators down
+        if: always()
+        run: |
+          for udid in "${SIM_IPHONE:-}" "${SIM_IPAD:-}"; do
+            if [ -n "$udid" ]; then
+              xcrun simctl status_bar "$udid" clear || true
+              xcrun simctl shutdown "$udid" || true
+            fi
+          done
