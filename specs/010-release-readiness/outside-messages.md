@@ -402,7 +402,7 @@ After each reply:
   before the expiry.
 - [x] OR-47: the iOS secrets are in GitHub. Done 2026-12-17.
 - [x] OR-17, OR-18 done 2026-12-17; OR-31 (Apple provider) is done on prod only; OR-30 (APNs key in the
-  Firebase iOS app) is still open for Maro, prod and dev.
+  Firebase iOS app) is done on prod (Maro, 2026-12-18); dev is still open.
 - [ ] OR-19: iPhone tester added (role used).
 - [ ] OR-09: EU trader declaration entered, or "not offering in the EU".
 

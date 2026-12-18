@@ -25,11 +25,12 @@ app**, not as a new app. The live record is "Applyuni", Apple ID **6757854719**,
 | GitHub | `IOS_DIST_CERT_P12`, `IOS_DIST_CERT_PASSWORD`, `IOS_PROFILE`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` and the variable `APPLE_TEAM_ID` are set. |
 | Firebase (prod) | New iOS app `1:1072376812063:ios:12e0ceee0c02c59dd9fb2a` ("ApplyUni iOS (App Store)", bundle id `com.abeerEducation`); its `GoogleService-Info.plist` is in `ios/config/prod/`. The Apple provider is enabled in prod Firebase Auth (Services ID above, code flow, key 2G9JV8W5JT). |
 
+APNs key CF9NCV2Q82 is uploaded to the prod Firebase iOS app `com.abeerEducation` (development and production rows; Maro, 2026-12-18, OR-30).
+
 **Still left:**
 
 | Who | What |
 |---|---|
-| Maro | Upload APNs key CF9NCV2Q82 to the new prod Firebase iOS app: Firebase console, Project settings, Cloud Messaging, the `com.abeerEducation` app (OR-30). The same on dev Firebase if the iOS run uses dev. |
 | Account Holder | EU trader declaration (step 10, OR-09). |
 | Abeer admin, with the backend team | Sign in with Apple private email relay (step 9): register the sending domain or address; it needs the backend's sending domain. |
 | Abeer admin | Add the iPhone tester in App Store Connect (OR-19). |
