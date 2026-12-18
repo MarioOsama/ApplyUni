@@ -92,7 +92,7 @@ If a spec seems to need any endpoint above, stop and ask.
 | Push / notifications | `firebase_core`, `firebase_messaging`, `flutter_local_notifications`                      |
 | Monitoring           | `sentry_flutter`, `logger`                                                                |
 | Connectivity         | `connectivity_plus`                                                                       |
-| Dev / test           | `bloc_test`, `mocktail`, `very_good_analysis`                                             |
+| Dev / test           | `bloc_test`, `mocktail`, `very_good_analysis`, `integration_test` (SDK; store screenshots) |
 | UI/UX source         | Claude Design, frames at **402 × 874 pt** (exports in `docs/design/`)                     |
 
 `firebase_auth` and `google_sign_in` come with spec 009 (pre-approved by Maro, 2026-12-07; Apple
@@ -285,6 +285,10 @@ test/                               # mirrors lib/
   inside `core/theme/` tokens; widgets never call `.w/.h/.r/.sp`. Text uses `.sp` floored at the
   design size, dimensions `.w`, radii `.r`; `.h` is not used. The 48 × 48 minimum tap target is
   unscaled.
+- iPad: the iOS app also runs on iPad, because the live App Store app supports it. It uses the phone
+  layout, portrait only and full screen; there are no tablet layouts in V1. On screens wider than a
+  phone, the app shell lays the content out in a centred column about 600 pt wide (a `core/theme/`
+  token), and scaling is measured from that column, so iPhones are unchanged.
 - Reuse `core/widgets/` components (`widgets.dart`): buttons and icon buttons, chips and status
   chips, text and phone fields, banners, list rows and list cards, cards and university cards,
   field, stat and progress tiles, the tracker timeline, notification rows, empty/error/offline
@@ -368,7 +372,9 @@ fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-fr
 ```
 
 Releases: push a `vX.Y.Z` tag on a commit with a green CI run → signed builds to TestFlight and a
-Play draft; `vX.Y.Z-review` also submits both for review.
+Play draft; `vX.Y.Z-review` also submits both for review. `vX.Y.Z-testflight` uploads only the iOS
+build, with the App Store texts and screenshots, to TestFlight: no review information, never
+submitted.
 
 ---
 
@@ -470,6 +476,11 @@ blockers (Maro, 2026-12-12).
 
 ## Changelog
 
+- 2026-12-18 — v1.20: §3 `integration_test` (Flutter SDK, dev only) for the App Store screenshots
+  taken on GitHub's macOS simulators; §8 the iOS app runs on iPad with the phone layout (portrait,
+  full screen, no tablet layouts) and wide screens get a centred column about 600 pt wide; §13 the
+  `vX.Y.Z-testflight` tag (iOS only, TestFlight with texts and screenshots, never submitted).
+  Approved by Maro during spec 010 (Apple first), after finding that the live 1.0.0 supports iPad.
 - 2026-12-15 — v1.19: §3 release tooling (fastlane, `sentry_dart_plugin`; not app packages); §6
   crash reports carry no install id or location and automatic session tracking is off; §13 the
   release command (`vX.Y.Z` tag → TestFlight + Play draft; `-review` submits) and the note that

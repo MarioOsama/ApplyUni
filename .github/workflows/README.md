@@ -8,7 +8,7 @@ Spec 010 (`specs/010-release-readiness/`) explains the why; this file is the how
 | File | Runs when | What it does |
 |---|---|---|
 | `ci.yml` | every pull request; pushes to `dev` and `main` | generated-code, format and analyze checks, design-token check, PROVISIONAL and store-metadata checks, tests with coverage, a dev debug Android build, and an iOS simulator build that is launched to check it stays running. Never reads a release secret. |
-| `release.yml` | a tag `vX.Y.Z` or `vX.Y.Z-review`; "Run workflow" (a dry run only) | builds, signs and checks the app, then uploads it. See below. |
+| `release.yml` | a tag `vX.Y.Z`, `vX.Y.Z-review` or `vX.Y.Z-testflight`; "Run workflow" (a dry run only) | builds, signs and checks the app, then uploads it. See below. |
 | `submit-review.yml` | "Run workflow" by hand | sends an already uploaded, already tested build to store review without building again. |
 
 ### release.yml in short
@@ -33,7 +33,13 @@ Android and iOS are independent: one failing does not stop the other.
 **The CI gate.** The commit must have a successful `CI` run. If CI is still running, `prepare` waits up
 to 90 minutes for it (and a few minutes for a run that has not been queued yet).
 
-**Tag meaning**
+**Tag meaning** (three modes)
+
+| Tag | Platforms | Goes to | Needs | Left out |
+|---|---|---|---|---|
+| `vX.Y.Z` | iOS + Android | TestFlight + App Store listing; Play internal draft + listing | everything below | nothing is submitted |
+| `vX.Y.Z-review` | iOS + Android | the same, then both submitted for review | everything | nothing |
+| `vX.Y.Z-testflight` | **iOS only** | TestFlight + App Store texts (EN `en-GB`, AR `ar-SA`) + App Store screenshots | the iOS secrets, the App Store texts and screenshots | the privacy policy URL, the App Review information (review contact and demo account), all of Android and Play |
 
 - `vX.Y.Z`: iOS goes to TestFlight and the App Store listing (texts, screenshots) is updated; Android
   goes to the Play internal track as a **draft** release, with the listing.
@@ -42,7 +48,25 @@ to 90 minutes for it (and a few minutes for a run that has not been queued yet).
   `fastlane android release` refuses (before uploading anything) while the repo variable
   `PLAY_PRODUCTION_ALLOWED` is not `true`. It defaults to false: a personal Play account must finish its
   closed test first.
+- `vX.Y.Z-testflight` (decided 2026-12-18) gets a signed build to testers early, with the listing texts
+  and screenshots, while the outside people's items (the privacy policy URL, the review contact and the
+  demo account) are still open. The `android` job is skipped (no Android build, no Sentry Android release)
+  and the report says "TestFlight mode (iOS only)". Exactly four checks are relaxed:
+  `privacy_url.txt` may be missing; no App Review information is uploaded (the lane reads a copy of
+  `fastlane/metadata` without `review_information/` and the workflow writes no demo account);
+  the Play listing and images are not required (`tool/check_store_metadata.dart --strict --testflight`),
+  and the iOS secrets check does not need `REVIEW_DEMO_USER` / `REVIEW_DEMO_PASSWORD` (nor any Android
+  secret). Everything else stays as strict: the provisional-config refusal, the PROVISIONAL audit, the green
+  CI gate, the iOS signing, profile, entitlement and privacy-manifest checks, the App Store text limits and
+  the App Store screenshots (at least one iPhone 6.9-inch and one iPad 13-inch for both languages; 6.3-inch is optional). The
+  tag's version must still equal `pubspec.yaml`'s, and a re-run still gets a higher build number.
+  Nothing is submitted in this mode (`submit_for_review` is false), and the lane refuses if
+  `RELEASE_REVIEW` and `RELEASE_TESTFLIGHT` are both true. Without a `privacy_url.txt`, deliver leaves
+  the privacy URL that App Store Connect already has.
 - Uploads come **only from tags**. "Run workflow" always means a dry run; with `dry_run` off it is refused.
+- Every upload mode also refuses a prod build whose `Info.plist` has an App Transport Security exception
+  (`NSAllowsArbitraryLoads` or `NSExceptionDomains`); only the dev flavor may have one, for the dev
+  server. A dry run only warns.
 
 **Dry runs** build, sign (when the secrets exist) and check everything, and upload nothing. Without the
 secrets they still run:
@@ -81,7 +105,9 @@ message).
 
 1. Merge the release changes into `main` (through `dev`) and wait for a green `CI` run on `main`.
    Make sure `pubspec.yaml`'s version name is the version you want (for example `2.0.0`).
-2. Tag the commit and push the tag: `git tag v2.0.0` then `git push origin v2.0.0`.
+2. Tag the commit and push the tag: `git tag v2.0.0` then `git push origin v2.0.0`. For an early
+   iOS-only build to TestFlight with the texts and screenshots (before the privacy URL and the review
+   contact exist), use `git tag v2.0.0-testflight` instead.
 3. Watch the run. When it is green, the build is in TestFlight and in Play's internal testing (draft).
    The report names the build number: write it down.
 4. For the first release of a version, open App Store Connect and attach that build to the version
@@ -142,7 +168,7 @@ Developer account and Owner or Admin rights in Abeer's Google Play Console.
 | `ASC_ISSUER_ID` | the issuer id shown on the same page | Abeer admin | none | changes only if the team changes |
 | `ASC_KEY_P8` | the API key file (`AuthKey_<id>.p8`), base64 (`base64 -w0`) | Abeer admin (downloadable only once) | as the key | see below |
 | `SENTRY_AUTH_TOKEN` | Sentry token for symbol upload, limited to release and project write | Maro | per Sentry's policy; renew when it lapses or when someone who knew it leaves | create a new token, replace the secret, revoke the old one |
-| `REVIEW_DEMO_USER` | email of the prod demo student account Apple's reviewers sign in with | Maro, with the backend team | none | change with the account |
+| `REVIEW_DEMO_USER` | email of the prod demo student account Apple's reviewers sign in with (not needed for a `-testflight` tag) | Maro, with the backend team | none | change with the account |
 | `REVIEW_DEMO_PASSWORD` | that account's password | Maro | change if it leaks or the account is recreated | change the account's password, then the secret, then the review notes |
 
 ### Variables (not secret)
@@ -220,7 +246,8 @@ A new listing language is separate from a new app language (the app's own langua
 
 1. App Store: copy `fastlane/metadata/en-GB/` to `fastlane/metadata/<Apple code>/` (for example `fr-FR`)
    and translate every file. Put its screenshots in `fastlane/screenshots/<Apple code>/`
-   (1320 x 2868 and 1206 x 2622, PNG, no alpha).
+   (PNG, no alpha: 1320 x 2868 for iPhone 6.9-inch and 2064 x 2752 for iPad 13-inch, at least one of each
+   required; 1206 x 2622 for iPhone 6.3-inch is allowed but optional).
 2. Google Play: copy `fastlane/metadata/android/en-US/` to `fastlane/metadata/android/<Play code>/`,
    translate the text files, and add that language's `images/` (feature graphic and phone screenshots).
 3. Add the codes to `appStoreLocales` and `playLocales` in `tool/check_store_metadata.dart` and to its

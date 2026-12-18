@@ -22,6 +22,19 @@ source page showed them, and are marked "as shown at entry" where only the topic
 requires a re-check against both stores' published rules on the submission date; record that check
 in section 12.
 
+**Update 2026-12-18 (Maro, Apple first): the Apple answers are entered on the existing 1.0.0 record,
+not on a new one.** What is already there, and what changes:
+
+- **App Privacy label:** the live label lists Name, Email, Phone, Contacts, Photos or Videos. It must be
+  **updated** to section 1 below (A-094), not left as it is.
+- **Age rating:** the live rating is 4+. Apple will ask the new Location Sharing and Dating questions;
+  answer them as in section 3 (16+ override, A-159).
+- **Content rights:** already "Yes"; Abeer still confirms the rights in writing (A-114).
+- **Languages:** only English (U.K.) exists; Arabic (`ar-SA`) is added by 2.0.0.
+- **Privacy policy URL:** the live record links a generic TermsFeed page (2025-09-03) that does not
+  describe this app; Abeer's own policy replaces it before review (A-111, A-167).
+- **Availability:** all countries and regions except China mainland, on iPhone and iPad (section 4).
+
 ---
 
 ## 1. Apple: App Privacy ("App Privacy" in App Store Connect)
@@ -213,7 +226,7 @@ cannot go wrong either way.
 | **Sign-in required** (App Review Information) | Yes, with the demo account (section 9). Google and Sign in with Apple both exist on iPhone. | FR-021, FR-027, R23. |
 | **EU Digital Services Act: trader status** | **Trader.** Abeer's verified phone, email and business document were entered by the Apple Account Holder (2026-12-18; Digital Services Act status Active, 27 countries or regions). **Not copied here.** | R0 P7; OR-09; A-115 resolved. |
 | **Price** | Free; no in-app purchases. | FR-028. |
-| **Availability** | All countries and regions, including the EU (trader declaration done 2026-12-18). iPhone only. | FR-028. |
+| **Availability** | **All countries and regions except China mainland**, including the EU (trader declaration done 2026-12-18). **iPhone and iPad** (the live 1.0.0 supports iPad and Apple refuses an update that drops a device; phone layout on iPad, portrait). Done in App Store Connect, Pricing and Availability, with Maro's OK at the time. Apple asks apps already live in China mainland for a security assessment and an AI-content declaration by 2027-01-31. | FR-028; Maro, 2026-12-18; A-165, A-166; R28. |
 | **Category** | Primary: **Education**. Secondary: none. | FR-028, `primary_category.txt`. |
 | **Copyright** | `2026 Abeer Education` (in `fastlane/metadata/copyright.txt`) | SM contract. |
 | **Privacy policy URL** (App Information) | Abeer's page (per language), **pending**. | A-111, OR-02, T047. |

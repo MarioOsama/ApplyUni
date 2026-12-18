@@ -18,6 +18,139 @@ Maro's notes before sending:
   5 says. **Those notes are partly stale** (see the end of this file): tell the backend that this
   message wins where they differ.
 
+
+---
+
+## Apple-first messages (2026-12-18)
+
+Maro decided on 2026-12-18 that the iPhone app is published before Android. The two messages below
+are the ones that matter for that: they ask only for what the iPhone and iPad app needs. Maro sends
+them himself. They replace nothing in sections 1 to 3 (the Play items wait for the Android launch).
+Fill the `<...>` blanks before sending. The "Tracks" line under each is for Maro only: do not paste it.
+
+Two facts for the sender:
+
+- The first TestFlight build (a `-testflight` tag) does not need the privacy policy or the review
+  contact. They are needed before the app is sent to Apple's review.
+- The Sign in with Apple private email relay is **after launch**. Message B mentions it only so the
+  backend team is not surprised later.
+
+### A. To Abeer (management and the store contact)
+
+**Send to:** `<Abeer contact for the app>`.
+
+**Subject:** Apply Uni on the App Store: five things we need from Abeer before review
+
+Hello `<name>`,
+
+The new Apply Uni app will be published on the App Store first, as the next version (2.0.0) of
+Abeer's existing app, for iPhone and iPad. Android follows later. Five things need Abeer, and they
+are the slowest ones, so please start them now. Our test builds do not wait for them, but Apple's
+review does.
+
+1. **A privacy policy for the app, in English and Arabic.**
+   *What:* Abeer writes its own policy and publishes it on a public page on applyuni.com, one page
+   per language. We attach a sheet (`privacy-facts.md`) that lists what the app collects, why, where
+   it goes and how long it is kept. Please use it as the source, so the policy matches what the app
+   really does.
+   *Why:* Apple requires a privacy policy link. The App Store page today links to a general-purpose
+   privacy page that does not say anything about this app (for example crash reports, Google and
+   Apple sign-in, documents or universities). It must be replaced before the new version is reviewed.
+   *Reply:* the two web addresses (English, Arabic).
+
+2. **Two mailboxes for the review demo accounts.**
+   *What:* two new mailboxes on an Abeer domain (for example `<demo-1>` and `<demo-2>` at Abeer's own
+   domain), and let me read the mail sent to them.
+   *Why:* Apple's reviewers sign in with a demo account, and password recovery needs a real mailbox.
+   *Reply:* "created", and how I read them.
+
+3. **A review contact that is a team, not a person.**
+   *What:* a team name (for example "App Review"), Abeer's company phone number in international
+   format, and a shared mailbox such as a support address.
+   *Why:* Apple shows it to the reviewer, who may call or write during review. A shared contact
+   keeps working when people change jobs.
+   *Reply:* team name, phone number and mailbox.
+
+4. **The colleague who tests on an iPhone (and an iPad, if there is one).**
+   *What:* the name of one Abeer colleague with an iPhone, and an iPad if possible, and the email of
+   the Apple Account they use on that phone. Please send the email to me privately, not in a group chat.
+   *Why:* they install the test build through TestFlight and run the checks in English and Arabic.
+   We need to add them in App Store Connect first.
+   *Reply:* the name, and the Apple Account email privately. Say if there is no iPad.
+
+5. **Two written confirmations.**
+   *What:* (a) the app uses only secure connections (HTTPS) and the encryption that comes with the
+   phone, and nothing else; please confirm in writing, and tell us whether Abeer must file a yearly
+   encryption report (that is Abeer's own legal call); (b) Abeer has the right to show the
+   universities' names, logos and photos in the app and in the store screenshots. The App Store
+   record already says "Yes" to this, so we only need it confirmed.
+   *Why:* Apple asks both questions, and the answers must be true for Abeer.
+   *Reply:* a short written "confirmed" for each, or what is different.
+
+Could you tell me by `<date>` when I can expect them? The policy is the longest one.
+
+Thank you,
+`<sender>`, Apply Uni app team
+
+**Tracks (Maro only):** OR-02 (A-111, A-167: Abeer writes the policy, replaces the live 1.0.0's
+TermsFeed URL), OR-06 (A-116), OR-07 (A-117), OR-19 and OR-42 (A-118, the iPhone tester is an Abeer
+colleague), OR-04 (A-113), OR-05 (A-114). Attach `privacy-facts.md`. Never send the tester's Apple
+Account email in a shared channel. Item 4 and 3 feed the Apple admin message (section 1, item 10).
+
+### B. To the backend team
+
+**Send to:** `<backend contact>`.
+
+**Subject:** Apply Uni app: three confirmations we need from the production server
+
+Hello `<name>`,
+
+The Apply Uni app is going to the App Store first. We tested everything on the development server.
+Before review we need to know that the production server behaves the same way. Three questions, and
+one heads-up.
+
+1. **Is production the same as development for these parts?**
+   *What:* please confirm, for the production server, that these work the same as on development:
+   (a) a student's documents: upload, list, open and delete, and that one student cannot open or
+   delete another student's file; (b) sending an application and listing a student's applications,
+   including the list of countries; (c) the notification list and marking a notification as read;
+   (d) signing in with email and password, with Google and with Apple, linking a Google or Apple
+   sign-in to a password account, and creating an account.
+   *Why:* we will test these once on production with a test account, and any difference would show
+   up as a failure in review.
+   *Reply:* "same", or a list of what differs or is missing on production, and when it will be fixed.
+
+2. **What does deleting an account remove, and what does it keep?**
+   *What:* when a student deletes their account in the app, what happens to their applications,
+   documents, saved programmes, notifications and push addresses: removed at once, removed later (when),
+   or kept (for how long and why)?
+   *Why:* Apple requires account deletion, and Abeer's privacy policy and deletion page must say
+   exactly this.
+   *Reply:* one line per item: removed / kept, and for how long.
+
+3. **Which time zone do notification dates use?**
+   *What:* the date and time of a notification arrives with no time zone. Is it UTC, the server's
+   local time, or something else?
+   *Why:* the app shows the time as it receives it, so a wrong guess shows students a time that is
+   hours off.
+   *Reply:* the time zone.
+
+Heads-up, nothing to do now: after launch we will write to you about students who sign in with Apple
+and choose to hide their email. Apple gives the app a private relay address, and Apple delivers the
+server's emails to it only if the server's sending domain is registered with Apple. We will send the
+details after launch.
+
+Could you tell me by `<date>` when I can expect the answers?
+
+Thank you,
+`<sender>`, Apply Uni app team
+
+**Tracks (Maro only):** A-020 to A-026 and A-004 (the prod checks; the prod writing budget is approved
+separately), A-022 (documents; OR-34 for the access check, accepted), A-079 (account deletion; OR-33),
+A-006 (time zone; OR-35). The email relay is A-168, accepted, after launch. Attach
+`docs/backend-note-2026-12-14.md` only if the backend asks for details; the notes are partly stale,
+see the end of this file.
+
 ---
 
 ## 1. Abeer's Apple account admin

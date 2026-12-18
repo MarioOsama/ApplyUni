@@ -147,7 +147,7 @@ void main() {
 
   void writeAppStoreShots(String locale) {
     writeBytes('$shots/$locale/01_a.png', png(1320, 2868));
-    writeBytes('$shots/$locale/02_b.png', png(1206, 2622));
+    writeBytes('$shots/$locale/03_ipad.png', png(2064, 2752));
   }
 
   void writeEverything() {
@@ -161,11 +161,11 @@ void main() {
     writeTopLevel();
   }
 
-  StoreMetadataResult check({bool strict = false}) =>
-      checkStoreMetadata(root: root, strict: strict);
+  StoreMetadataResult check({bool strict = false, bool testflight = false}) =>
+      checkStoreMetadata(root: root, strict: strict, testflight: testflight);
 
-  List<String> problems({bool strict = false}) =>
-      check(strict: strict).problems;
+  List<String> problems({bool strict = false, bool testflight = false}) =>
+      check(strict: strict, testflight: testflight).problems;
 
   group('no metadata, arguments and exit codes', () {
     test('a missing tree passes with a message', () {
@@ -600,19 +600,181 @@ void main() {
       expect(problems().single, contains('not a complete PNG'));
     });
 
-    test('strict needs each size in each locale', () {
+    test('strict needs each required size in each locale', () {
       writeEverything();
-      File('${root.path}/$shots/ar-SA/02_b.png').deleteSync();
+      File('${root.path}/$shots/ar-SA/03_ipad.png').deleteSync();
       expect(problems(), isEmpty);
       expect(
         problems(strict: true),
-        ['App Store ar-SA screenshots 1206x2622: 0 screenshots, limit 1 to 10'],
+        ['App Store ar-SA screenshots 2064x2752: 0 screenshots, limit 1 to 10'],
       );
       Directory('${root.path}/$shots/en-GB').deleteSync(recursive: true);
       expect(
         problems(strict: true).join('\n'),
         contains('App Store en-GB screenshots: folder missing'),
       );
+    });
+  });
+
+  group('iPhone 6.9 and iPad 13 screenshots', () {
+    const zeroOfTen = '0 screenshots, limit 1 to 10';
+
+    // Strict and TestFlight both need at least one of each in each locale.
+    for (final testflight in [false, true]) {
+      final mode = testflight ? 'testflight' : 'strict';
+
+      test('$mode: a missing iPhone 6.9 shot is named', () {
+        writeEverything();
+        File('${root.path}/$shots/en-GB/01_a.png').deleteSync();
+        expect(
+          problems(strict: true, testflight: testflight),
+          [
+            'App Store en-GB screenshots 1320x2868: $zeroOfTen',
+          ],
+        );
+      });
+
+      test('$mode: a missing iPad 13 shot is named', () {
+        writeEverything();
+        File('${root.path}/$shots/ar-SA/03_ipad.png').deleteSync();
+        expect(
+          problems(strict: true, testflight: testflight),
+          [
+            'App Store ar-SA screenshots 2064x2752: $zeroOfTen',
+          ],
+        );
+      });
+
+      test('$mode: an iPad shot of another size is refused', () {
+        writeEverything();
+        writeBytes('$shots/en-GB/04.png', png(2048, 2732));
+        expect(
+          problems(strict: true, testflight: testflight).single,
+          contains('2048x2732, allowed'),
+        );
+      });
+    }
+
+    for (final testflight in [false, true]) {
+      final mode = testflight ? 'testflight' : 'strict';
+      test('$mode: 6.9 and iPad 13 are enough, 6.3 is optional', () {
+        writeEverything();
+        expect(problems(strict: true, testflight: testflight), isEmpty);
+        writeBytes('$shots/en-GB/02_b.png', png(1206, 2622));
+        expect(problems(strict: true, testflight: testflight), isEmpty);
+      });
+    }
+
+    test('the 6.3 size still counts against the maximum of ten', () {
+      writeEverything();
+      for (var i = 0; i < 11; i++) {
+        writeBytes('$shots/en-GB/x$i.png', png(1206, 2622));
+      }
+      expect(
+        problems(strict: true).single,
+        contains('1206x2622: 11 screenshots'),
+      );
+    });
+
+    test(
+      'without strict, the iPad shot is optional but its size is checked',
+      () {
+        writeBytes('$shots/en-GB/01.png', png(2064, 2752));
+        expect(problems(), isEmpty);
+        writeBytes('$shots/en-GB/02.png', png(2752, 2064));
+        expect(problems().single, contains('2752x2064, allowed'));
+      },
+    );
+  });
+
+  group('TestFlight mode', () {
+    test('passes without privacy_url and without any Play file', () {
+      writeEverything();
+      for (final locale in appStoreLocales) {
+        File('${root.path}/$metadata/$locale/privacy_url.txt').deleteSync();
+      }
+      Directory('${root.path}/$android').deleteSync(recursive: true);
+      Directory(
+        '${root.path}/$metadata/review_information',
+      ).deleteSync(recursive: true);
+      expect(problems(testflight: true), isEmpty);
+      // The same tree fails the full release, which needs all three.
+      final strict = problems(strict: true).join('\n');
+      expect(strict, contains('en-GB privacy_url: file missing'));
+      expect(strict, contains('Google Play en-US: folder missing'));
+      expect(strict, contains('review information'));
+    });
+
+    test('--testflight alone is strict for the App Store texts', () {
+      writeEverything();
+      File('${root.path}/$metadata/ar-SA/subtitle.txt').deleteSync();
+      Directory('${root.path}/$metadata/en-GB').deleteSync(recursive: true);
+      final found = problems(testflight: true);
+      expect(found, hasLength(2));
+      expect(found, contains(startsWith('App Store ar-SA subtitle: file')));
+      expect(found, contains(startsWith('App Store en-GB: folder missing')));
+    });
+
+    test('fails without App Store screenshots', () {
+      writeEverything();
+      Directory('${root.path}/$shots').deleteSync(recursive: true);
+      final found = problems(testflight: true);
+      expect(found, hasLength(2));
+      expect(
+        found,
+        everyElement(contains('screenshots: folder missing')),
+      );
+      // The flag alone is strict: it needs no --strict beside it.
+      expect(
+        run(['--testflight', root.path], out: StringBuffer()),
+        exitProblems,
+      );
+    });
+
+    test('still needs the top-level files and the text limits', () {
+      writeEverything();
+      File('${root.path}/$metadata/copyright.txt').deleteSync();
+      write('$metadata/ar-SA/subtitle.txt', '${chars(34)}\n');
+      final found = problems(testflight: true).join('\n');
+      expect(found, contains('copyright: file missing'));
+      expect(found, contains('App Store ar-SA subtitle: 34 characters'));
+    });
+
+    test(
+      'does not check a Play file that exists, but checks a privacy URL',
+      () {
+        writeEverything();
+        write('$android/en-US/title.txt', '${chars(31)}\n');
+        expect(problems(testflight: true), isEmpty);
+        expect(problems(strict: true), isNotEmpty);
+        write('$metadata/en-GB/privacy_url.txt', 'http://example.com\n');
+        expect(
+          problems(testflight: true).single,
+          contains('en-GB privacy_url: must be a full'),
+        );
+      },
+    );
+
+    test('strict mode still fails without the privacy URL', () {
+      writeEverything();
+      File('${root.path}/$metadata/en-GB/privacy_url.txt').deleteSync();
+      expect(
+        problems(strict: true),
+        contains(startsWith('App Store en-GB privacy_url: file missing')),
+      );
+      expect(problems(testflight: true), isEmpty);
+    });
+
+    test('the command line flag runs the mode and says so', () {
+      writeEverything();
+      Directory('${root.path}/$android').deleteSync(recursive: true);
+      final out = StringBuffer();
+      expect(
+        run(['--strict', '--testflight', root.path], out: out),
+        exitPassed,
+      );
+      expect(out.toString(), contains('(strict, TestFlight)'));
+      expect(run(['--strict', root.path], out: StringBuffer()), exitProblems);
     });
   });
 

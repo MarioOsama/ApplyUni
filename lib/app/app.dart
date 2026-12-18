@@ -1,3 +1,4 @@
+import 'package:apply_uni_app/app/app_canvas.dart';
 import 'package:apply_uni_app/app/push_tap_router.dart';
 import 'package:apply_uni_app/app/router/app_routes.dart';
 import 'package:apply_uni_app/app/router/router_location.dart';
@@ -91,24 +92,29 @@ class App extends StatelessWidget {
           splitScreenMode: true,
           // The theme is built in this builder because its text styles are
           // ScreenUtil-scaled, and ScreenUtil is only ready from here down.
-          builder: (_, _) => BlocBuilder<LocaleCubit, LocaleState>(
-            builder: (context, state) {
-              // intl formats dates and numbers with its own default locale,
-              // not MaterialApp's, so it must follow the active language too
-              // (FR-024).
-              Intl.defaultLocale = state.language.locale.languageCode;
-              return MaterialApp.router(
-                onGenerateTitle: (context) => context.l10n.appTitle,
-                theme: AppTheme.light(state.language.locale),
-                // Light only in V1 (CLAUDE.md §8).
-                themeMode: ThemeMode.light,
-                locale: state.language.locale,
-                supportedLocales: AppLocalizations.supportedLocales,
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
-                routerConfig: router,
-                builder: _withPushBanner,
-              );
-            },
+          builder: (_, _) => AppCanvas(
+            // Built inside the canvas so that the scaled text styles read
+            // ScreenUtil after the canvas has set it to the column's size.
+            builder: (_) => BlocBuilder<LocaleCubit, LocaleState>(
+              builder: (context, state) {
+                // intl formats dates and numbers with its own default locale,
+                // not MaterialApp's, so it must follow the active language
+                // too (FR-024).
+                Intl.defaultLocale = state.language.locale.languageCode;
+                return MaterialApp.router(
+                  onGenerateTitle: (context) => context.l10n.appTitle,
+                  theme: AppTheme.light(state.language.locale),
+                  // Light only in V1 (CLAUDE.md §8).
+                  themeMode: ThemeMode.light,
+                  locale: state.language.locale,
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  localizationsDelegates:
+                      AppLocalizations.localizationsDelegates,
+                  routerConfig: router,
+                  builder: _withPushBanner,
+                );
+              },
+            ),
           ),
         ),
       ),

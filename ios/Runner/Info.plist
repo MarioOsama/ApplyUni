@@ -63,6 +63,16 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
+	<!-- iPad (the app runs on iPad since 2.0.0, as 1.0.0 did): portrait only, as on
+	     iPhone. The App Store refuses an iPad app that is not portrait and
+	     landscape in every multitasking size unless it opts out of multitasking,
+	     hence UIRequiresFullScreen. No tablet layout: the phone layout runs. -->
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+	<key>UIRequiresFullScreen</key>
+	<true/>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

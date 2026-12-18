@@ -40,7 +40,8 @@ not own.
   `dotted_border` (upload drop zones); files `image_picker` (camera/gallery), `file_picker`
   (PDF/images), `path_provider` (temp files); push `firebase_core`, `firebase_messaging`,
   `flutter_local_notifications`; monitoring `sentry_flutter`, `logger`; connectivity
-  `connectivity_plus`; dev/test `bloc_test`, `mocktail`, `very_good_analysis`.
+  `connectivity_plus`; dev/test `bloc_test`, `mocktail`, `very_good_analysis`, `integration_test` (Flutter SDK; App Store
+  screenshots only).
 - UI/UX source: Claude Design, frames at **402 × 874 pt** (exports in `docs/design/`).
 - `firebase_auth` and `google_sign_in` come with spec 009 (pre-approved by Maro, 2026-12-07; Apple
   sign-in goes through `firebase_auth`, so `sign_in_with_apple` MUST NOT be added), and
@@ -195,6 +196,10 @@ Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
   inside `core/theme/` tokens; widgets MUST NOT call `.w/.h/.r/.sp`. Text uses `.sp` floored at the
   design size, dimensions `.w`, radii `.r`; `.h` is not used. The 48 × 48 minimum tap target is
   unscaled.
+- The iOS app MUST also run on iPad (the live App Store app supports it), with the phone layout,
+  portrait only and full screen; there are no tablet layouts in V1. On screens wider than a phone the
+  app shell MUST lay the content out in a centred column about 600 pt wide (a `core/theme/` token),
+  with scaling measured from that column, so iPhones are unchanged.
 - Reuse `core/widgets/` components (`widgets.dart`): buttons and icon buttons, chips and status
   chips, text and phone fields, banners, list rows and list cards, cards and university cards,
   field, stat and progress tiles, the tracker timeline, notification rows, empty/error/offline
@@ -252,7 +257,9 @@ Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
 - PR description: spec link, what changed, screenshots (EN + AR) for UI, test notes, and any
   `PROVISIONAL` DTOs listed as release blockers.
 - Releases: pushing a `vX.Y.Z` tag on a commit with a green CI run produces signed builds to
-  TestFlight and a Play draft; `vX.Y.Z-review` also submits both for review. Local prod store
+  TestFlight and a Play draft; `vX.Y.Z-review` also submits both for review; `vX.Y.Z-testflight`
+  uploads only the iOS build, with the App Store texts and screenshots, to TestFlight (no review
+  information, never submitted). Local prod store
   builds (`build appbundle` / `build ipa --flavor prod`) need the release signing keys (prod
   refuses the debug key).
 
@@ -438,4 +445,4 @@ other violation requires amending `CLAUDE.md` first.*
 5. **Compliance review.** Every `plan.md` MUST pass the Constitution Check before Phase 0 and after
    Phase 1. Every PR MUST be reviewed against the Definition of Done (Principle XIV).
 
-**Version**: 1.19.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-12-15
+**Version**: 1.20.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-12-18
