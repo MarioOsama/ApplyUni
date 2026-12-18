@@ -31,7 +31,7 @@ APNs key CF9NCV2Q82 is uploaded to the prod Firebase iOS app `com.abeerEducation
 
 | Who | What |
 |---|---|
-| Account Holder | EU trader declaration (step 10, OR-09). |
+| Maro (Admin) | EU trader declaration (step 10, OR-09). Checked 2026-12-18: an Admin can open it in App Store Connect, so the Account Holder is not needed. Have the business address, a business phone and email that can receive Apple's codes, and the registration certificate ready. |
 | Abeer admin, with the backend team | Sign in with Apple private email relay (step 9): register the sending domain or address; it needs the backend's sending domain. |
 | Abeer admin | Add the iPhone tester in App Store Connect (OR-19). |
 | Whoever fixes billing | GitHub Actions billing, so a hosted run can start. |
@@ -45,7 +45,7 @@ Everything below happens in two places:
 - **Apple Developer** website: https://developer.apple.com/account
 - **App Store Connect**: https://appstoreconnect.apple.com
 
-You need the **Account Holder** or **Admin** role. Steps 7 and 10 need the **Account Holder**.
+You need the **Account Holder** or **Admin** role. Step 7 (API access, if not yet on) needs the **Account Holder**; an Admin can do step 10 (checked 2026-12-18).
 Follow the order, because later steps use earlier ones. Apple renames menus now and then; if a
 label differs slightly, pick the closest match.
 
@@ -130,10 +130,10 @@ Apple for Email Communication** → register the domain or the email address tha
 sends from (password-reset and verification-code emails). Without this, students who choose
 "Hide my email" never receive those emails.
 
-## 10. EU trader declaration (Account Holder)
+## 10. EU trader declaration (Admin or Account Holder)
 
-App Store Connect → **Business** → the **Digital Services Act** (trader status) section →
-declare **trader** → enter Abeer Education's business address, phone and email. Apple shows
+App Store Connect → **Business** → **ABEER AL GHADA SDN. BHD.** → the red banner's **Complete
+Compliance Requirements** → **I'm a trader under the DSA** → **Next** → declare **trader** → enter Abeer Education's business address, phone and email. Apple shows
 these on the App Store page in the EU, so use company contacts, not a person's. Without the
 declaration the app cannot be offered in EU countries.
 
