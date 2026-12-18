@@ -8,7 +8,7 @@
 // extra `pub get`.
 //
 // Usage:
-//   dart run tool/check_store_metadata.dart [--strict] [package-root]
+//   dart run tool/check_store_metadata.dart [--strict] [--testflight] [package-root]
 //
 // `package-root` defaults to the current directory.
 //
@@ -19,7 +19,21 @@
 //
 // `--strict` (release uploads) also needs every text file of all four
 // locales, the top-level files, the review contact, the Play icon, feature
-// graphic and phone screenshots, and App Store screenshots of both sizes.
+// graphic and phone screenshots, and at least one App Store screenshot of
+// each required size per locale: iPhone 6.9-inch (1320x2868) and iPad 13-inch
+// (2064x2752), because the app targets iPhone and iPad and Apple refuses an
+// update that drops a device the live version supports. iPhone 6.3-inch
+// (1206x2622) is allowed but optional (Apple scales the 6.9-inch set down); it
+// still counts against the maximum of 10 per size.
+//
+// `--testflight` (the `vX.Y.Z-testflight` release tag) is strict for the App
+// Store half only, and implies `--strict`. It relaxes exactly what outside
+// people have not delivered yet and what that mode does not upload:
+//   - `privacy_url.txt` may be missing (if the file exists it is checked);
+//   - the App Review information is not checked (it is not uploaded);
+//   - Google Play texts and images are not checked (Play is not part of it).
+// Everything else stays strict, including the App Store texts, the top-level
+// files and the required App Store screenshots above.
 //
 // Exit codes:
 //   0  nothing is wrong
@@ -55,8 +69,18 @@ const String playPath = 'fastlane/metadata/android';
 /// The App Store screenshots folder, relative to the package root.
 const String screenshotsPath = 'fastlane/screenshots';
 
-/// The App Store screenshot sizes (6.9 and 6.1 inch iPhones), as `WxH`.
-const List<String> appStoreScreenshotSizes = ['1320x2868', '1206x2622'];
+/// The allowed App Store screenshot sizes, as `WxH` (portrait): iPhone
+/// 6.9-inch, iPad 13-inch and the optional iPhone 6.3-inch.
+const List<String> appStoreScreenshotSizes = [
+  ...appStoreScreenshotSizesRequired,
+  '1206x2622',
+];
+
+/// The sizes strict and TestFlight modes need at least one of per locale.
+const List<String> appStoreScreenshotSizesRequired = [
+  '1320x2868',
+  '2064x2752',
+];
 
 /// Most App Store screenshots per size and locale.
 const int appStoreScreenshotsMax = 10;
@@ -292,10 +316,14 @@ class StoreMetadataInputException implements Exception {
 String _plural(int count, String unit) => count == 1 ? unit : '${unit}s';
 
 class _Checker {
-  _Checker(this.root, {required this.strict});
+  _Checker(this.root, {required this.strict, required this.testflight});
 
   final String root;
   final bool strict;
+
+  /// TestFlight mode (implies [strict]): no privacy URL, review information
+  /// or Google Play requirement.
+  final bool testflight;
   final List<String> problems = [];
   int checked = 0;
 
@@ -368,9 +396,12 @@ class _Checker {
 
   void run() {
     appStoreLocales.forEach(_appStoreText);
-    for (final locale in playLocales) {
-      _playText(locale);
-      _playImages(locale);
+    // TestFlight mode does not touch Google Play.
+    if (!testflight) {
+      for (final locale in playLocales) {
+        _playText(locale);
+        _playImages(locale);
+      }
     }
     appStoreLocales.forEach(_appStoreScreenshots);
     _topLevel();
@@ -388,8 +419,11 @@ class _Checker {
         '$_appStore $locale ${rule.label}',
         rule,
         // The privacy URL waits on Abeer's published app policy (T047), so
-        // only a release upload needs it; if the file exists it is checked.
-        required: strict || rule.file != 'privacy_url.txt',
+        // only a full release upload needs it (not TestFlight mode); if the
+        // file exists it is checked.
+        required:
+            (strict && !(testflight && rule.file == 'privacy_url.txt')) ||
+            rule.file != 'privacy_url.txt',
       );
     }
   }
@@ -433,6 +467,8 @@ class _Checker {
         required: strict,
       );
     }
+    // TestFlight mode uploads no review information, so it is not checked.
+    if (testflight) return;
     for (final rule in _reviewRules) {
       _text(
         '$metadataPath/review_information/${rule.file}',
@@ -486,7 +522,10 @@ class _Checker {
       _noAlpha(info, '$where screenshot $name');
     }
     counts.forEach((size, count) {
-      if (count > appStoreScreenshotsMax || (strict && count < 1)) {
+      if (count > appStoreScreenshotsMax ||
+          (strict &&
+              count < 1 &&
+              appStoreScreenshotSizesRequired.contains(size))) {
         problems.add(
           '$where screenshots $size: $count ${_plural(count, 'screenshot')}, '
           'limit 1 to $appStoreScreenshotsMax',
@@ -584,20 +623,25 @@ class _Checker {
 /// Checks the store listing files under [root].
 ///
 /// With [strict] every required file must exist (release uploads); without
-/// it only the files that exist are checked. Throws
-/// [StoreMetadataInputException] when [root] does not exist.
+/// it only the files that exist are checked. [testflight] (which implies
+/// [strict]) is the TestFlight release: the privacy URL, the review
+/// information and everything for Google Play are left out; the App Store
+/// texts and screenshots stay strict. Throws [StoreMetadataInputException]
+/// when [root] does not exist.
 StoreMetadataResult checkStoreMetadata({
   required Directory root,
   bool strict = false,
+  bool testflight = false,
 }) {
   if (!root.existsSync()) {
     throw StoreMetadataInputException('Package root not found: ${root.path}');
   }
   final rootPath = root.absolute.path.replaceAll(r'\', '/');
-  final checker = _Checker(rootPath, strict: strict);
+  final isStrict = strict || testflight;
+  final checker = _Checker(rootPath, strict: isStrict, testflight: testflight);
   final treeFound =
       checker._dirExists(metadataPath) || checker._dirExists(screenshotsPath);
-  if (!strict && !treeFound) {
+  if (!isStrict && !treeFound) {
     return const StoreMetadataResult(
       problems: [],
       checkedFiles: 0,
@@ -620,10 +664,13 @@ int run(List<String> args, {StringSink? out, StringSink? err}) {
   final stdoutSink = out ?? stdout;
   final stderrSink = err ?? stderr;
   var strict = false;
+  var testflight = false;
   final positional = <String>[];
   for (final arg in args) {
     if (arg == '--strict') {
       strict = true;
+    } else if (arg == '--testflight') {
+      testflight = true;
     } else if (arg.startsWith('-')) {
       stderrSink.writeln('Unknown option: $arg');
       return exitInputError;
@@ -634,7 +681,7 @@ int run(List<String> args, {StringSink? out, StringSink? err}) {
   if (positional.length > 1) {
     stderrSink.writeln(
       'Usage: dart run tool/check_store_metadata.dart [--strict] '
-      '[package-root]',
+      '[--testflight] [package-root]',
     );
     return exitInputError;
   }
@@ -642,20 +689,29 @@ int run(List<String> args, {StringSink? out, StringSink? err}) {
 
   final StoreMetadataResult result;
   try {
-    result = checkStoreMetadata(root: root, strict: strict);
+    result = checkStoreMetadata(
+      root: root,
+      strict: strict,
+      testflight: testflight,
+    );
   } on StoreMetadataInputException catch (e) {
     stderrSink.writeln(e.message);
     return exitInputError;
   }
 
-  if (!result.treeFound && !strict) {
+  final isStrict = strict || testflight;
+  if (!result.treeFound && !isStrict) {
     stdoutSink.writeln(
       'Store metadata: no store metadata yet, nothing to check',
     );
     return exitPassed;
   }
   result.problems.forEach(stdoutSink.writeln);
-  final mode = strict ? ' (strict)' : '';
+  final mode = testflight
+      ? ' (strict, TestFlight)'
+      : strict
+      ? ' (strict)'
+      : '';
   if (result.passed) {
     stdoutSink.writeln(
       'Store metadata$mode: ${result.checkedFiles} files checked, '

@@ -5,6 +5,9 @@ name: Release
 #
 #   tag vX.Y.Z          iOS -> TestFlight + App Store listing; Android -> Play internal draft + listing
 #   tag vX.Y.Z-review   the same, then both are submitted for review
+#   tag vX.Y.Z-testflight  iOS only (decided 2026-12-18): a signed build to TestFlight together with the App
+#                       Store texts and screenshots, but without the privacy policy URL and the App
+#                       Review information; Android and Play are skipped; nothing is submitted
 #   workflow_dispatch   dry run only (works once this file is on `dev`, research R26)
 #
 # Release secrets are read only by the steps that need them (their `env:`), never echoed.
@@ -15,6 +18,7 @@ on:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
       - 'v[0-9]+.[0-9]+.[0-9]+-review'
+      - 'v[0-9]+.[0-9]+.[0-9]+-testflight'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -62,6 +66,7 @@ jobs:
       dry_run: ${{ steps.mode.outputs.dry_run }}
       version: ${{ steps.mode.outputs.version }}
       review: ${{ steps.mode.outputs.review }}
+      testflight: ${{ steps.mode.outputs.testflight }}
       build_ios: ${{ steps.mode.outputs.build_ios }}
       crash_test: ${{ steps.mode.outputs.crash_test }}
       build_base: ${{ steps.mode.outputs.build_base }}
@@ -92,6 +97,7 @@ jobs:
 
           dry_run=true
           review=false
+          testflight=false
           build_ios=true
           crash_test=false
           tag_version=""
@@ -99,12 +105,14 @@ jobs:
           case "$GITHUB_EVENT_NAME" in
             push)
               if [ "$GITHUB_REF_TYPE" = tag ]; then
-                if [[ "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-review)?$ ]]; then
+                if [[ "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-review|-testflight)?$ ]]; then
                   tag_version="${BASH_REMATCH[1]}"
-                  if [ -n "${BASH_REMATCH[2]}" ]; then review=true; fi
+                  # One suffix at most, so review and testflight can never both be true.
+                  if [ "${BASH_REMATCH[2]}" = "-review" ]; then review=true; fi
+                  if [ "${BASH_REMATCH[2]}" = "-testflight" ]; then testflight=true; fi
                   dry_run=false
                 else
-                  echo "::error::Tag '$GITHUB_REF_NAME' is not vX.Y.Z or vX.Y.Z-review."
+                  echo "::error::Tag '$GITHUB_REF_NAME' is not vX.Y.Z, vX.Y.Z-review or vX.Y.Z-testflight."
                   exit 1
                 fi
               else
@@ -115,7 +123,7 @@ jobs:
               ;;
             workflow_dispatch)
               if [ "$DRY_RUN_INPUT" != true ]; then
-                echo "::error::Refused: an upload comes only from a version tag (vX.Y.Z or vX.Y.Z-review). Run this workflow with dry_run=true, or push a tag."
+                echo "::error::Refused: an upload comes only from a version tag (vX.Y.Z, vX.Y.Z-review or vX.Y.Z-testflight). Run this workflow with dry_run=true, or push a tag."
                 exit 1
               fi
               # A crash-test build (SC-007) exists only as a manual dry run: never uploaded.
@@ -142,17 +150,19 @@ jobs:
             echo "dry_run=$dry_run"
             echo "version=$pubspec_version"
             echo "review=$review"
+            echo "testflight=$testflight"
             echo "build_ios=$build_ios"
             echo "crash_test=$crash_test"
             echo "build_base=$build_base"
           } >> "$GITHUB_OUTPUT"
-          echo "Mode: dry_run=$dry_run, crash_test=$crash_test, version=$pubspec_version, review=$review, build_ios=$build_ios (event $GITHUB_EVENT_NAME, $GITHUB_REF_TYPE $GITHUB_REF_NAME)"
+          echo "Mode: dry_run=$dry_run, crash_test=$crash_test, version=$pubspec_version, review=$review, testflight=$testflight, build_ios=$build_ios (event $GITHUB_EVENT_NAME, $GITHUB_REF_TYPE $GITHUB_REF_NAME)"
 
       # Only booleans ("is it set") are mapped here, never a value.
       - name: Check which secrets and variables exist
         id: secrets
         env:
           DRY_RUN: ${{ steps.mode.outputs.dry_run }}
+          TESTFLIGHT: ${{ steps.mode.outputs.testflight }}
           HAS_PROD_ENV_JSON: ${{ secrets.PROD_ENV_JSON != '' }}
           HAS_ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 != '' }}
           HAS_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
@@ -181,7 +191,11 @@ jobs:
             if [ "${!var}" != true ]; then android_missing+=("$name"); fi
           done
           ios_missing=()
-          for name in PROD_ENV_JSON IOS_DIST_CERT_P12 IOS_DIST_CERT_PASSWORD IOS_PROFILE APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 REVIEW_DEMO_USER REVIEW_DEMO_PASSWORD SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT; do
+          ios_names=(PROD_ENV_JSON IOS_DIST_CERT_P12 IOS_DIST_CERT_PASSWORD IOS_PROFILE APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8)
+          # TestFlight mode sends no App Review information, so the demo account is not needed.
+          if [ "$TESTFLIGHT" != true ]; then ios_names+=(REVIEW_DEMO_USER REVIEW_DEMO_PASSWORD); fi
+          ios_names+=(SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT)
+          for name in "${ios_names[@]}"; do
             var="HAS_$name"
             if [ "${!var}" != true ]; then ios_missing+=("$name"); fi
           done
@@ -214,7 +228,8 @@ jobs:
             # An upload needs every secret of both halves (Play is the one optional part).
             # Only names are printed.
             refuse=false
-            if [ "${#android_missing[@]}" -gt 0 ]; then
+            # TestFlight mode builds no Android app, so Android's secrets are not needed.
+            if [ "$TESTFLIGHT" != true ] && [ "${#android_missing[@]}" -gt 0 ]; then
               echo "::error::Refused: the Android upload needs these secrets/variables, which are not set: ${android_missing[*]}"
               refuse=true
             fi
@@ -223,7 +238,7 @@ jobs:
               refuse=true
             fi
             if [ "$refuse" = true ]; then exit 1; fi
-            if [ "$HAS_PLAY_JSON_KEY" != true ]; then
+            if [ "$TESTFLIGHT" != true ] && [ "$HAS_PLAY_JSON_KEY" != true ]; then
               echo "::warning::PLAY_JSON_KEY is not set: the Android half builds and uploads symbols, but Play is skipped (no account yet)."
             fi
           else
@@ -287,19 +302,26 @@ jobs:
         run: dart run tool/check_provisional_audit.dart
 
       # T034: store listing limits. The listings are drafted later, so a dry run only warns.
+      #
+      # TestFlight mode (`--testflight`) is strict for the App Store texts and screenshots, but
+      # leaves out the privacy URL, the review information and everything for Google Play.
       - name: Check the store listings
         env:
           DRY_RUN: ${{ steps.mode.outputs.dry_run }}
+          TESTFLIGHT: ${{ steps.mode.outputs.testflight }}
         run: |
           set -uo pipefail
-          if dart run tool/check_store_metadata.dart --strict; then
+          flags="--strict"
+          if [ "$TESTFLIGHT" = true ]; then flags="--strict --testflight"; fi
+          # shellcheck disable=SC2086 # flags is a fixed, space-separated option list
+          if dart run tool/check_store_metadata.dart $flags; then
             exit 0
           fi
           if [ "$DRY_RUN" = true ]; then
-            echo "::warning::The store listings do not pass tool/check_store_metadata.dart --strict (see the log above). A dry run goes on; an upload would be refused."
+            echo "::warning::The store listings do not pass tool/check_store_metadata.dart $flags (see the log above). A dry run goes on; an upload would be refused."
             exit 0
           fi
-          echo "::error::Refused: the store listings do not pass tool/check_store_metadata.dart --strict (store, language, field and length are in the log above)."
+          echo "::error::Refused: the store listings do not pass tool/check_store_metadata.dart $flags (store, language, field and length are in the log above)."
           exit 1
 
       # FR-037: nothing is built from a commit CI has not passed. Runs are matched by their
@@ -345,6 +367,8 @@ jobs:
   android:
     name: android
     needs: prepare
+    # A TestFlight-mode tag is iOS only: no Android build, no Sentry Android release.
+    if: ${{ needs.prepare.outputs.testflight != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
@@ -793,6 +817,7 @@ jobs:
       VERSION: ${{ needs.prepare.outputs.version }}
       DRY_RUN: ${{ needs.prepare.outputs.dry_run }}
       REVIEW: ${{ needs.prepare.outputs.review }}
+      TESTFLIGHT: ${{ needs.prepare.outputs.testflight }}
       CRASH_TEST: ${{ needs.prepare.outputs.crash_test }}
       BUILD_BASE: ${{ needs.prepare.outputs.build_base }}
       HAS_IOS_SIGNING: ${{ needs.prepare.outputs.has_ios_signing }}
@@ -814,6 +839,8 @@ jobs:
             destination="none (dry run)"
           elif [ "$REVIEW" = true ]; then
             destination="TestFlight + App Store listing, submitted for review (not auto-released)"
+          elif [ "$TESTFLIGHT" = true ]; then
+            destination="TestFlight + App Store texts and screenshots (no privacy URL, no review information, not submitted)"
           else
             destination="TestFlight + App Store listing (not submitted)"
           fi
@@ -1098,6 +1125,42 @@ jobs:
             echo "The signed app carries aps-environment and com.apple.developer.applesignin."
           fi
 
+      # The prod app must never carry an App Transport Security exception: the dev flavor has an
+      # HTTP exception for the dev server, and it must not leak into this build. The built app's
+      # Info.plist is read (it can be a binary plist, which plistlib reads too).
+      - name: Check the prod app has no App Transport Security exception
+        run: |
+          set -euo pipefail
+          app="build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
+          if [ ! -f "$app/Info.plist" ]; then
+            echo "::error::The archived app's Info.plist was not found at $app/Info.plist."
+            exit 1
+          fi
+          if bad="$(python3 -I - "$app/Info.plist" <<'PY'
+          import plistlib, sys
+
+          with open(sys.argv[1], "rb") as f:
+              info = plistlib.load(f)
+          ats = info.get("NSAppTransportSecurity")
+          if isinstance(ats, dict):
+              found = [k for k in ("NSAllowsArbitraryLoads", "NSExceptionDomains") if k in ats]
+          elif ats is not None:
+              found = ["NSAppTransportSecurity (not a dictionary)"]
+          else:
+              found = []
+          print(", ".join(found))
+          sys.exit(1 if found else 0)
+          PY
+          )"; then
+            echo "The prod app's Info.plist has no App Transport Security exception."
+            exit 0
+          fi
+          if [ "$DRY_RUN" = false ]; then
+            echo "::error::Refused: the prod app's Info.plist has an App Transport Security exception ($bad). Only the dev flavor may have one."
+            exit 1
+          fi
+          echo "::warning::The prod app's Info.plist has an App Transport Security exception ($bad). A dry run goes on; an upload would be refused."
+
       - name: Upload symbols and dSYMs to Sentry
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
@@ -1193,6 +1256,7 @@ jobs:
         if: ${{ env.DRY_RUN == 'false' }}
         env:
           RELEASE_REVIEW: ${{ env.REVIEW }}
+          RELEASE_TESTFLIGHT: ${{ env.TESTFLIGHT }}
           VERSION_NAME: ${{ env.VERSION }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -1201,13 +1265,20 @@ jobs:
           REVIEW_DEMO_PASSWORD: ${{ secrets.REVIEW_DEMO_PASSWORD }}
         run: |
           set -euo pipefail
-          # The review demo account, for the reviewer's notes only; both files are ignored
-          # by git and deleted again in the cleanup step.
           dir=fastlane/metadata/review_information
-          mkdir -p "$dir"
-          ( umask 077
-            printf '%s' "$REVIEW_DEMO_USER" > "$dir/demo_user.txt"
-            printf '%s' "$REVIEW_DEMO_PASSWORD" > "$dir/demo_password.txt" )
+          if [ "$TESTFLIGHT" = true ]; then
+            # TestFlight mode sends no App Review information: no demo account is written, and the
+            # lane reads a copy of the metadata without the review_information folder.
+            unset REVIEW_DEMO_USER REVIEW_DEMO_PASSWORD
+            rm -f "$dir/demo_user.txt" "$dir/demo_password.txt"
+          else
+            # The review demo account, for the reviewer's notes only; both files are ignored
+            # by git and deleted again in the cleanup step.
+            mkdir -p "$dir"
+            ( umask 077
+              printf '%s' "$REVIEW_DEMO_USER" > "$dir/demo_user.txt"
+              printf '%s' "$REVIEW_DEMO_PASSWORD" > "$dir/demo_password.txt" )
+          fi
           bundle exec fastlane ios release
 
       - name: Clean up
@@ -1242,6 +1313,7 @@ jobs:
           DRY_RUN: ${{ needs.prepare.outputs.dry_run }}
           VERSION: ${{ needs.prepare.outputs.version }}
           REVIEW: ${{ needs.prepare.outputs.review }}
+          TESTFLIGHT: ${{ needs.prepare.outputs.testflight }}
           CRASH_TEST: ${{ needs.prepare.outputs.crash_test }}
           BUILD_IOS: ${{ needs.prepare.outputs.build_ios }}
           HAS_PLAY: ${{ needs.prepare.outputs.has_play }}
@@ -1264,6 +1336,7 @@ jobs:
           fi
           if [ "$DRY_RUN" = true ]; then mode="dry run (no upload)"; else mode="upload"; fi
           if [ "$REVIEW" = true ]; then mode="$mode, then submit for review"; fi
+          if [ "$TESTFLIGHT" = true ]; then mode="$mode: TestFlight mode (iOS only), nothing submitted"; fi
           {
             echo "- Version: $VERSION"
             echo "- Mode: $mode"
@@ -1279,11 +1352,15 @@ jobs:
             fi
             echo
             echo "### Android"
-            echo "- Result: $ANDROID_RESULT"
-            echo "- Signing: ${ANDROID_SIGNING:-n/a}"
-            echo "- Destination: ${ANDROID_DESTINATION:-n/a}"
-            if [ "$DRY_RUN" = false ] && [ "$HAS_PLAY" != true ]; then
-              echo "- Play skipped: no account yet"
+            if [ "$TESTFLIGHT" = true ]; then
+              echo "- Not built: TestFlight mode (iOS only)."
+            else
+              echo "- Result: $ANDROID_RESULT"
+              echo "- Signing: ${ANDROID_SIGNING:-n/a}"
+              echo "- Destination: ${ANDROID_DESTINATION:-n/a}"
+              if [ "$DRY_RUN" = false ] && [ "$HAS_PLAY" != true ]; then
+                echo "- Play skipped: no account yet"
+              fi
             fi
             echo
             echo "### iOS"

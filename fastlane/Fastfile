@@ -6,16 +6,29 @@
 #   `ios metadata` / `android metadata`   -> by hand only (listing texts and images, no build;
 #                                            `android metadata` also needs BUILD_NUMBER)
 #
+# `ios release` has three modes, chosen by the workflow from the tag (never both flags at once):
+#   plain (vX.Y.Z)             TestFlight + listing texts, review information and screenshots; not submitted
+#   RELEASE_REVIEW=true        the same, then the version is submitted for review
+#   RELEASE_TESTFLIGHT=true    (vX.Y.Z-testflight, decided 2026-12-18) TestFlight + listing texts and
+#                              screenshots, but NO review information (no review contact, no demo account)
+#                              and never submitted. Texts come from a staged copy of fastlane/metadata
+#                              without `review_information/`; deliver leaves a file that is absent
+#                              (such as `privacy_url.txt`) as it is on App Store Connect.
+#
 # Every lane reads its inputs from environment variables set by the workflow, never from files that
 # hold secrets, and never prints a secret value (a missing variable is named, its value is not).
 #
 #   RELEASE_REVIEW            "true" for a `vX.Y.Z-review` tag, otherwise "false"
+#   RELEASE_TESTFLIGHT        "true" for a `vX.Y.Z-testflight` tag (iOS only), otherwise "false"
 #   VERSION_NAME              marketing version, e.g. 2.0.0 (equals pubspec.yaml's version name)
 #   BUILD_NUMBER              the build number of the binary (minutes since 2026-12-01 UTC)
 #   IPA_PATH / AAB_PATH       the signed binaries (release lanes)
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (base64 of the .p8)   App Store Connect API key
 #   PLAY_JSON_KEY             the Google Play service account JSON (its content, not a path)
 #   PLAY_PRODUCTION_ALLOWED   "true" only after a personal Play account has finished its closed test
+
+require "fileutils"
+require "tmpdir"
 
 PACKAGE_NAME = "com.abeereducation.applyuni"
 IOS_METADATA_PATH = "./fastlane/metadata"
@@ -52,6 +65,24 @@ end
 
 def review?
   ENV["RELEASE_REVIEW"].to_s.strip.downcase == "true"
+end
+
+def testflight?
+  ENV["RELEASE_TESTFLIGHT"].to_s.strip.downcase == "true"
+end
+
+# A copy of the App Store listing texts without `review_information/`, for TestFlight mode. deliver
+# reads that folder from `metadata_path` and would send whatever is in it (the review contact, and
+# the demo account if a file were left over), so the mode points deliver at this copy instead. The
+# committed folder is not touched.
+def testflight_metadata_path
+  staged = File.join(Dir.mktmpdir("applyuni-metadata-"), "metadata")
+  FileUtils.cp_r(IOS_METADATA_PATH, staged)
+  FileUtils.rm_rf(File.join(staged, "review_information"))
+  if File.exist?(File.join(staged, "review_information"))
+    UI.user_error!("The staged TestFlight metadata still holds review_information.")
+  end
+  staged
 end
 
 # A personal Play account can't publish to production until its closed test is done. Stop early,
@@ -94,6 +125,12 @@ platform :ios do
     build_number = number_env!("BUILD_NUMBER")
     ipa = file_env!("IPA_PATH")
     review = review?
+    testflight = testflight?
+
+    # Both flags would mean "submit" and "never submit" at once: refuse before anything is uploaded.
+    if review && testflight
+      UI.user_error!("RELEASE_REVIEW and RELEASE_TESTFLIGHT are both true; a TestFlight-mode release is never submitted.")
+    end
 
     setup_ci
     api_key = app_store_connect_api_key(**asc_key_options)
@@ -124,12 +161,13 @@ platform :ios do
 
     # Listing texts, review information and screenshots for the version. Attaching the build to
     # the version is a manual step for a plain release (quickstart 4.7); with a review it is done
-    # here (build_number) and the version is submitted without auto-release.
+    # here (build_number) and the version is submitted without auto-release. In TestFlight mode the
+    # review information is left out (staged metadata copy), and `submit_for_review` is false.
     deliver_options = {
       api_key: api_key,
       app_version: version,
       skip_binary_upload: true,
-      metadata_path: IOS_METADATA_PATH,
+      metadata_path: testflight ? testflight_metadata_path : IOS_METADATA_PATH,
       screenshots_path: IOS_SCREENSHOTS_PATH,
       overwrite_screenshots: true,
       # The API key can't read in-app purchases, and the app has none.
