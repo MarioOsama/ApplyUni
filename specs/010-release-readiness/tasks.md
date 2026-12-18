@@ -103,10 +103,12 @@ Many tasks wait on people outside the code (Maro, Abeer, the backend, Apple, Goo
   dry run (T036), because Ruby isn't installed on this machine.
   *Notes* (2026-12-15): `Gemfile` pins fastlane 2.243.0; `fastlane/Appfile` holds the two identifiers
   only. No `Gemfile.lock` yet (no Ruby here; T036).
-- [ ] T005 **Maro**: check Settings → Billing → Actions (remaining macOS minutes) and record the figure
+- [x] T005 **Maro**: check Settings → Billing → Actions (remaining macOS minutes) and record the figure
   in `specs/010-release-readiness/outside-requests.md` (R19).
   *Notes* (2026-12-15): Maro chose "skip for now". Left open; OR-44 has the figure as "to fill", and
   T036 records the first dry run's real minutes.
+  *Notes* (2026-12-18): closed without a figure — Maro made the repository public, so GitHub-hosted
+  runners cost no minutes (OR-44, A-125).
 
 **Checkpoint**: v1.19 in force; requests sent; skeleton files exist.
 
@@ -423,6 +425,7 @@ upload.
   (QS4.4): signed IPA, expiry dates shown, privacy report clean or gaps listed in the audit.
   *Notes* (2026-12-17): **partial** — CSR made (`ios-dist.csr`, key kept mode 600 in the same folder); Abeer's Apple admin creates the certificate, profile and API key for CI (Maro, 2026-12-17). Messages in `outside-messages.md`.
   *Notes* (2026-12-17, later): **secrets set, dry run left** — Maro gave admin access and Claude did the Apple side (A-164): certificate (expires 2027-12-17), profile "ApplyUni AppStore" for `com.abeerEducation`, API key "ApplyUni CI", and the GitHub secrets `IOS_DIST_CERT_P12`, `IOS_DIST_CERT_PASSWORD`, `IOS_PROFILE`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` and variable `APPLE_TEAM_ID`. `REVIEW_DEMO_USER` and `REVIEW_DEMO_PASSWORD` are not covered here. The iOS prod bundle id in the repo is now `com.abeerEducation` (xcconfigs, `ExportOptions.plist`, `fastlane/Appfile`, `release.yml`'s `IOS_BUNDLE_ID`) and the prod `GoogleService-Info.plist` is the new Firebase iOS app's. Left: the signed iOS dry run (QS4.4; GitHub Actions billing must be fixed first) and ticking this task.
+  *Notes* (2026-12-18): **signed iOS dry run passed** on `dev` (`b287702`, release run 50315054744): signed IPA (Apple Distribution, manual), certificate and profile expire 2027-12-17, push and Sign in with Apple entitlements present, privacy manifest check passed. `--strict` listings warned (missing `privacy_url.txt` for en-GB and ar-SA, waiting on OR-02; Play screenshots, T054). Left for this task: `REVIEW_DEMO_USER` and `REVIEW_DEMO_PASSWORD` (T046). See A-129.
 - [ ] T041 [US6] Refusal checks on the branch dry run and after merge: QS4.5 (`v0.0.1` refused, tag
   deleted), a listing field over its limit refused, a `provisional` value refused for an upload, a
   re-run getting a higher build number (QS4.8). Record each in the audit.

@@ -23,10 +23,10 @@ Every file with a PROVISIONAL mark (content or file name, any case) is named in 
 
 | Status | Count |
 |---|---|
-| open-blocks | 88 |
+| open-blocks | 86 |
 | open-no-block | 8 |
 | accepted | 22 |
-| resolved | 46 |
+| resolved | 48 |
 | **total** | **164** |
 
 By area:
@@ -41,11 +41,11 @@ By area:
 | Hand-offs to release and release work | 14 | 1 | 14 | 0 | 29 |
 | Backend answers | 1 | 1 | 1 | 3 | 6 |
 | Store compliance, listings and store build | 2 | 0 | 18 | 0 | 20 |
-| Abeer | 3 | 0 | 14 | 0 | 17 |
-| Release pipeline and tooling | 7 | 1 | 11 | 0 | 19 |
+| Abeer | 4 | 0 | 13 | 0 | 17 |
+| Release pipeline and tooling | 8 | 1 | 10 | 0 | 19 |
 | Known limitations | 0 | 13 | 0 | 0 | 13 |
 
-### Items that block submission (`open-blocks`): 88
+### Items that block submission (`open-blocks`): 86
 
 - A-004 (Claude): Documents list of a new account, and prod's documents replies
 - A-006 (backend): Time zone of notification dates
@@ -114,7 +114,6 @@ By area:
 - A-101 (Claude): Listings and screenshots uploaded and both consoles' previews checked in EN and...
 - A-102 (Claude): Links check
 - A-103 (Claude): Store rule re-check
-- A-104 (Abeer): Apple organization account
 - A-107 (Abeer): APNs key and the Sign in with Apple Services ID and key
 - A-108 (Abeer): Google Play account type
 - A-109 (Abeer): Play Console account, app record and a service account limited to this app
@@ -130,7 +129,6 @@ By area:
 - A-160 (Abeer): IARC correspondence email
 - A-120 (Claude): Fastfile
 - A-124 (Claude): `submit-review.yml` and `.github/workflows/README.md`
-- A-125 (Maro): GitHub Actions minutes
 - A-126 (Maro): Upload keystore and Android secrets
 - A-127 (Maro): First Play upload by hand from a dry-run AAB to Internal testing
 - A-128 (Claude): Prod Firebase in R25's order
@@ -305,7 +303,7 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 
 | id | source | description | owner | status | evidence | signoff |
 |---|---|---|---|---|---|---|
-| A-104 | 010 OR-10, OR-11 | Apple organization account — active, with Admin access for the release owner, and the Team ID. | Abeer | open-blocks | — | — |
+| A-104 | 010 OR-10, OR-11 | Apple organization account — active, with Admin access for the release owner, and the Team ID. | Abeer | resolved | OR-10 and OR-11 done 2026-12-17: account active, Maro has Admin, Team ID in the `APPLE_TEAM_ID` variable; the signed iOS dry run used it (2026-12-18, release run 50315054744) | — |
 | A-105 | 010 OR-12, OR-14 to OR-16 | App ID capabilities (Push, Sign in with Apple), Apple Distribution certificate from our CSR, App Store profile "ApplyUni AppStore" and an App Manager API key. Done on `com.abeerEducation` (done by Claude with Maro's admin access, 2026-12-17): certificate expires 2027-12-17; profile "ApplyUni AppStore"; API key "ApplyUni CI". | Abeer | resolved | OR-12, OR-14, OR-15, OR-16 done 2026-12-17; `apple-admin-guide.md` status; T040 notes | —
 | A-106 | 010 OR-13 | App Store Connect record — the record already exists: "Applyuni", Apple ID 6757854719, bundle id `com.abeerEducation`, primary language English (U.K.); the iOS app is its version 2.0.0 (A-164), so no record is created. The Apple id is in `AppContacts`. | Abeer | resolved | OR-13 done 2026-12-17; `lib/core/config/app_contacts.dart` | —
 | A-107 | 010 OR-17, OR-18 | APNs key and the Sign in with Apple Services ID and key — needed for iOS push and Apple sign-in in both Firebase projects. Done 2026-12-17 (done by Claude with Maro's admin access, 2026-12-17): APNs key CF9NCV2Q82, Services ID `com.abeerEducation.signin`, Sign in with Apple key 2G9JV8W5JT; the Apple provider is enabled in prod Firebase Auth. Left: upload the APNs key to the new prod Firebase iOS app (and to dev), and the Sign in with Apple email relay registration (needs the backend's sending domain). | Abeer | open-blocks | — | — |
@@ -333,11 +331,11 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-122 | 010 T035 | `release.yml` — tag trigger, `dry_run`, green-CI check, Android and iOS jobs, symbols, the temporary branch trigger. Done (T035): both dry runs green. Uploads are proven by the first tag (A-133); the temporary branch trigger goes in T062 (A-134). | Claude | resolved | release run 49751688826 on `36dc389` (dry run 1) and 49764805707 on `75bf2bc` (dry run 2), 2026-12-16; actionlint clean | — |
 | A-123 | 010 T036 | First branch dry run — AAB refused for no keystore as designed, unsigned iOS archive, `Gemfile.lock` committed, minutes recorded. Done (T036), with one change from the plan: the AAB is signed with a throwaway key (artifact `android-aab-THROWAWAY-KEY-NOT-UPLOADABLE`) instead of being refused, so the signer, 16 KB and permission checks run before the real keystore exists. | Claude | resolved | release run 49751688826 on `36dc389`, 2026-12-16 (all jobs green; unsigned iOS prod archive, privacy manifest and entitlements checked); `Gemfile.lock` committed in `ffb2b00`; minutes in OR-44 | — |
 | A-124 | 010 T037, FR-045 | `submit-review.yml` and `.github/workflows/README.md` — secrets, rotation, re-runs, adding a language, crash-test build. | Claude | open-blocks | — | — |
-| A-125 | 010 T005, OR-44 | GitHub Actions minutes — Maro chose "skip for now" on the macOS minutes check; the first dry run records the real figure. | Maro | open-blocks | OR-44: dry run 1 used about 12 macOS and 128 Linux minutes (2026-12-16); the minutes left this month are still to fill | — |
+| A-125 | 010 T005, OR-44 | GitHub Actions minutes — Maro chose "skip for now" on the macOS minutes check; the first dry run records the real figure. | Maro | resolved | OR-44: dry run 1 used about 12 macOS and 128 Linux minutes (2026-12-16). Maro made the repository public on 2026-12-18, so GitHub-hosted runners (macOS included) cost no minutes and the billing block is gone: CI and the signed dry run ran the same day (CI run 50308605396, release run 50315054744) | — |
 | A-126 | 010 T038, OR-45, OR-46 | Upload keystore and Android secrets — Maro creates the keystore, adds the secrets and variables, and a signed dry run passes. Keystore made by Claude on 2026-12-17 (RSA 2048, 10 000 days, PKCS12, alias `upload`) in a mode-700 folder outside the repo; upload certificate SHA-256 `23:86:E5:3B:35:74:4E:4A:88:52:D0:57:C5:73:B3:B5:44:7A:B0:23:00:9A:3B:FD:57:B2:27:43:AA:EB:4C:7F`. Maro backs it up and adds the secrets; then a signed dry run. Signed dry run passed (2026-12-17): the AAB signer SHA-256 equals `UPLOAD_CERT_SHA256` ("The signer is the upload certificate"), 16 KB and permission checks passed, symbols uploaded to Sentry, build number 23796. Left: Maro's offline backup of the keystore folder. | Maro | open-blocks | release run 50054260090 on `dev` (`fff1e1a`, Run workflow, dry run), 2026-12-17 | — |
 | A-127 | 010 T039, OR-27 | First Play upload by hand from a dry-run AAB to Internal testing. | Maro | open-blocks | — | — |
 | A-128 | 010 T028, T029, OR-25 to OR-29 | Prod Firebase in R25's order — Google enabled and the upload key's SHA, config files, app signing key's SHA after the first upload, Google sign-in checked on a Play build. Maro (2026-12-17): Claude does these steps with the gcloud and Firebase command-line tools on the prod project, only these steps. Step 1 partly done (2026-12-17, Claude with the Firebase CLI): the upload key's SHA-1 and SHA-256 are registered on the prod Android app. Prod has no Firebase Authentication configuration yet (`CONFIGURATION_NOT_FOUND`); enabling Google sign-in creates the OAuth web client and consent screen, which only the Firebase console can do, so Maro clicks Authentication, Get started, Sign-in method, Google, Enable (with a support email); then Claude downloads the config files and wires them in (T028). | Claude | open-blocks | `firebase apps:android:sha:list` on abeer-applyuni, 2026-12-17 | — |
-| A-129 | 010 T040, OR-47 | iOS signing secrets — certificate, profile, API key and review demo secrets added; a signed iOS dry run passes. Maro (2026-12-17): Abeer's Apple account admin creates the API key, certificate and profile for CI and gives Maro App Manager access in App Store Connect. Update 2026-12-17: the certificate, profile, API key and the GitHub secrets (not the review demo secrets) are set (done by Claude with Maro's admin access, 2026-12-17); the signed iOS dry run is left, and GitHub Actions billing must be fixed first. | Maro | open-blocks | — | — |
+| A-129 | 010 T040, OR-47 | iOS signing secrets — certificate, profile, API key and review demo secrets added; a signed iOS dry run passes. Maro (2026-12-17): Abeer's Apple account admin creates the API key, certificate and profile for CI and gives Maro App Manager access in App Store Connect. Update 2026-12-17: the certificate, profile, API key and the GitHub secrets (not the review demo secrets) are set (done by Claude with Maro's admin access, 2026-12-17); the signed iOS dry run is left, and GitHub Actions billing must be fixed first. Update 2026-12-18: the signed iOS dry run passed on `dev` (`b287702`, release run 50315054744): a signed IPA (Apple Distribution, manual; 31 MB), certificate and profile "ApplyUni AppStore" both expire 2027-12-17, the app carries `aps-environment` and `com.apple.developer.applesignin`, the privacy manifest check passed. Left: the review demo secrets `REVIEW_DEMO_USER` and `REVIEW_DEMO_PASSWORD`, which wait on the prod demo accounts (A-096, T046). | Maro | open-blocks | — | — |
 | A-130 | 010 T035, T038 | 16 KB page alignment — check every `.so` in the AAB, plugins included, and `PAGE_ALIGNMENT_16K`; verify Google's enforcement date on the submission date. Dry runs: the 16 KB check passed on the AAB (throwaway key). Passed again on the signed AAB (2026-12-17). | Claude | open-blocks | dry runs 1 and 2, job android (2026-12-16); Google's enforcement date is checked on the submission date; release run 50054260090 on `dev` (`fff1e1a`, Run workflow, dry run), 2026-12-17 | — |
 | A-131 | 010 R8, T036 | Xcode 26.6 on `macos-26` — the release job selects it explicitly; a toolchain bug means asking Maro about Flutter 3.35.7. Done: dry run 1 selected `/Applications/Xcode_26.6.app` and archived the prod iOS app; no toolchain bug. | Claude | resolved | release run 49751688826, job ios, 2026-12-16 | — |
 | A-132 | 010 T041 | Refusal checks — `v0.0.1`, a listing over its limit, a `provisional` value for an upload, and a re-run with a higher build number. Proven on the branch (2026-12-16): a re-run of the Android job alone got build number 22172 after 22171 (QS4.8; `prepare` computes one base per run, each job adds `run_attempt - 1`); dry run 1's `prepare` found the `provisional` marks in the five `ios/Flutter/*.xcconfig` files (prod iOS URL scheme, T028) and the listings failing `--strict`, and warned that an upload would be refused (the refusal path runs only for a tag); over-limit listing fields are refused by the check's tests and by `ci.yml`. Left: QS4.5 (`v0.0.1` refused, tag deleted), a fourth run that waits for Maro's go-ahead. | Claude | open-blocks | release run 49751688826 (dry run 1, warnings) and 49764805707 attempts 1 and 2 (dry run 2, build numbers 22171 and 22172); `test/tool/check_store_metadata_test.dart` | — |
