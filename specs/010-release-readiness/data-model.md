@@ -48,7 +48,7 @@ must agree (FR-022); a change to one row means re-checking all four.
 
 ## Store listing (`fastlane/metadata/…`)
 
-Per store × language (`en-US`, `ar-SA` for Apple; `en-US`, `ar` for Play). Fields and limits in
+Per store × language (`en-GB`, `ar-SA` for Apple; `en-US`, `ar` for Play). Fields and limits in
 [contracts/store-metadata.md](contracts/store-metadata.md). Validation: `tool/check_store_metadata.dart`
 (limits, keywords in bytes, required files present, images without alpha and at accepted sizes).
 State: `draft` → `approved by Maro (date)` → `uploaded (build/run)`.

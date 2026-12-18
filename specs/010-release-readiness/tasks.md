@@ -331,11 +331,12 @@ white launch screen with no flash; no dev route opens.
   true since 006.
   *Notes* (2026-12-16): **partial** — counts 2,565 / 28 (Malaysia only); EN "2,500+ programmes in Malaysia…", AR "أكثر من 2,500 برنامج…", body and location unchanged; goldens updated. **Maro's approval of the EN/AR copy is deferred to the end.**
   *Notes* (2026-12-17): Maro approved the EN and AR copy (A-050, A-062 resolved).
-- [ ] T031 [US2] Store ids (R12) in `lib/core/config/app_contacts.dart`: `playPackage =
+- [X] T031 [US2] Store ids (R12) in `lib/core/config/app_contacts.dart`: `playPackage =
   'com.abeereducation.applyuni'` now; `appStoreId` = the numeric id once the App Store Connect record
   exists (**waits on:** Abeer/Maro). Extend `test/core/config/app_contacts_test.dart` (or the Settings
   Rate tests) for the real values.
   *Notes* (2026-12-16): **partial** — `playPackage` = `com.abeereducation.applyuni` (Rate shows on Android; tests updated); `appStoreId` waits on the App Store Connect record.
+  *Notes* (2026-12-17): done — Abeer's live App Store app "Applyuni" is what the iOS app updates (A-164), so `AppContacts.defaultAppStoreId` = `6757854719`; Rate now shows on iPhone too; the tests (`app_contacts_test.dart`, `store_link_test.dart`, `about_section_test.dart`) are updated.
 - [X] T032 [US2] iOS manual signing settings (R3). **Waits on:** the Team ID and profile name from Abeer.
   In `ios/Flutter/Release-prod.xcconfig`: `DEVELOPMENT_TEAM`, `CODE_SIGN_STYLE = Manual`,
   `CODE_SIGN_IDENTITY = Apple Distribution`, `PROVISIONING_PROFILE_SPECIFIER = ApplyUni AppStore`; create
@@ -355,7 +356,7 @@ white launch screen with no flash; no dev route opens.
 upload.
 
 **Independent Test**: QS4 — dry runs on the branch, the first Play upload from a dry-run AAB, a refused
-`v0.0.1`, then `v1.0.0` lands in TestFlight and as a Play draft with symbols in Sentry.
+`v0.0.1`, then `v2.0.0` lands in TestFlight and as a Play draft with symbols in Sentry.
 
 - [X] T033 [P] [US6] Write `fastlane/Fastfile` per RW: lane `ios release` (`setup_ci`,
   `app_store_connect_api_key` from env with `is_key_content_base64`, `upload_to_testflight` with
@@ -370,7 +371,7 @@ upload.
 - [X] T034 [P] [US6] Write `tool/check_store_metadata.dart` with `test/tool/check_store_metadata_test.dart`
   per SM: App Store name 2–30, subtitle ≤ 30, keywords "≤ **100 bytes** UTF-8", promotional text ≤ 170,
   description ≤ 4000, release notes ≤ 4000, URLs `https://`; Play title ≤ 30, short description ≤ 80,
-  full description ≤ 4000, changelog ≤ 500; required files per locale (`en-US`, `ar-SA`; `en-US`, `ar`);
+  full description ≤ 4000, changelog ≤ 500; required files per locale (`en-GB`, `ar-SA`; `en-US`, `ar`);
   images: App Store screenshots 1320 × 2868 or 1206 × 2622, Play phone screenshots exactly 9:16 with each
   side 320–3840 px, 2–8 per locale, feature graphic 1024 × 500, icon 512 × 512, **no alpha** where SM
   says so. Messages name store, locale, field, length. Add a step to `ci.yml`'s `checks` job.
@@ -421,13 +422,15 @@ upload.
   `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `REVIEW_DEMO_USER`, `REVIEW_DEMO_PASSWORD`; dry run
   (QS4.4): signed IPA, expiry dates shown, privacy report clean or gaps listed in the audit.
   *Notes* (2026-12-17): **partial** — CSR made (`ios-dist.csr`, key kept mode 600 in the same folder); Abeer's Apple admin creates the certificate, profile and API key for CI (Maro, 2026-12-17). Messages in `outside-messages.md`.
+  *Notes* (2026-12-17, later): **secrets set, dry run left** — Maro gave admin access and Claude did the Apple side (A-164): certificate (expires 2027-12-17), profile "ApplyUni AppStore" for `com.abeerEducation`, API key "ApplyUni CI", and the GitHub secrets `IOS_DIST_CERT_P12`, `IOS_DIST_CERT_PASSWORD`, `IOS_PROFILE`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` and variable `APPLE_TEAM_ID`. `REVIEW_DEMO_USER` and `REVIEW_DEMO_PASSWORD` are not covered here. The iOS prod bundle id in the repo is now `com.abeerEducation` (xcconfigs, `ExportOptions.plist`, `fastlane/Appfile`, `release.yml`'s `IOS_BUNDLE_ID`) and the prod `GoogleService-Info.plist` is the new Firebase iOS app's. Left: the signed iOS dry run (QS4.4; GitHub Actions billing must be fixed first) and ticking this task.
 - [ ] T041 [US6] Refusal checks on the branch dry run and after merge: QS4.5 (`v0.0.1` refused, tag
   deleted), a listing field over its limit refused, a `provisional` value refused for an upload, a
   re-run getting a higher build number (QS4.8). Record each in the audit.
   *Notes* (2026-12-16, partial): QS4.8 passed: dry run 2 (`75bf2bc`) built 22171, and re-running only the Android job built 22172. Dry run 1 warned that the `provisional` xcconfig marks (T028) and the listings failing `--strict` would refuse an upload. Over-limit fields are refused by the metadata check's tests and `ci.yml`. QS4.5 (`v0.0.1`) is not run yet: it would be a fourth release run (Maro allowed three) and a tag push in upload mode, so it waits for Maro's go-ahead. See audit A-132.
-- [ ] T042 [US6] After the PR merges and CI on `main` is green: tag `v1.0.0` (QS4.6) → TestFlight build
-  and Play internal draft; **attach the build to version 1.0 in App Store Connect** without review (QS4.7,
+- [ ] T042 [US6] After the PR merges and CI on `main` is green: tag `v2.0.0` (QS4.6) → TestFlight build
+  and Play internal draft; **attach the build to version 2.0.0 in App Store Connect** without review (QS4.7,
   ITMS-90111) and check Apple's mail for ITMS-91053; record minutes used and both results in the audit.
+  *Notes* (2026-12-17): the iOS app is an **update** of Abeer's live app (Apple ID 6757854719, bundle id `com.abeerEducation`, version 1.0.0, primary language English (U.K.)), so there is no new record to create. Attach the build to a new version **2.0.0** in App Store Connect; ITMS-90111 may not apply to an update, so check Apple's mail anyway. iOS texts are in `fastlane/metadata/en-GB/` (not `en-US`), so `deliver` does not add a second English localization. Left: everything in this task (it needs the merge, the billing fix and the run).
 - [ ] T043 [US6] SC-007 and SC-004 proof (QS5): a crash-test build (`--dart-define=APPLYUNI_CRASH_TEST=true`
   from a dry run, internal testers only, never submitted, build number recorded); trigger a Dart error
   and a native crash on Android and iOS; check readable frames within 10 minutes and the raw events
@@ -467,7 +470,7 @@ review notes' demo account works on prod; all links open (SC-008).
   audit (no credentials).
 - [ ] T047 [US3] In-app policy links (FR-019a, R27). **Waits on:** Abeer's published pages. Update
   `lib/core/config/app_links.dart` (privacy policy and terms per language where both exist) and its
-  tests `test/core/config/app_links_test.dart`; set `privacy_url.txt` in `fastlane/metadata/en-US/` and
+  tests `test/core/config/app_links_test.dart`; set `privacy_url.txt` in `fastlane/metadata/en-GB/` and
   `ar-SA/`.
 - [ ] T048 [US3] **Abeer**: confirm the encryption answer, third-party content rights (university names,
   logos, photos), the EU trader declaration, and publish the privacy and deletion pages from
@@ -487,7 +490,7 @@ review notes' demo account works on prod; all links open (SC-008).
 **Independent Test**: `tool/check_store_metadata.dart` passes; both consoles' previews show complete EN
 and AR (RTL) listings with real screenshots and no personal data.
 
-- [X] T050 [P] [US5] Draft the English listings (R13, SM, FR-031): `fastlane/metadata/en-US/{name,subtitle,keywords,promotional_text,description,release_notes,support_url,marketing_url}.txt`,
+- [X] T050 [P] [US5] Draft the English listings (R13, SM, FR-031): `fastlane/metadata/en-GB/{name,subtitle,keywords,promotional_text,description,release_notes,support_url,marketing_url}.txt`,
   `fastlane/metadata/{copyright,primary_category}.txt` ("2026 Abeer Education", `EDUCATION`) and
   `fastlane/metadata/android/en-US/{title,short_description,full_description}.txt` +
   `changelogs/default.txt`; only 1.0 features, in the app's own words; limits pass.
@@ -510,9 +513,9 @@ and AR (RTL) listings with real screenshots and no personal data.
 - [ ] T055 [US5] Write `specs/010-release-readiness/screenshot-shot-list.md` for the iOS tester (simulators
   iPhone 17 Pro Max → 1320 × 2868 and iPhone 17 → 1206 × 2622, `simctl status_bar` override, prod-flavor
   simulator build, demo account, same shots, EN and AR, file names); the tester delivers them; commit
-  into `fastlane/screenshots/{en-US,ar-SA}/` after the personal-data and limits checks.
+  into `fastlane/screenshots/{en-GB,ar-SA}/` after the personal-data and limits checks.
   *Notes* (2026-12-16): **partial** — `screenshot-shot-list.md` written (two simulators, status-bar override, 7 shots × EN/AR, names, checks, hand-over). Capture waits on the iOS tester, the demo account and prod Firebase.
-- [ ] T056 [US5] Upload the approved listings and screenshots (a `v1.0.0` re-run or a metadata-only lane
+- [ ] T056 [US5] Upload the approved listings and screenshots (a `v2.0.0` re-run or a metadata-only lane
   run) and check both consoles' previews in EN and AR; record in the audit.
 
 **Checkpoint**: listings ready for submission.
@@ -569,7 +572,7 @@ OS, build, server, language, tester and date; every fail is fixed and re-run or 
   *Notes* (2026-12-17): PR #12 into `dev` opened with Maro's OK ("PR now"); the remaining tasks continue on `dev`/`main` in follow-up PRs.
 - [ ] T067 **Maro** signs the audit (FR-009, both platform lines dated) once it shows zero `open-blocks`;
   then submits through `.github/workflows/submit-review.yml` with the tested build number (or a
-  `v1.0.0-review` tag).
+  `v2.0.0-review` tag).
 - [ ] T068 After Maro's approval: CLAUDE.md §15 row 010 → 🟡 (✅ after both stores approve and the audit is
   signed), and the 001–009 rows' waits-on lines updated as their items closed (status-only edit,
   changelog line); constitution synced.
@@ -628,5 +631,5 @@ Lead: reviews each, then T035 (release.yml) and a branch dry run (T036)
 2. **Then everything that needs nobody else**: US2's T019–T027, US6's T033–T037 and a branch dry run, the
    listings drafts (T050–T053), store answers (T044–T045), the quality checklist (T057).
 3. **Then as access arrives**: signing secrets → signed dry runs → first Play upload → prod Firebase →
-   demo accounts → prod captures → screenshots → merge → `v1.0.0` → quality pass.
+   demo accounts → prod captures → screenshots → merge → `v2.0.0` → quality pass.
 4. **Submit** only when the audit shows zero `open-blocks` and Maro has signed it.

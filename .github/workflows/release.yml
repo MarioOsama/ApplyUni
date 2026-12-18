@@ -43,7 +43,11 @@ env:
   FASTLANE_OPT_OUT_USAGE: 'YES'
   # Plain output, so the guards below can parse fastlane's "Result: ..." line.
   FASTLANE_DISABLE_COLORS: '1'
+  # The Android package (Play Store, Android Sentry release).
   BUNDLE_ID: com.abeereducation.applyuni
+  # The iOS app updates Abeer's existing App Store app (Apple ID 6757854719), so its bundle id
+  # differs from the Android package (spec 010, A-164).
+  IOS_BUNDLE_ID: com.abeerEducation
 
 jobs:
   # ---------------------------------------------------------------------------
@@ -951,7 +955,7 @@ jobs:
           profile="$RUNNER_TEMP/profile.mobileprovision"
           ( umask 077; printf '%s' "$IOS_PROFILE" | base64 --decode > "$profile" )
           security cms -D -i "$profile" > "$RUNNER_TEMP/profile.plist"
-          python3 -I - "$RUNNER_TEMP/profile.plist" "$BUNDLE_ID" "$APPLE_TEAM_ID" <<'PY'
+          python3 -I - "$RUNNER_TEMP/profile.plist" "$IOS_BUNDLE_ID" "$APPLE_TEAM_ID" <<'PY'
           import datetime, plistlib, sys
 
           path, bundle_id, team_id = sys.argv[1:4]
@@ -1110,7 +1114,7 @@ jobs:
             exit 1
           fi
           dart pub global activate sentry_dart_plugin 3.7.0
-          export SENTRY_RELEASE="$BUNDLE_ID@$VERSION+$BUILD_NUMBER"
+          export SENTRY_RELEASE="$IOS_BUNDLE_ID@$VERSION+$BUILD_NUMBER"
           export SENTRY_DIST="$BUILD_NUMBER"
           # The plugin also finds the dSYMs under build/ios (the archive's dSYMs folder).
           dart pub global run sentry_dart_plugin \
@@ -1169,7 +1173,7 @@ jobs:
               json.dump({"key_id": os.environ["ASC_KEY_ID"], "issuer_id": os.environ["ASC_ISSUER_ID"], "key": key, "in_house": False}, f)
           PY
           )
-          if ! out="$(bundle exec fastlane run latest_testflight_build_number app_identifier:"$BUNDLE_ID" api_key_path:"$key_json" initial_build_number:0 2>&1)"; then
+          if ! out="$(bundle exec fastlane run latest_testflight_build_number app_identifier:"$IOS_BUNDLE_ID" api_key_path:"$key_json" initial_build_number:0 2>&1)"; then
             echo "::error::Could not read TestFlight's latest build number (see the fastlane output below, which holds no secret)."
             echo "$out" | tail -n 20
             exit 1

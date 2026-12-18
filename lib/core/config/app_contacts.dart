@@ -51,7 +51,7 @@ class AppContacts extends Equatable {
     this.whatsApp = defaultWhatsApp,
     this.phones = defaultPhones,
     this.supportEmail = defaultSupportEmail,
-    this.appStoreId = '',
+    this.appStoreId = defaultAppStoreId,
     this.playPackage = defaultPlayPackage,
   });
 
@@ -100,6 +100,11 @@ class AppContacts extends Equatable {
   /// prod build is published, so the dev flavor's own id is not used here.
   static const String defaultPlayPackage = 'com.abeereducation.applyuni';
 
+  /// The App Store id of the app (Apple ID 6757854719). The iOS app ships as
+  /// version 2.0.0 of Abeer's existing "Applyuni" listing, whose bundle id is
+  /// `com.abeerEducation` (spec 010, A-164).
+  static const String defaultAppStoreId = '6757854719';
+
   /// The support address the Email button opens.
   static const String defaultSupportEmail = 'contact@applyuni.com';
 
@@ -112,8 +117,8 @@ class AppContacts extends Equatable {
   /// The support email address.
   final String supportEmail;
 
-  /// The App Store id of the app, or empty until spec 010 fills it. While it
-  /// is empty on iPhone, Rate ApplyUni is hidden (FR-049).
+  /// The App Store id of the app. If it is empty on iPhone, Rate ApplyUni is
+  /// hidden (FR-049).
   final String appStoreId;
 
   /// The Google Play package of the app. While it is empty on Android, Rate

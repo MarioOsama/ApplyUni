@@ -161,7 +161,7 @@ mark still in the app appears, with a resolution, evidence or a sign-off date, a
 ### User Story 2 - The store build is the real Apply Uni (Priority: P1)
 
 A student installs Apply Uni from a store. It shows the final icon and launch screen, the name
-"ApplyUni", version 1.0.0, talks only to the production server, and asks only for the permissions
+"ApplyUni", version 2.0.0, talks only to the production server, and asks only for the permissions
 it really uses, each with a clear reason. Nothing from development (tool screens, test accounts,
 detailed logs) is inside.
 
@@ -379,7 +379,7 @@ current texts and screenshots, and the matching crash-report symbols arrive.
 - **FR-011**: The store build MUST use the approved release artwork: the app icon (including the
   Android themed icon and the iOS dark and tinted icons) and the white launch screen with the
   full-colour logo, replacing today's navy launch screen, with no colour flash into Welcome.
-- **FR-012**: The first store release MUST be version 1.0.0; every upload MUST carry a build number
+- **FR-012**: The first release from this repository MUST be version 2.0.0 (the iOS app is the update of Abeer's live App Store app, whose version is 1.0.0; Android is new on Google Play, A-164); every upload MUST carry a build number
   higher than any uploaded before it.
 - **FR-013**: The store build MUST use the production server, the production crash-reporting
   project, and the production Firebase project (with its Google sign-in client and Apple setup

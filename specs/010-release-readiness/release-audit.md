@@ -1,8 +1,8 @@
 # Release audit — Apply Uni 1.0 (spec 010)
 
-- **Version**: 1.0.0
+- **Version**: 2.0.0 (the iOS app updates Abeer's live app, A-164)
 - **Created**: 2026-12-15
-- **Release candidate**: not built yet (commit and build numbers are filled when `v1.0.0` is tagged)
+- **Release candidate**: not built yet (commit and build numbers are filled when `v2.0.0` is tagged)
 - **Sources**: spec.md "Release audit seed", the 90 PROVISIONAL lines in 45 files (2 by file name
   only) found on 2026-12-15, the code audit of 2026-12-15, CLAUDE.md §15 (the source of truth where
   spec documents disagree), `docs/backend-note-2026-12-14.md`,
@@ -23,11 +23,11 @@ Every file with a PROVISIONAL mark (content or file name, any case) is named in 
 
 | Status | Count |
 |---|---|
-| open-blocks | 92 |
+| open-blocks | 89 |
 | open-no-block | 8 |
 | accepted | 22 |
-| resolved | 41 |
-| **total** | **163** |
+| resolved | 45 |
+| **total** | **164** |
 
 By area:
 
@@ -38,14 +38,14 @@ By area:
 | iOS lines never run | 0 | 0 | 10 | 0 | 10 |
 | Android lines never run | 0 | 0 | 6 | 1 | 7 |
 | Reviews by Maro | 11 | 1 | 4 | 0 | 16 |
-| Hand-offs to release and release work | 13 | 1 | 15 | 0 | 29 |
+| Hand-offs to release and release work | 14 | 1 | 14 | 0 | 29 |
 | Backend answers | 1 | 1 | 1 | 3 | 6 |
 | Store compliance, listings and store build | 2 | 0 | 18 | 0 | 20 |
-| Abeer | 0 | 0 | 17 | 0 | 17 |
-| Release pipeline and tooling | 6 | 1 | 11 | 0 | 18 |
+| Abeer | 2 | 0 | 15 | 0 | 17 |
+| Release pipeline and tooling | 7 | 1 | 11 | 0 | 19 |
 | Known limitations | 0 | 13 | 0 | 0 | 13 |
 
-### Items that block submission (`open-blocks`): 92
+### Items that block submission (`open-blocks`): 89
 
 - A-004 (Claude): Documents list of a new account, and prod's documents replies
 - A-006 (backend): Time zone of notification dates
@@ -85,7 +85,6 @@ By area:
 - A-057 (Maro): Sentry project settings
 - A-058 (Claude): Readable crash reports
 - A-060 (Claude): No development code in the store build
-- A-061 (Maro): Store ids for "Rate ApplyUni"
 - A-065 (Claude): In-app Privacy and Terms links and the listings' privacy URL
 - A-066 (Abeer): Public contact points re-check
 - A-068 (Claude): Build-only failures the pull request checks cannot catch
@@ -116,8 +115,6 @@ By area:
 - A-102 (Claude): Links check
 - A-103 (Claude): Store rule re-check
 - A-104 (Abeer): Apple organization account
-- A-105 (Abeer): App ID capabilities (Push, Sign in with Apple), Apple Distribution certificate...
-- A-106 (Abeer): App Store Connect record
 - A-107 (Abeer): APNs key and the Sign in with Apple Services ID and key
 - A-108 (Abeer): Google Play account type
 - A-109 (Abeer): Play Console account, app record and a service account limited to this app
@@ -141,7 +138,7 @@ By area:
 - A-129 (Maro): iOS signing secrets
 - A-130 (Claude): 16 KB page alignment
 - A-132 (Claude): Refusal checks
-- A-133 (Maro): First tag `v1.0.0`
+- A-133 (Maro): First tag `v2.0.0`
 - A-135 (Maro): Repository setting "require actions pinned to a full-length SHA" turned on,...
 
 ## Items
@@ -247,14 +244,14 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-058 | 001; 010 FR-017, T043 | Readable crash reports — prove SC-007 with a forced Dart error and a forced native crash from a crash-test build, and that raw events hold no personal field. | Claude | open-blocks | — | — |
 | A-059 | 010 SC-007, T027 | Crash-test switch — a build-time flag that shows the test-error and native-crash actions only in a crash-test build; the strings must be absent from the store build. Done (T027): the `APPLYUNI_CRASH_TEST` const define (`lib/core/config/crash_test_build.dart`) shows the test-error and native-crash buttons on prod only when true. The SC-007 proof itself is T043 (A-058). | Claude | resolved | 010 Phase 4, 2026-12-16; in the prod release AAB's arm64 `libapp.so`, "Crash natively" and "Send test error" both occur 0 times while "Start exploring" occurs | — |
 | A-060 | 001 FR-015; 010 QS3 | No development code in the store build — the 2026-12-15 prod APK held no dev strings and the import-graph test passes; to be re-proved on the signed store build. | Claude | open-blocks | — | — |
-| A-061 | 009; 010 FR-018, T031 | Store ids for "Rate ApplyUni" — `playPackage` is known now; `appStoreId` waits for the App Store Connect record (A-106). Done in code (T031): `playPackage` is `com.abeereducation.applyuni`, so Rate now shows on Android (010 Phase 4, 2026-12-16); `appStoreId` still waits for the App Store Connect record (A-106, Abeer or Maro). | Maro | open-blocks | — | — |
+| A-061 | 009; 010 FR-018, T031 | Store ids for "Rate ApplyUni" — `playPackage` is known now; `appStoreId` waits for the App Store Connect record (A-106). Done in code (T031): `playPackage` is `com.abeereducation.applyuni`, so Rate now shows on Android (010 Phase 4, 2026-12-16); `appStoreId` is now `6757854719`, Abeer's existing App Store app (A-106, A-164), so Rate shows on iPhone as well (2026-12-17). | Maro | resolved | `AppContacts.defaultAppStoreId`; `app_contacts_test.dart`, `store_link_test.dart`, `about_section_test.dart`; T031 | —
 | A-062 | 003; 010 R24, T013, T030 | Welcome figures — "2,565 programmes" and "28 universities" are fixed text; count on prod read-only, write rounded figures in EN and AR ARB, update goldens. Counted on 2026-12-16 as a guest (A-2 rows): 28 universities and 2,565 programmes, which are the figures the Welcome text already carries; the ARB and goldens are not touched yet, and Maro approves the copy in A-050. Copy written (T030, 2026-12-16): EN "2,500+ programmes in Malaysia…", AR "أكثر من 2,500 برنامج…", "28 universities" unchanged; Maro's approval of the copy is still open (A-050). Figures approved with A-050 (2026-12-17). | Maro | resolved | prod count 2026-12-16 (2,565 / 28); close-out answers, Maro, 2026-12-17 | — |
 | A-063 | 003; 010 R24 | "Synced across your devices" line — true since 006 (Saved is stored on the account); no change. | Claude | resolved | research R24; 006 Wishlist endpoints | — |
 | A-064 | 003; 010 T021 | Welcome logo resolution — the 160 px mark is soft on 3x screens; re-export at 1x/2x/3x from `docs/design/brand/` and refresh goldens. Done (T021): the Welcome logo and mark are re-exported at 1x, 2x and 3x from `docs/design/brand/`. | Claude | resolved | 010 Phase 4, 2026-12-16 | — |
 | A-065 | 009; 010 FR-019a, T047 | In-app Privacy and Terms links and the listings' privacy URL — move to the pages Abeer publishes for the app, per language, once A-111 is published. | Claude | open-blocks | — | — |
 | A-066 | 009; 010 FR-029 | Public contact points re-check — support email, phones, WhatsApp numbers, support and marketing URLs confirmed before release (OR-08). | Abeer | open-blocks | — | — |
 | A-067 | 009 plan (patched `firebase_auth`) | Patched `firebase_auth` 7.0.1 kept until the Flutter pin reaches 3.38 — the copy in `third_party/firebase_auth/` drops one iOS line that needs Flutter 3.38. | Claude | accepted | 009 plan, Complexity Tracking ("Patched copy") | Maro, 2026-12-12 |
-| A-068 | 002; 010 T036, T040 | Build-only failures the pull request checks cannot catch — prod flavor compile, release signing and the iOS archive have never run in CI; the dry runs prove them. Partly proven (2026-12-16): the prod flavor compiled and the iOS archive built (unsigned) in dry run 1, and the AAB was signed with a throwaway key; real signing waits on T038 and T040. | Claude | open-blocks | release run 49751688826 | — |
+| A-068 | 002; 010 T036, T040 | Build-only failures the pull request checks cannot catch — prod flavor compile, release signing and the iOS archive have never run in CI; the dry runs prove them. Partly proven (2026-12-16): the prod flavor compiled and the iOS archive built (unsigned) in dry run 1, and the AAB was signed with a throwaway key; real signing waits on T038 and T040. Signed Android build proven on 2026-12-17 (real upload key); the signed iOS IPA waits on T040. | Claude | open-blocks | release run 49751688826; release run 50054260090 on `dev` (`fff1e1a`, Run workflow, dry run), 2026-12-17 | — |
 | A-069 | 010 T001 | CLAUDE.md v1.19 (release tooling, release command, row 010) applied with constitution 1.19.0, before any prod capture. | Claude | resolved | commit b73dbf4 | — |
 | A-070 | 010 T002–T004 | Outside-requests note, ignore rules and the fastlane skeleton (Gemfile, Appfile) written. | Claude | resolved | commits 4ceec9c and 950e65c; `specs/010-release-readiness/outside-requests.md` | — |
 | A-071 | 010 T002, OR-52 | Outside requests not sent yet — Maro sends each section to its owner and records the "Asked" dates. | Maro | open-blocks | — | — |
@@ -290,7 +287,7 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-087 | 010 FR-024, T024 | iOS privacy manifest — the app has no `PrivacyInfo.xcprivacy`; add one matching the privacy facts, then read the archive's privacy report. Added (T024): `ios/Runner/PrivacyInfo.xcprivacy` in the Runner target — no tracking; linked: Name, EmailAddress, PhoneNumber, PhotosorVideos, OtherUserContent, CustomerSupport, UserID, DeviceID; not linked: CrashData and PerformanceData (app-hang reports); APIs UserDefaults CA92.1 and FileTimestamp C617.1 + 3B52.1 (the app reads picker files' size). Stays open until the iOS archive's privacy report (T040) and Apple's mail (T042, A-090) prove it. | Claude | open-blocks | — | — |
 | A-088 | 010 FR-025, T024 | Encryption key — `ITSAppUsesNonExemptEncryption` is absent from `Info.plist`; set it to `NO` (Abeer confirms, A-113). Set (T024): `ITSAppUsesNonExemptEncryption` is `NO` in `Info.plist`; stays open until the iOS archive (T040) and Abeer's confirmation (A-113). | Claude | open-blocks | — | — |
 | A-089 | 010 R10, T024 | Declared languages — `CFBundleLocalizations` is absent; add `en` and `ar` so iOS and the App Store list Arabic. Set (T024): `CFBundleLocalizations` lists `en` and `ar`; stays open until the iOS archive (T040) and the iOS run show Arabic is listed (A-033). | Claude | open-blocks | — | — |
-| A-090 | 010 R8, R10, T042 | Apple build checks — ITMS-90111 (attach the first TestFlight build to version 1.0 in App Store Connect, no review) and Apple's ITMS-91053 privacy mail after the first upload. | Maro | open-blocks | — | — |
+| A-090 | 010 R8, R10, T042 | Apple build checks — ITMS-90111 (attach the first TestFlight build to version 2.0.0 in App Store Connect, no review; the iOS app updates Abeer's live app (A-164), so Apple may not raise it) and Apple's ITMS-91053 privacy mail after the first upload. | Maro | open-blocks | — | — |
 | A-091 | 010 R22, T010 | R8 shrinking — release-mode shrinking has never run with push, Google sign-in, upload and deletion; run a dev-flavor release build on the emulator and add keep rules if anything is stripped. | Claude | resolved | 010 T010, 2026-12-15: dev release APK on emulator — Google sign-in + Complete your account (Auth/create with token), notifications permission, Explore, passport upload via system photo picker (compressed), PDF attachment via Files, PDF preview (2 pages, FLAG_SECURE set), dev pushes: background + tap → list, foreground banner shown, cold start (process killed) + tap → list; account deletion with a Google proof → Welcome + toast. No keep rules needed. Dev throwaway #38 created and deleted; 5 dev pushes; 2 Google sign-ins; 2 uploads; nothing left on dev. | — |
 | A-092 | 010 T009 | Privacy facts sheet — `privacy-facts.md` from research R15, the source for Abeer's pages and both stores' privacy answers. | Claude | open-blocks | — | — |
 | A-093 | 010 T044 | Store answers — `store-answers.md`: App Privacy label, Data safety, age rating, target audience 16 and over, IARC, declarations, App access, review notes. Written (T044, 2026-12-16): `store-answers.md`, 12 sections, every answer traced to `privacy-facts.md` or a decision, with the drafts for Maro marked; stays open until Maro enters the answers in both consoles (T049, A-094). | Claude | open-blocks | `store-answers.md` (T044, 2026-12-16); entry record (section 12) still empty | — |
@@ -310,9 +307,9 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | id | source | description | owner | status | evidence | signoff |
 |---|---|---|---|---|---|---|
 | A-104 | 010 OR-10, OR-11 | Apple organization account — active, with Admin access for the release owner, and the Team ID. | Abeer | open-blocks | — | — |
-| A-105 | 010 OR-12, OR-14 to OR-16 | App ID capabilities (Push, Sign in with Apple), Apple Distribution certificate from our CSR, App Store profile "ApplyUni AppStore" and an App Manager API key. | Abeer | open-blocks | — | — |
-| A-106 | 010 OR-13 | App Store Connect record — name, bundle id, SKU, English, Education, free; the numeric Apple id goes to "Rate ApplyUni". | Abeer | open-blocks | — | — |
-| A-107 | 010 OR-17, OR-18 | APNs key and the Sign in with Apple Services ID and key — needed for iOS push and Apple sign-in in both Firebase projects. | Abeer | open-blocks | — | — |
+| A-105 | 010 OR-12, OR-14 to OR-16 | App ID capabilities (Push, Sign in with Apple), Apple Distribution certificate from our CSR, App Store profile "ApplyUni AppStore" and an App Manager API key. Done on `com.abeerEducation` (done by Claude with Maro's admin access, 2026-12-17): certificate expires 2027-12-17; profile "ApplyUni AppStore"; API key "ApplyUni CI". | Abeer | resolved | OR-12, OR-14, OR-15, OR-16 done 2026-12-17; `apple-admin-guide.md` status; T040 notes | —
+| A-106 | 010 OR-13 | App Store Connect record — the record already exists: "Applyuni", Apple ID 6757854719, bundle id `com.abeerEducation`, primary language English (U.K.); the iOS app is its version 2.0.0 (A-164), so no record is created. The Apple id is in `AppContacts`. | Abeer | resolved | OR-13 done 2026-12-17; `lib/core/config/app_contacts.dart` | —
+| A-107 | 010 OR-17, OR-18 | APNs key and the Sign in with Apple Services ID and key — needed for iOS push and Apple sign-in in both Firebase projects. Done 2026-12-17 (done by Claude with Maro's admin access, 2026-12-17): APNs key CF9NCV2Q82, Services ID `com.abeerEducation.signin`, Sign in with Apple key 2G9JV8W5JT; the Apple provider is enabled in prod Firebase Auth. Left: upload the APNs key to the new prod Firebase iOS app (and to dev), and the Sign in with Apple email relay registration (needs the backend's sending domain). | Abeer | open-blocks | — | — |
 | A-108 | 010 OR-01 | Google Play account type — organization or personal (a personal one needs a closed test of 12 testers for 14 days before production). | Abeer | open-blocks | — | — |
 | A-109 | 010 OR-20 to OR-22 | Play Console account, app record and a service account limited to this app. | Abeer | open-blocks | — | — |
 | A-110 | 010 OR-23, FR-044 | Closed test — only if the Play account is personal: 12 testers opted in for 14 days, then the production application. | Abeer | open-blocks | — | — |
@@ -338,17 +335,18 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-123 | 010 T036 | First branch dry run — AAB refused for no keystore as designed, unsigned iOS archive, `Gemfile.lock` committed, minutes recorded. Done (T036), with one change from the plan: the AAB is signed with a throwaway key (artifact `android-aab-THROWAWAY-KEY-NOT-UPLOADABLE`) instead of being refused, so the signer, 16 KB and permission checks run before the real keystore exists. | Claude | resolved | release run 49751688826 on `36dc389`, 2026-12-16 (all jobs green; unsigned iOS prod archive, privacy manifest and entitlements checked); `Gemfile.lock` committed in `ffb2b00`; minutes in OR-44 | — |
 | A-124 | 010 T037, FR-045 | `submit-review.yml` and `.github/workflows/README.md` — secrets, rotation, re-runs, adding a language, crash-test build. | Claude | open-blocks | — | — |
 | A-125 | 010 T005, OR-44 | GitHub Actions minutes — Maro chose "skip for now" on the macOS minutes check; the first dry run records the real figure. | Maro | open-blocks | OR-44: dry run 1 used about 12 macOS and 128 Linux minutes (2026-12-16); the minutes left this month are still to fill | — |
-| A-126 | 010 T038, OR-45, OR-46 | Upload keystore and Android secrets — Maro creates the keystore, adds the secrets and variables, and a signed dry run passes. Keystore made by Claude on 2026-12-17 (RSA 2048, 10 000 days, PKCS12, alias `upload`) in a mode-700 folder outside the repo; upload certificate SHA-256 `23:86:E5:3B:35:74:4E:4A:88:52:D0:57:C5:73:B3:B5:44:7A:B0:23:00:9A:3B:FD:57:B2:27:43:AA:EB:4C:7F`. Maro backs it up and adds the secrets; then a signed dry run. | Maro | open-blocks | — | — |
+| A-126 | 010 T038, OR-45, OR-46 | Upload keystore and Android secrets — Maro creates the keystore, adds the secrets and variables, and a signed dry run passes. Keystore made by Claude on 2026-12-17 (RSA 2048, 10 000 days, PKCS12, alias `upload`) in a mode-700 folder outside the repo; upload certificate SHA-256 `23:86:E5:3B:35:74:4E:4A:88:52:D0:57:C5:73:B3:B5:44:7A:B0:23:00:9A:3B:FD:57:B2:27:43:AA:EB:4C:7F`. Maro backs it up and adds the secrets; then a signed dry run. Signed dry run passed (2026-12-17): the AAB signer SHA-256 equals `UPLOAD_CERT_SHA256` ("The signer is the upload certificate"), 16 KB and permission checks passed, symbols uploaded to Sentry, build number 23796. Left: Maro's offline backup of the keystore folder. | Maro | open-blocks | release run 50054260090 on `dev` (`fff1e1a`, Run workflow, dry run), 2026-12-17 | — |
 | A-127 | 010 T039, OR-27 | First Play upload by hand from a dry-run AAB to Internal testing. | Maro | open-blocks | — | — |
 | A-128 | 010 T028, T029, OR-25 to OR-29 | Prod Firebase in R25's order — Google enabled and the upload key's SHA, config files, app signing key's SHA after the first upload, Google sign-in checked on a Play build. Maro (2026-12-17): Claude does these steps with the gcloud and Firebase command-line tools on the prod project, only these steps. Step 1 partly done (2026-12-17, Claude with the Firebase CLI): the upload key's SHA-1 and SHA-256 are registered on the prod Android app. Prod has no Firebase Authentication configuration yet (`CONFIGURATION_NOT_FOUND`); enabling Google sign-in creates the OAuth web client and consent screen, which only the Firebase console can do, so Maro clicks Authentication, Get started, Sign-in method, Google, Enable (with a support email); then Claude downloads the config files and wires them in (T028). | Claude | open-blocks | `firebase apps:android:sha:list` on abeer-applyuni, 2026-12-17 | — |
-| A-129 | 010 T040, OR-47 | iOS signing secrets — certificate, profile, API key and review demo secrets added; a signed iOS dry run passes. Maro (2026-12-17): Abeer's Apple account admin creates the API key, certificate and profile for CI and gives Maro App Manager access in App Store Connect. | Maro | open-blocks | — | — |
-| A-130 | 010 T035, T038 | 16 KB page alignment — check every `.so` in the AAB, plugins included, and `PAGE_ALIGNMENT_16K`; verify Google's enforcement date on the submission date. Dry runs: the 16 KB check passed on the AAB (throwaway key). | Claude | open-blocks | dry runs 1 and 2, job android (2026-12-16); Google's enforcement date is checked on the submission date | — |
+| A-129 | 010 T040, OR-47 | iOS signing secrets — certificate, profile, API key and review demo secrets added; a signed iOS dry run passes. Maro (2026-12-17): Abeer's Apple account admin creates the API key, certificate and profile for CI and gives Maro App Manager access in App Store Connect. Update 2026-12-17: the certificate, profile, API key and the GitHub secrets (not the review demo secrets) are set (done by Claude with Maro's admin access, 2026-12-17); the signed iOS dry run is left, and GitHub Actions billing must be fixed first. | Maro | open-blocks | — | — |
+| A-130 | 010 T035, T038 | 16 KB page alignment — check every `.so` in the AAB, plugins included, and `PAGE_ALIGNMENT_16K`; verify Google's enforcement date on the submission date. Dry runs: the 16 KB check passed on the AAB (throwaway key). Passed again on the signed AAB (2026-12-17). | Claude | open-blocks | dry runs 1 and 2, job android (2026-12-16); Google's enforcement date is checked on the submission date; release run 50054260090 on `dev` (`fff1e1a`, Run workflow, dry run), 2026-12-17 | — |
 | A-131 | 010 R8, T036 | Xcode 26.6 on `macos-26` — the release job selects it explicitly; a toolchain bug means asking Maro about Flutter 3.35.7. Done: dry run 1 selected `/Applications/Xcode_26.6.app` and archived the prod iOS app; no toolchain bug. | Claude | resolved | release run 49751688826, job ios, 2026-12-16 | — |
 | A-132 | 010 T041 | Refusal checks — `v0.0.1`, a listing over its limit, a `provisional` value for an upload, and a re-run with a higher build number. Proven on the branch (2026-12-16): a re-run of the Android job alone got build number 22172 after 22171 (QS4.8; `prepare` computes one base per run, each job adds `run_attempt - 1`); dry run 1's `prepare` found the `provisional` marks in the five `ios/Flutter/*.xcconfig` files (prod iOS URL scheme, T028) and the listings failing `--strict`, and warned that an upload would be refused (the refusal path runs only for a tag); over-limit listing fields are refused by the check's tests and by `ci.yml`. Left: QS4.5 (`v0.0.1` refused, tag deleted), a fourth run that waits for Maro's go-ahead. | Claude | open-blocks | release run 49751688826 (dry run 1, warnings) and 49764805707 attempts 1 and 2 (dry run 2, build numbers 22171 and 22172); `test/tool/check_store_metadata_test.dart` | — |
-| A-133 | 010 T042 | First tag `v1.0.0` — TestFlight build and Play draft, minutes and both results recorded. | Maro | open-blocks | — | — |
+| A-133 | 010 T042 | First tag `v2.0.0` — TestFlight build and Play draft, minutes and both results recorded. | Maro | open-blocks | — | — |
 | A-134 | 010 T062, R26 | Temporary `push: branches: [010-release-readiness]` trigger removed from `release.yml` before the PR merges. Done (T062, 2026-12-17): both branch triggers removed from `release.yml` and `ci.yml`; a branch push is refused by `prepare`; docs updated. | Claude | resolved | T062 commit; actionlint clean | — |
 | A-135 | 010 OR-51 | Repository setting "require actions pinned to a full-length SHA" turned on, Maro the only writer. Not switched on yet (2026-12-17): `subosito/flutter-action` (a composite action) calls `actions/cache@v5` by tag, and GitHub's rule is reported to apply to actions nested in composite actions, so CI and releases would fail. Fix first: replace that action with a pinned Flutter install step, then switch the setting on. | Maro | open-blocks | — | — |
 | A-136 | 010 FR-042 | Free-plan residual risk — repo secrets without environment protection; a workflow on a branch could read them in principle, mitigated by Maro as the only writer, SHA-pinned actions, least-privilege keys, and no secret in `ci.yml`. | Maro | accepted | spec 010 FR-042; research R19; plan Complexity Tracking (P3) | Maro, 2026-12-15 |
+| A-164 | 010 plan; Maro's decision | iOS ships as version 2.0.0 of Abeer's existing App Store app `com.abeerEducation` (Apple ID 6757854719, "Applyuni", primary language English (U.K.)) instead of a new app. The iOS prod bundle id, `ExportOptions.plist`, `fastlane/Appfile`, the iOS Sentry release, the prod `GoogleService-Info.plist` and the App Store id are changed to match; iOS listing texts are `en-GB`; the version is 2.0.0 for both platforms; Android keeps `com.abeereducation.applyuni`. | Maro | resolved | `ios/Flutter/*-prod.xcconfig`, `release.yml` `IOS_BUNDLE_ID`, `fastlane/metadata/en-GB/`, `pubspec.yaml`; `apple-admin-guide.md` status | Maro, 2026-12-17 |
 
 ### Known limitations
 

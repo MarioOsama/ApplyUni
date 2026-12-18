@@ -62,7 +62,9 @@ it was removed before the merge (T062).
 **How it builds.** Both builds use `--obfuscate --split-debug-info`, and the obfuscation map is written
 with `--extra-gen-snapshot-options=--save-obfuscation-map=...`. Symbols go to Sentry with
 `sentry_dart_plugin`, which reads its settings from `--sentry-define=...` arguments and from the Sentry
-variables and token, under the release `com.abeereducation.applyuni@<version>+<build>`.
+variables and token, under the release `<bundle id>@<version>+<build>`: Android `com.abeereducation.applyuni@...`, iOS
+`com.abeerEducation@...` (the app does not set a release itself, so each SDK's default is the bundle id,
+and the plugin must use the same).
 
 **Provisional values.** A committed config that still says `provisional` stops an upload. The scan
 covers the five iOS xcconfig files that carry the Google URL scheme (`Debug`, `Release`, `Debug-prod`,
@@ -78,8 +80,8 @@ message).
 ## How to release
 
 1. Merge the release changes into `main` (through `dev`) and wait for a green `CI` run on `main`.
-   Make sure `pubspec.yaml`'s version name is the version you want (for example `1.0.0`).
-2. Tag the commit and push the tag: `git tag v1.0.0` then `git push origin v1.0.0`.
+   Make sure `pubspec.yaml`'s version name is the version you want (for example `2.0.0`).
+2. Tag the commit and push the tag: `git tag v2.0.0` then `git push origin v2.0.0`.
 3. Watch the run. When it is green, the build is in TestFlight and in Play's internal testing (draft).
    The report names the build number: write it down.
 4. For the first release of a version, open App Store Connect and attach that build to the version
@@ -109,6 +111,16 @@ tag first if it pointed at a wrong commit).
 Repo settings, Settings, Secrets and variables, Actions. Only `release.yml` and `submit-review.yml`
 use the store ones. Never paste a value into an issue, a log or a chat. Anyone with write access can
 read repo secrets through a workflow, so only the repo owner pushes branches.
+
+**Identifiers.** Android's package is `com.abeereducation.applyuni` (Google Play, `BUNDLE_ID` in
+`release.yml`). iOS ships as version 2.0.0 of Abeer's existing App Store app "Applyuni" (Apple ID
+6757854719), so its bundle id is `com.abeerEducation`, exact case (`IOS_BUNDLE_ID` in `release.yml`).
+
+**State of the iOS secrets.** On 2026-12-17 Claude set `IOS_DIST_CERT_P12`, `IOS_DIST_CERT_PASSWORD`,
+`IOS_PROFILE`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` and the variable `APPLE_TEAM_ID`, with Maro's
+admin access: the Apple Distribution certificate (expires 2027-12-17), the profile "ApplyUni AppStore" for
+`com.abeerEducation`, and the App Store Connect API key "ApplyUni CI" (App Manager). Their renewal dates
+are in "Every year" below. GitHub Actions billing still has to be fixed before a hosted run can start.
 
 Roles: **Maro** is the repo owner. **Abeer admin** is the person with the Admin role in Abeer's Apple
 Developer account and Owner or Admin rights in Abeer's Google Play Console.
@@ -159,7 +171,7 @@ within 14 days of ending. Do this a month before:
    password. `-legacy` matters: with OpenSSL 3 the default file format often fails to import on macOS
    ("MAC verification failed"). If your OpenSSL rejects `-legacy`, it is an older version and the flag
    is not needed.
-4. Abeer admin: Profiles, add **App Store Connect** for the App ID `com.abeereducation.applyuni`, pick the
+4. Abeer admin: Profiles, add **App Store Connect** for the App ID `com.abeerEducation`, pick the
    new certificate, and name it exactly as in `ios/Flutter/Release-prod.xcconfig`
    (`PROVISIONING_PROFILE_SPECIFIER`) and `ios/ExportOptions.plist` ("ApplyUni AppStore"). The App ID
    must have Push Notifications and Sign in with Apple enabled. Download the `.mobileprovision`.
@@ -206,7 +218,7 @@ After step 3, tags can upload by themselves.
 A new listing language is separate from a new app language (the app's own languages are in
 `lib/l10n/`; adding one there needs Maro's approval).
 
-1. App Store: copy `fastlane/metadata/en-US/` to `fastlane/metadata/<Apple code>/` (for example `fr-FR`)
+1. App Store: copy `fastlane/metadata/en-GB/` to `fastlane/metadata/<Apple code>/` (for example `fr-FR`)
    and translate every file. Put its screenshots in `fastlane/screenshots/<Apple code>/`
    (1320 x 2868 and 1206 x 2622, PNG, no alpha).
 2. Google Play: copy `fastlane/metadata/android/en-US/` to `fastlane/metadata/android/<Play code>/`,

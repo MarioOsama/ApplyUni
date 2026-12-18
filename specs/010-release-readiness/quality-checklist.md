@@ -18,7 +18,7 @@ re-run on a new candidate, or Maro accepts it as a known limitation (FR-051).
 **What you need**
 
 - The candidate build. Android: the internal-track build (you are added as a tester). iPhone: the
-  TestFlight build. Write down the build number: Profile, About, Version, for example "1.0.0 (7)".
+  TestFlight build. Write down the build number: Profile, About, Version, for example "2.0.0 (7)".
 - For the lines marked `dev`: a **dev build** ("ApplyUni Dev" icon, installs beside the real app).
   Maro tells you how you get it. If no dev build exists on your platform, record those lines
   `blocked: no dev build`. Do not run them on prod instead.

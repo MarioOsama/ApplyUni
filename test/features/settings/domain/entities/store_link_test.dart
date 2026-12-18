@@ -6,9 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const both = AppContacts(appStoreId: '1234567890', playPackage: 'com.x.app');
 
-  test('the real set has the Play page and no App Store page yet (spec 010 '
-      'waits on the App Store Connect record)', () {
-    expect(StoreLink.ratePage(AppContacts.standard, isIos: true), isNull);
+  test('the real set has the Play page and the App Store page (Apple ID '
+      '6757854719, A-164)', () {
+    expect(
+      StoreLink.ratePage(AppContacts.standard, isIos: true),
+      Uri.parse('https://apps.apple.com/app/id6757854719?action=write-review'),
+    );
     expect(
       StoreLink.ratePage(AppContacts.standard, isIos: false),
       Uri.parse(
@@ -40,7 +43,7 @@ void main() {
 
   test('each platform reads only its own id', () {
     const iosOnly = AppContacts(appStoreId: '42', playPackage: '');
-    const androidOnly = AppContacts(playPackage: 'com.x.app');
+    const androidOnly = AppContacts(appStoreId: '', playPackage: 'com.x.app');
     expect(StoreLink.ratePage(iosOnly, isIos: true), isNotNull);
     expect(StoreLink.ratePage(iosOnly, isIos: false), isNull);
     expect(StoreLink.ratePage(androidOnly, isIos: false), isNotNull);

@@ -22,6 +22,14 @@ Maro's notes before sending:
 
 ## 1. Abeer's Apple account admin
 
+> **Status 2026-12-17: items 1 to 9 are done by Claude with Maro's admin access (this message was not
+> sent).** Abeer already has a live App Store app "Applyuni" (Apple ID 6757854719, bundle id
+> `com.abeerEducation`); the new app ships as its version 2.0.0, so items 3 and 4 below were done on that
+> App ID and record. Still open for people: the EU trader declaration (item 11, Account Holder), the iPhone
+> tester (item 10), the Sign in with Apple private email relay registration (item 9, needs the backend's
+> sending domain or address), and OR-30 (Maro uploads the APNs key to the new prod Firebase iOS app).
+> Details: [apple-admin-guide.md](apple-admin-guide.md), "Status".
+
 **Send to:** `<Abeer Apple Developer account admin>` (the Admin or Account Holder of Abeer Education's
 Apple Developer account).
 
@@ -30,8 +38,8 @@ Apple Developer account).
 Hello `<Abeer admin>`,
 
 Thank you for confirming that Abeer Education's Apple Developer account is active. We are preparing
-the first App Store release of the Apply Uni app (version 1.0, bundle id
-`com.abeereducation.applyuni`). The app is published under Abeer's account, so a few steps can only
+the new Apply Uni app, which will be version 2.0.0 of Abeer's existing App Store app "Applyuni"
+(bundle id `com.abeerEducation`). The app is published under Abeer's account, so a few steps can only
 be done by someone with the Admin role (and one by the Account Holder). The list below is in the
 order that works best, because some steps need an earlier one.
 
@@ -49,18 +57,16 @@ secret" are fine in email.
    *Why:* so I can fill in the store pages without asking you for every step.
    *Reply:* "done" when I can sign in. Send my invitation to `<my Apple ID email, sent privately>`.
 
-3. **App ID.** Please register the App ID `com.abeereducation.applyuni` if it is missing, and turn on
+3. **App ID.** Please check the App ID `com.abeerEducation` (the live app's) and turn on
    two capabilities: **Push Notifications** and **Sign in with Apple**.
    *Why:* the app uses both, and the signed build is refused without them.
    *Reply:* "done".
 
-4. **App Store Connect app record.** Please create the app in App Store Connect with these values:
-   name "ApplyUni" (add a short descriptor if the name is taken), bundle id
-   `com.abeereducation.applyuni`, SKU `<proposed SKU>` (it cannot be changed later), primary
-   language English, category Education, free, no in-app purchases. Then send me the numeric Apple ID
-   of the app (shown on the App Information page).
+4. **App Store Connect app record.** The record already exists ("Applyuni", bundle id
+   `com.abeerEducation`, Apple ID 6757854719, primary language English (U.K.)); the new app is its
+   version 2.0.0, so nothing is created. Please only confirm that we may update it.
    *Why:* our build upload needs the record, and the app's "Rate ApplyUni" link needs the number.
-   *Reply:* the numeric Apple ID. Not secret.
+   *Reply:* "done".
 
 5. **Apple Distribution certificate.** Please create an **Apple Distribution** certificate using the
    certificate signing request (CSR) file I send with this message. Download the `.cer` file and send
@@ -386,14 +392,17 @@ After each reply:
 
 **Message 1 (Apple admin)**
 
-- [ ] OR-10: account confirmed active (2026-12-17), access given (App Manager). Team ID received (OR-11):
+- [x] OR-10: account confirmed active (2026-12-17), access given (App Manager). Team ID received (OR-11):
   put it in the `APPLE_TEAM_ID` variable and the xcconfig and ExportOptions (T032); it is not secret.
-- [ ] OR-12: App ID has Push and Sign in with Apple.
-- [ ] OR-13: App Store Connect record exists; put the numeric Apple ID into the app (A-061, "Rate").
-- [ ] OR-14, OR-15, OR-16: certificate, profile, API key received. Record "done" plus the certificate and
-  profile expiry dates (renew a month before).
-- [ ] OR-47: the iOS secrets are in GitHub (record "done", date only).
-- [ ] OR-17, OR-18 received; then OR-30 (APNs key in both Firebase projects) and OR-31 (Apple provider).
+  Done by Claude with Maro's admin access, 2026-12-17.
+- [x] OR-12: App ID `com.abeerEducation` has Push and Sign in with Apple. Done 2026-12-17.
+- [x] OR-13: the App Store Connect record exists (Apple ID 6757854719); the id is in the app (A-061,
+  "Rate"). Done 2026-12-17.
+- [x] OR-14, OR-15, OR-16: certificate (expires 2027-12-17), profile, API key done 2026-12-17. Renew a month
+  before the expiry.
+- [x] OR-47: the iOS secrets are in GitHub. Done 2026-12-17.
+- [x] OR-17, OR-18 done 2026-12-17; OR-31 (Apple provider) is done on prod only; OR-30 (APNs key in the
+  Firebase iOS app) is still open for Maro, prod and dev.
 - [ ] OR-19: iPhone tester added (role used).
 - [ ] OR-09: EU trader declaration entered, or "not offering in the EU".
 

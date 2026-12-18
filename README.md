@@ -79,10 +79,13 @@ The two flavors:
 | Entry point                 | `lib/main_dev.dart`               | `lib/main_prod.dart`          |
 | Android flavor / iOS scheme | `dev`                             | `prod`                        |
 | App name                    | ApplyUni Dev                      | ApplyUni                      |
-| App identifier              | `com.abeereducation.applyuni.dev` | `com.abeereducation.applyuni` |
+| Android package             | `com.abeereducation.applyuni.dev` | `com.abeereducation.applyuni` |
+| iOS bundle id               | `com.abeereducation.applyuni.dev` | `com.abeerEducation`          |
 | Crash reporting             | off                               | on when `SENTRY_DSN` is set   |
 
-Both flavors can be installed on one device side by side.
+The iOS prod app is version 2.0.0 of Abeer's existing App Store app "Applyuni" (Apple ID 6757854719),
+which is why its bundle id differs from the Android package (the id is case-sensitive). Both flavors
+can be installed on one device side by side.
 
 ## First run
 

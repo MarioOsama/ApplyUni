@@ -74,16 +74,13 @@ void main() {
 
     group('in $lang', () {
       testWidgets('with the real set Rate shows on Android (the Play package) '
-          'and is hidden on iPhone (no App Store id yet, spec 010)', (
+          'and on iPhone (the App Store id, A-164)', (
         tester,
       ) async {
         for (final isIos in [false, true]) {
           await pump(tester, isIos: isIos, locale: locale);
 
-          expect(
-            find.text(isolate(l10n.settingsRateApp)),
-            isIos ? findsNothing : findsOneWidget,
-          );
+          expect(find.text(isolate(l10n.settingsRateApp)), findsOneWidget);
           expect(find.text(isolate(l10n.settingsVersion)), findsOneWidget);
           await tester.pumpWidget(const SizedBox.shrink());
           await sl.reset();

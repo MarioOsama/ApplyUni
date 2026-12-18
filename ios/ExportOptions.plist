@@ -14,7 +14,7 @@
 	<string>Apple Distribution</string>
 	<key>provisioningProfiles</key>
 	<dict>
-		<key>com.abeereducation.applyuni</key>
+		<key>com.abeerEducation</key>
 		<string>ApplyUni AppStore</string>
 	</dict>
 	<key>destination</key>

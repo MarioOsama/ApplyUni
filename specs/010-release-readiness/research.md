@@ -97,9 +97,9 @@ screenshots and optional submit) and `platform :android` (`supply`). Metadata li
 
 ```text
 fastlane/metadata/                 # App Store: copyright, categories, review_information/
-  en-US/ ar-SA/                    # name, subtitle, description, keywords, promotional_text,
+  en-GB/ ar-SA/                    # name, subtitle, description, keywords, promotional_text,
                                    # release_notes, support_url, marketing_url, privacy_url
-fastlane/screenshots/en-US|ar-SA/  # App Store screenshots (size class from pixels)
+fastlane/screenshots/en-GB|ar-SA/  # App Store screenshots (size class from pixels)
 fastlane/metadata/android/en-US|ar/ # title, short_description, full_description,
                                    # changelogs/<versionCode>.txt, images/ (icon, featureGraphic,
                                    # phoneScreenshots/)
@@ -176,7 +176,7 @@ signing (spec 001's TODO; refused by FR-018).
 
 **Decision**:
 
-- **Version name** from the tag: `v1.0.0` → `1.0.0`; `v1.0.0-review` → `1.0.0` + submit. The tag's
+- **Version name** from the tag: `v2.0.0` → `2.0.0`; `v2.0.0-review` → `2.0.0` + submit. The tag's
   version must equal `pubspec.yaml`'s version name (checked by the workflow; pubspec stays the source
   of truth and is bumped by a normal PR).
 - **Build number**: one per run. `prepare` takes the minutes since 2026-12-01 00:00 UTC (`build_base`);

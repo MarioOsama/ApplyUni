@@ -47,12 +47,12 @@ Install the prod-flavor release build (dry-run artifact or local with the upload
 | # | Run | Expect |
 |---|---|---|
 | 4.1 | push to `010-release-readiness` (temporary dry-run trigger, R26), before any signing secret | Android AAB builds (refuses: no keystore) and iOS **unsigned** Release-prod archive on `macos-26`; report lists what was skipped and why |
-| 4.2 | dry run with the upload keystore | signed AAB, fingerprint check passes, 16 KB check passes, symbols uploaded to Sentry under `com.abeereducation.applyuni@1.0.0+N` |
+| 4.2 | dry run with the upload keystore | signed AAB, fingerprint check passes, 16 KB check passes, symbols uploaded to Sentry under `com.abeereducation.applyuni@2.0.0+N` |
 | 4.3 | Maro uploads 4.2's AAB by hand to Play (internal testing) | Play accepts; app signing key fingerprints copied to prod Firebase |
 | 4.4 | dry run with the iOS secrets | signed IPA exported; pre-flight shows expiry dates; privacy report clean or its gaps listed |
-| 4.5 | tag `v0.0.1` (matches the pattern, ≠ pubspec 1.0.0) on a test commit → **refused** by `prepare` | nothing uploaded; tag deleted after |
-| 4.6 | `v1.0.0` on `main` | TestFlight build appears; Play internal draft release; listing texts and screenshots updated; report shows both; minutes used recorded |
-| 4.7 | App Store Connect: attach 4.6's build to version 1.0 (no review) | accepted (no ITMS-90111); Apple's mail shows no ITMS-91053 |
+| 4.5 | tag `v0.0.1` (matches the pattern, ≠ pubspec 2.0.0) on a test commit → **refused** by `prepare` | nothing uploaded; tag deleted after |
+| 4.6 | `v2.0.0` on `main` | TestFlight build appears; Play internal draft release; listing texts and screenshots updated; report shows both; minutes used recorded |
+| 4.7 | App Store Connect: attach 4.6's build to version 2.0.0 (no review) | accepted (no ITMS-90111); Apple's mail shows no ITMS-91053 |
 | 4.8 | re-run failed jobs of a run | new, higher build number |
 
 ## 5. Crash reports (R6, R7)
@@ -105,5 +105,5 @@ build. Results in `quality-results.md`; every fail → audit item → fixed and 
 
 - `release-audit.md`: zero `open-blocks`; known limitations listed; store rules re-checked today.
 - Maro signs both platform lines.
-- `submit-review.yml` with the tested build number (or a `v1.0.0-review` tag).
+- `submit-review.yml` with the tested build number (or a `v2.0.0-review` tag).
 - After approval: CLAUDE.md §15 row 010 status (Maro), and `appStoreId` set if it wasn't yet.

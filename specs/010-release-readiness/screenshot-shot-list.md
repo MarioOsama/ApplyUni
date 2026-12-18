@@ -97,14 +97,14 @@ or Simulator > File > Save Screen (it saves to the Desktop, as a PNG with the si
 Final layout, exactly (`NN` is the shot number, the last part is the size):
 
 ```
-fastlane/screenshots/en-US/01_explore_6.9.png
-fastlane/screenshots/en-US/01_explore_6.3.png
-fastlane/screenshots/en-US/02_programme_6.9.png
+fastlane/screenshots/en-GB/01_explore_6.9.png
+fastlane/screenshots/en-GB/01_explore_6.3.png
+fastlane/screenshots/en-GB/02_programme_6.9.png
 ...
 fastlane/screenshots/ar-SA/07_notifications_6.3.png
 ```
 
-- `en-US` for the English shots, `ar-SA` for the Arabic ones.
+- `en-GB` for the English shots, `ar-SA` for the Arabic ones.
 - `_6.9` for the iPhone 17 Pro Max (1320 × 2868), `_6.3` for the iPhone 17 (1206 × 2622).
 - Both sizes sit in the same folder. The App Store upload tool (fastlane deliver) sorts the files by name
   and tells the size by the picture's pixels, so the name suffix is only for you. Numbering `01` to `07`
@@ -140,10 +140,10 @@ Maro before taking the shot.
 
 ## 10. Sending them to Maro
 
-Put the two folders (`en-US` and `ar-SA`) in one zip named `applyuni-ios-screenshots.zip` and send it
+Put the two folders (`en-GB` and `ar-SA`) in one zip named `applyuni-ios-screenshots.zip` and send it
 to Maro privately (for example through Abeer's shared drive or the channel he names). Do not post them
 in a public issue, pull request or chat. Maro checks them once more, then they are committed into
-`fastlane/screenshots/{en-US,ar-SA}/`, where `tool/check_store_metadata.dart --strict` checks sizes and
+`fastlane/screenshots/{en-GB,ar-SA}/`, where `tool/check_store_metadata.dart --strict` checks sizes and
 alpha, and the release run uploads them.
 
 Afterwards: shut the simulators down, run `xcrun simctl status_bar <udid> clear`, and delete your

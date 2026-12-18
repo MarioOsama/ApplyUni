@@ -10,7 +10,7 @@
 # hold secrets, and never prints a secret value (a missing variable is named, its value is not).
 #
 #   RELEASE_REVIEW            "true" for a `vX.Y.Z-review` tag, otherwise "false"
-#   VERSION_NAME              marketing version, e.g. 1.0.0 (equals pubspec.yaml's version name)
+#   VERSION_NAME              marketing version, e.g. 2.0.0 (equals pubspec.yaml's version name)
 #   BUILD_NUMBER              the build number of the binary (minutes since 2026-12-01 UTC)
 #   IPA_PATH / AAB_PATH       the signed binaries (release lanes)
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (base64 of the .p8)   App Store Connect API key

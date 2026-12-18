@@ -3,7 +3,7 @@
 The pipeline uploads exactly these files (FR-032). Limits checked by `tool/check_store_metadata.dart`
 (research R1; re-checked on the submission date).
 
-## App Store (`fastlane/metadata/`, locales `en-US`, `ar-SA`)
+## App Store (`fastlane/metadata/`, locales `en-GB`, `ar-SA`)
 
 | File | Limit / rule |
 |---|---|
