@@ -39,12 +39,12 @@ Two facts for the sender:
 
 **Send to:** `<Abeer contact for the app>`.
 
-**Subject:** Apply Uni on the App Store: five things we need from Abeer before review
+**Subject:** Apply Uni on the App Store: six things we need from Abeer before review
 
 Hello `<name>`,
 
 The new Apply Uni app will be published on the App Store first, as the next version (2.0.0) of
-Abeer's existing app, for iPhone and iPad. Android follows later. Five things need Abeer, and they
+Abeer's existing app, for iPhone and iPad. Android follows later. Six things need Abeer, and they
 are the slowest ones, so please start them now. Our test builds do not wait for them, but Apple's
 review does.
 
@@ -87,6 +87,15 @@ review does.
    *Why:* Apple asks both questions, and the answers must be true for Abeer.
    *Reply:* a short written "confirmed" for each, or what is different.
 
+6. **English names for 18 universities in the catalogue.**
+   *What:* in the catalogue that the app reads, 18 of the 28 universities have an Arabic name (for
+   example "جامعة MMU", "TAYLOR’S جامعة تایلورز", "جامعات نيوكاسل", "جامعة مالايا (UM)"). Please
+   give each its English name, as the other 10 have (for example "INTI International University").
+   *Why:* the app shows the catalogue as it is, so students using the app in English see Arabic
+   university names next to English programme names. This already affects the current app. Our store
+   screenshots avoid these universities for now.
+   *Reply:* "done", or who on Abeer's side edits the catalogue.
+
 Could you tell me by `<date>` when I can expect them? The policy is the longest one.
 
 Thank you,
@@ -95,7 +104,7 @@ Thank you,
 **Tracks (Maro only):** OR-02 (A-111, A-167: Abeer writes the policy, replaces the live 1.0.0's
 TermsFeed URL), OR-06 (A-116), OR-07 (A-117), OR-19 and OR-42 (A-118, the iPhone tester is an Abeer
 colleague), OR-04 (A-113), OR-05 (A-114). Attach `privacy-facts.md`. Never send the tester's Apple
-Account email in a shared channel. Item 4 and 3 feed the Apple admin message (section 1, item 10).
+Account email in a shared channel. Item 6 is not a release blocker (A-100's 2026-12-18 note). Item 4 and 3 feed the Apple admin message (section 1, item 10).
 
 ### B. To the backend team
 

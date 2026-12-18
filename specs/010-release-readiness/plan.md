@@ -61,8 +61,9 @@ refusal, Rate with store ids; tool tests for the listing-limits check and the PR
 check; goldens re-run where the Welcome text changes; the merged-manifest permission check in CI.
 Real-event proof in Sentry (R7). Device evidence in `quality-results.md`.
 
-**Target Platform**: iPhone (iOS 15+, iPhone family only), Android phones (API 24+, target 36),
-portrait. Stores: App Store (worldwide incl. EU as trader), Google Play (worldwide).
+**Target Platform**: iPhone and iPad (iOS 15+; the iPad runs the phone layout in a centred column,
+research R28), Android phones (API 24+, target 36), portrait. Stores: App Store (all countries except
+China mainland, incl. EU as trader), Google Play (worldwide).
 
 **Project Type**: mobile app (Flutter), feature-first Clean Architecture; this spec is mostly
 configuration, assets, CI, documents and checks.
