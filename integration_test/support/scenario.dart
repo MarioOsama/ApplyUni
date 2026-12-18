@@ -10,6 +10,7 @@ import 'package:apply_uni_app/features/apply/domain/usecases/clear_selection_use
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/welcome_page.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/documents_entry_row.dart';
+import 'package:apply_uni_app/features/notifications/presentation/widgets/pre_prompt_sheet.dart';
 import 'package:apply_uni_app/features/profile/presentation/widgets/profile_card.dart';
 import 'package:apply_uni_app/features/saved/presentation/widgets/saved_row.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
@@ -128,12 +129,42 @@ class Scenario {
   Future<void> _tapSignIn() =>
       tester.tap(find.widgetWithText(AppButton, l10n.signInButton).last);
 
-  Future<void> _waitForTabsAfterSignIn() => waitUntil(
-    tester,
-    () => _onTabs,
-    what: 'the tab bar after signing in (check the account)',
-    timeout: const Duration(minutes: 3),
-  );
+  Future<void> _waitForTabsAfterSignIn() async {
+    await waitUntil(
+      tester,
+      () => _onTabs || _prePromptShowing,
+      what: 'the tab bar after signing in (check the account)',
+      timeout: const Duration(minutes: 3),
+    );
+    await dismissPrePrompt();
+    await waitUntil(
+      tester,
+      () => _onTabs,
+      what: 'the tab bar after closing the notifications sheet',
+    );
+  }
+
+  bool get _prePromptShowing =>
+      find.byType(PrePromptSheet).evaluate().isNotEmpty;
+
+  /// Closes the notifications pre-prompt sheet with "Later" if it shows.
+  ///
+  /// The app may offer it over the tabs after signing in (spec 008); a
+  /// simulator can't take push permission, and the sheet would hide the
+  /// tab bar. "Later" only records the choice on the phone.
+  Future<void> dismissPrePrompt() async {
+    if (!_prePromptShowing) return;
+    shotLog('closing the notifications sheet');
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(PrePromptSheet),
+            matching: find.text(l10n.notificationsPromptLater),
+          )
+          .first,
+    );
+    await pumpFor(tester, const Duration(seconds: 1));
+  }
 
   // Logs the text of banners and snack bars on screen: the app's own
   // localized messages. Field contents are never read, and anything that
@@ -165,6 +196,10 @@ class Scenario {
   /// Goes back to the tab bar, closing every page over it.
   Future<void> backToTabs() async {
     for (var i = 0; i < 10 && !_onTabs; i++) {
+      if (_prePromptShowing) {
+        await dismissPrePrompt();
+        continue;
+      }
       if (_router.canPop()) _router.pop();
       await pumpFor(tester, const Duration(milliseconds: 800));
     }
