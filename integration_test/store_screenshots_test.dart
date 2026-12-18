@@ -24,11 +24,13 @@ const List<(AppLanguage, String)> _languages = [
   (AppLanguage.ar, 'ar-SA'),
 ];
 
-// How many universities of Explore's carousel, and programmes of each, are
-// tried to find one that more than one university offers (Pick universities
-// needs two or three to tick).
-const _universitiesToTry = 3;
-const _programmesToTry = 3;
+// The programme of pictures 02 and 03: "Bachelor of Electrical and
+// Electronics Engineering with Honours" at UCSI University, which Pick
+// universities lists with Universiti Teknologi PETRONAS. All the
+// universities that offer it have English names; many catalogue universities
+// have Arabic names, which must not show in the English pictures (Maro,
+// 2026-12-18).
+const _programmeId = 931;
 
 /// Store screenshots (spec 010): drives the dev flavor of the real app on an
 /// iOS simulator and takes the seven pictures of the shot list in English
@@ -83,69 +85,41 @@ Future<void> _run(
   await scenario.setLanguage(AppLanguage.en);
   await scenario.signIn(user: _user, password: _password);
 
-  final pick = await _prepare(scenario);
+  await _prepare(scenario);
 
   for (final (language, folder) in _languages) {
     shotLog('language ${language.name}');
     await scenario.setLanguage(language);
-    await _shots(scenario, taker, folder, pick);
+    await _shots(scenario, taker, folder, language);
   }
 
   await scenario.setLanguage(AppLanguage.en);
 }
 
-// Finds the programme to show. Read-only: it opens a few programmes and
-// applies far enough to count the universities that offer each (nothing is
-// sent, and nothing is written to the account). Returns the first programme
-// with at least two universities; without one, the first programme.
-Future<ProgrammePick> _prepare(Scenario scenario) async {
+// Opens the programme of pictures 02 and 03 and Pick universities once, in
+// English, to fail early when the dev catalogue no longer fits (fewer than two
+// universities, or an Arabic name). Read-only: nothing is sent and nothing is
+// written to the account.
+Future<void> _prepare(Scenario scenario) async {
   final saved = await scenario.savedCount();
   if (saved < 2) {
     shotLog('WARNING: the Saved list has fewer than two programmes');
   }
-  ProgrammePick? found;
-  var tried = 0;
-  search:
-  for (var u = 0; u < _universitiesToTry; u++) {
-    for (var p = 0; p < _programmesToTry; p++) {
-      try {
-        final universities = await scenario.openUniversity(u);
-        if (u >= universities) break;
-        final programmes = await scenario.openProgramme(p);
-        if (p >= programmes) break;
-        tried++;
-        final offered = await scenario.openPickUniversities();
-        scenario.clearSelection();
-        if (offered >= 2) {
-          found = (university: u, programme: p);
-          break search;
-        }
-      } on TestFailure {
-        // One programme that will not open must not end the search.
-        shotLog('programme $u/$p skipped');
-        scenario.clearSelection();
-        await scenario.backToTabs();
-      }
-    }
-  }
+  await scenario.openProgrammeById(_programmeId);
+  await scenario.openPickUniversities();
+  scenario
+    ..checkOfferings(english: true)
+    ..clearSelection();
   await scenario.backToTabs();
-  shotLog('looked at $tried programmes');
-  if (found == null) {
-    shotLog(
-      'WARNING: no programme with two universities; Pick universities '
-      'will show one',
-    );
-  }
-  return found ?? (university: 0, programme: 0);
 }
 
 // The seven pictures, in the order of the shot list, in the app's current
-// language.
+// [language].
 Future<void> _shots(
   Scenario scenario,
   ShotTaker taker,
   String folder,
-  ProgrammePick pick,
+  AppLanguage language,
 ) async {
   final tester = scenario.tester;
 
@@ -156,14 +130,14 @@ Future<void> _shots(
   await taker.take('$folder/01_explore');
 
   // 02 A programme's details, at the top.
-  await scenario.openUniversity(pick.university);
-  await scenario.openProgramme(pick.programme);
+  await scenario.openProgrammeById(_programmeId);
   await scrollToTop(tester);
   await taker.take('$folder/02_programme');
 
   // 03 Pick universities with two or three ticked. Stops there: Send is
   // never reached.
   await scenario.openPickUniversities();
+  scenario.checkOfferings(english: language == AppLanguage.en);
   await scenario.pickUniversities(3);
   await taker.take('$folder/03_apply');
   scenario.clearSelection();
@@ -181,10 +155,17 @@ Future<void> _shots(
   await scrollToTop(tester);
   await taker.take('$folder/06_documents');
 
-  // 07 Notifications.
-  await scenario.openNotifications();
-  await scrollToTop(tester);
-  await taker.take('$folder/07_notifications');
+  // 07 Profile, with the account's email covered: the test account's address
+  // must not be in a store picture. The cover is removed right after.
+  await scenario.openProfile();
+  final cover = await scenario.maskProfileEmail();
+  try {
+    await taker.take('$folder/07_profile');
+  } finally {
+    cover
+      ..remove()
+      ..dispose();
+  }
 
   await scenario.backToTabs();
 }

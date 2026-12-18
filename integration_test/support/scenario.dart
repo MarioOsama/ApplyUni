@@ -10,6 +10,7 @@ import 'package:apply_uni_app/features/apply/domain/usecases/clear_selection_use
 import 'package:apply_uni_app/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:apply_uni_app/features/auth/presentation/pages/welcome_page.dart';
 import 'package:apply_uni_app/features/documents/presentation/widgets/documents_entry_row.dart';
+import 'package:apply_uni_app/features/profile/presentation/widgets/profile_card.dart';
 import 'package:apply_uni_app/features/saved/presentation/widgets/saved_row.dart';
 import 'package:apply_uni_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -19,10 +20,6 @@ import 'package:go_router/go_router.dart';
 
 import 'shot_log.dart';
 import 'waits.dart';
-
-/// A programme worth showing: the university's place in the Explore
-/// carousel and the programme's place in its list.
-typedef ProgrammePick = ({int university, int programme});
 
 /// The moves the screenshot run makes in the real app, by what is on
 /// screen. Nothing here sends an application.
@@ -54,6 +51,10 @@ class Scenario {
   /// Gets to the tab bar: through Welcome and Sign in when no session was
   /// restored, straight on when one was.
   ///
+  /// The first sign-in on a freshly booted simulator can be slow, so the tab
+  /// bar is waited for up to three minutes, and Sign in is tapped once more
+  /// if the page is still there after that.
+  ///
   /// [user] and [password] are typed and never printed.
   Future<void> signIn({required String user, required String password}) async {
     await waitUntil(
@@ -69,6 +70,9 @@ class Scenario {
       shotLog('a session was restored');
       return;
     }
+    // A cold simulator is still starting services (network, keychain) when
+    // the first screen appears: let it be idle before typing.
+    await settle(tester, l10n, pictures: const Duration(seconds: 5));
     if (find.byType(SignInPage).evaluate().isEmpty) {
       unawaited(_router.push(AppRoutes.signInPath));
       await waitUntil(
@@ -82,14 +86,49 @@ class Scenario {
     await tester.enterText(fields.at(0), user);
     await tester.enterText(fields.at(1), password);
     await pumpFor(tester, const Duration(milliseconds: 500));
-    await tester.tap(find.widgetWithText(AppButton, l10n.signInButton).last);
-    await waitUntil(
-      tester,
-      () => _onTabs,
-      what: 'the tab bar after signing in (check the account)',
-      timeout: const Duration(minutes: 2),
-    );
+    await _tapSignIn();
+    try {
+      await _waitForTabsAfterSignIn();
+    } on TestFailure {
+      if (find.byType(SignInPage).evaluate().isEmpty) rethrow;
+      shotLog('still on Sign in after 3 minutes; tapping Sign in once more');
+      _logVisibleMessages(hidden: [user, password]);
+      await _tapSignIn();
+      await _waitForTabsAfterSignIn();
+    }
     shotLog('signed in');
+  }
+
+  Future<void> _tapSignIn() =>
+      tester.tap(find.widgetWithText(AppButton, l10n.signInButton).last);
+
+  Future<void> _waitForTabsAfterSignIn() => waitUntil(
+    tester,
+    () => _onTabs,
+    what: 'the tab bar after signing in (check the account)',
+    timeout: const Duration(minutes: 3),
+  );
+
+  // Logs the text of banners and snack bars on screen: the app's own
+  // localized messages. Field contents are never read, and anything that
+  // holds one of [hidden] or an address is replaced.
+  void _logVisibleMessages({required List<String> hidden}) {
+    final texts = <String>{};
+    for (final scope in [find.byType(AppBanner), find.byType(SnackBar)]) {
+      final found = find.descendant(of: scope, matching: find.byType(Text));
+      for (final element in found.evaluate()) {
+        final data = (element.widget as Text).data?.trim() ?? '';
+        if (data.isNotEmpty) texts.add(data);
+      }
+    }
+    if (texts.isEmpty) {
+      shotLog('no banner or message is showing');
+      return;
+    }
+    for (final text in texts) {
+      final private = text.contains('@') || hidden.any(text.contains);
+      shotLog('message on screen: ${private ? '[hidden]' : text}');
+    }
   }
 
   bool get _onTabs =>
@@ -117,13 +156,6 @@ class Scenario {
     await settle(tester, l10n, pictures: const Duration(seconds: 1));
   }
 
-  /// Opens the notifications list (the bell's destination).
-  Future<void> openNotifications() async {
-    await backToTabs();
-    unawaited(_router.push(AppRoutes.notificationsPath));
-    await settle(tester, l10n);
-  }
-
   /// Opens My documents from its row on Profile.
   Future<void> openDocuments() async {
     await openTab(AppTab.profile);
@@ -131,6 +163,82 @@ class Scenario {
     await scrollTo(tester, row);
     await tester.tap(row.first);
     await settle(tester, l10n);
+  }
+
+  /// Opens the Profile tab at its top.
+  Future<void> openProfile() async {
+    await openTab(AppTab.profile);
+    await scrollToTop(tester);
+    await settle(tester, l10n);
+  }
+
+  /// Paints a box over the email on the profile card, in the card's own
+  /// background colour, so the picture does not show the account's address.
+  /// Remove the returned entry with [OverlayEntry.remove] after the picture.
+  ///
+  /// The email is the one `Text` of the card that holds an `@`. The test
+  /// fails when there is not exactly one, so a picture is never taken with
+  /// the address showing, nor with the wrong thing covered. The colour is
+  /// read from the card's own surface (the nearest filled box around the
+  /// email), not hard-coded.
+  Future<OverlayEntry> maskProfileEmail() async {
+    final card = find.byType(ProfileCard);
+    if (card.evaluate().length != 1) {
+      throw TestFailure(
+        'Expected one profile card, found ${card.evaluate().length}',
+      );
+    }
+    final emails = find.descendant(
+      of: card,
+      matching: find.byWidgetPredicate(
+        (widget) => widget is Text && (widget.data ?? '').contains('@'),
+      ),
+    );
+    if (emails.evaluate().length != 1) {
+      throw TestFailure(
+        'Expected one email text on the profile card, found '
+        '${emails.evaluate().length}',
+      );
+    }
+    final surfaces = find.ancestor(
+      of: emails,
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is DecoratedBox &&
+            widget.decoration is BoxDecoration &&
+            (widget.decoration as BoxDecoration).color != null,
+      ),
+    );
+    if (surfaces.evaluate().isEmpty) {
+      throw TestFailure('The profile card has no filled background');
+    }
+    final decoration =
+        (surfaces.evaluate().first.widget as DecoratedBox).decoration
+            as BoxDecoration;
+    // Checked above: the filter keeps filled boxes only.
+    final color = decoration.color!;
+    if (color.a != 1) {
+      throw TestFailure('The profile card background is not opaque');
+    }
+
+    final element = emails.evaluate().single;
+    final box = element.renderObject! as RenderBox; // A built Text has one.
+    final overlay = Overlay.of(element, rootOverlay: true);
+    final overlayBox = overlay.context.findRenderObject()! as RenderBox;
+    final rect = MatrixUtils.transformRect(
+      box.getTransformTo(overlayBox),
+      Offset.zero & box.size,
+    ).inflate(2);
+    final entry = OverlayEntry(
+      builder: (_) => Positioned.fromRect(
+        rect: rect,
+        child: IgnorePointer(child: ColoredBox(color: color)),
+      ),
+    );
+    overlay.insert(entry);
+    // A frame with the box in it, drawn before the picture is requested.
+    await pumpFor(tester, const Duration(seconds: 1));
+    return entry;
   }
 
   // --- catalogue ---------------------------------------------------------
@@ -153,44 +261,22 @@ class Scenario {
     await scrollToTop(tester);
   }
 
-  /// Opens the [index]th university of Explore's carousel (as many as the
-  /// carousel shows without scrolling sideways).
-  Future<int> openUniversity(int index) async {
+  /// Opens programme [id]'s details the way a list does (a push over
+  /// Explore, so Back still works) and waits for it to load.
+  Future<void> openProgrammeById(int id) async {
     await openExplore();
-    final cards = _keyed('carousel-');
-    final count = cards.evaluate().length;
-    if (index >= count) return count;
-    await scrollTo(tester, cards.at(index));
-    await tester.tap(cards.at(index));
-    await waitUntil(
-      tester,
-      () => _keyed('programme-').evaluate().isNotEmpty,
-      what: 'the university and its programmes',
-    );
-    await settle(tester, l10n, pictures: const Duration(seconds: 1));
-    return count;
-  }
-
-  /// Opens the [index]th programme of the open university; returns how
-  /// many the page lists.
-  Future<int> openProgramme(int index) async {
-    final rows = _keyed('programme-');
-    final count = rows.evaluate().length;
-    if (index >= count) return count;
-    await scrollTo(tester, rows.at(index));
-    await tester.tap(rows.at(index));
+    unawaited(_router.push(AppRoutes.programmeLocation(id)));
     await waitUntil(
       tester,
       () => find.text(l10n.programmeApply).evaluate().isNotEmpty,
-      what: 'the programme',
+      what: 'programme $id (is it still in the dev catalogue?)',
     );
     await settle(tester, l10n);
-    return count;
   }
 
   /// Taps Apply on the open programme and waits for Pick universities.
-  /// Returns how many universities offer it. Stops there: nothing is sent.
-  Future<int> openPickUniversities() async {
+  /// Stops there: nothing is sent.
+  Future<void> openPickUniversities() async {
     await tester.tap(find.text(l10n.programmeApply).first);
     await waitUntil(tester, () async {
       final switchSheet = find.text(l10n.applySwitchConfirm);
@@ -201,7 +287,33 @@ class Scenario {
       return find.byType(AppCheckboxRow).evaluate().isNotEmpty;
     }, what: 'Pick universities');
     await settle(tester, l10n);
-    return find.byType(AppCheckboxRow).evaluate().length;
+  }
+
+  /// Fails unless Pick universities lists at least [minimum] universities,
+  /// and, when [english] is set, unless every name is free of Arabic
+  /// letters (the English pictures must not show Arabic university names).
+  void checkOfferings({required bool english, int minimum = 2}) {
+    final rows = find.byType(AppCheckboxRow);
+    final names = [
+      for (final element in rows.evaluate())
+        (element.widget as AppCheckboxRow).title,
+    ];
+    if (names.length < minimum) {
+      throw TestFailure(
+        'Pick universities lists ${names.length} universities, expected at '
+        'least $minimum: the chosen programme no longer has them',
+      );
+    }
+    if (!english) return;
+    final arabic = RegExp('[\u0600-\u06FF]');
+    final bad = names.where(arabic.hasMatch).length;
+    if (bad > 0) {
+      throw TestFailure(
+        '$bad of ${names.length} university names on Pick universities '
+        'contain Arabic letters in the English language: choose another '
+        'programme',
+      );
+    }
   }
 
   /// Ticks universities until [total] are ticked, counting the one the

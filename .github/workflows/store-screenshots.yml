@@ -15,7 +15,7 @@ name: Store screenshots
 #   SHOTS_DEV_USER          the throwaway dev student's email
 #   SHOTS_DEV_PASSWORD      its password
 # The account must already hold what the pictures show: two or more saved programmes, an
-# application, specimen documents and a notification. The run writes nothing to it.
+# application and specimen documents. The run writes nothing to it.
 
 on:
   workflow_dispatch:
@@ -221,7 +221,7 @@ jobs:
           python3 - <<'PY'
           import os, shutil, struct, sys
 
-          shots = ["01_explore", "02_programme", "03_apply", "04_saved", "05_applications", "06_documents", "07_notifications"]
+          shots = ["01_explore", "02_programme", "03_apply", "04_saved", "05_applications", "06_documents", "07_profile"]
           devices = {"iPhone69": (1320, 2868), "iPad13": (2064, 2752)}
           root = "build/store_screenshots"
           errors = []
