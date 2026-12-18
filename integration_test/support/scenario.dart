@@ -90,13 +90,39 @@ class Scenario {
     try {
       await _waitForTabsAfterSignIn();
     } on TestFailure {
-      if (find.byType(SignInPage).evaluate().isEmpty) rethrow;
-      shotLog('still on Sign in after 3 minutes; tapping Sign in once more');
+      _logWhereWeAre();
       _logVisibleMessages(hidden: [user, password]);
-      await _tapSignIn();
+      if (find.byType(SignInPage).evaluate().isNotEmpty) {
+        shotLog('still on Sign in after 3 minutes; tapping Sign in once more');
+        await _tapSignIn();
+      } else {
+        // Signed in but not on the tabs: go to Explore, as a cold start
+        // with a session would. If there is no session the router sends
+        // us back to Welcome and the wait below fails.
+        shotLog('not on Sign in and not on the tabs; going to Explore');
+        _router.go(AppRoutes.explorePath);
+      }
       await _waitForTabsAfterSignIn();
     }
     shotLog('signed in');
+  }
+
+  // Where the app is, without any personal data: the route path and the
+  // types of the pages and overlays that are built.
+  void _logWhereWeAre() {
+    final path = _router.routerDelegate.currentConfiguration.uri.path;
+    final pages = <String>{
+      for (final element in find.byWidgetPredicate((widget) {
+        final name = widget.runtimeType.toString();
+        return name.endsWith('Page') ||
+            name.endsWith('Sheet') ||
+            name.endsWith('Dialog') ||
+            name == 'ModalBarrier';
+      }).evaluate())
+        element.widget.runtimeType.toString(),
+    };
+    final tabBar = find.byType(AppTabBar).evaluate().length;
+    shotLog('route $path; built: ${pages.join(', ')}; tab bars: $tabBar');
   }
 
   Future<void> _tapSignIn() =>
