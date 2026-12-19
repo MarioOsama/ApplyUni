@@ -1,0 +1,75 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": [
+      {
+        "id": 3,
+        "programId": 367,
+        "createdDate": "2026-11-10T14:30:31.4254764",
+        "program": {
+          "id": 367,
+          "name": "Diploma in Accounting",
+          "imageUrl": null,
+          "duration": "2.5",
+          "intake": "Jan,April,May,August,October",
+          "feePerYear": "1900",
+          "feePerYearUsd": 1900.0,
+          "universityId": 5,
+          "universityName": "جامعة Mahsa",
+          "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J30GZEW29458BEDX9HTM8GKV.webp",
+          "degreeId": 6,
+          "degreeName": "Diploma",
+          "departmentId": 1,
+          "departmentName": "ACCOUNTING, BANKING, FINANCE"
+        }
+      },
+      {
+        "id": 2,
+        "programId": 29,
+        "createdDate": "2026-11-10T14:30:30.9908169",
+        "program": {
+          "id": 29,
+          "name": "Diploma in Accounting",
+          "imageUrl": null,
+          "duration": "2 Years.",
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800",
+          "feePerYearUsd": 5800.0,
+          "universityId": 1,
+          "universityName": "جامعة APU",
+          "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J406N6X2JGCHX47MP375RAFX.webp",
+          "degreeId": 6,
+          "degreeName": "Diploma",
+          "departmentId": 1,
+          "departmentName": "ACCOUNTING, BANKING, FINANCE"
+        }
+      },
+      {
+        "id": 1,
+        "programId": 272,
+        "createdDate": "2026-11-10T14:30:29.6838456",
+        "program": {
+          "id": 272,
+          "name": "Diploma in Accounting",
+          "imageUrl": null,
+          "duration": "2",
+          "intake": "March July October ",
+          "feePerYear": "2600",
+          "feePerYearUsd": 2600.0,
+          "universityId": 7,
+          "universityName": "جامعة MMU",
+          "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01JZZGZ89ARFJ32XMJ1TSB45BR.webp",
+          "degreeId": 6,
+          "degreeName": "Diploma",
+          "departmentId": 1,
+          "departmentName": "ACCOUNTING, BANKING, FINANCE"
+        }
+      }
+    ]
+  }
+}

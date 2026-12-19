@@ -1,1 +1,10 @@
+#include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"
 #include "Generated.xcconfig"
+
+// Unflavored builds (no --flavor) use the prod identity.
+PRODUCT_BUNDLE_IDENTIFIER = com.abeerEducation
+APP_DISPLAY_NAME = ApplyUni
+
+// Google sign-in URL scheme (spec 009, research R6): the REVERSED_CLIENT_ID of
+// this flavor's GoogleService-Info.plist (prod project, downloaded 2026-12-17).
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.1072376812063-7ki7933dtd107i28lsj9n3s20707h2q3

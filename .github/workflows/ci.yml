@@ -1,0 +1,265 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+# A new push to the same PR (or branch) supersedes the run in progress.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The `config` sub-action only parses the file. The root action is a
+      # composite that references its own steps by floating tags, so it is
+      # not fully pinned.
+      - name: Read Flutter version from .fvmrc
+        id: fvm
+        uses: kuhnroyal/flutter-fvm-config-action/config@c378498f1d1962d33039c3989411093ef8a17b2c # v3.3
+        with:
+          path: .fvmrc
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ steps.fvm.outputs.FLUTTER_VERSION }}
+          channel: ${{ steps.fvm.outputs.FLUTTER_CHANNEL }}
+          cache: true
+
+      # AGP 8.9.1 needs JDK 17 to run Gradle; don't rely on the runner default.
+      - name: Set up JDK 17
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate code (build_runner)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Generate localizations
+        run: flutter gen-l10n
+
+      # `git diff` alone misses generated files that were never committed,
+      # so any change or untracked file (build/ and coverage/ are ignored) fails.
+      - name: Check generated code is committed
+        run: |
+          status="$(git status --porcelain)"
+          if [ -n "$status" ]; then
+            echo "::error::Generated code is stale. Run 'dart run build_runner build --delete-conflicting-outputs' and 'flutter gen-l10n', then commit the result."
+            echo "$status"
+            git --no-pager diff
+            exit 1
+          fi
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test tool
+
+      - name: Analyze
+        run: flutter analyze --fatal-infos --fatal-warnings
+
+      # SC-002 and the dev-code boundary (research R12): no literal colors,
+      # font sizes, layout numbers or ScreenUtil outside lib/core/theme/, and
+      # lib/app/dev/ imported only by main_dev.dart.
+      - name: Check design tokens
+        run: dart run tool/check_design_tokens.dart
+
+      # Spec 010, T007: every PROVISIONAL mark in lib/, ios/, android/ and
+      # test/fixtures/ is named in the release audit, and an accepted row
+      # carries Maro's sign-off. Reads no secret.
+      - name: PROVISIONAL marks are listed in the release audit (spec 010)
+        run: dart run tool/check_provisional_audit.dart
+
+      - name: Store listing limits (spec 010)
+        run: dart run tool/check_store_metadata.dart
+
+      # Two test isolates at a time: with the default, the runner once failed
+      # to start a thread for a test file (PR #7, 2026-11-23).
+      - name: Run tests with coverage
+        run: flutter test --coverage --concurrency=2
+
+      - name: Check coverage thresholds
+        run: dart run tool/check_coverage.dart
+
+      # The runner ran out of disk while packaging the debug APK on PR #8
+      # (2026-12-01, twice, with no app or build change since the last green
+      # run). Delete preinstalled tools the app never uses; the Android SDK,
+      # the JDK and Flutter stay. Approved by Maro, 2026-12-01.
+      - name: Free disk space for the Android build
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force || true
+          df -h /
+
+      # Gradle's heap is 4 GB on CI only: the 2 GB in android/gradle.properties
+      # (sized for the 14 GB workstation) ran out in the Jetifier on PR #7.
+      # The Gradle user home's gradle.properties overrides the project's.
+      - name: Build Android APK (dev, debug)
+        run: |
+          mkdir -p ~/.gradle
+          echo "org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=256m -XX:+HeapDumpOnOutOfMemoryError" >> ~/.gradle/gradle.properties
+          flutter build apk --debug --flavor dev -t lib/main_dev.dart --dart-define-from-file=env/example.json
+
+  ios-build:
+    name: ios-build
+    runs-on: macos-latest
+    # A hung simulator boot or launch must not burn runner minutes.
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read Flutter version from .fvmrc
+        id: fvm
+        uses: kuhnroyal/flutter-fvm-config-action/config@c378498f1d1962d33039c3989411093ef8a17b2c # v3.3
+        with:
+          path: .fvmrc
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ steps.fvm.outputs.FLUTTER_VERSION }}
+          channel: ${{ steps.fvm.outputs.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Simulator build needs no signing.
+      - name: Build iOS (dev, debug, simulator)
+        run: flutter build ios --simulator --debug --flavor dev -t lib/main_dev.dart --dart-define-from-file=env/example.json
+
+      # Compiling is not enough: a missing plugin registration or a crash in
+      # main() only shows when the app starts. Pick the simulator at run time
+      # because the runner image's models and iOS versions change.
+      - name: Boot an iPhone simulator
+        run: |
+          set -euo pipefail
+          udid="$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          data = json.load(sys.stdin)
+          def version(runtime):
+              m = re.search(r"iOS-(\d+(?:-\d+)*)$", runtime)
+              return tuple(int(n) for n in m.group(1).split("-")) if m else None
+          best = None
+          for runtime, devices in data["devices"].items():
+              v = version(runtime)
+              if v is None:
+                  continue
+              for d in devices:
+                  if not d.get("isAvailable", True) or not d["name"].startswith("iPhone"):
+                      continue
+                  # Newest runtime first; a full-size model over an SE/mini.
+                  key = (v, "SE" not in d["name"], d["name"])
+                  if best is None or key > best[0]:
+                      best = (key, d["udid"], d["name"], runtime)
+          if best is None:
+              sys.exit("No available iPhone simulator on this runner image")
+          print(best[1], file=sys.stdout)
+          print("Using %s (%s)" % (best[2], best[3]), file=sys.stderr)
+          ')"
+          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
+          # Boots the device when needed and waits until it has finished booting.
+          xcrun simctl bootstatus "$udid" -b
+
+      - name: Install the app on the simulator
+        run: |
+          set -euo pipefail
+          # Search every build mode folder: a flavored build may not use the
+          # plain build/ios/iphonesimulator path.
+          app=""
+          for candidate in build/ios/iphonesimulator/Runner.app build/ios/*/Runner.app; do
+            if [ -d "$candidate" ]; then
+              app="$candidate"
+              break
+            fi
+          done
+          if [ -z "$app" ]; then
+            echo "::error::Runner.app not found under build/ios/"
+            find build/ios -maxdepth 2 -name '*.app' || true
+            exit 1
+          fi
+          plist="$app/Info.plist"
+          # Read the ids from the built app so a flavor or bundle id change
+          # cannot silently break this check.
+          bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")"
+          executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")"
+          echo "App: $app, bundle id: $bundle_id"
+          echo "BUNDLE_ID=$bundle_id" >> "$GITHUB_ENV"
+          echo "APP_EXECUTABLE=$executable" >> "$GITHUB_ENV"
+          xcrun simctl install "$SIM_UDID" "$app"
+
+      # A debug build also starts without `flutter run` on the simulator (JIT).
+      # 30 s lets main(), Firebase and the first frame run; a startup crash
+      # kills the process well before that.
+      - name: Launch the app and check it stays running
+        run: |
+          set -euo pipefail
+          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
+          sleep 30
+          # launchctl prints "PID Status Label"; the PID is "-" when the app is not running.
+          entry="$(xcrun simctl spawn "$SIM_UDID" launchctl list | grep -F "UIKitApplication:$BUNDLE_ID" || true)"
+          echo "launchctl: ${entry:-<no entry>}"
+          pid="$(echo "$entry" | awk 'NR==1 {print $1}')"
+          if [ -z "$pid" ] || [ "$pid" = "-" ]; then
+            echo "::error::The app is not running 30 s after launch (it crashed or exited)."
+            exit 1
+          fi
+          echo "App is running with pid $pid"
+
+      - name: Take a screenshot
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ -z "${SIM_UDID:-}" ]; then
+            echo "No simulator was booted; skipping the screenshot."
+            exit 0
+          fi
+          xcrun simctl io "$SIM_UDID" screenshot ios-launch.png
+
+      # The app runs with env/example.json and no account, so the screen and
+      # the log hold no personal data. Capped so the artifact stays small.
+      - name: Collect the simulator log
+        if: failure()
+        run: |
+          set -euo pipefail
+          if [ -z "${SIM_UDID:-}" ] || [ -z "${APP_EXECUTABLE:-}" ]; then
+            echo "No installed app; skipping the log."
+            exit 0
+          fi
+          xcrun simctl spawn "$SIM_UDID" log show --last 3m --style compact \
+            --predicate "process == \"$APP_EXECUTABLE\"" | tail -n 2000 > ios-launch.log
+
+      - name: Upload the launch screenshot
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-launch-screenshot
+          path: ios-launch.png
+          if-no-files-found: ignore
+
+      - name: Upload the simulator log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-launch-log
+          path: ios-launch.log
+          if-no-files-found: ignore

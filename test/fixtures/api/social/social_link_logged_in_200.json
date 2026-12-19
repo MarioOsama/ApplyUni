@@ -1,0 +1,31 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "status": "LoggedIn",
+      "provider": "google.com",
+      "login": {
+        "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoic3R1ZGVudEBleGFtcGxlLmNvbSIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL25hbWVpZGVudGlmaWVyIjoiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDA5IiwianRpIjoiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMGFhIiwiaHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93cy8yMDA4LzA2L2lkZW50aXR5L2NsYWltcy9yb2xlIjoiQ2xpZW50IiwiZXhwIjoxNzk3MzMyNDQwLCJpc3MiOiJmYWtlLWlzc3VlciIsImF1ZCI6ImZha2UtYXVkaWVuY2UifQ.c2lnbmF0dXJl",
+        "expiration": "2026-12-16T21:19:03.4267915+02:00",
+        "user": {
+          "id": "00000000-0000-0000-0000-000000000009",
+          "role": "Client",
+          "firstName": "Test",
+          "lastName": "Student",
+          "phoneNumber": "+201000000000",
+          "email": "student@example.com",
+          "referralCode": null
+        },
+        "hasPassword": true
+      },
+      "email": null,
+      "firstName": null,
+      "lastName": null
+    }
+  }
+}

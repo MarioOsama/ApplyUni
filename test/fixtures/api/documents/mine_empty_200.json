@@ -1,0 +1,26 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "complete": false,
+      "maxAttachments": 10,
+      "documents": [
+        {
+          "type": "Attachment",
+          "uploaded": false,
+          "files": []
+        },
+        {
+          "type": "Passport",
+          "uploaded": false,
+          "files": []
+        }
+      ]
+    }
+  }
+}

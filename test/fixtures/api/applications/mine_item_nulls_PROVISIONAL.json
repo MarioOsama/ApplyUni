@@ -1,0 +1,52 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "fullName": "<masked>",
+      "phone": "<masked>",
+      "countryCode": "EG",
+      "applications": [
+        {
+          "applicationId": 25,
+          "sheetId": "00000000-0000-0000-0000-000000000001",
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          },
+          "createdDate": "2026-11-25T13:24:46.7764799",
+          "items": [
+            {
+              "programId": 29,
+              "programName": "Diploma in Accounting",
+              "universityId": 1,
+              "universityName": "جامعة APU",
+              "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J406N6X2JGCHX47MP375RAFX.webp"
+            },
+            {
+              "programId": 272,
+              "programName": null,
+              "universityId": 7,
+              "universityName": null,
+              "universityLogoUrl": null
+            }
+          ]
+        },
+        {
+          "applicationId": 24,
+          "sheetId": "00000000-0000-0000-0000-000000000001",
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          },
+          "createdDate": "2026-11-24T10:00:00.0000000",
+          "items": []
+        }
+      ]
+    }
+  }
+}

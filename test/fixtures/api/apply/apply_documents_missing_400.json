@@ -1,0 +1,11 @@
+{
+  "status": 400,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": false,
+    "message": "Required documents missing: Attachment, Passport. Upload them first.",
+    "data": null
+  }
+}

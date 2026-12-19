@@ -1,0 +1,22 @@
+# Permissions the prod release merged manifest may declare (spec 010, research R9).
+# One per line; '#' starts a comment. ${applicationId} is replaced with the application
+# id given to tool/check_android_permissions.sh (default com.abeereducation.applyuni).
+# Any <uses-permission> not listed here fails the check.
+
+# The app itself.
+android.permission.INTERNET
+
+# Connectivity check (connectivity_plus) and Firebase.
+android.permission.ACCESS_NETWORK_STATE
+
+# Push notifications (firebase_messaging, flutter_local_notifications).
+android.permission.WAKE_LOCK
+android.permission.POST_NOTIFICATIONS
+android.permission.VIBRATE
+
+# Google Play services (Firebase Cloud Messaging and sign-in).
+com.google.android.c2dm.permission.RECEIVE
+com.google.android.providers.gsf.permission.READ_GSERVICES
+
+# androidx.core: signature-level permission for non-exported dynamic receivers.
+${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION

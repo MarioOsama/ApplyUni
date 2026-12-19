@@ -1,0 +1,1478 @@
+name: Release
+
+# Spec 010, contracts/release-workflow.md. A version tag builds, signs, checks and
+# uploads both apps; a dry run does everything except the upload.
+#
+#   tag vX.Y.Z          iOS -> TestFlight + App Store listing; Android -> Play internal draft + listing
+#   tag vX.Y.Z-review   the same, then both are submitted for review
+#   tag vX.Y.Z-testflight  iOS only (decided 2026-12-18): a signed build to TestFlight together with the App
+#                       Store texts and screenshots, but without the privacy policy URL and the App
+#                       Review information; Android and Play are skipped; nothing is submitted
+#   workflow_dispatch   dry run only (works once this file is on `dev`, research R26)
+#
+# Release secrets are read only by the steps that need them (their `env:`), never echoed.
+# ci.yml never references one (FR-042).
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-review'
+      - 'v[0-9]+.[0-9]+.[0-9]+-testflight'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run: build, sign, check, no upload (the only mode a manual run supports)'
+        type: boolean
+        default: true
+      crash_test:
+        description: 'Internal crash-test build (SC-007): adds --dart-define=APPLYUNI_CRASH_TEST=true; always a dry run, never uploaded'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  # prepare lists the commit's CI runs.
+  actions: read
+
+# Two releases never overlap. A run already in progress is never cancelled; GitHub still
+# keeps only one waiting run per group, so a newer push can replace a queued one.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  # fastlane: no update prompt, no usage analytics.
+  FASTLANE_SKIP_UPDATE_CHECK: '1'
+  FASTLANE_OPT_OUT_USAGE: 'YES'
+  # Plain output, so the guards below can parse fastlane's "Result: ..." line.
+  FASTLANE_DISABLE_COLORS: '1'
+  # The Android package (Play Store, Android Sentry release).
+  BUNDLE_ID: com.abeereducation.applyuni
+  # The iOS app updates Abeer's existing App Store app (Apple ID 6757854719), so its bundle id
+  # differs from the Android package (spec 010, A-164).
+  IOS_BUNDLE_ID: com.abeerEducation
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # prepare: decides the mode and refuses what must not be built or uploaded.
+  # ---------------------------------------------------------------------------
+  prepare:
+    name: prepare
+    runs-on: ubuntu-latest
+    # The CI gate may wait up to 90 minutes for the commit's CI run.
+    timeout-minutes: 110
+    outputs:
+      dry_run: ${{ steps.mode.outputs.dry_run }}
+      version: ${{ steps.mode.outputs.version }}
+      review: ${{ steps.mode.outputs.review }}
+      testflight: ${{ steps.mode.outputs.testflight }}
+      build_ios: ${{ steps.mode.outputs.build_ios }}
+      crash_test: ${{ steps.mode.outputs.crash_test }}
+      build_base: ${{ steps.mode.outputs.build_base }}
+      has_play: ${{ steps.secrets.outputs.has_play }}
+      has_prod_env: ${{ steps.secrets.outputs.has_prod_env }}
+      has_android_signing: ${{ steps.secrets.outputs.has_android_signing }}
+      has_ios_signing: ${{ steps.secrets.outputs.has_ios_signing }}
+      has_sentry: ${{ steps.secrets.outputs.has_sentry }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Event data reaches the script through env, never by inlining it in the command.
+      - name: Decide the mode and the version
+        id: mode
+        env:
+          DRY_RUN_INPUT: ${{ inputs.dry_run }}
+          CRASH_TEST_INPUT: ${{ inputs.crash_test }}
+        run: |
+          set -euo pipefail
+          pubspec_version="$(sed -n 's/^version:[[:space:]]*\([0-9][0-9.]*\).*/\1/p' pubspec.yaml | head -n1)"
+          if [ -z "$pubspec_version" ]; then
+            echo "::error::Cannot read the version name from pubspec.yaml."
+            exit 1
+          fi
+
+          dry_run=true
+          review=false
+          testflight=false
+          build_ios=true
+          crash_test=false
+          tag_version=""
+
+          case "$GITHUB_EVENT_NAME" in
+            push)
+              if [ "$GITHUB_REF_TYPE" = tag ]; then
+                if [[ "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-review|-testflight)?$ ]]; then
+                  tag_version="${BASH_REMATCH[1]}"
+                  # One suffix at most, so review and testflight can never both be true.
+                  if [ "${BASH_REMATCH[2]}" = "-review" ]; then review=true; fi
+                  if [ "${BASH_REMATCH[2]}" = "-testflight" ]; then testflight=true; fi
+                  dry_run=false
+                else
+                  echo "::error::Tag '$GITHUB_REF_NAME' is not vX.Y.Z, vX.Y.Z-review or vX.Y.Z-testflight."
+                  exit 1
+                fi
+              else
+                # Only tags trigger a push run (the temporary branch trigger went in T062).
+                echo "::error::Refused: a branch push does not run a release. Push a tag, or use Run workflow for a dry run."
+                exit 1
+              fi
+              ;;
+            workflow_dispatch)
+              if [ "$DRY_RUN_INPUT" != true ]; then
+                echo "::error::Refused: an upload comes only from a version tag (vX.Y.Z, vX.Y.Z-review or vX.Y.Z-testflight). Run this workflow with dry_run=true, or push a tag."
+                exit 1
+              fi
+              # A crash-test build (SC-007) exists only as a manual dry run: never uploaded.
+              if [ "$CRASH_TEST_INPUT" = true ]; then crash_test=true; fi
+              ;;
+            *)
+              echo "::error::Refused: unsupported event '$GITHUB_EVENT_NAME'."
+              exit 1
+              ;;
+          esac
+
+          # One build number per run, made here so Android and iOS always share it (Submit for
+          # review takes a single number for both). This is only the base: each platform job adds
+          # the run attempt minus one, so "Re-run failed jobs" (which reuses this output) still
+          # gets a higher number (R5, QS4.8).
+          build_base=$(( ( $(date -u +%s) - $(date -u -d 2026-12-01T00:00:00Z +%s) ) / 60 ))
+
+          if [ -n "$tag_version" ] && [ "$tag_version" != "$pubspec_version" ]; then
+            echo "::error::Refused: tag $GITHUB_REF_NAME says version $tag_version, but pubspec.yaml says $pubspec_version. Bump pubspec.yaml by a normal PR, or fix the tag."
+            exit 1
+          fi
+
+          {
+            echo "dry_run=$dry_run"
+            echo "version=$pubspec_version"
+            echo "review=$review"
+            echo "testflight=$testflight"
+            echo "build_ios=$build_ios"
+            echo "crash_test=$crash_test"
+            echo "build_base=$build_base"
+          } >> "$GITHUB_OUTPUT"
+          echo "Mode: dry_run=$dry_run, crash_test=$crash_test, version=$pubspec_version, review=$review, testflight=$testflight, build_ios=$build_ios (event $GITHUB_EVENT_NAME, $GITHUB_REF_TYPE $GITHUB_REF_NAME)"
+
+      # Only booleans ("is it set") are mapped here, never a value.
+      - name: Check which secrets and variables exist
+        id: secrets
+        env:
+          DRY_RUN: ${{ steps.mode.outputs.dry_run }}
+          TESTFLIGHT: ${{ steps.mode.outputs.testflight }}
+          HAS_PROD_ENV_JSON: ${{ secrets.PROD_ENV_JSON != '' }}
+          HAS_ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 != '' }}
+          HAS_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
+          HAS_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS != '' }}
+          HAS_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD != '' }}
+          HAS_PLAY_JSON_KEY: ${{ secrets.PLAY_JSON_KEY != '' }}
+          HAS_IOS_DIST_CERT_P12: ${{ secrets.IOS_DIST_CERT_P12 != '' }}
+          HAS_IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD != '' }}
+          HAS_IOS_PROFILE: ${{ secrets.IOS_PROFILE != '' }}
+          HAS_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID != '' }}
+          HAS_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID != '' }}
+          HAS_ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 != '' }}
+          HAS_SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN != '' }}
+          HAS_REVIEW_DEMO_USER: ${{ secrets.REVIEW_DEMO_USER != '' }}
+          HAS_REVIEW_DEMO_PASSWORD: ${{ secrets.REVIEW_DEMO_PASSWORD != '' }}
+          HAS_UPLOAD_CERT_SHA256: ${{ vars.UPLOAD_CERT_SHA256 != '' }}
+          HAS_SENTRY_ORG: ${{ vars.SENTRY_ORG != '' }}
+          HAS_SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT != '' }}
+          HAS_APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID != '' }}
+        run: |
+          set -euo pipefail
+          # Names of what an upload would need and what is not set (names only, never values).
+          android_missing=()
+          for name in PROD_ENV_JSON ANDROID_KEYSTORE_B64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD UPLOAD_CERT_SHA256 SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT; do
+            var="HAS_$name"
+            if [ "${!var}" != true ]; then android_missing+=("$name"); fi
+          done
+          ios_missing=()
+          ios_names=(PROD_ENV_JSON IOS_DIST_CERT_P12 IOS_DIST_CERT_PASSWORD IOS_PROFILE APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8)
+          # TestFlight mode sends no App Review information, so the demo account is not needed.
+          if [ "$TESTFLIGHT" != true ]; then ios_names+=(REVIEW_DEMO_USER REVIEW_DEMO_PASSWORD); fi
+          ios_names+=(SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT)
+          for name in "${ios_names[@]}"; do
+            var="HAS_$name"
+            if [ "${!var}" != true ]; then ios_missing+=("$name"); fi
+          done
+
+          is_true() { [ "$1" = true ] && echo true || echo false; }
+          has_android_signing=false
+          if [ "$HAS_ANDROID_KEYSTORE_B64" = true ] && [ "$HAS_ANDROID_KEYSTORE_PASSWORD" = true ] \
+             && [ "$HAS_ANDROID_KEY_ALIAS" = true ] && [ "$HAS_ANDROID_KEY_PASSWORD" = true ]; then
+            has_android_signing=true
+          fi
+          has_ios_signing=false
+          if [ "$HAS_IOS_DIST_CERT_P12" = true ] && [ "$HAS_IOS_DIST_CERT_PASSWORD" = true ] \
+             && [ "$HAS_IOS_PROFILE" = true ] && [ "$HAS_APPLE_TEAM_ID" = true ]; then
+            has_ios_signing=true
+          fi
+          has_sentry=false
+          if [ "$HAS_SENTRY_AUTH_TOKEN" = true ] && [ "$HAS_SENTRY_ORG" = true ] && [ "$HAS_SENTRY_PROJECT" = true ]; then
+            has_sentry=true
+          fi
+
+          {
+            echo "has_play=$(is_true "$HAS_PLAY_JSON_KEY")"
+            echo "has_prod_env=$(is_true "$HAS_PROD_ENV_JSON")"
+            echo "has_android_signing=$has_android_signing"
+            echo "has_ios_signing=$has_ios_signing"
+            echo "has_sentry=$has_sentry"
+          } >> "$GITHUB_OUTPUT"
+
+          if [ "$DRY_RUN" = false ]; then
+            # An upload needs every secret of both halves (Play is the one optional part).
+            # Only names are printed.
+            refuse=false
+            # TestFlight mode builds no Android app, so Android's secrets are not needed.
+            if [ "$TESTFLIGHT" != true ] && [ "${#android_missing[@]}" -gt 0 ]; then
+              echo "::error::Refused: the Android upload needs these secrets/variables, which are not set: ${android_missing[*]}"
+              refuse=true
+            fi
+            if [ "${#ios_missing[@]}" -gt 0 ]; then
+              echo "::error::Refused: the iOS upload needs these secrets/variables, which are not set: ${ios_missing[*]}"
+              refuse=true
+            fi
+            if [ "$refuse" = true ]; then exit 1; fi
+            if [ "$TESTFLIGHT" != true ] && [ "$HAS_PLAY_JSON_KEY" != true ]; then
+              echo "::warning::PLAY_JSON_KEY is not set: the Android half builds and uploads symbols, but Play is skipped (no account yet)."
+            fi
+          else
+            if [ "${#android_missing[@]}" -gt 0 ]; then
+              echo "::notice::Dry run. Android secrets/variables not set (a throwaway key or a skipped step stands in): ${android_missing[*]}"
+            fi
+            if [ "${#ios_missing[@]}" -gt 0 ]; then
+              echo "::notice::Dry run. iOS secrets/variables not set (an unsigned archive or a skipped step stands in): ${ios_missing[*]}"
+            fi
+          fi
+
+      # Prepare needs a Flutter toolchain too: `dart run tool/...` inside this package
+      # resolves its Flutter SDK dependency.
+      - name: Read Flutter version from .fvmrc
+        id: fvm
+        uses: kuhnroyal/flutter-fvm-config-action/config@c378498f1d1962d33039c3989411093ef8a17b2c # v3.3
+        with:
+          path: .fvmrc
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ steps.fvm.outputs.FLUTTER_VERSION }}
+          channel: ${{ steps.fvm.outputs.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # R25: a placeholder in a committed config must not reach a store. The scan covers
+      # tracked files only (Generated.xcconfig exists on disk but is not committed) and
+      # prints file and line, never the line.
+      - name: Refuse a provisional config (a warning on a dry run)
+        env:
+          DRY_RUN: ${{ steps.mode.outputs.dry_run }}
+        run: |
+          set -euo pipefail
+          hits=()
+          while IFS= read -r file; do
+            [ -n "$file" ] || continue
+            while IFS= read -r line; do
+              hits+=("$file:$line")
+            done < <(grep -n -i 'provisional' "$file" | cut -d: -f1 || true)
+          done < <(git ls-files 'ios/Flutter/*.xcconfig' 'ios/Runner/Info.plist' 'android/app/src/*/google-services.json' 'ios/config/*/GoogleService-Info.plist')
+
+          if [ "${#hits[@]}" -eq 0 ]; then
+            echo "No 'provisional' value in the committed configs."
+            exit 0
+          fi
+          for hit in "${hits[@]}"; do
+            if [ "$DRY_RUN" = false ]; then
+              echo "::error file=${hit%%:*},line=${hit##*:}::Refused: 'provisional' in a committed config (${hit%%:*}, line ${hit##*:}). Replace the placeholder with the real value (T028/T029)."
+            else
+              echo "::warning file=${hit%%:*},line=${hit##*:}::'provisional' in a committed config (${hit%%:*}, line ${hit##*:}). A dry run goes on; an upload would be refused."
+            fi
+          done
+          if [ "$DRY_RUN" = false ]; then exit 1; fi
+
+      # T007: every PROVISIONAL mark is named in the release audit.
+      - name: PROVISIONAL marks are listed in the release audit
+        run: dart run tool/check_provisional_audit.dart
+
+      # T034: store listing limits. The listings are drafted later, so a dry run only warns.
+      #
+      # TestFlight mode (`--testflight`) is strict for the App Store texts and screenshots, but
+      # leaves out the privacy URL, the review information and everything for Google Play.
+      - name: Check the store listings
+        env:
+          DRY_RUN: ${{ steps.mode.outputs.dry_run }}
+          TESTFLIGHT: ${{ steps.mode.outputs.testflight }}
+        run: |
+          set -uo pipefail
+          flags="--strict"
+          if [ "$TESTFLIGHT" = true ]; then flags="--strict --testflight"; fi
+          # shellcheck disable=SC2086 # flags is a fixed, space-separated option list
+          if dart run tool/check_store_metadata.dart $flags; then
+            exit 0
+          fi
+          if [ "$DRY_RUN" = true ]; then
+            echo "::warning::The store listings do not pass tool/check_store_metadata.dart $flags (see the log above). A dry run goes on; an upload would be refused."
+            exit 0
+          fi
+          echo "::error::Refused: the store listings do not pass tool/check_store_metadata.dart $flags (store, language, field and length are in the log above)."
+          exit 1
+
+      # FR-037: nothing is built from a commit CI has not passed. Runs are matched by their
+      # workflow file, not their name. Waits for a run in progress (up to 90 minutes), and a
+      # few minutes for a run that the same push has not queued yet.
+      - name: Require a green CI run on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha="$GITHUB_SHA"
+          start="$(date +%s)"
+          max_wait=$((90 * 60))
+          grace=$((10 * 60))
+          while true; do
+            runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&per_page=100" \
+              --jq '[.workflow_runs[] | select(.path | startswith(".github/workflows/ci.yml")) | {id, status, conclusion}]')"
+            green="$(jq '[.[] | select(.status == "completed" and .conclusion == "success")] | length' <<<"$runs")"
+            pending="$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")"
+            total="$(jq 'length' <<<"$runs")"
+            elapsed=$(( $(date +%s) - start ))
+            if [ "$green" -gt 0 ]; then
+              echo "A CI run on $sha succeeded."
+              exit 0
+            fi
+            if [ "$pending" -gt 0 ] && [ "$elapsed" -lt "$max_wait" ]; then
+              echo "CI is still running on $sha (waited ${elapsed}s of ${max_wait}s)."
+              sleep 60
+              continue
+            fi
+            if [ "$total" -eq 0 ] && [ "$elapsed" -lt "$grace" ]; then
+              echo "No CI run is listed for $sha yet (waited ${elapsed}s of ${grace}s)."
+              sleep 30
+              continue
+            fi
+            echo "::error::Refused: commit $sha has no successful CI run ($total listed, $pending still running). Get CI green on this commit, then release."
+            exit 1
+          done
+
+  # ---------------------------------------------------------------------------
+  # android: build, sign, check, symbols, (upload).
+  # ---------------------------------------------------------------------------
+  android:
+    name: android
+    needs: prepare
+    # A TestFlight-mode tag is iOS only: no Android build, no Sentry Android release.
+    if: ${{ needs.prepare.outputs.testflight != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      DRY_RUN: ${{ needs.prepare.outputs.dry_run }}
+      REVIEW: ${{ needs.prepare.outputs.review }}
+      CRASH_TEST: ${{ needs.prepare.outputs.crash_test }}
+      BUILD_BASE: ${{ needs.prepare.outputs.build_base }}
+      HAS_PLAY: ${{ needs.prepare.outputs.has_play }}
+    outputs:
+      build_number: ${{ steps.build.outputs.build_number }}
+      signing: ${{ steps.plan.outputs.signing }}
+      destination: ${{ steps.plan.outputs.destination }}
+    steps:
+      - name: Plan
+        id: plan
+        env:
+          HAS_ANDROID_SIGNING: ${{ needs.prepare.outputs.has_android_signing }}
+        run: |
+          set -euo pipefail
+          if [ "$HAS_ANDROID_SIGNING" = true ]; then
+            echo "signing=upload keystore" >> "$GITHUB_OUTPUT"
+          else
+            echo "signing=throwaway key (NOT the upload key: this AAB cannot be uploaded to Play)" >> "$GITHUB_OUTPUT"
+          fi
+          if [ "$DRY_RUN" = true ]; then
+            destination="none (dry run)"
+          elif [ "$HAS_PLAY" != true ]; then
+            destination="Play skipped: no account yet"
+          elif [ "$REVIEW" = true ]; then
+            destination="Play production (completed); refused by the lane until PLAY_PRODUCTION_ALLOWED is true (personal account's closed test)"
+          else
+            destination="Play internal track, draft"
+          fi
+          echo "destination=$destination" >> "$GITHUB_OUTPUT"
+          # Artifacts of a crash-test build carry a marker so they are never mistaken for a release.
+          if [ "$CRASH_TEST" = true ]; then
+            echo "suffix=-CRASH-TEST" >> "$GITHUB_OUTPUT"
+          else
+            echo "suffix=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read Flutter version from .fvmrc
+        id: fvm
+        uses: kuhnroyal/flutter-fvm-config-action/config@c378498f1d1962d33039c3989411093ef8a17b2c # v3.3
+        with:
+          path: .fvmrc
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ steps.fvm.outputs.FLUTTER_VERSION }}
+          channel: ${{ steps.fvm.outputs.FLUTTER_CHANNEL }}
+          cache: true
+
+      # AGP 8.9.1 needs JDK 17 to run Gradle (as in ci.yml).
+      - name: Set up JDK 17
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # ci.yml needed this for a debug APK (2026-12-01); a three-ABI release bundle needs more.
+      - name: Free disk space and size Gradle's heap
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force || true
+          df -h /
+          mkdir -p ~/.gradle
+          echo "org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=256m -XX:+HeapDumpOnOutOfMemoryError" >> ~/.gradle/gradle.properties
+
+      - name: Write env/prod.json
+        env:
+          PROD_ENV_JSON: ${{ secrets.PROD_ENV_JSON }}
+        run: |
+          set -euo pipefail
+          mkdir -p env
+          if [ -n "$PROD_ENV_JSON" ]; then
+            ( umask 077; printf '%s' "$PROD_ENV_JSON" > env/prod.json )
+            placeholder=false
+          else
+            if [ "$DRY_RUN" != true ]; then
+              echo "::error::Refused: the secret PROD_ENV_JSON is not set."
+              exit 1
+            fi
+            placeholder=true
+            python3 -I - <<'PY'
+          import json
+          with open("env/example.json") as f:
+              env = json.load(f)
+          env["FLAVOR"] = "prod"
+          env["SENTRY_DSN"] = "https://00000000000000000000000000000000@o0.ingest.invalid/0"
+          env["ENABLE_LOGGING"] = False
+          with open("env/prod.json", "w") as f:
+              json.dump(env, f)
+          PY
+            echo "::warning::PROD_ENV_JSON is not set: env/prod.json was built from env/example.json with a placeholder Sentry DSN. This artifact is a pipeline proof only, not a release."
+          fi
+          # Names the key that fails, never its value.
+          python3 -I - <<'PY'
+          import json, sys
+          with open("env/prod.json") as f:
+              env = json.load(f)
+          errors = []
+          if env.get("FLAVOR") != "prod":
+              errors.append("FLAVOR (must be prod)")
+          if not str(env.get("API_BASE_URL", "")).startswith("https://"):
+              errors.append("API_BASE_URL (must start with https://)")
+          dsn = str(env.get("SENTRY_DSN", "")).strip()
+          if not dsn:
+              errors.append("SENTRY_DSN (must not be empty)")
+          else:
+              print("::add-mask::" + dsn)
+          if errors:
+              print("::error::Refused: env/prod.json has a bad key: " + ", ".join(errors))
+              sys.exit(1)
+          print("env/prod.json: FLAVOR=prod, https API_BASE_URL, SENTRY_DSN set.")
+          PY
+
+      # Gradle reads ANDROID_KEYSTORE_PATH and the three other variables (build.gradle.kts).
+      - name: Prepare the upload keystore
+        id: keystore
+        env:
+          HAS_ANDROID_SIGNING: ${{ needs.prepare.outputs.has_android_signing }}
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          ks="$RUNNER_TEMP/upload-keystore.jks"
+          if [ "$HAS_ANDROID_SIGNING" = true ]; then
+            ( umask 077; printf '%s' "$ANDROID_KEYSTORE_B64" | base64 --decode > "$ks" )
+            if ! keytool -list -keystore "$ks" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+              echo "::error::Refused: the keystore secret does not open with ANDROID_KEYSTORE_PASSWORD and the alias in ANDROID_KEY_ALIAS."
+              exit 1
+            fi
+            mode=upload
+          else
+            if [ "$DRY_RUN" != true ]; then
+              echo "::error::Refused: the Android keystore secrets are not set."
+              exit 1
+            fi
+            # Dry runs only: lets the pipeline be proven before the upload key exists (T036).
+            throwaway_password="$(openssl rand -hex 16)"
+            echo "::add-mask::$throwaway_password"
+            export THROWAWAY_PASSWORD="$throwaway_password"
+            keytool -genkeypair -keystore "$ks" -storetype PKCS12 -storepass:env THROWAWAY_PASSWORD -keypass:env THROWAWAY_PASSWORD \
+              -alias throwaway -keyalg RSA -keysize 2048 -validity 2 -dname "CN=pipeline proof, O=throwaway" >/dev/null
+            echo "THROWAWAY_KEYSTORE_PASSWORD=$throwaway_password" >> "$GITHUB_ENV"
+            mode=throwaway
+            echo "::warning::The Android keystore secrets are not set: this AAB is signed with a throwaway key. It is NOT the upload key and cannot be uploaded to Play."
+          fi
+          echo "ANDROID_KEYSTORE_PATH=$ks" >> "$GITHUB_ENV"
+          echo "SIGNING_MODE=$mode" >> "$GITHUB_ENV"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+
+      # One build number per run: prepare's minutes since 2026-12-01 00:00 UTC plus the run
+      # attempt minus one, so a re-run gets a higher number (R5, QS4.8) and iOS gets the same
+      # number as Android in a normal run.
+      - name: Build the prod release bundle
+        id: build
+        env:
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ "$SIGNING_MODE" = throwaway ]; then
+            export ANDROID_KEYSTORE_PASSWORD="$THROWAWAY_KEYSTORE_PASSWORD"
+            export ANDROID_KEY_PASSWORD="$THROWAWAY_KEYSTORE_PASSWORD"
+            export ANDROID_KEY_ALIAS=throwaway
+          fi
+          export ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD
+
+          build_number=$(( BUILD_BASE + RUN_ATTEMPT - 1 ))
+          echo "BUILD_NUMBER=$build_number" >> "$GITHUB_ENV"
+          echo "build_number=$build_number" >> "$GITHUB_OUTPUT"
+          echo "Version $VERSION, build number $build_number"
+
+          mkdir -p build/symbols/android
+          # Flutter 3.35.5 has no standalone obfuscation-map flag: the map is a gen_snapshot
+          # option. An absolute path, because gen_snapshot does not run from the repo root.
+          args=(--release --flavor prod -t lib/main_prod.dart
+            --dart-define-from-file=env/prod.json
+            --build-name="$VERSION" --build-number="$build_number"
+            --obfuscate --split-debug-info=build/symbols/android
+            --extra-gen-snapshot-options=--save-obfuscation-map="$GITHUB_WORKSPACE/build/symbols/android.map.json")
+          if [ "$CRASH_TEST" = true ]; then
+            echo "::warning::Crash-test build (SC-007): APPLYUNI_CRASH_TEST=true. Internal testers only, never submitted. Record build number $build_number."
+            args+=(--dart-define=APPLYUNI_CRASH_TEST=true)
+          fi
+          flutter build appbundle "${args[@]}"
+
+          aab="$GITHUB_WORKSPACE/build/app/outputs/bundle/prodRelease/app-prod-release.aab"
+          if [ ! -f "$aab" ]; then
+            echo "::error::The bundle was not built at $aab."
+            find build/app/outputs -name '*.aab' || true
+            exit 1
+          fi
+          if [ ! -s build/symbols/android.map.json ]; then
+            echo "::error::The obfuscation map build/symbols/android.map.json was not written; readable crash reports (R6) would be lost."
+            exit 1
+          fi
+          echo "AAB_PATH=$aab" >> "$GITHUB_ENV"
+
+      # The signer must be the upload key (R4). On a dry run with a throwaway key this is
+      # expected to differ, and only warns.
+      - name: Check the signer against the upload certificate
+        env:
+          UPLOAD_CERT_SHA256: ${{ vars.UPLOAD_CERT_SHA256 }}
+        run: |
+          set -uo pipefail
+          norm() { tr -d ': \n' | tr '[:lower:]' '[:upper:]'; }
+          seen="$(keytool -printcert -jarfile "$AAB_PATH" 2>/dev/null | grep -m1 -E '^[[:space:]]*SHA256:' | sed -E 's/^[[:space:]]*SHA256:[[:space:]]*//' | norm)"
+          expected="$(printf '%s' "${UPLOAD_CERT_SHA256:-}" | norm)"
+          echo "AAB signer SHA-256: ${seen:-<none: the bundle is not signed>}"
+          if [ -n "$seen" ] && [ -n "$expected" ] && [ "$seen" = "$expected" ]; then
+            echo "The signer is the upload certificate."
+            exit 0
+          fi
+          if [ "$DRY_RUN" = true ]; then
+            if [ -z "$expected" ]; then
+              echo "::warning::Not checked: the variable UPLOAD_CERT_SHA256 is not set. Signer seen: ${seen:-none}."
+            else
+              echo "::warning::The AAB is NOT signed with the upload key (signer SHA-256 seen: ${seen:-none}). It must not be uploaded to Play."
+            fi
+            exit 0
+          fi
+          echo "::error::Refused: the AAB signer SHA-256 is ${seen:-none (unsigned)}, not the upload certificate in UPLOAD_CERT_SHA256 (a debug-signed or wrongly signed bundle)."
+          exit 1
+
+      # Play requires 16 KB page alignment for 64-bit libraries. 32-bit ELF files are not
+      # held to it, so they are listed and skipped.
+      - name: Check 16 KB alignment of the native libraries
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/aab-libs"
+          rm -rf "$work"
+          mkdir -p "$work"
+          unzip -q -o "$AAB_PATH" 'base/lib/*' -d "$work" || true
+          mapfile -t libs < <(find "$work" -name '*.so' | sort)
+          if [ "${#libs[@]}" -eq 0 ]; then
+            echo "::error::No native library found in the AAB; the alignment check cannot run."
+            exit 1
+          fi
+          bad=0
+          for so in "${libs[@]}"; do
+            rel="${so#"$work"/}"
+            class="$(readelf -h "$so" | awk '/Class:/ {print $2}')"
+            if [ "$class" != ELF64 ]; then
+              echo "skipped (32-bit, not subject to the 16 KB rule): $rel"
+              continue
+            fi
+            worst=""
+            while read -r align; do
+              if [ $(( align )) -lt 16384 ]; then worst="$align"; break; fi
+            done < <(readelf -lW "$so" | awk '$1 == "LOAD" {print $NF}')
+            if [ -n "$worst" ]; then
+              echo "::error::Refused: $rel has a LOAD segment aligned to $worst; 16 KB (0x4000) is required."
+              bad=1
+            else
+              echo "aligned: $rel"
+            fi
+          done
+          exit "$bad"
+
+      - name: Check the merged manifest permissions
+        run: |
+          set -euo pipefail
+          manifest="build/app/intermediates/merged_manifests/prodRelease/processProdReleaseManifest/AndroidManifest.xml"
+          if [ ! -f "$manifest" ]; then
+            echo "::error::Merged manifest not found at $manifest"
+            find build/app/intermediates/merged_manifests -name AndroidManifest.xml || true
+            exit 1
+          fi
+          bash tool/check_android_permissions.sh "$manifest"
+
+      # sentry_dart_plugin 3.7.0 reads its settings from --sentry-define arguments and the
+      # environment, so no config file is written. Its bundled sentry-cli (3.8.2) is
+      # checksum-verified by the plugin. `commits=false`: the checkout is shallow and the
+      # repository is not linked to Sentry.
+      - name: Upload symbols to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SENTRY_AUTH_TOKEN" ] || [ -z "$SENTRY_ORG" ] || [ -z "$SENTRY_PROJECT" ]; then
+            if [ "$DRY_RUN" = true ]; then
+              echo "::warning::Sentry upload skipped: SENTRY_AUTH_TOKEN, SENTRY_ORG or SENTRY_PROJECT is not set."
+              exit 0
+            fi
+            echo "::error::Refused: SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT are needed for an upload."
+            exit 1
+          fi
+          dart pub global activate sentry_dart_plugin 3.7.0
+          export SENTRY_RELEASE="$BUNDLE_ID@$VERSION+$BUILD_NUMBER"
+          export SENTRY_DIST="$BUILD_NUMBER"
+          dart pub global run sentry_dart_plugin \
+            --sentry-define=symbols_path=build/symbols/android \
+            --sentry-define=dart_symbol_map_path=build/symbols/android.map.json \
+            --sentry-define=commits=false
+
+      - name: Keep the symbols (private run artifact)
+        if: ${{ always() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-symbols${{ steps.plan.outputs.suffix }}
+          path: |
+            build/symbols/android
+            build/symbols/android.map.json
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Keep the merged manifest
+        if: ${{ always() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-merged-manifest${{ steps.plan.outputs.suffix }}
+          path: build/app/intermediates/merged_manifests/prodRelease/processProdReleaseManifest/AndroidManifest.xml
+          if-no-files-found: warn
+          overwrite: true
+
+      # R4: the first Play upload fixes which key is the upload key, so it must be a
+      # dry-run AAB signed with the real upload key, uploaded by hand (T039). A bundle
+      # signed with the throwaway key is named so it is not mistaken for it.
+      - name: Keep the signed AAB (dry run; the first Play upload must be an AAB signed with the real upload key, R4)
+        if: ${{ always() && steps.build.outcome == 'success' && env.DRY_RUN == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ format('android-aab{0}-{1}', steps.plan.outputs.suffix, steps.keystore.outputs.mode == 'upload' && 'dry-run' || 'THROWAWAY-KEY-NOT-UPLOADABLE') }}
+          path: build/app/outputs/bundle/prodRelease/app-prod-release.aab
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true
+
+      # Ruby for the dry-run Fastfile check, the lock file and the upload.
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: '3.3'
+          bundler-cache: ${{ hashFiles('Gemfile.lock') != '' }}
+
+      # hashFiles() is evaluated when a step starts, so whether the lock existed is recorded
+      # before it is made; the two steps below would otherwise disagree.
+      - name: Note whether Gemfile.lock is committed
+        id: gemlock
+        run: |
+          if [ -f Gemfile.lock ]; then echo "absent=false" >> "$GITHUB_OUTPUT"; else echo "absent=true" >> "$GITHUB_OUTPUT"; fi
+
+      # T036 commits the lock file this makes. The darwin platform is added so the iOS job
+      # resolves the same gems.
+      - name: Resolve gems (no Gemfile.lock yet)
+        if: ${{ steps.gemlock.outputs.absent == 'true' }}
+        run: |
+          set -euo pipefail
+          bundle lock --add-platform x86_64-linux --add-platform arm64-darwin
+          bundle install
+
+      - name: Keep the new Gemfile.lock
+        if: ${{ steps.gemlock.outputs.absent == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gemfile-lock
+          path: Gemfile.lock
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Check that the Fastfile parses (dry run)
+        if: ${{ env.DRY_RUN == 'true' }}
+        run: bundle exec fastlane lanes
+
+      # Play itself also refuses a reused version code; this gives a named message first.
+      # A track that does not exist yet is reported and skipped.
+      - name: Check the build number against Play
+        if: ${{ env.DRY_RUN == 'false' && env.HAS_PLAY == 'true' }}
+        env:
+          SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_JSON_KEY }}
+        run: |
+          set -uo pipefail
+          latest=0
+          read_ok=0
+          for track in internal alpha beta production; do
+            if ! out="$(bundle exec fastlane run google_play_track_version_codes package_name:"$BUNDLE_ID" track:"$track" 2>&1)"; then
+              echo "::warning::Could not read the Play '$track' track version codes; skipped."
+              continue
+            fi
+            read_ok=$((read_ok + 1))
+            codes="$(grep -oE 'Result: \[[0-9, ]*\]' <<<"$out" | tail -n1 | grep -oE '[0-9]+' || true)"
+            for code in $codes; do
+              if [ "$code" -gt "$latest" ]; then latest="$code"; fi
+            done
+          done
+          if [ "$read_ok" -eq 0 ]; then
+            echo "::error::Refused: no Play track could be read, so the build number cannot be checked against Play's latest version code."
+            exit 1
+          fi
+          echo "Highest Play version code found: $latest; this build: $BUILD_NUMBER"
+          if [ "$BUILD_NUMBER" -le "$latest" ]; then
+            echo "::error::Refused: build number $BUILD_NUMBER is not higher than Play's latest version code $latest."
+            exit 1
+          fi
+
+      - name: Upload to Google Play
+        if: ${{ env.DRY_RUN == 'false' && env.HAS_PLAY == 'true' }}
+        env:
+          RELEASE_REVIEW: ${{ env.REVIEW }}
+          VERSION_NAME: ${{ env.VERSION }}
+          PLAY_JSON_KEY: ${{ secrets.PLAY_JSON_KEY }}
+          PLAY_PRODUCTION_ALLOWED: ${{ vars.PLAY_PRODUCTION_ALLOWED || 'false' }}
+        run: bundle exec fastlane android release
+
+      - name: Play is skipped
+        if: ${{ env.DRY_RUN == 'false' && env.HAS_PLAY != 'true' }}
+        run: echo "::notice::Play skipped - no account yet (PLAY_JSON_KEY is not set). The bundle was built and its symbols uploaded."
+
+      - name: Clean up
+        if: always()
+        run: |
+          for f in "$RUNNER_TEMP/upload-keystore.jks" env/prod.json; do
+            if [ -f "$f" ]; then shred -u "$f" 2>/dev/null || rm -f "$f"; fi
+          done
+          rm -rf "$RUNNER_TEMP/aab-libs"
+
+  # ---------------------------------------------------------------------------
+  # ios: archive, sign, check, symbols, (upload). macOS minutes cost ten times as much.
+  # ---------------------------------------------------------------------------
+  ios:
+    name: ios
+    needs: prepare
+    if: ${{ needs.prepare.outputs.build_ios == 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      DRY_RUN: ${{ needs.prepare.outputs.dry_run }}
+      REVIEW: ${{ needs.prepare.outputs.review }}
+      TESTFLIGHT: ${{ needs.prepare.outputs.testflight }}
+      CRASH_TEST: ${{ needs.prepare.outputs.crash_test }}
+      BUILD_BASE: ${{ needs.prepare.outputs.build_base }}
+      HAS_IOS_SIGNING: ${{ needs.prepare.outputs.has_ios_signing }}
+    outputs:
+      build_number: ${{ steps.build.outputs.build_number }}
+      signing: ${{ steps.plan.outputs.signing }}
+      destination: ${{ steps.plan.outputs.destination }}
+    steps:
+      - name: Plan
+        id: plan
+        run: |
+          set -euo pipefail
+          if [ "$HAS_IOS_SIGNING" = true ]; then
+            echo "signing=signed IPA (Apple Distribution, manual)" >> "$GITHUB_OUTPUT"
+          else
+            echo "signing=unsigned archive (no iOS signing secrets): no IPA, nothing uploadable" >> "$GITHUB_OUTPUT"
+          fi
+          if [ "$DRY_RUN" = true ]; then
+            destination="none (dry run)"
+          elif [ "$REVIEW" = true ]; then
+            destination="TestFlight + App Store listing, submitted for review (not auto-released)"
+          elif [ "$TESTFLIGHT" = true ]; then
+            destination="TestFlight + App Store texts and screenshots (no privacy URL, no review information, not submitted)"
+          else
+            destination="TestFlight + App Store listing (not submitted)"
+          fi
+          echo "destination=$destination" >> "$GITHUB_OUTPUT"
+          # Artifacts of a crash-test build carry a marker so they are never mistaken for a release.
+          if [ "$CRASH_TEST" = true ]; then
+            echo "suffix=-CRASH-TEST" >> "$GITHUB_OUTPUT"
+          else
+            echo "suffix=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Select Xcode 26.6
+        run: |
+          set -euo pipefail
+          xcode=/Applications/Xcode_26.6.app
+          if [ ! -d "$xcode" ]; then
+            echo "::error::Xcode 26.6 is not installed on this runner image. Installed Xcode versions:"
+            ls -d /Applications/Xcode* || true
+            exit 1
+          fi
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          xcodebuild -version
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read Flutter version from .fvmrc
+        id: fvm
+        uses: kuhnroyal/flutter-fvm-config-action/config@c378498f1d1962d33039c3989411093ef8a17b2c # v3.3
+        with:
+          path: .fvmrc
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ steps.fvm.outputs.FLUTTER_VERSION }}
+          channel: ${{ steps.fvm.outputs.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Flutter 3.35's iOS podhelper installs every plugin in .flutter-plugins-dependencies as a pod,
+      # dev_dependency ones included, so a release IPA would embed integration_test.framework
+      # (Android already leaves them out). Removing them is a runner-only edit: nothing is committed,
+      # and the lock may only lose packages, never change a version.
+      - name: Leave dev-only plugins out of the store build (A-060)
+        id: devplugins
+        run: |
+          set -euo pipefail
+          list_dev_plugins() {
+            python3 -I - <<'PY'
+          import json, re, sys
+
+          with open(".flutter-plugins-dependencies", encoding="utf-8") as f:
+              data = json.load(f)
+          names = [
+              p["name"]
+              for p in data.get("plugins", {}).get("ios", [])
+              if p.get("dev_dependency") is True
+          ]
+          for name in names:
+              if not re.fullmatch(r"[a-z0-9_]+", name):
+                  print(f"Unexpected plugin name: {name!r}", file=sys.stderr)
+                  sys.exit(2)
+          print(" ".join(names))
+          PY
+          }
+          names="$(list_dev_plugins)"
+          if [ -z "$names" ]; then
+            echo "No dev-only iOS plugins to leave out."
+            echo "names=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          cp pubspec.lock "$RUNNER_TEMP/pubspec.lock.before"
+          for name in $names; do
+            flutter pub remove "$name"
+          done
+          python3 -I - "$RUNNER_TEMP/pubspec.lock.before" pubspec.lock <<'PY'
+          import re, sys
+
+          def versions(path):
+              found = {}
+              in_packages = False
+              current = None
+              with open(path, encoding="utf-8") as f:
+                  for line in f:
+                      line = line.rstrip("\n")
+                      if re.match(r"^\S", line):
+                          in_packages = line.startswith("packages:")
+                          current = None
+                          continue
+                      if not in_packages:
+                          continue
+                      m = re.match(r"^  ([^\s:]+):\s*$", line)
+                      if m:
+                          current = m.group(1)
+                          continue
+                      m = re.match(r'^    version:\s*"?([^"\s]+)"?\s*$', line)
+                      if m and current is not None:
+                          found[current] = m.group(1)
+              return found
+
+          before = versions(sys.argv[1])
+          after = versions(sys.argv[2])
+          if not before or not after:
+              print("::error::Could not read the packages from pubspec.lock.")
+              sys.exit(1)
+          bad = False
+          for name, version in sorted(after.items()):
+              if before.get(name) != version:
+                  print(f"::error::Refused: removing the dev-only plugins changed {name} ({before.get(name)} -> {version}).")
+                  bad = True
+          sys.exit(1 if bad else 0)
+          PY
+          flutter pub get
+          remaining="$(list_dev_plugins)"
+          if [ -n "$remaining" ]; then
+            echo "::error::Refused: dev-only iOS plugins are still registered after pub remove: $remaining."
+            exit 1
+          fi
+          echo "names=$names" >> "$GITHUB_OUTPUT"
+          echo "Left out of the iOS store build: $names"
+
+      - name: Write env/prod.json
+        env:
+          PROD_ENV_JSON: ${{ secrets.PROD_ENV_JSON }}
+        run: |
+          set -euo pipefail
+          mkdir -p env
+          if [ -n "$PROD_ENV_JSON" ]; then
+            ( umask 077; printf '%s' "$PROD_ENV_JSON" > env/prod.json )
+          else
+            if [ "$DRY_RUN" != true ]; then
+              echo "::error::Refused: the secret PROD_ENV_JSON is not set."
+              exit 1
+            fi
+            python3 -I - <<'PY'
+          import json
+          with open("env/example.json") as f:
+              env = json.load(f)
+          env["FLAVOR"] = "prod"
+          env["SENTRY_DSN"] = "https://00000000000000000000000000000000@o0.ingest.invalid/0"
+          env["ENABLE_LOGGING"] = False
+          with open("env/prod.json", "w") as f:
+              json.dump(env, f)
+          PY
+            echo "::warning::PROD_ENV_JSON is not set: env/prod.json was built from env/example.json with a placeholder Sentry DSN. This archive is a pipeline proof only, not a release."
+          fi
+          python3 -I - <<'PY'
+          import json, sys
+          with open("env/prod.json") as f:
+              env = json.load(f)
+          errors = []
+          if env.get("FLAVOR") != "prod":
+              errors.append("FLAVOR (must be prod)")
+          if not str(env.get("API_BASE_URL", "")).startswith("https://"):
+              errors.append("API_BASE_URL (must start with https://)")
+          dsn = str(env.get("SENTRY_DSN", "")).strip()
+          if not dsn:
+              errors.append("SENTRY_DSN (must not be empty)")
+          else:
+              print("::add-mask::" + dsn)
+          if errors:
+              print("::error::Refused: env/prod.json has a bad key: " + ", ".join(errors))
+              sys.exit(1)
+          print("env/prod.json: FLAVOR=prod, https API_BASE_URL, SENTRY_DSN set.")
+          PY
+
+      # Pre-flight (R3): refuses before building when the certificate or the profile is
+      # near its end, or the profile lacks an entitlement the app needs.
+      - name: Import the certificate and the profile, and check them
+        if: ${{ env.HAS_IOS_SIGNING == 'true' }}
+        env:
+          IOS_DIST_CERT_P12: ${{ secrets.IOS_DIST_CERT_P12 }}
+          IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          IOS_PROFILE: ${{ secrets.IOS_PROFILE }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          keychain="$RUNNER_TEMP/release.keychain-db"
+          keychain_password="$(openssl rand -hex 16)"
+          echo "::add-mask::$keychain_password"
+
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          echo "KEYCHAIN_PATH=$keychain" >> "$GITHUB_ENV"
+
+          p12="$RUNNER_TEMP/dist.p12"
+          ( umask 077; printf '%s' "$IOS_DIST_CERT_P12" | base64 --decode > "$p12" )
+          if ! security import "$p12" -k "$keychain" -P "$IOS_DIST_CERT_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security >/dev/null; then
+            echo "::error::Refused: IOS_DIST_CERT_P12 could not be imported with IOS_DIST_CERT_PASSWORD."
+            exit 1
+          fi
+          rm -f "$p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" >/dev/null
+          # Searchable by codesign during the archive; the cleanup step deletes the keychain.
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+
+          # The expiry is read from the imported certificate, not the p12: the p12 tools of
+          # macOS's LibreSSL often cannot open modern encryption.
+          cert_pem="$(security find-certificate -a -c 'Apple Distribution' -p "$keychain" || true)"
+          if [ -z "$cert_pem" ]; then
+            echo "::error::Refused: no 'Apple Distribution' certificate in IOS_DIST_CERT_P12."
+            exit 1
+          fi
+          cert_end="$(openssl x509 -noout -enddate <<<"$cert_pem" | sed 's/^notAfter=//')"
+          echo "Apple Distribution certificate expires: $cert_end"
+          if ! openssl x509 -noout -checkend $((14 * 86400)) <<<"$cert_pem" >/dev/null; then
+            echo "::error::Refused: the Apple Distribution certificate expires within 14 days (or has expired): $cert_end."
+            exit 1
+          fi
+          if ! security find-identity -v -p codesigning "$keychain" | grep -q 'Apple Distribution'; then
+            echo "::error::Refused: the imported Apple Distribution certificate has no private key (the p12 must hold both)."
+            exit 1
+          fi
+
+          profile="$RUNNER_TEMP/profile.mobileprovision"
+          ( umask 077; printf '%s' "$IOS_PROFILE" | base64 --decode > "$profile" )
+          security cms -D -i "$profile" > "$RUNNER_TEMP/profile.plist"
+          python3 -I - "$RUNNER_TEMP/profile.plist" "$IOS_BUNDLE_ID" "$APPLE_TEAM_ID" <<'PY'
+          import datetime, plistlib, sys
+
+          path, bundle_id, team_id = sys.argv[1:4]
+          with open(path, "rb") as f:
+              profile = plistlib.load(f)
+
+          now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+          expires = profile["ExpirationDate"]  # naive UTC
+          entitlements = profile.get("Entitlements", {})
+          errors = []
+
+          print("Provisioning profile '%s' expires: %s UTC" % (profile.get("Name"), expires))
+          if expires - now < datetime.timedelta(days=14):
+              errors.append("the provisioning profile '%s' expires within 14 days (or has expired): %s UTC" % (profile.get("Name"), expires))
+          for key in ("aps-environment", "com.apple.developer.applesignin"):
+              if key not in entitlements:
+                  errors.append("the provisioning profile '%s' lacks the entitlement %s (enable it on the App ID and regenerate the profile); it expires %s UTC" % (profile.get("Name"), key, expires))
+          if profile.get("Name") != "ApplyUni AppStore":
+              errors.append("the provisioning profile is named '%s', but the build selects 'ApplyUni AppStore'" % profile.get("Name"))
+          if team_id not in profile.get("TeamIdentifier", []):
+              errors.append("the provisioning profile belongs to another team than the variable APPLE_TEAM_ID")
+          if entitlements.get("application-identifier", "") != team_id + "." + bundle_id:
+              errors.append("the provisioning profile is not for %s" % bundle_id)
+          if errors:
+              for e in errors:
+                  print("::error::Refused: " + e)
+              sys.exit(1)
+          print("Profile pre-flight passed.")
+          with open(path.replace("profile.plist", "profile.uuid"), "w") as f:
+              f.write(profile["UUID"])
+          PY
+
+          uuid="$(cat "$RUNNER_TEMP/profile.uuid")"
+          # Xcode 16 and later read the first folder, older tools the second.
+          for dir in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$HOME/Library/MobileDevice/Provisioning Profiles"; do
+            mkdir -p "$dir"
+            cp "$profile" "$dir/$uuid.mobileprovision"
+          done
+          echo "PROFILE_UUID=$uuid" >> "$GITHUB_ENV"
+
+      # The team id goes into the export options and the xcconfig in the runner only; the
+      # committed files keep a placeholder (T032).
+      - name: Put the Apple team id into the signing settings
+        if: ${{ env.HAS_IOS_SIGNING == 'true' }}
+        env:
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]]; then
+            echo "::error::Refused: the variable APPLE_TEAM_ID is not a 10-character Apple team id."
+            exit 1
+          fi
+          sed -i '' "s/__APPLE_TEAM_ID__/$APPLE_TEAM_ID/" ios/ExportOptions.plist
+          plutil -lint ios/ExportOptions.plist
+          printf '\nDEVELOPMENT_TEAM = %s\n' "$APPLE_TEAM_ID" >> ios/Flutter/Release-prod.xcconfig
+
+      # Same number as Android (R5): prepare's base plus the run attempt minus one.
+      - name: Build the prod release archive
+        id: build
+        env:
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          build_number=$(( BUILD_BASE + RUN_ATTEMPT - 1 ))
+          echo "BUILD_NUMBER=$build_number" >> "$GITHUB_ENV"
+          echo "build_number=$build_number" >> "$GITHUB_OUTPUT"
+          echo "Version $VERSION, build number $build_number"
+
+          mkdir -p build/symbols/ios
+          common=(--release --flavor prod -t lib/main_prod.dart
+            --dart-define-from-file=env/prod.json
+            --build-name="$VERSION" --build-number="$build_number"
+            --obfuscate --split-debug-info=build/symbols/ios
+            --extra-gen-snapshot-options=--save-obfuscation-map="$GITHUB_WORKSPACE/build/symbols/ios.map.json")
+          if [ "$CRASH_TEST" = true ]; then
+            echo "::warning::Crash-test build (SC-007): APPLYUNI_CRASH_TEST=true. Internal testers only, never submitted. Record build number $build_number."
+            common+=(--dart-define=APPLYUNI_CRASH_TEST=true)
+          fi
+
+          if [ "$HAS_IOS_SIGNING" != true ]; then
+            echo "::warning::No iOS signing secrets: building an UNSIGNED archive. There is no IPA and nothing here can be uploaded."
+            # Hedge, runner only: the manual-signing settings are not needed (and a profile
+            # that is not installed must not be able to stop) an archive that is not signed.
+            sed -i '' -e '/^CODE_SIGN_STYLE/d' -e '/^CODE_SIGN_IDENTITY/d' -e '/^PROVISIONING_PROFILE_SPECIFIER/d' ios/Flutter/Release-prod.xcconfig
+            flutter build ipa "${common[@]}" --no-codesign
+          else
+            if ! flutter build ipa "${common[@]}" --export-options-plist=ios/ExportOptions.plist; then
+              # Flutter passes -allowProvisioningUpdates on export, which a manual profile may
+              # reject (R3, unverified). The archive is already made then: export it directly.
+              if [ -d build/ios/archive/Runner.xcarchive ]; then
+                echo "::warning::flutter build ipa failed after the archive step; exporting the archive with xcodebuild (R3 fallback)."
+                xcodebuild -exportArchive -archivePath build/ios/archive/Runner.xcarchive \
+                  -exportPath build/ios/ipa -exportOptionsPlist ios/ExportOptions.plist
+              else
+                exit 1
+              fi
+            fi
+          fi
+
+          if [ ! -s build/symbols/ios.map.json ]; then
+            echo "::error::The obfuscation map build/symbols/ios.map.json was not written; readable crash reports (R6) would be lost."
+            exit 1
+          fi
+          if [ "$HAS_IOS_SIGNING" = true ]; then
+            shopt -s nullglob
+            ipas=(build/ios/ipa/*.ipa)
+            if [ "${#ipas[@]}" -ne 1 ]; then
+              echo "::error::Expected exactly one IPA in build/ios/ipa, found ${#ipas[@]}."
+              exit 1
+            fi
+            echo "IPA_PATH=$GITHUB_WORKSPACE/${ipas[0]}" >> "$GITHUB_ENV"
+          fi
+
+      # Apple's privacy report has no command line, so this checks what it reads: the app's
+      # privacy manifest is in the bundle (and which others ship), and the signed app carries
+      # the entitlements the profile granted.
+      - name: Check the privacy manifest and the signed entitlements
+        run: |
+          set -euo pipefail
+          app="build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
+          if [ ! -d "$app" ]; then
+            echo "::error::The archived app was not found at $app."
+            exit 1
+          fi
+          if [ -f "$app/PrivacyInfo.xcprivacy" ]; then
+            echo "The app's PrivacyInfo.xcprivacy is in the bundle."
+          else
+            echo "::warning::PrivacyInfo.xcprivacy is missing from the app bundle."
+          fi
+          echo "Privacy manifests in the archive:"
+          find "$app" -name PrivacyInfo.xcprivacy | sed "s#^$app/##" | sort
+          if [ "$HAS_IOS_SIGNING" = true ]; then
+            entitlements="$(codesign -d --entitlements :- "$app" 2>/dev/null || true)"
+            for key in aps-environment com.apple.developer.applesignin; do
+              if ! grep -aq "$key" <<<"$entitlements"; then
+                echo "::error::Refused: the signed app lacks the entitlement $key."
+                exit 1
+              fi
+            done
+            echo "The signed app carries aps-environment and com.apple.developer.applesignin."
+          fi
+
+      # A dry run proves this too: the archived app must carry no dev-only plugin framework.
+      - name: Check the app carries no dev-only plugin (A-060)
+        env:
+          DEV_PLUGINS: ${{ steps.devplugins.outputs.names }}
+        run: |
+          set -euo pipefail
+          app="build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
+          if [ ! -d "$app" ]; then
+            echo "::error::The archived app was not found at $app."
+            exit 1
+          fi
+          checked=""
+          for name in $DEV_PLUGINS integration_test; do
+            case " $checked " in *" $name "*) continue ;; esac
+            if [ -e "$app/Frameworks/$name.framework" ]; then
+              echo "::error::Refused: the app embeds $name.framework, a dev-only plugin (A-060)."
+              exit 1
+            fi
+            checked="$checked $name"
+          done
+          echo "The app embeds none of:$checked."
+
+      # The prod app must never carry an App Transport Security exception: the dev flavor has an
+      # HTTP exception for the dev server, and it must not leak into this build. The built app's
+      # Info.plist is read (it can be a binary plist, which plistlib reads too).
+      - name: Check the prod app has no App Transport Security exception
+        run: |
+          set -euo pipefail
+          app="build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
+          if [ ! -f "$app/Info.plist" ]; then
+            echo "::error::The archived app's Info.plist was not found at $app/Info.plist."
+            exit 1
+          fi
+          if bad="$(python3 -I - "$app/Info.plist" <<'PY'
+          import plistlib, sys
+
+          with open(sys.argv[1], "rb") as f:
+              info = plistlib.load(f)
+          ats = info.get("NSAppTransportSecurity")
+          if isinstance(ats, dict):
+              found = [k for k in ("NSAllowsArbitraryLoads", "NSExceptionDomains") if k in ats]
+          elif ats is not None:
+              found = ["NSAppTransportSecurity (not a dictionary)"]
+          else:
+              found = []
+          print(", ".join(found))
+          sys.exit(1 if found else 0)
+          PY
+          )"; then
+            echo "The prod app's Info.plist has no App Transport Security exception."
+            exit 0
+          fi
+          if [ "$DRY_RUN" = false ]; then
+            echo "::error::Refused: the prod app's Info.plist has an App Transport Security exception ($bad). Only the dev flavor may have one."
+            exit 1
+          fi
+          echo "::warning::The prod app's Info.plist has an App Transport Security exception ($bad). A dry run goes on; an upload would be refused."
+
+      - name: Upload symbols and dSYMs to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SENTRY_AUTH_TOKEN" ] || [ -z "$SENTRY_ORG" ] || [ -z "$SENTRY_PROJECT" ]; then
+            if [ "$DRY_RUN" = true ]; then
+              echo "::warning::Sentry upload skipped: SENTRY_AUTH_TOKEN, SENTRY_ORG or SENTRY_PROJECT is not set."
+              exit 0
+            fi
+            echo "::error::Refused: SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT are needed for an upload."
+            exit 1
+          fi
+          dart pub global activate sentry_dart_plugin 3.7.0
+          export SENTRY_RELEASE="$IOS_BUNDLE_ID@$VERSION+$BUILD_NUMBER"
+          export SENTRY_DIST="$BUILD_NUMBER"
+          # The plugin also finds the dSYMs under build/ios (the archive's dSYMs folder).
+          dart pub global run sentry_dart_plugin \
+            --sentry-define=symbols_path=build/symbols/ios \
+            --sentry-define=dart_symbol_map_path=build/symbols/ios.map.json \
+            --sentry-define=commits=false
+
+      - name: Keep the symbols (private run artifact)
+        if: ${{ always() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-symbols${{ steps.plan.outputs.suffix }}
+          path: |
+            build/symbols/ios
+            build/symbols/ios.map.json
+            build/ios/archive/Runner.xcarchive/dSYMs
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Keep the signed IPA (dry run)
+        if: ${{ always() && steps.build.outcome == 'success' && env.DRY_RUN == 'true' && env.HAS_IOS_SIGNING == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-ipa${{ steps.plan.outputs.suffix }}-dry-run
+          path: build/ios/ipa/*.ipa
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true
+
+      # Ruby and fastlane are needed only to upload.
+      - name: Set up Ruby
+        if: ${{ env.DRY_RUN == 'false' }}
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: '3.3'
+          bundler-cache: ${{ hashFiles('Gemfile.lock') != '' }}
+
+      - name: Install gems (no Gemfile.lock yet)
+        if: ${{ env.DRY_RUN == 'false' && hashFiles('Gemfile.lock') == '' }}
+        run: bundle install
+
+      # The key goes to a mode-600 file the fastlane action reads, never to a command line.
+      - name: Check the build number against TestFlight
+        if: ${{ env.DRY_RUN == 'false' }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          key_json="$RUNNER_TEMP/asc_key.json"
+          ( umask 077; python3 -I - "$key_json" <<'PY'
+          import base64, json, os, sys
+          key = base64.b64decode(os.environ["ASC_KEY_P8"]).decode()
+          with open(sys.argv[1], "w") as f:
+              json.dump({"key_id": os.environ["ASC_KEY_ID"], "issuer_id": os.environ["ASC_ISSUER_ID"], "key": key, "in_house": False}, f)
+          PY
+          )
+          if ! out="$(bundle exec fastlane run latest_testflight_build_number app_identifier:"$IOS_BUNDLE_ID" api_key_path:"$key_json" initial_build_number:0 2>&1)"; then
+            echo "::error::Could not read TestFlight's latest build number (see the fastlane output below, which holds no secret)."
+            echo "$out" | tail -n 20
+            exit 1
+          fi
+          latest="$(grep -oE 'Result: [0-9]+' <<<"$out" | tail -n1 | grep -oE '[0-9]+' || true)"
+          if [ -z "$latest" ]; then
+            echo "::error::Refused: fastlane answered, but TestFlight's latest build number could not be read from its output, so the build number cannot be checked."
+            exit 1
+          fi
+          echo "Latest TestFlight build number: $latest; this build: $BUILD_NUMBER"
+          if [ "$BUILD_NUMBER" -le "$latest" ]; then
+            echo "::error::Refused: build number $BUILD_NUMBER is not higher than TestFlight's latest build number $latest."
+            exit 1
+          fi
+
+      - name: Upload to TestFlight and App Store Connect
+        if: ${{ env.DRY_RUN == 'false' }}
+        env:
+          RELEASE_REVIEW: ${{ env.REVIEW }}
+          RELEASE_TESTFLIGHT: ${{ env.TESTFLIGHT }}
+          VERSION_NAME: ${{ env.VERSION }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          REVIEW_DEMO_USER: ${{ secrets.REVIEW_DEMO_USER }}
+          REVIEW_DEMO_PASSWORD: ${{ secrets.REVIEW_DEMO_PASSWORD }}
+        run: |
+          set -euo pipefail
+          dir=fastlane/metadata/review_information
+          if [ "$TESTFLIGHT" = true ]; then
+            # TestFlight mode sends no App Review information: no demo account is written, and the
+            # lane reads a copy of the metadata without the review_information folder.
+            unset REVIEW_DEMO_USER REVIEW_DEMO_PASSWORD
+            rm -f "$dir/demo_user.txt" "$dir/demo_password.txt"
+          else
+            # The review demo account, for the reviewer's notes only; both files are ignored
+            # by git and deleted again in the cleanup step.
+            mkdir -p "$dir"
+            ( umask 077
+              printf '%s' "$REVIEW_DEMO_USER" > "$dir/demo_user.txt"
+              printf '%s' "$REVIEW_DEMO_PASSWORD" > "$dir/demo_password.txt" )
+          fi
+          bundle exec fastlane ios release
+
+      - name: Clean up
+        if: always()
+        run: |
+          if [ -n "${KEYCHAIN_PATH:-}" ]; then
+            security delete-keychain "$KEYCHAIN_PATH" || true
+          fi
+          if [ -n "${PROFILE_UUID:-}" ]; then
+            rm -f "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/$PROFILE_UUID.mobileprovision" \
+                  "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+          fi
+          rm -f "$RUNNER_TEMP/dist.p12" "$RUNNER_TEMP/profile.mobileprovision" "$RUNNER_TEMP/profile.plist" \
+                "$RUNNER_TEMP/profile.uuid" "$RUNNER_TEMP/asc_key.json" \
+                fastlane/metadata/review_information/demo_user.txt \
+                fastlane/metadata/review_information/demo_password.txt env/prod.json
+
+  # ---------------------------------------------------------------------------
+  # report: what ran, with which version and build number, and why anything was skipped.
+  # ---------------------------------------------------------------------------
+  report:
+    name: report
+    needs: [prepare, android, ios]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write the job summary
+        env:
+          PREPARE_RESULT: ${{ needs.prepare.result }}
+          ANDROID_RESULT: ${{ needs.android.result }}
+          IOS_RESULT: ${{ needs.ios.result }}
+          DRY_RUN: ${{ needs.prepare.outputs.dry_run }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          REVIEW: ${{ needs.prepare.outputs.review }}
+          TESTFLIGHT: ${{ needs.prepare.outputs.testflight }}
+          CRASH_TEST: ${{ needs.prepare.outputs.crash_test }}
+          BUILD_IOS: ${{ needs.prepare.outputs.build_ios }}
+          HAS_PLAY: ${{ needs.prepare.outputs.has_play }}
+          ANDROID_BUILD: ${{ needs.android.outputs.build_number }}
+          ANDROID_SIGNING: ${{ needs.android.outputs.signing }}
+          ANDROID_DESTINATION: ${{ needs.android.outputs.destination }}
+          IOS_BUILD: ${{ needs.ios.outputs.build_number }}
+          IOS_SIGNING: ${{ needs.ios.outputs.signing }}
+          IOS_DESTINATION: ${{ needs.ios.outputs.destination }}
+        run: |
+          set -euo pipefail
+          summary="$GITHUB_STEP_SUMMARY"
+          {
+            echo "## Release run"
+            echo
+          } >> "$summary"
+          if [ "$PREPARE_RESULT" != success ]; then
+            echo "**Refused in prepare** (result: $PREPARE_RESULT). Nothing was built or uploaded. The reason is in the prepare job's log." >> "$summary"
+            exit 0
+          fi
+          if [ "$DRY_RUN" = true ]; then mode="dry run (no upload)"; else mode="upload"; fi
+          if [ "$REVIEW" = true ]; then mode="$mode, then submit for review"; fi
+          if [ "$TESTFLIGHT" = true ]; then mode="$mode: TestFlight mode (iOS only), nothing submitted"; fi
+          {
+            echo "- Version: $VERSION"
+            echo "- Mode: $mode"
+            if [ "$CRASH_TEST" = true ]; then
+              echo "- **Crash-test build: internal testers only, never submitted; record build number N (Android ${ANDROID_BUILD:-n/a}, iOS ${IOS_BUILD:-n/a}).**"
+            fi
+            # One number per run (made in prepare). It differs only when "Re-run failed jobs"
+            # re-ran one platform: then Submit for review must be run per platform.
+            if [ -n "$ANDROID_BUILD" ] && [ -n "$IOS_BUILD" ] && [ "$ANDROID_BUILD" != "$IOS_BUILD" ]; then
+              echo "- **Build numbers differ (Android $ANDROID_BUILD, iOS $IOS_BUILD): one platform was re-run alone. Submit for review per platform.**"
+            else
+              echo "- Build number: ${ANDROID_BUILD:-${IOS_BUILD:-not computed}}"
+            fi
+            echo
+            echo "### Android"
+            if [ "$TESTFLIGHT" = true ]; then
+              echo "- Not built: TestFlight mode (iOS only)."
+            else
+              echo "- Result: $ANDROID_RESULT"
+              echo "- Signing: ${ANDROID_SIGNING:-n/a}"
+              echo "- Destination: ${ANDROID_DESTINATION:-n/a}"
+              if [ "$DRY_RUN" = false ] && [ "$HAS_PLAY" != true ]; then
+                echo "- Play skipped: no account yet"
+              fi
+            fi
+            echo
+            echo "### iOS"
+            if [ "$BUILD_IOS" != true ]; then
+              echo "- Not built in this run."
+            else
+              echo "- Result: $IOS_RESULT"
+              echo "- Signing: ${IOS_SIGNING:-n/a}"
+              echo "- Destination: ${IOS_DESTINATION:-n/a}"
+            fi
+          } >> "$summary"

@@ -1,0 +1,22 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "Passport uploaded successfully",
+    "data": {
+      "type": "Passport",
+      "files": [
+        {
+          "id": 18,
+          "fileName": "passport-specimen.jpg",
+          "driveId": "FAKE-DRIVE-ID-16",
+          "createdDate": "2026-11-29T19:23:20.4704532+02:00"
+        }
+      ],
+      "failed": []
+    }
+  }
+}

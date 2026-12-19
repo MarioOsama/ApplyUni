@@ -1,0 +1,15 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "Added to wishlist",
+    "data": {
+      "id": 1,
+      "programId": 272,
+      "createdDate": "2026-11-10T14:30:29.6838456"
+    }
+  }
+}

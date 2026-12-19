@@ -1,0 +1,393 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "items": [
+        {
+          "id": 27,
+          "name": "Diploma in Business with Information Technology",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 Years.",
+          "studyMode": null,
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800",
+          "feePerYearUsd": 5800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 19,
+            "name": "Information & Communication Technology"
+          }
+        },
+        {
+          "id": 28,
+          "name": "Diploma in Business Administration",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 Years.",
+          "studyMode": null,
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800",
+          "feePerYearUsd": 5800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 20,
+            "name": "Buissness Administration"
+          }
+        },
+        {
+          "id": 43,
+          "name": "Bachelor of Science (Honours) in Information Technology with a specialism in Business Information Systems",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "March , July , September , November.",
+          "feePerYear": "7000",
+          "feePerYearUsd": 7000.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 5,
+            "name": "Bachelor"
+          },
+          "department": {
+            "id": 6,
+            "name": "Computing, Technology & Games Development Programmes"
+          }
+        },
+        {
+          "id": 84,
+          "name": "Bachelor of Arts (Honours) in Business Management",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "March , July , September , November.",
+          "feePerYear": "7000",
+          "feePerYearUsd": 7000.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 5,
+            "name": "Bachelor"
+          },
+          "department": {
+            "id": 5,
+            "name": "BUSINESS, MANAGEMENT, MARKETING"
+          }
+        },
+        {
+          "id": 85,
+          "name": "Bachelor of Arts (Honours) in Business Management with a specialism in Digital Leadership",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "March , July , September , November.",
+          "feePerYear": "7000$",
+          "feePerYearUsd": 7000.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 5,
+            "name": "Bachelor"
+          },
+          "department": {
+            "id": 5,
+            "name": "BUSINESS, MANAGEMENT, MARKETING"
+          }
+        },
+        {
+          "id": 87,
+          "name": "Bachelor of Arts (Honours) in International Business Management",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "March , July , September , November.",
+          "feePerYear": "7000$",
+          "feePerYearUsd": 7000.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 5,
+            "name": "Bachelor"
+          },
+          "department": {
+            "id": 5,
+            "name": "BUSINESS, MANAGEMENT, MARKETING"
+          }
+        },
+        {
+          "id": 97,
+          "name": "Master in Data Science and Business Analytics",
+          "imageUrl": null,
+          "description": null,
+          "duration": "1",
+          "studyMode": null,
+          "intake": "Mar, July , Sep",
+          "feePerYear": "8500",
+          "feePerYearUsd": 8500.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 7,
+            "name": "Masters"
+          },
+          "department": {
+            "id": 19,
+            "name": "Information & Communication Technology"
+          }
+        },
+        {
+          "id": 98,
+          "name": "Master of Science in Data Science and Business Analytics (ODL)",
+          "imageUrl": null,
+          "description": null,
+          "duration": "1",
+          "studyMode": null,
+          "intake": "Mar, July , Sep",
+          "feePerYear": "8500",
+          "feePerYearUsd": 8500.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 7,
+            "name": "Masters"
+          },
+          "department": {
+            "id": 19,
+            "name": "Information & Communication Technology"
+          }
+        },
+        {
+          "id": 101,
+          "name": "Master of Business Administration",
+          "imageUrl": null,
+          "description": null,
+          "duration": "1",
+          "studyMode": null,
+          "intake": "Mar, July , Sep",
+          "feePerYear": "8500",
+          "feePerYearUsd": 8500.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 7,
+            "name": "Masters"
+          },
+          "department": {
+            "id": 20,
+            "name": "Buissness Administration"
+          }
+        },
+        {
+          "id": 102,
+          "name": "Master of Business Administration (ODL)",
+          "imageUrl": null,
+          "description": null,
+          "duration": "1",
+          "studyMode": null,
+          "intake": "Mar, July , Sep",
+          "feePerYear": "8500",
+          "feePerYearUsd": 8500.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 7,
+            "name": "Masters"
+          },
+          "department": {
+            "id": 20,
+            "name": "Buissness Administration"
+          }
+        },
+        {
+          "id": 103,
+          "name": "Master of Business Administration with a specialism in Digital Leadership",
+          "imageUrl": null,
+          "description": null,
+          "duration": "1",
+          "studyMode": null,
+          "intake": "Mar, July , Sep",
+          "feePerYear": "8500",
+          "feePerYearUsd": 8500.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 7,
+            "name": "Masters"
+          },
+          "department": {
+            "id": 20,
+            "name": "Buissness Administration"
+          }
+        },
+        {
+          "id": 104,
+          "name": "Master of Business Administration with a specialism in Digital Leadership (ODL)",
+          "imageUrl": null,
+          "description": null,
+          "duration": "1",
+          "studyMode": null,
+          "intake": "Mar, July , Sep",
+          "feePerYear": "8500",
+          "feePerYearUsd": 8500.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 7,
+            "name": "Masters"
+          },
+          "department": {
+            "id": 20,
+            "name": "Buissness Administration"
+          }
+        },
+        {
+          "id": 105,
+          "name": "Master of Business Administration with a specialism in Business Analytics",
+          "imageUrl": null,
+          "description": null,
+          "duration": "1",
+          "studyMode": null,
+          "intake": "Mar, July , Sep",
+          "feePerYear": "8500",
+          "feePerYearUsd": 8500.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 7,
+            "name": "Masters"
+          },
+          "department": {
+            "id": 20,
+            "name": "Buissness Administration"
+          }
+        },
+        {
+          "id": 106,
+          "name": "Master of Business Administration with a specialism in Supply Chain Management",
+          "imageUrl": null,
+          "description": null,
+          "duration": "1",
+          "studyMode": null,
+          "intake": "Mar, July , Sep",
+          "feePerYear": "8500",
+          "feePerYearUsd": 8500.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 7,
+            "name": "Masters"
+          },
+          "department": {
+            "id": 20,
+            "name": "Buissness Administration"
+          }
+        },
+        {
+          "id": 107,
+          "name": "Master of Science in International Business Communications",
+          "imageUrl": null,
+          "description": null,
+          "duration": "1",
+          "studyMode": null,
+          "intake": "Mar, July , Sep",
+          "feePerYear": "8500",
+          "feePerYearUsd": 8500.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 7,
+            "name": "Masters"
+          },
+          "department": {
+            "id": 20,
+            "name": "Buissness Administration"
+          }
+        }
+      ],
+      "page": 1,
+      "perPage": 15,
+      "total": 318,
+      "lastPage": 22
+    }
+  }
+}

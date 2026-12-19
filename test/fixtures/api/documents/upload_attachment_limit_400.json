@@ -1,0 +1,11 @@
+{
+  "status": 400,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": false,
+    "message": "You can keep up to 10 attachments (10 already uploaded). Delete some first.",
+    "data": null
+  }
+}

@@ -1,0 +1,3 @@
+/* Why the app asks for the camera and the photo library (spec 007, T005). */
+"NSCameraUsageDescription" = "يستخدم Apply Uni الكاميرا لتصوير جواز سفرك أو مستند لرفعه.";
+"NSPhotoLibraryUsageDescription" = "يستخدم Apply Uni صورك لتتيح لك اختيار صورة لمستند لرفعها.";

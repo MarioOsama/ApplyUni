@@ -1,0 +1,1173 @@
+{
+ "captured": "2026-11-25",
+ "server": "dev",
+ "note": "Redacted: names, emails, phones, tokens masked; driveIds and sheetIds replaced with fakes. Specimen files only. Raw replies stay in ~/Projects/apply_uni/api-captures/2026-11-25/dev-docs/raw/.",
+ "requests": [
+  {
+   "name": "health",
+   "method": "GET",
+   "path": "/api/Universities",
+   "token": false,
+   "requestBody": null,
+   "status": 200,
+   "ms": 15566,
+   "headers": {
+    "content-length": "11820",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": [
+     {
+      "id": 35,
+      "slug": "imu-university",
+      "name": "IMU UNIVERSITY",
+      "category": "Government",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 40,
+      "studentsCount": null,
+      "annualFeeFromUsd": null,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01KRRA52HCFM275DDMNQY3JVA8.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01KRRA52HEJMJSZZRF5JFCBT89.webp"
+     },
+     {
+      "id": 21,
+      "slug": "inti-international-university",
+      "name": "INTI International University",
+      "category": "Private",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 150,
+      "studentsCount": 143,
+      "annualFeeFromUsd": null,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01JKJP3ATTBKYMFH478XAQS0TJ.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01JKJP3ATW5M6SHSH9ZJA5QZK2.webp"
+     },
+     {
+      "id": 19,
+      "slug": "sunway-university",
+      "name": "SUNWAY UNIVERSITY",
+      "category": "Private",
+      "country": "Malaysia",
+      "location": "Petaling Jaya, Kuala Lumpur.",
+      "programsCount": 102,
+      "studentsCount": 205,
+      "annualFeeFromUsd": null,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01JKJNAJ2YTW2E1HRDVBMBS9YF.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01JKJNEBYEG8KHBXHN9FAQCC7M.webp"
+     },
+     {
+      "id": 22,
+      "slug": "swinburne-sarawaks-campus",
+      "name": "Swinburne Sarawak’s campus",
+      "category": "Foreign",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 29,
+      "studentsCount": 147,
+      "annualFeeFromUsd": null,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/01JKJP9JQT1KGJ5PWNGVRFZ7VY.svg",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01JKJP9JQVCXMMFZESS76EH5MH.webp"
+     },
+     {
+      "id": 9,
+      "slug": "taylors-university",
+      "name": "TAYLOR’S جامعة تایلورز",
+      "category": "Private",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 115,
+      "studentsCount": 365,
+      "annualFeeFromUsd": 7500.0,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J30H4FHFVTW2MXVZWZ8MGPMN.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01J30H4FHHK5KQV856F886FP6Y.webp"
+     },
+     {
+      "id": 10,
+      "slug": "ucsi-university",
+      "name": "UCSI University",
+      "category": "Private",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 157,
+      "studentsCount": 230,
+      "annualFeeFromUsd": 4500.0,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J30H54NA6VRE7TFPF3JWJEGM.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01J76BMF47822Y4M6MFYNP1SD3.webp"
+     },
+     {
+      "id": 18,
+      "slug": "universiti-kuala-lumpur-unikl",
+      "name": "Universiti Kuala Lumpur UNIKL",
+      "category": "Private",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 73,
+      "studentsCount": 186,
+      "annualFeeFromUsd": 2040.0,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01K0EZJKTREZTRZVX0CSHJJ222.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01J74681DPVBMZCSVY6KQDARJN.webp"
+     },
+     {
+      "id": 38,
+      "slug": "universiti-poly-tech-malaysia-uptm",
+      "name": "Universiti Poly-Tech Malaysia (UPTM)",
+      "category": "Private",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 29,
+      "studentsCount": null,
+      "annualFeeFromUsd": null,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01KSQB9CG1FMM618B973S6N65H.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01KSQB9CG3MKSEPGD7M9VHEYBC.webp"
+     },
+     {
+      "id": 16,
+      "slug": "universiti-teknologi-petronas",
+      "name": "Universiti Teknologi PETRONAS",
+      "category": "Private",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 53,
+      "studentsCount": 265,
+      "annualFeeFromUsd": 5850.0,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J5B74HH7MXMFSCB4GHQB9Q2A.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01J5B74HH8QBZNAKCCNNKK91AQ.webp"
+     },
+     {
+      "id": 23,
+      "slug": "university-of-nottingham",
+      "name": "University of Nottingham",
+      "category": "Foreign",
+      "country": "Malaysia",
+      "location": "Semeniyeh",
+      "programsCount": 35,
+      "studentsCount": 192,
+      "annualFeeFromUsd": null,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01JZZHNB8WGFRZFHG7WD9RQ5TB.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01JZZHNB8YA7EYQ4MTY5M98SP8.webp"
+     },
+     {
+      "id": 34,
+      "slug": "newcastle-university-malaysia",
+      "name": "جامعات نيوكاسل",
+      "category": "Foreign",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 150,
+      "studentsCount": null,
+      "annualFeeFromUsd": null,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01KHK82XM8M1AFX5E06R5X95ZN.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01KHK82XM9AK1V1TRZYA80QGCW.webp"
+     },
+     {
+      "id": 1,
+      "slug": "asia-pacific-university-apu",
+      "name": "جامعة APU",
+      "category": "Private",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 97,
+      "studentsCount": 423,
+      "annualFeeFromUsd": 7000.0,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J406N6X2JGCHX47MP375RAFX.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01J30GSKWJ8G9P5K7KK7EAN82N.webp"
+     },
+     {
+      "id": 3,
+      "slug": "infrastructure-university-of-kuala-lumpur-iukl",
+      "name": "جامعة IUKL",
+      "category": "Private",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 55,
+      "studentsCount": 173,
+      "annualFeeFromUsd": 2750.0,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J30GXMR2K2VMQVV5C4DMADCK.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01J30GXMR5A8BP75F797VT6YBH.webp"
+     },
+     {
+      "id": 5,
+      "slug": "mahsa-university",
+      "name": "جامعة Mahsa",
+      "category": "Private",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 86,
+      "studentsCount": 220,
+      "annualFeeFromUsd": 2300.0,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J30GZEW29458BEDX9HTM8GKV.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01J30GZEW4ZJRMPY9N6SSPZNDR.webp"
+     },
+     {
+      "id": 7,
+      "slug": "multimedia-university-mmu",
+      "name": "جامعة MMU",
+      "category": "Private",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 76,
+      "studentsCount": 325,
+      "annualFeeFromUsd": 4300.0,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01JZZGZ89ARFJ32XMJ1TSB45BR.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01J30H1RM16WW3TM4154AMS4QG.webp"
+     },
+     {
+      "id": 6,
+      "slug": "management-science-university-msu",
+      "name": "جامعة MSU",
+      "category": "Private",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 177,
+      "studentsCount": 185,
+      "annualFeeFromUsd": 2750.0,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J30H0EY7TEKG5543WSP3EBRA.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01J30H0EY987SZ6NKJY2T7ZWE6.webp"
+     },
+     {
+      "id": 15,
+      "slug": "quest-international-university-qiu",
+      "name": "جامعة QIU",
+      "category": "Private",
+      "country": "Malaysia",
+      "location": "Ipoh",
+      "programsCount": 49,
+      "studentsCount": 165,
+      "annualFeeFromUsd": 2500.0,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J76BNH98T1J9JWYES6E3DATT.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01J5ASCVG1WZWCPJK0AR06JMTD.webp"
+     },
+     {
+      "id": 11,
+      "slug": "unitar-international-university",
+      "name": "جامعة UNITAR",
+      "category": "Private",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 51,
+      "studentsCount": 120,
+      "annualFeeFromUsd": 4000.0,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J30H6TZY0GVJVDAYANVPTVQ1.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01J30H6V012DMP5NSR5V3XG4S1.webp"
+     },
+     {
+      "id": 20,
+      "slug": "utauniversiti-tunku-abdul-rahman-utar",
+      "name": "جامعة UTAR في ماليزيا",
+      "category": "Private",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 143,
+      "studentsCount": 163,
+      "annualFeeFromUsd": null,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01JKJNTEZ2GQQ46Z70FQM4DCKG.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01JKJNTEZ3S8GRQ6E3EV3A7JRN.webp"
+     },
+     {
+      "id": 17,
+      "slug": "universiti-teknologi-malaysia",
+      "name": "جامعة UTM",
+      "category": "Government",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 226,
+      "studentsCount": 315,
+      "annualFeeFromUsd": 3500.0,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01KTV2NEF35FR0AS28NZDH19WN.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01K0F15YZJ7SJ8XWEYY1CD10FA.webp"
+     },
+     {
+      "id": 12,
+      "slug": "universiti-tenaga-nasional-uniten",
+      "name": "جامعة تناجا الوطنية UNITEN",
+      "category": "Private",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 47,
+      "studentsCount": 345,
+      "annualFeeFromUsd": 4625.0,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J30H8EX2M47ZTX8M162JYSN6.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01J76BTR4WDVCNFVEE669E5V7T.webp"
+     },
+     {
+      "id": 33,
+      "slug": "university-of-southampton-malaysia",
+      "name": "جامعة ساوثهامبتون ماليزيا",
+      "category": "Foreign",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 143,
+      "studentsCount": null,
+      "annualFeeFromUsd": null,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01KHJX0F7A1ZSQ5KFYY8G8J8DV.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01KHH067DYCRGHCSNRWK4N54W1.webp"
+     },
+     {
+      "id": 14,
+      "slug": "cyberjaya-uoc",
+      "name": "جامعة سايبرجايا UOC",
+      "category": "Private",
+      "country": "Malaysia",
+      "location": "CYBERJAYA",
+      "programsCount": 58,
+      "studentsCount": 290,
+      "annualFeeFromUsd": 2800.0,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J76BR0ESBTA2RKVK8T9D5EF6.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01J4YD9YVF3C2DEZ0R92HWA524.webp"
+     },
+     {
+      "id": 2,
+      "slug": "city-university-malaysia",
+      "name": "جامعة سيتي ماليزيا City",
+      "category": "Private",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 77,
+      "studentsCount": 360,
+      "annualFeeFromUsd": 2550.0,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J30GVKHAPYDZ1KSBDFZN4537.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01J30GVKHCMQE6PERAM9F2XNZB.webp"
+     },
+     {
+      "id": 8,
+      "slug": "segi-university",
+      "name": "جامعة سيجي",
+      "category": "Private",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": null,
+      "studentsCount": 125,
+      "annualFeeFromUsd": 4500.0,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J30H2YBQGA2ZHSBT4A80W55C.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01J30H2YBSAG76N8TJBFCDHRKQ.webp"
+     },
+     {
+      "id": 36,
+      "slug": "kuala-lumpur-university-klust",
+      "name": "جامعة كوالالمبور في ماليزيا KLUST",
+      "category": "Private",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 55,
+      "studentsCount": 3300,
+      "annualFeeFromUsd": 2750.0,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01KABMM3SXW4A3H2FZBT16MR7B.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01KH0ZQ45H6QAVX4KQWBXT5JPV.webp"
+     },
+     {
+      "id": 4,
+      "slug": "lincoln-university-college",
+      "name": "جامعة لينكولن ماليزيا",
+      "category": "Private",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 155,
+      "studentsCount": 260,
+      "annualFeeFromUsd": 2130.0,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J30GYMYYC1PXXCE3P6FFDY6X.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01J30GYMZ1F7BFA3F2VC3RVYZN.webp"
+     },
+     {
+      "id": 32,
+      "slug": "university-malaya-um",
+      "name": "جامعة مالايا (UM)",
+      "category": "Government",
+      "country": "Malaysia",
+      "location": "Malaysia",
+      "programsCount": 102,
+      "studentsCount": null,
+      "annualFeeFromUsd": null,
+      "logoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01KEVMNXS0F7J0Q6D9GKG0Y9D1.webp",
+      "imageUrl": "https://abeereducation.com/storage/featured_images/thumbs/01KEVMNXS3HNEBHNWKJN2EJAGG.webp"
+     }
+    ]
+   }
+  },
+  {
+   "name": "docs_mine_empty",
+   "method": "GET",
+   "path": "/api/Documents/mine",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 606,
+   "headers": {
+    "content-length": "245",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "complete": false,
+     "documents": [
+      {
+       "type": "Attachment",
+       "uploaded": false,
+       "fileName": null,
+       "driveId": null,
+       "createdDate": null
+      },
+      {
+       "type": "Passport",
+       "uploaded": false,
+       "fileName": null,
+       "driveId": null,
+       "createdDate": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "docs_mine_no_token",
+   "method": "GET",
+   "path": "/api/Documents/mine",
+   "token": false,
+   "requestBody": null,
+   "status": 401,
+   "ms": 410,
+   "headers": {
+    "www-authenticate": "Bearer"
+   },
+   "body": null
+  },
+  {
+   "name": "mine_empty_A",
+   "method": "GET",
+   "path": "/api/Application/mine",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 682,
+   "headers": {
+    "content-length": "104",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "fullName": null,
+     "phone": null,
+     "countryCode": null,
+     "applications": []
+    }
+   }
+  },
+  {
+   "name": "u01_passport_jpg",
+   "method": "POST",
+   "path": "/api/Documents/upload",
+   "token": true,
+   "requestBody": {
+    "Type": "Passport",
+    "File": {
+     "filename": "passport-specimen.jpg",
+     "contentType": "image/jpeg",
+     "bytes": 53517
+    }
+   },
+   "status": 200,
+   "ms": 3322,
+   "headers": {
+    "content-length": "217",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Passport uploaded successfully",
+    "data": {
+     "type": "Passport",
+     "fileName": "passport-specimen.jpg",
+     "driveId": "FAKE-DRIVE-ID-01",
+     "createdDate": "2026-11-25T13:09:08.9225517+02:00"
+    }
+   }
+  },
+  {
+   "name": "docs_mine_after_u01",
+   "method": "GET",
+   "path": "/api/Documents/mine",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 364,
+   "headers": {
+    "content-length": "319",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "complete": false,
+     "documents": [
+      {
+       "type": "Attachment",
+       "uploaded": false,
+       "fileName": null,
+       "driveId": null,
+       "createdDate": null
+      },
+      {
+       "type": "Passport",
+       "uploaded": true,
+       "fileName": "passport-specimen.jpg",
+       "driveId": "FAKE-DRIVE-ID-01",
+       "createdDate": "2026-11-25T13:09:08.9225517"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "u02_attachment_pdf",
+   "method": "POST",
+   "path": "/api/Documents/upload",
+   "token": true,
+   "requestBody": {
+    "Type": "Attachment",
+    "File": {
+     "filename": "transcript-specimen.pdf",
+     "contentType": "application/pdf",
+     "bytes": 894
+    }
+   },
+   "status": 200,
+   "ms": 2029,
+   "headers": {
+    "content-length": "223",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Attachment uploaded successfully",
+    "data": {
+     "type": "Attachment",
+     "fileName": "transcript-specimen.pdf",
+     "driveId": "FAKE-DRIVE-ID-02",
+     "createdDate": "2026-11-25T13:09:21.7278852+02:00"
+    }
+   }
+  },
+  {
+   "name": "u03_attachment_png",
+   "method": "POST",
+   "path": "/api/Documents/upload",
+   "token": true,
+   "requestBody": {
+    "Type": "Attachment",
+    "File": {
+     "filename": "certificate-specimen.png",
+     "contentType": "image/png",
+     "bytes": 6858
+    }
+   },
+   "status": 200,
+   "ms": 2805,
+   "headers": {
+    "content-length": "224",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Attachment uploaded successfully",
+    "data": {
+     "type": "Attachment",
+     "fileName": "certificate-specimen.png",
+     "driveId": "FAKE-DRIVE-ID-03",
+     "createdDate": "2026-11-25T13:09:24.0121586+02:00"
+    }
+   }
+  },
+  {
+   "name": "docs_mine_after_u03",
+   "method": "GET",
+   "path": "/api/Documents/mine",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 1094,
+   "headers": {
+    "content-length": "395",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "complete": true,
+     "documents": [
+      {
+       "type": "Attachment",
+       "uploaded": true,
+       "fileName": "certificate-specimen.png",
+       "driveId": "FAKE-DRIVE-ID-03",
+       "createdDate": "2026-11-25T13:09:24.0121586"
+      },
+      {
+       "type": "Passport",
+       "uploaded": true,
+       "fileName": "passport-specimen.jpg",
+       "driveId": "FAKE-DRIVE-ID-01",
+       "createdDate": "2026-11-25T13:09:08.9225517"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "u04_second_passport_png",
+   "method": "POST",
+   "path": "/api/Documents/upload",
+   "token": true,
+   "requestBody": {
+    "Type": "Passport",
+    "File": {
+     "filename": "passport-specimen-2.png",
+     "contentType": "image/png",
+     "bytes": 19246
+    }
+   },
+   "status": 200,
+   "ms": 2641,
+   "headers": {
+    "content-length": "219",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Passport uploaded successfully",
+    "data": {
+     "type": "Passport",
+     "fileName": "passport-specimen-2.png",
+     "driveId": "FAKE-DRIVE-ID-04",
+     "createdDate": "2026-11-25T13:09:46.0733849+02:00"
+    }
+   }
+  },
+  {
+   "name": "u05_wrong_type_txt",
+   "method": "POST",
+   "path": "/api/Documents/upload",
+   "token": true,
+   "requestBody": {
+    "Type": "Attachment",
+    "File": {
+     "filename": "notes.txt",
+     "contentType": "text/plain",
+     "bytes": 19
+    }
+   },
+   "status": 200,
+   "ms": 1730,
+   "headers": {
+    "content-length": "209",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Attachment uploaded successfully",
+    "data": {
+     "type": "Attachment",
+     "fileName": "notes.txt",
+     "driveId": "FAKE-DRIVE-ID-05",
+     "createdDate": "2026-11-25T13:09:47.8971902+02:00"
+    }
+   }
+  },
+  {
+   "name": "u06_type_lowercase",
+   "method": "POST",
+   "path": "/api/Documents/upload",
+   "token": true,
+   "requestBody": {
+    "Type": "passport",
+    "File": {
+     "filename": "passport-specimen.jpg",
+     "contentType": "image/jpeg",
+     "bytes": 53517
+    }
+   },
+   "status": 200,
+   "ms": 2605,
+   "headers": {
+    "content-length": "217",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Passport uploaded successfully",
+    "data": {
+     "type": "Passport",
+     "fileName": "passport-specimen.jpg",
+     "driveId": "FAKE-DRIVE-ID-06",
+     "createdDate": "2026-11-25T13:09:50.5279833+02:00"
+    }
+   }
+  },
+  {
+   "name": "u07_type_unknown",
+   "method": "POST",
+   "path": "/api/Documents/upload",
+   "token": true,
+   "requestBody": {
+    "Type": "Foo",
+    "File": {
+     "filename": "certificate-specimen.png",
+     "contentType": "image/png",
+     "bytes": 6858
+    }
+   },
+   "status": 400,
+   "ms": 350,
+   "headers": {
+    "content-length": "82",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Type must be 'Attachment' or 'Passport'.",
+    "data": null
+   }
+  },
+  {
+   "name": "u08_type_missing",
+   "method": "POST",
+   "path": "/api/Documents/upload",
+   "token": true,
+   "requestBody": {
+    "Type": null,
+    "File": {
+     "filename": "certificate-specimen.png",
+     "contentType": "image/png",
+     "bytes": 6858
+    }
+   },
+   "status": 400,
+   "ms": 350,
+   "headers": {
+    "content-length": "82",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Type must be 'Attachment' or 'Passport'.",
+    "data": null
+   }
+  },
+  {
+   "name": "docs_mine_after_u08",
+   "method": "GET",
+   "path": "/api/Documents/mine",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 338,
+   "headers": {
+    "content-length": "380",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "complete": true,
+     "documents": [
+      {
+       "type": "Attachment",
+       "uploaded": true,
+       "fileName": "notes.txt",
+       "driveId": "FAKE-DRIVE-ID-05",
+       "createdDate": "2026-11-25T13:09:47.8971902"
+      },
+      {
+       "type": "Passport",
+       "uploaded": true,
+       "fileName": "passport-specimen.jpg",
+       "driveId": "FAKE-DRIVE-ID-06",
+       "createdDate": "2026-11-25T13:09:50.5279833"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "u09_pdf_16mb",
+   "method": "POST",
+   "path": "/api/Documents/upload",
+   "token": true,
+   "requestBody": {
+    "Type": "Attachment",
+    "File": {
+     "filename": "big-16mb-specimen.pdf",
+     "contentType": "application/pdf",
+     "bytes": 16978191
+    }
+   },
+   "status": 400,
+   "ms": 23036,
+   "headers": {
+    "content-length": "72",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "File is too large (max 15 MB).",
+    "data": null
+   }
+  },
+  {
+   "name": "u10_pdf_14mb",
+   "method": "POST",
+   "path": "/api/Documents/upload",
+   "token": true,
+   "requestBody": {
+    "Type": "Attachment",
+    "File": {
+     "filename": "big-14mb-specimen.pdf",
+     "contentType": "application/pdf",
+     "bytes": 14681039
+    }
+   },
+   "status": 200,
+   "ms": 25837,
+   "headers": {
+    "content-length": "221",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Attachment uploaded successfully",
+    "data": {
+     "type": "Attachment",
+     "fileName": "big-14mb-specimen.pdf",
+     "driveId": "FAKE-DRIVE-ID-07",
+     "createdDate": "2026-11-25T13:10:48.7747821+02:00"
+    }
+   }
+  },
+  {
+   "name": "u11_no_token",
+   "method": "POST",
+   "path": "/api/Documents/upload",
+   "token": false,
+   "requestBody": {
+    "Type": "Attachment",
+    "File": {
+     "filename": "transcript-specimen.pdf",
+     "contentType": "application/pdf",
+     "bytes": 894
+    }
+   },
+   "status": 401,
+   "ms": 332,
+   "headers": {
+    "www-authenticate": "Bearer"
+   },
+   "body": null
+  },
+  {
+   "name": "docs_mine_after_u11",
+   "method": "GET",
+   "path": "/api/Documents/mine",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 340,
+   "headers": {
+    "content-length": "392",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "complete": true,
+     "documents": [
+      {
+       "type": "Attachment",
+       "uploaded": true,
+       "fileName": "big-14mb-specimen.pdf",
+       "driveId": "FAKE-DRIVE-ID-07",
+       "createdDate": "2026-11-25T13:10:48.7747821"
+      },
+      {
+       "type": "Passport",
+       "uploaded": true,
+       "fileName": "passport-specimen.jpg",
+       "driveId": "FAKE-DRIVE-ID-06",
+       "createdDate": "2026-11-25T13:09:50.5279833"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "apply_B",
+   "method": "POST",
+   "path": "/api/Application/apply",
+   "token": true,
+   "requestBody": {
+    "fullName": "<masked>",
+    "phone": "<masked>",
+    "countryCode": "EG",
+    "departmentId": 1,
+    "items": [
+     {
+      "programId": 29,
+      "universityId": 1
+     }
+    ]
+   },
+   "status": 400,
+   "ms": 445,
+   "headers": {
+    "content-length": "110",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Required documents missing: Attachment, Passport. Upload them first.",
+    "data": null
+   }
+  },
+  {
+   "name": "app_by_id_nonexistent_A",
+   "method": "GET",
+   "path": "/api/Application/99999999",
+   "token": true,
+   "requestBody": null,
+   "status": 404,
+   "ms": 382,
+   "headers": {
+    "content-length": "64",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Application not found.",
+    "data": null
+   }
+  },
+  {
+   "name": "app_by_id_zero_A",
+   "method": "GET",
+   "path": "/api/Application/0",
+   "token": true,
+   "requestBody": null,
+   "status": 404,
+   "ms": 344,
+   "headers": {
+    "content-length": "64",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Application not found.",
+    "data": null
+   }
+  },
+  {
+   "name": "app_by_id_text_A",
+   "method": "GET",
+   "path": "/api/Application/abc",
+   "token": true,
+   "requestBody": null,
+   "status": 404,
+   "ms": 330,
+   "headers": {},
+   "body": null
+  },
+  {
+   "name": "app_by_id_no_token",
+   "method": "GET",
+   "path": "/api/Application/99999999",
+   "token": false,
+   "requestBody": null,
+   "status": 401,
+   "ms": 324,
+   "headers": {
+    "www-authenticate": "Bearer"
+   },
+   "body": null
+  },
+  {
+   "name": "apply_A_with_docs",
+   "method": "POST",
+   "path": "/api/Application/apply",
+   "token": true,
+   "requestBody": {
+    "fullName": "<masked>",
+    "phone": "<masked>",
+    "countryCode": "EG",
+    "departmentId": 1,
+    "items": [
+     {
+      "programId": 29,
+      "universityId": 1
+     }
+    ]
+   },
+   "status": 200,
+   "ms": 1316,
+   "headers": {
+    "content-length": "323",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Application submitted successfully",
+    "data": {
+     "applicationId": 25,
+     "sheetId": "00000000-0000-0000-0000-000000000000",
+     "departmentId": 1,
+     "createdDate": "2026-11-25T13:24:46.7764799+02:00",
+     "items": [
+      {
+       "programId": 29,
+       "programName": "Diploma in Accounting",
+       "universityId": 1,
+       "universityName": "جامعة APU"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "mine_one_A",
+   "method": "GET",
+   "path": "/api/Application/mine",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 358,
+   "headers": {
+    "content-length": "532",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "fullName": "<masked>",
+     "phone": "<masked>",
+     "countryCode": "EG",
+     "applications": [
+      {
+       "applicationId": 25,
+       "sheetId": "00000000-0000-0000-0000-000000000000",
+       "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+       },
+       "createdDate": "2026-11-25T13:24:46.7764799",
+       "items": [
+        {
+         "programId": 29,
+         "programName": "Diploma in Accounting",
+         "universityId": 1,
+         "universityName": "جامعة APU",
+         "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J406N6X2JGCHX47MP375RAFX.webp"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "app_by_id_own_A",
+   "method": "GET",
+   "path": "/api/Application/25",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 360,
+   "headers": {
+    "content-length": "441",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "applicationId": 25,
+     "sheetId": "00000000-0000-0000-0000-000000000000",
+     "department": {
+      "id": 1,
+      "name": "ACCOUNTING, BANKING, FINANCE"
+     },
+     "createdDate": "2026-11-25T13:24:46.7764799",
+     "items": [
+      {
+       "programId": 29,
+       "programName": "Diploma in Accounting",
+       "universityId": 1,
+       "universityName": "جامعة APU",
+       "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J406N6X2JGCHX47MP375RAFX.webp"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "app_by_id_other_B",
+   "method": "GET",
+   "path": "/api/Application/25",
+   "token": true,
+   "requestBody": null,
+   "status": 404,
+   "ms": 348,
+   "headers": {
+    "content-length": "64",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Application not found.",
+    "data": null
+   }
+  },
+  {
+   "name": "docs_mine_after_apply",
+   "method": "GET",
+   "path": "/api/Documents/mine",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 342,
+   "headers": {
+    "content-length": "392",
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "complete": true,
+     "documents": [
+      {
+       "type": "Attachment",
+       "uploaded": true,
+       "fileName": "big-14mb-specimen.pdf",
+       "driveId": "FAKE-DRIVE-ID-07",
+       "createdDate": "2026-11-25T13:10:48.7747821"
+      },
+      {
+       "type": "Passport",
+       "uploaded": true,
+       "fileName": "passport-specimen.jpg",
+       "driveId": "FAKE-DRIVE-ID-06",
+       "createdDate": "2026-11-25T13:09:50.5279833"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

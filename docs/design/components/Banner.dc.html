@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="stylesheet" href="../assets/fonts/fonts.css"><link rel="stylesheet" href="https://unpkg.com/lucide-static@0.469.0/font/lucide.css"><style>body{margin:0;font-family:'Cairo',system-ui,sans-serif;color:#110C2D}a{color:#B82F53}a:hover{color:#DF416A}</style></helmet>
+<sc-if value="{{ isOffline }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:#182841;color:#fff;font-family:'Cairo',sans-serif;font-size:14px;font-weight:600"><i class="icon-wifi-off" style="font-size:18px;flex:none"></i>{{ body }}</div></sc-if>
+<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#FFF5F8;border:1.5px solid #DF416A;font-family:'Cairo',sans-serif;color:#110C2D"><i class="icon-circle-alert" style="font-size:22px;color:#B82F53;margin-top:1px;flex:none"></i><div><div style="font-size:16px;font-weight:700">{{ title }}</div><div style="font-size:13.5px;line-height:1.5;color:#182841">{{ body }}</div></div></div></sc-if>
+<sc-if value="{{ isInfo }}" hint-placeholder-val="{{ true }}"><div style="display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#fff;border:1px solid #ECEAF5;font-family:'Cairo',sans-serif"><i class="{{ iconClass }}" style="font-size:20px;color:#182841;margin-top:2px;flex:none"></i><div style="font-size:13.5px;line-height:1.55;color:#182841"><sc-if value="{{ hasTitle }}" hint-placeholder-val="{{ false }}"><b>{{ title }} </b></sc-if>{{ body }}</div></div></sc-if>
+<sc-if value="{{ isTint }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:14px;background:#F9F8FF;font-family:'Cairo',sans-serif"><i class="{{ iconClass }}" style="font-size:22px;color:#182841;margin-top:2px;flex:none"></i><div style="font-size:14px;line-height:1.55;color:#182841"><sc-if value="{{ hasTitle }}" hint-placeholder-val="{{ false }}"><b>{{ title }} </b></sc-if>{{ body }}</div></div></sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:362,&quot;height&quot;:100},&quot;tone&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;info&quot;,&quot;tint&quot;,&quot;error&quot;,&quot;offline&quot;],&quot;default&quot;:&quot;info&quot;,&quot;tsType&quot;:&quot;'info'|'tint'|'error'|'offline'&quot;},&quot;title&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;body&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Fees are shown as each university publishes them. Currencies aren’t stated, so treat these as a guide.&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;icon&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;info&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;description&quot;:&quot;Lucide icon for info / tint&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const t = this.props.tone ?? 'info';
+    const title = this.props.title ?? '';
+    return {
+      isOffline: t === 'offline', isError: t === 'error', isInfo: t === 'info', isTint: t === 'tint',
+      title, hasTitle: !!title,
+      body: this.props.body ?? 'Fees are shown as each university publishes them. Currencies aren’t stated, so treat these as a guide.',
+      iconClass: 'icon-' + (this.props.icon ?? 'info')
+    };
+  }
+}
+</script>
+</body>
+</html>

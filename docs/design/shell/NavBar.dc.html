@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="stylesheet" href="../assets/fonts/fonts.css"><link rel="stylesheet" href="https://unpkg.com/lucide-static@0.469.0/font/lucide.css"><style>body{margin:0;font-family:'Cairo',system-ui,sans-serif;color:#110C2D}a{color:#B82F53}a:hover{color:#DF416A}</style></helmet>
+<sc-if value="{{ isRoot }}" hint-placeholder-val="{{ true }}">
+<div dir="{{ dir }}" style="background:#fff;padding:62px 20px 20px;display:flex;flex-direction:column;gap:16px;border-bottom:1px solid #ECEAF5;font-family:'Cairo',sans-serif;color:#110C2D">
+<div style="display:flex;align-items:center;justify-content:space-between"><img src="../assets/applyuni-logo.png" alt="ApplyUni" style="width:140px;height:auto"></img><div style="display:flex;gap:8px;align-items:center"><div onClick="{{ onLanguage }}" style="height:36px;padding:0 12px;border-radius:18px;border:1px solid #ECEAF5;display:flex;align-items:center;font-size:14px;font-weight:600;color:#182841;cursor:pointer">{{ langLabel }}</div><div onClick="{{ onBell }}" style="width:44px;height:44px;border-radius:22px;background:#F9F8FF;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer"><i class="icon-bell" style="font-size:22px;color:#182841"></i><sc-if value="{{ unread }}" hint-placeholder-val="{{ true }}"><span style="position:absolute;top:9px;inset-inline-end:10px;width:9px;height:9px;border-radius:5px;background:#DF416A;border:2px solid #F9F8FF"></span></sc-if></div></div></div>
+<div><div style="font-size:28px;font-weight:800;line-height:1.25">{{ title }}</div><sc-if value="{{ hasSubtitle }}" hint-placeholder-val="{{ true }}"><div style="font-size:15px;color:#737477;line-height:1.5">{{ subtitle }}</div></sc-if></div>
+</div>
+</sc-if>
+<sc-if value="{{ isLarge }}" hint-placeholder-val="{{ false }}">
+<div dir="{{ dir }}" style="background:#fff;padding:62px 20px 16px;display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1px solid #ECEAF5;font-family:'Cairo',sans-serif;color:#110C2D"><div><div style="font-size:28px;font-weight:800;line-height:1.2">{{ title }}</div><sc-if value="{{ hasSubtitle }}" hint-placeholder-val="{{ true }}"><div style="font-size:15px;color:#737477">{{ subtitle }}</div></sc-if></div><sc-if value="{{ showBell }}" hint-placeholder-val="{{ false }}"><div onClick="{{ onBell }}" style="width:44px;height:44px;border-radius:22px;background:#F9F8FF;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer"><i class="icon-bell" style="font-size:22px;color:#182841"></i><sc-if value="{{ unread }}" hint-placeholder-val="{{ true }}"><span style="position:absolute;top:4px;inset-inline-end:2px;min-width:18px;height:18px;border-radius:9px;background:#B82F53;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center">1</span></sc-if></div></sc-if></div>
+</sc-if>
+<sc-if value="{{ isBack }}" hint-placeholder-val="{{ false }}">
+<div dir="{{ dir }}" style="background:#fff;padding:58px 16px 14px;border-bottom:1px solid #ECEAF5;display:flex;align-items:center;gap:6px;font-family:'Cairo',sans-serif;color:#110C2D"><div onClick="{{ onBack }}" style="width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none"><i class="{{ backIcon }}" style="font-size:24px;color:#182841"></i></div><div style="flex:1;font-size:19px;font-weight:800;line-height:1.25">{{ title }}</div><sc-if value="{{ hasTrailing }}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;font-weight:600;color:#737477;padding:0 4px">{{ trailing }}</span></sc-if></div>
+</sc-if>
+<sc-if value="{{ isModal }}" hint-placeholder-val="{{ false }}">
+<div dir="{{ dir }}" style="background:#fff;padding:58px 16px 12px;display:flex;align-items:center;border-bottom:1px solid #ECEAF5;font-family:'Cairo',sans-serif;color:#110C2D"><div onClick="{{ onBack }}" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none"><i class="{{ leadIcon }}" style="font-size:24px;color:#182841"></i></div><div style="flex:1;text-align:center;font-size:17px;font-weight:700">{{ title }}</div><div style="width:44px;flex:none;display:flex;justify-content:flex-end"><sc-if value="{{ hasTrailing }}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;font-weight:700;color:#B82F53;white-space:nowrap">{{ trailing }}</span></sc-if></div></div>
+</sc-if>
+<sc-if value="{{ isHero }}" hint-placeholder-val="{{ false }}">
+<div dir="{{ dir }}" style="height:260px;position:relative"><img src="{{ photo }}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></img><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(24,40,65,.45) 0%,rgba(24,40,65,0) 40%)"></div>
+<div style="position:absolute;top:58px;left:16px;right:16px;display:flex;justify-content:space-between"><div onClick="{{ onBack }}" style="width:44px;height:44px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer"><i class="{{ backIcon }}" style="font-size:22px;color:#182841"></i></div><div style="display:flex;gap:8px"><div style="width:44px;height:44px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center"><i class="icon-share" style="font-size:20px;color:#182841"></i></div><sc-if value="{{ showSave }}" hint-placeholder-val="{{ true }}"><div style="width:44px;height:44px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center"><i class="icon-heart" style="font-size:20px;color:#182841"></i></div></sc-if></div></div>
+<div style="position:absolute;left:0;right:0;bottom:0;height:24px;background:#fff;border-radius:24px 24px 0 0"></div></div>
+</sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:402,&quot;height&quot;:260},&quot;variant&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;root&quot;,&quot;large&quot;,&quot;back&quot;,&quot;modal&quot;,&quot;hero&quot;],&quot;default&quot;:&quot;root&quot;,&quot;tsType&quot;:&quot;'root'|'large'|'back'|'modal'|'hero'&quot;,&quot;description&quot;:&quot;root = Explore home, large = tab root title, back = list sub-screen, modal = centered title (flows, details), hero = photo header&quot;},&quot;title&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Find your programme&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;subtitle&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Pick a field, then a level.&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;trailing&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;description&quot;:&quot;Count (back) or action link (modal)&quot;},&quot;close&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;description&quot;:&quot;modal: X instead of back chevron&quot;},&quot;unread&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;showBell&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;showSave&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;lang&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;en&quot;,&quot;ar&quot;],&quot;default&quot;:&quot;en&quot;,&quot;tsType&quot;:&quot;'en'|'ar'&quot;},&quot;photo&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;https://abeereducation.com/storage/featured_images/01J30GSKWJ8G9P5K7KK7EAN82N.webp&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;onBack&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;() =&gt; void&quot;},&quot;onBell&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;() =&gt; void&quot;},&quot;onLanguage&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;() =&gt; void&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const v = this.props.variant ?? 'root';
+    const ar = (this.props.lang ?? 'en') === 'ar';
+    const subtitle = this.props.subtitle ?? 'Pick a field, then a level.';
+    const trailing = this.props.trailing ?? '';
+    return {
+      dir: ar ? 'rtl' : 'ltr',
+      isRoot: v === 'root', isLarge: v === 'large', isBack: v === 'back', isModal: v === 'modal', isHero: v === 'hero',
+      title: this.props.title ?? 'Find your programme', subtitle, hasSubtitle: !!subtitle,
+      trailing, hasTrailing: !!trailing,
+      langLabel: ar ? 'ع · EN' : 'EN · ع',
+      unread: this.props.unread ?? true, showBell: this.props.showBell ?? true, showSave: this.props.showSave ?? true,
+      backIcon: ar ? 'icon-chevron-right' : 'icon-chevron-left',
+      leadIcon: (this.props.close ?? false) ? 'icon-x' : (ar ? 'icon-chevron-right' : 'icon-chevron-left'),
+      photo: this.props.photo ?? 'https://abeereducation.com/storage/featured_images/01J30GSKWJ8G9P5K7KK7EAN82N.webp',
+      onBack: this.props.onBack, onBell: this.props.onBell, onLanguage: this.props.onLanguage
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,644 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": [
+      {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+      },
+      {
+        "id": 173,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+      },
+      {
+        "id": 190,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+      },
+      {
+        "id": 229,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+      },
+      {
+        "id": 248,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+      },
+      {
+        "id": 274,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+      },
+      {
+        "id": 202,
+        "name": "Agriculture"
+      },
+      {
+        "id": 44,
+        "name": "Agriculture"
+      },
+      {
+        "id": 2,
+        "name": "ARCHITECTURE & BUILT ENVIRONMENT"
+      },
+      {
+        "id": 209,
+        "name": "ARCHITECTURE & BUILT ENVIRONMENT"
+      },
+      {
+        "id": 227,
+        "name": "ARCHITECTURE & BUILT ENVIRONMENT"
+      },
+      {
+        "id": 254,
+        "name": "ARCHITECTURE & BUILT ENVIRONMENT"
+      },
+      {
+        "id": 266,
+        "name": "ART, DESIGN, MULTIMEDIA"
+      },
+      {
+        "id": 246,
+        "name": "ART, DESIGN, MULTIMEDIA"
+      },
+      {
+        "id": 235,
+        "name": "ART, DESIGN, MULTIMEDIA"
+      },
+      {
+        "id": 218,
+        "name": "ART, DESIGN, MULTIMEDIA"
+      },
+      {
+        "id": 4,
+        "name": "ART, DESIGN, MULTIMEDIA"
+      },
+      {
+        "id": 170,
+        "name": "ART, DESIGN, MULTIMEDIA"
+      },
+      {
+        "id": 195,
+        "name": "ART, DESIGN, MULTIMEDIA"
+      },
+      {
+        "id": 275,
+        "name": "ART, DESIGN, MULTIMEDIA"
+      },
+      {
+        "id": 29,
+        "name": "Artificial Intelligence"
+      },
+      {
+        "id": 232,
+        "name": "Artificial Intelligence"
+      },
+      {
+        "id": 272,
+        "name": "Artificial Intelligence"
+      },
+      {
+        "id": 269,
+        "name": "Biomedical"
+      },
+      {
+        "id": 237,
+        "name": "Biomedical"
+      },
+      {
+        "id": 203,
+        "name": "Biomedical"
+      },
+      {
+        "id": 35,
+        "name": "Biomedical"
+      },
+      {
+        "id": 184,
+        "name": "Biomedical"
+      },
+      {
+        "id": 182,
+        "name": "Biotechnology"
+      },
+      {
+        "id": 46,
+        "name": "Biotechnology"
+      },
+      {
+        "id": 224,
+        "name": "Biotechnology"
+      },
+      {
+        "id": 242,
+        "name": "Biotechnology"
+      },
+      {
+        "id": 270,
+        "name": "Biotechnology"
+      },
+      {
+        "id": 260,
+        "name": "Buissness Administration"
+      },
+      {
+        "id": 238,
+        "name": "Buissness Administration"
+      },
+      {
+        "id": 250,
+        "name": "Buissness Administration"
+      },
+      {
+        "id": 221,
+        "name": "Buissness Administration"
+      },
+      {
+        "id": 177,
+        "name": "Buissness Administration"
+      },
+      {
+        "id": 189,
+        "name": "Buissness Administration"
+      },
+      {
+        "id": 20,
+        "name": "Buissness Administration"
+      },
+      {
+        "id": 276,
+        "name": "Buissness Administration"
+      },
+      {
+        "id": 280,
+        "name": "BUSINESS, MANAGEMENT, MARKETING"
+      },
+      {
+        "id": 5,
+        "name": "BUSINESS, MANAGEMENT, MARKETING"
+      },
+      {
+        "id": 188,
+        "name": "BUSINESS, MANAGEMENT, MARKETING"
+      },
+      {
+        "id": 192,
+        "name": "BUSINESS, MANAGEMENT, MARKETING"
+      },
+      {
+        "id": 230,
+        "name": "BUSINESS, MANAGEMENT, MARKETING"
+      },
+      {
+        "id": 258,
+        "name": "BUSINESS, MANAGEMENT, MARKETING"
+      },
+      {
+        "id": 197,
+        "name": "Childhood Education"
+      },
+      {
+        "id": 33,
+        "name": "Childhood Education"
+      },
+      {
+        "id": 281,
+        "name": "Childhood Education"
+      },
+      {
+        "id": 40,
+        "name": "Cinematography"
+      },
+      {
+        "id": 265,
+        "name": "Cinematography"
+      },
+      {
+        "id": 271,
+        "name": "Computing, Technology & Games Development Programmes"
+      },
+      {
+        "id": 253,
+        "name": "Computing, Technology & Games Development Programmes"
+      },
+      {
+        "id": 207,
+        "name": "Computing, Technology & Games Development Programmes"
+      },
+      {
+        "id": 211,
+        "name": "Computing, Technology & Games Development Programmes"
+      },
+      {
+        "id": 6,
+        "name": "Computing, Technology & Games Development Programmes"
+      },
+      {
+        "id": 180,
+        "name": "Computing, Technology & Games Development Programmes"
+      },
+      {
+        "id": 278,
+        "name": "Computing, Technology & Games Development Programmes"
+      },
+      {
+        "id": 49,
+        "name": "Culinary Management"
+      },
+      {
+        "id": 168,
+        "name": "Culinary Management"
+      },
+      {
+        "id": 212,
+        "name": "Culinary Management"
+      },
+      {
+        "id": 240,
+        "name": "Dentistry"
+      },
+      {
+        "id": 41,
+        "name": "Dentistry"
+      },
+      {
+        "id": 38,
+        "name": "Economics"
+      },
+      {
+        "id": 191,
+        "name": "Economics"
+      },
+      {
+        "id": 255,
+        "name": "Economics"
+      },
+      {
+        "id": 262,
+        "name": "Economics"
+      },
+      {
+        "id": 263,
+        "name": "EDUCATION, PSYCHOLOGY"
+      },
+      {
+        "id": 223,
+        "name": "EDUCATION, PSYCHOLOGY"
+      },
+      {
+        "id": 249,
+        "name": "EDUCATION, PSYCHOLOGY"
+      },
+      {
+        "id": 196,
+        "name": "EDUCATION, PSYCHOLOGY"
+      },
+      {
+        "id": 175,
+        "name": "EDUCATION, PSYCHOLOGY"
+      },
+      {
+        "id": 7,
+        "name": "EDUCATION, PSYCHOLOGY"
+      },
+      {
+        "id": 283,
+        "name": "EDUCATION, PSYCHOLOGY"
+      },
+      {
+        "id": 268,
+        "name": "ENGINEERING"
+      },
+      {
+        "id": 8,
+        "name": "ENGINEERING"
+      },
+      {
+        "id": 178,
+        "name": "ENGINEERING"
+      },
+      {
+        "id": 251,
+        "name": "ENGINEERING"
+      },
+      {
+        "id": 208,
+        "name": "ENGINEERING"
+      },
+      {
+        "id": 231,
+        "name": "ENGINEERING"
+      },
+      {
+        "id": 215,
+        "name": "Fashion Design"
+      },
+      {
+        "id": 32,
+        "name": "Fashion Design"
+      },
+      {
+        "id": 34,
+        "name": "Health"
+      },
+      {
+        "id": 216,
+        "name": "Health"
+      },
+      {
+        "id": 204,
+        "name": "Health"
+      },
+      {
+        "id": 241,
+        "name": "Health"
+      },
+      {
+        "id": 257,
+        "name": "Human Resource"
+      },
+      {
+        "id": 220,
+        "name": "Human Resource"
+      },
+      {
+        "id": 27,
+        "name": "Human Resource"
+      },
+      {
+        "id": 187,
+        "name": "Human Resource"
+      },
+      {
+        "id": 279,
+        "name": "Human Resource"
+      },
+      {
+        "id": 282,
+        "name": "Information & Communication Technology"
+      },
+      {
+        "id": 181,
+        "name": "Information & Communication Technology"
+      },
+      {
+        "id": 19,
+        "name": "Information & Communication Technology"
+      },
+      {
+        "id": 206,
+        "name": "Information & Communication Technology"
+      },
+      {
+        "id": 213,
+        "name": "Information & Communication Technology"
+      },
+      {
+        "id": 252,
+        "name": "Information & Communication Technology"
+      },
+      {
+        "id": 31,
+        "name": "Interior Design"
+      },
+      {
+        "id": 171,
+        "name": "Interior Design"
+      },
+      {
+        "id": 23,
+        "name": "International Relations"
+      },
+      {
+        "id": 11,
+        "name": "LAW"
+      },
+      {
+        "id": 43,
+        "name": "Logistics Management"
+      },
+      {
+        "id": 193,
+        "name": "Marketing Management"
+      },
+      {
+        "id": 169,
+        "name": "Marketing Management"
+      },
+      {
+        "id": 28,
+        "name": "Marketing Management"
+      },
+      {
+        "id": 261,
+        "name": "Marketing Management"
+      },
+      {
+        "id": 222,
+        "name": "Marketing Management"
+      },
+      {
+        "id": 219,
+        "name": "Media and Communication"
+      },
+      {
+        "id": 22,
+        "name": "Media and Communication"
+      },
+      {
+        "id": 179,
+        "name": "Media and Communication"
+      },
+      {
+        "id": 284,
+        "name": "Media and Communication"
+      },
+      {
+        "id": 176,
+        "name": "MEDICINE"
+      },
+      {
+        "id": 12,
+        "name": "MEDICINE"
+      },
+      {
+        "id": 233,
+        "name": "MEDICINE"
+      },
+      {
+        "id": 199,
+        "name": "MEDICINE"
+      },
+      {
+        "id": 239,
+        "name": "MEDICINE"
+      },
+      {
+        "id": 205,
+        "name": "Microbiology"
+      },
+      {
+        "id": 47,
+        "name": "Microbiology"
+      },
+      {
+        "id": 21,
+        "name": "Non-Engineering"
+      },
+      {
+        "id": 42,
+        "name": "Nursing"
+      },
+      {
+        "id": 172,
+        "name": "Nursing"
+      },
+      {
+        "id": 200,
+        "name": "Nursing"
+      },
+      {
+        "id": 243,
+        "name": "Nursing"
+      },
+      {
+        "id": 26,
+        "name": "Open & Distance Learning"
+      },
+      {
+        "id": 13,
+        "name": "PHARMACY"
+      },
+      {
+        "id": 244,
+        "name": "PHARMACY"
+      },
+      {
+        "id": 273,
+        "name": "PHARMACY"
+      },
+      {
+        "id": 210,
+        "name": "Philosophy"
+      },
+      {
+        "id": 225,
+        "name": "Philosophy"
+      },
+      {
+        "id": 39,
+        "name": "Philosophy"
+      },
+      {
+        "id": 185,
+        "name": "Philosophy"
+      },
+      {
+        "id": 285,
+        "name": "Philosophy"
+      },
+      {
+        "id": 45,
+        "name": "Physiotherapy"
+      },
+      {
+        "id": 226,
+        "name": "Physiotherapy"
+      },
+      {
+        "id": 201,
+        "name": "Physiotherapy"
+      },
+      {
+        "id": 267,
+        "name": "Physiotherapy"
+      },
+      {
+        "id": 259,
+        "name": "Psychology"
+      },
+      {
+        "id": 245,
+        "name": "Psychology"
+      },
+      {
+        "id": 234,
+        "name": "Psychology"
+      },
+      {
+        "id": 183,
+        "name": "Psychology"
+      },
+      {
+        "id": 198,
+        "name": "Psychology"
+      },
+      {
+        "id": 25,
+        "name": "Psychology"
+      },
+      {
+        "id": 30,
+        "name": "Science"
+      },
+      {
+        "id": 194,
+        "name": "Science"
+      },
+      {
+        "id": 174,
+        "name": "Science"
+      },
+      {
+        "id": 236,
+        "name": "Science"
+      },
+      {
+        "id": 214,
+        "name": "Science"
+      },
+      {
+        "id": 247,
+        "name": "Science"
+      },
+      {
+        "id": 264,
+        "name": "Science"
+      },
+      {
+        "id": 256,
+        "name": "Sport Studies"
+      },
+      {
+        "id": 228,
+        "name": "Sport Studies"
+      },
+      {
+        "id": 37,
+        "name": "Sport Studies"
+      },
+      {
+        "id": 36,
+        "name": "Teaching"
+      },
+      {
+        "id": 277,
+        "name": "Teaching"
+      },
+      {
+        "id": 9,
+        "name": "TOURISM"
+      },
+      {
+        "id": 186,
+        "name": "TOURISM"
+      },
+      {
+        "id": 217,
+        "name": "TOURISM"
+      }
+    ]
+  }
+}

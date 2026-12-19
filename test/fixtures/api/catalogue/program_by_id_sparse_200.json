@@ -1,0 +1,35 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "id": 284,
+      "name": "Bachelor in Accounting",
+      "imageUrl": null,
+      "description": null,
+      "duration": null,
+      "studyMode": null,
+      "intake": null,
+      "feePerYear": null,
+      "feePerYearUsd": null,
+      "scholarshipPercentage": null,
+      "scholarshipFeePerYear": null,
+      "university": {
+        "id": 7,
+        "name": "جامعة MMU"
+      },
+      "degree": {
+        "id": 5,
+        "name": "Bachelor"
+      },
+      "department": {
+        "id": 1,
+        "name": "ACCOUNTING, BANKING, FINANCE"
+      }
+    }
+  }
+}

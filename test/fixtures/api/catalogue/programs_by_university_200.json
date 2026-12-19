@@ -1,0 +1,393 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "items": [
+        {
+          "id": 23,
+          "name": "Diploma in Information & Communication Technology",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 Years",
+          "studyMode": null,
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800$",
+          "feePerYearUsd": 5800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 19,
+            "name": "Information & Communication Technology"
+          }
+        },
+        {
+          "id": 24,
+          "name": "Diploma in Information & Communication Technology with a specialism in Software Engineering",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 Years.",
+          "studyMode": null,
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800",
+          "feePerYearUsd": 5800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 19,
+            "name": "Information & Communication Technology"
+          }
+        },
+        {
+          "id": 25,
+          "name": "Diploma in Information & Communication Technology with a specialism in Software Engineering",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 Years.",
+          "studyMode": null,
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800$",
+          "feePerYearUsd": 5800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 19,
+            "name": "Information & Communication Technology"
+          }
+        },
+        {
+          "id": 26,
+          "name": "Diploma in Information & Communication Technology with a specialism in Interactive Technology",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 Years.",
+          "studyMode": null,
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800",
+          "feePerYearUsd": 5800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 19,
+            "name": "Information & Communication Technology"
+          }
+        },
+        {
+          "id": 27,
+          "name": "Diploma in Business with Information Technology",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 Years.",
+          "studyMode": null,
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800",
+          "feePerYearUsd": 5800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 19,
+            "name": "Information & Communication Technology"
+          }
+        },
+        {
+          "id": 28,
+          "name": "Diploma in Business Administration",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 Years.",
+          "studyMode": null,
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800",
+          "feePerYearUsd": 5800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 20,
+            "name": "Buissness Administration"
+          }
+        },
+        {
+          "id": 29,
+          "name": "Diploma in Accounting",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 Years.",
+          "studyMode": null,
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800",
+          "feePerYearUsd": 5800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          }
+        },
+        {
+          "id": 30,
+          "name": "Diploma in Mechatronic Engineering",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 Years.",
+          "studyMode": null,
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800",
+          "feePerYearUsd": 5800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 8,
+            "name": "ENGINEERING"
+          }
+        },
+        {
+          "id": 31,
+          "name": "Diploma in Design & Media",
+          "imageUrl": null,
+          "description": null,
+          "duration": "2 Years.",
+          "studyMode": null,
+          "intake": "March, July, September, November.",
+          "feePerYear": "5800",
+          "feePerYearUsd": 5800.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 6,
+            "name": "Diploma"
+          },
+          "department": {
+            "id": 4,
+            "name": "ART, DESIGN, MULTIMEDIA"
+          }
+        },
+        {
+          "id": 32,
+          "name": "Non-Engineering Pathways",
+          "imageUrl": null,
+          "description": null,
+          "duration": "1 Year",
+          "studyMode": null,
+          "intake": "Mar , July , Sep, Nov",
+          "feePerYear": "6000 $",
+          "feePerYearUsd": 6000.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 2,
+            "name": "Foundation"
+          },
+          "department": {
+            "id": 20,
+            "name": "Buissness Administration"
+          }
+        },
+        {
+          "id": 33,
+          "name": "Engineering Pathway",
+          "imageUrl": null,
+          "description": null,
+          "duration": "1 Year",
+          "studyMode": null,
+          "intake": "Mar , July , Sep, Nov",
+          "feePerYear": "6000 $",
+          "feePerYearUsd": 6000.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 2,
+            "name": "Foundation"
+          },
+          "department": {
+            "id": 8,
+            "name": "ENGINEERING"
+          }
+        },
+        {
+          "id": 34,
+          "name": "Certificate in Administrative Skills (CAS)",
+          "imageUrl": null,
+          "description": null,
+          "duration": "16 Months",
+          "studyMode": null,
+          "intake": "March , July , September , November .",
+          "feePerYear": "4700 $",
+          "feePerYearUsd": 4700.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 1,
+            "name": "Certificate"
+          },
+          "department": {
+            "id": 20,
+            "name": "Buissness Administration"
+          }
+        },
+        {
+          "id": 35,
+          "name": "Certificate in Information & Communication Technology (CICT",
+          "imageUrl": null,
+          "description": null,
+          "duration": "16 Months.",
+          "studyMode": null,
+          "intake": "March , July , September , November .",
+          "feePerYear": "4700 $",
+          "feePerYearUsd": 4700.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 1,
+            "name": "Certificate"
+          },
+          "department": {
+            "id": 19,
+            "name": "Information & Communication Technology"
+          }
+        },
+        {
+          "id": 36,
+          "name": "Foundation in Computing (ODL) - 100% Online",
+          "imageUrl": null,
+          "description": null,
+          "duration": "1 Year",
+          "studyMode": null,
+          "intake": "September , March , July",
+          "feePerYear": "4500 $",
+          "feePerYearUsd": 4500.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 2,
+            "name": "Foundation"
+          },
+          "department": {
+            "id": 6,
+            "name": "Computing, Technology & Games Development Programmes"
+          }
+        },
+        {
+          "id": 37,
+          "name": "Bachelor of Science (Honours) in Information Technology",
+          "imageUrl": null,
+          "description": null,
+          "duration": "3",
+          "studyMode": null,
+          "intake": "March , July , September , November.",
+          "feePerYear": "7000",
+          "feePerYearUsd": 7000.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 1,
+            "name": "جامعة APU"
+          },
+          "degree": {
+            "id": 5,
+            "name": "Bachelor"
+          },
+          "department": {
+            "id": 6,
+            "name": "Computing, Technology & Games Development Programmes"
+          }
+        }
+      ],
+      "page": 1,
+      "perPage": 15,
+      "total": 97,
+      "lastPage": 7
+    }
+  }
+}

@@ -1,0 +1,394 @@
+{
+ "captured": "2026-12-03",
+ "server": "dev (one call on prod)",
+ "note": "Redacted: names, emails, phones, ids of the throwaway, tokens and driveIds masked or replaced with fakes; the dev host is <dev>. Specimen files only. The sign-in with deviceToken used the dummy value devcheck-dummy-device-token-008 (not a real push address). Raw replies stay in ~/Projects/apply_uni/api-captures/2026-12-03/dev-notif/raw/.",
+ "requests": [
+  {
+   "name": "create_throwaway",
+   "method": "POST",
+   "path": "/api/Auth/create",
+   "server": "dev",
+   "token": false,
+   "requestBody": {
+    "firstName": "Devcheck",
+    "lastName": "Tester",
+    "email": "<throwaway>",
+    "userName": "<throwaway>",
+    "phoneNumber": "<masked>",
+    "password": "<redacted>",
+    "userType": 2
+   },
+   "status": 200,
+   "ms": 3103,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "id": "00000000-0000-0000-0000-000000000031",
+     "userName": "devcheck+n008a…@example.com",
+     "email": "devcheck+n008a…@example.com"
+    }
+   }
+  },
+  {
+   "name": "list_no_token",
+   "method": "GET",
+   "path": "/api/Notifications/GetNotifications",
+   "server": "dev",
+   "token": false,
+   "requestBody": null,
+   "status": 401,
+   "ms": 1301,
+   "headers": {},
+   "body": null
+  },
+  {
+   "name": "read_no_token",
+   "method": "POST",
+   "path": "/api/Notifications/ReadNotification?id=999999",
+   "server": "dev",
+   "token": false,
+   "requestBody": null,
+   "status": 401,
+   "ms": 838,
+   "headers": {},
+   "body": null
+  },
+  {
+   "name": "prod_list_no_token",
+   "method": "GET",
+   "path": "/api/Notifications/GetNotifications",
+   "server": "prod",
+   "token": false,
+   "requestBody": null,
+   "status": 401,
+   "ms": 3281,
+   "headers": {},
+   "body": null
+  },
+  {
+   "name": "login_plain",
+   "method": "POST",
+   "path": "/api/Auth/login",
+   "server": "dev",
+   "token": false,
+   "requestBody": {
+    "email": "<throwaway>",
+    "password": "<redacted>"
+   },
+   "status": 200,
+   "ms": 2125,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "token": "<redacted>",
+     "expiration": "2026-12-10T18:24:02.1708695+02:00",
+     "user": {
+      "id": "00000000-0000-0000-0000-000000000031",
+      "role": "Client",
+      "firstName": "Devcheck",
+      "lastName": "Tester",
+      "phoneNumber": "<masked>",
+      "email": "devcheck+n008a…@example.com",
+      "referralCode": null
+     }
+    }
+   }
+  },
+  {
+   "name": "list_empty",
+   "method": "GET",
+   "path": "/api/Notifications/GetNotifications",
+   "server": "dev",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 963,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": []
+   }
+  },
+  {
+   "name": "read_nonexistent",
+   "method": "POST",
+   "path": "/api/Notifications/ReadNotification?id=999999",
+   "server": "dev",
+   "token": true,
+   "requestBody": null,
+   "status": 400,
+   "ms": 672,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": false,
+    "message": "Notification not found",
+    "data": null
+   }
+  },
+  {
+   "name": "upload_passport",
+   "method": "POST",
+   "path": "/api/Documents/upload",
+   "server": "dev",
+   "token": true,
+   "requestBody": "multipart: Type=Passport, File=<specimen>",
+   "status": 200,
+   "ms": 5121,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Passport uploaded successfully",
+    "data": {
+     "type": "Passport",
+     "files": [
+      {
+       "id": 42,
+       "fileName": "passport-2026-12-03.jpg",
+       "driveId": "fake-drive-id",
+       "createdDate": "2026-12-03T18:24:08.6456533+02:00"
+      }
+     ],
+     "failed": []
+    }
+   }
+  },
+  {
+   "name": "upload_attachment",
+   "method": "POST",
+   "path": "/api/Documents/upload",
+   "server": "dev",
+   "token": true,
+   "requestBody": "multipart: Type=Attachment, File=<specimen>",
+   "status": 200,
+   "ms": 1628,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Attachment uploaded successfully",
+    "data": {
+     "type": "Attachment",
+     "files": [
+      {
+       "id": 43,
+       "fileName": "transcript.pdf",
+       "driveId": "fake-drive-id",
+       "createdDate": "2026-12-03T18:24:10.9267802+02:00"
+      }
+     ],
+     "failed": []
+    }
+   }
+  },
+  {
+   "name": "apply_one",
+   "method": "POST",
+   "path": "/api/Application/apply",
+   "server": "dev",
+   "token": true,
+   "requestBody": {
+    "fullName": "Devcheck Tester",
+    "phone": "<masked>",
+    "countryCode": "EG",
+    "departmentId": 1,
+    "items": [
+     {
+      "programId": 29,
+      "universityId": 1
+     }
+    ]
+   },
+   "status": 200,
+   "ms": 3194,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "Application submitted successfully",
+    "data": {
+     "applicationId": 31,
+     "sheetId": "00000000-0000-0000-0000-0000000000aa",
+     "departmentId": 1,
+     "createdDate": "2026-12-03T18:24:13.1813699+02:00",
+     "items": [
+      {
+       "programId": 29,
+       "programName": "Diploma in Accounting",
+       "universityId": 1,
+       "universityName": "جامعة APU"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "list_after_apply_0",
+   "method": "GET",
+   "path": "/api/Notifications/GetNotifications",
+   "server": "dev",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 603,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": []
+   }
+  },
+  {
+   "name": "list_after_apply_1",
+   "method": "GET",
+   "path": "/api/Notifications/GetNotifications",
+   "server": "dev",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 1035,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": []
+   }
+  },
+  {
+   "name": "list_after_apply_2",
+   "method": "GET",
+   "path": "/api/Notifications/GetNotifications",
+   "server": "dev",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 1020,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": []
+   }
+  },
+  {
+   "name": "list_before_reads",
+   "method": "GET",
+   "path": "/api/Notifications/GetNotifications",
+   "server": "dev",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 1440,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": []
+   }
+  },
+  {
+   "name": "logout_empty_body",
+   "method": "POST",
+   "path": "/api/Auth/logout",
+   "server": "dev",
+   "token": true,
+   "requestBody": "",
+   "status": 302,
+   "ms": 1417,
+   "headers": {
+    "location": "<dev>/Identity/Account/Login?ReturnUrl=%2Fapi%2FAuth%2Flogout"
+   },
+   "body": null
+  },
+  {
+   "name": "login_device_token",
+   "method": "POST",
+   "path": "/api/Auth/login",
+   "server": "dev",
+   "token": false,
+   "requestBody": {
+    "email": "<throwaway>",
+    "password": "<redacted>",
+    "deviceToken": "devcheck-dummy-device-token-008"
+   },
+   "status": 200,
+   "ms": 927,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": {
+     "token": "<redacted>",
+     "expiration": "2026-12-10T18:26:20.5407738+02:00",
+     "user": {
+      "id": "00000000-0000-0000-0000-000000000031",
+      "role": "Client",
+      "firstName": "Devcheck",
+      "lastName": "Tester",
+      "phoneNumber": "<masked>",
+      "email": "devcheck+n008a…@example.com",
+      "referralCode": null
+     }
+    }
+   }
+  },
+  {
+   "name": "logout_device_token_body",
+   "method": "POST",
+   "path": "/api/Auth/logout",
+   "server": "dev",
+   "token": true,
+   "requestBody": "devcheck-dummy-device-token-008",
+   "status": 302,
+   "ms": 612,
+   "headers": {
+    "location": "<dev>/Identity/Account/Login?ReturnUrl=%2Fapi%2FAuth%2Flogout"
+   },
+   "body": null
+  },
+  {
+   "name": "list_after_logout",
+   "method": "GET",
+   "path": "/api/Notifications/GetNotifications",
+   "server": "dev",
+   "token": true,
+   "requestBody": null,
+   "status": 200,
+   "ms": 1135,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body": {
+    "success": true,
+    "message": "",
+    "data": []
+   }
+  }
+ ]
+}

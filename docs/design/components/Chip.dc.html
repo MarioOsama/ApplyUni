@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="stylesheet" href="../assets/fonts/fonts.css"><style>body{margin:0;font-family:'Cairo',system-ui,sans-serif;color:#110C2D}a{color:#B82F53}a:hover{color:#DF416A}</style></helmet>
+<sc-if value="{{ mdOn }}" hint-placeholder-val="{{ true }}"><span onClick="{{ onClick }}" style="display:inline-flex;flex:none;height:40px;padding:0 18px;border-radius:20px;background:#182841;color:#fff;align-items:center;font-family:'Cairo',sans-serif;font-size:15px;font-weight:700;cursor:pointer;box-sizing:border-box">{{ label }}</span></sc-if>
+<sc-if value="{{ mdOff }}" hint-placeholder-val="{{ false }}"><span onClick="{{ onClick }}" style="display:inline-flex;flex:none;height:40px;padding:0 18px;border-radius:20px;background:#fff;border:1px solid #E2E0EC;color:#182841;align-items:center;font-family:'Cairo',sans-serif;font-size:15px;font-weight:600;cursor:pointer;box-sizing:border-box">{{ label }}</span></sc-if>
+<sc-if value="{{ smOn }}" hint-placeholder-val="{{ false }}"><span onClick="{{ onClick }}" style="display:inline-flex;flex:none;height:36px;padding:0 16px;border-radius:18px;background:#182841;color:#fff;align-items:center;font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;cursor:pointer;box-sizing:border-box">{{ label }}</span></sc-if>
+<sc-if value="{{ smOff }}" hint-placeholder-val="{{ false }}"><span onClick="{{ onClick }}" style="display:inline-flex;flex:none;height:36px;padding:0 16px;border-radius:18px;border:1px solid #E2E0EC;color:#182841;align-items:center;font-family:'Cairo',sans-serif;font-size:14px;font-weight:600;cursor:pointer;box-sizing:border-box">{{ label }}</span></sc-if>
+<sc-if value="{{ isTag }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;height:28px;padding:0 12px;border-radius:8px;background:#FFF5F8;color:#B82F53;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;align-items:center">{{ label }}</span></sc-if>
+<sc-if value="{{ isTagNeutral }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;height:28px;padding:0 12px;border-radius:8px;background:#F9F8FF;color:#182841;font-family:'Cairo',sans-serif;font-size:13px;font-weight:600;align-items:center">{{ label }}</span></sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:200,&quot;height&quot;:60},&quot;label&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Diploma&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;selected&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;size&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;md&quot;,&quot;sm&quot;,&quot;tag&quot;,&quot;tag-neutral&quot;],&quot;default&quot;:&quot;md&quot;,&quot;tsType&quot;:&quot;'md'|'sm'|'tag'|'tag-neutral'&quot;,&quot;description&quot;:&quot;md = level filter (40), sm = in-header filter (36), tag = programme meta&quot;},&quot;onClick&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;() =&gt; void&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const size = this.props.size ?? 'md';
+    const on = this.props.selected ?? false;
+    const t = size === 'tag' || size === 'tag-neutral';
+    return {
+      label: this.props.label ?? 'Diploma', onClick: this.props.onClick,
+      mdOn: size === 'md' && on, mdOff: size === 'md' && !on,
+      smOn: size === 'sm' && on, smOff: size === 'sm' && !on,
+      isTag: size === 'tag', isTagNeutral: size === 'tag-neutral' && t
+    };
+  }
+}
+</script>
+</body>
+</html>

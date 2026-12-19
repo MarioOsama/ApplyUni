@@ -1,0 +1,311 @@
+# Store upload lanes for ApplyUni (spec 010, research R2).
+#
+# Who calls what:
+#   .github/workflows/release.yml        -> `fastlane ios release`, `fastlane android release`
+#   .github/workflows/submit-review.yml  -> `fastlane ios submit`,  `fastlane android promote`
+#   `ios metadata` / `android metadata`   -> by hand only (listing texts and images, no build;
+#                                            `android metadata` also needs BUILD_NUMBER)
+#
+# `ios release` has three modes, chosen by the workflow from the tag (never both flags at once):
+#   plain (vX.Y.Z)             TestFlight + listing texts, review information and screenshots; not submitted
+#   RELEASE_REVIEW=true        the same, then the version is submitted for review
+#   RELEASE_TESTFLIGHT=true    (vX.Y.Z-testflight, decided 2026-12-18) TestFlight + listing texts and
+#                              screenshots, but NO review information (no review contact, no demo account)
+#                              and never submitted. Texts come from a staged copy of fastlane/metadata
+#                              without `review_information/`; deliver leaves a file that is absent
+#                              (such as `privacy_url.txt`) as it is on App Store Connect.
+#
+# Every lane reads its inputs from environment variables set by the workflow, never from files that
+# hold secrets, and never prints a secret value (a missing variable is named, its value is not).
+#
+#   RELEASE_REVIEW            "true" for a `vX.Y.Z-review` tag, otherwise "false"
+#   RELEASE_TESTFLIGHT        "true" for a `vX.Y.Z-testflight` tag (iOS only), otherwise "false"
+#   VERSION_NAME              marketing version, e.g. 2.0.0 (equals pubspec.yaml's version name)
+#   BUILD_NUMBER              the build number of the binary (minutes since 2026-12-01 UTC)
+#   IPA_PATH / AAB_PATH       the signed binaries (release lanes)
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (base64 of the .p8)   App Store Connect API key
+#   PLAY_JSON_KEY             the Google Play service account JSON (its content, not a path)
+#   PLAY_PRODUCTION_ALLOWED   "true" only after a personal Play account has finished its closed test
+
+require "fileutils"
+require "tmpdir"
+
+PACKAGE_NAME = "com.abeereducation.applyuni"
+IOS_METADATA_PATH = "./fastlane/metadata"
+IOS_SCREENSHOTS_PATH = "./fastlane/screenshots"
+ANDROID_METADATA_PATH = "./fastlane/metadata/android"
+PLAY_TRACKS = %w[internal alpha beta production].freeze
+# Apple usually finishes processing in 5 to 30 minutes; the iOS job's own limit is 90.
+IOS_PROCESSING_TIMEOUT_SECONDS = 3000
+
+default_platform(:ios)
+
+# --- helpers (plain Ruby: no fastlane actions, so they work anywhere in this file) -------------
+
+# Returns the variable's value or stops the lane naming the variable. Never prints the value.
+def env!(name)
+  value = ENV[name].to_s
+  UI.user_error!("Missing environment variable #{name}. The release workflow must set it.") if value.strip.empty?
+  value
+end
+
+# Same, for a positive whole number (build numbers).
+def number_env!(name)
+  value = env!(name).strip
+  UI.user_error!("Environment variable #{name} must be a whole number.") unless value.match?(/\A\d+\z/)
+  value.to_i
+end
+
+# Same, for a path that must exist (the binaries).
+def file_env!(name)
+  path = env!(name)
+  UI.user_error!("#{name} points to a file that does not exist: #{path}") unless File.file?(path)
+  path
+end
+
+def review?
+  ENV["RELEASE_REVIEW"].to_s.strip.downcase == "true"
+end
+
+def testflight?
+  ENV["RELEASE_TESTFLIGHT"].to_s.strip.downcase == "true"
+end
+
+# A copy of the App Store listing texts without `review_information/`, for TestFlight mode. deliver
+# reads that folder from `metadata_path` and would send whatever is in it (the review contact, and
+# the demo account if a file were left over), so the mode points deliver at this copy instead. The
+# committed folder is not touched.
+def testflight_metadata_path
+  staged = File.join(Dir.mktmpdir("applyuni-metadata-"), "metadata")
+  FileUtils.cp_r(IOS_METADATA_PATH, staged)
+  FileUtils.rm_rf(File.join(staged, "review_information"))
+  if File.exist?(File.join(staged, "review_information"))
+    UI.user_error!("The staged TestFlight metadata still holds review_information.")
+  end
+  staged
+end
+
+# A personal Play account can't publish to production until its closed test is done. Stop early,
+# before anything is uploaded, with the way out.
+def require_play_production!
+  return if ENV["PLAY_PRODUCTION_ALLOWED"].to_s.strip.downcase == "true"
+
+  UI.user_error!(
+    "Play production is not allowed yet: a personal account must finish its closed test first " \
+    "(set the repo variable PLAY_PRODUCTION_ALLOWED=true when it has)"
+  )
+end
+
+def asc_key_options
+  {
+    key_id: env!("ASC_KEY_ID"),
+    issuer_id: env!("ASC_ISSUER_ID"),
+    key_content: env!("ASC_KEY_P8"),
+    is_key_content_base64: true,
+    in_house: false
+  }
+end
+
+def play_options
+  { json_key_data: env!("PLAY_JSON_KEY"), package_name: PACKAGE_NAME }
+end
+
+# Keys for `submission_information`: the app does not use the advertising identifier. Export
+# compliance comes from ITSAppUsesNonExemptEncryption in Info.plist, so it is not repeated here.
+def submission_information
+  { add_id_info_uses_idfa: false }
+end
+
+# --- iOS ---------------------------------------------------------------------------------------
+
+platform :ios do
+  desc "Upload the IPA to TestFlight, update the App Store listing, optionally submit for review"
+  lane :release do
+    version = env!("VERSION_NAME")
+    build_number = number_env!("BUILD_NUMBER")
+    ipa = file_env!("IPA_PATH")
+    review = review?
+    testflight = testflight?
+
+    # Both flags would mean "submit" and "never submit" at once: refuse before anything is uploaded.
+    if review && testflight
+      UI.user_error!("RELEASE_REVIEW and RELEASE_TESTFLIGHT are both true; a TestFlight-mode release is never submitted.")
+    end
+
+    setup_ci
+    api_key = app_store_connect_api_key(**asc_key_options)
+
+    # Build numbers must only go up within a version. Fail with both numbers before uploading.
+    latest = latest_testflight_build_number(
+      api_key: api_key,
+      version: version,
+      initial_build_number: 0
+    ).to_i
+    unless latest < build_number
+      UI.user_error!(
+        "Build number #{build_number} is not higher than TestFlight's latest (#{latest}) for version #{version}."
+      )
+    end
+
+    # A plain release only has to hand the build over, so it does not wait for Apple's processing
+    # (it costs macOS minutes). A review release does wait: submitting needs the build processed,
+    # and the listing step below selects it by number. `skip_submission` keeps pilot from
+    # distributing the build to testers; this lane never does that.
+    upload_to_testflight(
+      api_key: api_key,
+      ipa: ipa,
+      skip_waiting_for_build_processing: !review,
+      skip_submission: true,
+      wait_processing_timeout_duration: IOS_PROCESSING_TIMEOUT_SECONDS
+    )
+
+    # Listing texts, review information and screenshots for the version. Attaching the build to
+    # the version is a manual step for a plain release (quickstart 4.7); with a review it is done
+    # here (build_number) and the version is submitted without auto-release. In TestFlight mode the
+    # review information is left out (staged metadata copy), and `submit_for_review` is false.
+    deliver_options = {
+      api_key: api_key,
+      app_version: version,
+      skip_binary_upload: true,
+      metadata_path: testflight ? testflight_metadata_path : IOS_METADATA_PATH,
+      screenshots_path: IOS_SCREENSHOTS_PATH,
+      overwrite_screenshots: true,
+      # The API key can't read in-app purchases, and the app has none.
+      precheck_include_in_app_purchases: false,
+      submit_for_review: review,
+      automatic_release: false,
+      force: true,
+      submission_information: submission_information
+    }
+    deliver_options[:build_number] = build_number.to_s if review
+    upload_to_app_store(**deliver_options)
+  end
+
+  desc "Submit a build that is already in TestFlight (processed) for App Store review"
+  lane :submit do
+    version = env!("VERSION_NAME")
+    build_number = number_env!("BUILD_NUMBER")
+
+    api_key = app_store_connect_api_key(**asc_key_options)
+
+    upload_to_app_store(
+      api_key: api_key,
+      app_version: version,
+      build_number: build_number.to_s,
+      skip_binary_upload: true,
+      skip_metadata: true,
+      skip_screenshots: true,
+      precheck_include_in_app_purchases: false,
+      submit_for_review: true,
+      automatic_release: false,
+      force: true,
+      submission_information: submission_information
+    )
+  end
+
+  desc "Upload only the App Store listing texts and screenshots (no build, no submission)"
+  lane :metadata do
+    version = env!("VERSION_NAME")
+
+    api_key = app_store_connect_api_key(**asc_key_options)
+
+    upload_to_app_store(
+      api_key: api_key,
+      app_version: version,
+      skip_binary_upload: true,
+      metadata_path: IOS_METADATA_PATH,
+      screenshots_path: IOS_SCREENSHOTS_PATH,
+      overwrite_screenshots: true,
+      precheck_include_in_app_purchases: false,
+      submit_for_review: false,
+      automatic_release: false,
+      force: true
+    )
+  end
+end
+
+# --- Android -----------------------------------------------------------------------------------
+
+platform :android do
+  desc "Upload the AAB and the Play listing: internal draft, or production when reviewing"
+  lane :release do
+    build_number = number_env!("BUILD_NUMBER")
+    aab = file_env!("AAB_PATH")
+    review = review?
+
+    # Before anything else, so a refused review changes nothing on Play.
+    require_play_production! if review
+
+    # Play refuses a version code it already has; check every track and name both numbers.
+    # A track Play reports as missing (a new app) counts as empty.
+    highest = 0
+    PLAY_TRACKS.each do |track|
+      begin
+        codes = google_play_track_version_codes(track: track, **play_options)
+        highest = [highest, *codes.map(&:to_i)].max
+      rescue StandardError => e
+        UI.important("Could not read version codes of track #{track} (#{e.class}); treating it as empty.")
+      end
+    end
+    unless highest < build_number
+      UI.user_error!(
+        "Build number #{build_number} is not higher than Play's highest version code (#{highest})."
+      )
+    end
+
+    upload_to_play_store(
+      **play_options,
+      aab: aab,
+      metadata_path: ANDROID_METADATA_PATH,
+      track: review ? "production" : "internal",
+      release_status: review ? "completed" : "draft",
+      skip_upload_screenshots: false,
+      skip_upload_images: false,
+      changes_not_sent_for_review: false,
+      # Fail loudly instead of retrying with different settings: a release must not end up in a
+      # state nobody chose.
+      rescue_changes_not_sent_for_review: false
+    )
+  end
+
+  desc "Promote the internal draft release with this version code to production (completed)"
+  lane :promote do
+    build_number = number_env!("BUILD_NUMBER")
+
+    require_play_production!
+
+    upload_to_play_store(
+      **play_options,
+      track: "internal",
+      track_promote_to: "production",
+      track_promote_release_status: "completed",
+      release_status: "completed",
+      version_code: build_number,
+      skip_upload_aab: true,
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      changes_not_sent_for_review: false,
+      rescue_changes_not_sent_for_review: false
+    )
+  end
+
+  desc "Upload only the Play listing texts and images (no build). Needs BUILD_NUMBER: a release with that version code must already be on the internal track"
+  lane :metadata do
+    # supply looks up a release on the track before it uploads listings and changelogs, so a
+    # listing-only upload still needs the version code of a release that exists on internal.
+    upload_to_play_store(
+      **play_options,
+      metadata_path: ANDROID_METADATA_PATH,
+      track: "internal",
+      version_code: number_env!("BUILD_NUMBER"),
+      skip_upload_aab: true,
+      skip_upload_apk: true,
+      skip_upload_changelogs: false,
+      skip_upload_screenshots: false,
+      skip_upload_images: false
+    )
+  end
+end

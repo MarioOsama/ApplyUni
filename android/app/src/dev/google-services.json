@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "313648311431",
+    "project_id": "abeer-applyuni-dev",
+    "storage_bucket": "abeer-applyuni-dev.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:313648311431:android:33dbe3a7f461c735a5dc22",
+        "android_client_info": {
+          "package_name": "com.abeereducation.applyuni.dev"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "313648311431-k1i7lgdcnlilrpufkiifh6d293kpkjav.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.abeereducation.applyuni.dev",
+            "certificate_hash": "2573380bb551aadeb1c3fd5ad87b80e61bfb7b40"
+          }
+        },
+        {
+          "client_id": "313648311431-mqs47mkhk83ueoqjskvi24h03tvqiho5.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDZID-S1io3JxbPIB8F4If4AS9ZlFgSL-w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "313648311431-mqs47mkhk83ueoqjskvi24h03tvqiho5.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "313648311431-aht53m3fh9nrqco0799r236gt9ok338m.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.abeereducation.applyuni.dev"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

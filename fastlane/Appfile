@@ -1,0 +1,4 @@
+# Identifiers only; no Apple ID, team or keys here. Credentials come from environment variables
+# set by the release workflow (spec 010, research R2/R3).
+app_identifier("com.abeerEducation")
+package_name("com.abeereducation.applyuni")

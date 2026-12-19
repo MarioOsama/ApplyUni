@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="stylesheet" href="../assets/fonts/fonts.css"><link rel="stylesheet" href="https://unpkg.com/lucide-static@0.469.0/font/lucide.css"><style>body{margin:0;font-family:'Cairo',system-ui,sans-serif;color:#110C2D}a{color:#B82F53}a:hover{color:#DF416A}</style></helmet>
+<div onClick="{{ onClick }}" style="display:flex;gap:12px;align-items:center;padding:12px 14px;background:#fff;font-family:'Cairo',sans-serif;color:#110C2D;cursor:pointer;border-top:{{ topBorder }}">
+<sc-if value="{{ isCheckOn }}" hint-placeholder-val="{{ false }}"><div style="width:26px;height:26px;border-radius:8px;background:#182841;display:flex;align-items:center;justify-content:center;flex:none"><i class="icon-check" style="font-size:16px;color:#fff"></i></div></sc-if>
+<sc-if value="{{ isCheckOff }}" hint-placeholder-val="{{ false }}"><div style="width:26px;height:26px;border-radius:8px;border:2px solid #C9C6DA;box-sizing:border-box;flex:none"></div></sc-if>
+<sc-if value="{{ hasLogo }}" hint-placeholder-val="{{ true }}"><img src="{{ logo }}" alt="" style="width:40px;height:40px;object-fit:contain;border-radius:10px;border:1px solid #ECEAF5;background:#fff;flex:none"></img></sc-if>
+<sc-if value="{{ hasIcon }}" hint-placeholder-val="{{ false }}"><i class="{{ iconClass }}" style="font-size:22px;color:#182841;flex:none"></i></sc-if>
+<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:700"><bdi>{{ title }}</bdi></div><sc-if value="{{ hasSubtitle }}" hint-placeholder-val="{{ true }}"><div style="font-size:13px;color:#737477"><sc-if value="{{ hasSubName }}" hint-placeholder-val="{{ false }}"><bdi>{{ subtitleName }}</bdi> · </sc-if>{{ subtitle }}</div></sc-if></div>
+<sc-if value="{{ isChevron }}" hint-placeholder-val="{{ true }}"><i class="icon-chevron-right" style="font-size:20px;color:#737477"></i></sc-if>
+<sc-if value="{{ isCheck }}" hint-placeholder-val="{{ false }}"><div style="width:24px;height:24px;border-radius:12px;background:#182841;display:flex;align-items:center;justify-content:center;flex:none"><i class="icon-check" style="font-size:15px;color:#fff"></i></div></sc-if>
+<sc-if value="{{ isPrice }}" hint-placeholder-val="{{ false }}"><span style="font-size:16px;font-weight:800">{{ price }}</span></sc-if>
+<sc-if value="{{ isHeart }}" hint-placeholder-val="{{ false }}"><i class="icon-heart" style="font-size:22px;color:#DF416A"></i></sc-if>
+<sc-if value="{{ isBadge }}" hint-placeholder-val="{{ false }}"><span style="height:24px;padding:0 8px;border-radius:6px;background:#FFF5F8;color:#B82F53;font-size:12px;font-weight:700;display:flex;align-items:center;flex:none">{{ badge }}</span></sc-if>
+<sc-if value="{{ isAdded }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;font-weight:700;color:#0B874B">{{ badge }}</span></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:362,&quot;height&quot;:72},&quot;title&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;جامعة APU&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;subtitle&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Malaysia · 5800 / year&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;leading&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;logo&quot;,&quot;icon&quot;,&quot;checkbox-on&quot;,&quot;checkbox-off&quot;,&quot;none&quot;],&quot;default&quot;:&quot;logo&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;logo&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;https://abeereducation.com/storage/universities_logos/01J406N6X2JGCHX47MP375RAFX.png&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;icon&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;file-check&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;trailing&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;chevron&quot;,&quot;check&quot;,&quot;price&quot;,&quot;heart&quot;,&quot;badge&quot;,&quot;added&quot;,&quot;none&quot;],&quot;default&quot;:&quot;chevron&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;price&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;5800&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;description&quot;:&quot;Printed exactly as the API sends it&quot;},&quot;badge&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Your pick&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;divider&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;description&quot;:&quot;Top hairline when stacked in a card&quot;},&quot;onClick&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;() =&gt; void&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const t = this.props.trailing ?? 'chevron';
+    const lead = this.props.leading ?? 'logo';
+    const logo = this.props.logo ?? 'https://abeereducation.com/storage/universities_logos/01J406N6X2JGCHX47MP375RAFX.png';
+    const subtitle = this.props.subtitle ?? 'Malaysia · 5800 / year';
+    return {
+      onClick: this.props.onClick,
+      title: this.props.title ?? 'جامعة APU', subtitle, hasSubtitle: !!subtitle || !!this.props.subtitleName,
+      subtitleName: this.props.subtitleName ?? '', hasSubName: !!this.props.subtitleName,
+      logo, hasLogo: !!logo && lead !== 'icon' && lead !== 'none', hasIcon: lead === 'icon',
+      iconClass: 'icon-' + (this.props.icon ?? 'file-check'),
+      isCheckOn: lead === 'checkbox-on', isCheckOff: lead === 'checkbox-off',
+      price: this.props.price ?? '5800', badge: this.props.badge ?? 'Your pick',
+      isChevron: t === 'chevron', isCheck: t === 'check', isPrice: t === 'price', isHeart: t === 'heart', isBadge: t === 'badge', isAdded: t === 'added',
+      topBorder: (this.props.divider ?? false) ? '1px solid #ECEAF5' : '0'
+    };
+  }
+}
+</script>
+</body>
+</html>

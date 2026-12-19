@@ -1,0 +1,6 @@
+{
+  "FLAVOR": "dev",
+  "API_BASE_URL": "https://system.abeereducation.com",
+  "SENTRY_DSN": "",
+  "ENABLE_LOGGING": true
+}

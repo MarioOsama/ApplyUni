@@ -1,0 +1,68 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "items": [
+        {
+          "id": 3009,
+          "name": "Bachelor of Mechanical Engineering with Honours",
+          "imageUrl": null,
+          "description": null,
+          "duration": "4",
+          "studyMode": null,
+          "intake": "January May August",
+          "feePerYear": "5978",
+          "feePerYearUsd": 5978.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 34,
+            "name": "جامعات نيوكاسل"
+          },
+          "degree": {
+            "id": 5,
+            "name": "Bachelor"
+          },
+          "department": {
+            "id": 8,
+            "name": "ENGINEERING"
+          }
+        },
+        {
+          "id": 3089,
+          "name": "Bachelor of Mechanical Engineering with Honours",
+          "imageUrl": null,
+          "description": null,
+          "duration": "4",
+          "studyMode": null,
+          "intake": "March,June/July,Septmber/October",
+          "feePerYear": "3160",
+          "feePerYearUsd": 3160.0,
+          "scholarshipPercentage": null,
+          "scholarshipFeePerYear": null,
+          "university": {
+            "id": 36,
+            "name": "جامعة كوالالمبور في ماليزيا KLUST"
+          },
+          "degree": {
+            "id": 5,
+            "name": "Bachelor"
+          },
+          "department": {
+            "id": 8,
+            "name": "ENGINEERING"
+          }
+        }
+      ],
+      "page": 2,
+      "perPage": 15,
+      "total": 17,
+      "lastPage": 2
+    }
+  }
+}

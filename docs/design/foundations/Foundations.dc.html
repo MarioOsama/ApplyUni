@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><meta name="design_doc_mode" content="canvas"><link rel="stylesheet" href="../assets/fonts/fonts.css"><link rel="stylesheet" href="https://unpkg.com/lucide-static@0.469.0/font/lucide.css"><style>body{margin:0;background:#f0eee9;font-family:'Cairo',system-ui,sans-serif;color:#110C2D}a{color:#B82F53}a:hover{color:#DF416A}</style></helmet>
+<section style="padding:40px 44px 28px;border-bottom:1px solid rgba(0,0,0,.08);display:flex;flex-direction:column;gap:10px;max-width:900px">
+<img src="applyuni-logo.png" alt="ApplyUni" style="width:160px;height:auto"></img>
+<div style="font:800 28px/1.25 'Cairo',sans-serif">Foundations</div>
+<div style="font:400 15px/1.65 'Cairo',sans-serif;color:#4A4B4E;text-wrap:pretty">Colour, type, spacing, radius and icons for the ApplyUni app (direction 1a). The same values are in <b>foundations/tokens.json</b>. Fonts are in <b>assets/fonts/</b>. Next: <a href="../components/Components.dc.html">components</a> · <a href="../shell/Shell.dc.html">shell</a>.</div>
+</section>
+
+<section id="colour" style="padding:40px 44px;border-bottom:1px solid rgba(0,0,0,.08)">
+<div style="display:flex;align-items:baseline;gap:10px;margin:0 0 22px"><span style="font:600 10px ui-monospace,Menlo,monospace;padding:3px 7px;background:#1a1a1a;color:#fff;border-radius:4px">1</span><span style="font:600 15px/1.3 'Cairo',sans-serif">Colour</span></div>
+<div style="display:flex;flex-direction:column;gap:26px;max-width:1300px">
+<sc-for list="{{ colorGroups }}" as="g" hint-placeholder-count="4">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span style="font:700 16px 'Cairo',sans-serif">{{ g.title }}</span><span style="font:400 13px 'Cairo',sans-serif;color:rgba(0,0,0,.55)">{{ g.note }}</span></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px">
+<sc-for list="{{ g.items }}" as="c" hint-placeholder-count="4">
+<div style="background:#fff;border-radius:14px;overflow:hidden;border:1px solid rgba(0,0,0,.06)"><div style="height:76px;background:{{ c.hex }};border-bottom:1px solid rgba(0,0,0,.05)"></div><div style="padding:10px 12px;display:flex;flex-direction:column;gap:2px"><div style="font:700 14px 'Cairo',sans-serif">{{ c.name }}</div><div style="font:600 12px ui-monospace,Menlo,monospace;color:#4A4B4E">{{ c.hex }}</div><div style="font:400 12.5px/1.45 'Cairo',sans-serif;color:#737477">{{ c.use }}</div></div></div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<div style="display:flex;flex-direction:column;gap:10px;max-width:760px">
+<div style="font:700 16px 'Cairo',sans-serif">Pairings that pass contrast</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<div style="height:56px;padding:0 22px;border-radius:28px;background:linear-gradient(135deg,#DF416A,#FF6B96);display:flex;align-items:center;color:#fff;font:700 18px 'Cairo',sans-serif">White on Raspberry · 18 bold only</div>
+<div style="height:56px;padding:0 22px;border-radius:14px;background:#FFF5F8;display:flex;align-items:center;color:#B82F53;font:700 14px 'Cairo',sans-serif">Raspberry Deep on Blush</div>
+<div style="height:56px;padding:0 22px;border-radius:14px;background:#182841;display:flex;align-items:center;color:#fff;font:600 14px 'Cairo',sans-serif">White on Navy</div>
+<div style="height:56px;padding:0 22px;border-radius:14px;background:#F5995D;display:flex;align-items:center;color:#182841;font:700 14px 'Cairo',sans-serif">Navy on Plumage 2</div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="type" style="padding:40px 44px;border-bottom:1px solid rgba(0,0,0,.08)">
+<div style="display:flex;align-items:baseline;gap:10px;margin:0 0 22px"><span style="font:600 10px ui-monospace,Menlo,monospace;padding:3px 7px;background:#1a1a1a;color:#fff;border-radius:4px">2</span><span style="font:600 15px/1.3 'Cairo',sans-serif">Type</span><span style="font:400 13px 'Cairo',sans-serif;color:rgba(0,0,0,.55)">Cairo for English and Arabic. Arabic gets about 0.1–0.15 more line height.</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start">
+<div style="flex:1;min-width:360px;max-width:900px;background:#fff;border-radius:18px;overflow:hidden">
+<sc-for list="{{ typeScale }}" as="t" hint-placeholder-count="10">
+<div style="display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center;padding:12px 18px;border-top:1px solid #ECEAF5">
+<div style="display:flex;flex-direction:column"><span style="font:700 13px 'Cairo',sans-serif">{{ t.name }}</span><span style="font:600 11.5px ui-monospace,Menlo,monospace;color:#737477">{{ t.spec }}</span></div>
+<div style="font-family:'Cairo',sans-serif;font-size:{{ t.size }};font-weight:{{ t.weight }};line-height:1.25;color:#110C2D;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ t.en }}</div>
+<div dir="rtl" style="font-family:'Cairo',sans-serif;font-size:{{ t.size }};font-weight:{{ t.weight }};line-height:1.4;color:#110C2D;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ t.ar }}</div>
+</div>
+</sc-for>
+</div>
+<div style="width:340px;display:flex;flex-direction:column;gap:10px">
+<div style="padding:18px;border-radius:18px;background:#fff;display:flex;flex-direction:column;gap:10px">
+<div style="font:700 15px 'Cairo',sans-serif">Weights</div>
+<div style="display:flex;flex-direction:column;gap:2px;font-family:'Cairo',sans-serif;font-size:20px"><span style="font-weight:400">Regular 400 · عادي</span><span style="font-weight:600">SemiBold 600 · متوسط</span><span style="font-weight:700">Bold 700 · عريض</span><span style="font-weight:800">ExtraBold 800 · عريض جداً</span><span style="font-weight:900">Black 900 · أسود</span></div>
+</div>
+<div style="padding:14px 16px;border-radius:14px;background:#fff;font:400 13.5px/1.6 'Cairo',sans-serif;color:#182841"><b>Files.</b> assets/fonts/fonts.css loads Cairo-Latin, Cairo-LatinExt and Cairo-Arabic (variable woff2, weights 200–1000) by unicode range. Use Cairo-Variable.ttf in native iOS. Licence: OFL.txt.</div>
+<div style="padding:14px 16px;border-radius:14px;background:#fff;font:400 13.5px/1.6 'Cairo',sans-serif;color:#182841"><b>Mixed scripts.</b> Wrap catalogue names in an isolate (<code>&lt;bdi&gt;</code>) so a name like "جامعة APU" doesn't flip its row. Fees, phone numbers, codes and file names stay left-to-right in Arabic.</div>
+</div>
+</div>
+</section>
+
+<section id="space" style="padding:40px 44px;border-bottom:1px solid rgba(0,0,0,.08)">
+<div style="display:flex;align-items:baseline;gap:10px;margin:0 0 22px"><span style="font:600 10px ui-monospace,Menlo,monospace;padding:3px 7px;background:#1a1a1a;color:#fff;border-radius:4px">3</span><span style="font:600 15px/1.3 'Cairo',sans-serif">Spacing, radius, sizes</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start">
+<div style="width:400px;padding:18px;border-radius:18px;background:#fff;display:flex;flex-direction:column;gap:10px">
+<div style="font:700 15px 'Cairo',sans-serif">Spacing (pt)</div>
+<sc-for list="{{ spacing }}" as="s" hint-placeholder-count="8">
+<div style="display:flex;align-items:center;gap:12px"><span style="width:34px;font:600 12px ui-monospace,Menlo,monospace;color:#4A4B4E">{{ s.v }}</span><div style="height:14px;border-radius:3px;background:#DF416A;width:{{ s.w }}"></div><span style="font:400 12.5px 'Cairo',sans-serif;color:#737477">{{ s.use }}</span></div>
+</sc-for>
+</div>
+<div style="width:400px;padding:18px;border-radius:18px;background:#fff;display:flex;flex-direction:column;gap:12px">
+<div style="font:700 15px 'Cairo',sans-serif">Radius (pt)</div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+<sc-for list="{{ radii }}" as="r" hint-placeholder-count="8">
+<div style="display:flex;flex-direction:column;gap:6px;align-items:center"><div style="width:64px;height:64px;background:#FFF5F8;border:1.5px solid #DF416A;box-sizing:border-box;border-radius:{{ r.px }}"></div><span style="font:600 11.5px ui-monospace,Menlo,monospace;color:#4A4B4E">{{ r.v }}</span><span style="font:400 11.5px 'Cairo',sans-serif;color:#737477;text-align:center">{{ r.use }}</span></div>
+</sc-for>
+</div>
+</div>
+<div style="width:400px;padding:18px;border-radius:18px;background:#fff;display:flex;flex-direction:column;gap:8px">
+<div style="font:700 15px 'Cairo',sans-serif">Sizes (pt)</div>
+<sc-for list="{{ sizes }}" as="s" hint-placeholder-count="8">
+<div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid #ECEAF5;font:400 13.5px 'Cairo',sans-serif"><span>{{ s.name }}</span><span style="font:600 12.5px ui-monospace,Menlo,monospace;color:#4A4B4E">{{ s.v }}</span></div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section id="icons" style="padding:40px 44px">
+<div style="display:flex;align-items:baseline;gap:10px;margin:0 0 22px"><span style="font:600 10px ui-monospace,Menlo,monospace;padding:3px 7px;background:#1a1a1a;color:#fff;border-radius:4px">4</span><span style="font:600 15px/1.3 'Cairo',sans-serif">Icons</span><span style="font:400 13px 'Cairo',sans-serif;color:rgba(0,0,0,.55)">Lucide 0.469, 2 pt stroke. Navy by default, Raspberry Deep on Blush, Slate when inactive. Directional icons flip in Arabic.</span></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;max-width:1300px">
+<sc-for list="{{ icons }}" as="i" hint-placeholder-count="12">
+<div style="background:#fff;border-radius:14px;padding:14px 8px 10px;display:flex;flex-direction:column;align-items:center;gap:8px"><i class="{{ i.cls }}" style="font-size:24px;color:#182841"></i><span style="font:500 11.5px ui-monospace,Menlo,monospace;color:#4A4B4E;text-align:center">{{ i.name }}</span></div>
+</sc-for>
+</div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  renderVals() {
+    const colorGroups = [
+      { title: 'Brand', note: 'Raspberry for actions. Navy and Ink for type.', items: [
+        { name: 'Raspberry', hex: '#DF416A', use: 'Primary actions, unread dots' },
+        { name: 'Raspberry Light', hex: '#FF6B96', use: 'Button gradient end (135°)' },
+        { name: 'Raspberry Deep', hex: '#B82F53', use: 'Small accent text, links, errors, active tab' },
+        { name: 'Navy', hex: '#182841', use: 'Icons, outline buttons, selected chips' },
+        { name: 'Ink', hex: '#110C2D', use: 'Primary text' },
+        { name: 'Slate', hex: '#737477', use: 'Secondary text, inactive tabs' }
+      ] },
+      { title: 'Surfaces & lines', note: 'Ghost and Blush surfaces on white.', items: [
+        { name: 'White', hex: '#FFFFFF', use: 'Cards, headers, bars' },
+        { name: 'Ghost', hex: '#F9F8FF', use: 'App background, inset tiles' },
+        { name: 'Blush', hex: '#FFF5F8', use: 'Fee card, icon bubbles, unread, error field' },
+        { name: 'Blush Line', hex: '#F6D3DD', use: 'Border on Blush' },
+        { name: 'Line', hex: '#ECEAF5', use: 'Card borders, dividers, skeleton' },
+        { name: 'Line Strong', hex: '#E2E0EC', use: 'Inputs, unselected chips' },
+        { name: 'Control', hex: '#C9C6DA', use: 'Unchecked checkbox' },
+        { name: 'Apricot Tint', hex: '#FEF4EE', use: 'Action needed row, tracker note' }
+      ] },
+      { title: 'Feedback', note: '', items: [
+        { name: 'Success', hex: '#0B874B', use: 'File added, valid field' },
+        { name: 'Success Tint', hex: '#E7F3EC', use: 'Success icon bubble' }
+      ] },
+      { title: 'Plumage', note: 'Tracker only: one colour per step, in feather order. Nowhere else in the UI.', items: [
+        { name: 'Plumage 1', hex: '#DF416A', use: 'Received' },
+        { name: 'Plumage 2', hex: '#F5995D', use: 'Applied to university · action needed' },
+        { name: 'Plumage 3', hex: '#F9D24F', use: 'Visa fee paid' },
+        { name: 'Plumage 4', hex: '#0B874B', use: 'Enrolled' },
+        { name: 'Plumage 5', hex: '#314F8B', use: 'Fifth step, if added' }
+      ] }
+    ];
+    const T = (name, size, weight, lh, en, ar) => ({ name, spec: size + ' / ' + weight + (lh ? ' / ' + lh : ''), size: size + 'px', weight, en, ar });
+    const typeScale = [
+      T('Display', 38, 900, '1.15', '5800', '٥٨٠٠'),
+      T('Hero', 30, 900, '1.15', 'Sent to 3 universities', 'أُرسل إلى ٣ جامعات'),
+      T('Title L', 28, 800, '1.2', 'Find your programme', 'ابحث عن برنامجك'),
+      T('Title', 24, 800, '1.25', 'No applications yet', 'لا توجد طلبات بعد'),
+      T('Title S', 22, 800, '1.25', 'Pick universities', 'اختر الجامعات'),
+      T('Heading', 19, 700, '1.3', 'Browse by field', 'تصفح حسب المجال'),
+      T('Button', 18, 700, '', 'Apply for this programme', 'قدّم على هذا البرنامج'),
+      T('Nav title', 17, 700, '', 'Your application', 'طلبك'),
+      T('Row title', 15, 700, '', 'Diploma in Accounting', 'جامعة APU'),
+      T('Body', 15, 400, '1.6', 'Each one moves at its own pace.', 'كل جامعة تتقدم بوتيرتها.'),
+      T('Label', 14, 600, '', 'See all 28', 'عرض الكل ٢٨'),
+      T('Caption', 13, 400, '', 'Malaysia · 5800 / year', 'ماليزيا · 5800 / سنة'),
+      T('Badge', 12.5, 700, '', 'Action needed', 'مطلوب إجراء'),
+      T('Tab', 11, 700, '', 'Applications', 'الطلبات')
+    ];
+    const spacing = [[4, 'Segment gap, label to field'], [6, 'Tag gap'], [8, 'Chip gap, stat grid'], [10, 'Tile grid, button stack'], [12, 'Logo to text, card stack'], [14, 'Row padding x'], [16, 'Card padding, block gap'], [20, 'Screen margin'], [24, 'Section gap, bottom pad']]
+      .map(([v, use]) => ({ v, use, w: (v * 6) + 'px' }));
+    const radii = [[6, 'Small badge'], [8, 'Tag, checkbox'], [10, 'Logo'], [12, 'Icon bubble'], [14, 'Field, tile'], [16, 'Card'], [18, 'Large card'], [24, 'Sheet top'], ['pill', 'Button, chip']]
+      .map(([v, use]) => ({ v, use, px: v === 'pill' ? '32px' : v + 'px' }));
+    const sizes = [['Hit target (min)', '44'], ['Primary button', '56 h · pill'], ['Outline button', '52 h · pill'], ['Text field', '52 h'], ['Chip md / sm', '40 / 36'], ['Logo in row', '40'], ['Icon bubble', '44'], ['Empty-state bubble', '88'], ['Tab bar', '84'], ['Hero photo', '260']]
+      .map(([name, v]) => ({ name, v }));
+    const icons = ['compass', 'heart', 'file-text', 'circle-user', 'bell', 'search', 'chevron-left', 'chevron-right', 'chevron-down', 'x', 'check', 'plus', 'share', 'landmark', 'building-2', 'palette', 'briefcase', 'cog', 'cpu', 'stethoscope', 'graduation-cap', 'clock', 'calendar', 'badge-check', 'message-circle', 'mail', 'upload', 'file-check', 'file-image', 'folder', 'send', 'receipt', 'phone-missed', 'ban', 'circle-alert', 'info', 'wifi-off', 'cloud-off', 'refresh-cw', 'search-x', 'columns-3', 'globe', 'shield', 'lock', 'log-out']
+      .map(n => ({ name: n, cls: 'icon-' + n }));
+    return { colorGroups, typeScale, spacing, radii, sizes, icons };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+#include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release-prod.xcconfig"
+#include "Generated.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = com.abeerEducation
+APP_DISPLAY_NAME = ApplyUni
+FLAVOR = prod
+
+// Google sign-in URL scheme (spec 009, research R6): the REVERSED_CLIENT_ID of
+// this flavor's GoogleService-Info.plist (prod project, downloaded 2026-12-17).
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.1072376812063-7ki7933dtd107i28lsj9n3s20707h2q3
+
+// App Store signing (spec 010, research R3): manual, with the Apple Distribution
+// certificate and the "ApplyUni AppStore" profile that the release job installs.
+// DEVELOPMENT_TEAM is appended by the release job from the repository variable
+// APPLE_TEAM_ID, in the runner only. The conditional line keeps the project's
+// "iPhone Developer" default for device builds from winning.
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = Apple Distribution
+CODE_SIGN_IDENTITY[sdk=iphoneos*] = Apple Distribution
+PROVISIONING_PROFILE_SPECIFIER = ApplyUni AppStore
