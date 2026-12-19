@@ -4,7 +4,8 @@
 - **Created**: 2026-12-15
 - **Updated 2026-12-18** (Maro, Apple first): every row has a `platform` (`ios`, `android`, `both`) and the
   sign-off is per platform; new rows A-165 to A-169
-- **Updated 2026-12-19**: A-060, A-100 and A-166 resolved; A-169 note (dry runs 50454006890 and 50455473198)
+- **Updated 2026-12-19**: A-060, A-100 and A-166 resolved; A-169 note (dry runs 50454006890 and 50455473198);
+  A-169 resolved by the `v2.0.0-testflight` run 50484515070 (TestFlight builds 26495 and 26638)
 - **Release candidate**: not built yet (commit and build numbers are filled when `v2.0.0` is tagged)
 - **Sources**: spec.md "Release audit seed", the 90 PROVISIONAL lines in 45 files (2 by file name
   only) found on 2026-12-15, the code audit of 2026-12-15, CLAUDE.md §15 (the source of truth where
@@ -30,17 +31,17 @@ case) is named in a row (`tool/check_provisional_audit.dart`).
 
 | Status | Count |
 |---|---|
-| open-blocks | 87 |
+| open-blocks | 86 |
 | open-no-block | 8 |
 | accepted | 23 |
-| resolved | 51 |
+| resolved | 52 |
 | **total** | **169** |
 
 By platform (`both` rows count for each line):
 
 | Platform | resolved | accepted | open-blocks | open-no-block | total |
 |---|---|---|---|---|---|
-| ios | 10 | 2 | 23 | 0 | 35 |
+| ios | 11 | 2 | 22 | 0 | 35 |
 | android | 5 | 2 | 16 | 1 | 24 |
 | both | 36 | 19 | 48 | 7 | 110 |
 
@@ -48,10 +49,10 @@ Open-blocks per line:
 
 | Line | open-blocks |
 |---|---|
-| Blocks iOS (`ios` + `both`) | 71 |
+| Blocks iOS (`ios` + `both`) | 70 |
 | Blocks Android (`android` + `both`) | 64 |
 | Android only (`android`, does not block iOS) | 16 |
-| All open-blocks | 87 |
+| All open-blocks | 86 |
 
 By area:
 
@@ -66,10 +67,10 @@ By area:
 | Backend answers | 1 | 1 | 1 | 3 | 6 |
 | Store compliance, listings and store build | 4 | 0 | 18 | 0 | 22 |
 | Abeer | 4 | 0 | 14 | 0 | 18 |
-| Release pipeline and tooling | 8 | 1 | 11 | 0 | 20 |
+| Release pipeline and tooling | 9 | 1 | 10 | 0 | 20 |
 | Known limitations | 0 | 14 | 0 | 0 | 14 |
 
-### Blocks iOS (`open-blocks`, platform `ios` or `both`): 74
+### Blocks iOS (`open-blocks`, platform `ios` or `both`): 70
 
 - A-004 (Claude, both): Documents list of a new account, and prod's documents replies
 - A-006 (backend, both): Time zone of notification dates
@@ -98,7 +99,6 @@ By area:
 - A-055 (Maro, both): Install id and location in crash reports
 - A-057 (Maro, both): Sentry project settings
 - A-058 (Claude, both): Readable crash reports
-- A-060 (Claude, both): No development code in the store build
 - A-065 (Claude, both): In-app Privacy and Terms links and the listings' privacy URL
 - A-066 (Abeer, both): Public contact points re-check
 - A-068 (Claude, both): Build-only failures the pull request checks cannot catch
@@ -122,12 +122,10 @@ By area:
 - A-095 (Claude, ios): Review information
 - A-096 (Maro, both): Prod demo accounts
 - A-097 (Claude, both): EN and AR listings drafted in fastlane's metadata tree, within each field's limit, about...
-- A-100 (Claude, ios): iOS screenshots from the tester's simulators at 1320 x 2868 and 1206 x 2622 from...
 - A-101 (Claude, both): Listings and screenshots uploaded and both consoles' previews checked in EN and AR....
 - A-102 (Claude, both): Links check
 - A-103 (Claude, both): Store rule re-check
 - A-165 (Claude, ios): iPad support
-- A-166 (Maro, ios): China mainland removed from availability
 - A-107 (Abeer, ios): APNs key and the Sign in with Apple Services ID and key
 - A-111 (Abeer, both): Privacy policy in EN and AR at a public URL, from `privacy-facts.md`. Update 2026-12-18...
 - A-113 (Abeer, ios): Encryption answer confirmed in writing, and whether a year-end self-classification report...
@@ -144,7 +142,6 @@ By area:
 - A-132 (Claude, both): Refusal checks
 - A-133 (Maro, both): First tag `v2.0.0`
 - A-135 (Maro, both): Repository setting "require actions pinned to a full-length SHA" turned on, Maro the only...
-- A-169 (Claude, ios): TestFlight mode and the screenshot workflow
 
 ### Android only (`open-blocks`, platform `android`): 16
 
@@ -314,18 +311,18 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-087 | 010 FR-024, T024 | iOS privacy manifest — the app has no `PrivacyInfo.xcprivacy`; add one matching the privacy facts, then read the archive's privacy report. Added (T024): `ios/Runner/PrivacyInfo.xcprivacy` in the Runner target — no tracking; linked: Name, EmailAddress, PhoneNumber, PhotosorVideos, OtherUserContent, CustomerSupport, UserID, DeviceID; not linked: CrashData and PerformanceData (app-hang reports); APIs UserDefaults CA92.1 and FileTimestamp C617.1 + 3B52.1 (the app reads picker files' size). Stays open until the iOS archive's privacy report (T040) and Apple's mail (T042, A-090) prove it. | Claude | ios | open-blocks | — | — |
 | A-088 | 010 FR-025, T024 | Encryption key — `ITSAppUsesNonExemptEncryption` is absent from `Info.plist`; set it to `NO` (Abeer confirms, A-113). Set (T024): `ITSAppUsesNonExemptEncryption` is `NO` in `Info.plist`; stays open until the iOS archive (T040) and Abeer's confirmation (A-113). | Claude | ios | open-blocks | — | — |
 | A-089 | 010 R10, T024 | Declared languages — `CFBundleLocalizations` is absent; add `en` and `ar` so iOS and the App Store list Arabic. Set (T024): `CFBundleLocalizations` lists `en` and `ar`; stays open until the iOS archive (T040) and the iOS run show Arabic is listed (A-033). | Claude | ios | open-blocks | — | — |
-| A-090 | 010 R8, R10, T042 | Apple build checks — ITMS-90111 (attach the first TestFlight build to version 2.0.0 in App Store Connect, no review; the iOS app updates Abeer's live app (A-164), so Apple may not raise it) and Apple's ITMS-91053 privacy mail after the first upload. | Maro | ios | open-blocks | — | — |
+| A-090 | 010 R8, R10, T042 | Apple build checks — ITMS-90111 (attach the first TestFlight build to version 2.0.0 in App Store Connect, no review; the iOS app updates Abeer's live app (A-164), so Apple may not raise it) and Apple's ITMS-91053 privacy mail after the first upload. Update 2026-12-19: builds 26495 and 26638 are uploaded; build 26495 finished processing ("Ready to Submit" in TestFlight), and no build is attached to version 2.0.0 yet; Maro checks the mailbox for any ITMS mail. | Maro | ios | open-blocks | — | — |
 | A-091 | 010 R22, T010 | R8 shrinking — release-mode shrinking has never run with push, Google sign-in, upload and deletion; run a dev-flavor release build on the emulator and add keep rules if anything is stripped. | Claude | android | resolved | 010 T010, 2026-12-15: dev release APK on emulator — Google sign-in + Complete your account (Auth/create with token), notifications permission, Explore, passport upload via system photo picker (compressed), PDF attachment via Files, PDF preview (2 pages, FLAG_SECURE set), dev pushes: background + tap → list, foreground banner shown, cold start (process killed) + tap → list; account deletion with a Google proof → Welcome + toast. No keep rules needed. Dev throwaway #38 created and deleted; 5 dev pushes; 2 Google sign-ins; 2 uploads; nothing left on dev. | — |
 | A-092 | 010 T009 | Privacy facts sheet — `privacy-facts.md` from research R15, the source for Abeer's pages and both stores' privacy answers. | Claude | both | open-blocks | — | — |
 | A-093 | 010 T044 | Store answers — `store-answers.md`: App Privacy label, Data safety, age rating, target audience 16 and over, IARC, declarations, App access, review notes. Written (T044, 2026-12-16): `store-answers.md`, 12 sections, every answer traced to `privacy-facts.md` or a decision, with the drafts for Maro marked; stays open until Maro enters the answers in both consoles (T049, A-094). | Claude | both | open-blocks | `store-answers.md` (T044, 2026-12-16); entry record (section 12) still empty | — |
 | A-094 | 010 T049 | Store answers entered in App Store Connect and Play Console by hand, with date and who recorded. Maro enters them himself with App Manager access in App Store Connect (2026-12-17). Update 2026-12-18: the live 1.0.0 record already has an App Privacy label (Name, Email, Phone, Contacts, Photos or Videos) that must be replaced by the answers in `store-answers.md`; its age rating is 4+ and Apple will ask the new Location Sharing and Dating questions (A-159 keeps the 16+ override); content rights already say Yes; only English (U.K.) exists, so Arabic (`ar-SA`) is added by 2.0.0. The Play half stays open for the Android launch. | Maro | both | open-blocks | — | — |
-| A-095 | 010 FR-027, T045 | Review information — role-based contact and English review notes in `fastlane/metadata/review_information/`; demo credentials only from secrets. | Claude | ios | open-blocks | — | — |
+| A-095 | 010 FR-027, T045 | Review information — role-based contact and English review notes in `fastlane/metadata/review_information/`; demo credentials only from secrets. Update 2026-12-19: the 2.0.0 version page in App Store Connect still carries the App Review information copied from 1.0 (an old contact, an old demo account and a note about another login), which a TestFlight-mode upload leaves alone; the review upload must replace all of it with A-116 and A-117 before anything is submitted. | Claude | ios | open-blocks | — | — |
 | A-096 | 010 FR-027, T046 | Prod demo accounts — create and seed the main and the disposable account (specimen passport, one attachment, one application, two saved programmes); passwords only in secrets. Budget approved (2026-12-17): 2 demo accounts and seeding (2 uploads, 1 application, 2 saved programmes), captures (1 upload, 1 delete, Wishlist add and remove, 1 contact message) and 1 disposable account created then deleted. No backend flag: Abeer staff ignore applications from the demo names. Waits on the two role mailboxes Abeer staff create. | Maro | both | open-blocks | close-out answers, Maro, 2026-12-17 | — |
 | A-097 | 010 FR-030, T050, T051 | EN and AR listings drafted in fastlane's metadata tree, within each field's limit, about 1.0 only. | Claude | both | open-blocks | — | — |
 | A-098 | 010 FR-036, T053 | Play icon and EN and AR feature graphics copied into the Play metadata tree. | Claude | android | open-blocks | — | — |
 | A-099 | 010 FR-034, T054 | Android screenshots on a 1080 x 1920 emulator with the demo account, EN and AR, no personal data. | Claude | android | open-blocks | — | — |
 | A-100 | 010 FR-034, T055 | iOS screenshots from the tester's simulators at 1320 x 2868 and 1206 x 2622 from `screenshot-shot-list.md`. Update 2026-12-18 (Maro): the screenshots are taken by the manual workflow `.github/workflows/store-screenshots.yml` on GitHub's macOS runners (iPhone 17 Pro Max at 1320 x 2868 and iPad Pro 13-inch at 2064 x 2752, EN and AR) with `integration_test`, signed in to the dev server with a throwaway dev account; the 6.3-inch size (1206 x 2622) is no longer needed because the 6.9-inch set scales down. The owner is now Claude (A-169); the iOS tester no longer takes them. Maro reviews them, then the account, its secrets and its local credential file are deleted. Update 2026-12-18 (Maro): the screenshots show only universities with English names (18 of the 28 have Arabic names in the catalogue, which dev and prod share); Abeer is asked to rename them (`outside-messages.md`, message A item 6), not a release blocker. Shot 07 is Profile with the email hidden by the test, not Notifications. Update 2026-12-19: Maro approved the 28 screenshots and merged PR #18; the dev account, its three `SHOTS_*` secrets and its local credential file were deleted the same day. | Claude | ios | resolved | `fastlane/screenshots/{en-GB,ar-SA}/` (iPhone69 and iPad13, 7 each) from run 50400248127, approved by Maro 2026-12-19 (PR #18) | — |
-| A-101 | 010 T056 | Listings and screenshots uploaded and both consoles' previews checked in EN and AR. Update 2026-12-18: the iOS listing texts and screenshots (iPhone 6.9-inch and iPad 13-inch, EN and AR) go up first with a `vX.Y.Z-testflight` tag (A-169); the row closes when both consoles' previews are checked. | Claude | both | open-blocks | — | — |
+| A-101 | 010 T056 | Listings and screenshots uploaded and both consoles' previews checked in EN and AR. Update 2026-12-18: the iOS listing texts and screenshots (iPhone 6.9-inch and iPad 13-inch, EN and AR) go up first with a `vX.Y.Z-testflight` tag (A-169); the row closes when both consoles' previews are checked. Update 2026-12-19: the iOS half is uploaded (run 50484515070: `en-GB` and `ar-SA` texts, 28 screenshots, all processed); Apple's preview and the Play half are still to check. | Claude | both | open-blocks | — | — |
 | A-102 | 010 SC-008, T064 | Links check — privacy, deletion, support and marketing URLs open and match the privacy facts on the submission date. | Claude | both | open-blocks | — | — |
 | A-103 | 010 FR-029, T063 | Store rule re-check — every rule in the table below, including the items research R1 marks unverified, re-read on the submission date and recorded. Update 2026-12-18: re-read also Apple's iPad rule (QA1623) and the screenshot sizes now required for this app (iPhone 6.9-inch and iPad 13-inch; 6.1 or 6.3-inch optional). | Claude | both | open-blocks | — | — |
 | A-165 | 010 Session 2026-12-18; R28; T071 | iPad support — the live App Store app 1.0.0 (`com.abeerEducation`) supports iPad, and Apple refuses an update that supports fewer devices (Apple QA1623), so 2.0.0 is built for iPhone and iPad. The phone layout runs on the iPad, portrait only, full screen; there is no tablet layout (Maro, 2026-12-18). Claude builds it universal, checks it on an iPad simulator (and on a real iPad if the tester has one) and takes the iPad 13-inch screenshots (A-169). | Claude | ios | open-blocks | — | — |
@@ -372,12 +369,12 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-130 | 010 T035, T038 | 16 KB page alignment — check every `.so` in the AAB, plugins included, and `PAGE_ALIGNMENT_16K`; verify Google's enforcement date on the submission date. Dry runs: the 16 KB check passed on the AAB (throwaway key). Passed again on the signed AAB (2026-12-17). | Claude | android | open-blocks | dry runs 1 and 2, job android (2026-12-16); Google's enforcement date is checked on the submission date; release run 50054260090 on `dev` (`fff1e1a`, Run workflow, dry run), 2026-12-17 | — |
 | A-131 | 010 R8, T036 | Xcode 26.6 on `macos-26` — the release job selects it explicitly; a toolchain bug means asking Maro about Flutter 3.35.7. Done: dry run 1 selected `/Applications/Xcode_26.6.app` and archived the prod iOS app; no toolchain bug. | Claude | ios | resolved | release run 49751688826, job ios, 2026-12-16 | — |
 | A-132 | 010 T041 | Refusal checks — `v0.0.1`, a listing over its limit, a `provisional` value for an upload, and a re-run with a higher build number. Proven on the branch (2026-12-16): a re-run of the Android job alone got build number 22172 after 22171 (QS4.8; `prepare` computes one base per run, each job adds `run_attempt - 1`); dry run 1's `prepare` found the `provisional` marks in the five `ios/Flutter/*.xcconfig` files (prod iOS URL scheme, T028) and the listings failing `--strict`, and warned that an upload would be refused (the refusal path runs only for a tag); over-limit listing fields are refused by the check's tests and by `ci.yml`. Left: QS4.5 (`v0.0.1` refused, tag deleted), a fourth run that waits for Maro's go-ahead. | Claude | both | open-blocks | release run 49751688826 (dry run 1, warnings) and 49764805707 attempts 1 and 2 (dry run 2, build numbers 22171 and 22172); `test/tool/check_store_metadata_test.dart` | — |
-| A-133 | 010 T042 | First tag `v2.0.0` — TestFlight build and Play draft, minutes and both results recorded. Update 2026-12-18 (Maro, Apple first): the iOS half is first done with a `vX.Y.Z-testflight` tag (A-169, iOS only, never submitted), then the strict tags; the Play draft half waits for the Android launch. Kept `both` because the row names both stores: Maro decides whether to split it when the first strict tag is cut. | Maro | both | open-blocks | — | — |
+| A-133 | 010 T042 | First tag `v2.0.0` — TestFlight build and Play draft, minutes and both results recorded. Update 2026-12-18 (Maro, Apple first): the iOS half is first done with a `vX.Y.Z-testflight` tag (A-169, iOS only, never submitted), then the strict tags; the Play draft half waits for the Android launch. Kept `both` because the row names both stores: Maro decides whether to split it when the first strict tag is cut. Update 2026-12-19: the iOS half's TestFlight-mode runs passed: 50471500809 (build 26495; iOS job 14 min) and 50484515070 (build 26638, texts and screenshots; iOS job 11 min). The strict `v2.0.0` tag and the Play draft are still to come. | Maro | both | open-blocks | — | — |
 | A-134 | 010 T062, R26 | Temporary `push: branches: [010-release-readiness]` trigger removed from `release.yml` before the PR merges. Done (T062, 2026-12-17): both branch triggers removed from `release.yml` and `ci.yml`; a branch push is refused by `prepare`; docs updated. | Claude | both | resolved | T062 commit; actionlint clean | — |
 | A-135 | 010 OR-51 | Repository setting "require actions pinned to a full-length SHA" turned on, Maro the only writer. Not switched on yet (2026-12-17): `subosito/flutter-action` (a composite action) calls `actions/cache@v5` by tag, and GitHub's rule is reported to apply to actions nested in composite actions, so CI and releases would fail. Fix first: replace that action with a pinned Flutter install step, then switch the setting on. | Maro | both | open-blocks | — | — |
 | A-136 | 010 FR-042 | Free-plan residual risk — repo secrets without environment protection; a workflow on a branch could read them in principle, mitigated by Maro as the only writer, SHA-pinned actions, least-privilege keys, and no secret in `ci.yml`. | Maro | both | accepted | spec 010 FR-042; research R19; plan Complexity Tracking (P3) | Maro, 2026-12-15 |
 | A-164 | 010 plan; Maro's decision | iOS ships as version 2.0.0 of Abeer's existing App Store app `com.abeerEducation` (Apple ID 6757854719, "Applyuni", primary language English (U.K.)) instead of a new app. The iOS prod bundle id, `ExportOptions.plist`, `fastlane/Appfile`, the iOS Sentry release, the prod `GoogleService-Info.plist` and the App Store id are changed to match; iOS listing texts are `en-GB`; the version is 2.0.0 for both platforms; Android keeps `com.abeereducation.applyuni`. | Maro | ios | resolved | `ios/Flutter/*-prod.xcconfig`, `release.yml` `IOS_BUNDLE_ID`, `fastlane/metadata/en-GB/`, `pubspec.yaml`; `apple-admin-guide.md` status | Maro, 2026-12-17 |
-| A-169 | 010 Session 2026-12-18; R29; T070, T072 to T074 | TestFlight mode and the screenshot workflow — a tag `vX.Y.Z-testflight` uploads the signed iOS build with the App Store texts (`en-GB`, `ar-SA`) and screenshots, leaving out only the privacy policy URL and the App Review information; it never submits and builds no Android (`release.yml`, `fastlane/Fastfile`, `tool/check_store_metadata.dart --testflight`). `.github/workflows/store-screenshots.yml` (manual) takes the iPhone 6.9-inch and iPad 13-inch screenshots in EN and AR on GitHub's macOS runners with `integration_test` (approved by Maro, 2026-12-18), signed in to the dev server with a throwaway dev account whose credentials live only in GitHub secrets. Done when both are proven by a run and Maro has approved the screenshots; the account, its secrets and its local credential file are then deleted. Update 2026-12-19: the screenshot half is done (run 50400248127, approved, account, secrets and file deleted); the TestFlight half waits for the first `v2.0.0-testflight` run. | Claude | ios | open-blocks | — | — |
+| A-169 | 010 Session 2026-12-18; R29; T070, T072 to T074 | TestFlight mode and the screenshot workflow — a tag `vX.Y.Z-testflight` uploads the signed iOS build with the App Store texts (`en-GB`, `ar-SA`) and screenshots, leaving out only the privacy policy URL and the App Review information; it never submits and builds no Android (`release.yml`, `fastlane/Fastfile`, `tool/check_store_metadata.dart --testflight`). `.github/workflows/store-screenshots.yml` (manual) takes the iPhone 6.9-inch and iPad 13-inch screenshots in EN and AR on GitHub's macOS runners with `integration_test` (approved by Maro, 2026-12-18), signed in to the dev server with a throwaway dev account whose credentials live only in GitHub secrets. Done when both are proven by a run and Maro has approved the screenshots; the account, its secrets and its local credential file are then deleted. Update 2026-12-19: the screenshot half is done (run 50400248127, approved, account, secrets and file deleted); the TestFlight half waits for the first `v2.0.0-testflight` run. Update 2026-12-19: the TestFlight half is proven. The first run (50471500809, commit 14e8407) uploaded build 26495 and then stopped on the metadata path (fixed in PR #21). The second run (50484515070, commit c8f0aa9, same tag moved) uploaded build 26638 and the `en-GB` and `ar-SA` texts and the 28 screenshots (7 iPhone 6.9-inch and 7 iPad 13-inch per language, all processed), checked in App Store Connect: version 2.0.0 is "Prepare for Submission", no build attached, manual release, nothing submitted. fastlane's precheck (warnings only) flagged the word "Google" in both languages' description and What's New: it is the Google sign-in, not another platform, so the texts are left for Maro's listing review (A-049). | Claude | ios | resolved | run 50484515070; TestFlight builds 26495 and 26638 | — |
 
 ### Known limitations
 
