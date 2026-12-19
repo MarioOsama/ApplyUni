@@ -71,13 +71,26 @@ def testflight?
   ENV["RELEASE_TESTFLIGHT"].to_s.strip.downcase == "true"
 end
 
+# The absolute project root. fastlane runs lane Ruby with the `fastlane/` folder as the working
+# directory but runs actions from the project root, so the relative `IOS_*`/`ANDROID_*` paths suit
+# actions only; plain file operations here must resolve them from this root
+# (https://docs.fastlane.tools/advanced/#directory-behavior).
+def project_root
+  pwd = Dir.pwd
+  in_fastlane_dir = File.basename(pwd) == "fastlane" && File.exist?(File.join(pwd, "Fastfile"))
+  in_fastlane_dir ? File.dirname(pwd) : pwd
+end
+
 # A copy of the App Store listing texts without `review_information/`, for TestFlight mode. deliver
 # reads that folder from `metadata_path` and would send whatever is in it (the review contact, and
 # the demo account if a file were left over), so the mode points deliver at this copy instead. The
 # committed folder is not touched.
 def testflight_metadata_path
+  source = File.expand_path(IOS_METADATA_PATH, project_root)
+  UI.user_error!("The iOS metadata folder does not exist: #{source}") unless File.directory?(source)
+
   staged = File.join(Dir.mktmpdir("applyuni-metadata-"), "metadata")
-  FileUtils.cp_r(IOS_METADATA_PATH, staged)
+  FileUtils.cp_r(source, staged)
   FileUtils.rm_rf(File.join(staged, "review_information"))
   if File.exist?(File.join(staged, "review_information"))
     UI.user_error!("The staged TestFlight metadata still holds review_information.")
