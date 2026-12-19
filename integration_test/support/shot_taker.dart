@@ -25,6 +25,9 @@ class ShotTaker {
   /// screen now. The caller has already waited for the screen to settle.
   Future<void> take(String name) async {
     shotLog('shot $name');
+    // The caller's last frame is on screen; a beat lets the GPU present it
+    // before the host's native capture (a masking overlay included).
+    await Future<void>.delayed(const Duration(milliseconds: 400));
     if (_hostWorks) await _askHost(name);
     // The window's own picture, which the plugin hands to the host when the
     // test ends. Taken only when the host's picture is not available: every

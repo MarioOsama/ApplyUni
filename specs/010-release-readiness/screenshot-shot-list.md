@@ -44,9 +44,9 @@ set down. Portrait only, both devices. The iPad shows the phone layout full scre
 - The workflow never commits, never uploads to Apple and never sends an application. Its only
   output is one artifact of PNG files.
 - The status bar shows 9:41, a full battery and full bars where the simulator provides it.
-- The account holds specimen data only: a fake passport and a sample attachment, one application, at
-  least two saved programmes and a notification. If something is missing the run says so in its log
-  (it saves two programmes itself if the Saved list is short).
+- The account holds specimen data only: a fake passport and a sample attachment, one application and
+  at least two saved programmes. If something is missing the run says so in its log (the run never
+  writes to the account).
 
 ## The shots
 
@@ -57,14 +57,19 @@ snackbar, no debug banner.
 | # | Name | What to show |
 |---|---|---|
 | 01 | `explore` | The Explore tab, top of the screen, with the list loaded (no shimmer, no spinner). |
-| 02 | `programme` | A programme's details: a programme with a university logo and a full description, scrolled to the top. |
-| 03 | `apply` | The apply flow: on a programme tap Apply and show **Pick universities** with two or three universities ticked, or the **Review** step. Stops before sending. **Never sends.** |
+| 02 | `programme` | The details of programme 931 (Bachelor of Electrical and Electronics Engineering with Honours, UCSI University), scrolled to the top. |
+| 03 | `apply` | On programme 931, tap Apply and show **Pick universities** with its universities ticked (UCSI University and Universiti Teknologi PETRONAS). Stops before sending. **Never sends.** |
 | 04 | `saved` | The Saved tab with at least two programmes saved. The same scene in both languages. |
 | 05 | `applications` | The Applications tab, showing the account's application. |
 | 06 | `documents` | My documents (a row on the Profile tab), with the specimen passport and attachment listed. |
-| 07 | `notifications` | The notifications list, from the bell on a main screen, with at least one notification. |
+| 07 | `profile` | The Profile tab at the top, with the profile card. The test covers the account's email with a box of the card's own colour before the picture (the app is unchanged); it fails if it cannot find exactly one email on the card. |
 
 The scenes are the same in both languages: same programme, same universities, same document rows.
+
+Shots 02 and 03 use programme 931 because every university that offers it has an English name; many
+catalogue universities have Arabic names, which must not show in the English pictures (Maro,
+2026-12-18). The test fails if Pick universities lists fewer than two universities, or, in English, a
+name with Arabic letters.
 
 ## File names and folders
 
@@ -75,7 +80,7 @@ fastlane/screenshots/en-GB/iPhone69_01_explore.png
 fastlane/screenshots/en-GB/iPad13_01_explore.png
 fastlane/screenshots/en-GB/iPhone69_02_programme.png
 ...
-fastlane/screenshots/ar-SA/iPad13_07_notifications.png
+fastlane/screenshots/ar-SA/iPad13_07_profile.png
 ```
 
 - `en-GB` for the English shots, `ar-SA` for the Arabic ones.
@@ -91,8 +96,9 @@ fastlane/screenshots/ar-SA/iPad13_07_notifications.png
 Do these on every file (the workflow already refuses a wrong size or an alpha channel):
 
 - [ ] **No personal data**: no real name, email, phone number, passport or document picture, anywhere.
-  The account's name and its specimen data are fine. Read the notifications and My documents shots
-  through a masked check, never a screenshot pasted into a chat.
+  The account's name and its specimen data are fine. The Profile shot must have the email covered.
+  Read the Profile and My documents shots through a masked check, never a screenshot pasted into a
+  chat.
 - [ ] **No debug banner** in the top corner, and no keyboard, dialog or snackbar.
 - [ ] **Status bar** clean (9:41, full battery), where the simulator picture has one.
 - [ ] **Language is right**: the English folder has only English screens, the Arabic folder only Arabic

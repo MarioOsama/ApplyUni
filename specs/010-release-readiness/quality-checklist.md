@@ -60,7 +60,8 @@ Then switch to the dev build for every `dev` line.
 **Language.** Run every line in English first. Arabic is covered by the L10N lines (one per screen
 group) and by lines that say "also AR". Where a line works differently in Arabic, the line says so.
 
-**Platform column**: `A` Android only, `I` iPhone only, `A+I` both.
+**Platform column**: `A` Android only, `I` iPhone only, `A+I` both. `iPad` is the iOS app on an iPad
+(Q-DEVICE-03 only; the iOS app also runs on iPad, research R28).
 
 ## 2. How to record a result
 
@@ -315,12 +316,13 @@ iPhone: Settings, Accessibility, Display and Text Size, Larger Text.
 | Q-A11Y-07 | 1. TalkBack on, English then Arabic: Welcome, Sign in, Explore, a programme, the heart, the compare button, My documents with a trash icon, the bell, the banner. 2. A loading screen. | Icon-only controls read their own labels (Back, bell, heart, close, trash, password eye); loading placeholders say "Loading"; the push banner reads "New notification: {title}"; the Legal rows read "Opens in a browser"; the selected tab is announced; the order of reading makes sense in RTL. | A | prod | 002 T103, §4.4; A-037; 008 QS 10 | (emulator: yes) |
 | Q-A11Y-08 | 1. VoiceOver on, English then Arabic: the same screens as A11Y-07, plus Forgot password. | Same expectations on the iPhone; the code boxes read as a code field; the countdown and errors are announced. | I | prod | 002 T103; 004 T051; A-028, A-030 | — |
 
-### DEVICE: phone sizes
+### DEVICE: phone and iPad sizes
 
 | ID | Steps | Expected | Plat | Server | Source | Emu |
 |---|---|---|---|---|---|---|
 | Q-DEVICE-01 | 1. On the **smallest** phone you can use (about 360 x 640 on Android; an SE-size iPhone, otherwise record `n/a: no small iPhone`) walk through Welcome, Sign in, Explore, a programme, the apply form, Compare, My documents, Notifications and Profile, in English and Arabic. | Every screen fits; nothing cut; buttons reachable with the keyboard open; Compare scrolls sideways. | A+I | prod | FR-047; 002 §3.7; 001 §9 | (emulator: yes) |
 | Q-DEVICE-02 | 1. On a **large** phone (about 430 wide or larger) walk through the same screens. | Layout uses the width sensibly, nothing stretched or off-centre, the tab bar and bars sit at the edge. | A+I | prod | FR-047; 002 §3.7 | (emulator: yes) |
+| Q-DEVICE-03 | 1. On an **iPad** (any size; otherwise the iPad simulator, and say so) install the TestFlight build. 2. Walk through Welcome, Sign in, Explore, a programme, the apply form, Compare, My documents, Notifications and Profile, in English and Arabic. 3. Turn the iPad sideways, and if the window shows a resize handle in its bottom-right corner (iPadOS 26), drag it smaller and larger. 4. Open a dialog (sign out) and a sheet (a picker). | The app opens full screen in portrait. Whatever the window's size or direction, its content sits in a centred column about the width of a large phone, with the background colour on both sides; nothing stretched, cut or overlapping; dialogs, sheets and the keyboard stay in the column; Arabic is right to left and still centred. | iPad | prod | R28; CLAUDE.md §8 | (simulator: yes) |
 
 ### L10N: English and Arabic, right to left
 
@@ -363,11 +365,11 @@ iPhone: Settings, Accessibility, Display and Text Size, Larger Text.
 | DELETE | 4 | 3 | 3 |
 | NET | 8 | 8 | 8 |
 | A11Y | 8 | 7 | 7 |
-| DEVICE | 2 | 2 | 2 |
+| DEVICE | 3 | 2 | 3 |
 | L10N | 10 | 9 | 10 |
 | PERF | 1 | 1 | 1 |
-| **Total** | **135** | **127** | **128** |
+| **Total** | **136** | **127** | **129** |
 
 Specific to one platform: INSTALL-03 (A), INSTALL-04 (I), REC-08 (I), SOC-08 (I), NOTIF-04 and
 NOTIF-13 (A), PROFILE-06 (A), PROFILE-07 (I), DELETE-01 (A, password) and DELETE-04 (I, Apple),
-A11Y-07 (A) and A11Y-08 (I), L10N-10 (I).
+A11Y-07 (A) and A11Y-08 (I), L10N-10 (I), DEVICE-03 (iPad; counted with iPhone).
