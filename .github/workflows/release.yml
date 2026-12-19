@@ -885,6 +885,88 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # Flutter 3.35's iOS podhelper installs every plugin in .flutter-plugins-dependencies as a pod,
+      # dev_dependency ones included, so a release IPA would embed integration_test.framework
+      # (Android already leaves them out). Removing them is a runner-only edit: nothing is committed,
+      # and the lock may only lose packages, never change a version.
+      - name: Leave dev-only plugins out of the store build (A-060)
+        id: devplugins
+        run: |
+          set -euo pipefail
+          list_dev_plugins() {
+            python3 -I - <<'PY'
+          import json, re, sys
+
+          with open(".flutter-plugins-dependencies", encoding="utf-8") as f:
+              data = json.load(f)
+          names = [
+              p["name"]
+              for p in data.get("plugins", {}).get("ios", [])
+              if p.get("dev_dependency") is True
+          ]
+          for name in names:
+              if not re.fullmatch(r"[a-z0-9_]+", name):
+                  print(f"Unexpected plugin name: {name!r}", file=sys.stderr)
+                  sys.exit(2)
+          print(" ".join(names))
+          PY
+          }
+          names="$(list_dev_plugins)"
+          if [ -z "$names" ]; then
+            echo "No dev-only iOS plugins to leave out."
+            echo "names=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          cp pubspec.lock "$RUNNER_TEMP/pubspec.lock.before"
+          for name in $names; do
+            flutter pub remove "$name"
+          done
+          python3 -I - "$RUNNER_TEMP/pubspec.lock.before" pubspec.lock <<'PY'
+          import re, sys
+
+          def versions(path):
+              found = {}
+              in_packages = False
+              current = None
+              with open(path, encoding="utf-8") as f:
+                  for line in f:
+                      line = line.rstrip("\n")
+                      if re.match(r"^\S", line):
+                          in_packages = line.startswith("packages:")
+                          current = None
+                          continue
+                      if not in_packages:
+                          continue
+                      m = re.match(r"^  ([^\s:]+):\s*$", line)
+                      if m:
+                          current = m.group(1)
+                          continue
+                      m = re.match(r'^    version:\s*"?([^"\s]+)"?\s*$', line)
+                      if m and current is not None:
+                          found[current] = m.group(1)
+              return found
+
+          before = versions(sys.argv[1])
+          after = versions(sys.argv[2])
+          if not before or not after:
+              print("::error::Could not read the packages from pubspec.lock.")
+              sys.exit(1)
+          bad = False
+          for name, version in sorted(after.items()):
+              if before.get(name) != version:
+                  print(f"::error::Refused: removing the dev-only plugins changed {name} ({before.get(name)} -> {version}).")
+                  bad = True
+          sys.exit(1 if bad else 0)
+          PY
+          flutter pub get
+          remaining="$(list_dev_plugins)"
+          if [ -n "$remaining" ]; then
+            echo "::error::Refused: dev-only iOS plugins are still registered after pub remove: $remaining."
+            exit 1
+          fi
+          echo "names=$names" >> "$GITHUB_OUTPUT"
+          echo "Left out of the iOS store build: $names"
+
       - name: Write env/prod.json
         env:
           PROD_ENV_JSON: ${{ secrets.PROD_ENV_JSON }}
@@ -1124,6 +1206,28 @@ jobs:
             done
             echo "The signed app carries aps-environment and com.apple.developer.applesignin."
           fi
+
+      # A dry run proves this too: the archived app must carry no dev-only plugin framework.
+      - name: Check the app carries no dev-only plugin (A-060)
+        env:
+          DEV_PLUGINS: ${{ steps.devplugins.outputs.names }}
+        run: |
+          set -euo pipefail
+          app="build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
+          if [ ! -d "$app" ]; then
+            echo "::error::The archived app was not found at $app."
+            exit 1
+          fi
+          checked=""
+          for name in $DEV_PLUGINS integration_test; do
+            case " $checked " in *" $name "*) continue ;; esac
+            if [ -e "$app/Frameworks/$name.framework" ]; then
+              echo "::error::Refused: the app embeds $name.framework, a dev-only plugin (A-060)."
+              exit 1
+            fi
+            checked="$checked $name"
+          done
+          echo "The app embeds none of:$checked."
 
       # The prod app must never carry an App Transport Security exception: the dev flavor has an
       # HTTP exception for the dev server, and it must not leak into this build. The built app's
