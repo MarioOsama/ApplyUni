@@ -4,7 +4,7 @@
 - **Created**: 2026-12-15
 - **Updated 2026-12-18** (Maro, Apple first): every row has a `platform` (`ios`, `android`, `both`) and the
   sign-off is per platform; new rows A-165 to A-169
-- **Updated 2026-12-19**: A-100 and A-166 resolved; A-060 and A-169 notes (dry run 50454006890)
+- **Updated 2026-12-19**: A-060, A-100 and A-166 resolved; A-169 note (dry runs 50454006890 and 50455473198)
 - **Release candidate**: not built yet (commit and build numbers are filled when `v2.0.0` is tagged)
 - **Sources**: spec.md "Release audit seed", the 90 PROVISIONAL lines in 45 files (2 by file name
   only) found on 2026-12-15, the code audit of 2026-12-15, CLAUDE.md §15 (the source of truth where
@@ -30,10 +30,10 @@ case) is named in a row (`tool/check_provisional_audit.dart`).
 
 | Status | Count |
 |---|---|
-| open-blocks | 88 |
+| open-blocks | 87 |
 | open-no-block | 8 |
 | accepted | 23 |
-| resolved | 50 |
+| resolved | 51 |
 | **total** | **169** |
 
 By platform (`both` rows count for each line):
@@ -42,16 +42,16 @@ By platform (`both` rows count for each line):
 |---|---|---|---|---|---|
 | ios | 10 | 2 | 23 | 0 | 35 |
 | android | 5 | 2 | 16 | 1 | 24 |
-| both | 35 | 19 | 49 | 7 | 110 |
+| both | 36 | 19 | 48 | 7 | 110 |
 
 Open-blocks per line:
 
 | Line | open-blocks |
 |---|---|
-| Blocks iOS (`ios` + `both`) | 72 |
-| Blocks Android (`android` + `both`) | 65 |
+| Blocks iOS (`ios` + `both`) | 71 |
+| Blocks Android (`android` + `both`) | 64 |
 | Android only (`android`, does not block iOS) | 16 |
-| All open-blocks | 88 |
+| All open-blocks | 87 |
 
 By area:
 
@@ -62,7 +62,7 @@ By area:
 | iOS lines never run | 0 | 0 | 10 | 0 | 10 |
 | Android lines never run | 0 | 0 | 6 | 1 | 7 |
 | Reviews by Maro | 11 | 1 | 4 | 0 | 16 |
-| Hand-offs to release and release work | 14 | 1 | 14 | 0 | 29 |
+| Hand-offs to release and release work | 15 | 1 | 13 | 0 | 29 |
 | Backend answers | 1 | 1 | 1 | 3 | 6 |
 | Store compliance, listings and store build | 4 | 0 | 18 | 0 | 22 |
 | Abeer | 4 | 0 | 14 | 0 | 18 |
@@ -270,7 +270,7 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-057 | 010 FR-016, T025, OR-46 | Sentry project settings — turn off geo enrichment and keep "Prevent storing IP addresses" on; record in this audit. Also: Advanced Data Scrubbing rules removing `$user.id`, `$device.id` and `$user.geo.*` (A-055); proved on raw events in T043. Both stores' crash and diagnostics answers in `store-answers.md` depend on these settings: "not linked" is entered only after T043 proves it (A-055, A-058). Done in Sentry on 2026-12-17 (Claude, Maro's request, his browser session): project `mario-osama/apply-uni-app` (id matches the prod DSN) has "Prevent storing IP addresses" and the data scrubber on, and an Advanced Data Scrubbing rule removing `user.id`, `user.geo.**` and `contexts.device.id`. Sentry has no separate geo switch; the location is removed by that rule. An organization token (`org:ci`, "applyuni-github-release-symbols") is in `SENTRY_AUTH_TOKEN`, with `SENTRY_ORG` and `SENTRY_PROJECT` set; the token file was shredded. Proof on raw events in T043. | Maro | both | open-blocks | Sentry project settings read back after saving, 2026-12-17 | — |
 | A-058 | 001; 010 FR-017, T043 | Readable crash reports — prove SC-007 with a forced Dart error and a forced native crash from a crash-test build, and that raw events hold no personal field. | Claude | both | open-blocks | — | — |
 | A-059 | 010 SC-007, T027 | Crash-test switch — a build-time flag that shows the test-error and native-crash actions only in a crash-test build; the strings must be absent from the store build. Done (T027): the `APPLYUNI_CRASH_TEST` const define (`lib/core/config/crash_test_build.dart`) shows the test-error and native-crash buttons on prod only when true. The SC-007 proof itself is T043 (A-058). | Claude | both | resolved | 010 Phase 4, 2026-12-16; in the prod release AAB's arm64 `libapp.so`, "Crash natively" and "Send test error" both occur 0 times while "Start exploring" occurs | — |
-| A-060 | 001 FR-015; 010 QS3 | No development code in the store build — the 2026-12-15 prod APK held no dev strings and the import-graph test passes; to be re-proved on the signed store build. Update 2026-12-19: the signed dry run 50454006890 (dev 1f0f424) showed the AAB clean (no integration_test classes) and the IPA free of dev strings and of the dev server's host, but the IPA embedded `integration_test.framework`: Flutter 3.35's iOS pod helper installs dev_dependency plugins too. The release `ios` job now removes the dev-only plugins on the runner before building and refuses an app that still embeds one; to be re-proved by the next dry run. | Claude | both | open-blocks | — | — |
+| A-060 | 001 FR-015; 010 QS3 | No development code in the store build — the 2026-12-15 prod APK held no dev strings and the import-graph test passes; to be re-proved on the signed store build. Update 2026-12-19: the signed dry run 50454006890 (dev 1f0f424) showed the AAB clean (no integration_test classes) and the IPA free of dev strings and of the dev server's host, but the IPA embedded `integration_test.framework`: Flutter 3.35's iOS pod helper installs dev_dependency plugins too. The release `ios` job now removes the dev-only plugins on the runner before building and refuses an app that still embeds one; re-proved by dry run 50455473198 (PR #19): the step logged "Left out of the iOS store build: integration_test" and the guard passed. | Claude | both | resolved | IPA build 26319 (run 50455473198): no `integration_test.framework`, no dev-tool strings, no dev server host, the only XCTest mention is Sentry's test-environment check; AAB of run 50454006890: no integration_test classes, no dev-tool strings, no dev server host | — — |
 | A-061 | 009; 010 FR-018, T031 | Store ids for "Rate ApplyUni" — `playPackage` is known now; `appStoreId` waits for the App Store Connect record (A-106). Done in code (T031): `playPackage` is `com.abeereducation.applyuni`, so Rate now shows on Android (010 Phase 4, 2026-12-16); `appStoreId` is now `6757854719`, Abeer's existing App Store app (A-106, A-164), so Rate shows on iPhone as well (2026-12-17). | Maro | both | resolved | `AppContacts.defaultAppStoreId`; `app_contacts_test.dart`, `store_link_test.dart`, `about_section_test.dart`; T031 | — |
 | A-062 | 003; 010 R24, T013, T030 | Welcome figures — "2,565 programmes" and "28 universities" are fixed text; count on prod read-only, write rounded figures in EN and AR ARB, update goldens. Counted on 2026-12-16 as a guest (A-2 rows): 28 universities and 2,565 programmes, which are the figures the Welcome text already carries; the ARB and goldens are not touched yet, and Maro approves the copy in A-050. Copy written (T030, 2026-12-16): EN "2,500+ programmes in Malaysia…", AR "أكثر من 2,500 برنامج…", "28 universities" unchanged; Maro's approval of the copy is still open (A-050). Figures approved with A-050 (2026-12-17). | Maro | both | resolved | prod count 2026-12-16 (2,565 / 28); close-out answers, Maro, 2026-12-17 | — |
 | A-063 | 003; 010 R24 | "Synced across your devices" line — true since 006 (Saved is stored on the account); no change. | Claude | both | resolved | research R24; 006 Wishlist endpoints | — |
