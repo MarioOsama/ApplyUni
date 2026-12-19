@@ -596,34 +596,38 @@ screenshots come from a workflow. New audit rows: A-165 to A-169.
   "Android only"), the sign-off text, new rows A-165 to A-169, `data-model.md` and
   `contracts/release-audit-format.md`. `tool/check_provisional_audit.dart` and its test still pass.
   *Notes* (2026-12-18): 169 rows; open-blocks 90, of which 74 block iOS and 16 are Android only.
-- [ ] T070 [P] [US6] TestFlight mode (R29, A-169): tag `vX.Y.Z-testflight` in `.github/workflows/release.yml`,
+- [X] T070 [P] [US6] TestFlight mode (R29, A-169): tag `vX.Y.Z-testflight` in `.github/workflows/release.yml`,
   `fastlane/Fastfile` (`RELEASE_TESTFLIGHT`) and `tool/check_store_metadata.dart --testflight`, with
   `test/tool/check_store_metadata_test.dart` and the workflow README; actionlint clean; a dry run.
-  *Notes* (2026-12-18): in progress.
+  *Notes* (2026-12-18): in progress. (2026-12-19): proven by dry runs 4 and 5 and the `v2.0.0-testflight` runs
+  50471500809 and 50484515070 (the second after PR #21's metadata-path fix).
 - [ ] T071 [US2] iPad support (R28, A-165): build for iPhone and iPad (device family 1 and 2), portrait only,
   phone layout full screen, no tablet layout; no iPad-only screen and no new package. Test: the Info.plist
   check in the release workflow and a test of the orientation rule. Check on an iPad Pro 13-inch
   simulator, EN and AR, and on a real iPad if the tester has one; record in `quality-results.md`.
-- [ ] T072 [P] [US5] Screenshot workflow (R29, A-169, A-100): add `integration_test` as a dev dependency
+- [X] T072 [P] [US5] Screenshot workflow (R29, A-169, A-100): add `integration_test` as a dev dependency
   (approved by Maro, 2026-12-18; recorded in the plan's Complexity Tracking) and
   `.github/workflows/store-screenshots.yml` (manual; iPhone 17 Pro Max and iPad Pro 13-inch simulators;
   EN and AR; dev flavor against the dev server; signs in with the throwaway account
   "ApplyUni Review" from GitHub secrets; seven shots from `screenshot-shot-list.md`; 9:41 status bar; no
   alpha). The run's artifact holds the PNGs; nothing is committed or uploaded by the workflow.
-- [ ] T073 [US5] First run of the screenshot workflow, then **Maro** reviews the screenshots (no personal data,
+- [X] T073 [US5] First run of the screenshot workflow, then **Maro** reviews the screenshots (no personal data,
   right language, exact sizes 1320 x 2868 and 2064 x 2752); Claude commits them into
   `fastlane/screenshots/{en-GB,ar-SA}/` after `tool/check_store_metadata.dart` passes. **Waits on:** T072.
-- [ ] T074 [US5] After Maro approves the screenshots: delete the dev account "ApplyUni Review" (through the
+- [X] T074 [US5] After Maro approves the screenshots: delete the dev account "ApplyUni Review" (through the
   app's account deletion), the GitHub secrets that held its credentials, and the local credential file
   (shredded). Record the date in A-169. **Waits on:** T073.
-- [ ] T075 [US3] China mainland removed from availability (A-166): in App Store Connect, Pricing and
+- [X] T075 [US3] China mainland removed from availability (A-166): in App Store Connect, Pricing and
   Availability, with Maro's OK at the time; Maro does it. Record it in `store-answers.md` section 12.
 - [ ] T076 [US1] Apple-only messages sent: Maro sends the two messages in `outside-messages.md`
   ("Apple-first messages (2026-12-18)") to Abeer and to the backend team, and fills "Asked" in
   `outside-requests.md` for the requests they cover.
-- [ ] T077 [US6] First TestFlight upload: after **Maro's OK** for the `dev` to `main` merge and for the upload,
+- [X] T077 [US6] First TestFlight upload: after **Maro's OK** for the `dev` to `main` merge and for the upload,
   tag `v2.0.0-testflight` on a commit with a green CI run; record the run, the build number and Apple's
   processing mail in the audit (A-133, A-169, A-090). Never submitted. **Waits on:** T070, T071, T073.
+  *Notes* (2026-12-19): with Maro's OK, runs 50471500809 (build 26495) and 50484515070 (build 26638, texts and
+  screenshots); nothing submitted. Apple's processing mail is for Maro to check (A-090). T071's iPad simulator
+  check stays open in T071.
 - [ ] T078 [US4] The Abeer colleague runs the iPhone lines of `quality-checklist.md` on the TestFlight build,
   in EN and AR, and the iPad lines (simulator at least); results in `quality-results.md`; fails become
   audit rows (T061). **Waits on:** T077, OR-19.
