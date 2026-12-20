@@ -8,7 +8,7 @@
   A-169 resolved by the `v2.0.0-testflight` run 50484515070 (TestFlight builds 26495 and 26638)
 - **Updated 2026-12-20**: A-068 and A-087 resolved; A-049 holds only the Android line (App Store texts approved);
   notes on A-088, A-089, A-090 (ITMS-90725; build 26638 attached), A-118, A-150 and A-165; A-153 resolved
-  (Arabic checked by Maro); A-135 resolved (pinned actions required); A-150 resolved (PR #25); A-058's Android half proven (crash-test build 27961)
+  (Arabic checked by Maro); A-135 resolved (pinned actions required); A-150 resolved (PR #25); A-132 resolved (`v0.0.1` refused); A-058's Android half proven (crash-test build 27961)
 - **Release candidate**: not built yet (commit and build numbers are filled when `v2.0.0` is tagged)
 - **Sources**: spec.md "Release audit seed", the 90 PROVISIONAL lines in 45 files (2 by file name
   only) found on 2026-12-15, the code audit of 2026-12-15, CLAUDE.md §15 (the source of truth where
@@ -34,10 +34,10 @@ case) is named in a row (`tool/check_provisional_audit.dart`).
 
 | Status | Count |
 |---|---|
-| open-blocks | 81 |
+| open-blocks | 80 |
 | open-no-block | 8 |
 | accepted | 23 |
-| resolved | 57 |
+| resolved | 58 |
 | **total** | **169** |
 
 By platform (`both` rows count for each line):
@@ -46,16 +46,16 @@ By platform (`both` rows count for each line):
 |---|---|---|---|---|---|
 | ios | 12 | 2 | 21 | 0 | 35 |
 | android | 5 | 2 | 17 | 1 | 25 |
-| both | 40 | 19 | 43 | 7 | 109 |
+| both | 41 | 19 | 42 | 7 | 109 |
 
 Open-blocks per line:
 
 | Line | open-blocks |
 |---|---|
-| Blocks iOS (`ios` + `both`) | 64 |
-| Blocks Android (`android` + `both`) | 60 |
+| Blocks iOS (`ios` + `both`) | 63 |
+| Blocks Android (`android` + `both`) | 59 |
 | Android only (`android`, does not block iOS) | 17 |
-| All open-blocks | 81 |
+| All open-blocks | 80 |
 
 By area:
 
@@ -70,10 +70,10 @@ By area:
 | Backend answers | 1 | 1 | 1 | 3 | 6 |
 | Store compliance, listings and store build | 5 | 0 | 17 | 0 | 22 |
 | Abeer | 4 | 0 | 14 | 0 | 18 |
-| Release pipeline and tooling | 10 | 1 | 9 | 0 | 20 |
+| Release pipeline and tooling | 11 | 1 | 8 | 0 | 20 |
 | Known limitations | 0 | 14 | 0 | 0 | 14 |
 
-### Blocks iOS (`open-blocks`, platform `ios` or `both`): 64
+### Blocks iOS (`open-blocks`, platform `ios` or `both`): 63
 
 - A-004 (Claude, both): Documents list of a new account, and prod's documents replies
 - A-006 (backend, both): Time zone of notification dates
@@ -137,7 +137,6 @@ By area:
 - A-124 (Claude, both): `submit-review.yml` and `.github/workflows/README.md`
 - A-128 (Claude, both): Prod Firebase in R25's order
 - A-129 (Maro, ios): iOS signing secrets
-- A-132 (Claude, both): Refusal checks
 - A-133 (Maro, both): First tag `v2.0.0`
 
 ### Android only (`open-blocks`, platform `android`): 17
@@ -366,7 +365,7 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-129 | 010 T040, OR-47 | iOS signing secrets — certificate, profile, API key and review demo secrets added; a signed iOS dry run passes. Maro (2026-12-17): Abeer's Apple account admin creates the API key, certificate and profile for CI and gives Maro App Manager access in App Store Connect. Update 2026-12-17: the certificate, profile, API key and the GitHub secrets (not the review demo secrets) are set (done by Claude with Maro's admin access, 2026-12-17); the signed iOS dry run is left, and GitHub Actions billing must be fixed first. Update 2026-12-18: the signed iOS dry run passed on `dev` (`b287702`, release run 50315054744): a signed IPA (Apple Distribution, manual; 31 MB), certificate and profile "ApplyUni AppStore" both expire 2027-12-17, the app carries `aps-environment` and `com.apple.developer.applesignin`, the privacy manifest check passed. Left: the review demo secrets `REVIEW_DEMO_USER` and `REVIEW_DEMO_PASSWORD`, which wait on the prod demo accounts (A-096, T046). | Maro | ios | open-blocks | — | — |
 | A-130 | 010 T035, T038 | 16 KB page alignment — check every `.so` in the AAB, plugins included, and `PAGE_ALIGNMENT_16K`; verify Google's enforcement date on the submission date. Dry runs: the 16 KB check passed on the AAB (throwaway key). Passed again on the signed AAB (2026-12-17). | Claude | android | open-blocks | dry runs 1 and 2, job android (2026-12-16); Google's enforcement date is checked on the submission date; release run 50054260090 on `dev` (`fff1e1a`, Run workflow, dry run), 2026-12-17 | — |
 | A-131 | 010 R8, T036 | Xcode 26.6 on `macos-26` — the release job selects it explicitly; a toolchain bug means asking Maro about Flutter 3.35.7. Done: dry run 1 selected `/Applications/Xcode_26.6.app` and archived the prod iOS app; no toolchain bug. | Claude | ios | resolved | release run 49751688826, job ios, 2026-12-16 | — |
-| A-132 | 010 T041 | Refusal checks — `v0.0.1`, a listing over its limit, a `provisional` value for an upload, and a re-run with a higher build number. Proven on the branch (2026-12-16): a re-run of the Android job alone got build number 22172 after 22171 (QS4.8; `prepare` computes one base per run, each job adds `run_attempt - 1`); dry run 1's `prepare` found the `provisional` marks in the five `ios/Flutter/*.xcconfig` files (prod iOS URL scheme, T028) and the listings failing `--strict`, and warned that an upload would be refused (the refusal path runs only for a tag); over-limit listing fields are refused by the check's tests and by `ci.yml`. Left: QS4.5 (`v0.0.1` refused, tag deleted), a fourth run that waits for Maro's go-ahead. | Claude | both | open-blocks | release run 49751688826 (dry run 1, warnings) and 49764805707 attempts 1 and 2 (dry run 2, build numbers 22171 and 22172); `test/tool/check_store_metadata_test.dart` | — |
+| A-132 | 010 T041 | Refusal checks — `v0.0.1`, a listing over its limit, a `provisional` value for an upload, and a re-run with a higher build number. Proven on the branch (2026-12-16): a re-run of the Android job alone got build number 22172 after 22171 (QS4.8; `prepare` computes one base per run, each job adds `run_attempt - 1`); dry run 1's `prepare` found the `provisional` marks in the five `ios/Flutter/*.xcconfig` files (prod iOS URL scheme, T028) and the listings failing `--strict`, and warned that an upload would be refused (the refusal path runs only for a tag); over-limit listing fields are refused by the check's tests and by `ci.yml`. Left: QS4.5 (`v0.0.1` refused, tag deleted), a fourth run that waits for Maro's go-ahead. Update 2026-12-20: QS4.5 done: tag `v0.0.1` on `fe1dfd9` (green CI) was refused by `prepare` in run 50618326987 ("Refused: tag v0.0.1 says version 0.0.1, but pubspec.yaml says 2.0.0"), both build jobs skipped, nothing uploaded, tag deleted. | Claude | both | resolved | release runs 50618326987 (QS4.5), dry run 1 (provisional marks, listings), QS4.8 re-run | — |
 | A-133 | 010 T042 | First tag `v2.0.0` — TestFlight build and Play draft, minutes and both results recorded. Update 2026-12-18 (Maro, Apple first): the iOS half is first done with a `vX.Y.Z-testflight` tag (A-169, iOS only, never submitted), then the strict tags; the Play draft half waits for the Android launch. Kept `both` because the row names both stores: Maro decides whether to split it when the first strict tag is cut. Update 2026-12-19: the iOS half's TestFlight-mode runs passed: 50471500809 (build 26495; iOS job 14 min) and 50484515070 (build 26638, texts and screenshots; iOS job 11 min). The strict `v2.0.0` tag and the Play draft are still to come. | Maro | both | open-blocks | — | — |
 | A-134 | 010 T062, R26 | Temporary `push: branches: [010-release-readiness]` trigger removed from `release.yml` before the PR merges. Done (T062, 2026-12-17): both branch triggers removed from `release.yml` and `ci.yml`; a branch push is refused by `prepare`; docs updated. | Claude | both | resolved | T062 commit; actionlint clean | — |
 | A-135 | 010 OR-51 | Repository setting "require actions pinned to a full-length SHA" turned on, Maro the only writer. Not switched on yet (2026-12-17): `subosito/flutter-action` (a composite action) calls `actions/cache@v5` by tag, and GitHub's rule is reported to apply to actions nested in composite actions, so CI and releases would fail. Fix first: replace that action with a pinned Flutter install step, then switch the setting on. Update 2026-12-20: fixed by PR #26 (`.github/actions/setup-flutter` and `.github/scripts/install-flutter.sh`: Google's archive with a SHA-256 and version check, `actions/cache` pinned by SHA, no SDK cache in release jobs). Proven by its CI (Linux and macOS) and the crash-test dry run 50610734975, then the setting was switched on by Claude with `gh api` (`sha_pinning_required: true`) and `dev`'s CI on `fe1dfd9` was re-run under it. `dev`'s CI passed under it (run 50610875160, both jobs). Maro is the only collaborator (admin, personal repository). | Maro | both | resolved | PR #26; runs 50607451104, 50610734975, 50610875160 (with the setting on); `sha_pinning_required: true` | — |
