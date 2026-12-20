@@ -182,9 +182,10 @@ Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
   _why_.
 - Firebase config files (`google-services.json`, `GoogleService-Info.plist`) are per flavor.
 - Firebase Auth MUST be used only to obtain provider ID tokens: the app signs out of Firebase and
-  Google after each flow, at sign-out and at deletion, and withdraws Apple's authorization when an
-  Apple-linked account is deleted. Provider names and emails MUST NOT be stored. Each flavor uses
-  its own Firebase project.
+  Google after each flow, at sign-out and at deletion, withdraws Apple's authorization when an
+  Apple-linked account is deleted, and MUST delete the Firebase user when an account is deleted
+  after a Google or Apple confirmation. Provider names and emails MUST NOT be stored. Each flavor
+  uses its own Firebase project.
 
 ### IX. UI from Claude Design Tokens
 
@@ -445,4 +446,4 @@ other violation requires amending `CLAUDE.md` first.*
 5. **Compliance review.** Every `plan.md` MUST pass the Constitution Check before Phase 0 and after
    Phase 1. Every PR MUST be reviewed against the Definition of Done (Principle XIV).
 
-**Version**: 1.20.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-12-18
+**Version**: 1.21.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-12-20
