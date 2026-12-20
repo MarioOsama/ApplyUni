@@ -1,0 +1,51 @@
+name: Set up Flutter
+description: >
+  Installs the Flutter SDK pinned by .fvmrc from Google's official release archive, checks its
+  SHA-256 and its reported version, and caches the SDK and the pub cache. Replaces
+  subosito/flutter-action (audit A-135): that action calls actions/cache by a floating tag,
+  which the "pin actions to a full-length commit SHA" repository rule refuses. Every action used
+  here is pinned by SHA. The repository must be checked out first (the pub cache key reads
+  pubspec.lock, and the script lives in .github/scripts/).
+
+inputs:
+  flutter-version:
+    description: Exact Flutter version, from .fvmrc (the fvm step's FLUTTER_VERSION output).
+    required: true
+  channel:
+    description: Flutter channel, from .fvmrc (the fvm step's FLUTTER_CHANNEL output).
+    required: true
+  cache-sdk:
+    description: >
+      Whether to restore and save the SDK cache. A restored SDK is checked only by its version
+      string, so release builds set this to 'false' and download the archive every time.
+    required: false
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    # The SDK folder, with the engine files the first `flutter --version` downloads into it.
+    - name: Cache the Flutter SDK
+      if: inputs.cache-sdk == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.tool_cache }}/applyuni-flutter
+        key: flutter-sdk-${{ runner.os }}-${{ runner.arch }}-${{ inputs.channel }}-${{ inputs.flutter-version }}
+
+    - name: Cache the pub cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.pub-cache
+        key: flutter-pub-${{ runner.os }}-${{ runner.arch }}-${{ inputs.channel }}-${{ inputs.flutter-version }}-${{ hashFiles('pubspec.lock') }}
+        restore-keys: |
+          flutter-pub-${{ runner.os }}-${{ runner.arch }}-${{ inputs.channel }}-${{ inputs.flutter-version }}-
+
+    # Runs on a cache hit too: the script verifies the SDK either way.
+    - name: Install and verify Flutter
+      shell: bash
+      env:
+        FLUTTER_VERSION: ${{ inputs.flutter-version }}
+        FLUTTER_CHANNEL: ${{ inputs.channel }}
+        FLUTTER_INSTALL_DIR: ${{ runner.tool_cache }}/applyuni-flutter
+        WORKSPACE: ${{ github.workspace }}
+      run: bash "$WORKSPACE/.github/scripts/install-flutter.sh" "$FLUTTER_VERSION" "$FLUTTER_CHANNEL" "$FLUTTER_INSTALL_DIR"

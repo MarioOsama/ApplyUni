@@ -259,11 +259,11 @@ jobs:
           path: .fvmrc
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        uses: ./.github/actions/setup-flutter
         with:
           flutter-version: ${{ steps.fvm.outputs.FLUTTER_VERSION }}
           channel: ${{ steps.fvm.outputs.FLUTTER_CHANNEL }}
-          cache: true
+          cache-sdk: 'false'
 
       - name: Install dependencies
         run: flutter pub get
@@ -423,11 +423,11 @@ jobs:
           path: .fvmrc
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        uses: ./.github/actions/setup-flutter
         with:
           flutter-version: ${{ steps.fvm.outputs.FLUTTER_VERSION }}
           channel: ${{ steps.fvm.outputs.FLUTTER_CHANNEL }}
-          cache: true
+          cache-sdk: 'false'
 
       # AGP 8.9.1 needs JDK 17 to run Gradle (as in ci.yml).
       - name: Set up JDK 17
@@ -876,11 +876,11 @@ jobs:
           path: .fvmrc
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        uses: ./.github/actions/setup-flutter
         with:
           flutter-version: ${{ steps.fvm.outputs.FLUTTER_VERSION }}
           channel: ${{ steps.fvm.outputs.FLUTTER_CHANNEL }}
-          cache: true
+          cache-sdk: 'false'
 
       - name: Install dependencies
         run: flutter pub get
