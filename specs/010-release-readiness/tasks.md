@@ -438,6 +438,9 @@ upload.
   from a dry run, internal testers only, never submitted, build number recorded); trigger a Dart error
   and a native crash on Android and iOS; check readable frames within 10 minutes and the raw events
   for no `device.id`, `user`, `geo`, IP, personal fields, and no session envelopes. Record in the audit.
+  *Notes* (2026-12-20): Android half done (dry run 50610734975, build 27961, emulator, disposable prod account
+  then deleted): readable Dart and native frames, no ids, geo, IP or personal fields, no sessions (A-058).
+  The iOS half waits for the tester and Maro's choice of upload route.
 
 **Checkpoint**: the pipeline is proven end to end; the release candidate exists.
 
