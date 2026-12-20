@@ -7,7 +7,8 @@
 - **Updated 2026-12-19**: A-060, A-100 and A-166 resolved; A-169 note (dry runs 50454006890 and 50455473198);
   A-169 resolved by the `v2.0.0-testflight` run 50484515070 (TestFlight builds 26495 and 26638)
 - **Updated 2026-12-20**: A-068 and A-087 resolved; A-049 holds only the Android line (App Store texts approved);
-  notes on A-088, A-089, A-090 (ITMS-90725), A-118, A-150 and A-165
+  notes on A-088, A-089, A-090 (ITMS-90725; build 26638 attached), A-118, A-150 and A-165; A-153 resolved
+  (Arabic checked by Maro)
 - **Release candidate**: not built yet (commit and build numbers are filled when `v2.0.0` is tagged)
 - **Sources**: spec.md "Release audit seed", the 90 PROVISIONAL lines in 45 files (2 by file name
   only) found on 2026-12-15, the code audit of 2026-12-15, CLAUDE.md §15 (the source of truth where
@@ -33,10 +34,10 @@ case) is named in a row (`tool/check_provisional_audit.dart`).
 
 | Status | Count |
 |---|---|
-| open-blocks | 84 |
+| open-blocks | 83 |
 | open-no-block | 8 |
 | accepted | 23 |
-| resolved | 54 |
+| resolved | 55 |
 | **total** | **169** |
 
 By platform (`both` rows count for each line):
@@ -45,16 +46,16 @@ By platform (`both` rows count for each line):
 |---|---|---|---|---|---|
 | ios | 12 | 2 | 21 | 0 | 35 |
 | android | 5 | 2 | 17 | 1 | 25 |
-| both | 37 | 19 | 46 | 7 | 109 |
+| both | 38 | 19 | 45 | 7 | 109 |
 
 Open-blocks per line:
 
 | Line | open-blocks |
 |---|---|
-| Blocks iOS (`ios` + `both`) | 67 |
-| Blocks Android (`android` + `both`) | 63 |
+| Blocks iOS (`ios` + `both`) | 66 |
+| Blocks Android (`android` + `both`) | 62 |
 | Android only (`android`, does not block iOS) | 17 |
-| All open-blocks | 84 |
+| All open-blocks | 83 |
 
 By area:
 
@@ -64,7 +65,7 @@ By area:
 | Prod captures | 4 | 0 | 7 | 0 | 11 |
 | iOS lines never run | 0 | 0 | 10 | 0 | 10 |
 | Android lines never run | 0 | 0 | 6 | 1 | 7 |
-| Reviews by Maro | 11 | 1 | 4 | 0 | 16 |
+| Reviews by Maro | 12 | 1 | 3 | 0 | 16 |
 | Hand-offs to release and release work | 16 | 1 | 12 | 0 | 29 |
 | Backend answers | 1 | 1 | 1 | 3 | 6 |
 | Store compliance, listings and store build | 5 | 0 | 17 | 0 | 22 |
@@ -72,7 +73,7 @@ By area:
 | Release pipeline and tooling | 9 | 1 | 10 | 0 | 20 |
 | Known limitations | 0 | 14 | 0 | 0 | 14 |
 
-### Blocks iOS (`open-blocks`, platform `ios` or `both`): 67
+### Blocks iOS (`open-blocks`, platform `ios` or `both`): 66
 
 - A-004 (Claude, both): Documents list of a new account, and prod's documents replies
 - A-006 (backend, both): Time zone of notification dates
@@ -95,7 +96,6 @@ By area:
 - A-035 (iOS tester, ios): Apple sign-in and the other iOS lines
 - A-036 (iOS tester, ios): Full quality checklist on the TestFlight build
 - A-052 (Maro, both): Audit sign-off
-- A-153 (Maro, both): Launch-screen copy promises status
 - A-162 (Maro, both): Device-run setup for T059 and T060
 - A-055 (Maro, both): Install id and location in crash reports
 - A-057 (Maro, both): Sentry project settings
@@ -249,7 +249,7 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-051 | 005–009 | Native-reader check of the Arabic left by 005 to 009 — closed: Maro approved all of it. | Maro | both | resolved | spec 010 Clarifications (specify and plan, 2026-12-15) | Maro, 2026-12-15 |
 | A-052 | 010 FR-009, T067 | Audit sign-off — Maro dates the iOS line and the Android line once the summary shows zero open-blocks. Update 2026-12-18 (Maro, Apple first): the sign-off is per platform. The iOS line can be dated when every row that blocks iOS (platform `ios` or `both`) is closed; the Android line when every row that blocks Android (`android` or `both`) is closed. Android-only rows stay open for the Android launch. This row is the last one on each platform's list: the line is dated when it is the only row left for that platform. | Maro | both | open-blocks | — | — |
 | A-152 | 010 T011 D4 | Second prod budget for the testers — a second budget for the testers' in-app run of each writing flow, approved before the quality pass (FR-045a, D4). Approved (2026-12-17): the testers use TestFlight and Play internal testing, with one prod account per platform for the writing flows (about 2 uploads, 1 delete, 1 application, Saved add and remove, then the account is deleted); lines that need a dev build are recorded blocked. | Maro | both | resolved | close-out answers, Maro, 2026-12-17 | — |
-| A-153 | 010 T010 (seen on device) | Launch-screen copy promises status — A.4 "You're in" says "Track every application — We'll tell you when anything changes", but 1.0 has no application status (FR-031); Maro decides the copy. T058 saw it on device (2026-12-16): the "You're in" screen after sign-up says "Track every application / We'll tell you when anything changes", and the notifications sheet promises news "when a university replies". Reworded on 2026-12-17 per Maro's choice (status and "university replies" promises removed in EN and AR); stays open until Maro checks the Arabic. | Maro | both | open-blocks | close-out answers, Maro, 2026-12-17 | — |
+| A-153 | 010 T010 (seen on device) | Launch-screen copy promises status — A.4 "You're in" says "Track every application — We'll tell you when anything changes", but 1.0 has no application status (FR-031); Maro decides the copy. T058 saw it on device (2026-12-16): the "You're in" screen after sign-up says "Track every application / We'll tell you when anything changes", and the notifications sheet promises news "when a university replies". Reworded on 2026-12-17 per Maro's choice (status and "university replies" promises removed in EN and AR); stays open until Maro checks the Arabic. Update 2026-12-20: Maro checked the Arabic of the reworded strings (A.4 "You're in", guest Applications and Notifications, the notifications sheet and empty state, the Applications placeholder) and found it correct. | Maro | both | resolved | Maro checked the Arabic, 2026-12-20; commit 7cdbe12 | — |
 | A-157 | 010 T010 | Force-stopped app gets no pushes — an app force-stopped by the student receives no pushes until it is opened again (an Android rule); support can tell students to open the app once after a force stop, and Maro decides whether it becomes a known limitation. Accepted as a known limitation (2026-12-17). | Maro | android | accepted | close-out answers, Maro, 2026-12-17 | Maro, 2026-12-17 |
 | A-159 | 010 FR-026, T044 (store-answers section 3) | Apple age rating override to 16+ — Apple calculates 4+ from the questionnaire; the app's audience is 16 and over (FR-026), so the draft uses "Override to Higher Age Rating" with 16+. Maro confirms that the override is wanted and that the 16+ statement goes on both listings and in Abeer's privacy policy (store-answers section 9). Confirmed (2026-12-17): override to 16+, and 16+ stated in both listings and Abeer's privacy policy. | Maro | ios | resolved | close-out answers, Maro, 2026-12-17; store-answers.md section 3 | — |
 | A-161 | 010 FR-027, T044, T045 (store-answers section 7) | Second demo account for Play's App access — lead decision of 2026-12-16 (Maro may override): the App Store notes ask reviewers to create their own account to try deletion; "ApplyUni Review Two" goes only into Play's App access, entered by Maro by hand, with its credentials in his password manager only. No new secrets are needed. Maro confirms or overrides. Confirmed by Maro (2026-12-17). | Maro | android | resolved | close-out answers, Maro, 2026-12-17; store-answers.md section 7 | — |
@@ -311,7 +311,7 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-087 | 010 FR-024, T024 | iOS privacy manifest — the app has no `PrivacyInfo.xcprivacy`; add one matching the privacy facts, then read the archive's privacy report. Added (T024): `ios/Runner/PrivacyInfo.xcprivacy` in the Runner target — no tracking; linked: Name, EmailAddress, PhoneNumber, PhotosorVideos, OtherUserContent, CustomerSupport, UserID, DeviceID; not linked: CrashData and PerformanceData (app-hang reports); APIs UserDefaults CA92.1 and FileTimestamp C617.1 + 3B52.1 (the app reads picker files' size). Stays open until the iOS archive's privacy report (T040) and Apple's mail (T042, A-090) prove it. Update 2026-12-20: run 50484515070's check lists the app's `PrivacyInfo.xcprivacy` and every framework's manifest in the signed archive, and Apple's only mail about build 26638 is ITMS-90725 (SDK version, A-090), with no ITMS-91053 privacy warning. | Claude | ios | resolved | run 50484515070 ("Check the privacy manifest" step); Apple's mail for build 26638 (Maro, 2026-12-20) | — |
 | A-088 | 010 FR-025, T024 | Encryption key — `ITSAppUsesNonExemptEncryption` is absent from `Info.plist`; set it to `NO` (Abeer confirms, A-113). Set (T024): `ITSAppUsesNonExemptEncryption` is `NO` in `Info.plist`; stays open until the iOS archive (T040) and Abeer's confirmation (A-113). Update 2026-12-20: the signed IPA of dry run 50455473198 (build 26319, same app code as 26638) has `ITSAppUsesNonExemptEncryption` `NO`, and TestFlight asked no export-compliance question for builds 26495 and 26638. Left: Abeer's confirmation (A-113). | Claude | ios | open-blocks | — | — |
 | A-089 | 010 R10, T024 | Declared languages — `CFBundleLocalizations` is absent; add `en` and `ar` so iOS and the App Store list Arabic. Set (T024): `CFBundleLocalizations` lists `en` and `ar`; stays open until the iOS archive (T040) and the iOS run show Arabic is listed (A-033). Update 2026-12-20: the signed IPA of dry run 50455473198 (build 26319, same app code as 26638) lists `en` and `ar` in `CFBundleLocalizations` and carries `en.lproj` and `ar.lproj`. Left: the iOS run (A-033). | Claude | ios | open-blocks | — | — |
-| A-090 | 010 R8, R10, T042 | Apple build checks — ITMS-90111 (attach the first TestFlight build to version 2.0.0 in App Store Connect, no review; the iOS app updates Abeer's live app (A-164), so Apple may not raise it) and Apple's ITMS-91053 privacy mail after the first upload. Update 2026-12-19: builds 26495 and 26638 are uploaded; build 26495 finished processing ("Ready to Submit" in TestFlight), and no build is attached to version 2.0.0 yet; Maro checks the mailbox for any ITMS mail. Update 2026-12-20: Apple's only mail is for build 26638: ITMS-90725, a warning ("built with the iOS 26.5 SDK"; from April 2027 uploads need the iOS 27 SDK, so the macOS runner then needs Xcode 27). It does not block 2.0.0. Maro chose Claude to attach build 26638 to version 2.0.0 (Save only, no submission); waiting for Maro to sign in to App Store Connect again in Chrome. | Maro | ios | open-blocks | — | — |
+| A-090 | 010 R8, R10, T042 | Apple build checks — ITMS-90111 (attach the first TestFlight build to version 2.0.0 in App Store Connect, no review; the iOS app updates Abeer's live app (A-164), so Apple may not raise it) and Apple's ITMS-91053 privacy mail after the first upload. Update 2026-12-19: builds 26495 and 26638 are uploaded; build 26495 finished processing ("Ready to Submit" in TestFlight), and no build is attached to version 2.0.0 yet; Maro checks the mailbox for any ITMS mail. Update 2026-12-20: Apple's only mail is for build 26638: ITMS-90725, a warning ("built with the iOS 26.5 SDK"; from April 2027 uploads need the iOS 27 SDK, so the macOS runner then needs Xcode 27). It does not block 2.0.0. Build 26638 attached to version 2.0.0 by Claude on 2026-12-20 (Maro's choice; Save only): the version stays "Prepare for Submission", manual release, build state VALID, and Apple raised no ITMS-90111. | Maro | ios | open-blocks | — | — |
 | A-091 | 010 R22, T010 | R8 shrinking — release-mode shrinking has never run with push, Google sign-in, upload and deletion; run a dev-flavor release build on the emulator and add keep rules if anything is stripped. | Claude | android | resolved | 010 T010, 2026-12-15: dev release APK on emulator — Google sign-in + Complete your account (Auth/create with token), notifications permission, Explore, passport upload via system photo picker (compressed), PDF attachment via Files, PDF preview (2 pages, FLAG_SECURE set), dev pushes: background + tap → list, foreground banner shown, cold start (process killed) + tap → list; account deletion with a Google proof → Welcome + toast. No keep rules needed. Dev throwaway #38 created and deleted; 5 dev pushes; 2 Google sign-ins; 2 uploads; nothing left on dev. | — |
 | A-092 | 010 T009 | Privacy facts sheet — `privacy-facts.md` from research R15, the source for Abeer's pages and both stores' privacy answers. | Claude | both | open-blocks | — | — |
 | A-093 | 010 T044 | Store answers — `store-answers.md`: App Privacy label, Data safety, age rating, target audience 16 and over, IARC, declarations, App access, review notes. Written (T044, 2026-12-16): `store-answers.md`, 12 sections, every answer traced to `privacy-facts.md` or a decision, with the drafts for Maro marked; stays open until Maro enters the answers in both consoles (T049, A-094). | Claude | both | open-blocks | `store-answers.md` (T044, 2026-12-16); entry record (section 12) still empty | — |
