@@ -87,6 +87,19 @@ void main() {
       expect(await fake.revokeApple('c'), isFalse);
     });
 
+    test(
+      'deleteSignedInUser answers what it is told to and is counted',
+      () async {
+        expect(await fake.deleteSignedInUser(), isTrue);
+
+        fake.deleteUserResult = false;
+
+        expect(await fake.deleteSignedInUser(), isFalse);
+        expect(fake.deleteUserCalls, 2);
+        expect(fake.callLog, ['deleteSignedInUser', 'deleteSignedInUser']);
+      },
+    );
+
     test('the call log keeps the order of every call', () async {
       fake
         ..queueCancelled()

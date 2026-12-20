@@ -381,9 +381,24 @@ nothing, because nobody is signed in yet.
    rule. As built (P7-1) the repository does not read the address first: `UserDataCleaner.signedOut()`
    releases it.
 4. Withdraw Apple's authorization (R7).
-5. Sign out of Firebase and Google.
-6. Remove the account's entry from R4's record (done by the repository as `forgetAll(userId)`).
-7. `AuthBloc` → `Unauthenticated(reason: accountDeleted)` → Welcome with the AD.8 toast.
+5. Delete the Firebase user the deletion signed in as (`SocialAuthService.deleteSignedInUser`).
+   Only for a provider proof and for password + Apple (AD.5b): they opened a Firebase session in
+   this flow. A refusal or failure is logged by code and never undoes the deletion.
+6. Sign out of Firebase and Google.
+7. Remove the account's entry from R4's record (done by the repository as `forgetAll(userId)`).
+8. `AuthBloc` → `Unauthenticated(reason: accountDeleted)` → Welcome with the AD.8 toast.
+
+**Update 2026-12-20 (A-150, Maro)**: step 5 is new: the app deletes the Firebase user record
+(provider id, email, name) that Google or Apple sign-in created, once the server answered 200. It
+runs before the Firebase sign-out, because afterwards there is no current user. Known limits:
+
+- A password-only deletion (AD.3) opens no Firebase session, so there is no current user to
+  delete, and a record left by an earlier Google or Apple sign-in on this phone stays in the
+  Firebase project.
+- Firebase may ask for a recent sign-in (`requires-recent-login`); the fresh proof of this
+  deletion makes that unlikely, and a failure only leaves the record.
+- An Apple relay address can be a separate Firebase user from a Google one, so one student can
+  have two records; only the one signed in during this deletion is deleted.
 
 **On failure**:
 

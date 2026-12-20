@@ -91,9 +91,13 @@ Notes for the person entering it:
   is answered. What A-151 changes is Abeer's policy, which must say who receives applications
   (guideline 5.1.2(i): "You must clearly disclose where personal data will be shared with third
   parties", https://developer.apple.com/app-store/review/guidelines/, read 2026-12-16).
-- **Firebase user record (A-150).** Sign-in with Google or Apple leaves a user record in Abeer's Firebase
-  project after account deletion. It does not add a data type (it is the Email Address, Name and User
-  ID already declared). It affects the deletion page and the policy, not the label.
+- **Firebase user record (A-150).** Sign-in with Google or Apple creates a user record in Abeer's
+  Firebase project. Since 2026-12-20 (Maro) the app deletes it when the student deletes the account
+  after confirming with Google or Apple. It can remain when the deletion is confirmed with the
+  password only, or when the student used both Google and an Apple "Hide My Email" address (two
+  records; only the one used for the deletion is removed): declared, clean-up later. It does not add
+  a data type (it is the Email Address, Name and User ID already declared). It affects the deletion
+  page and the policy, not the label.
 
 ## 2. Google Play: Data safety ("Data safety" under App content)
 
@@ -117,7 +121,9 @@ only; the prod build refuses a non-HTTPS base URL).
 - In app: Profile, Delete account (spec 009).
 - Web: Abeer's deletion-request page, URL **pending from Abeer (OR-03)**; it also **depends on the
   backend's answer on what deletion removes (OR-33, A-079)** and on the Firebase decision (A-150).
-  Until A-150 is decided, the page must list the Firebase sign-in record as kept.
+  For A-150 (Maro, 2026-12-20), the page says the Google or Apple sign-in record is deleted with the
+  account when the deletion is confirmed with Google or Apple, and may remain otherwise (a deletion
+  confirmed with the password only, or a second record from another sign-in method).
 
 **Data types** (Shared column explained in the next subsection):
 
@@ -332,7 +338,7 @@ A-151 (sharing), OQ1 and A-079 (what deletion removes).
 | Abeer's written answer: applications go only to the universities the student chose, and the policy names them | Decides Play's "shared" (section 2) and the policy text | Abeer | A-151, OQ7 |
 | Privacy policy in English and Arabic at a public URL | Both consoles ask for it; in-app links (T047) | Abeer | A-111, OR-02, A-065 |
 | Deletion-request web page and URL; what deletion removes and keeps | Play's deletion URL and the deletion page | Abeer, backend | OR-03, A-079 (OR-33) |
-| Firebase sign-in record left after deletion | Deletion page must say it is kept until decided | Claude (decision), Maro | A-150 |
+| Firebase sign-in record left after deletion | Deletion page and policy say when it may remain (decided 2026-12-20: the app deletes it after a Google or Apple confirmation) | Claude, Maro | A-150 |
 | Sentry server rules (`$user.id`, `$device.id`, `$user.geo.*`), project settings, and the raw-event proof | Diagnostics "not linked" in both stores | Maro | A-055, A-057, A-058, T043 |
 | Hang (iOS) and ANR (Android) reports on or off | Performance Data and Diagnostics rows | Maro | OQ6 |
 | Does the backend keep search words or request logs | Search History rows | backend via Abeer | OQ5 (OR-33) |

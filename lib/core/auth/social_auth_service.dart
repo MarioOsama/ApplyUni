@@ -143,6 +143,13 @@ abstract interface class SocialAuthService {
   /// sign-in. Never throws; returns whether it worked.
   Future<bool> revokeApple(String authorizationCode);
 
+  /// Deletes the Firebase user this phone is signed in as, after an account
+  /// deletion (audit A-150), so no provider id, email or name stays in the
+  /// Firebase project. Returns true only when a user was deleted; false when
+  /// there was none or Firebase refused (for example `requires-recent-login`).
+  /// Never throws.
+  Future<bool> deleteSignedInUser();
+
   /// Signs out of Firebase and Google, so the next sign-in shows the account
   /// chooser again. Never throws.
   Future<void> signOut();

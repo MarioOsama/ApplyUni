@@ -190,6 +190,9 @@ class _ThrowingFirebase implements FirebaseAuthAdapter {
   Future<void> revokeApple(String authorizationCode) async {}
 
   @override
+  Future<void> deleteCurrentUser() async {}
+
+  @override
   Future<void> signOut() async {}
 }
 

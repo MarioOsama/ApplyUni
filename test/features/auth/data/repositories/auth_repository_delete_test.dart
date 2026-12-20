@@ -24,6 +24,22 @@ import 'known_methods_mock.dart';
 
 class _MockCleaner extends Mock implements UserDataCleaner {}
 
+class _SecretError implements Exception {
+  @override
+  String toString() => 'student@example.com is signed in';
+}
+
+/// A service that breaks its contract and throws from the Firebase deletion.
+class _ThrowingDeleteService extends FakeSocialAuthService {
+  _ThrowingDeleteService({super.callLog});
+
+  @override
+  Future<bool> deleteSignedInUser() async {
+    await super.deleteSignedInUser();
+    throw _SecretError();
+  }
+}
+
 /// Account deletion (spec 009 T052, research R10): the request with the
 /// bearer token, the cleanup in its order after a 200, and nothing touched
 /// on any failure.
@@ -86,6 +102,7 @@ void main() {
     verifyNever(() => known.forgetAll(any()));
     expect(service.signOutCalls, 0);
     expect(service.revokedCodes, isEmpty);
+    expect(service.deleteUserCalls, 0);
   }
 
   group('a 200', () {
@@ -142,13 +159,14 @@ void main() {
       expect(calls, [
         'clearEverything@1',
         'cleaner',
+        'deleteSignedInUser',
         'signOut',
         'forgetAll:$sampleUserId',
       ]);
     });
 
-    test('with Apple: the code is withdrawn after the cleaner and before the '
-        'provider sign-out', () async {
+    test('with Apple: the code is withdrawn after the cleaner, then the '
+        'Firebase user is deleted, before the provider sign-out', () async {
       api.adapter.enqueue(accountFakeResponse('remove_account_with_token_200'));
 
       final result = await repository().deleteAccount(
@@ -170,6 +188,7 @@ void main() {
         'clearEverything@1',
         'cleaner',
         'revokeApple',
+        'deleteSignedInUser',
         'signOut',
         'forgetAll:$sampleUserId',
       ]);
@@ -189,6 +208,106 @@ void main() {
       expect(sentBody(), {'password': 'Pass-word1!'});
       expect(service.revokedCodes, ['apple-code']);
       expect(calls, contains('revokeApple'));
+    });
+
+    test('password and Apple: the Firebase user is deleted after the Apple '
+        'withdrawal and before the sign-out', () async {
+      api.adapter.enqueue(accountFakeResponse('remove_account_success_200'));
+
+      await repository().deleteAccount(
+        const DeleteWithPasswordAndApple(
+          password: 'Pass-word1!',
+          appleCode: 'apple-code',
+        ),
+      );
+
+      expect(calls, [
+        'clearEverything@1',
+        'cleaner',
+        'revokeApple',
+        'deleteSignedInUser',
+        'signOut',
+        'forgetAll:$sampleUserId',
+      ]);
+      expect(service.deleteUserCalls, 1);
+    });
+
+    test('a provider proof deletes the Firebase user before the provider '
+        'sign-out (audit A-150)', () async {
+      api.adapter.enqueue(accountFakeResponse('remove_account_with_token_200'));
+      final order = <String>[];
+      final tracking = _OrderedSocial(order);
+
+      await repository(socialAuthService: tracking).deleteAccount(
+        const DeleteWithProvider(
+          provider: SocialProvider.google,
+          idToken: 'fresh-token',
+        ),
+      );
+
+      expect(order, ['deleteSignedInUser', 'signOut']);
+      expect(logged, isEmpty);
+    });
+
+    test('a password-only proof never touches the Firebase user (no session '
+        'was opened)', () async {
+      api.adapter.enqueue(accountFakeResponse('remove_account_success_200'));
+
+      await repository().deleteAccount(
+        const DeleteWithPassword('Pass-word1!'),
+      );
+
+      expect(service.deleteUserCalls, 0);
+      expect(service.callLog, isNot(contains('deleteSignedInUser')));
+      expect(service.signOutCalls, 1);
+    });
+
+    test('a failed Firebase user deletion is logged, and the account is still '
+        'deleted and signed out', () async {
+      service.deleteUserResult = false;
+      api.adapter.enqueue(accountFakeResponse('remove_account_with_token_200'));
+
+      final result = await repository().deleteAccount(
+        const DeleteWithProvider(
+          provider: SocialProvider.google,
+          idToken: 'fresh-token',
+        ),
+      );
+
+      expect(
+        result,
+        const Right<Failure, DeleteAccountOutcome>(
+          DeleteAccountOutcome.deleted,
+        ),
+      );
+      expect(logged, ['Deleting the Firebase user failed']);
+      expect(service.signOutCalls, 1);
+      expect(calls.last, 'forgetAll:$sampleUserId');
+    });
+
+    test('a throwing Firebase user deletion is logged by type only, and the '
+        'account is still deleted and signed out', () async {
+      final throwing = _ThrowingDeleteService(callLog: calls);
+      api.adapter.enqueue(accountFakeResponse('remove_account_with_token_200'));
+
+      final result = await repository(socialAuthService: throwing)
+          .deleteAccount(
+            const DeleteWithProvider(
+              provider: SocialProvider.google,
+              idToken: 'fresh-token',
+            ),
+          );
+
+      expect(
+        result,
+        const Right<Failure, DeleteAccountOutcome>(
+          DeleteAccountOutcome.deleted,
+        ),
+      );
+      expect(logged, ['Deleting the Firebase user failed: _SecretError']);
+      expect(logged.join(), isNot(contains('student@example.com')));
+      expect(throwing.signOutCalls, 1);
+      expect(calls.last, 'forgetAll:$sampleUserId');
     });
 
     test('a failed withdrawal is logged by type, and the account is still '
@@ -452,4 +571,23 @@ void main() {
     expect(logged.join(), isNot(contains('Zq-secret-pw')));
     expect(logged.join(), isNot(contains(sampleSession.token)));
   });
+}
+
+/// A service that records the order of its Firebase calls in [order].
+class _OrderedSocial extends FakeSocialAuthService {
+  _OrderedSocial(this.order);
+
+  final List<String> order;
+
+  @override
+  Future<bool> deleteSignedInUser() async {
+    order.add('deleteSignedInUser');
+    return super.deleteSignedInUser();
+  }
+
+  @override
+  Future<void> signOut() async {
+    order.add('signOut');
+    await super.signOut();
+  }
 }

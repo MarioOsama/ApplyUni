@@ -227,6 +227,9 @@ class PreviewSocialAuthService implements SocialAuthService {
   Future<bool> revokeApple(String authorizationCode) async => false;
 
   @override
+  Future<bool> deleteSignedInUser() async => false;
+
+  @override
   Future<void> signOut() async {}
 }
 
