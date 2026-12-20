@@ -8,7 +8,7 @@
   A-169 resolved by the `v2.0.0-testflight` run 50484515070 (TestFlight builds 26495 and 26638)
 - **Updated 2026-12-20**: A-068 and A-087 resolved; A-049 holds only the Android line (App Store texts approved);
   notes on A-088, A-089, A-090 (ITMS-90725; build 26638 attached), A-118, A-150 and A-165; A-153 resolved
-  (Arabic checked by Maro); A-135 resolved (pinned actions required); A-150 resolved (PR #25); A-132 resolved (`v0.0.1` refused); A-058's Android half proven (crash-test build 27961)
+  (Arabic checked by Maro); A-135 resolved (pinned actions required); A-150 resolved (PR #25); A-132 resolved (`v0.0.1` refused); A-097, A-120 and A-124 resolved (listings drafted, Fastfile, workflow docs); A-058's Android half proven (crash-test build 27961)
 - **Release candidate**: not built yet (commit and build numbers are filled when `v2.0.0` is tagged)
 - **Sources**: spec.md "Release audit seed", the 90 PROVISIONAL lines in 45 files (2 by file name
   only) found on 2026-12-15, the code audit of 2026-12-15, CLAUDE.md §15 (the source of truth where
@@ -34,10 +34,10 @@ case) is named in a row (`tool/check_provisional_audit.dart`).
 
 | Status | Count |
 |---|---|
-| open-blocks | 80 |
+| open-blocks | 77 |
 | open-no-block | 8 |
 | accepted | 23 |
-| resolved | 58 |
+| resolved | 61 |
 | **total** | **169** |
 
 By platform (`both` rows count for each line):
@@ -46,16 +46,16 @@ By platform (`both` rows count for each line):
 |---|---|---|---|---|---|
 | ios | 12 | 2 | 21 | 0 | 35 |
 | android | 5 | 2 | 17 | 1 | 25 |
-| both | 41 | 19 | 42 | 7 | 109 |
+| both | 44 | 19 | 39 | 7 | 109 |
 
 Open-blocks per line:
 
 | Line | open-blocks |
 |---|---|
-| Blocks iOS (`ios` + `both`) | 63 |
-| Blocks Android (`android` + `both`) | 59 |
+| Blocks iOS (`ios` + `both`) | 60 |
+| Blocks Android (`android` + `both`) | 56 |
 | Android only (`android`, does not block iOS) | 17 |
-| All open-blocks | 80 |
+| All open-blocks | 77 |
 
 By area:
 
@@ -68,12 +68,12 @@ By area:
 | Reviews by Maro | 12 | 1 | 3 | 0 | 16 |
 | Hand-offs to release and release work | 17 | 1 | 11 | 0 | 29 |
 | Backend answers | 1 | 1 | 1 | 3 | 6 |
-| Store compliance, listings and store build | 5 | 0 | 17 | 0 | 22 |
+| Store compliance, listings and store build | 6 | 0 | 16 | 0 | 22 |
 | Abeer | 4 | 0 | 14 | 0 | 18 |
-| Release pipeline and tooling | 11 | 1 | 8 | 0 | 20 |
+| Release pipeline and tooling | 13 | 1 | 6 | 0 | 20 |
 | Known limitations | 0 | 14 | 0 | 0 | 14 |
 
-### Blocks iOS (`open-blocks`, platform `ios` or `both`): 63
+### Blocks iOS (`open-blocks`, platform `ios` or `both`): 60
 
 - A-004 (Claude, both): Documents list of a new account, and prod's documents replies
 - A-006 (backend, both): Time zone of notification dates
@@ -119,7 +119,6 @@ By area:
 - A-094 (Maro, both): Store answers entered in App Store Connect and Play Console by hand, with date and who...
 - A-095 (Claude, ios): Review information
 - A-096 (Maro, both): Prod demo accounts
-- A-097 (Claude, both): EN and AR listings drafted in fastlane's metadata tree, within each field's limit, about...
 - A-101 (Claude, both): Listings and screenshots uploaded and both consoles' previews checked in EN and AR....
 - A-102 (Claude, both): Links check
 - A-103 (Claude, both): Store rule re-check
@@ -133,8 +132,6 @@ By area:
 - A-118 (Abeer, both): Testers named with dates
 - A-151 (Abeer, both): Applications passed on to universities
 - A-167 (Abeer, ios): The live 1.0.0's privacy policy URL replaced by Abeer's
-- A-120 (Claude, both): Fastfile
-- A-124 (Claude, both): `submit-review.yml` and `.github/workflows/README.md`
 - A-128 (Claude, both): Prod Firebase in R25's order
 - A-129 (Maro, ios): iOS signing secrets
 - A-133 (Maro, both): First tag `v2.0.0`
@@ -315,7 +312,7 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-094 | 010 T049 | Store answers entered in App Store Connect and Play Console by hand, with date and who recorded. Maro enters them himself with App Manager access in App Store Connect (2026-12-17). Update 2026-12-18: the live 1.0.0 record already has an App Privacy label (Name, Email, Phone, Contacts, Photos or Videos) that must be replaced by the answers in `store-answers.md`; its age rating is 4+ and Apple will ask the new Location Sharing and Dating questions (A-159 keeps the 16+ override); content rights already say Yes; only English (U.K.) exists, so Arabic (`ar-SA`) is added by 2.0.0. The Play half stays open for the Android launch. | Maro | both | open-blocks | — | — |
 | A-095 | 010 FR-027, T045 | Review information — role-based contact and English review notes in `fastlane/metadata/review_information/`; demo credentials only from secrets. Update 2026-12-19: the 2.0.0 version page in App Store Connect still carries the App Review information copied from 1.0 (an old contact, an old demo account and a note about another login), which a TestFlight-mode upload leaves alone; the review upload must replace all of it with A-116 and A-117 before anything is submitted. | Claude | ios | open-blocks | — | — |
 | A-096 | 010 FR-027, T046 | Prod demo accounts — create and seed the main and the disposable account (specimen passport, one attachment, one application, two saved programmes); passwords only in secrets. Budget approved (2026-12-17): 2 demo accounts and seeding (2 uploads, 1 application, 2 saved programmes), captures (1 upload, 1 delete, Wishlist add and remove, 1 contact message) and 1 disposable account created then deleted. No backend flag: Abeer staff ignore applications from the demo names. Waits on the two role mailboxes Abeer staff create. | Maro | both | open-blocks | close-out answers, Maro, 2026-12-17 | — |
-| A-097 | 010 FR-030, T050, T051 | EN and AR listings drafted in fastlane's metadata tree, within each field's limit, about 1.0 only. | Claude | both | open-blocks | — | — |
+| A-097 | 010 FR-030, T050, T051 | EN and AR listings drafted in fastlane's metadata tree, within each field's limit, about 1.0 only. Update 2026-12-20: drafted for both stores (`fastlane/metadata/{en-GB,ar-SA}` and `android/{en-US,ar}`); `tool/check_store_metadata.dart` passes with no problem in 59 files. The `--strict` gaps left are tracked elsewhere: the privacy URL (A-065, A-111), the review contact (A-095, A-117) and the Play screenshots (A-099). The App Store texts went up in run 50484515070 and Maro approved them (A-049). | Claude | both | resolved | `tool/check_store_metadata.dart` (59 files, no problems), 2026-12-20; run 50484515070 | — |
 | A-098 | 010 FR-036, T053 | Play icon and EN and AR feature graphics copied into the Play metadata tree. | Claude | android | open-blocks | — | — |
 | A-099 | 010 FR-034, T054 | Android screenshots on a 1080 x 1920 emulator with the demo account, EN and AR, no personal data. | Claude | android | open-blocks | — | — |
 | A-100 | 010 FR-034, T055 | iOS screenshots from the tester's simulators at 1320 x 2868 and 1206 x 2622 from `screenshot-shot-list.md`. Update 2026-12-18 (Maro): the screenshots are taken by the manual workflow `.github/workflows/store-screenshots.yml` on GitHub's macOS runners (iPhone 17 Pro Max at 1320 x 2868 and iPad Pro 13-inch at 2064 x 2752, EN and AR) with `integration_test`, signed in to the dev server with a throwaway dev account; the 6.3-inch size (1206 x 2622) is no longer needed because the 6.9-inch set scales down. The owner is now Claude (A-169); the iOS tester no longer takes them. Maro reviews them, then the account, its secrets and its local credential file are deleted. Update 2026-12-18 (Maro): the screenshots show only universities with English names (18 of the 28 have Arabic names in the catalogue, which dev and prod share); Abeer is asked to rename them (`outside-messages.md`, message A item 6), not a release blocker. Shot 07 is Profile with the email hidden by the test, not Notifications. Update 2026-12-19: Maro approved the 28 screenshots and merged PR #18; the dev account, its three `SHOTS_*` secrets and its local credential file were deleted the same day. | Claude | ios | resolved | `fastlane/screenshots/{en-GB,ar-SA}/` (iPhone69 and iPad13, 7 each) from run 50400248127, approved by Maro 2026-12-19 (PR #18) | — |
@@ -353,11 +350,11 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | id | source | description | owner | platform | status | evidence | signoff |
 |---|---|---|---|---|---|---|---|
 | A-119 | 010 T007 | PROVISIONAL gate — `tool/check_provisional_audit.dart` with its test, run in `ci.yml` and the release `prepare` job. Ran in both dry runs: `prepare` listed the `provisional` marks and, on a dry run, warned instead of refusing. | Claude | both | resolved | `test/tool/check_provisional_audit_test.dart`; `ci.yml` green on the branch; release run 49751688826 on `36dc389` (dry run 1) and 49764805707 on `75bf2bc` (dry run 2), 2026-12-16 | — |
-| A-120 | 010 T033 | Fastfile — `ios release` and `android release` lanes that read env vars only. | Claude | both | open-blocks | — | — |
+| A-120 | 010 T033 | Fastfile — `ios release` and `android release` lanes that read env vars only. Update 2026-12-20: `fastlane/Fastfile` has `ios release`, `ios submit`, `ios metadata`, `android release`, `android promote` and `android metadata`; every secret is read through `env!` (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `PLAY_JSON_KEY`, ...), nothing is hard-coded. `ios release` ran for real in runs 50471500809 and 50484515070 (TestFlight mode); the Android upload lane first runs with the first Play upload (A-133). | Claude | both | resolved | `fastlane/Fastfile` read 2026-12-20; runs 50471500809, 50484515070 | — |
 | A-121 | 010 T034 | Store metadata check — `tool/check_store_metadata.dart` for limits (keywords in bytes), required files and image sizes, in `ci.yml`. Runs in `ci.yml`; the release `prepare` job adds `--strict` (warning on a dry run, refusal for an upload). | Claude | both | resolved | `test/tool/check_store_metadata_test.dart` (55 tests, over-limit fields refused); `ci.yml` green on the branch; release run 49751688826 on `36dc389` (dry run 1) and 49764805707 on `75bf2bc` (dry run 2), 2026-12-16 | — |
 | A-122 | 010 T035 | `release.yml` — tag trigger, `dry_run`, green-CI check, Android and iOS jobs, symbols, the temporary branch trigger. Done (T035): both dry runs green. Uploads are proven by the first tag (A-133); the temporary branch trigger goes in T062 (A-134). | Claude | both | resolved | release run 49751688826 on `36dc389` (dry run 1) and 49764805707 on `75bf2bc` (dry run 2), 2026-12-16; actionlint clean | — |
 | A-123 | 010 T036 | First branch dry run — AAB refused for no keystore as designed, unsigned iOS archive, `Gemfile.lock` committed, minutes recorded. Done (T036), with one change from the plan: the AAB is signed with a throwaway key (artifact `android-aab-THROWAWAY-KEY-NOT-UPLOADABLE`) instead of being refused, so the signer, 16 KB and permission checks run before the real keystore exists. | Claude | both | resolved | release run 49751688826 on `36dc389`, 2026-12-16 (all jobs green; unsigned iOS prod archive, privacy manifest and entitlements checked); `Gemfile.lock` committed in `ffb2b00`; minutes in OR-44 | — |
-| A-124 | 010 T037, FR-045 | `submit-review.yml` and `.github/workflows/README.md` — secrets, rotation, re-runs, adding a language, crash-test build. | Claude | both | open-blocks | — | — |
+| A-124 | 010 T037, FR-045 | `submit-review.yml` and `.github/workflows/README.md` — secrets, rotation, re-runs, adding a language, crash-test build. Update 2026-12-20: `.github/workflows/README.md` covers the workflows (including `submit-review.yml` and `store-screenshots.yml`), Flutter and pinned actions, how to release, re-runs, secrets with their expiry and rotation, the first Play upload, adding a store language and the crash-test build; `submit-review.yml` takes a build number and only uses SHA-pinned actions. Its first real use is the review submission (T079). | Claude | both | resolved | `.github/workflows/README.md` and `submit-review.yml` read 2026-12-20; actionlint clean on them (PR #26) | — |
 | A-125 | 010 T005, OR-44 | GitHub Actions minutes — Maro chose "skip for now" on the macOS minutes check; the first dry run records the real figure. Update 2026-12-18 (Maro): the repository is public, so GitHub Actions minutes are free (history scanned: no secrets or personal data). | Maro | both | resolved | OR-44: dry run 1 used about 12 macOS and 128 Linux minutes (2026-12-16). Maro made the repository public on 2026-12-18, so GitHub-hosted runners (macOS included) cost no minutes and the billing block is gone: CI and the signed dry run ran the same day (CI run 50308605396, release run 50315054744) | — |
 | A-126 | 010 T038, OR-45, OR-46 | Upload keystore and Android secrets — Maro creates the keystore, adds the secrets and variables, and a signed dry run passes. Keystore made by Claude on 2026-12-17 (RSA 2048, 10 000 days, PKCS12, alias `upload`) in a mode-700 folder outside the repo; upload certificate SHA-256 `23:86:E5:3B:35:74:4E:4A:88:52:D0:57:C5:73:B3:B5:44:7A:B0:23:00:9A:3B:FD:57:B2:27:43:AA:EB:4C:7F`. Maro backs it up and adds the secrets; then a signed dry run. Signed dry run passed (2026-12-17): the AAB signer SHA-256 equals `UPLOAD_CERT_SHA256` ("The signer is the upload certificate"), 16 KB and permission checks passed, symbols uploaded to Sentry, build number 23796. Left: Maro's offline backup of the keystore folder. | Maro | android | open-blocks | release run 50054260090 on `dev` (`fff1e1a`, Run workflow, dry run), 2026-12-17 | — |
 | A-127 | 010 T039, OR-27 | First Play upload by hand from a dry-run AAB to Internal testing. | Maro | android | open-blocks | — | — |
