@@ -75,8 +75,12 @@ review does.
    *What:* the name of one Abeer colleague with an iPhone, and an iPad if possible, and the email of
    the Apple Account they use on that phone. Please send the email to me privately, not in a group chat.
    *Why:* they install the test build through TestFlight and run the checks in English and Arabic.
-   We need to add them in App Store Connect first.
-   *Reply:* the name, and the Apple Account email privately. Say if there is no iPad.
+   They join as an internal tester, so each build reaches them at once, without Apple's beta review.
+   For that, whoever is Admin or Account Holder of Abeer's App Store Connect account invites them under
+   Users and Access, with the lowest role and access to this app only; they accept the emailed
+   invitation, then we add them to the TestFlight group.
+   *Reply:* the name, and the Apple Account email privately. Say if there is no iPad, and who sends the
+   App Store Connect invitation.
 
 5. **Two written confirmations.**
    *What:* (a) the app uses only secure connections (HTTPS) and the encryption that comes with the
@@ -103,7 +107,8 @@ Thank you,
 
 **Tracks (Maro only):** OR-02 (A-111, A-167: Abeer writes the policy, replaces the live 1.0.0's
 TermsFeed URL), OR-06 (A-116), OR-07 (A-117), OR-19 and OR-42 (A-118, the iPhone tester is an Abeer
-colleague), OR-04 (A-113), OR-05 (A-114). Attach `privacy-facts.md`. Never send the tester's Apple
+colleague; internal tester, Maro 2026-12-20: an Admin or the Account Holder invites them, Claude then adds
+them to the internal group "test"), OR-04 (A-113), OR-05 (A-114). Attach `privacy-facts.md`. Never send the tester's Apple
 Account email in a shared channel. Item 6 is not a release blocker (A-100's 2026-12-18 note). Item 4 and 3 feed the Apple admin message (section 1, item 10).
 
 ### B. To the backend team
