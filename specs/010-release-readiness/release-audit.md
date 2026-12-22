@@ -8,7 +8,7 @@
   A-169 resolved by the `v2.0.0-testflight` run 50484515070 (TestFlight builds 26495 and 26638)
 - **Updated 2026-12-20**: A-068 and A-087 resolved; A-049 holds only the Android line (App Store texts approved);
   notes on A-088, A-089, A-090 (ITMS-90725; build 26638 attached), A-118, A-150 and A-165; A-153 resolved
-  (Arabic checked by Maro); A-135 resolved (pinned actions required); A-150 resolved (PR #25); A-132 resolved (`v0.0.1` refused); A-097, A-120 and A-124 resolved (listings drafted, Fastfile, workflow docs); 2026-12-22: privacy URL switched to Abeer's site policy (A-065, A-167 resolved, A-111 accepted); A-058's Android half proven (crash-test build 27961)
+  (Arabic checked by Maro); A-135 resolved (pinned actions required); A-150 resolved (PR #25); A-132 resolved (`v0.0.1` refused); A-097, A-120 and A-124 resolved (listings drafted, Fastfile, workflow docs); 2026-12-22: privacy URL switched to Abeer's site policy (A-065, A-167 resolved, A-111 accepted); A-107 resolved (APNs key on the prod iOS app); A-058's Android half proven (crash-test build 27961)
 - **Release candidate**: not built yet (commit and build numbers are filled when `v2.0.0` is tagged)
 - **Sources**: spec.md "Release audit seed", the 90 PROVISIONAL lines in 45 files (2 by file name
   only) found on 2026-12-15, the code audit of 2026-12-15, CLAUDE.md §15 (the source of truth where
@@ -34,17 +34,17 @@ case) is named in a row (`tool/check_provisional_audit.dart`).
 
 | Status | Count |
 |---|---|
-| open-blocks | 74 |
+| open-blocks | 73 |
 | open-no-block | 8 |
 | accepted | 24 |
-| resolved | 63 |
+| resolved | 64 |
 | **total** | **169** |
 
 By platform (`both` rows count for each line):
 
 | Platform | resolved | accepted | open-blocks | open-no-block | total |
 |---|---|---|---|---|---|
-| ios | 13 | 2 | 20 | 0 | 35 |
+| ios | 14 | 2 | 19 | 0 | 35 |
 | android | 5 | 2 | 17 | 1 | 25 |
 | both | 45 | 20 | 37 | 7 | 109 |
 
@@ -52,10 +52,10 @@ Open-blocks per line:
 
 | Line | open-blocks |
 |---|---|
-| Blocks iOS (`ios` + `both`) | 57 |
+| Blocks iOS (`ios` + `both`) | 56 |
 | Blocks Android (`android` + `both`) | 54 |
 | Android only (`android`, does not block iOS) | 17 |
-| All open-blocks | 74 |
+| All open-blocks | 73 |
 
 By area:
 
@@ -69,11 +69,11 @@ By area:
 | Hand-offs to release and release work | 18 | 1 | 10 | 0 | 29 |
 | Backend answers | 1 | 1 | 1 | 3 | 6 |
 | Store compliance, listings and store build | 6 | 0 | 16 | 0 | 22 |
-| Abeer | 5 | 1 | 12 | 0 | 18 |
+| Abeer | 6 | 1 | 11 | 0 | 18 |
 | Release pipeline and tooling | 13 | 1 | 6 | 0 | 20 |
 | Known limitations | 0 | 14 | 0 | 0 | 14 |
 
-### Blocks iOS (`open-blocks`, platform `ios` or `both`): 57
+### Blocks iOS (`open-blocks`, platform `ios` or `both`): 56
 
 - A-004 (Claude, both): Documents list of a new account, and prod's documents replies
 - A-006 (backend, both): Time zone of notification dates
@@ -122,7 +122,6 @@ By area:
 - A-102 (Claude, both): Links check
 - A-103 (Claude, both): Store rule re-check
 - A-165 (Claude, ios): iPad support
-- A-107 (Abeer, ios): APNs key and the Sign in with Apple Services ID and key
 - A-113 (Abeer, ios): Encryption answer confirmed in writing, and whether a year-end self-classification report...
 - A-114 (Abeer, both): Third-party content rights
 - A-116 (Abeer, both): Two mailboxes on an Abeer domain for the demo accounts. Update 2026-12-18: a...
@@ -326,7 +325,7 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-104 | 010 OR-10, OR-11 | Apple organization account — active, with Admin access for the release owner, and the Team ID. | Abeer | ios | resolved | OR-10 and OR-11 done 2026-12-17: account active, Maro has Admin, Team ID in the `APPLE_TEAM_ID` variable; the signed iOS dry run used it (2026-12-18, release run 50315054744) | — |
 | A-105 | 010 OR-12, OR-14 to OR-16 | App ID capabilities (Push, Sign in with Apple), Apple Distribution certificate from our CSR, App Store profile "ApplyUni AppStore" and an App Manager API key. Done on `com.abeerEducation` (done by Claude with Maro's admin access, 2026-12-17): certificate expires 2027-12-17; profile "ApplyUni AppStore"; API key "ApplyUni CI". | Abeer | ios | resolved | OR-12, OR-14, OR-15, OR-16 done 2026-12-17; `apple-admin-guide.md` status; T040 notes | — |
 | A-106 | 010 OR-13 | App Store Connect record — the record already exists: "Applyuni", Apple ID 6757854719, bundle id `com.abeerEducation`, primary language English (U.K.); the iOS app is its version 2.0.0 (A-164), so no record is created. The Apple id is in `AppContacts`. | Abeer | ios | resolved | OR-13 done 2026-12-17; `lib/core/config/app_contacts.dart` | — |
-| A-107 | 010 OR-17, OR-18 | APNs key and the Sign in with Apple Services ID and key — needed for iOS push and Apple sign-in in both Firebase projects. Done 2026-12-17 (done by Claude with Maro's admin access, 2026-12-17): APNs key CF9NCV2Q82, Services ID `com.abeerEducation.signin`, Sign in with Apple key 2G9JV8W5JT; the Apple provider is enabled in prod Firebase Auth. Left: upload the APNs key to the new prod Firebase iOS app (and to dev), and the Sign in with Apple email relay registration (needs the backend's sending domain). | Abeer | ios | open-blocks | — | — |
+| A-107 | 010 OR-17, OR-18 | APNs key and the Sign in with Apple Services ID and key — needed for iOS push and Apple sign-in in both Firebase projects. Done 2026-12-17 (done by Claude with Maro's admin access, 2026-12-17): APNs key CF9NCV2Q82, Services ID `com.abeerEducation.signin`, Sign in with Apple key 2G9JV8W5JT; the Apple provider is enabled in prod Firebase Auth. Left: upload the APNs key to the new prod Firebase iOS app (and to dev), and the Sign in with Apple email relay registration (needs the backend's sending domain). Update 2026-12-22: Maro had uploaded the APNs auth key; Claude checked read-only in the prod Firebase console (Project settings, Cloud Messaging) that the App Store app `com.abeerEducation` has key CF9NCV2Q82 (team 2NWY6ZAUN6) as both its development and production APNs auth key, and that `ios/config/prod/GoogleService-Info.plist` names that bundle in project abeer-applyuni. The other Apple app in the project (`com.abeereducation.applyuni`) has no key and is not used by the app. The email relay registration stays a known limitation (A-168). | Abeer | ios | resolved | prod Firebase console, Cloud Messaging, read 2026-12-22 | — |
 | A-108 | 010 OR-01 | Google Play account type — organization or personal (a personal one needs a closed test of 12 testers for 14 days before production). | Abeer | android | open-blocks | — | — |
 | A-109 | 010 OR-20 to OR-22 | Play Console account, app record and a service account limited to this app. | Abeer | android | open-blocks | — | — |
 | A-110 | 010 OR-23, FR-044 | Closed test — only if the Play account is personal: 12 testers opted in for 14 days, then the production application. | Abeer | android | open-blocks | — | — |
