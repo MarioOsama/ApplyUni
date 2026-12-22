@@ -305,14 +305,23 @@ jobs:
       #
       # TestFlight mode (`--testflight`) is strict for the App Store texts and screenshots, but
       # leaves out the privacy URL, the review information and everything for Google Play.
+      #
+      # While there is no Google Play account (no PLAY_JSON_KEY, so nothing is uploaded to Play),
+      # a full release uses `--no-play`: strict for the App Store, nothing asked of the Play
+      # texts and images.
       - name: Check the store listings
         env:
           DRY_RUN: ${{ steps.mode.outputs.dry_run }}
           TESTFLIGHT: ${{ steps.mode.outputs.testflight }}
+          HAS_PLAY: ${{ steps.secrets.outputs.has_play }}
         run: |
           set -uo pipefail
           flags="--strict"
-          if [ "$TESTFLIGHT" = true ]; then flags="--strict --testflight"; fi
+          if [ "$TESTFLIGHT" = true ]; then
+            flags="--strict --testflight"
+          elif [ "$HAS_PLAY" != true ]; then
+            flags="--strict --no-play"
+          fi
           # shellcheck disable=SC2086 # flags is a fixed, space-separated option list
           if dart run tool/check_store_metadata.dart $flags; then
             exit 0
