@@ -1,0 +1,22 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": [
+      {
+        "id": 1742393,
+        "title": "Welcome Test",
+        "content": "Welcome to ApplyUni",
+        "isRead": false,
+        "type": 1,
+        "contentType": 6,
+        "value": "00000000-0000-0000-0000-000000000000",
+        "createdAt": "2026-12-22T12:44:31.216989"
+      }
+    ]
+  }
+}

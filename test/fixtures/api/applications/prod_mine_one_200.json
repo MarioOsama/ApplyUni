@@ -1,0 +1,44 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "fullName": "<masked>",
+      "phone": "<masked>",
+      "countryCode": "EG",
+      "applications": [
+        {
+          "applicationId": 1,
+          "sheetId": "00000000-0000-0000-0000-000000000003",
+          "department": {
+            "id": 1,
+            "name": "ACCOUNTING, BANKING, FINANCE"
+          },
+          "createdDate": "2026-12-22T12:50:50.2521341",
+          "status": null,
+          "statusDate": null,
+          "items": [
+            {
+              "programId": 54,
+              "programName": "BA (Hons) in Accounting and Finance",
+              "universityId": 1,
+              "universityName": "جامعة APU",
+              "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J406N6X2JGCHX47MP375RAFX.webp"
+            },
+            {
+              "programId": 2649,
+              "programName": "Bachelor of Science (Hons) in Accounting and Finance",
+              "universityId": 32,
+              "universityName": "جامعة مالايا (UM)",
+              "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01KEVMNXS0F7J0Q6D9GKG0Y9D1.webp"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -28,6 +28,9 @@ const List<String> applyFixtureNames = [
   'mine_one_200',
   'mine_three_200',
   'countries_200',
+  // Captured on prod on 2026-12-22 (spec 010, T013/T014).
+  'prod_countries_200',
+  'prod_apply_success_200',
 ];
 
 /// The captured `{status, headers, body}` of `apply/<name>.json`.

@@ -25,7 +25,7 @@ void main() {
   });
 
   test("the names are unique and a capture's status matches its name", () {
-    expect(applyFixtureNames.toSet(), hasLength(17));
+    expect(applyFixtureNames.toSet(), hasLength(19));
     for (final name in applyFixtureNames) {
       final status = int.parse(name.split('_').last);
       expect(applyFixture(name)['status'], status, reason: name);
@@ -120,6 +120,48 @@ void main() {
     final data = body['data']! as Map<String, Object?>;
     expect(data['applicationId'], 17);
     expect(data['items'], hasLength(1));
+  });
+
+  group('captured on prod (2026-12-22)', () {
+    test('prod_countries_200: the very same 239 countries as dev', () {
+      expect(_body('prod_countries_200'), _body('countries_200'));
+    });
+
+    test('prod_apply_success_200: the dev shape, applicationId 1, two '
+        'items, sheetId a fake guid', () {
+      final body = _body('prod_apply_success_200');
+      expect(body['success'], isTrue);
+      expect(body['message'], 'Application submitted successfully');
+      final data = body['data']! as Map<String, Object?>;
+      expect(
+        data.keys,
+        unorderedEquals([
+          'applicationId',
+          'sheetId',
+          'departmentId',
+          'createdDate',
+          'items',
+        ]),
+      );
+      expect(data['applicationId'], 1);
+      expect(data['sheetId'], '00000000-0000-0000-0000-000000000003');
+      expect(data['createdDate'], endsWith('+02:00'));
+      final items = (data['items']! as List<Object?>)
+          .cast<Map<String, Object?>>();
+      expect([for (final i in items) i['universityId']], [1, 32]);
+      expect([for (final i in items) i['programId']], [54, 2649]);
+      for (final item in items) {
+        expect(
+          item.keys,
+          unorderedEquals([
+            'programId',
+            'programName',
+            'universityId',
+            'universityName',
+          ]),
+        );
+      }
+    });
   });
 
   group('countries_200 (Dropdowns/Countries)', () {

@@ -56,6 +56,37 @@ void main() {
       expect(model.filledSlots, 0);
     });
 
+    test('prod_mine_empty_200 (prod, 2026-12-22): both types, no files', () {
+      final model = _mine('prod_mine_empty_200');
+      expect(model.documents, hasLength(2));
+      expect(model.toEntity(), const DocumentsStatus(complete: false));
+      expect(model.toEntity().maxAttachments, 10);
+      expect(model.toEntity().missing, DocumentType.values.toSet());
+      expect(model.completeDisagrees, isFalse);
+      expect(model.filledSlots, 0);
+    });
+
+    test('prod_mine_complete_200 (prod, 2026-12-22): a jpg passport (id 1) '
+        'and a pdf attachment (id 2), complete', () {
+      final model = _mine('prod_mine_complete_200');
+      final status = model.toEntity();
+      expect(status.complete, isTrue);
+      expect(status.passport?.id, 1);
+      expect(status.passport?.type, DocumentType.passport);
+      expect(status.passport?.kind, FileKind.jpg);
+      expect(status.passport?.fileName, 'passport-specimen.jpg');
+      expect(status.attachments.single.id, 2);
+      expect(status.attachments.single.kind, FileKind.pdf);
+      expect(
+        status.attachments.single.fileName,
+        'high-school-certificate-specimen.pdf',
+      );
+      // `createdDate` has no offset, as on dev.
+      expect(status.passport?.uploadedOn, DateTime(2026, 12, 22));
+      expect(status.missing, isEmpty);
+      expect(model.completeDisagrees, isFalse);
+    });
+
     test('mine_passport_only_200: the passport (id 13) only', () {
       final model = _mine('mine_passport_only_200');
       final status = model.toEntity();
@@ -223,6 +254,23 @@ void main() {
       expect(entity?.id, 16);
       expect(entity?.type, DocumentType.attachment);
       expect(entity?.kind, FileKind.pdf);
+    });
+
+    test('prod_upload_passport_200 and prod_upload_attachment_200 (prod, '
+        '2026-12-22): the stored file with its id', () {
+      final passport = UploadedDocumentModel.fromData(
+        _data('prod_upload_passport_200'),
+      ).toEntity();
+      expect(passport?.id, 1);
+      expect(passport?.type, DocumentType.passport);
+      expect(passport?.kind, FileKind.jpg);
+      expect(passport?.fileName, 'passport-specimen.jpg');
+      final attachment = UploadedDocumentModel.fromData(
+        _data('prod_upload_attachment_200'),
+      ).toEntity();
+      expect(attachment?.id, 2);
+      expect(attachment?.type, DocumentType.attachment);
+      expect(attachment?.kind, FileKind.pdf);
     });
 
     test('the limit 400 is an error envelope, not a model', () {

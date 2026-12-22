@@ -65,6 +65,18 @@ void main() {
       expect(sentBody(), login.toJson());
     });
 
+    test('prod_login_success_200 (prod, 2026-12-22) → the parsed reply, with '
+        'hasPassword', () async {
+      adapter.enqueue(authFakeResponse('prod_login_success_200'));
+
+      final reply = await remote.login(login);
+
+      expect(reply.token, isNotEmpty);
+      expect(reply.hasPassword, isTrue);
+      expect(reply.user.email, 'student@example.com');
+      expect(adapter.requests.single.path, ApiEndpoints.authLogin);
+    });
+
     for (final name in [
       'login_invalid_credentials_400',
       'login_wrong_password_400',
@@ -117,6 +129,17 @@ void main() {
       expect(reply.id, sampleUserId);
       expect(adapter.requests.single.path, ApiEndpoints.authCreate);
       expect(sentBody(), create.toJson());
+    });
+
+    test('prod_create_success_200 (prod, 2026-12-22) → the parsed reply, no '
+        'session', () async {
+      adapter.enqueue(authFakeResponse('prod_create_success_200'));
+
+      final reply = await remote.create(create);
+
+      expect(reply.id, '00000000-0000-0000-0000-000000000000');
+      expect(reply.email, 'student@example.com');
+      expect(adapter.requests.single.path, ApiEndpoints.authCreate);
     });
 
     test('create_email_taken_400 → ServerException(400) with the message', () {

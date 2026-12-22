@@ -20,6 +20,16 @@ void main() {
       expect(models.last.name, 'ZIMBABWE');
     });
 
+    test('prod_countries_200 (prod, 2026-12-22): parses to the same list as '
+        'dev', () {
+      final prod = ApplyCountryModel.listFromData(
+        (applyFixtureBody('prod_countries_200')!
+            as Map<String, Object?>)['data'],
+      );
+      expect(prod, ApplyCountryModel.listFromData(_data));
+      expect(prod, hasLength(239));
+    });
+
     test('KSA is not an id, and every id is two capital letters', () {
       final ids = [for (final m in ApplyCountryModel.listFromData(_data)) m.id];
       expect(ids, isNot(contains('KSA')));

@@ -44,6 +44,19 @@ void main() {
       expect(mine.toEntity().single.id, 25);
     });
 
+    test(
+      'prod_mine_empty_200 and prod_mine_one_200 (prod, 2026-12-22)',
+      () async {
+        api.adapter
+          ..enqueue(applicationsResponse('prod_mine_empty_200'))
+          ..enqueue(applicationsResponse('prod_mine_one_200'));
+        expect((await remote.getMine()).applications, isEmpty);
+        final mine = await remote.getMine();
+        expect(mine.toEntity().single.id, 1);
+        expect(mine.toEntity().single.universities, hasLength(2));
+      },
+    );
+
     test('mine_three_200: three applications, newest first', () async {
       api.adapter.enqueue(applicationsResponse('mine_three_200'));
       final mine = await remote.getMine();
@@ -103,6 +116,17 @@ void main() {
       expect(sent.path, '/api/Application/25');
       expect(sent.headers['Authorization'], 'Bearer token');
     });
+
+    test(
+      'prod_application_by_id_200 (prod, 2026-12-22): GET Application/1',
+      () async {
+        api.adapter.enqueue(applicationsResponse('prod_application_by_id_200'));
+        final application = await remote.getApplication(1);
+        expect(application.applicationId, 1);
+        expect(application.items, hasLength(2));
+        expect(api.adapter.requests.single.path, '/api/Application/1');
+      },
+    );
 
     test('application_by_id_404 → ServerException(404)', () async {
       api.adapter.enqueue(applicationsResponse('application_by_id_404'));

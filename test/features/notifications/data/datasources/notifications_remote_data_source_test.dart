@@ -65,6 +65,18 @@ void main() {
       expect(list.skipped, 0);
     });
 
+    test(
+      'prod_list_200 (prod, 2026-12-22): the Welcome item is kept',
+      () async {
+        api.adapter.enqueue(notificationsResponse('prod_list_200'));
+
+        final list = await remote.list();
+
+        expect(list.items.map((m) => m.id), [1742393]);
+        expect(list.skipped, 0);
+      },
+    );
+
     test('list_no_token_401 → UnauthorizedException, and the session '
         'ends', () async {
       api.adapter.enqueue(notificationsResponse('list_no_token_401'));
@@ -116,6 +128,20 @@ void main() {
       expect(sent.data, isNull);
       expect(api.adapter.requestBodies.single, isEmpty);
       expect(sent.extra[RequestExtras.logResponse], 'count');
+    });
+
+    test('prod_read_200 (prod, 2026-12-22): success true and data true is '
+        'done; POST ?id= with the token and no body', () async {
+      api.adapter.enqueue(notificationsResponse('prod_read_200'));
+
+      await remote.markRead(1742393);
+
+      final sent = api.adapter.requests.single;
+      expect(sent.method, 'POST');
+      expect(sent.path, ApiEndpoints.notificationsRead);
+      expect(sent.uri.queryParameters, {'id': '1742393'});
+      expect(sent.headers['Authorization'], 'Bearer token');
+      expect(api.adapter.requestBodies.single, isEmpty);
     });
 
     test('an empty 2xx body is done (PROVISIONAL R3)', () async {

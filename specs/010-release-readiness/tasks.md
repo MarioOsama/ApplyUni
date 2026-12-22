@@ -206,18 +206,20 @@ status and owner (`tool/check_provisional_audit.dart` passes); zero `open-blocks
   add the result to the backend note (T016); **Maro decides** blocking or not, dated.
   *Notes* (2026-12-16): run on dev with throwaways #39/#40 (1 upload, GETs). The app route is private (401 without a session, 404 for another student), but the file opens from Google Drive by its `driveId` with no session at all. Recorded in A-080 (`open-blocks`) and the backend note item 3; **Maro's decision is deferred to the end of the run**.
 
-- [ ] T013 [US1] Prod captures, read-only part of `prod-capture-plan.md`. **Waits on:** T001, T011
+- [X] T013 [US1] Prod captures, read-only part of `prod-capture-plan.md`. **Waits on:** T001, T011
   approval, demo accounts flagged and created (T046). Save each reply under
   `test/fixtures/api/<feature>/prod_*.json` (masked, no personal data) with a parsing test next to the
   existing ones (e.g. `test/features/catalogue/data/models/*_test.dart`); count programmes and
   universities for the Welcome figures (T030). Any difference from dev → its own audit item.
   *Notes* (2026-12-16): **partial** — no-session rows A1–A12 and A18 done (13 GETs + 1 spare `programs?department=1`), 9 prod fixtures with parsing tests; documents and application routes exist on prod (401), Countries needs a session, departments 40 on prod vs 158 on dev (A-158). Rows A13–A17 wait on the flagged demo accounts (T046).
+  *Notes* (2026-12-22): rows A13–A17 done with the main demo account (A17: Countries with a session, identical to dev); prod fixtures and parsing tests added. Read-only part complete.
 
 - [ ] T014 [US1] Prod captures, writing flows once each, within the approved budget: Wishlist add/remove,
   document upload/download/delete, one application, one mark-read on the demo account's own
   notification, account creation and deletion with the disposable account, Google sign-in/link on a
   Play-installed Android build (after T028). Fixtures + parsing tests as T013. Credentials in mode-600
   files outside the repo, shredded after.
+  *Notes* (2026-12-22): **partial** — B1–B13, B16, B17 and A19–A25 done by script on prod (all 200; 3 uploads, 1 delete, 1 application, 3 saves + 1 remove, 1 mark-read, 1 contact message, 2 accounts); 16 prod fixtures with parsing tests. Left: B14/B15 (app sign-in/out on a Play build), B18–B25 (throwaway, Google link and deletion), which need a Play-installed build and an email that is a Google account (A-024, A-026).
 - [ ] T015 [US1] For each capture that answers a PROVISIONAL reading (mark-read reply, push payload,
   status notification, `createdAt` zone, "students only", documents `mine_empty_200`/`mine_prod_404`,
   saved `program: null`, FR-015's envelope shapes, Connect with a session): update the DTO/mapper and
@@ -469,11 +471,12 @@ review notes' demo account works on prod; all links open (SC-008).
   Apply, My documents, Saved/Compare, notifications, account deletion with the disposable account);
   `demo_user.txt`/`demo_password.txt` stay gitignored and are written by the workflow from secrets.
   *Notes* (2026-12-16): **partial** — `notes.txt` (English, no credentials; reviewers create their own account to try deletion — lead decision; "ApplyUni Review Two" goes only into Play's App access, entered by Maro). The four contact files wait on Abeer's role contact (OR-07).
-- [ ] T046 [US3] Demo accounts (R23). **Waits on:** the backend's flag and Maro's budget. Create the main
+- [X] T046 [US3] Demo accounts (R23). **Waits on:** the backend's flag and Maro's budget. Create the main
   and disposable prod accounts (`userType: 2`, names "ApplyUni Review" / "ApplyUni Review Two", emails on
   a domain Abeer controls), seed the main one (specimen passport, one attachment, one application, two
   saved programmes); passwords to GitHub secrets and Maro's password manager only. Record state in the
   audit (no credentials).
+  *Notes* (2026-12-22): **done** by script on prod: "ApplyUni Review" and "ApplyUni Review Two" with Gmail plus addresses of Maro's mailbox (Maro, 2026-12-21; no Abeer mailboxes, no backend flag), main seeded (2 saved, specimen passport JPG + PDF, 1 application, Welcome read), `REVIEW_DEMO_USER`/`REVIEW_DEMO_PASSWORD` set. Maro reviews both before submitting. See A-096.
 - [ ] T047 [US3] In-app policy links (FR-019a, R27). **Waits on:** Abeer's published pages. Update
   `lib/core/config/app_links.dart` (privacy policy and terms per language where both exist) and its
   tests `test/core/config/app_links_test.dart`; set `privacy_url.txt` in `fastlane/metadata/en-GB/` and

@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../../helpers/fake_http_client_adapter.dart';
+import '../../../../helpers/fixture.dart';
 import '../../../auth/auth_api_harness.dart';
 import '../../contact_fixtures.dart';
 
@@ -67,6 +68,19 @@ void main() {
         'phone': '+201001234567',
         'message': 'Hello',
       });
+    });
+
+    test('prod_contact_success_200 (prod, 2026-12-22): data true, the same '
+        'reply as dev', () async {
+      expect(
+        fixture('contact/prod_contact_success_200.json'),
+        fixture('contact/contact_success_200.json'),
+      );
+      api.adapter.enqueue(contactResponse('prod_contact_success_200'));
+
+      await remote.send(_request);
+
+      expect(api.adapter.requests.single.path, ApiEndpoints.contactUs);
     });
 
     test('the body is marked never to be logged', () async {

@@ -62,6 +62,41 @@ void main() {
       }
     });
 
+    test('prod_list_200 (prod, 2026-12-22): one Welcome item, the dev keys, '
+        'unread, no offset on createdAt', () {
+      final f = fixture('notifications/prod_list_200.json');
+      expect(f['status'], 200);
+      expect(f.containsKey('_provisional'), isFalse);
+      final items =
+          (body('notifications/prod_list_200.json')['data']! as List<Object?>)
+              .cast<Map<String, Object?>>();
+      expect(items.map((i) => i['id']), [1742393]);
+      final item = items.single;
+      expect(item.keys, [
+        'id',
+        'title',
+        'content',
+        'isRead',
+        'type',
+        'contentType',
+        'value',
+        'createdAt',
+      ]);
+      expect(item['isRead'], isFalse);
+      expect(item['type'], 1);
+      expect(item['contentType'], 6);
+      expect(item['value'], '00000000-0000-0000-0000-000000000000');
+      expect(item['createdAt'], isNot(matches(RegExp(r'(Z|[+-]\d\d:\d\d)$'))));
+    });
+
+    test('prod_read_200 (prod, 2026-12-22): the success reply of mark-read '
+        'is the envelope with data true', () {
+      final f = fixture('notifications/prod_read_200.json');
+      expect(f['status'], 200);
+      expect(f.containsKey('_provisional'), isFalse);
+      expect(f['body'], {'success': true, 'message': '', 'data': true});
+    });
+
     test('read_not_found_400: the "not found" message in a 400', () {
       final f = fixture('notifications/read_not_found_400.json');
       expect(f['status'], 400);
