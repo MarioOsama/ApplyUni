@@ -8,7 +8,7 @@
   A-169 resolved by the `v2.0.0-testflight` run 50484515070 (TestFlight builds 26495 and 26638)
 - **Updated 2026-12-20**: A-068 and A-087 resolved; A-049 holds only the Android line (App Store texts approved);
   notes on A-088, A-089, A-090 (ITMS-90725; build 26638 attached), A-118, A-150 and A-165; A-153 resolved
-  (Arabic checked by Maro); A-135 resolved (pinned actions required); A-150 resolved (PR #25); A-132 resolved (`v0.0.1` refused); A-097, A-120 and A-124 resolved (listings drafted, Fastfile, workflow docs); A-058's Android half proven (crash-test build 27961)
+  (Arabic checked by Maro); A-135 resolved (pinned actions required); A-150 resolved (PR #25); A-132 resolved (`v0.0.1` refused); A-097, A-120 and A-124 resolved (listings drafted, Fastfile, workflow docs); 2026-12-22: privacy URL switched to Abeer's site policy (A-065, A-167 resolved, A-111 accepted); A-058's Android half proven (crash-test build 27961)
 - **Release candidate**: not built yet (commit and build numbers are filled when `v2.0.0` is tagged)
 - **Sources**: spec.md "Release audit seed", the 90 PROVISIONAL lines in 45 files (2 by file name
   only) found on 2026-12-15, the code audit of 2026-12-15, CLAUDE.md §15 (the source of truth where
@@ -34,28 +34,28 @@ case) is named in a row (`tool/check_provisional_audit.dart`).
 
 | Status | Count |
 |---|---|
-| open-blocks | 77 |
+| open-blocks | 74 |
 | open-no-block | 8 |
-| accepted | 23 |
-| resolved | 61 |
+| accepted | 24 |
+| resolved | 63 |
 | **total** | **169** |
 
 By platform (`both` rows count for each line):
 
 | Platform | resolved | accepted | open-blocks | open-no-block | total |
 |---|---|---|---|---|---|
-| ios | 12 | 2 | 21 | 0 | 35 |
+| ios | 13 | 2 | 20 | 0 | 35 |
 | android | 5 | 2 | 17 | 1 | 25 |
-| both | 44 | 19 | 39 | 7 | 109 |
+| both | 45 | 20 | 37 | 7 | 109 |
 
 Open-blocks per line:
 
 | Line | open-blocks |
 |---|---|
-| Blocks iOS (`ios` + `both`) | 60 |
-| Blocks Android (`android` + `both`) | 56 |
+| Blocks iOS (`ios` + `both`) | 57 |
+| Blocks Android (`android` + `both`) | 54 |
 | Android only (`android`, does not block iOS) | 17 |
-| All open-blocks | 77 |
+| All open-blocks | 74 |
 
 By area:
 
@@ -66,14 +66,14 @@ By area:
 | iOS lines never run | 0 | 0 | 10 | 0 | 10 |
 | Android lines never run | 0 | 0 | 6 | 1 | 7 |
 | Reviews by Maro | 12 | 1 | 3 | 0 | 16 |
-| Hand-offs to release and release work | 17 | 1 | 11 | 0 | 29 |
+| Hand-offs to release and release work | 18 | 1 | 10 | 0 | 29 |
 | Backend answers | 1 | 1 | 1 | 3 | 6 |
 | Store compliance, listings and store build | 6 | 0 | 16 | 0 | 22 |
-| Abeer | 4 | 0 | 14 | 0 | 18 |
+| Abeer | 5 | 1 | 12 | 0 | 18 |
 | Release pipeline and tooling | 13 | 1 | 6 | 0 | 20 |
 | Known limitations | 0 | 14 | 0 | 0 | 14 |
 
-### Blocks iOS (`open-blocks`, platform `ios` or `both`): 60
+### Blocks iOS (`open-blocks`, platform `ios` or `both`): 57
 
 - A-004 (Claude, both): Documents list of a new account, and prod's documents replies
 - A-006 (backend, both): Time zone of notification dates
@@ -100,7 +100,6 @@ By area:
 - A-055 (Maro, both): Install id and location in crash reports
 - A-057 (Maro, both): Sentry project settings
 - A-058 (Claude, both): Readable crash reports
-- A-065 (Claude, both): In-app Privacy and Terms links and the listings' privacy URL
 - A-066 (Abeer, both): Public contact points re-check
 - A-071 (Maro, both): Outside requests not sent yet
 - A-076 (Claude, both): Quality checklist
@@ -124,14 +123,12 @@ By area:
 - A-103 (Claude, both): Store rule re-check
 - A-165 (Claude, ios): iPad support
 - A-107 (Abeer, ios): APNs key and the Sign in with Apple Services ID and key
-- A-111 (Abeer, both): Privacy policy in EN and AR at a public URL, from `privacy-facts.md`. Update 2026-12-18...
 - A-113 (Abeer, ios): Encryption answer confirmed in writing, and whether a year-end self-classification report...
 - A-114 (Abeer, both): Third-party content rights
 - A-116 (Abeer, both): Two mailboxes on an Abeer domain for the demo accounts. Update 2026-12-18: a...
 - A-117 (Abeer, both): Role-based review contact (team name, company phone, role mailbox) for the store...
 - A-118 (Abeer, both): Testers named with dates
 - A-151 (Abeer, both): Applications passed on to universities
-- A-167 (Abeer, ios): The live 1.0.0's privacy policy URL replaced by Abeer's
 - A-128 (Claude, both): Prod Firebase in R25's order
 - A-129 (Maro, ios): iOS signing secrets
 - A-133 (Maro, both): First tag `v2.0.0`
@@ -266,7 +263,7 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-062 | 003; 010 R24, T013, T030 | Welcome figures — "2,565 programmes" and "28 universities" are fixed text; count on prod read-only, write rounded figures in EN and AR ARB, update goldens. Counted on 2026-12-16 as a guest (A-2 rows): 28 universities and 2,565 programmes, which are the figures the Welcome text already carries; the ARB and goldens are not touched yet, and Maro approves the copy in A-050. Copy written (T030, 2026-12-16): EN "2,500+ programmes in Malaysia…", AR "أكثر من 2,500 برنامج…", "28 universities" unchanged; Maro's approval of the copy is still open (A-050). Figures approved with A-050 (2026-12-17). | Maro | both | resolved | prod count 2026-12-16 (2,565 / 28); close-out answers, Maro, 2026-12-17 | — |
 | A-063 | 003; 010 R24 | "Synced across your devices" line — true since 006 (Saved is stored on the account); no change. | Claude | both | resolved | research R24; 006 Wishlist endpoints | — |
 | A-064 | 003; 010 T021 | Welcome logo resolution — the 160 px mark is soft on 3x screens; re-export at 1x/2x/3x from `docs/design/brand/` and refresh goldens. Done (T021): the Welcome logo and mark are re-exported at 1x, 2x and 3x from `docs/design/brand/`. | Claude | both | resolved | 010 Phase 4, 2026-12-16 | — |
-| A-065 | 009; 010 FR-019a, T047 | In-app Privacy and Terms links and the listings' privacy URL — move to the pages Abeer publishes for the app, per language, once A-111 is published. | Claude | both | open-blocks | — | — |
+| A-065 | 009; 010 FR-019a, T047 | In-app Privacy and Terms links and the listings' privacy URL — move to the pages Abeer publishes for the app, per language, once A-111 is published. Update 2026-12-22: the in-app Privacy and Terms links already open `abeereducation.com/privacy-policy` and `/terms` (`lib/core/config/app_links.dart`), and the App Store privacy URL is now the same page (A-167), so the app and the listing match. | Claude | both | resolved | App Store Connect App Privacy, appInfoLocalizations en-GB and ar-SA read back 2026-12-22 | — |
 | A-066 | 009; 010 FR-029 | Public contact points re-check — support email, phones, WhatsApp numbers, support and marketing URLs confirmed before release (OR-08). | Abeer | both | open-blocks | — | — |
 | A-067 | 009 plan (patched `firebase_auth`) | Patched `firebase_auth` 7.0.1 kept until the Flutter pin reaches 3.38 — the copy in `third_party/firebase_auth/` drops one iOS line that needs Flutter 3.38. | Claude | both | accepted | 009 plan, Complexity Tracking ("Patched copy") | Maro, 2026-12-12 |
 | A-068 | 002; 010 T036, T040 | Build-only failures the pull request checks cannot catch — prod flavor compile, release signing and the iOS archive have never run in CI; the dry runs prove them. Partly proven (2026-12-16): the prod flavor compiled and the iOS archive built (unsigned) in dry run 1, and the AAB was signed with a throwaway key; real signing waits on T038 and T040. Signed Android build proven on 2026-12-17 (real upload key); the signed iOS IPA waits on T040. Update 2026-12-20: the signed iOS IPA is proven too: dry run 50315054744 (2026-12-18) and the TestFlight-mode runs 50471500809 and 50484515070, which Apple accepted (builds 26495 and 26638). | Claude | both | resolved | release runs 50054260090 (signed AAB), 50315054744 (signed IPA), 50484515070 (TestFlight build 26638) | — |
@@ -333,7 +330,7 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-108 | 010 OR-01 | Google Play account type — organization or personal (a personal one needs a closed test of 12 testers for 14 days before production). | Abeer | android | open-blocks | — | — |
 | A-109 | 010 OR-20 to OR-22 | Play Console account, app record and a service account limited to this app. | Abeer | android | open-blocks | — | — |
 | A-110 | 010 OR-23, FR-044 | Closed test — only if the Play account is personal: 12 testers opted in for 14 days, then the production application. | Abeer | android | open-blocks | — | — |
-| A-111 | 010 OR-02, FR-019 | Privacy policy in EN and AR at a public URL, from `privacy-facts.md`. Update 2026-12-18 (Maro): Abeer writes its own policy (we send `privacy-facts.md`). The live 1.0.0 already lists a generic TermsFeed page from 2025-09-03 that does not mention crash reports, Google or Apple sign-in, documents or universities; Abeer's policy must replace it before review (A-167). | Abeer | both | open-blocks | — | — |
+| A-111 | 010 OR-02, FR-019 | Privacy policy in EN and AR at a public URL, from `privacy-facts.md`. Update 2026-12-18 (Maro): Abeer writes its own policy (we send `privacy-facts.md`). The live 1.0.0 already lists a generic TermsFeed page from 2025-09-03 that does not mention crash reports, Google or Apple sign-in, documents or universities; Abeer's policy must replace it before review (A-167). Update 2026-12-22 (Maro): accepted for 2.0.0 with Abeer's existing site policy `https://abeereducation.com/privacy-policy`, which covers name, email, phone, the passport and certificate uploads, sharing with the universities applied to and the right to deletion. Known gaps, asked of Abeer after launch: it is Arabic only, written for the website (cookies, Google Analytics), and does not mention crash reports, Google or Apple sign-in, push notifications or in-app account deletion. | Abeer | both | accepted | App Store Connect App Privacy, appInfoLocalizations en-GB and ar-SA read back 2026-12-22 | Maro, 2026-12-22 |
 | A-112 | 010 OR-03, FR-020 | Account-deletion request page in EN and AR, naming what is deleted and kept (waits for A-079). Update 2026-12-18: a web deletion page is a Google Play rule only; Apple needs in-app deletion, which spec 009 built, so this row no longer blocks iOS. | Abeer | android | open-blocks | — | — |
 | A-113 | 010 OR-04, FR-025 | Encryption answer confirmed in writing, and whether a year-end self-classification report applies to Abeer. | Abeer | ios | open-blocks | — | — |
 | A-114 | 010 OR-05 | Third-party content rights — Abeer may show the universities' names, logos and photos in the app and screenshots. Update 2026-12-18: the live 1.0.0 record already answers content rights Yes. | Abeer | both | open-blocks | — | — |
@@ -343,7 +340,7 @@ account wait on the flagged prod demo accounts (T046, A-078, A-096).
 | A-118 | 010 OR-19, OR-42, OR-43 | Testers named with dates — an iOS tester (Mac and iPhone, added to App Store Connect) and an Android tester (phone, on the Play internal list). Update 2026-12-18 (Maro): the iPhone tester is an Abeer colleague (OR-19), who also checks the iPad (simulator at least, a real iPad if they have one). Update 2026-12-20 (Maro): the colleague joins as an internal TestFlight tester: an Admin or the Account Holder invites them in App Store Connect (Users and Access), then Claude adds them to the internal group "test" (no beta review). The ask is in message A, item 4, of `outside-messages.md`. | Abeer | both | open-blocks | — | — |
 | A-151 | 010 T009 (privacy-facts open question 7) | Applications passed on to universities — applications may be passed on to universities, and if so both stores count it as sharing with third parties. Draft answer in `store-answers.md` (T044, 2026-12-16): Play Data safety "not shared", under Google's exemption for a transfer based on a specific user-initiated action the student reasonably expects. It holds only if Abeer forwards an application only to the universities the student chose in it, only to process that application, and its privacy policy says so. If any of the three fails, Name, Phone number, Photos, Files and docs, and Other user-generated content (applications and saved programmes) become "shared". The Data safety form is not submitted until Abeer answers. Apple's label does not change either way, but the policy must say who receives applications. Answered (2026-12-17): Abeer does not forward applications automatically, but when staff contact a university for a student they send the student's details and documents to the universities the student applied to. Play Data safety stays "not shared" under the exemption for a transfer the student initiates, on the condition that Abeer's privacy policy says those universities receive them for that application only (tracked with the policy, A-111); the condition is in Abeer's message. | Abeer | both | open-blocks | close-out answers, Maro, 2026-12-17 | — |
 | A-160 | 010 T044 (store-answers sections 5 and 11), OR-07 | IARC correspondence email — the Play content rating questionnaire asks for an email; it needs a role mailbox on an Abeer domain (not a person's address). Linked to A-117 (OR-07, OR-08). | Abeer | android | open-blocks | — | — |
-| A-167 | 010 Session 2026-12-18; OR-02; T049 | The live 1.0.0's privacy policy URL replaced by Abeer's — the record lists a generic TermsFeed page from 2025-09-03 that does not mention crash reports, Google or Apple sign-in, documents or universities. Abeer's own policy (A-111) must replace that URL in App Store Connect before review. | Abeer | ios | open-blocks | — | — |
+| A-167 | 010 Session 2026-12-18; OR-02; T049 | The live 1.0.0's privacy policy URL replaced by Abeer's — the record lists a generic TermsFeed page from 2025-09-03 that does not mention crash reports, Google or Apple sign-in, documents or universities. Abeer's own policy (A-111) must replace that URL in App Store Connect before review. Update 2026-12-22 (Maro): replaced by Abeer's existing site policy `https://abeereducation.com/privacy-policy` (updated July 2026) for en-GB and ar-SA on the 2.0.0 app info, by Claude in App Store Connect with Maro's OK; the same URL is in `fastlane/metadata/{en-GB,ar-SA}/privacy_url.txt`. | Abeer | ios | resolved | App Store Connect App Privacy, appInfoLocalizations en-GB and ar-SA read back 2026-12-22 | — |
 
 ### Release pipeline and tooling
 
