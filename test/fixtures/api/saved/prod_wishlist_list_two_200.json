@@ -1,0 +1,54 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": [
+      {
+        "id": 2,
+        "programId": 2755,
+        "createdDate": "2026-12-22T12:44:52.701002",
+        "program": {
+          "id": 2755,
+          "name": "Bachelor of Finance (Honours)",
+          "imageUrl": null,
+          "duration": null,
+          "intake": null,
+          "feePerYear": null,
+          "feePerYearUsd": null,
+          "universityId": 33,
+          "universityName": "جامعة ساوثهامبتون ماليزيا",
+          "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01KHJX0F7A1ZSQ5KFYY8G8J8DV.webp",
+          "degreeId": 5,
+          "degreeName": "Bachelor",
+          "departmentId": 1,
+          "departmentName": "ACCOUNTING, BANKING, FINANCE"
+        }
+      },
+      {
+        "id": 1,
+        "programId": 54,
+        "createdDate": "2026-12-22T12:44:52.1753338",
+        "program": {
+          "id": 54,
+          "name": "BA (Hons) in Accounting and Finance",
+          "imageUrl": null,
+          "duration": "3",
+          "intake": "March , July , September , November.",
+          "feePerYear": "7000",
+          "feePerYearUsd": 7000.0,
+          "universityId": 1,
+          "universityName": "جامعة APU",
+          "universityLogoUrl": "https://abeereducation.com/storage/universities_logos/thumbs/01J406N6X2JGCHX47MP375RAFX.webp",
+          "degreeId": 5,
+          "degreeName": "Bachelor",
+          "departmentId": 1,
+          "departmentName": "ACCOUNTING, BANKING, FINANCE"
+        }
+      }
+    ]
+  }
+}

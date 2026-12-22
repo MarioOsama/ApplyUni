@@ -11,6 +11,10 @@ const _captured = [
   'application_by_id_200',
   'application_by_id_404',
   'application_no_token_401',
+  // Captured on prod on 2026-12-22 (spec 010, T013/T014).
+  'prod_mine_empty_200',
+  'prod_mine_one_200',
+  'prod_application_by_id_200',
 ];
 const _provisional = ['mine_item_nulls_PROVISIONAL'];
 const List<String> _all = [..._captured, ..._provisional];
@@ -116,6 +120,50 @@ void main() {
       for (final application in list) {
         expect(_items(application), hasLength(2));
       }
+    });
+  });
+
+  group('captured on prod (2026-12-22)', () {
+    test('prod_mine_empty_200: the same as dev mine_empty_200', () {
+      expect(_file('prod_mine_empty_200'), _file('mine_empty_200'));
+    });
+
+    test('prod_mine_one_200: application 1 with two items; prod adds status '
+        'and statusDate (both null)', () {
+      final data = _data('prod_mine_one_200');
+      expect(data['countryCode'], 'EG');
+      final application = _applications('prod_mine_one_200').single;
+      expect(application['applicationId'], 1);
+      expect(application['department'], {
+        'id': 1,
+        'name': 'ACCOUNTING, BANKING, FINANCE',
+      });
+      expect(application.keys, [
+        'applicationId',
+        'sheetId',
+        'department',
+        'createdDate',
+        'status',
+        'statusDate',
+        'items',
+      ]);
+      expect(application['status'], isNull);
+      expect(application['statusDate'], isNull);
+      expect(application['createdDate'], isNot(contains('+')));
+      final items = _items(application);
+      expect([for (final i in items) i['programId']], [54, 2649]);
+      expect([for (final i in items) i['universityId']], [1, 32]);
+      for (final item in items) {
+        expect(item['universityLogoUrl'], isNotNull);
+      }
+    });
+
+    test('prod_application_by_id_200: the same object as the one of '
+        'prod_mine_one_200', () {
+      expect(
+        _data('prod_application_by_id_200'),
+        _applications('prod_mine_one_200').single,
+      );
     });
   });
 

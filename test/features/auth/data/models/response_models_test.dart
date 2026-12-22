@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:apply_uni_app/core/error/exceptions.dart';
 import 'package:apply_uni_app/core/network/api_response_parser.dart';
+import 'package:apply_uni_app/features/auth/data/datasources/jwt_claims.dart';
 import 'package:apply_uni_app/features/auth/data/models/acknowledged_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/create_account_response_model.dart';
 import 'package:apply_uni_app/features/auth/data/models/login_response_model.dart';
@@ -211,6 +212,55 @@ void main() {
       expect(model.userName, 'student+003@example.com');
       expect(model.email, 'student+003@example.com');
       expect(model.toString(), isNot(contains('example.com')));
+    });
+  });
+
+  group('LoginResponseModel (prod_login_success_200, prod 2026-12-22)', () {
+    test('parses token, expiration, user and hasPassword like dev', () {
+      final model = parseFixture(
+        'prod_login_success_200',
+        LoginResponseModel.fromJson,
+      );
+
+      expect(model.token, isNotEmpty);
+      expect(model.expiration, isNotNull);
+      expect(model.hasPassword, isTrue);
+      expect(model.user.id, '00000000-0000-0000-0000-000000000000');
+      expect(model.user.role, 'Client');
+      expect(model.user.firstName, 'Test');
+      expect(model.user.lastName, 'Student');
+      expect(model.user.phoneNumber, '+201000000000');
+      expect(model.user.email, 'student@example.com');
+      expect(model.user.referralCode, isNull);
+      expect(model.toEntity().student.hasPassword, isTrue);
+    });
+
+    test('the expiration is a +02:00 time seven days after sign-in and the '
+        'token claims agree with it', () {
+      final model = parseFixture(
+        'prod_login_success_200',
+        LoginResponseModel.fromJson,
+      );
+      final entity = model.toEntity();
+      // The claim has whole seconds, `expiration` has fractions.
+      expect(readExpiry(model.token), DateTime.utc(2026, 12, 29, 10, 44, 31));
+      expect(
+        entity.expiresAt,
+        DateTime.utc(2026, 12, 29, 10, 44, 31, 229, 596),
+      );
+    });
+  });
+
+  group('CreateAccountResponseModel (prod_create_success_200, prod '
+      '2026-12-22)', () {
+    test('parses id, userName and email like dev', () {
+      final model = parseFixture(
+        'prod_create_success_200',
+        CreateAccountResponseModel.fromJson,
+      );
+      expect(model.id, '00000000-0000-0000-0000-000000000000');
+      expect(model.userName, 'student@example.com');
+      expect(model.email, 'student@example.com');
     });
   });
 

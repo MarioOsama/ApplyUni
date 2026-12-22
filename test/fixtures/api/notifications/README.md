@@ -37,6 +37,16 @@ account, with his approval (not a test account). It is masked: each item's `cont
 by a 19-character placeholder, the `value` GUIDs are zero GUIDs, and the titles are kept (they are
 test text, "Welcome test"). No host and no token are in it. The `createdAt` values are as sent.
 
+## The 2026-12-22 capture (prod)
+
+`prod_list_200.json` and `prod_read_200.json` were captured on **prod** on 2026-12-22 with the
+"ApplyUni Review" demo account (spec 010, T013/T014). The raw replies stay outside the repo in
+`~/Projects/apply_uni/api-captures/2026-12-22/prod/raw/`. The list is masked: the title carries
+the account's first name, so it is "Welcome Test"; `value` (the account's id) is the zero GUID;
+`id`, `content`, `type`, `contentType`, `isRead` and `createdAt` are as sent. The same list was read
+again after the uploads and the mark-read set-up and was identical (no capture is kept for it:
+neither the upload nor the saved programmes create a notification on prod).
+
 ## Files
 
 | File | Capture name | Case |
@@ -45,6 +55,8 @@ test text, "Welcome test"). No host and no token are in it. The `createdAt` valu
 | `list_dev_200.json` | (2026-12-05, see above) | a real list of two items (ids 2 and 1, both read): `{id, title, content, isRead, type, contentType, value, createdAt}`; `createdAt` has no offset and 7 or 5 fraction digits |
 | `list_no_token_401.json` | `list_no_token` | dev, no session: 401, no headers, no body |
 | `list_prod_no_token_401.json` | `prod_list_no_token` | prod, no session: 401, no body (the endpoint exists on prod) |
+| `prod_list_200.json` | `GET /api/Notifications/GetNotifications` (prod, `A16`, 2026-12-22) | captured on prod 2026-12-22 with a new demo account after its first sign-in: one unread "Welcome" item (`type` 1, `contentType` 6) with the dev keys; masked (see below); `createdAt` has no offset and six fraction digits |
+| `prod_read_200.json` | `POST /api/Notifications/ReadNotification?id=` (prod, `B12`, 2026-12-22) | captured on prod 2026-12-22: 200 `{success: true, message: "", data: true}`; replaces the hand-made `read_provisional_200.json`'s reading (`data: null`) |
 | `read_not_found_400.json` | `read_nonexistent` | `ReadNotification?id=999999` with a session: 400 `{success: false, message: "Notification not found", data: null}` |
 | `read_no_token_401.json` | `read_no_token` | `ReadNotification` with no session: 401, no body |
 

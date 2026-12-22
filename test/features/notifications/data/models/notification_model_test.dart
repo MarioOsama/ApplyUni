@@ -38,6 +38,27 @@ void main() {
     });
   });
 
+  group('parseList on the real prod list fixture (captured 2026-12-22)', () {
+    late NotificationListModel list;
+
+    setUp(() => list = NotificationModel.parseList(data('prod_list_200')));
+
+    test('keeps the one Welcome item, skips none', () {
+      expect(list.items.map((m) => m.id), [1742393]);
+      expect(list.skipped, 0);
+    });
+
+    test('reads the title, the text (content), the unread flag and the '
+        'date as written (no offset, six fraction digits)', () {
+      final n = list.toEntities().single;
+      expect(n.title, 'Welcome Test');
+      expect(n.body, 'Welcome to ApplyUni');
+      expect(n.isRead, isFalse);
+      expect(n.sentAt!.isUtc, isFalse);
+      expect(n.sentAt, DateTime(2026, 12, 22, 12, 44, 31, 216, 989));
+    });
+  });
+
   group('parseList on the edge-case list fixture (spec 008 R2)', () {
     late NotificationListModel list;
 

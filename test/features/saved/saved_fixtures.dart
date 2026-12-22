@@ -8,7 +8,7 @@ import '../../helpers/fixture.dart';
 /// The Saved fixtures (spec 006), by name: replies of the `Wishlist`
 /// endpoints, captured on the dev server on 2026-11-10 with a throwaway
 /// student (`test/fixtures/api/saved/README.md`, contracts/apply-saved-api.md
-/// §1).
+/// §1), plus the four `prod_*` replies captured on prod on 2026-12-22.
 const List<String> savedFixtureNames = [
   'wishlist_list_empty_200',
   'wishlist_list_three_200',
@@ -18,6 +18,10 @@ const List<String> savedFixtureNames = [
   'wishlist_remove_200',
   'wishlist_remove_not_saved_400',
   'wishlist_no_token_401',
+  'prod_wishlist_list_empty_200',
+  'prod_wishlist_list_two_200',
+  'prod_wishlist_add_200',
+  'prod_wishlist_remove_200',
 ];
 
 /// Hand-made fixtures standing in for replies never captured. Each is listed

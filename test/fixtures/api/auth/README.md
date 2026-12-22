@@ -138,3 +138,17 @@ body `""` (no push address), without following redirects.
 | File | Request | Case |
 |---|---|---|
 | `logout_success_200.json` | `POST /api/Auth/logout` with a session, body `""` | **200** `{success:true, message:"Logout successfully", data:true}`, no `location`. Dev no longer answers 302 (the `*_302.json` files above are older replies). |
+
+## Captured on prod (spec 010, T013/T014)
+
+Captured on **prod** on 2026-12-22 with the "ApplyUni Review" demo account (raw replies outside the
+repo in `~/Projects/apply_uni/api-captures/2026-12-22/prod/raw/`; the demo password and token are
+not kept). Masked like the files above: `student@example.com`, the zero GUID
+`00000000-0000-0000-0000-000000000000` for the user id, "Test" "Student", `+201000000000`, and a fake
+token whose `exp` claim matches the captured `expiration`.
+
+| File | Request | Case |
+|---|---|---|
+| `prod_create_success_200.json` | `POST /api/Auth/create` (prod, `B1`) | 200 wrapper with `id`, `userName`, `email`, no session; the same shape as dev's `create_success_200.json` |
+| `prod_login_success_200.json` | `POST /api/Auth/login` (prod, `B2`, no `deviceToken`) | 200: `token`, `expiration` (`+02:00`, seven days later), `user` (`id`, `role` "Client", `firstName`, `lastName`, `phoneNumber`, `email`, `referralCode` null) and `hasPassword` true; the same shape as dev's `login_has_password_200.json` |
+| `prod_logout_200.json` | `POST /api/Auth/logout` (prod, `B16`, a placeholder body) | 200 `{success:true, message:"Logout successfully", data:true}`, the same as dev's `logout_success_200.json` |
