@@ -73,9 +73,12 @@ extension _AccountDeletion on AuthRepositoryImpl {
   static DeleteAccountOutcome? _wrongAccountOfTokenProof(ServerException e) =>
       e.statusCode == 400 ? DeleteAccountOutcome.wrongAccount : null;
 
-  /// The device cleanup after a 200, in this order (research R10). No step
-  /// can undo the deletion: a failure is logged by type and the next step
-  /// still runs. There is no `Auth/logout`: the account no longer exists.
+  /// The device cleanup after a 200, in this order (research R10): local
+  /// data, Apple's withdrawal, the Firebase user (only when this deletion
+  /// signed in to Firebase, audit A-150), provider sign-out, the known
+  /// methods. No step can undo the deletion: a failure is logged by type and
+  /// the next step still runs. There is no `Auth/logout`: the account no
+  /// longer exists.
   Future<void> _finishDeletion(DeleteAccountProof proof, String userId) async {
     try {
       await _local.clearEverything();
@@ -93,6 +96,12 @@ extension _AccountDeletion on AuthRepositoryImpl {
       DeleteWithPasswordAndApple(:final appleCode) => appleCode,
       DeleteWithPassword() => null,
     };
+    // A password-only proof opened no Firebase session in this flow, so there
+    // is no current user to delete (a known limit, research R10).
+    final signedInToFirebase = switch (proof) {
+      DeleteWithProvider() || DeleteWithPasswordAndApple() => true,
+      DeleteWithPassword() => false,
+    };
     final service = _socialAuthService;
     if (service != null) {
       if (code != null && code.isNotEmpty) {
@@ -102,6 +111,17 @@ extension _AccountDeletion on AuthRepositoryImpl {
         } on Object catch (e) {
           _logger.warning(
             "Withdrawing Apple's access failed: ${e.runtimeType}",
+          );
+        }
+      }
+      if (signedInToFirebase) {
+        // Before sign-out: afterwards there is no current user.
+        try {
+          final deleted = await service.deleteSignedInUser();
+          if (!deleted) _logger.warning('Deleting the Firebase user failed');
+        } on Object catch (e) {
+          _logger.warning(
+            'Deleting the Firebase user failed: ${e.runtimeType}',
           );
         }
       }

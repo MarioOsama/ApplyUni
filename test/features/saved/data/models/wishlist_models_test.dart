@@ -93,6 +93,61 @@ void main() {
     });
   });
 
+  group('prod_wishlist_list_* (prod, 2026-12-22)', () {
+    test('prod_wishlist_list_empty_200: no items', () {
+      expect(_rows('prod_wishlist_list_empty_200'), isEmpty);
+    });
+
+    test('prod_wishlist_list_two_200: two rows, newest first, with the same '
+        'nested fields as dev', () {
+      final rows = _rows('prod_wishlist_list_two_200');
+      expect(rows.map((r) => r.entryId), [2, 1]);
+      expect(rows.map((r) => r.programmeId), [2755, 54]);
+
+      final full = rows.last;
+      expect(full.name, 'BA (Hons) in Accounting and Finance');
+      expect(full.universityId, 1);
+      expect(full.universityName, 'جامعة APU');
+      expect(full.fee, '7000');
+      expect(full.levelId, 5);
+      expect(full.levelName, 'Bachelor');
+      expect(full.departmentId, 1);
+      expect(full.departmentName, 'ACCOUNTING, BANKING, FINANCE');
+      expect(full.universityLogoUrl, isNotNull);
+    });
+
+    test('prod_wishlist_list_two_200: a programme with no fee, duration or '
+        'intake still maps', () {
+      final item = _rows('prod_wishlist_list_two_200').first;
+      expect(item.name, 'Bachelor of Finance (Honours)');
+      expect(item.fee, isNull);
+    });
+
+    test('prod_wishlist_list_two_200: the list dates have no offset (read as '
+        'UTC)', () {
+      final rows = _rows('prod_wishlist_list_two_200');
+      expect(rows.first.savedAt.isUtc, isTrue);
+      expect(
+        rows.first.savedAt,
+        DateTime.utc(2026, 12, 22, 12, 44, 52, 701, 2),
+      );
+    });
+
+    test('prod_wishlist_add_200: the entry, the same instant as the list but '
+        'with a +02:00 offset', () {
+      final entry = WishlistEntryModel.fromJson(
+        _data('prod_wishlist_add_200'),
+      );
+      expect(entry.id, 1);
+      expect(entry.programId, 54);
+      // 12:44 at +02:00 is 10:44 UTC.
+      expect(
+        entry.savedAt,
+        DateTime.utc(2026, 12, 22, 10, 44, 52, 175, 333),
+      );
+    });
+  });
+
   group('wishlist_item_null_program_PROVISIONAL', () {
     test('the item whose programme is gone is dropped', () {
       final rows = _rows('wishlist_item_null_program_PROVISIONAL');

@@ -50,6 +50,17 @@ void main() {
       expect(items.any((i) => i.program == null), isTrue);
     });
 
+    test('prod_wishlist_list_empty_200 and prod_wishlist_list_two_200 (prod, '
+        '2026-12-22)', () async {
+      api.adapter
+        ..enqueue(savedResponse('prod_wishlist_list_empty_200'))
+        ..enqueue(savedResponse('prod_wishlist_list_two_200'));
+      expect(await remote.list(), isEmpty);
+      final items = await remote.list();
+      expect(items.map((i) => i.programId), [2755, 54]);
+      expect(items.every((i) => i.program != null), isTrue);
+    });
+
     test('wishlist_no_token_401 → UnauthorizedException, and the session '
         'ends', () async {
       api.adapter.enqueue(savedResponse('wishlist_no_token_401'));
@@ -73,6 +84,20 @@ void main() {
       expect(sent.path, ApiEndpoints.wishlistProgram(272));
       expect(sent.headers['Authorization'], 'Bearer token');
     });
+
+    test(
+      'prod_wishlist_add_200 (prod, 2026-12-22): POST Wishlist/54',
+      () async {
+        api.adapter.enqueue(savedResponse('prod_wishlist_add_200'));
+        final entry = await remote.add(54);
+        expect(entry?.id, 1);
+        expect(entry?.programId, 54);
+        expect(
+          api.adapter.requests.single.path,
+          ApiEndpoints.wishlistProgram(54),
+        );
+      },
+    );
 
     test('wishlist_add_again_200: the same entry', () async {
       api.adapter.enqueue(savedResponse('wishlist_add_again_200'));
@@ -115,6 +140,15 @@ void main() {
       expect(sent.method, 'DELETE');
       expect(sent.path, ApiEndpoints.wishlistProgram(367));
       expect(sent.headers['Authorization'], 'Bearer token');
+    });
+
+    test('prod_wishlist_remove_200 (prod, 2026-12-22): DELETE Wishlist/586, '
+        'data true', () async {
+      api.adapter.enqueue(savedResponse('prod_wishlist_remove_200'));
+      await remote.remove(586);
+      final sent = api.adapter.requests.single;
+      expect(sent.method, 'DELETE');
+      expect(sent.path, ApiEndpoints.wishlistProgram(586));
     });
 
     test('wishlist_remove_not_saved_400 "Program is not in the wishlist." '

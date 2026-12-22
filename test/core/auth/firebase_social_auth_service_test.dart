@@ -53,6 +53,7 @@ void main() {
     ).thenAnswer((_) async => googleUser);
     when(() => firebase.signOut()).thenAnswer((_) async {});
     when(() => firebase.revokeApple(any())).thenAnswer((_) async {});
+    when(() => firebase.deleteCurrentUser()).thenAnswer((_) async {});
   });
 
   group('available', () {
@@ -435,6 +436,51 @@ void main() {
 
       expect(await service.revokeApple('apple-code'), isFalse);
       expect(output.text, contains('StateError'));
+    });
+  });
+
+  group('deleteSignedInUser', () {
+    test('returns true when Firebase deleted the user', () async {
+      expect(await service.deleteSignedInUser(), isTrue);
+
+      verify(() => firebase.deleteCurrentUser()).called(1);
+      expect(output.events, isEmpty);
+    });
+
+    test('returns false and logs only the code when Firebase asks for a recent '
+        'sign-in', () async {
+      when(() => firebase.deleteCurrentUser()).thenAnswer((_) async {
+        throw const SocialProviderException(
+          SocialErrorSource.firebase,
+          'requires-recent-login',
+        );
+      });
+
+      expect(await service.deleteSignedInUser(), isFalse);
+      expect(output.text, contains('requires-recent-login'));
+      expect(output.events.map((e) => e.level), [Level.warning]);
+    });
+
+    test('returns false when nobody is signed in', () async {
+      when(() => firebase.deleteCurrentUser()).thenAnswer((_) async {
+        throw const SocialProviderException(
+          SocialErrorSource.firebase,
+          'no-current-user',
+        );
+      });
+
+      expect(await service.deleteSignedInUser(), isFalse);
+      expect(output.text, contains('no-current-user'));
+    });
+
+    test('swallows any other error and logs only its type', () async {
+      when(
+        () => firebase.deleteCurrentUser(),
+      ).thenThrow(StateError('sara@example.com'));
+
+      expect(await service.deleteSignedInUser(), isFalse);
+      expect(output.text, contains('StateError'));
+      expect(output.text, isNot(contains('sara@example.com')));
     });
   });
 

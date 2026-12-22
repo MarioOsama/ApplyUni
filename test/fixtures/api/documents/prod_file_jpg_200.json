@@ -1,0 +1,12 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "image/jpeg",
+    "content-disposition": "attachment; filename=passport-specimen.jpg; filename*=UTF-8''passport-specimen.jpg"
+  },
+  "body": {
+    "_note": "Raw bytes, not stored: the tests build specimen bytes.",
+    "_bytes": 79625,
+    "_magic": "ffd8ffe000104a46"
+  }
+}

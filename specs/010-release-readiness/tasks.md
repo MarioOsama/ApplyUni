@@ -206,18 +206,20 @@ status and owner (`tool/check_provisional_audit.dart` passes); zero `open-blocks
   add the result to the backend note (T016); **Maro decides** blocking or not, dated.
   *Notes* (2026-12-16): run on dev with throwaways #39/#40 (1 upload, GETs). The app route is private (401 without a session, 404 for another student), but the file opens from Google Drive by its `driveId` with no session at all. Recorded in A-080 (`open-blocks`) and the backend note item 3; **Maro's decision is deferred to the end of the run**.
 
-- [ ] T013 [US1] Prod captures, read-only part of `prod-capture-plan.md`. **Waits on:** T001, T011
+- [X] T013 [US1] Prod captures, read-only part of `prod-capture-plan.md`. **Waits on:** T001, T011
   approval, demo accounts flagged and created (T046). Save each reply under
   `test/fixtures/api/<feature>/prod_*.json` (masked, no personal data) with a parsing test next to the
   existing ones (e.g. `test/features/catalogue/data/models/*_test.dart`); count programmes and
   universities for the Welcome figures (T030). Any difference from dev → its own audit item.
   *Notes* (2026-12-16): **partial** — no-session rows A1–A12 and A18 done (13 GETs + 1 spare `programs?department=1`), 9 prod fixtures with parsing tests; documents and application routes exist on prod (401), Countries needs a session, departments 40 on prod vs 158 on dev (A-158). Rows A13–A17 wait on the flagged demo accounts (T046).
+  *Notes* (2026-12-22): rows A13–A17 done with the main demo account (A17: Countries with a session, identical to dev); prod fixtures and parsing tests added. Read-only part complete.
 
 - [ ] T014 [US1] Prod captures, writing flows once each, within the approved budget: Wishlist add/remove,
   document upload/download/delete, one application, one mark-read on the demo account's own
   notification, account creation and deletion with the disposable account, Google sign-in/link on a
   Play-installed Android build (after T028). Fixtures + parsing tests as T013. Credentials in mode-600
   files outside the repo, shredded after.
+  *Notes* (2026-12-22): **partial** — B1–B13, B16, B17 and A19–A25 done by script on prod (all 200; 3 uploads, 1 delete, 1 application, 3 saves + 1 remove, 1 mark-read, 1 contact message, 2 accounts); 16 prod fixtures with parsing tests. Left: B14/B15 (app sign-in/out on a Play build), B18–B25 (throwaway, Google link and deletion), which need a Play-installed build and an email that is a Google account (A-024, A-026).
 - [ ] T015 [US1] For each capture that answers a PROVISIONAL reading (mark-read reply, push payload,
   status notification, `createdAt` zone, "students only", documents `mine_empty_200`/`mine_prod_404`,
   saved `program: null`, FR-015's envelope shapes, Connect with a session): update the DTO/mapper and
@@ -438,6 +440,9 @@ upload.
   from a dry run, internal testers only, never submitted, build number recorded); trigger a Dart error
   and a native crash on Android and iOS; check readable frames within 10 minutes and the raw events
   for no `device.id`, `user`, `geo`, IP, personal fields, and no session envelopes. Record in the audit.
+  *Notes* (2026-12-20): Android half done (dry run 50610734975, build 27961, emulator, disposable prod account
+  then deleted): readable Dart and native frames, no ids, geo, IP or personal fields, no sessions (A-058).
+  The iOS half waits for the tester and Maro's choice of upload route.
 
 **Checkpoint**: the pipeline is proven end to end; the release candidate exists.
 
@@ -466,11 +471,12 @@ review notes' demo account works on prod; all links open (SC-008).
   Apply, My documents, Saved/Compare, notifications, account deletion with the disposable account);
   `demo_user.txt`/`demo_password.txt` stay gitignored and are written by the workflow from secrets.
   *Notes* (2026-12-16): **partial** — `notes.txt` (English, no credentials; reviewers create their own account to try deletion — lead decision; "ApplyUni Review Two" goes only into Play's App access, entered by Maro). The four contact files wait on Abeer's role contact (OR-07).
-- [ ] T046 [US3] Demo accounts (R23). **Waits on:** the backend's flag and Maro's budget. Create the main
+- [X] T046 [US3] Demo accounts (R23). **Waits on:** the backend's flag and Maro's budget. Create the main
   and disposable prod accounts (`userType: 2`, names "ApplyUni Review" / "ApplyUni Review Two", emails on
   a domain Abeer controls), seed the main one (specimen passport, one attachment, one application, two
   saved programmes); passwords to GitHub secrets and Maro's password manager only. Record state in the
   audit (no credentials).
+  *Notes* (2026-12-22): **done** by script on prod: "ApplyUni Review" and "ApplyUni Review Two" with Gmail plus addresses of Maro's mailbox (Maro, 2026-12-21; no Abeer mailboxes, no backend flag), main seeded (2 saved, specimen passport JPG + PDF, 1 application, Welcome read), `REVIEW_DEMO_USER`/`REVIEW_DEMO_PASSWORD` set. Maro reviews both before submitting. See A-096.
 - [ ] T047 [US3] In-app policy links (FR-019a, R27). **Waits on:** Abeer's published pages. Update
   `lib/core/config/app_links.dart` (privacy policy and terms per language where both exist) and its
   tests `test/core/config/app_links_test.dart`; set `privacy_url.txt` in `fastlane/metadata/en-GB/` and
@@ -596,34 +602,38 @@ screenshots come from a workflow. New audit rows: A-165 to A-169.
   "Android only"), the sign-off text, new rows A-165 to A-169, `data-model.md` and
   `contracts/release-audit-format.md`. `tool/check_provisional_audit.dart` and its test still pass.
   *Notes* (2026-12-18): 169 rows; open-blocks 90, of which 74 block iOS and 16 are Android only.
-- [ ] T070 [P] [US6] TestFlight mode (R29, A-169): tag `vX.Y.Z-testflight` in `.github/workflows/release.yml`,
+- [X] T070 [P] [US6] TestFlight mode (R29, A-169): tag `vX.Y.Z-testflight` in `.github/workflows/release.yml`,
   `fastlane/Fastfile` (`RELEASE_TESTFLIGHT`) and `tool/check_store_metadata.dart --testflight`, with
   `test/tool/check_store_metadata_test.dart` and the workflow README; actionlint clean; a dry run.
-  *Notes* (2026-12-18): in progress.
+  *Notes* (2026-12-18): in progress. (2026-12-19): proven by dry runs 4 and 5 and the `v2.0.0-testflight` runs
+  50471500809 and 50484515070 (the second after PR #21's metadata-path fix).
 - [ ] T071 [US2] iPad support (R28, A-165): build for iPhone and iPad (device family 1 and 2), portrait only,
   phone layout full screen, no tablet layout; no iPad-only screen and no new package. Test: the Info.plist
   check in the release workflow and a test of the orientation rule. Check on an iPad Pro 13-inch
   simulator, EN and AR, and on a real iPad if the tester has one; record in `quality-results.md`.
-- [ ] T072 [P] [US5] Screenshot workflow (R29, A-169, A-100): add `integration_test` as a dev dependency
+- [X] T072 [P] [US5] Screenshot workflow (R29, A-169, A-100): add `integration_test` as a dev dependency
   (approved by Maro, 2026-12-18; recorded in the plan's Complexity Tracking) and
   `.github/workflows/store-screenshots.yml` (manual; iPhone 17 Pro Max and iPad Pro 13-inch simulators;
   EN and AR; dev flavor against the dev server; signs in with the throwaway account
   "ApplyUni Review" from GitHub secrets; seven shots from `screenshot-shot-list.md`; 9:41 status bar; no
   alpha). The run's artifact holds the PNGs; nothing is committed or uploaded by the workflow.
-- [ ] T073 [US5] First run of the screenshot workflow, then **Maro** reviews the screenshots (no personal data,
+- [X] T073 [US5] First run of the screenshot workflow, then **Maro** reviews the screenshots (no personal data,
   right language, exact sizes 1320 x 2868 and 2064 x 2752); Claude commits them into
   `fastlane/screenshots/{en-GB,ar-SA}/` after `tool/check_store_metadata.dart` passes. **Waits on:** T072.
-- [ ] T074 [US5] After Maro approves the screenshots: delete the dev account "ApplyUni Review" (through the
+- [X] T074 [US5] After Maro approves the screenshots: delete the dev account "ApplyUni Review" (through the
   app's account deletion), the GitHub secrets that held its credentials, and the local credential file
   (shredded). Record the date in A-169. **Waits on:** T073.
-- [ ] T075 [US3] China mainland removed from availability (A-166): in App Store Connect, Pricing and
+- [X] T075 [US3] China mainland removed from availability (A-166): in App Store Connect, Pricing and
   Availability, with Maro's OK at the time; Maro does it. Record it in `store-answers.md` section 12.
 - [ ] T076 [US1] Apple-only messages sent: Maro sends the two messages in `outside-messages.md`
   ("Apple-first messages (2026-12-18)") to Abeer and to the backend team, and fills "Asked" in
   `outside-requests.md` for the requests they cover.
-- [ ] T077 [US6] First TestFlight upload: after **Maro's OK** for the `dev` to `main` merge and for the upload,
+- [X] T077 [US6] First TestFlight upload: after **Maro's OK** for the `dev` to `main` merge and for the upload,
   tag `v2.0.0-testflight` on a commit with a green CI run; record the run, the build number and Apple's
   processing mail in the audit (A-133, A-169, A-090). Never submitted. **Waits on:** T070, T071, T073.
+  *Notes* (2026-12-19): with Maro's OK, runs 50471500809 (build 26495) and 50484515070 (build 26638, texts and
+  screenshots); nothing submitted. Apple's processing mail is for Maro to check (A-090). T071's iPad simulator
+  check stays open in T071.
 - [ ] T078 [US4] The Abeer colleague runs the iPhone lines of `quality-checklist.md` on the TestFlight build,
   in EN and AR, and the iPad lines (simulator at least); results in `quality-results.md`; fails become
   audit rows (T061). **Waits on:** T077, OR-19.

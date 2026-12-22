@@ -484,5 +484,16 @@ void main() {
 
       return expectLater(remote.logout(_bearer, null), completes);
     });
+
+    test('prod_logout_200 (prod, 2026-12-22): the same 200 reply completes '
+        'and equals the dev one', () {
+      expect(
+        authFixture('prod_logout_200'),
+        authFixture('logout_success_200'),
+      );
+      adapter.enqueue(authFakeResponse('prod_logout_200'));
+
+      return expectLater(remote.logout(_bearer, null), completes);
+    });
   });
 }

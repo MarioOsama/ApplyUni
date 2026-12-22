@@ -104,6 +104,21 @@ void main() {
       expect(model.items.last.universityId, 7);
     });
 
+    test('prod_apply_success_200 (prod, 2026-12-22): the id and both '
+        'universities, in order', () {
+      final model = SubmitApplicationResponseModel.fromJson(
+        _data('prod_apply_success_200'),
+      );
+      expect(model.applicationId, 1);
+      expect(model.universityIds, [1, 32]);
+      expect(model.items.first.programId, 54);
+      expect(model.items.last.programId, 2649);
+      expect(
+        model.items.last.programName,
+        'Bachelor of Science (Hons) in Accounting and Finance',
+      );
+    });
+
     test('apply_duplicate_200: a new application of its own', () {
       final model = SubmitApplicationResponseModel.fromJson(
         _data('apply_duplicate_200'),

@@ -1,0 +1,40 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "success": true,
+    "message": "",
+    "data": {
+      "complete": true,
+      "maxAttachments": 10,
+      "documents": [
+        {
+          "type": "Attachment",
+          "uploaded": true,
+          "files": [
+            {
+              "id": 2,
+              "fileName": "high-school-certificate-specimen.pdf",
+              "driveId": "FAKE-DRIVE-ID-18",
+              "createdDate": "2026-12-22T12:45:02.5624119"
+            }
+          ]
+        },
+        {
+          "type": "Passport",
+          "uploaded": true,
+          "files": [
+            {
+              "id": 1,
+              "fileName": "passport-specimen.jpg",
+              "driveId": "FAKE-DRIVE-ID-17",
+              "createdDate": "2026-12-22T12:45:00.6292381"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

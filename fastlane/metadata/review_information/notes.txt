@@ -3,7 +3,7 @@ ApplyUni is the student app of Abeer Education. Students discover universities a
 SIGN IN
 Use the demo account given in the Sign-in information fields (email and password). Tap "Sign in" on the first screen. A student can also browse without an account with "Continue as guest"; Saved, Applications, Profile and applying then ask to sign in. "Continue with Google" and "Continue with Apple" are on the sign-in screen on iPhone. They create a new account, so the demo data is only on the demo account.
 
-The demo account is a test account flagged in Abeer Education's back office. Applications sent with it are recognised as tests, so please send one freely.
+The demo account is a test account (its name starts with "ApplyUni"). Applications sent with it are tests, so please send one freely.
 
 WALK-THROUGH
 1. Explore: browse by field, open a university or a programme.

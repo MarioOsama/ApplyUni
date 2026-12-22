@@ -1,0 +1,12 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/pdf",
+    "content-disposition": "attachment; filename=high-school-certificate-specimen.pdf; filename*=UTF-8''high-school-certificate-specimen.pdf"
+  },
+  "body": {
+    "_note": "Raw bytes, not stored: the tests build specimen bytes.",
+    "_bytes": 667,
+    "_magic": "255044462d"
+  }
+}

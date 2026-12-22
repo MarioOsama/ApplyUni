@@ -85,6 +85,20 @@ void main() {
       },
     );
 
+    test('prod_mine_empty_200 and prod_mine_complete_200 (prod, '
+        '2026-12-22)', () async {
+      api.adapter
+        ..enqueue(documentsResponse('prod_mine_empty_200'))
+        ..enqueue(documentsResponse('prod_mine_complete_200'));
+      final empty = await remote.getMine();
+      expect(empty.complete, isFalse);
+      expect(empty.toEntity().missing, DocumentType.values.toSet());
+      final complete = await remote.getMine();
+      expect(complete.complete, isTrue);
+      expect(complete.toEntity().passport?.id, 1);
+      expect(complete.toEntity().attachments.single.id, 2);
+    });
+
     test('mine_complete_200: complete with both types', () async {
       api.adapter.enqueue(documentsResponse('mine_complete_200'));
       final mine = await remote.getMine();
@@ -187,6 +201,16 @@ void main() {
       expect(await remote.getContent(21), specimenJpg());
     });
 
+    test('prod_file_pdf_200 and prod_file_jpg_200 (prod, 2026-12-22): bytes '
+        'arrive unchanged', () async {
+      api.adapter
+        ..enqueue(documentsFileResponse('prod_file_jpg_200', specimenJpg()))
+        ..enqueue(documentsFileResponse('prod_file_pdf_200', specimenPdf()));
+      expect(await remote.getContent(1), specimenJpg());
+      expect(await remote.getContent(2), specimenPdf());
+      expect(api.adapter.requests.last.path, '/api/Documents/file/2');
+    });
+
     test('no file name and no header is logged for a download', () async {
       // A second stack with request logging on, over a recording logger.
       final logger = MockAppLogger();
@@ -263,6 +287,15 @@ void main() {
         expect(sent.path, ApiEndpoints.documentsDelete(14));
         expect(sent.path, '/api/Documents/14');
         expect(sent.headers['Authorization'], 'Bearer token');
+      },
+    );
+
+    test(
+      'prod_delete_200 (prod, 2026-12-22): DELETE Documents/3 succeeds',
+      () async {
+        api.adapter.enqueue(documentsResponse('prod_delete_200'));
+        await remote.delete(3);
+        expect(api.adapter.requests.single.path, '/api/Documents/3');
       },
     );
 
@@ -365,6 +398,25 @@ void main() {
       );
       expect(body, contains('filename="my-passport.jpg"'));
       expect(body, contains('content-type: image/jpeg'));
+    });
+
+    test('prod_upload_passport_200 and prod_upload_attachment_200 (prod, '
+        '2026-12-22): the stored files parse', () async {
+      api.adapter
+        ..enqueue(documentsResponse('prod_upload_passport_200'))
+        ..enqueue(documentsResponse('prod_upload_attachment_200'));
+      final passport = await remote.upload(
+        type: DocumentType.passport,
+        file: await fileOf(FileKind.jpg, 'passport.jpg'),
+      );
+      expect(passport.toEntity()?.id, 1);
+      expect(passport.toEntity()?.kind, FileKind.jpg);
+      final attachment = await remote.upload(
+        type: DocumentType.attachment,
+        file: await fileOf(FileKind.pdf, 'certificate.pdf'),
+      );
+      expect(attachment.toEntity()?.id, 2);
+      expect(attachment.toEntity()?.kind, FileKind.pdf);
     });
 
     test('upload_attachment_200: Type is Attachment', () async {

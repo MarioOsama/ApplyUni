@@ -90,6 +90,11 @@ abstract interface class FirebaseAuthAdapter {
   /// Withdraws Apple's authorization. Throws [SocialProviderException].
   Future<void> revokeApple(String authorizationCode);
 
+  /// Deletes the Firebase user the phone is signed in as. Throws
+  /// [SocialProviderException], with the code `no-current-user` when nobody is
+  /// signed in.
+  Future<void> deleteCurrentUser();
+
   /// Signs out of Firebase. Throws [SocialProviderException].
   Future<void> signOut();
 }
@@ -198,6 +203,20 @@ class FirebaseSocialAuthService implements SocialAuthService {
   }
 
   @override
+  Future<bool> deleteSignedInUser() async {
+    try {
+      await _firebase.deleteCurrentUser();
+      return true;
+    } on SocialProviderException catch (e) {
+      _logDeleteUserWarning(e.code);
+    } on Object catch (e) {
+      // Only the type: the object's own text can hold the email.
+      _logDeleteUserWarning(e.runtimeType.toString());
+    }
+    return false;
+  }
+
+  @override
   Future<void> signOut() async {
     // Both are tried: a failure in one must not leave the other signed in.
     try {
@@ -218,6 +237,9 @@ class FirebaseSocialAuthService implements SocialAuthService {
 
   void _logSignOutWarning(String code) =>
       _logger.warning('Social sign-out failed ($code)');
+
+  void _logDeleteUserWarning(String code) =>
+      _logger.warning('Firebase user deletion failed ($code)');
 
   void _logWarning(String what, SocialProvider provider, String code) =>
       _logger.warning('$what (${provider.id}, $code)');
@@ -354,6 +376,18 @@ class PluginFirebaseAuthAdapter implements FirebaseAuthAdapter {
       authorizationCode,
     ),
   );
+
+  @override
+  Future<void> deleteCurrentUser() => _guard(() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      throw const SocialProviderException(
+        SocialErrorSource.firebase,
+        'no-current-user',
+      );
+    }
+    await user.delete();
+  });
 
   @override
   Future<void> signOut() => _guard(FirebaseAuth.instance.signOut);

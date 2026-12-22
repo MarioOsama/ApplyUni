@@ -3,12 +3,13 @@
 For Maro (repo owner) and whoever releases after him. Plain steps, no secret values.
 Spec 010 (`specs/010-release-readiness/`) explains the why; this file is the how.
 
-## The three workflows
+## The workflows
 
 | File | Runs when | What it does |
 |---|---|---|
 | `ci.yml` | every pull request; pushes to `dev` and `main` | generated-code, format and analyze checks, design-token check, PROVISIONAL and store-metadata checks, tests with coverage, a dev debug Android build, and an iOS simulator build that is launched to check it stays running. Never reads a release secret. |
 | `release.yml` | a tag `vX.Y.Z`, `vX.Y.Z-review` or `vX.Y.Z-testflight`; "Run workflow" (a dry run only) | builds, signs and checks the app, then uploads it. See below. |
+| `store-screenshots.yml` | "Run workflow" by hand | takes the App Store screenshots on two iOS simulators with the dev flavor and leaves them as one artifact; never commits and never uploads to Apple. |
 | `submit-review.yml` | "Run workflow" by hand | sends an already uploaded, already tested build to store review without building again. |
 
 ### release.yml in short
@@ -100,6 +101,29 @@ and each platform job adds the run attempt minus one. Android and iOS therefore 
 for review takes a single number), and a re-run gets a higher one. It only ever goes up, and the job
 refuses to upload a number that is not higher than the store's latest (both numbers are named in the
 message).
+
+## How Flutter is installed, and pinned actions (audit A-135)
+
+Every action the workflows use is pinned to a full commit SHA, **including the actions nested inside
+other actions**: the repository setting "Require actions to be pinned to a full-length commit SHA"
+also checks those. `subosito/flutter-action` is a composite action that called `actions/cache@v5` by
+tag, so it would have failed once the setting was on. It is gone.
+
+- Flutter is installed by `.github/actions/setup-flutter/action.yml` (a local composite action, which
+  the setting does not restrict), which runs `.github/scripts/install-flutter.sh`. The version and channel
+  still come from `.fvmrc` (the `fvm` step, `kuhnroyal/flutter-fvm-config-action/config`, a plain
+  Node action with no nested actions).
+- The script reads Google's release list (`releases_linux.json` / `releases_macos.json` on
+  `storage.googleapis.com`), picks the entry for that version, channel and CPU (macOS: arm64), downloads
+  its archive, **refuses to go on unless the SHA-256 matches**, extracts it, and fails unless
+  `flutter --version` reports the expected version. Linux runners use x64, the macOS runners arm64.
+- Caches use `actions/cache` pinned by SHA: the SDK folder (key
+  `flutter-sdk-<OS>-<CPU>-<channel>-<version>`) and the pub cache (key
+  `flutter-pub-<OS>-<CPU>-<channel>-<version>-<hash of pubspec.lock>`). A cache hit is still verified, but only by its version string, so `release.yml` passes `cache-sdk: 'false'`: release jobs skip the SDK cache and download the archive every time, so its SHA-256 is always checked. The pub cache stays on for everyone, because pub checks each package against the hash in `pubspec.lock`.
+- To change Flutter's version, edit `.fvmrc` only. To update a pinned action, change its SHA and the
+  version comment together; look the SHA up with `gh api repos/<owner>/<repo>/git/ref/tags/<tag>` and, if
+  the object type is `tag`, follow it to the commit. Before adding any action, read its `action.yml`: if it
+  is `using: composite`, every `uses:` inside must be pinned by SHA too, or it cannot be used.
 
 ## How to release
 

@@ -56,6 +56,13 @@ void main() {
     expect((body as Map<String, Object?>)['countryCode'], 'EG');
   });
 
+  test('prod_apply_success_200 (prod, 2026-12-22): the reply parses', () async {
+    api.adapter.enqueue(applyResponse('prod_apply_success_200'));
+    final reply = await remote.submit(_request);
+    expect(reply.applicationId, 1);
+    expect(reply.universityIds, [1, 32]);
+  });
+
   test('apply_country_code_200: the send with countryCode EG is accepted and '
       'its reply parses', () async {
     api.adapter.enqueue(applyResponse('apply_country_code_200'));
@@ -183,6 +190,14 @@ void main() {
       expect(sent.method, 'GET');
       expect(sent.path, ApiEndpoints.dropdownCountries);
       expect(sent.headers['Authorization'], 'Bearer token');
+    });
+
+    test('prod_countries_200 (prod, 2026-12-22): 239 countries', () async {
+      api.adapter.enqueue(applyResponse('prod_countries_200'));
+      final countries = await remote.getCountries();
+      expect(countries, hasLength(239));
+      expect(countries.first.id, 'AD');
+      expect(countries.last.id, 'ZW');
     });
 
     test('an empty data is an empty list, not a failure', () async {

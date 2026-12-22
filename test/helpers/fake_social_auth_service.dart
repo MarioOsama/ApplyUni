@@ -26,13 +26,16 @@ class FakeSocialAuthService implements SocialAuthService {
   /// What [revokeApple] returns. Settable, to play a failed withdrawal.
   bool revokeResult = true;
 
+  /// What [deleteSignedInUser] returns. Settable, to play a failed deletion.
+  bool deleteUserResult = true;
+
   /// Held by `signIn` before it answers, to test the "waiting" state. Null
   /// means it answers at once.
   Future<void>? gate;
 
   /// Every call in order: `signIn:google.com`, `signIn:apple.com`,
-  /// `revokeApple` and `signOut`. The Apple code is left out: tests read it
-  /// from [revokedCodes].
+  /// `revokeApple`, `deleteSignedInUser` and `signOut`. The Apple code is left
+  /// out: tests read it from [revokedCodes].
   final List<String> callLog;
 
   /// The providers `signIn` was called with, in order.
@@ -40,6 +43,9 @@ class FakeSocialAuthService implements SocialAuthService {
 
   /// The codes `revokeApple` was called with, in order.
   final List<String> revokedCodes = [];
+
+  /// How many times `deleteSignedInUser` was called.
+  int deleteUserCalls = 0;
 
   /// How many times `signOut` was called.
   int signOutCalls = 0;
@@ -90,6 +96,13 @@ class FakeSocialAuthService implements SocialAuthService {
     revokedCodes.add(authorizationCode);
     callLog.add('revokeApple');
     return revokeResult;
+  }
+
+  @override
+  Future<bool> deleteSignedInUser() async {
+    deleteUserCalls++;
+    callLog.add('deleteSignedInUser');
+    return deleteUserResult;
   }
 
   @override

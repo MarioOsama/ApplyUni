@@ -269,8 +269,9 @@ test/                               # mirrors lib/
   strings must explain _why_.
 - Firebase config files (`google-services.json`, `GoogleService-Info.plist`) are per flavor.
 - Firebase Auth is used only to obtain provider ID tokens: the app signs out of Firebase and
-  Google after each flow, at sign-out and at deletion, and withdraws Apple's authorization when an
-  Apple-linked account is deleted. Provider names and emails are never stored. Each flavor uses its
+  Google after each flow, at sign-out and at deletion, withdraws Apple's authorization when an
+  Apple-linked account is deleted, and deletes the Firebase user when an account is deleted after a
+  Google or Apple confirmation. Provider names and emails are never stored. Each flavor uses its
   own Firebase project.
 
 ---
@@ -476,6 +477,15 @@ blockers (Maro, 2026-12-12).
 
 ## Changelog
 
+- 2026-12-22 — one-off exception, no rule change (stays v1.21): §5's "never ship a provisional DTO to
+  the stores" is waived for the iOS 2.0.0 release only. The PROVISIONAL fallbacks named in
+  `specs/010-release-readiness/release-audit.md` ship as they are, as known limitations; the marks that
+  the 2026-12-22 prod captures replaced are removed in spec 010's T015, and the Android release follows
+  §5 again (A-170). Approved by Maro (publish-now decisions 2026-12-21; iOS sign-off 2026-12-22).
+- 2026-12-20 — v1.21: §7 the app deletes the Firebase user when an account is deleted after a Google
+  or Apple confirmation (a password-only deletion has no Firebase session, so a record from an
+  earlier provider sign-in can remain; declared in the store answers). Approved by Maro during spec
+  010 (audit A-150).
 - 2026-12-18 — v1.20: §3 `integration_test` (Flutter SDK, dev only) for the App Store screenshots
   taken on GitHub's macOS simulators; §8 the iOS app runs on iPad with the phone layout (portrait,
   full screen, no tablet layouts) and wide screens get a centred column about 600 pt wide; §13 the

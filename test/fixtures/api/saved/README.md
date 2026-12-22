@@ -22,6 +22,11 @@ the dev server (`API_BASE_URL` in `env/dev.json`) with a throwaway student accou
 tokens and the sign-in requests are not kept. The bodies hold public catalogue data only
 (programmes and universities), so nothing was masked.
 
+The four `prod_*` files were captured on **prod** on 2026-12-22 with the "ApplyUni Review" demo
+account (spec 010, T013/T014); the raw replies stay outside the repo in
+`~/Projects/apply_uni/api-captures/2026-12-22/prod/raw/`. The bodies hold public catalogue data
+only, so nothing was masked.
+
 Every endpoint needs a session: without one the server answers 401 with no body.
 
 | File | Request (capture name) | Case |
@@ -33,6 +38,10 @@ Every endpoint needs a session: without one the server answers 401 with no body.
 | `wishlist_add_unknown_program_400.json` | `POST /api/Wishlist/999999` (`wishlist_add_unknown_program`) | 400 wrapper "Program not found." |
 | `wishlist_remove_200.json` | `DELETE /api/Wishlist/367` (`wishlist_remove_200`) | removed: `data` true |
 | `wishlist_remove_not_saved_400.json` | `DELETE /api/Wishlist/367` (`wishlist_remove_again`) | removing it again: 400 wrapper "Program is not in the wishlist." |
+| `prod_wishlist_list_empty_200.json` | `GET /api/Wishlist` (prod, `A13`, 2026-12-22) | captured on prod 2026-12-22, a new demo account: `data` [], the same as dev's `wishlist_list_empty_200.json` |
+| `prod_wishlist_list_two_200.json` | `GET /api/Wishlist` (prod, `A19`, 2026-12-22) | captured on prod 2026-12-22, two saved programmes, newest first (ids 2 and 1); each `program` has the dev keys; the newer one has `duration`, `intake`, `feePerYear` and `feePerYearUsd` null; `createdDate` has no offset (the add reply's has `+02:00`) |
+| `prod_wishlist_add_200.json` | `POST /api/Wishlist/54` (prod, `B3`, 2026-12-22) | captured on prod 2026-12-22, saved: the new entry, `createdDate` with a `+02:00` offset (as dev's `wishlist_add_200.json`) |
+| `prod_wishlist_remove_200.json` | `DELETE /api/Wishlist/586` (prod, `B6`, 2026-12-22) | captured on prod 2026-12-22, removed: `data` true (as dev's `wishlist_remove_200.json`) |
 | `wishlist_no_token_401.json` | `GET /api/Wishlist` (`wishlist_list_no_token_401`) | no session: 401, `www-authenticate: Bearer`, no body |
 
 ## PROVISIONAL

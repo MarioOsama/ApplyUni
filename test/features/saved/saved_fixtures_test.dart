@@ -23,7 +23,7 @@ void main() {
   });
 
   test("the names are unique and a capture's status matches its name", () {
-    expect(all.toSet(), hasLength(9));
+    expect(all.toSet(), hasLength(13));
     for (final name in savedFixtureNames) {
       final status = int.parse(name.split('_').last);
       expect(savedFixture(name)['status'], status, reason: name);

@@ -38,9 +38,16 @@ requests are not kept. Names and phones in the bodies were already masked (`<mas
 | `mine_empty_200.json` | `GET /api/Application/mine` (`mine_empty_A`) | a student with no application: 200, `applications` [], `fullName`, `phone` and `countryCode` null |
 | `mine_one_200.json` | `GET /api/Application/mine` (`mine_one_A`) | one application (id 25, one item: Diploma in Accounting at university 1); top-level `countryCode` "EG" |
 | `mine_three_200.json` | `GET /api/Application/mine` (006's `mine_after_dup`) | three applications, newest first: 8, 7, 6, two items each |
+| `prod_mine_empty_200.json` | `GET /api/Application/mine` (prod, `A15`, 2026-12-22) | captured on prod 2026-12-22, a new demo account: identical to `mine_empty_200.json` |
+| `prod_mine_one_200.json` | `GET /api/Application/mine` (prod, `A23`, 2026-12-22) | captured on prod 2026-12-22, one application (id 1, two items: programmes 54 and 2649): **prod adds `status` and `statusDate` (both null) to each application**; `createdDate` has no offset; `fullName` and `phone` masked as `<masked>`, `sheetId` `00000000-0000-0000-0000-000000000003` |
+| `prod_application_by_id_200.json` | `GET /api/Application/1` (prod, `A24`, 2026-12-22) | captured on prod 2026-12-22: the same object as the one in `prod_mine_one_200.json` (with `status` and `statusDate` null) |
 | `application_by_id_200.json` | `GET /api/Application/25` (`app_by_id_own_A`) | the student's own application: `data` is one application, the same shape as one entry of `mine` |
 | `application_by_id_404.json` | `GET /api/Application/{id}` (`app_by_id_other_B`) | another student's application: 404 "Application not found."; a missing id (`app_by_id_nonexistent_A`) and id 0 (`app_by_id_zero_A`) gave the same reply |
 | `application_no_token_401.json` | `GET /api/Application/{id}` (`app_by_id_no_token`) | no session: 401, `www-authenticate: Bearer`, no body |
+
+The `prod_*` files were captured on **prod** on 2026-12-22 with the "ApplyUni Review" demo account
+(spec 010, T013/T014; raw replies in `~/Projects/apply_uni/api-captures/2026-12-22/prod/raw/`, kept
+outside the repo). Their `sheetId` is the fake guid `00000000-0000-0000-0000-000000000003`.
 
 ## PROVISIONAL
 

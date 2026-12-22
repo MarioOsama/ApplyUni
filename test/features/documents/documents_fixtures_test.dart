@@ -28,6 +28,14 @@ const _captured = [
   'file_jpg_200',
   'file_not_found_404',
   'file_no_token_401',
+  // Captured on prod on 2026-12-22 (spec 010, T013/T014).
+  'prod_mine_empty_200',
+  'prod_mine_complete_200',
+  'prod_upload_passport_200',
+  'prod_upload_attachment_200',
+  'prod_delete_200',
+  'prod_file_jpg_200',
+  'prod_file_pdf_200',
 ];
 const _provisional = ['mine_empty_200', 'mine_prod_404'];
 const List<String> _all = [..._captured, ..._provisional];
@@ -38,6 +46,8 @@ const _mine = [
   'mine_complete_200',
   'mine_ten_attachments_200',
   'mine_ten_attachments_no_passport_200',
+  'prod_mine_empty_200',
+  'prod_mine_complete_200',
 ];
 
 Map<String, Object?> _file(String name) => fixture('documents/$name.json');
@@ -329,6 +339,16 @@ void main() {
         'passport-specimen.jpg',
         'ffd8ffe000104a46',
       ),
+      'prod_file_pdf_200': (
+        'application/pdf',
+        'high-school-certificate-specimen.pdf',
+        '255044462d',
+      ),
+      'prod_file_jpg_200': (
+        'image/jpeg',
+        'passport-specimen.jpg',
+        'ffd8ffe000104a46',
+      ),
     };
 
     for (final MapEntry(key: name, value: (type, fileName, magic))
@@ -353,6 +373,71 @@ void main() {
         'success': false,
         'message': 'Document not found.',
         'data': null,
+      });
+    });
+  });
+
+  group('captured on prod (2026-12-22)', () {
+    test('prod_mine_empty_200: the same shape and values as the dev reading '
+        '(mine_empty_200), now captured', () {
+      expect(_file('prod_mine_empty_200'), _file('mine_empty_200'));
+      expect(_data('prod_mine_empty_200')['complete'], isFalse);
+    });
+
+    test('prod_mine_complete_200: a passport and an attachment, complete', () {
+      expect(_data('prod_mine_complete_200')['complete'], isTrue);
+      final passport = _files(_slot('prod_mine_complete_200', 'Passport'));
+      final attachment = _files(_slot('prod_mine_complete_200', 'Attachment'));
+      expect(passport.single['id'], 1);
+      expect(passport.single['fileName'], 'passport-specimen.jpg');
+      expect(passport.single['driveId'], 'FAKE-DRIVE-ID-17');
+      expect(attachment.single['id'], 2);
+      expect(
+        attachment.single['fileName'],
+        'high-school-certificate-specimen.pdf',
+      );
+      expect(attachment.single['driveId'], 'FAKE-DRIVE-ID-18');
+      // No offset in the list (the upload reply carries +02:00).
+      expect(attachment.single['createdDate'], isNot(contains('+')));
+    });
+
+    test('prod_upload_*_200: the stored file, the same shape as dev, date '
+        'with a +02:00 offset', () {
+      for (final (name, type, message, id, drive) in [
+        (
+          'prod_upload_passport_200',
+          'Passport',
+          'Passport uploaded successfully',
+          1,
+          'FAKE-DRIVE-ID-17',
+        ),
+        (
+          'prod_upload_attachment_200',
+          'Attachment',
+          'Attachment uploaded successfully',
+          2,
+          'FAKE-DRIVE-ID-18',
+        ),
+      ]) {
+        final envelope = _envelope(name);
+        expect(envelope['success'], isTrue, reason: name);
+        expect(envelope['message'], message, reason: name);
+        final data = _data(name);
+        expect(data.keys, unorderedEquals(['type', 'files', 'failed']));
+        expect(data['type'], type, reason: name);
+        expect(data['failed'], isEmpty, reason: name);
+        final file = _files(data).single;
+        expect(file['id'], id, reason: name);
+        expect(file['driveId'], drive, reason: name);
+        expect(file['createdDate'], endsWith('+02:00'), reason: name);
+      }
+    });
+
+    test('prod_delete_200: Document deleted, the id (the same as dev)', () {
+      expect(_envelope('prod_delete_200'), {
+        'success': true,
+        'message': 'Document deleted',
+        'data': {'id': 3},
       });
     });
   });

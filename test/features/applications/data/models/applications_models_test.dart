@@ -35,6 +35,60 @@ void main() {
       expect(model.toEntity(), isEmpty);
     });
 
+    test('prod_mine_empty_200 (prod, 2026-12-22): no applications', () {
+      final model = _mine('prod_mine_empty_200');
+      expect(model.applications, isEmpty);
+      expect(model.toEntity(), isEmpty);
+    });
+
+    test('prod_mine_one_200 (prod, 2026-12-22): application 1 with two '
+        'items; the extra status and statusDate keys are tolerated', () {
+      final model = _mine('prod_mine_one_200');
+
+      expect(model.countryCode, 'EG');
+      expect(model.toEntity(), [
+        ApplicationSummary(
+          id: 1,
+          departmentId: 1,
+          sentOn: DateTime(2026, 12, 22),
+          programmeName: 'BA (Hons) in Accounting and Finance',
+          firstProgrammeId: 54,
+          universities: const [
+            AppliedUniversity(
+              universityId: 1,
+              programmeId: 54,
+              programmeName: 'BA (Hons) in Accounting and Finance',
+              universityName: 'جامعة APU',
+              logoUrl:
+                  'https://abeereducation.com/storage/universities_logos/'
+                  'thumbs/01J406N6X2JGCHX47MP375RAFX.webp',
+            ),
+            AppliedUniversity(
+              universityId: 32,
+              programmeId: 2649,
+              programmeName:
+                  'Bachelor of Science (Hons) in Accounting and Finance',
+              universityName: 'جامعة مالايا (UM)',
+              logoUrl:
+                  'https://abeereducation.com/storage/universities_logos/'
+                  'thumbs/01KEVMNXS0F7J0Q6D9GKG0Y9D1.webp',
+            ),
+          ],
+        ),
+      ]);
+    });
+
+    test('prod_application_by_id_200 (prod, 2026-12-22): the same '
+        'application as in mine', () {
+      final byId = ApplicationModel.fromJson(
+        _data('prod_application_by_id_200')! as Map<String, Object?>,
+      );
+      expect(
+        byId.toEntity(),
+        _mine('prod_mine_one_200').toEntity().single,
+      );
+    });
+
     test('mine_one_200: one application with its one item', () {
       final model = _mine('mine_one_200');
 

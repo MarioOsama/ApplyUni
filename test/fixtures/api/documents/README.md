@@ -34,6 +34,12 @@ server changed on 2026-11-27, and the old bodies were replaced on 2026-11-29. Th
 from 2026-11-25 are `upload_too_large_400` and `upload_bad_type_400` (and the two bare 401s that
 look the same in any shape).
 
+The seven `prod_*` files (except `prod_mine_no_token_401.json`) were captured on **prod** on
+2026-12-22 with the "ApplyUni Review" demo account (spec 010, T013/T014; raw replies in
+`~/Projects/apply_uni/api-captures/2026-12-22/prod/raw/`, kept outside the repo). The files
+uploaded were specimens (`passport-specimen.jpg`, `high-school-certificate-specimen.pdf`, a
+temporary PNG deleted at once), so every file name is a specimen name.
+
 ## Redactions
 
 - Every non-null `driveId` is replaced by `FAKE-DRIVE-ID-NN`, one per distinct real id and the
@@ -41,7 +47,7 @@ look the same in any shape).
   `mine_complete_200`; `02` the attachment (id 14) of `mine_complete_200`; `03` the attachment
   (id 16) of `mine_attachment_only_200` and `upload_attachment_200`; `04` to `13` the ten attachments (ids 19 to 28) of `mine_ten_attachments_200`, and `05` to `13` are the same files (ids 20 to 28) in `mine_ten_attachments_no_passport_200`, whose tenth (id 29) is `15`;
   `14` the passport (id 18) after its replacement (`mine_ten_attachments_200`,
-  `upload_passport_replace_200`); `16` the passport of `upload_passport_200`. The app never reads
+  `upload_passport_replace_200`); `16` the passport of `upload_passport_200`; `17` the prod passport (id 1) of `prod_mine_complete_200` and `prod_upload_passport_200`; `18` the prod attachment (id 2) of `prod_mine_complete_200` and `prod_upload_attachment_200`. The app never reads
   `driveId`.
 - The download fixtures hold no bytes: `body` is a note with the byte count and the file's first
   bytes (`_magic`), and the tests build specimen bytes in memory
@@ -58,6 +64,13 @@ look the same in any shape).
 | `mine_ten_attachments_no_passport_200.json` | `GET /api/Documents/mine` (`mine5_no_passport`, 2026-11-29) | ten attachments (ids 20 to 29), the passport deleted: `complete` false |
 | `mine_no_token_401.json` | `GET /api/Documents/mine` (no token, 2026-11-25) | no session: 401, `www-authenticate: Bearer`, no body |
 | `prod_mine_no_token_401.json` | `GET /api/Documents/mine` (prod, no token, 2026-12-16) | captured on prod 2026-12-16, no session: **prod serves the documents route**; 401, `www-authenticate: Bearer`, no body (the same as dev's `mine_no_token_401.json`); replaces `mine_prod_404.json`'s reading that prod had no documents service |
+| `prod_mine_empty_200.json` | `GET /api/Documents/mine` (prod, `A14`, 2026-12-22) | captured on prod 2026-12-22, a new demo account: identical to the hand-derived `mine_empty_200.json` (both slots, `uploaded` false, `files` [], `complete` false, `maxAttachments` 10); it confirms that reading |
+| `prod_mine_complete_200.json` | `GET /api/Documents/mine` (prod, `A20`, 2026-12-22) | captured on prod 2026-12-22, the passport (id 1, a `.jpg`) and one attachment (id 2, a `.pdf`): `complete` true; `createdDate` has no offset |
+| `prod_upload_passport_200.json` | `POST /api/Documents/upload` (prod, `B7`, 2026-12-22) | captured on prod 2026-12-22, `Type` Passport, a JPG: "Passport uploaded successfully", `data` has `type`, `files` and `failed` [], date with `+02:00`; the same shape as dev |
+| `prod_upload_attachment_200.json` | `POST /api/Documents/upload` (prod, `B8`, 2026-12-22) | captured on prod 2026-12-22, `Type` Attachment, a PDF: "Attachment uploaded successfully", the same shape as dev |
+| `prod_delete_200.json` | `DELETE /api/Documents/3` (prod, `B10`, 2026-12-22) | captured on prod 2026-12-22, a temporary PNG attachment deleted: `{success: true, message: "Document deleted", data: {id: 3}}`, the same as dev |
+| `prod_file_jpg_200.json` | `GET /api/Documents/file/1` (prod, `A21`, 2026-12-22) | captured on prod 2026-12-22, a JPG (79 625 bytes, `FF D8 FF E0`): `image/jpeg`, `content-disposition: attachment; filename=passport-specimen.jpg; filename*=UTF-8''passport-specimen.jpg` |
+| `prod_file_pdf_200.json` | `GET /api/Documents/file/2` (prod, `A22`, 2026-12-22) | captured on prod 2026-12-22, a PDF (667 bytes, `%PDF-`): `application/pdf`, the same `content-disposition` format with `high-school-certificate-specimen.pdf` |
 | `upload_passport_200.json` | `POST /api/Documents/upload` (`u01_passport_jpg`, 2026-11-29) | `Type` Passport, a JPG: "Passport uploaded successfully", `data` has `type`, `files: [{id, fileName, driveId, createdDate}]` (a `+02:00` offset) and `failed: []` |
 | `upload_passport_replace_200.json` | `POST /api/Documents/upload` (`u02_passport_png_second`, 2026-11-29) | a second passport upload: **the same `id` (18)**, a new name and date: the passport is replaced in place |
 | `upload_attachment_200.json` | `POST /api/Documents/upload` (`u1_attachment_pdf`, 2026-11-29) | `Type` Attachment, a PDF: "Attachment uploaded successfully", a new id |
