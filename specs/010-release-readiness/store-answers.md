@@ -358,8 +358,8 @@ A-151 (sharing), OQ1 and A-079 (what deletion removes).
 
 | Answer set | Date entered | By whom | Re-check date | Note |
 |---|---|---|---|---|
-| App Privacy label |  |  |  |  |
-| Age rating and override |  |  |  |  |
+| App Privacy label | 2026-12-22 | Claude in Maro's Chrome; Maro clicked the type-list Publish | on the submission date | Section 1: 10 types (Name, Email Address, Phone Number, Photos or Videos, Customer Support, Other User Content, User ID, Device ID, Crash Data, Performance Data), each App Functionality, linked, not tracking; Contacts removed. Crash and Performance Data entered as **linked** because the iOS half of T043 is not proven (A-055, A-058); can move to not linked later. Search History not declared (OQ5 open). The label is app-level, so it shows on the live 1.0 page now. |
+| Age rating and override | 2026-12-22 | Claude in Maro's Chrome, saved with Maro's OK | on the submission date | Section 3: every question None or No (Apple's new "Social Media Disabled for Users Under 13": No, the app has no social media); calculated 4+; Override to Higher Age Rating, Age 16+. App Information then shows 16+ (Brazil 15+; iOS before 26: 17+), marked Edited. |
 | Export compliance and content rights |  |  |  |  |
 | EU trader (Apple) |  |  |  |  |
 | App Review information and demo account |  |  |  |  |
