@@ -477,6 +477,11 @@ blockers (Maro, 2026-12-12).
 
 ## Changelog
 
+- 2026-12-22 — one-off exception, no rule change (stays v1.21): §5's "never ship a provisional DTO to
+  the stores" is waived for the iOS 2.0.0 release only. The PROVISIONAL fallbacks named in
+  `specs/010-release-readiness/release-audit.md` ship as they are, as known limitations; the marks that
+  the 2026-12-22 prod captures replaced are removed in spec 010's T015, and the Android release follows
+  §5 again (A-170). Approved by Maro (publish-now decisions 2026-12-21; iOS sign-off 2026-12-22).
 - 2026-12-20 — v1.21: §7 the app deletes the Firebase user when an account is deleted after a Google
   or Apple confirmation (a password-only deletion has no Firebase session, so a record from an
   earlier provider sign-in can remain; declared in the store answers). Approved by Maro during spec
