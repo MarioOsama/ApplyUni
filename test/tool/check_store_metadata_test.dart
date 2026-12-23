@@ -161,11 +161,22 @@ void main() {
     writeTopLevel();
   }
 
-  StoreMetadataResult check({bool strict = false, bool testflight = false}) =>
-      checkStoreMetadata(root: root, strict: strict, testflight: testflight);
+  StoreMetadataResult check({
+    bool strict = false,
+    bool testflight = false,
+    bool noPlay = false,
+  }) => checkStoreMetadata(
+    root: root,
+    strict: strict,
+    testflight: testflight,
+    noPlay: noPlay,
+  );
 
-  List<String> problems({bool strict = false, bool testflight = false}) =>
-      check(strict: strict, testflight: testflight).problems;
+  List<String> problems({
+    bool strict = false,
+    bool testflight = false,
+    bool noPlay = false,
+  }) => check(strict: strict, testflight: testflight, noPlay: noPlay).problems;
 
   group('no metadata, arguments and exit codes', () {
     test('a missing tree passes with a message', () {
@@ -774,6 +785,79 @@ void main() {
         exitPassed,
       );
       expect(out.toString(), contains('(strict, TestFlight)'));
+      expect(run(['--strict', root.path], out: StringBuffer()), exitProblems);
+    });
+  });
+
+  group('No Google Play mode', () {
+    test('passes with no Play folder at all, which strict refuses', () {
+      writeEverything();
+      Directory('${root.path}/$android').deleteSync(recursive: true);
+      expect(problems(noPlay: true), isEmpty);
+      expect(
+        problems(strict: true).join('\n'),
+        contains('Google Play en-US: folder missing'),
+      );
+    });
+
+    test('does not check a Play file that exists', () {
+      writeEverything();
+      write('$android/en-US/title.txt', '${chars(31)}\n');
+      expect(problems(noPlay: true), isEmpty);
+      expect(problems(strict: true), isNotEmpty);
+    });
+
+    test('still needs the privacy URL', () {
+      writeEverything();
+      Directory('${root.path}/$android').deleteSync(recursive: true);
+      File('${root.path}/$metadata/en-GB/privacy_url.txt').deleteSync();
+      expect(
+        problems(noPlay: true).single,
+        startsWith('App Store en-GB privacy_url: file missing'),
+      );
+      // TestFlight mode would let the same tree through.
+      expect(problems(testflight: true), isEmpty);
+    });
+
+    test('still needs the App Review information', () {
+      writeEverything();
+      Directory('${root.path}/$android').deleteSync(recursive: true);
+      File('${root.path}/$metadata/review_information/notes.txt').deleteSync();
+      expect(
+        problems(noPlay: true).single,
+        startsWith('App Store review information notes: file missing'),
+      );
+      expect(problems(testflight: true), isEmpty);
+    });
+
+    test('is strict for the App Store texts, top-level files and shots', () {
+      writeEverything();
+      Directory('${root.path}/$android').deleteSync(recursive: true);
+      File('${root.path}/$metadata/ar-SA/subtitle.txt').deleteSync();
+      File('${root.path}/$metadata/copyright.txt').deleteSync();
+      Directory('${root.path}/$shots/en-GB').deleteSync(recursive: true);
+      final found = problems(noPlay: true).join('\n');
+      expect(found, contains('App Store ar-SA subtitle: file missing'));
+      expect(found, contains('copyright: file missing'));
+      expect(found, contains('App Store en-GB screenshots: folder missing'));
+    });
+
+    test('with --testflight, TestFlight rules apply', () {
+      writeEverything();
+      Directory('${root.path}/$android').deleteSync(recursive: true);
+      File('${root.path}/$metadata/en-GB/privacy_url.txt').deleteSync();
+      expect(problems(testflight: true, noPlay: true), isEmpty);
+    });
+
+    test('the command line flag runs the mode and says so', () {
+      writeEverything();
+      Directory('${root.path}/$android').deleteSync(recursive: true);
+      final out = StringBuffer();
+      expect(run(['--strict', '--no-play', root.path], out: out), exitPassed);
+      expect(out.toString(), contains('(strict, no Google Play)'));
+      // The flag alone is strict: it needs no --strict beside it.
+      File('${root.path}/$metadata/copyright.txt').deleteSync();
+      expect(run(['--no-play', root.path], out: StringBuffer()), exitProblems);
       expect(run(['--strict', root.path], out: StringBuffer()), exitProblems);
     });
   });

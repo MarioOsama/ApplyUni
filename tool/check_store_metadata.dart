@@ -8,7 +8,7 @@
 // extra `pub get`.
 //
 // Usage:
-//   dart run tool/check_store_metadata.dart [--strict] [--testflight] [package-root]
+//   dart run tool/check_store_metadata.dart [--strict] [--testflight] [--no-play] [package-root]
 //
 // `package-root` defaults to the current directory.
 //
@@ -34,6 +34,13 @@
 //   - Google Play texts and images are not checked (Play is not part of it).
 // Everything else stays strict, including the App Store texts, the top-level
 // files and the required App Store screenshots above.
+//
+// `--no-play` (a `vX.Y.Z` or `vX.Y.Z-review` release while there is no Google
+// Play account yet) is strict like `--strict` and implies it, but leaves out
+// every Google Play text and image, because the release uploads none of them.
+// Unlike `--testflight` it still needs the privacy URL and the App Review
+// information, which the App Store submission uses. If `--testflight` is given
+// as well, TestFlight's rules apply (it already leaves Google Play out).
 //
 // Exit codes:
 //   0  nothing is wrong
@@ -316,7 +323,12 @@ class StoreMetadataInputException implements Exception {
 String _plural(int count, String unit) => count == 1 ? unit : '${unit}s';
 
 class _Checker {
-  _Checker(this.root, {required this.strict, required this.testflight});
+  _Checker(
+    this.root, {
+    required this.strict,
+    required this.testflight,
+    required this.noPlay,
+  });
 
   final String root;
   final bool strict;
@@ -324,6 +336,11 @@ class _Checker {
   /// TestFlight mode (implies [strict]): no privacy URL, review information
   /// or Google Play requirement.
   final bool testflight;
+
+  /// No-Google-Play mode (implies [strict]): everything is strict except the
+  /// Google Play texts and images; the privacy URL and review information stay
+  /// required.
+  final bool noPlay;
   final List<String> problems = [];
   int checked = 0;
 
@@ -396,8 +413,8 @@ class _Checker {
 
   void run() {
     appStoreLocales.forEach(_appStoreText);
-    // TestFlight mode does not touch Google Play.
-    if (!testflight) {
+    // TestFlight and no-Google-Play modes do not touch Google Play.
+    if (!testflight && !noPlay) {
       for (final locale in playLocales) {
         _playText(locale);
         _playImages(locale);
@@ -626,19 +643,27 @@ class _Checker {
 /// it only the files that exist are checked. [testflight] (which implies
 /// [strict]) is the TestFlight release: the privacy URL, the review
 /// information and everything for Google Play are left out; the App Store
-/// texts and screenshots stay strict. Throws [StoreMetadataInputException]
+/// texts and screenshots stay strict. [noPlay] (which also implies [strict])
+/// leaves out only the Google Play texts and images; the privacy URL and the
+/// review information stay required. Throws [StoreMetadataInputException]
 /// when [root] does not exist.
 StoreMetadataResult checkStoreMetadata({
   required Directory root,
   bool strict = false,
   bool testflight = false,
+  bool noPlay = false,
 }) {
   if (!root.existsSync()) {
     throw StoreMetadataInputException('Package root not found: ${root.path}');
   }
   final rootPath = root.absolute.path.replaceAll(r'\', '/');
-  final isStrict = strict || testflight;
-  final checker = _Checker(rootPath, strict: isStrict, testflight: testflight);
+  final isStrict = strict || testflight || noPlay;
+  final checker = _Checker(
+    rootPath,
+    strict: isStrict,
+    testflight: testflight,
+    noPlay: noPlay,
+  );
   final treeFound =
       checker._dirExists(metadataPath) || checker._dirExists(screenshotsPath);
   if (!isStrict && !treeFound) {
@@ -665,12 +690,15 @@ int run(List<String> args, {StringSink? out, StringSink? err}) {
   final stderrSink = err ?? stderr;
   var strict = false;
   var testflight = false;
+  var noPlay = false;
   final positional = <String>[];
   for (final arg in args) {
     if (arg == '--strict') {
       strict = true;
     } else if (arg == '--testflight') {
       testflight = true;
+    } else if (arg == '--no-play') {
+      noPlay = true;
     } else if (arg.startsWith('-')) {
       stderrSink.writeln('Unknown option: $arg');
       return exitInputError;
@@ -681,7 +709,7 @@ int run(List<String> args, {StringSink? out, StringSink? err}) {
   if (positional.length > 1) {
     stderrSink.writeln(
       'Usage: dart run tool/check_store_metadata.dart [--strict] '
-      '[--testflight] [package-root]',
+      '[--testflight] [--no-play] [package-root]',
     );
     return exitInputError;
   }
@@ -693,13 +721,14 @@ int run(List<String> args, {StringSink? out, StringSink? err}) {
       root: root,
       strict: strict,
       testflight: testflight,
+      noPlay: noPlay,
     );
   } on StoreMetadataInputException catch (e) {
     stderrSink.writeln(e.message);
     return exitInputError;
   }
 
-  final isStrict = strict || testflight;
+  final isStrict = strict || testflight || noPlay;
   if (!result.treeFound && !isStrict) {
     stdoutSink.writeln(
       'Store metadata: no store metadata yet, nothing to check',
@@ -709,6 +738,8 @@ int run(List<String> args, {StringSink? out, StringSink? err}) {
   result.problems.forEach(stdoutSink.writeln);
   final mode = testflight
       ? ' (strict, TestFlight)'
+      : noPlay
+      ? ' (strict, no Google Play)'
       : strict
       ? ' (strict)'
       : '';
