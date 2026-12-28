@@ -260,7 +260,9 @@ Rationale: a pinned toolchain keeps builds reproducible across machines and CI.
 - Releases: pushing a `vX.Y.Z` tag on a commit with a green CI run produces signed builds to
   TestFlight and a Play draft; `vX.Y.Z-review` also submits both for review; `vX.Y.Z-testflight`
   uploads only the iOS build, with the App Store texts and screenshots, to TestFlight (no review
-  information, never submitted). Local prod store
+  information, never submitted). `vX.Y.Z-play` builds and uploads only the Android app (Play internal draft with
+  the Play listing) and `vX.Y.Z-play-review` also submits it for review; neither builds iOS or sends
+  anything to App Store Connect. Local prod store
   builds (`build appbundle` / `build ipa --flavor prod`) need the release signing keys (prod
   refuses the debug key).
 
@@ -446,4 +448,4 @@ other violation requires amending `CLAUDE.md` first.*
 5. **Compliance review.** Every `plan.md` MUST pass the Constitution Check before Phase 0 and after
    Phase 1. Every PR MUST be reviewed against the Definition of Done (Principle XIV).
 
-**Version**: 1.21.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-12-20
+**Version**: 1.22.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-12-28

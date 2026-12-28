@@ -375,7 +375,9 @@ fvm flutter build ipa       --flavor prod -t lib/main_prod.dart --dart-define-fr
 Releases: push a `vX.Y.Z` tag on a commit with a green CI run → signed builds to TestFlight and a
 Play draft; `vX.Y.Z-review` also submits both for review. `vX.Y.Z-testflight` uploads only the iOS
 build, with the App Store texts and screenshots, to TestFlight: no review information, never
-submitted.
+submitted. `vX.Y.Z-play` builds and uploads only the Android app (Play internal draft with the Play
+listing) and `vX.Y.Z-play-review` also submits it for review; neither builds iOS or sends anything to
+App Store Connect.
 
 ---
 
@@ -477,6 +479,9 @@ blockers (Maro, 2026-12-12).
 
 ## Changelog
 
+- 2026-12-28 — v1.22: §13 the Android-only release tags `vX.Y.Z-play` (Play internal draft with the
+  listing) and `vX.Y.Z-play-review` (also submitted for review), so that Android can ship while an iOS
+  version is in Apple review. Approved by Maro during spec 010 (Google Play launch).
 - 2026-12-22 — one-off exception, no rule change (stays v1.21): §5's "never ship a provisional DTO to
   the stores" is waived for the iOS 2.0.0 release only. The PROVISIONAL fallbacks named in
   `specs/010-release-readiness/release-audit.md` ship as they are, as known limitations; the marks that

@@ -165,18 +165,26 @@ void main() {
     bool strict = false,
     bool testflight = false,
     bool noPlay = false,
+    bool playOnly = false,
   }) => checkStoreMetadata(
     root: root,
     strict: strict,
     testflight: testflight,
     noPlay: noPlay,
+    playOnly: playOnly,
   );
 
   List<String> problems({
     bool strict = false,
     bool testflight = false,
     bool noPlay = false,
-  }) => check(strict: strict, testflight: testflight, noPlay: noPlay).problems;
+    bool playOnly = false,
+  }) => check(
+    strict: strict,
+    testflight: testflight,
+    noPlay: noPlay,
+    playOnly: playOnly,
+  ).problems;
 
   group('no metadata, arguments and exit codes', () {
     test('a missing tree passes with a message', () {
@@ -859,6 +867,110 @@ void main() {
       File('${root.path}/$metadata/copyright.txt').deleteSync();
       expect(run(['--no-play', root.path], out: StringBuffer()), exitProblems);
       expect(run(['--strict', root.path], out: StringBuffer()), exitProblems);
+    });
+  });
+
+  group('Play only mode', () {
+    // Everything of the App Store that this mode does not ask for.
+    void deleteAppStore() {
+      for (final locale in appStoreLocales) {
+        for (final entity in Directory(
+          '${root.path}/$metadata/$locale',
+        ).listSync()) {
+          if (!entity.path.endsWith('privacy_url.txt')) entity.deleteSync();
+        }
+      }
+      Directory('${root.path}/$shots').deleteSync(recursive: true);
+      Directory(
+        '${root.path}/$metadata/review_information',
+      ).deleteSync(recursive: true);
+      File('${root.path}/$metadata/copyright.txt').deleteSync();
+      File('${root.path}/$metadata/primary_category.txt').deleteSync();
+    }
+
+    test('passes with no App Store files but the privacy URL', () {
+      writeEverything();
+      deleteAppStore();
+      expect(problems(playOnly: true), isEmpty);
+      expect(problems(strict: true), isNotEmpty);
+    });
+
+    test('does not check an App Store file that exists', () {
+      writeEverything();
+      write('$metadata/ar-SA/subtitle.txt', '${chars(34)}\n');
+      writeBytes('$shots/en-GB/05_x.png', png(100, 100));
+      expect(problems(playOnly: true), isEmpty);
+      expect(problems(strict: true), hasLength(2));
+    });
+
+    test('is strict for the Play texts and images', () {
+      writeEverything();
+      Directory('${root.path}/$android/ar').deleteSync(recursive: true);
+      File(
+        '${root.path}/$android/en-US/changelogs/default.txt',
+      ).deleteSync();
+      File('${root.path}/$android/en-US/images/icon.png').deleteSync();
+      Directory(
+        '${root.path}/$android/en-US/images/phoneScreenshots',
+      ).deleteSync(recursive: true);
+      final found = problems(playOnly: true);
+      expect(found, hasLength(4));
+      expect(found, contains(startsWith('Google Play ar: folder missing')));
+      expect(found, contains(startsWith('Google Play en-US changelog: file')));
+      expect(found, contains(startsWith('Google Play en-US icon.png: file')));
+      expect(
+        found,
+        contains(startsWith('Google Play en-US phone screenshots: folder')),
+      );
+    });
+
+    test('still needs the privacy URL, and checks it', () {
+      writeEverything();
+      deleteAppStore();
+      File('${root.path}/$metadata/en-GB/privacy_url.txt').deleteSync();
+      write('$metadata/ar-SA/privacy_url.txt', 'http://example.com\n');
+      final found = problems(playOnly: true);
+      expect(found, hasLength(2));
+      expect(
+        found,
+        contains(startsWith('App Store en-GB privacy_url: file missing')),
+      );
+      expect(found, contains(contains('ar-SA privacy_url: must be a full')));
+    });
+
+    test('cannot be combined with a mode that leaves Google Play out', () {
+      writeEverything();
+      for (final other in ['--testflight', '--no-play']) {
+        final err = StringBuffer();
+        expect(
+          run(['--play-only', other, root.path], err: err),
+          exitInputError,
+        );
+        expect(err.toString(), contains('--play-only cannot be combined'));
+      }
+      expect(
+        () => check(playOnly: true, noPlay: true),
+        throwsA(isA<StoreMetadataInputException>()),
+      );
+    });
+
+    test('the command line flag runs the mode and says so', () {
+      writeEverything();
+      deleteAppStore();
+      final out = StringBuffer();
+      expect(
+        run(['--strict', '--play-only', root.path], out: out),
+        exitPassed,
+      );
+      expect(out.toString(), contains('(strict, Google Play only)'));
+      // The flag alone is strict: it needs no --strict beside it.
+      Directory(
+        '${root.path}/$android/ar/images',
+      ).deleteSync(recursive: true);
+      expect(
+        run(['--play-only', root.path], out: StringBuffer()),
+        exitProblems,
+      );
     });
   });
 

@@ -15,10 +15,13 @@
 #                              without `review_information/`; deliver leaves a file that is absent
 #                              (such as `privacy_url.txt`) as it is on App Store Connect.
 #
+# The tags `vX.Y.Z-play` and `vX.Y.Z-play-review` are Android only: the workflow runs no iOS lane and
+# calls `android release` as it does for `vX.Y.Z` and `vX.Y.Z-review`.
+#
 # Every lane reads its inputs from environment variables set by the workflow, never from files that
 # hold secrets, and never prints a secret value (a missing variable is named, its value is not).
 #
-#   RELEASE_REVIEW            "true" for a `vX.Y.Z-review` tag, otherwise "false"
+#   RELEASE_REVIEW            "true" for a `vX.Y.Z-review` or `vX.Y.Z-play-review` tag, otherwise "false"
 #   RELEASE_TESTFLIGHT        "true" for a `vX.Y.Z-testflight` tag (iOS only), otherwise "false"
 #   VERSION_NAME              marketing version, e.g. 2.0.0 (equals pubspec.yaml's version name)
 #   BUILD_NUMBER              the build number of the binary (minutes since 2026-12-01 UTC)
