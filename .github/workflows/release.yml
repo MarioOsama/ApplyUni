@@ -1,13 +1,16 @@
 name: Release
 
 # Spec 010, contracts/release-workflow.md. A version tag builds, signs, checks and
-# uploads both apps; a dry run does everything except the upload.
+# uploads both apps (or one, by its suffix); a dry run does everything except the upload.
 #
 #   tag vX.Y.Z          iOS -> TestFlight + App Store listing; Android -> Play internal draft + listing
 #   tag vX.Y.Z-review   the same, then both are submitted for review
 #   tag vX.Y.Z-testflight  iOS only (decided 2026-12-18): a signed build to TestFlight together with the App
 #                       Store texts and screenshots, but without the privacy policy URL and the App
 #                       Review information; Android and Play are skipped; nothing is submitted
+#   tag vX.Y.Z-play     Android only: the Android half of vX.Y.Z (Play internal draft + listing); iOS is
+#                       not built and nothing is sent to App Store Connect. Refused without PLAY_JSON_KEY
+#   tag vX.Y.Z-play-review  Android only: the Android half of vX.Y.Z-review (Play production)
 #   workflow_dispatch   dry run only (works once this file is on `dev`, research R26)
 #
 # Release secrets are read only by the steps that need them (their `env:`), never echoed.
@@ -19,6 +22,8 @@ on:
       - 'v[0-9]+.[0-9]+.[0-9]+'
       - 'v[0-9]+.[0-9]+.[0-9]+-review'
       - 'v[0-9]+.[0-9]+.[0-9]+-testflight'
+      - 'v[0-9]+.[0-9]+.[0-9]+-play'
+      - 'v[0-9]+.[0-9]+.[0-9]+-play-review'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -67,6 +72,7 @@ jobs:
       version: ${{ steps.mode.outputs.version }}
       review: ${{ steps.mode.outputs.review }}
       testflight: ${{ steps.mode.outputs.testflight }}
+      play: ${{ steps.mode.outputs.play }}
       build_ios: ${{ steps.mode.outputs.build_ios }}
       crash_test: ${{ steps.mode.outputs.crash_test }}
       build_base: ${{ steps.mode.outputs.build_base }}
@@ -98,6 +104,7 @@ jobs:
           dry_run=true
           review=false
           testflight=false
+          play=false
           build_ios=true
           crash_test=false
           tag_version=""
@@ -105,14 +112,18 @@ jobs:
           case "$GITHUB_EVENT_NAME" in
             push)
               if [ "$GITHUB_REF_TYPE" = tag ]; then
-                if [[ "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-review|-testflight)?$ ]]; then
+                if [[ "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-review|-testflight|-play|-play-review)?$ ]]; then
                   tag_version="${BASH_REMATCH[1]}"
-                  # One suffix at most, so review and testflight can never both be true.
-                  if [ "${BASH_REMATCH[2]}" = "-review" ]; then review=true; fi
-                  if [ "${BASH_REMATCH[2]}" = "-testflight" ]; then testflight=true; fi
+                  # One suffix at most, so testflight is never true together with review or play.
+                  case "${BASH_REMATCH[2]}" in
+                    -review) review=true ;;
+                    -testflight) testflight=true ;;
+                    -play) play=true; build_ios=false ;;
+                    -play-review) play=true; review=true; build_ios=false ;;
+                  esac
                   dry_run=false
                 else
-                  echo "::error::Tag '$GITHUB_REF_NAME' is not vX.Y.Z, vX.Y.Z-review or vX.Y.Z-testflight."
+                  echo "::error::Tag '$GITHUB_REF_NAME' is not vX.Y.Z, vX.Y.Z-review, vX.Y.Z-testflight, vX.Y.Z-play or vX.Y.Z-play-review."
                   exit 1
                 fi
               else
@@ -123,7 +134,7 @@ jobs:
               ;;
             workflow_dispatch)
               if [ "$DRY_RUN_INPUT" != true ]; then
-                echo "::error::Refused: an upload comes only from a version tag (vX.Y.Z, vX.Y.Z-review or vX.Y.Z-testflight). Run this workflow with dry_run=true, or push a tag."
+                echo "::error::Refused: an upload comes only from a version tag (vX.Y.Z, vX.Y.Z-review, vX.Y.Z-testflight, vX.Y.Z-play or vX.Y.Z-play-review). Run this workflow with dry_run=true, or push a tag."
                 exit 1
               fi
               # A crash-test build (SC-007) exists only as a manual dry run: never uploaded.
@@ -151,11 +162,12 @@ jobs:
             echo "version=$pubspec_version"
             echo "review=$review"
             echo "testflight=$testflight"
+            echo "play=$play"
             echo "build_ios=$build_ios"
             echo "crash_test=$crash_test"
             echo "build_base=$build_base"
           } >> "$GITHUB_OUTPUT"
-          echo "Mode: dry_run=$dry_run, crash_test=$crash_test, version=$pubspec_version, review=$review, testflight=$testflight, build_ios=$build_ios (event $GITHUB_EVENT_NAME, $GITHUB_REF_TYPE $GITHUB_REF_NAME)"
+          echo "Mode: dry_run=$dry_run, crash_test=$crash_test, version=$pubspec_version, review=$review, testflight=$testflight, play=$play, build_ios=$build_ios (event $GITHUB_EVENT_NAME, $GITHUB_REF_TYPE $GITHUB_REF_NAME)"
 
       # Only booleans ("is it set") are mapped here, never a value.
       - name: Check which secrets and variables exist
@@ -163,6 +175,7 @@ jobs:
         env:
           DRY_RUN: ${{ steps.mode.outputs.dry_run }}
           TESTFLIGHT: ${{ steps.mode.outputs.testflight }}
+          PLAY: ${{ steps.mode.outputs.play }}
           HAS_PROD_ENV_JSON: ${{ secrets.PROD_ENV_JSON != '' }}
           HAS_ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 != '' }}
           HAS_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
@@ -225,16 +238,21 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
           if [ "$DRY_RUN" = false ]; then
-            # An upload needs every secret of both halves (Play is the one optional part).
-            # Only names are printed.
+            # An upload needs every secret of each half it runs. Play is the one optional part,
+            # except for a play tag, which would upload nothing without it. Only names are printed.
             refuse=false
             # TestFlight mode builds no Android app, so Android's secrets are not needed.
             if [ "$TESTFLIGHT" != true ] && [ "${#android_missing[@]}" -gt 0 ]; then
               echo "::error::Refused: the Android upload needs these secrets/variables, which are not set: ${android_missing[*]}"
               refuse=true
             fi
-            if [ "${#ios_missing[@]}" -gt 0 ]; then
+            # A play tag builds no iOS app, so Apple's secrets are not needed.
+            if [ "$PLAY" != true ] && [ "${#ios_missing[@]}" -gt 0 ]; then
               echo "::error::Refused: the iOS upload needs these secrets/variables, which are not set: ${ios_missing[*]}"
+              refuse=true
+            fi
+            if [ "$PLAY" = true ] && [ "$HAS_PLAY_JSON_KEY" != true ]; then
+              echo "::error::Refused: a vX.Y.Z-play or vX.Y.Z-play-review tag uploads only to Google Play, and the secret PLAY_JSON_KEY is not set."
               refuse=true
             fi
             if [ "$refuse" = true ]; then exit 1; fi
@@ -309,16 +327,22 @@ jobs:
       # While there is no Google Play account (no PLAY_JSON_KEY, so nothing is uploaded to Play),
       # a full release uses `--no-play`: strict for the App Store, nothing asked of the Play
       # texts and images.
+      #
+      # A play tag (`--play-only`) is strict for the Play texts and images and for the privacy
+      # URL, and asks nothing else of the App Store files.
       - name: Check the store listings
         env:
           DRY_RUN: ${{ steps.mode.outputs.dry_run }}
           TESTFLIGHT: ${{ steps.mode.outputs.testflight }}
+          PLAY: ${{ steps.mode.outputs.play }}
           HAS_PLAY: ${{ steps.secrets.outputs.has_play }}
         run: |
           set -uo pipefail
           flags="--strict"
           if [ "$TESTFLIGHT" = true ]; then
             flags="--strict --testflight"
+          elif [ "$PLAY" = true ]; then
+            flags="--strict --play-only"
           elif [ "$HAS_PLAY" != true ]; then
             flags="--strict --no-play"
           fi
@@ -1427,6 +1451,7 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
           REVIEW: ${{ needs.prepare.outputs.review }}
           TESTFLIGHT: ${{ needs.prepare.outputs.testflight }}
+          PLAY: ${{ needs.prepare.outputs.play }}
           CRASH_TEST: ${{ needs.prepare.outputs.crash_test }}
           BUILD_IOS: ${{ needs.prepare.outputs.build_ios }}
           HAS_PLAY: ${{ needs.prepare.outputs.has_play }}
@@ -1450,6 +1475,7 @@ jobs:
           if [ "$DRY_RUN" = true ]; then mode="dry run (no upload)"; else mode="upload"; fi
           if [ "$REVIEW" = true ]; then mode="$mode, then submit for review"; fi
           if [ "$TESTFLIGHT" = true ]; then mode="$mode: TestFlight mode (iOS only), nothing submitted"; fi
+          if [ "$PLAY" = true ]; then mode="$mode: Play mode (Android only)"; fi
           {
             echo "- Version: $VERSION"
             echo "- Mode: $mode"
@@ -1477,7 +1503,9 @@ jobs:
             fi
             echo
             echo "### iOS"
-            if [ "$BUILD_IOS" != true ]; then
+            if [ "$PLAY" = true ]; then
+              echo "- Not built: Play mode (Android only)."
+            elif [ "$BUILD_IOS" != true ]; then
               echo "- Not built in this run."
             else
               echo "- Result: $IOS_RESULT"

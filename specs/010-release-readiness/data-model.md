@@ -75,6 +75,7 @@ decision), date entered, by whom.
 | `destinations` | TestFlight + App Store version; Play track + status (`draft` / `completed`) |
 | `review` | `true` when the tag ends in `-review` |
 | `testflight` | `true` when the tag ends in `-testflight` (Maro, 2026-12-18): iOS only, App Store texts and screenshots, no privacy URL and no App Review information, never submitted; never `true` together with `review` |
+| `play` | `true` when the tag ends in `-play` or `-play-review` (Maro, 2026-12-28): Android only, no iOS build and nothing sent to App Store Connect; needs `PLAY_JSON_KEY`; `-play-review` also sets `review` |
 
 ## Quality checklist run (`quality-results.md`)
 
