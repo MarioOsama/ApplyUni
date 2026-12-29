@@ -8,7 +8,8 @@
 // extra `pub get`.
 //
 // Usage:
-//   dart run tool/check_store_metadata.dart [--strict] [--testflight] [--no-play] [package-root]
+//   dart run tool/check_store_metadata.dart [--strict] [--testflight] [--no-play]
+//       [--play-only] [package-root]
 //
 // `package-root` defaults to the current directory.
 //
@@ -41,6 +42,15 @@
 // Unlike `--testflight` it still needs the privacy URL and the App Review
 // information, which the App Store submission uses. If `--testflight` is given
 // as well, TestFlight's rules apply (it already leaves Google Play out).
+//
+// `--play-only` (the `vX.Y.Z-play` and `vX.Y.Z-play-review` release tags,
+// Android only) is strict for the Google Play texts and images and implies
+// `--strict`. It skips the App Store texts, screenshots, top-level files and
+// review information, with one exception: `privacy_url.txt` of both App Store
+// locales is still needed, because Google Play needs a privacy policy too.
+// fastlane does not send it to Play (it is entered in Play Console); the file
+// is the repository's record of the address. It cannot be combined with
+// `--testflight` or `--no-play`, which leave Google Play out.
 //
 // Exit codes:
 //   0  nothing is wrong
@@ -97,6 +107,8 @@ const String primaryCategory = 'EDUCATION';
 
 /// The app's own name: keywords must not repeat it, the store indexes it.
 const String appName = 'ApplyUni';
+
+const String _privacyUrlFile = 'privacy_url.txt';
 
 const String _appStore = 'App Store';
 const String _play = 'Google Play';
@@ -160,6 +172,14 @@ String? _phoneProblem(String text) => RegExp(r'^\+[0-9][0-9 ]*$').hasMatch(text)
 String? _categoryProblem(String text) =>
     text == primaryCategory ? null : 'must be $primaryCategory';
 
+// Also checked on its own by the Play-only mode.
+const _Rule _privacyRule = _Rule(
+  _privacyUrlFile,
+  max: 2000,
+  singleLine: true,
+  extra: _urlProblem,
+);
+
 const List<_Rule> _appStoreRules = [
   _Rule('name.txt', min: 2, max: 30, singleLine: true),
   _Rule('subtitle.txt', max: 30, singleLine: true),
@@ -175,7 +195,7 @@ const List<_Rule> _appStoreRules = [
   _Rule('release_notes.txt', max: 4000),
   _Rule('support_url.txt', max: 2000, singleLine: true, extra: _urlProblem),
   _Rule('marketing_url.txt', max: 2000, singleLine: true, extra: _urlProblem),
-  _Rule('privacy_url.txt', max: 2000, singleLine: true, extra: _urlProblem),
+  _privacyRule,
 ];
 
 const List<_Rule> _playRules = [
@@ -328,6 +348,7 @@ class _Checker {
     required this.strict,
     required this.testflight,
     required this.noPlay,
+    required this.playOnly,
   });
 
   final String root;
@@ -341,6 +362,10 @@ class _Checker {
   /// Google Play texts and images; the privacy URL and review information stay
   /// required.
   final bool noPlay;
+
+  /// Play-only mode (implies [strict]): the Google Play texts and images, and
+  /// the privacy URL; nothing else of the App Store.
+  final bool playOnly;
   final List<String> problems = [];
   int checked = 0;
 
@@ -412,7 +437,11 @@ class _Checker {
   }
 
   void run() {
-    appStoreLocales.forEach(_appStoreText);
+    if (playOnly) {
+      appStoreLocales.forEach(_privacyUrl);
+    } else {
+      appStoreLocales.forEach(_appStoreText);
+    }
     // TestFlight and no-Google-Play modes do not touch Google Play.
     if (!testflight && !noPlay) {
       for (final locale in playLocales) {
@@ -420,8 +449,19 @@ class _Checker {
         _playImages(locale);
       }
     }
+    if (playOnly) return;
     appStoreLocales.forEach(_appStoreScreenshots);
     _topLevel();
+  }
+
+  // Play-only mode: the one App Store file Google Play needs as well.
+  void _privacyUrl(String locale) {
+    _text(
+      '$metadataPath/$locale/${_privacyRule.file}',
+      '$_appStore $locale ${_privacyRule.label}',
+      _privacyRule,
+      required: true,
+    );
   }
 
   void _appStoreText(String locale) {
@@ -439,8 +479,8 @@ class _Checker {
         // only a full release upload needs it (not TestFlight mode); if the
         // file exists it is checked.
         required:
-            (strict && !(testflight && rule.file == 'privacy_url.txt')) ||
-            rule.file != 'privacy_url.txt',
+            (strict && !(testflight && rule.file == _privacyUrlFile)) ||
+            rule.file != _privacyUrlFile,
       );
     }
   }
@@ -645,24 +685,35 @@ class _Checker {
 /// information and everything for Google Play are left out; the App Store
 /// texts and screenshots stay strict. [noPlay] (which also implies [strict])
 /// leaves out only the Google Play texts and images; the privacy URL and the
-/// review information stay required. Throws [StoreMetadataInputException]
-/// when [root] does not exist.
+/// review information stay required. [playOnly] (which also implies [strict])
+/// checks only the Google Play texts and images and the privacy URL, and
+/// cannot be combined with [testflight] or [noPlay]. Throws
+/// [StoreMetadataInputException] when [root] does not exist or the modes
+/// conflict.
 StoreMetadataResult checkStoreMetadata({
   required Directory root,
   bool strict = false,
   bool testflight = false,
   bool noPlay = false,
+  bool playOnly = false,
 }) {
+  if (playOnly && (testflight || noPlay)) {
+    throw const StoreMetadataInputException(
+      '--play-only cannot be combined with --testflight or --no-play: '
+      'they leave Google Play out',
+    );
+  }
   if (!root.existsSync()) {
     throw StoreMetadataInputException('Package root not found: ${root.path}');
   }
   final rootPath = root.absolute.path.replaceAll(r'\', '/');
-  final isStrict = strict || testflight || noPlay;
+  final isStrict = strict || testflight || noPlay || playOnly;
   final checker = _Checker(
     rootPath,
     strict: isStrict,
     testflight: testflight,
     noPlay: noPlay,
+    playOnly: playOnly,
   );
   final treeFound =
       checker._dirExists(metadataPath) || checker._dirExists(screenshotsPath);
@@ -691,6 +742,7 @@ int run(List<String> args, {StringSink? out, StringSink? err}) {
   var strict = false;
   var testflight = false;
   var noPlay = false;
+  var playOnly = false;
   final positional = <String>[];
   for (final arg in args) {
     if (arg == '--strict') {
@@ -699,6 +751,8 @@ int run(List<String> args, {StringSink? out, StringSink? err}) {
       testflight = true;
     } else if (arg == '--no-play') {
       noPlay = true;
+    } else if (arg == '--play-only') {
+      playOnly = true;
     } else if (arg.startsWith('-')) {
       stderrSink.writeln('Unknown option: $arg');
       return exitInputError;
@@ -709,7 +763,7 @@ int run(List<String> args, {StringSink? out, StringSink? err}) {
   if (positional.length > 1) {
     stderrSink.writeln(
       'Usage: dart run tool/check_store_metadata.dart [--strict] '
-      '[--testflight] [--no-play] [package-root]',
+      '[--testflight] [--no-play] [--play-only] [package-root]',
     );
     return exitInputError;
   }
@@ -722,13 +776,14 @@ int run(List<String> args, {StringSink? out, StringSink? err}) {
       strict: strict,
       testflight: testflight,
       noPlay: noPlay,
+      playOnly: playOnly,
     );
   } on StoreMetadataInputException catch (e) {
     stderrSink.writeln(e.message);
     return exitInputError;
   }
 
-  final isStrict = strict || testflight || noPlay;
+  final isStrict = strict || testflight || noPlay || playOnly;
   if (!result.treeFound && !isStrict) {
     stdoutSink.writeln(
       'Store metadata: no store metadata yet, nothing to check',
@@ -740,6 +795,8 @@ int run(List<String> args, {StringSink? out, StringSink? err}) {
       ? ' (strict, TestFlight)'
       : noPlay
       ? ' (strict, no Google Play)'
+      : playOnly
+      ? ' (strict, Google Play only)'
       : strict
       ? ' (strict)'
       : '';
