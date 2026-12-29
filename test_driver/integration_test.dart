@@ -8,7 +8,8 @@ import 'png_alpha.dart';
 /// Host side of the store-screenshot run (`integration_test/
 /// store_screenshots_test.dart`), started by `flutter drive`.
 ///
-/// Two sources of pictures, both written as PNGs without alpha:
+/// On iOS there are two sources of pictures, both written as PNGs without
+/// alpha:
 ///
 /// 1. The simulator's own screenshot (`xcrun simctl io screenshot`), taken
 ///    while the test waits for it: it has the full screen with the status
@@ -19,9 +20,13 @@ import 'png_alpha.dart';
 ///    test ends. It has no status bar. It is only the fallback, if the
 ///    handshake above did not work.
 ///
+/// On Android (the Google Play pictures, `SHOTS_TARGET=play`) the second
+/// source is the only one, under `native/`; leave `SHOTS_UDID` and
+/// `SHOTS_BUNDLE_ID` unset.
+///
 /// Environment: `SHOTS_OUT` (output folder), `SHOTS_DEVICE` (file name
-/// prefix, such as `iPhone69`), `SHOTS_UDID` and `SHOTS_BUNDLE_ID` (the
-/// simulator and the installed app).
+/// prefix, such as `iPhone69` or `phone`), `SHOTS_UDID` and `SHOTS_BUNDLE_ID`
+/// (the iOS simulator and the installed app).
 Future<void> main() async {
   final env = Platform.environment;
   final out = env['SHOTS_OUT'] ?? 'build/store_screenshots';
