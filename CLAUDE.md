@@ -479,6 +479,10 @@ blockers (Maro, 2026-12-12).
 
 ## Changelog
 
+- 2026-12-29 — one-off exception, no rule change (stays v1.22): the 2026-12-22 waiver of §5's "never ship a
+  provisional DTO to the stores" is extended to the Android 2.0.0 release on Google Play. The same
+  PROVISIONAL fallbacks named in `specs/010-release-readiness/release-audit.md` ship as known limitations;
+  later releases follow §5 again. Approved by Maro (Android sign-off decision, 2026-12-28).
 - 2026-12-28 — v1.22: §13 the Android-only release tags `vX.Y.Z-play` (Play internal draft with the
   listing) and `vX.Y.Z-play-review` (also submitted for review), so that Android can ship while an iOS
   version is in Apple review. Approved by Maro during spec 010 (Google Play launch).
