@@ -5,6 +5,7 @@ import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/l10n/language_switch.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
+import 'package:apply_uni_app/core/utils/focus_listener.dart';
 import 'package:apply_uni_app/core/utils/reveal_above_keyboard.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
@@ -75,9 +76,9 @@ class SignUpPage extends StatefulWidget {
   /// couldn't be opened.
   final Future<bool> Function(Uri url) openLink;
 
-  /// Opens the screen a Google or Apple sign-in needs next; completes when
-  /// the student is back.
-  final Future<void> Function(SocialPendingStep step) onSocialPending;
+  /// Opens the screen a Google or Apple sign-in needs next, without waiting
+  /// for the student to come back.
+  final void Function(SocialPendingStep step) onSocialPending;
 
   /// The location a guest came from, which a provider sign-in keeps until
   /// it ends (`from`).
@@ -106,7 +107,10 @@ class _SignUpPageState extends State<SignUpPage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     for (final MapEntry(key: field, value: node) in _controls.focus.entries) {
-      node.addListener(() => _onFocusChanged(node, field));
+      node.addFocusListener(
+        onFocused: _reveal,
+        onLeft: () => _cubit.fieldLeft(field),
+      );
     }
     WidgetsBinding.instance.addObserver(this);
   }
@@ -116,14 +120,6 @@ class _SignUpPageState extends State<SignUpPage> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _controls.dispose();
     super.dispose();
-  }
-
-  void _onFocusChanged(FocusNode node, SignUpField field) {
-    if (node.hasFocus) {
-      _reveal();
-    } else {
-      _cubit.fieldLeft(field);
-    }
   }
 
   // The keyboard opening shrinks the page; keep the button in view too.

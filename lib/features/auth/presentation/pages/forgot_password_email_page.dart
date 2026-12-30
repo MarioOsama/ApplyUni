@@ -1,6 +1,7 @@
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
+import 'package:apply_uni_app/core/utils/focus_listener.dart';
 import 'package:apply_uni_app/core/utils/reveal_above_keyboard.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/email_input.dart';
@@ -72,7 +73,17 @@ class _ForgotPasswordEmailPageState extends State<ForgotPasswordEmailPage>
     _bloc = context.read<PasswordRecoveryBloc>();
     // The bloc starts with the email Sign in had, so it is here.
     _email = TextEditingController(text: _bloc.state.email.value);
-    _emailFocus.addListener(_onFocusChanged);
+    _emailFocus.addFocusListener(
+      onFocused: _revealSubmit,
+      onLeft: () {
+        // Leaving the flow closes the bloc as the page goes.
+        if (!_bloc.isClosed) {
+          _bloc.add(
+            const PasswordRecoveryEvent.fieldLeft(RecoveryField.email),
+          );
+        }
+      },
+    );
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -82,15 +93,6 @@ class _ForgotPasswordEmailPageState extends State<ForgotPasswordEmailPage>
     _email.dispose();
     _emailFocus.dispose();
     super.dispose();
-  }
-
-  void _onFocusChanged() {
-    if (_emailFocus.hasFocus) {
-      _revealSubmit();
-    } else if (!_bloc.isClosed) {
-      // Leaving the flow closes the bloc as the page goes.
-      _bloc.add(const PasswordRecoveryEvent.fieldLeft(RecoveryField.email));
-    }
   }
 
   // The keyboard opening shrinks the page; keep the button in view too.

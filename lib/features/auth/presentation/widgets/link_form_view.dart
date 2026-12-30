@@ -6,6 +6,7 @@ import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
+import 'package:apply_uni_app/core/utils/focus_listener.dart';
 import 'package:apply_uni_app/core/utils/reveal_above_keyboard.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
@@ -81,9 +82,13 @@ class _LinkFormViewState extends State<LinkFormView>
   void initState() {
     super.initState();
     _email = TextEditingController(text: _cubit.state.email.value);
-    _emailFocus.addListener(() => _onFocus(_emailFocus, LinkField.email));
-    _passwordFocus.addListener(
-      () => _onFocus(_passwordFocus, LinkField.password),
+    _emailFocus.addFocusListener(
+      onFocused: _reveal,
+      onLeft: () => _cubit.fieldLeft(LinkField.email),
+    );
+    _passwordFocus.addFocusListener(
+      onFocused: _reveal,
+      onLeft: () => _cubit.fieldLeft(LinkField.password),
     );
     WidgetsBinding.instance.addObserver(this);
   }
@@ -96,14 +101,6 @@ class _LinkFormViewState extends State<LinkFormView>
     _emailFocus.dispose();
     _passwordFocus.dispose();
     super.dispose();
-  }
-
-  void _onFocus(FocusNode node, LinkField field) {
-    if (node.hasFocus) {
-      _reveal();
-    } else {
-      _cubit.fieldLeft(field);
-    }
   }
 
   // The keyboard opening shrinks the page; keep the button in view too.

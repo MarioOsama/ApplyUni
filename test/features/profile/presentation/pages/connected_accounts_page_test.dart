@@ -373,6 +373,31 @@ void main() {
         );
       });
 
+      testWidgets('the field emptied by a wrong password was not left, so '
+          'typing and erasing shows no empty-field error', (tester) async {
+        await open(tester, locale: lang);
+        final gate = Completer<Either<Failure, LinkOutcome>>();
+        when(
+          () => fake.connectUseCase(any()),
+        ).thenAnswer((_) => gate.future);
+
+        await tester.tap(connectButton(SocialProvider.apple));
+        await settle(tester);
+        await tester.enterText(find.byType(EditableText), 'nope');
+        await tester.tap(find.widgetWithText(AppButton, l10n.connectedConnect));
+        // The field is disabled while the request runs.
+        await settle(tester);
+        gate.complete(const Right(LinkWrongPassword()));
+        await settle(tester);
+
+        await tester.enterText(find.byType(EditableText), 'a');
+        await tester.pump();
+        await tester.enterText(find.byType(EditableText), '');
+        await settle(tester);
+
+        expect(find.text(l10n.errorPasswordEmpty), findsNothing);
+      });
+
       testWidgets('an empty password says so and sends nothing', (
         tester,
       ) async {

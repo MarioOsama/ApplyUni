@@ -7,6 +7,7 @@ import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_colors.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
+import 'package:apply_uni_app/core/utils/focus_listener.dart';
 import 'package:apply_uni_app/core/utils/reveal_above_keyboard.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
@@ -77,7 +78,10 @@ class _CompleteAccountPageState extends State<CompleteAccountPage>
     super.initState();
     _controls.sync(_cubit.state);
     for (final MapEntry(key: field, value: node) in _controls.focus.entries) {
-      node.addListener(() => _onFocusChanged(node, field));
+      node.addFocusListener(
+        onFocused: _reveal,
+        onLeft: () => _cubit.fieldLeft(field),
+      );
     }
     WidgetsBinding.instance.addObserver(this);
   }
@@ -87,14 +91,6 @@ class _CompleteAccountPageState extends State<CompleteAccountPage>
     WidgetsBinding.instance.removeObserver(this);
     _controls.dispose();
     super.dispose();
-  }
-
-  void _onFocusChanged(FocusNode node, CompleteAccountField field) {
-    if (node.hasFocus) {
-      _reveal();
-    } else {
-      _cubit.fieldLeft(field);
-    }
   }
 
   // The keyboard opening shrinks the page; keep the button in view too.
