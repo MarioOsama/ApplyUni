@@ -116,22 +116,27 @@ promises news "when a university replies". Both are covered by A-153 (status cop
 
 ## Run 3: the A-171 and A-174 fixes on the emulator, 2026-12-30
 
-- **Build**: 2.0.1 code (uncommitted at the time, branch `010-android-sweep`), dev flavor release build, x64.
-- **Device**: emulator, Medium Phone API 37, 1080 x 2400, English, text 1.0. Server: dev. Account: the
-  spare Google test account, which stops at Complete your account (no ApplyUni account created).
+- **Build**: 2.0.1 code, the same as commit `c976013` (both fixes), dev flavor release build, x64.
+- **Device**: emulator, Medium Phone API 37, 1080 x 2400 at density 420 (checked with `wm size` and
+  `wm density` before the run), English, text 1.0. Server: dev. Account: the spare Google test account,
+  which stops at Complete your account (no ApplyUni account created).
 - **Tests**: `fvm flutter analyze` clean; `fvm flutter test -j 1` passed (12,729 tests), with 8 new router
   tests for A-171 and 7 new page tests (EN and AR) for A-174, each failing before its fix.
+- An earlier pass of the same checks ran by mistake at 1600 x 2560 (a tablet-size override from Run 2
+  came back with the emulator's snapshot), partly on a build without the A-174 fix. It passed too, but
+  the rows below are from the phone-size run only.
 
 | Check | Result | Notes |
 |---|---|---|
 | A-171, Welcome | pass | Google, Complete your account, "Link it instead", Back: Welcome not faded, Continue with Google enabled. |
-| A-171, Welcome via Forgot password | pass | Google, Complete your account, "Link it instead", "Forgot password?", Back: Welcome usable, Start exploring opens How it works. |
-| A-171, Create account | pass | Google, Complete your account, "Link it instead", Back: Create account usable, Google button there, no errors shown. |
-| A-171, Sign in | pass | The same from Sign in; afterwards Back leads to Welcome. |
-| A-171, control | pass | Complete your account, plain Back: the page is usable. |
-| A-174, Create account | pass | Google tapped, chooser cancelled: no field messages (before the fix, all five fields showed one). Complete your account showed no phone message. |
+| A-171, Welcome via Forgot password | pass | Google, Complete your account, "Link it instead", "Forgot password?", Back: Start exploring opens How it works. |
+| A-171, Create account | pass | Google, Complete your account, "Link it instead", Back: Create account usable, no field messages. |
+| A-171, control | pass | Complete your account, plain Back: no field messages; a second Google tap opens the account chooser. |
+| A-171, Sign in | pass | The same from Sign in: no field messages; Back leads to Welcome. |
+| A-174, Create account | pass | Google tapped, chooser cancelled: no field messages (before the fix all five fields showed one). Complete your account showed no phone message. |
 | A-174, Sign in | pass | Google tapped, chooser cancelled: no field messages. |
 
-Not covered: the link screen's "Complete your account" path and server-driven linking on the emulator (they
-need an existing account with the Google email; covered by the router tests), Arabic, and the Play build.
-
+Not covered on the emulator (widget tests only): the link screen's "Complete your account" path and
+server-driven linking (they need an existing account with the Google email), and the A-174 change on Link
+your existing account after Cancel, Delete account's password step, the Connected accounts password sheet
+and the own-account password reset. Not covered at all: Arabic on the emulator, and the Play build.
