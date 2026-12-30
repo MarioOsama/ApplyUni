@@ -56,3 +56,82 @@ kept: a re-run after a fix adds rows; it never edits old ones.
 **Seen in passing, for the audit (not fails of a line):** the "You're in" screen after sign-up still
 says "Track every application / We'll tell you when anything changes", and the notifications sheet
 promises news "when a university replies". Both are covered by A-153 (status copy, Maro's call).
+
+## Run 2: Claude's emulator sweep on the 2.0.0 code (A-043), 2026-12-30
+
+- **Why a second run**: Run 1 used a 1.0.0 build. Since then the app shell (the centred column for wide
+  screens), the scaling tokens, the deletion with Google (the Firebase record, A-150) and several strings
+  changed, so the layout, string and deletion lines are re-run on the 2.0.0 code.
+- **Build**: dev flavor, **release** mode, x64 APK built from `v2.0.0-play` (main `92c87e6`, the code of
+  Play build 2.0.0 (41632)), version 2.0.0 (1), fresh install. The store build itself was tried first: its
+  signed universal APK, downloaded from Play Console with Maro's OK, refuses to run when sideloaded ("Get
+  this app from Play", Play's automatic protection), so it was removed. Maro's install of 41632 from the
+  internal track is the store-build check (A-128).
+- **Device**: Android emulator `Medium_Phone_API_37.0` (API 37, Play Store image). Small = 1080 x 1920 at
+  480 dpi (360 x 640 dp); large = 1440 x 3120 at 480 dpi (480 x 1040 dp); wide = 1600 x 2560 at 320 dpi
+  (800 x 1280 dp). Slow network = GPRS speed with UMTS delay, Wi-Fi off.
+- **Dev writes** (Maro's OK, 2026-12-30: one throwaway): one student created with Google (the spare test
+  Google account on the emulator, a made-up phone) and deleted with Google in the app. No application sent,
+  no upload, no contact message. Dev Firebase's user count, read before and after: 2, then 1 after the
+  deletion. A later Google sign-in that stopped at Complete account (the A-171 checks, no account created) put the account's Firebase record back: 2, as before the run.
+- **Not covered here**: Forgot password and the code screen at text 1.3, Saved and Compare, My documents,
+  Contact us, pushes, TalkBack, the camera, prod lines, and everything on a real phone. Strings changed since
+  Run 1 that were not seen: Account created and the notifications sheet in Arabic, the empty notifications
+  list and the Applications placeholder in both languages.
+- The emulator's settings were restored (size, density, text scale, rotation, network, Wi-Fi), the app's
+  data cleared, and the emulator closed.
+
+| line | platform | result | device | OS | build | server | language | tester | date | note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Q-INSTALL-01 | Android | pass | emulator | API 37 | 2.0.0 (1) dev release | dev | EN | Claude | 2026-12-30 | Fresh install: white launch screen with the colour feather, then Welcome. The store APK of 41632 can't be sideloaded (see above). |
+| Q-INSTALL-09 | Android | pass | emulator | API 37 | 2.0.0 (1) dev release | none | EN | Claude | 2026-12-30 | Forced landscape at 360 x 640 dp: the app stays in portrait. At 800 x 1280 dp (tablet size) it turns to landscape: Android 16 ignores the portrait lock on large screens for apps targeting SDK 36 (A-172). The content stays in the centred column; Explore and Sign in with the keyboard open are usable. Dark mode not re-checked. |
+| Q-AUTH-01 | Android | pass | emulator | API 37 | 2.0.0 (1) dev release | none | EN | Claude | 2026-12-30 | Welcome (1 of 3), How it works (2 of 3) with the reworded footnote ("see each university in Applications", whole after a scroll at 360 x 640), Create account (3 of 3). |
+| Q-GUEST-02 | Android | pass | emulator | API 37 | 2.0.0 (1) dev release | dev | EN+AR | Claude | 2026-12-30 | Guest Applications, the bell and the guest Profile card show the reworded strings in both languages ("See every application you sent…", "We’ll tell you when Abeer has news for you…"). Saved not reopened (Run 1). |
+| Q-A11Y-01 | Android | pass | emulator | API 37 | 2.0.0 (1) dev release | none | AR | Claude | 2026-12-30 | Text 1.3 on 360 x 640 dp: Welcome, How it works (footnote whole after a scroll), Create account and Sign in with the keyboard open: the focused field stays above the keyboard; nothing cut. Forgot password and the code screen not checked. |
+| Q-SOC-01 | Android | pass | emulator | API 37 | 2.0.0 (1) dev release | dev | EN | Claude | 2026-12-30 | Google sign-up from Create account: Complete account with the names filled in and the Google email locked; made-up phone; "You're in" with the reworded "See every application you sent / We'll notify you when Abeer has news for you". No biometric or permission error. |
+| Q-NOTIF-02 | Android | pass | emulator | API 37 | 2.0.0 (1) dev release | dev | EN | Claude | 2026-12-30 | Dev throwaway, not the prod demo account. The turn-on sheet lists "News about your applications", "Documents you need to send", "News from your counsellor"; Not now closes it. |
+| Q-EXPLORE-02 | Android | pass | emulator | API 37 | 2.0.0 (1) dev release | dev | AR | Claude | 2026-12-30 | A field (24 universities), a programme, back. |
+| Q-EXPLORE-04 | Android | pass | emulator | API 37 | 2.0.0 (1) dev release | dev | AR | Claude | 2026-12-30 | A university page with its programme list and level selector (selector not changed). |
+| Q-APPLY-07 | Android | pass | emulator | API 37 | 2.0.0 (1) dev release | dev | AR | Claude | 2026-12-30 | No documents: Review shows "ارفع جواز سفرك ومرفقاً أولاً" with "Go to My documents"; Send disabled. Nothing sent. |
+| Q-A11Y-02 | Android | pass | emulator | API 37 | 2.0.0 (1) dev release | dev | AR | Claude | 2026-12-30 | Text 1.3 on 360 x 640 dp: Explore, a field result, a programme (fee card, duration, intake months), Universities with the keyboard open, a university; nothing cut. |
+| Q-A11Y-03 | Android | pass | emulator | API 37 | 2.0.0 (1) dev release | dev | AR | Claude | 2026-12-30 | Text 1.3: choose universities, the "Your application" sheet, the form (name and phone shown, match the account), Review; nothing cut. Long names wrap; the selection bar ends its programme name with "…". Saved and Compare not checked. |
+| Q-A11Y-05 | Android | pass | emulator | API 37 | 2.0.0 (1) dev release | dev | AR | Claude | 2026-12-30 | Text 1.3: guest Profile, signed-in Profile rows, Delete account (what goes, the confirmation sheet, "Confirm it's you" with Google); nothing cut. |
+| Q-DEVICE-01 | Android | pass | emulator | API 37 | 2.0.0 (1) dev release | dev | AR | Claude | 2026-12-30 | 360 x 640 dp with text 1.3: the screens in the A11Y rows above. |
+| Q-DEVICE-02 | Android | pass | emulator | API 37 | 2.0.0 (1) dev release | dev | EN | Claude | 2026-12-30 | 480 x 1040 dp: Explore and a field result; layouts fill the width, nothing stretched. At 800 x 1280 dp Explore sits in the centred column with the background on both sides. |
+| Q-NET-02 | Android | pass | emulator | API 37 | 2.0.0 (1) dev release | dev | AR | Claude | 2026-12-30 | Airplane mode, a field not loaded before: "أنت غير متصل بالإنترنت" banner and "Connect to the internet to see this" with Try again. |
+| Q-NET-03 | Android | pass | emulator | API 37 | 2.0.0 (1) dev release | dev | AR | Claude | 2026-12-30 | Back online, Try again loads the field (a tap before Wi-Fi had reconnected showed the offline state again). |
+| Q-NET-04 | Android | pass | emulator | API 37 | 2.0.0 (1) dev release | dev | AR | Claude | 2026-12-30 | GPRS + UMTS delay, Wi-Fi off: a field result about 4 s, a programme about 2 s (its photo still loading). University on slow network not timed. |
+| Q-DELETE-03 | Android | pass | emulator | API 37 | 2.0.0 (1) dev release | dev | AR | Claude | 2026-12-30 | Google-only throwaway: what goes, Continue, confirm, "Continue with Google" with the same account; back on Welcome; its Firebase record removed (A-150). The wrong-account branch not tried. |
+| Q-L10N-05 | Android | pass | emulator | API 37 | 2.0.0 (1) dev release | dev | AR | Claude | 2026-12-30 | Explore, a field, a programme and a university in Arabic; names from the server stay as stored (on dev some university names are Arabic, also in the English app). |
+| Q-L10N-06 | Android | pass | emulator | API 37 | 2.0.0 (1) dev release | dev | AR | Claude | 2026-12-30 | The apply steps in Arabic, right to left. |
+| Q-L10N-09 | Android | pass | emulator | API 37 | 2.0.0 (1) dev release | dev | AR | Claude | 2026-12-30 | Profile and Delete account with its Google step in Arabic. |
+
+**Seen in passing, for the audit (not fails of a line):**
+
+- **A-171, a stuck screen.** Google sign-up on Create account opens Complete account; tapping "Link it
+  instead" then Back on "Link your existing account" leaves Create account faded. Its Back, the phone's
+  Back and the Google button do nothing until the app is closed and reopened. The same on Welcome, where Start exploring does nothing either. A plain Back from Complete account recovers (checked on Welcome). Seen three times; no account was created; after a restart the app works.
+- The Arabic How it works footnote says «طلباتي» while the tab is called "الطلبات"; for the native
+  reader's check (009).
+
+## Run 3: the A-171 and A-174 fixes on the emulator, 2026-12-30
+
+- **Build**: 2.0.1 code (uncommitted at the time, branch `010-android-sweep`), dev flavor release build, x64.
+- **Device**: emulator, Medium Phone API 37, 1080 x 2400, English, text 1.0. Server: dev. Account: the
+  spare Google test account, which stops at Complete your account (no ApplyUni account created).
+- **Tests**: `fvm flutter analyze` clean; `fvm flutter test -j 1` passed (12,729 tests), with 8 new router
+  tests for A-171 and 7 new page tests (EN and AR) for A-174, each failing before its fix.
+
+| Check | Result | Notes |
+|---|---|---|
+| A-171, Welcome | pass | Google, Complete your account, "Link it instead", Back: Welcome not faded, Continue with Google enabled. |
+| A-171, Welcome via Forgot password | pass | Google, Complete your account, "Link it instead", "Forgot password?", Back: Welcome usable, Start exploring opens How it works. |
+| A-171, Create account | pass | Google, Complete your account, "Link it instead", Back: Create account usable, Google button there, no errors shown. |
+| A-171, Sign in | pass | The same from Sign in; afterwards Back leads to Welcome. |
+| A-171, control | pass | Complete your account, plain Back: the page is usable. |
+| A-174, Create account | pass | Google tapped, chooser cancelled: no field messages (before the fix, all five fields showed one). Complete your account showed no phone message. |
+| A-174, Sign in | pass | Google tapped, chooser cancelled: no field messages. |
+
+Not covered: the link screen's "Complete your account" path and server-driven linking on the emulator (they
+need an existing account with the Google email; covered by the router tests), Arabic, and the Play build.
+
