@@ -192,7 +192,7 @@ class _RecoveryPreviewHostState extends State<RecoveryPreviewHost> {
       onForgotPassword: (_) {},
       onCreateAccount: () {},
       onContinueAsGuest: () {},
-      onSocialPending: (_) async {},
+      onSocialPending: (_) {},
     ),
   };
 }

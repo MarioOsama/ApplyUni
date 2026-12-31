@@ -4,6 +4,7 @@ import 'package:apply_uni_app/core/connectivity/connectivity_cubit.dart';
 import 'package:apply_uni_app/core/connectivity/connectivity_status.dart';
 import 'package:apply_uni_app/core/extensions/context_l10n.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
+import 'package:apply_uni_app/core/utils/focus_listener.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:apply_uni_app/features/auth/presentation/bloc/delete_account_cubit.dart';
@@ -61,9 +62,11 @@ class _ConfirmIdentityPageState extends State<ConfirmIdentityPage> {
   void initState() {
     super.initState();
     _cubit = context.read<DeleteAccountCubit>();
-    _passwordFocus.addListener(() {
-      if (!_passwordFocus.hasFocus && !_cubit.isClosed) _cubit.passwordLeft();
-    });
+    _passwordFocus.addFocusListener(
+      onLeft: () {
+        if (!_cubit.isClosed) _cubit.passwordLeft();
+      },
+    );
   }
 
   @override

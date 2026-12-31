@@ -41,9 +41,9 @@ class WelcomePage extends StatelessWidget {
   /// Opens Sign in.
   final VoidCallback onHaveAccount;
 
-  /// Opens the screen a Google or Apple sign-in needs next; completes when
-  /// the student is back.
-  final Future<void> Function(SocialPendingStep step) onSocialPending;
+  /// Opens the screen a Google or Apple sign-in needs next, without waiting
+  /// for the student to come back.
+  final void Function(SocialPendingStep step) onSocialPending;
 
   /// The onboarding step Welcome is.
   static const int step = 1;

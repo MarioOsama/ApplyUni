@@ -590,6 +590,46 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
+      testWidgets('a provider sign-in that is cancelled leaves the '
+          'untouched form with no field error', (tester) async {
+        final states = StreamController<SocialSignInState>();
+        addTearDown(() => unawaited(states.close()));
+        whenListen(
+          social,
+          states.stream,
+          initialState: const SocialSignInState.idle(),
+        );
+        await pumpAuthPage(tester, page(), locale: lang);
+
+        states.add(
+          const SocialSignInState.inProgress(SocialProvider.google),
+        );
+        // The button spins, so the screen never settles while locked.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(
+          tester.widget<TextField>(input(l10n.authEmailLabel)).enabled,
+          isFalse,
+        );
+        states.add(const SocialSignInState.idle());
+        await tester.pumpAndSettle();
+
+        for (final message in [
+          l10n.errorEmailEmpty,
+          l10n.errorPasswordEmpty,
+        ]) {
+          expect(find.text(message), findsNothing, reason: message);
+        }
+
+        // A field that is focused and then left still says so.
+        await tester.ensureVisible(input(l10n.authEmailLabel));
+        await tester.tap(input(l10n.authEmailLabel));
+        await tester.pumpAndSettle();
+        await tester.testTextInput.receiveAction(TextInputAction.next);
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.errorEmailEmpty), findsOneWidget);
+      });
+
       testWidgets('Android offers Google alone', (tester) async {
         await pumpWith(
           tester,

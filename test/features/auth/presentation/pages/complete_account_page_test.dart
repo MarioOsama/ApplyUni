@@ -384,6 +384,35 @@ void main() {
         expect(auth.state, isA<Authenticated>());
       });
 
+      testWidgets('a cancelled "Use another account" leaves the untouched '
+          'phone with no error', (tester) async {
+        final chooser = Completer<ProviderSignInResult>();
+        when(() => fake.signIn(any())).thenAnswer((_) => chooser.future);
+        await pumpAuthPage(tester, page(), locale: lang);
+
+        await tester.ensureVisible(find.text(l10n.completeAccountUseAnother));
+        await tester.tap(find.text(l10n.completeAccountUseAnother));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(
+          tester.widget<TextField>(input(l10n.signUpPhoneLabel)).enabled,
+          isFalse,
+        );
+        chooser.complete(const ProviderCancelled());
+        await tester.pumpAndSettle();
+
+        expect(find.text(l10n.errorPhoneEmpty), findsNothing);
+
+        // A field that is focused and then left still says so.
+        await tester.ensureVisible(input(l10n.signUpPhoneLabel));
+        await tester.tap(input(l10n.signUpPhoneLabel));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(input(l10n.signUpFirstNameLabel));
+        await tester.tap(input(l10n.signUpFirstNameLabel));
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.errorPhoneEmpty), findsOneWidget);
+      });
+
       testWidgets('"Use another account" opens the provider\'s chooser '
           'and fills the form from the new account', (tester) async {
         when(() => fake.signIn(any())).thenAnswer((_) async {

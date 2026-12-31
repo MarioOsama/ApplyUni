@@ -13,6 +13,7 @@ import 'package:apply_uni_app/core/theme/app_radii.dart';
 import 'package:apply_uni_app/core/theme/app_sizes.dart';
 import 'package:apply_uni_app/core/theme/app_spacing.dart';
 import 'package:apply_uni_app/core/theme/app_text_styles.dart';
+import 'package:apply_uni_app/core/utils/focus_listener.dart';
 import 'package:apply_uni_app/core/widgets/src/icon_bubble.dart';
 import 'package:apply_uni_app/core/widgets/widgets.dart';
 import 'package:apply_uni_app/features/profile/presentation/bloc/connect_password_input.dart';
@@ -87,9 +88,11 @@ class _ConnectPasswordSheetState extends State<ConnectPasswordSheet> {
   void initState() {
     super.initState();
     _cubit = context.read<ConnectedAccountsCubit>();
-    _focus.addListener(() {
-      if (!_focus.hasFocus && !_cubit.isClosed) _cubit.passwordLeft();
-    });
+    _focus.addFocusListener(
+      onLeft: () {
+        if (!_cubit.isClosed) _cubit.passwordLeft();
+      },
+    );
   }
 
   @override
