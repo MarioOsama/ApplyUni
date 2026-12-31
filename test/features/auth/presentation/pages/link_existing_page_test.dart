@@ -194,6 +194,37 @@ void main() {
         );
       });
 
+      testWidgets('Cancel locks the form while the page hands over, and '
+          'the untouched email shows no error', (tester) async {
+        await pumpAuthPage(tester, page(), locale: lang);
+
+        await tester.ensureVisible(find.text(l10n.actionCancel));
+        await tester.tap(find.text(l10n.actionCancel));
+        await tester.pumpAndSettle();
+
+        expect(closes, 1);
+        expect(
+          tester.widget<TextField>(input(l10n.authEmailLabel)).enabled,
+          isFalse,
+        );
+        expect(find.text(l10n.errorEmailEmpty), findsNothing);
+      });
+
+      testWidgets('a focused email that is left says it is empty', (
+        tester,
+      ) async {
+        await pumpAuthPage(tester, page(), locale: lang);
+
+        await tester.ensureVisible(input(l10n.authEmailLabel));
+        await tester.tap(input(l10n.authEmailLabel));
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.errorEmailEmpty), findsNothing);
+        await tester.testTextInput.receiveAction(TextInputAction.next);
+        await tester.pumpAndSettle();
+
+        expect(find.text(l10n.errorEmailEmpty), findsOneWidget);
+      });
+
       testWidgets('Forgot password? opens the reset with the typed '
           'email', (tester) async {
         await pumpAuthPage(tester, page(), locale: lang);

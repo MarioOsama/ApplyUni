@@ -267,19 +267,21 @@ abstract final class AuthRoutes {
   }
 
   /// Opens the screen a Google or Apple sign-in needs next ("Complete your
-  /// account", "Link account"), keeping the guest's return location, and
-  /// completes when the student is back (contracts/ui-routes.md). The
-  /// pending sign-in itself is in memory, so only `from` travels in the
-  /// location.
-  static Future<void> Function(SocialPendingStep step) _openPending(
+  /// account", "Link account"), keeping the guest's return location
+  /// (contracts/ui-routes.md). The pending sign-in itself is in memory, so
+  /// only `from` travels in the location.
+  ///
+  /// The push is not awaited: those screens replace one another, and a
+  /// replaced push never completes.
+  static void Function(SocialPendingStep step) _openPending(
     GoRouter router,
     String? from,
-  ) => (step) async {
+  ) => (step) {
     final path = switch (step) {
       SocialPendingStep.completeAccount => AppRoutes.completeAccountPath,
       SocialPendingStep.linkAccount => AppRoutes.linkAccountPath,
     };
-    await router.push<void>(AppRoutes.withFrom(path, from));
+    unawaited(router.push<void>(AppRoutes.withFrom(path, from)));
   };
 
   /// "Continue as guest" (FR-030). A signed-out student becomes a guest,

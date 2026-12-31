@@ -63,8 +63,11 @@ class SocialSignInCubit extends Cubit<SocialSignInState> {
     }
   }
 
-  /// Back to [SocialSignInIdle]: the page calls it once it has shown an
-  /// error or handed over, so the buttons are enabled again.
+  /// Back to [SocialSignInIdle], so the buttons are enabled again. The page
+  /// calls it as soon as it has opened the screen of a [SocialSignInPending],
+  /// without waiting for the student to come back, and when the phone is
+  /// back online after [SocialSignInDisabled]. It does nothing while a
+  /// sign-in runs.
   void reset() {
     if (_running) return;
     emit(const SocialSignInState.idle());

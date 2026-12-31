@@ -28,6 +28,10 @@ import 'package:url_launcher/url_launcher.dart';
 /// and redirects to Sign in without it (a cold start, a deep link, an expiry):
 /// a student can't open one by typing its location. The two link screens need
 /// a pending sign-in that is waiting to be linked.
+///
+/// The screens replace one another with `pushReplacement`, and go_router never
+/// completes the push of a replaced screen. So whoever opens one of them must
+/// not wait on that push.
 abstract final class SocialFlowRoutes {
   /// The top-level routes. [pending] is the holder of the pending sign-in;
   /// without it the app's own is read when a location is opened.

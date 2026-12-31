@@ -419,6 +419,24 @@ void main() {
         ).called(1);
         expect(codeRequests, 1);
       });
+
+      testWidgets('${lang.languageCode}: back drops the flow, which frees '
+          'the field while the page leaves, with no empty-email error', (
+        tester,
+      ) async {
+        await pumpAuthPage(
+          tester,
+          page(email: own, mode: RecoveryMode.ownAccount),
+          locale: lang,
+        );
+
+        // What the route's back does before it pops.
+        bloc.add(const PasswordRecoveryEvent.flowExited());
+        await tester.pumpAndSettle();
+
+        expect(tester.widget<TextField>(input(l10n)).enabled, isTrue);
+        expect(find.text(l10n.errorEmailEmpty), findsNothing);
+      });
     }
 
     testWidgets('back calls the route', (tester) async {

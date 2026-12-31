@@ -100,7 +100,9 @@ Notes for the person entering it:
   Firebase project. Since 2026-12-20 (Maro) the app deletes it when the student deletes the account
   after confirming with Google or Apple. It can remain when the deletion is confirmed with the
   password only, or when the student used both Google and an Apple "Hide My Email" address (two
-  records; only the one used for the deletion is removed): declared, clean-up later. It does not add
+  records; only the one used for the deletion is removed), and when a Google or Apple sign-in ends
+  without an ApplyUni account (stopped at Complete your account or a link screen, or refused as not a
+  student account; Maro, 2026-12-30): declared, clean-up later. It does not add
   a data type (it is the Email Address, Name and User ID already declared). It affects the deletion
   page and the policy, not the label.
 
@@ -128,7 +130,9 @@ only; the prod build refuses a non-HTTPS base URL).
   backend's answer on what deletion removes (OR-33, A-079)** and on the Firebase decision (A-150).
   For A-150 (Maro, 2026-12-20), the page says the Google or Apple sign-in record is deleted with the
   account when the deletion is confirmed with Google or Apple, and may remain otherwise (a deletion
-  confirmed with the password only, or a second record from another sign-in method).
+  confirmed with the password only, or a second record from another sign-in method). Since 2026-12-30
+  (Maro) it also says that a Google or Apple sign-in that never became an ApplyUni account may leave a
+  sign-in record. No Data safety answer changes (the data types are already declared).
 - **Done 2026-12-29:** the URL is https://marioosama.github.io/ApplyUni/delete-account/ (EN and AR,
   written by Claude, on GitHub Pages; A-112). What the backend really deletes is still open (A-079).
 
@@ -378,7 +382,7 @@ A-151 (sharing), OQ1 and A-079 (what deletion removes).
 | Abeer's written answer: applications go only to the universities the student chose, and the policy names them — **Done 2026-12-28:** the policy says it; "not shared". | Decides Play's "shared" (section 2) and the policy text | Abeer | A-151, OQ7 |
 | Privacy policy in English and Arabic at a public URL — **Done 2026-12-22 (accepted, A-111):** Abeer's site policy is used; it is Arabic only. Entered in Play 2026-12-29. | Both consoles ask for it; in-app links (T047) | Abeer | A-111, OR-02, A-065 |
 | Deletion-request web page and URL; what deletion removes and keeps — **Page and URL done 2026-12-29 (A-112); what the backend deletes is still open (A-079).** | Play's deletion URL and the deletion page | Abeer, backend | OR-03, A-079 (OR-33) |
-| Firebase sign-in record left after deletion — **Done 2026-12-20 (A-150); the deletion page says it (2026-12-29).** | Deletion page and policy say when it may remain (decided 2026-12-20: the app deletes it after a Google or Apple confirmation) | Claude, Maro | A-150 |
+| Firebase sign-in record left after deletion — **Done 2026-12-20 (A-150); the deletion page says it (2026-12-29); the abandoned sign-in case added 2026-12-30 (goes live when `site/` reaches `main`).** | Deletion page and policy say when it may remain (decided 2026-12-20: the app deletes it after a Google or Apple confirmation) | Claude, Maro | A-150 |
 | Sentry server rules (`$user.id`, `$device.id`, `$user.geo.*`), project settings, and the raw-event proof — **Rules set 2026-12-17, proven on Android 2026-12-20; the iOS proof is still open.** | Diagnostics "not linked" in both stores | Maro | A-055, A-057, A-058, T043 |
 | Hang (iOS) and ANR (Android) reports on or off | Performance Data and Diagnostics rows | Maro | OQ6 |
 | Does the backend keep search words or request logs | Search History rows | backend via Abeer | OQ5 (OR-33) |

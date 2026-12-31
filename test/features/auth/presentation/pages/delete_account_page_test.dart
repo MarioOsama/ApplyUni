@@ -253,6 +253,31 @@ void main() {
         verifyNever(() => auth.add(const AuthEvent.accountDeleted()));
       });
 
+      testWidgets('AD.4: the field emptied by a wrong password was not '
+          'left, so typing and erasing shows no empty-field error', (
+        tester,
+      ) async {
+        final gate = Completer<Either<Failure, DeleteAccountResult>>();
+        await pumpConfirm(tester, lang);
+        when(() => fake.deleteAccount(any())).thenAnswer((_) => gate.future);
+
+        await tester.enterText(field(), 'nope');
+        await tester.pump();
+        await tester.tap(button(l10n.deleteAccountButton));
+        // The field is disabled for a frame while the request runs.
+        await tester.pump();
+        await tester.pump();
+        gate.complete(const Right(DeleteAccountWrongPassword()));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(field(), 'a');
+        await tester.pump();
+        await tester.enterText(field(), '');
+        await tester.pumpAndSettle();
+
+        expect(find.text(l10n.errorPasswordEmpty), findsNothing);
+      });
+
       testWidgets('AD.7: a failure shows the banner, keeps the password and '
           'Try again sends again', (tester) async {
         when(() => fake.deleteAccount(any())).thenAnswer(
