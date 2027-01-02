@@ -156,3 +156,28 @@ and the own-account password reset. Not covered at all: Arabic on the emulator, 
 | A-171, control (plain Back) | pass | Google, Complete your account, plain Back, from Welcome, Sign in and Create account: the page stays usable. This path worked before the fix too, so it is a control, not the A-171 check. |
 | A-171, "Link it instead" paths | not run yet | The first script sent to Maro asked for the plain Back only (Claude's mistake). Corrected script sent on 2027-01-02: "Link it instead", Back, from Create account, Welcome (then Start exploring) and Sign in; and the link screen's "Forgot password?", Back. |
 | A-174, chooser cancelled | not run yet | In the corrected script: Google tapped, chooser cancelled, on Create account and Sign in; no field messages. |
+
+## Run 5: Claude on the Play build 2.0.1 (44041), emulator, prod, 2027-01-02
+
+- **Build**: 2.0.1 (44041), installed from the Play Store as an internal tester (installer
+  `com.android.vending`). The emulator's Play account was added to the "test" list and opted in on
+  2027-01-02 (Maro's OK). A sideloaded copy of Google's signed universal APK is refused by Play's
+  integrity protection ("Get this app from Play"), so the store install is the only way to run it.
+- **Device**: emulator, Medium Phone API 37, 1080 x 2400 at density 420 (reset and checked after boot),
+  English, text 1.0. Server: prod. Account: the spare Google test account, which has no ApplyUni account
+  and stops at Complete your account (a prod Firebase sign-in record is left; Maro removes it).
+
+| Check | Result | Notes |
+|---|---|---|
+| A-171, Welcome | pass | Google, Complete your account, "Link it instead", Back: Welcome responds; Start exploring opens How it works. |
+| A-171, link screen's Forgot password | pass | Google, Complete your account, "Link it instead", "Forgot password?" (Reset your password), Back: Welcome responds; Start exploring opens How it works. |
+| A-171, Sign in | pass | The same from Sign in: not faded, no field messages; its Back responds. |
+| A-171, Create account | pass | The same from Create account ("Sign up with Google"): not faded, no field messages; its Back responds. |
+| A-174, Sign in | pass | Google tapped, chooser cancelled: no field messages. |
+| A-174, Create account | pass | Google tapped, chooser cancelled: no field messages. |
+| A-174, Complete your account | pass | Opened from Google: no phone message before the field is left. |
+| A-156, release log scan | pass | Whole device log of the session (about 27,500 lines, 188 from the app's process): no email, name, phone, JWT, id token, push address or Authorization header. The app logs nothing of its own except Flutter's start-up line. Firebase Auth's Android library logs the Firebase user id at debug level on each sign-in event (third-party, pseudonymous, readable only through the device's shell). The log was deleted after the scan. |
+| Guest browsing | pass | Explore, a field, a programme: loads on prod. |
+
+Not covered: a push to the store build (A-162; the store build never shows its push address, and the
+backend's only notification trigger needs a signed-in student), and Arabic on the Play build.
